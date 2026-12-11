@@ -2243,7 +2243,7 @@ export default async function CharacterPage({
     ? isSummaryVersion
       ? (summaryArticle ?? character.article ?? character.description ?? "")
       : activeVariant
-        ? (activeVariant.article?.trim() || activeVariant.summary?.trim() || character.article || "")
+        ? activeVariant.article?.trim() || activeVariant.summary?.trim() || character.article || ""
         : (character.article ?? character.description ?? "")
     : "";
   const chronologicalHistoryEntries = useChronologicalTimeline
@@ -2363,28 +2363,102 @@ export default async function CharacterPage({
     { key: "powers", label: versionT("powersAndForms"), accent: "purple" },
     { key: "additional", label: versionT("additionalInformation"), accent: "gold" },
   ] as const;
-  const profilePanels: ReaderPanel[] = profileSections.flatMap<ReaderPanel>(({ key, label, accent }) => {
-    const content = profileBuckets[key];
-    if (!content.length) return [];
-    if (key === "history") {
-      const timelineNode =
-        chronologicalHistoryEntries.length > 0 ? (
-          <CharacterHistoryTimeline
-            entries={chronologicalHistoryEntries}
-            winnerLabel={t("battleWinner")}
-            winnerUnknownLabel={t("battleWinnerUnknown")}
-            detailsLabel={t("battleDetails")}
-          />
-        ) : null;
-      const techCount = character.techniques?.length ?? 0;
-      const identityChips = [
-        character.race ? { label: "Espèce / Race", value: character.race } : null,
-        character.affiliation ? { label: "Affiliation", value: character.affiliation } : null,
-        techCount > 0 ? { label: "Techniques", value: `${techCount} répertoriées` } : null,
-        variantBattles.length > 0
-          ? { label: "Combats", value: `${variantBattles.length} affrontements` }
-          : null,
-      ].filter((item): item is { label: string; value: string } => Boolean(item));
+  const profilePanels: ReaderPanel[] = profileSections.flatMap<ReaderPanel>(
+    ({ key, label, accent }) => {
+      const content = profileBuckets[key];
+      if (!content.length) return [];
+      if (key === "history") {
+        const timelineNode =
+          chronologicalHistoryEntries.length > 0 ? (
+            <CharacterHistoryTimeline
+              entries={chronologicalHistoryEntries}
+              winnerLabel={t("battleWinner")}
+              winnerUnknownLabel={t("battleWinnerUnknown")}
+              detailsLabel={t("battleDetails")}
+            />
+          ) : null;
+        const techCount = character.techniques?.length ?? 0;
+        const identityChips = [
+          character.race ? { label: "Espèce / Race", value: character.race } : null,
+          character.affiliation ? { label: "Affiliation", value: character.affiliation } : null,
+          techCount > 0 ? { label: "Techniques", value: `${techCount} répertoriées` } : null,
+          variantBattles.length > 0
+            ? { label: "Combats", value: `${variantBattles.length} affrontements` }
+            : null,
+        ].filter((item): item is { label: string; value: string } => Boolean(item));
+        return [
+          {
+            key,
+            label,
+            accent,
+            node: (
+              <div className="space-y-8">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_characters/${character.id}`}
+                    label="Modifier l'Histoire"
+                    drawer={{
+                      table: "db_characters",
+                      id: character.id,
+                      title: `Histoire · ${pageCharacterName}`,
+                      fields: ["description", "article"],
+                    }}
+                  />
+                  {activeVariant && (
+                    <AdminInlineEditButton
+                      href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                      label="Modifier cette saga"
+                      drawer={{
+                        table: "db_character_variants",
+                        id: activeVariant.id,
+                        title: `Récit Saga · ${activeVariant.sagaName}`,
+                        fields: ["summary", "article", "highlights", "firstVolume", "lastVolume"],
+                      }}
+                    />
+                  )}
+                </div>
+                {identityChips.length > 0 && (
+                  <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-3">
+                    {identityChips.map((chip) => (
+                      <div key={chip.label} className="min-w-0">
+                        <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-dbz-orange/85">
+                          {chip.label}
+                        </dt>
+                        <dd className="mt-0.5 truncate text-sm font-semibold text-white">
+                          {chip.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {activeVariant && !isSummaryVersion ? content[0] : null}
+                {timelineNode ?? (
+                  <div className="space-y-6">
+                    {content.slice(activeVariant && !isSummaryVersion ? 1 : 0)}
+                  </div>
+                )}
+              </div>
+            ),
+          },
+        ];
+      }
+      const drawerConfig = {
+        relations: {
+          label: "Modifier les relations",
+          panel: "relations" as const,
+          title: `Relations · ${pageCharacterName}`,
+        },
+        powers: {
+          label: "Modifier pouvoirs & stats",
+          panel: "stats" as const,
+          title: `Statistiques & Pouvoirs · ${pageCharacterName}`,
+        },
+        additional: {
+          label: "Modifier rubriques & infos",
+          panel: "sections" as const,
+          title: `Rubriques éditoriales · ${pageCharacterName}`,
+        },
+      }[key];
       return [
         {
           key,
@@ -2392,111 +2466,39 @@ export default async function CharacterPage({
           accent,
           node: (
             <div className="space-y-8">
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <AdminInlineEditButton
                   href={`/admin/wiki/studio/db_characters/${character.id}`}
-                  label="Modifier l'Histoire"
-                  drawer={{
-                    table: "db_characters",
-                    id: character.id,
-                    title: `Histoire · ${pageCharacterName}`,
-                    fields: ["description", "article"],
-                  }}
-                />
-                {activeVariant && (
-                  <AdminInlineEditButton
-                    href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                    label="Modifier cette saga"
-                    drawer={{
-                      table: "db_character_variants",
-                      id: activeVariant.id,
-                      title: `Récit Saga · ${activeVariant.sagaName}`,
-                      fields: ["summary", "article", "highlights", "firstVolume", "lastVolume"],
-                    }}
-                  />
-                )}
-              </div>
-              {identityChips.length > 0 && (
-                <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-3">
-                  {identityChips.map((chip) => (
-                    <div key={chip.label} className="min-w-0">
-                      <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-dbz-orange/85">
-                        {chip.label}
-                      </dt>
-                      <dd className="mt-0.5 truncate text-sm font-semibold text-white">
-                        {chip.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {activeVariant && !isSummaryVersion ? content[0] : null}
-              {timelineNode ?? (
-                <div className="space-y-6">
-                  {content.slice(activeVariant && !isSummaryVersion ? 1 : 0)}
-                </div>
-              )}
-            </div>
-          ),
-        },
-      ];
-    }
-    const drawerConfig = {
-      relations: {
-        label: "Modifier les relations",
-        panel: "relations" as const,
-        title: `Relations · ${pageCharacterName}`,
-      },
-      powers: {
-        label: "Modifier pouvoirs & stats",
-        panel: "stats" as const,
-        title: `Statistiques & Pouvoirs · ${pageCharacterName}`,
-      },
-      additional: {
-        label: "Modifier rubriques & infos",
-        panel: "sections" as const,
-        title: `Rubriques éditoriales · ${pageCharacterName}`,
-      },
-    }[key];
-    return [
-      {
-        key,
-        label,
-        accent,
-        node: (
-          <div className="space-y-8">
-            <div className="flex flex-wrap justify-end gap-2">
-              <AdminInlineEditButton
-                href={`/admin/wiki/studio/db_characters/${character.id}`}
-                label={drawerConfig.label}
-                drawer={{
-                  table: "db_characters",
-                  id: character.id,
-                  characterId: character.id,
-                  title: drawerConfig.title,
-                  panel: drawerConfig.panel,
-                }}
-              />
-              {key === "powers" && (
-                <AdminInlineEditButton
-                  href={`/admin/wiki/studio/db_characters/${character.id}`}
-                  label="Transformations"
+                  label={drawerConfig.label}
                   drawer={{
                     table: "db_characters",
                     id: character.id,
                     characterId: character.id,
-                    title: `Transformations · ${pageCharacterName}`,
-                    panel: "transformations",
+                    title: drawerConfig.title,
+                    panel: drawerConfig.panel,
                   }}
                 />
-              )}
+                {key === "powers" && (
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_characters/${character.id}`}
+                    label="Transformations"
+                    drawer={{
+                      table: "db_characters",
+                      id: character.id,
+                      characterId: character.id,
+                      title: `Transformations · ${pageCharacterName}`,
+                      panel: "transformations",
+                    }}
+                  />
+                )}
+              </div>
+              {content}
             </div>
-            {content}
-          </div>
-        ),
-      },
-    ];
-  });
+          ),
+        },
+      ];
+    },
+  );
 
   const infobox = (
     <div className="wiki-infobox">
@@ -2780,7 +2782,15 @@ export default async function CharacterPage({
                   table: "db_characters",
                   id: character.id,
                   title: `Identité · ${pageCharacterName}`,
-                  fields: ["name", "nameJa", "nameRomaji", "race", "gender", "affiliation", "originPlanetId"],
+                  fields: [
+                    "name",
+                    "nameJa",
+                    "nameRomaji",
+                    "race",
+                    "gender",
+                    "affiliation",
+                    "originPlanetId",
+                  ],
                 }}
               />
             </>

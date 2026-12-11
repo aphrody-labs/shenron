@@ -9,27 +9,117 @@ order: 7
 
 ## 不変 Cloudflare R2 CDN (`https://cdn.dragonballfr.com`)
 
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health" auth="public" summary="shenron-cdn Worker の稼働確認（cdn ok を返却）。" />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health.json" auth="public" summary="対応機能（range, etag, cors, zstd, br, hls, mp4, webp, avif）を含む JSON ステータス。" />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/wiki/{path}" auth="public" summary="キャラクター画像・カード・Wiki ビジュアル（WebP, AVIF, PNG, JPEG, GIF, SVG）。" />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/ext/{path}" auth="public" summary="漫画表紙・データブック図版・公式ジャケット・3D .glb モデル。" />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/releases/{path}" auth="public" summary="公開リリースアーカイブおよび SHA256SUMS（Range・ETag 対応）。" />
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/health"
+  auth="public"
+  summary="shenron-cdn Worker の稼働確認（cdn ok を返却）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/health.json"
+  auth="public"
+  summary="対応機能（range, etag, cors, zstd, br, hls, mp4, webp, avif）を含む JSON ステータス。"
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/assets/wiki/{path}"
+  auth="public"
+  summary="キャラクター画像・カード・Wiki ビジュアル（WebP, AVIF, PNG, JPEG, GIF, SVG）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/assets/ext/{path}"
+  auth="public"
+  summary="漫画表紙・データブック図版・公式ジャケット・3D .glb モデル。"
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/releases/{path}"
+  auth="public"
+  summary="公開リリースアーカイブおよび SHA256SUMS（Range・ETag 対応）。"
+/>
 
 ## 画像・動画エンドポイント (`https://dragonballfr.com`)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki-assets/{path}" auth="public" summary="Wiki 画像の R2 直接配信／CDN 307 リダイレクト（PNG, JPG, WebP, AVIF, GIF, SVG, CORS: *）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/ext-image/{path}" auth="public" summary="制作陣・鳥山明の Wikimedia ポートレート用ファーストパーティキャッシュプロキシ。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/video" auth="public" summary="HTTP Range (206)・HEAD・OPTIONS・CORS * 対応のエピソード MP4 ストリーミング。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="エピソードの時系列 HD フレーム・GIF。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/media/video?source={url}" auth="public" summary="承認済みソース向け HTTP Range & CORS * 動画プロキシ。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/video/{slug}" auth="public" summary="インタビュー動画アーカイブの MP4 ストリーミング（Range 206 + CDN フォールバック）。" />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki-assets/{path}"
+  auth="public"
+  summary="Wiki 画像の R2 直接配信／CDN 307 リダイレクト（PNG, JPG, WebP, AVIF, GIF, SVG, CORS: *）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/ext-image/{path}"
+  auth="public"
+  summary="制作陣・鳥山明の Wikimedia ポートレート用ファーストパーティキャッシュプロキシ。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}/video"
+  auth="public"
+  summary="HTTP Range (206)・HEAD・OPTIONS・CORS * 対応のエピソード MP4 ストリーミング。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}/timeline?kind=frame"
+  auth="public"
+  summary="エピソードの時系列 HD フレーム・GIF。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/media/video?source={url}"
+  auth="public"
+  summary="承認済みソース向け HTTP Range & CORS * 動画プロキシ。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/interviews/video/{slug}"
+  auth="public"
+  summary="インタビュー動画アーカイブの MP4 ストリーミング（Range 206 + CDN フォールバック）。"
+/>
 
 ## オンザフライ・アセット生成（鳥山 SVG・漫画コマ切り抜き・エピソードクリップ）
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg" auth="public" summary="実測 Toriyama SVG ジェネレーター一覧（wordmark, dragon-ball, kinto-un, senzu, potara, emblem）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg/{asset}?stars=4&size=512" auth="public" summary="@aphrody/shenron-ui/toriyama-svg から実測 SVG を即時生成（image/svg+xml, ETag, CORS *）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1" auth="public" summary="漫画ページまたは承認済み CDN 画像からコマ・キャラを即時切り抜き（format=svg|json）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/episode-clip?episode=875&kind=frame|gif|video" auth="public" summary="全881話から HD フレーム・アニメーション GIF・MP4 バイトレンジを即時抽出。" />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/toriyama-svg"
+  auth="public"
+  summary="実測 Toriyama SVG ジェネレーター一覧（wordmark, dragon-ball, kinto-un, senzu, potara, emblem）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/toriyama-svg/{asset}?stars=4&size=512"
+  auth="public"
+  summary="@aphrody/shenron-ui/toriyama-svg から実測 SVG を即時生成（image/svg+xml, ETag, CORS *）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1"
+  auth="public"
+  summary="漫画ページまたは承認済み CDN 画像からコマ・キャラを即時切り抜き（format=svg|json）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/episode-clip?episode=875&kind=frame|gif|video"
+  auth="public"
+  summary="全881話から HD フレーム・アニメーション GIF・MP4 バイトレンジを即時抽出。"
+/>
 
 ## `@aphrody/shenron-client` での利用例
 

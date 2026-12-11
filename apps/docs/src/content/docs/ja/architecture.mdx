@@ -9,15 +9,15 @@ Shenron は **エッジ（Cloudflare Workers）＋ネイティブサーバー（
 
 ## 本番トポロジー
 
-| レイヤー | コンポーネント | インフラ |
-| --- | --- | --- |
-| **エッジ Web & Wiki** | `shenron-site` (`apps/site`) | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
-| **エッジ Docs** | `shenron-docs` (`apps/docs`) | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, FR / EN / JA) |
-| **エッジ CDN** | `shenron-cdn` | Cloudflare Worker + R2 (`cdn.dragonballfr.com`) |
-| **ネイティブ API** | 単一バイナリ `shenron` (`crates/shenron-cli`) | `n3` ホスト＋Cloudflare Tunnel (`api.dragonballfr.com`) |
-| **データベース** | PostgreSQL 18 + `pgvector` | Drizzle スキーマ (`packages/db`) + SQL (`infra/sql`) |
-| **キャッシュ** | Redis 8 | クエリキャッシュ・レート制限 |
-| **Discord ボット** | `apps/bot` (Discord.js on Bun) | `SHENRON_API_URL` 経由のみ（直接 DB 接続禁止） |
+| レイヤー              | コンポーネント                                | インフラ                                                                    |
+| --------------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
+| **エッジ Web & Wiki** | `shenron-site` (`apps/site`)                  | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
+| **エッジ Docs**       | `shenron-docs` (`apps/docs`)                  | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, FR / EN / JA)    |
+| **エッジ CDN**        | `shenron-cdn`                                 | Cloudflare Worker + R2 (`cdn.dragonballfr.com`)                             |
+| **ネイティブ API**    | 単一バイナリ `shenron` (`crates/shenron-cli`) | `n3` ホスト＋Cloudflare Tunnel (`api.dragonballfr.com`)                     |
+| **データベース**      | PostgreSQL 18 + `pgvector`                    | Drizzle スキーマ (`packages/db`) + SQL (`infra/sql`)                        |
+| **キャッシュ**        | Redis 8                                       | クエリキャッシュ・レート制限                                                |
+| **Discord ボット**    | `apps/bot` (Discord.js on Bun)                | `SHENRON_API_URL` 経由のみ（直接 DB 接続禁止）                              |
 
 ## モノレポ構造
 
@@ -42,15 +42,15 @@ shenron/
 
 デザインシステム（`packages/ui/src/styles.css`・`MASTER.md`）は、単行本表紙およびフルカラー版から実測した色彩値に基づいています：
 
-| 役割 | Shenron 夜（デフォルト暗色） | Shenron 昼（羊皮紙明色） | 実測根拠 |
-| --- | --- | --- | --- |
-| 背景 | `#0a0a0a` | `#efe9d8` | 公式漆黒 / 原稿用紙トーン（`--color-os`） |
-| カード面 | `#141410` | `#e7dfc9` | 暖色高架サーフェス（`--color-dbz-card`） |
-| 本文 | `#efe9d8` | `#131b08` | 骨白 / ペン入れインク（`--color-encre`） |
-| メインアクセント | `#e78220` | `#c46f1b` | 悟空の道着オレンジ（実測 27.4%、AA 7.18:1） |
-| リンク | `#ff9c48` | `#844500` | 夜・昼ともに WCAG AA/AAA 適合 |
-| フォーカス枠 | `#4ba8ff` | `#087cb2` | 気ブルー（`--color-dbz-ki`） |
-| 成功 / GET | `#2e9b41` | `#1b7340` | 神龍の鱗グリーン |
+| 役割             | Shenron 夜（デフォルト暗色） | Shenron 昼（羊皮紙明色） | 実測根拠                                    |
+| ---------------- | ---------------------------- | ------------------------ | ------------------------------------------- |
+| 背景             | `#0a0a0a`                    | `#efe9d8`                | 公式漆黒 / 原稿用紙トーン（`--color-os`）   |
+| カード面         | `#141410`                    | `#e7dfc9`                | 暖色高架サーフェス（`--color-dbz-card`）    |
+| 本文             | `#efe9d8`                    | `#131b08`                | 骨白 / ペン入れインク（`--color-encre`）    |
+| メインアクセント | `#e78220`                    | `#c46f1b`                | 悟空の道着オレンジ（実測 27.4%、AA 7.18:1） |
+| リンク           | `#ff9c48`                    | `#844500`                | 夜・昼ともに WCAG AA/AAA 適合               |
+| フォーカス枠     | `#4ba8ff`                    | `#087cb2`                | 気ブルー（`--color-dbz-ki`）                |
+| 成功 / GET       | `#2e9b41`                    | `#1b7340`                | 神龍の鱗グリーン                            |
 
 ### 実測ベクターロゴ（`toriyama-svg`）
 

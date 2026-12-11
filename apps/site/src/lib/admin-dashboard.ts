@@ -111,8 +111,7 @@ export function dashboardHealthy(data: LiveDashboardResponse | undefined): boole
   if (!data || data.services.length !== LIVE_SERVICE_IDS.length) return false;
   const ids = new Set(data.services.map((service) => service.id));
   return (
-    ids.size === LIVE_SERVICE_IDS.length &&
-    data.services.every((service) => service.state === "ok")
+    ids.size === LIVE_SERVICE_IDS.length && data.services.every((service) => service.state === "ok")
   );
 }
 

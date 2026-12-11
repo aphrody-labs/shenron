@@ -58,7 +58,8 @@ export default function StatsPage() {
 
   const rows = top.data?.leaderboard ?? [];
   const maxXp = Math.max(1, rows[0]?.xp ?? 0);
-  const totalUsers = totals.data?.users ?? totals.data?.stats?.totalUsers ?? publicStats.data?.users;
+  const totalUsers =
+    totals.data?.users ?? totals.data?.stats?.totalUsers ?? publicStats.data?.users;
   const totalZeni = publicStats.data?.totalZeni;
   const achievements = publicStats.data?.achievementsUnlocked;
   const hasError = totals.isError || publicStats.isError || top.isError;
@@ -74,9 +75,7 @@ export default function StatsPage() {
       {hasError && (
         <ErrorState
           message={
-            errorMessage(top.error) ??
-            errorMessage(totals.error) ??
-            errorMessage(publicStats.error)
+            errorMessage(top.error) ?? errorMessage(totals.error) ?? errorMessage(publicStats.error)
           }
           onRetry={refresh}
           retrying={totals.isFetching || publicStats.isFetching || top.isFetching}

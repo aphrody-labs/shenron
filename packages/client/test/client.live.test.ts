@@ -31,7 +31,7 @@ describe("@aphrody/shenron-client live integration", () => {
     expect(mcpCard.ok).toBe(true);
     expect(mcpTools.ok).toBe(true);
     if (mcpTools.ok) {
-      expect((mcpTools.value.result?.tools?.length ?? 0)).toBeGreaterThanOrEqual(20);
+      expect(mcpTools.value.result?.tools?.length ?? 0).toBeGreaterThanOrEqual(20);
     }
   });
 });

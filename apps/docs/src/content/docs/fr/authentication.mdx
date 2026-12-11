@@ -9,16 +9,19 @@ Shenron applique une séparation stricte entre la **surface publique de lecture*
 
 ## Niveaux d'autorisation
 
-| Niveau | Mécanisme accepté | Périmètre |
-| --- | --- | --- |
-| `public` | Aucun en-tête requis | Wiki, séries, épisodes, films, manga, databooks, canon, chronologie, lexique, RAG public, interviews, OpenAPI, MCP lecture seule |
-| `user` / `reader` | Cookie de session signé ou `Authorization: Bearer <token>` | Session compte, favoris, progression de visionnage (`watch-progress`) |
-| `owner` | `Authorization: Bearer <token>` propriétaire | Chat IA streamé (`/api/v1/chat`), reprise/annulation de flux, WebSocket, synchronisation de conversations, mémoire, OCR |
-| `bot` | `X-Shenron-Bot-Secret` ou jeton service interne | Pont passerelle Discord.js (`apps/bot`) vers l'API Rust |
-| `admin` | `Authorization: Bearer <adminToken>`, cookie admin signé ou `CF-Access-Jwt-Assertion` (Cloudflare Access) | Configuration du site (`POST /api/v1/site/*`), monitoring, stats globales, économie, modération, pipeline et outils MCP d'écriture |
+| Niveau            | Mécanisme accepté                                                                                         | Périmètre                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `public`          | Aucun en-tête requis                                                                                      | Wiki, séries, épisodes, films, manga, databooks, canon, chronologie, lexique, RAG public, interviews, OpenAPI, MCP lecture seule   |
+| `user` / `reader` | Cookie de session signé ou `Authorization: Bearer <token>`                                                | Session compte, favoris, progression de visionnage (`watch-progress`)                                                              |
+| `owner`           | `Authorization: Bearer <token>` propriétaire                                                              | Chat IA streamé (`/api/v1/chat`), reprise/annulation de flux, WebSocket, synchronisation de conversations, mémoire, OCR            |
+| `bot`             | `X-Shenron-Bot-Secret` ou jeton service interne                                                           | Pont passerelle Discord.js (`apps/bot`) vers l'API Rust                                                                            |
+| `admin`           | `Authorization: Bearer <adminToken>`, cookie admin signé ou `CF-Access-Jwt-Assertion` (Cloudflare Access) | Configuration du site (`POST /api/v1/site/*`), monitoring, stats globales, économie, modération, pipeline et outils MCP d'écriture |
 
 <Callout type="warning" title="Politique fail-closed">
-  Si un secret serveur n'est pas configuré ou si le jeton est absent/invalide, les routes <code>owner</code>, <code>bot</code> et <code>admin</code> refusent systématiquement la requête avec <code>401 Unauthorized</code> ou <code>403 Forbidden</code>. Aucun repli permissif n'existe en production.
+  Si un secret serveur n'est pas configuré ou si le jeton est absent/invalide, les routes{" "}
+  <code>owner</code>, <code>bot</code> et <code>admin</code> refusent systématiquement la requête
+  avec <code>401 Unauthorized</code> ou <code>403 Forbidden</code>. Aucun repli permissif n'existe
+  en production.
 </Callout>
 
 ## Utilisation avec `@aphrody/shenron-client`

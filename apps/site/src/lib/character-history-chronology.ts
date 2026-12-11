@@ -137,7 +137,9 @@ function tokenizeKeywords(text: string): Set<string> {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .split(/[^a-z0-9]+/)
-      .filter((w) => w.length >= 4 && !/^(contre|dans|avec|pour|entre|saga|combat|face|plus)$/.test(w)),
+      .filter(
+        (w) => w.length >= 4 && !/^(contre|dans|avec|pour|entre|saga|combat|face|plus)$/.test(w),
+      ),
   );
 }
 
@@ -199,8 +201,14 @@ export function buildChronologicalHistory(
   battles: readonly ChronologicalBattle[],
 ): ChronologicalHistoryEntry[] {
   const sortedBattles = [...battles].sort((a, b) => {
-    const eraA = detectTimelineEra(`${a.title} ${a.location ?? ""} ${a.climaxSummary ?? ""}`, a.series);
-    const eraB = detectTimelineEra(`${b.title} ${b.location ?? ""} ${b.climaxSummary ?? ""}`, b.series);
+    const eraA = detectTimelineEra(
+      `${a.title} ${a.location ?? ""} ${a.climaxSummary ?? ""}`,
+      a.series,
+    );
+    const eraB = detectTimelineEra(
+      `${b.title} ${b.location ?? ""} ${b.climaxSummary ?? ""}`,
+      b.series,
+    );
     return eraA.order - eraB.order;
   });
 

@@ -11,14 +11,8 @@ import {
   svgIcone as kintoIconSvg,
   svgMonochrome as kintoMonoSvg,
 } from "./kinto-un";
-import {
-  svgIcone as potaraIconSvg,
-  svgIllustration as potaraIllustrationSvg,
-} from "./potara";
-import {
-  svgIcone as senzuIconSvg,
-  svgIllustration as senzuIllustrationSvg,
-} from "./senzu";
+import { svgIcone as potaraIconSvg, svgIllustration as potaraIllustrationSvg } from "./potara";
+import { svgIcone as senzuIconSvg, svgIllustration as senzuIllustrationSvg } from "./senzu";
 import {
   SPHERE_BOITE,
   SPHERE_DEGRADE,
@@ -100,7 +94,10 @@ export function renderToriyamaSvgAsset(
   asset: string,
   params: URLSearchParams,
 ): { svg: string; id: string } | null {
-  const key = asset.toLowerCase().trim().replace(/\.svg$/, "");
+  const key = asset
+    .toLowerCase()
+    .trim()
+    .replace(/\.svg$/, "");
   const size = clampInt(params.get("size"), 512, 16, 2048);
   const variant = (params.get("variant") ?? "illustration").toLowerCase();
 
@@ -127,17 +124,13 @@ export function renderToriyamaSvgAsset(
 
   if (key === "senzu") {
     const svg =
-      variant === "icon" || variant === "icone"
-        ? senzuIconSvg(size)
-        : senzuIllustrationSvg(size);
+      variant === "icon" || variant === "icone" ? senzuIconSvg(size) : senzuIllustrationSvg(size);
     return { id: `senzu-${variant}`, svg };
   }
 
   if (key === "potara") {
     const svg =
-      variant === "icon" || variant === "icone"
-        ? potaraIconSvg(size)
-        : potaraIllustrationSvg(size);
+      variant === "icon" || variant === "icone" ? potaraIconSvg(size) : potaraIllustrationSvg(size);
     return { id: `potara-${variant}`, svg };
   }
 

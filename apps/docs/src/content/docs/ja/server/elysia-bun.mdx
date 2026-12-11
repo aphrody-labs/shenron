@@ -16,19 +16,19 @@ Shenron は高速な **Bun canary TypeScript ランタイム**（`@aphrody/shenr
 
 ## 単一 Rust バイナリ (`crates/shenron-cli`)
 
-| コマンド | 役割 |
-| --- | --- |
-| `shenron serve` | ネイティブ API (`shenron-api`)、pgvector RAG、WebSocket、Redis 8 を起動 |
-| `shenron mcp` | `shenron-mcp` を Streamable HTTP / stdio で公開 |
-| `shenron deploy check` | `infra/environment.json` と本番サーフェスを事前検証 |
+| コマンド                    | 役割                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `shenron serve`             | ネイティブ API (`shenron-api`)、pgvector RAG、WebSocket、Redis 8 を起動       |
+| `shenron mcp`               | `shenron-mcp` を Streamable HTTP / stdio で公開                               |
+| `shenron deploy check`      | `infra/environment.json` と本番サーフェスを事前検証                           |
 | `shenron deploy cloudflare` | Cloudflare Workers (`shenron-site`, `shenron-docs`, `shenron-cdn`) をデプロイ |
-| `shenron ops` | PostgreSQL・Redis・R2 運用診断 |
+| `shenron ops`               | PostgreSQL・Redis・R2 運用診断                                                |
 
 ## 独立レーン CI/CD デプロイ
 
-| レーン (`lane`) | デプロイ先 | 方式 |
-| --- | --- | --- |
-| `site` | `dragonballfr.com` / `tv.dragonballfr.com` | Cloudflare Worker (`shenron-site`) |
-| `docs` | `docs.dragonballfr.com` | MDX → JSX → Cloudflare Workers Static Assets (`shenron-docs`) |
-| `bot` | `n3` Discord ボット | R2 公開 → `shenron-pull.timer` アトミック切替 |
-| `rust` | `n3` Rust API (`api.dragonballfr.com`) | Linux x64 リリースビルド → R2 → アトミック切替＆ヘルスチェック自動ロールバック |
+| レーン (`lane`) | デプロイ先                                 | 方式                                                                           |
+| --------------- | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `site`          | `dragonballfr.com` / `tv.dragonballfr.com` | Cloudflare Worker (`shenron-site`)                                             |
+| `docs`          | `docs.dragonballfr.com`                    | MDX → JSX → Cloudflare Workers Static Assets (`shenron-docs`)                  |
+| `bot`           | `n3` Discord ボット                        | R2 公開 → `shenron-pull.timer` アトミック切替                                  |
+| `rust`          | `n3` Rust API (`api.dragonballfr.com`)     | Linux x64 リリースビルド → R2 → アトミック切替＆ヘルスチェック自動ロールバック |

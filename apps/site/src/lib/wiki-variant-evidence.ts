@@ -205,7 +205,10 @@ export function variantRevisionRestore(before: Row, after: Row, current: Row): R
     if (!record(oldEvidence) || !record(writtenEvidence) || !record(currentEvidence))
       fail("Variant measurement history cannot be rewritten by an editorial rollback");
     for (const field of new Set([...Object.keys(oldEvidence), ...Object.keys(writtenEvidence)])) {
-      if (!EDITORIAL_KEYS.has(field) && !isDeepStrictEqual(oldEvidence[field], writtenEvidence[field]))
+      if (
+        !EDITORIAL_KEYS.has(field) &&
+        !isDeepStrictEqual(oldEvidence[field], writtenEvidence[field])
+      )
         fail(`Measured variant evidence cannot be restored by the editorial writer: ${field}`);
     }
     const evidence = { ...currentEvidence };

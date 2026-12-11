@@ -9,11 +9,41 @@ All image and video assets on **dragonballfr.com** are publicly accessible with 
 
 ## Immutable Cloudflare R2 CDN (`https://cdn.dragonballfr.com`)
 
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health" auth="public" summary="Plain-text health probe for the shenron-cdn Worker (returns cdn ok)." />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/health.json" auth="public" summary="Structured JSON probe listing active capabilities (range, etag, cors, zstd, br, hls, mp4, webp, avif)." />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/wiki/{path}" auth="public" summary="Character portraits, cards, and wiki imagery (WebP, AVIF, PNG, JPEG, GIF, SVG)." />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/assets/ext/{path}" auth="public" summary="Manga covers, databook plates, official HD box art, and 3D .glb models." />
-<Endpoint method="GET" host="https://cdn.dragonballfr.com" path="/releases/{path}" auth="public" summary="Public release artifacts and SHA256SUMS manifests (Range + ETag)." />
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/health"
+  auth="public"
+  summary="Plain-text health probe for the shenron-cdn Worker (returns cdn ok)."
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/health.json"
+  auth="public"
+  summary="Structured JSON probe listing active capabilities (range, etag, cors, zstd, br, hls, mp4, webp, avif)."
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/assets/wiki/{path}"
+  auth="public"
+  summary="Character portraits, cards, and wiki imagery (WebP, AVIF, PNG, JPEG, GIF, SVG)."
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/assets/ext/{path}"
+  auth="public"
+  summary="Manga covers, databook plates, official HD box art, and 3D .glb models."
+/>
+<Endpoint
+  method="GET"
+  host="https://cdn.dragonballfr.com"
+  path="/releases/{path}"
+  auth="public"
+  summary="Public release artifacts and SHA256SUMS manifests (Range + ETag)."
+/>
 
 ### Technical Guarantees
 
@@ -24,19 +54,79 @@ All image and video assets on **dragonballfr.com** are publicly accessible with 
 
 ## Image & Video Endpoints (`https://dragonballfr.com`)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki-assets/{path}" auth="public" summary="Direct R2 stream / 307 CDN redirect for wiki images (PNG, JPG, WebP, AVIF, GIF, SVG, CORS: *)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/ext-image/{path}" auth="public" summary="First-party cached proxy for Wikimedia portraits of staff & Akira Toriyama (zero third-party cookies)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/video" auth="public" summary="MP4 episode video streaming with HTTP Range (206), HEAD, OPTIONS, and CORS *." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="Chronological HD episode frames and GIFs." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/media/video?source={url}" auth="public" summary="Verified video stream proxy with HTTP Range and CORS * for approved sources." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/video/{slug}" auth="public" summary="MP4 streaming for interview video archives (Range 206 + automatic CDN fallback)." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki-assets/{path}"
+  auth="public"
+  summary="Direct R2 stream / 307 CDN redirect for wiki images (PNG, JPG, WebP, AVIF, GIF, SVG, CORS: *)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/ext-image/{path}"
+  auth="public"
+  summary="First-party cached proxy for Wikimedia portraits of staff & Akira Toriyama (zero third-party cookies)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}/video"
+  auth="public"
+  summary="MP4 episode video streaming with HTTP Range (206), HEAD, OPTIONS, and CORS *."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}/timeline?kind=frame"
+  auth="public"
+  summary="Chronological HD episode frames and GIFs."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/media/video?source={url}"
+  auth="public"
+  summary="Verified video stream proxy with HTTP Range and CORS * for approved sources."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/interviews/video/{slug}"
+  auth="public"
+  summary="MP4 streaming for interview video archives (Range 206 + automatic CDN fallback)."
+/>
 
 ## On-the-Fly Asset Generation (Toriyama SVG, Manga Panel Crop & Episode Clips)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg" auth="public" summary="JSON catalog of measured Toriyama SVG generators (wordmark, dragon-ball, kinto-un, senzu, potara, emblem)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg/{asset}?stars=4&size=512" auth="public" summary="Generates a measured Toriyama SVG on the fly from @aphrody/shenron-ui/toriyama-svg (image/svg+xml, ETag, CORS *)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1" auth="public" summary="On-the-fly panel or character cutout from any manga chapter page or approved CDN image (format=svg|json)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/episode-clip?episode=875&kind=frame|gif|video" auth="public" summary="On-the-fly HD frame, animated GIF, or byte-range MP4 clip extraction from all 881 episodes." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/toriyama-svg"
+  auth="public"
+  summary="JSON catalog of measured Toriyama SVG generators (wordmark, dragon-ball, kinto-un, senzu, potara, emblem)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/toriyama-svg/{asset}?stars=4&size=512"
+  auth="public"
+  summary="Generates a measured Toriyama SVG on the fly from @aphrody/shenron-ui/toriyama-svg (image/svg+xml, ETag, CORS *)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1"
+  auth="public"
+  summary="On-the-fly panel or character cutout from any manga chapter page or approved CDN image (format=svg|json)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/assets/episode-clip?episode=875&kind=frame|gif|video"
+  auth="public"
+  summary="On-the-fly HD frame, animated GIF, or byte-range MP4 clip extraction from all 881 episodes."
+/>
 
 ## Usage with `@aphrody/shenron-client`
 

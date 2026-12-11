@@ -8,7 +8,10 @@ order: 2
 このガイドでは、開発者や自律型 AI エージェントが `dragonballfr.com` を利用し、ローカルツールを実行したり公開 MCP サーバーへ接続したりするための **ターンキー導入手順** をまとめます。
 
 <Callout type="warning" title="エージェント必須ルール：最初に Bun をインストール">
-  ローカルの SDK、スクリプト、CLI、開発プラグイン、テスト実行には <strong>Bun</strong> が必須です。<code>node</code>、<code>npm</code>、<code>yarn</code>、<code>pnpm</code> は使用しないでください。環境に <code>bun</code> が未導入の場合は、他のコマンドを実行する前に必ずインストールしてください。
+  ローカルの SDK、スクリプト、CLI、開発プラグイン、テスト実行には <strong>Bun</strong> が必須です。
+  <code>node</code>、<code>npm</code>、<code>yarn</code>、<code>pnpm</code>{" "}
+  は使用しないでください。環境に <code>bun</code>{" "}
+  が未導入の場合は、他のコマンドを実行する前に必ずインストールしてください。
 </Callout>
 
 ## 1. Bun のインストール（ワンコマンド）
@@ -124,5 +127,6 @@ bun run just check
 ```
 
 <Callout type="note" title="テスト実行時の注意">
-  リポジトリルートで引数なしの <code>bun test</code> は実行せず、必ずパスを指定してください（例：<code>bun test apps/docs/test/</code>）。
+  リポジトリルートで引数なしの <code>bun test</code> は実行せず、必ずパスを指定してください（例：
+  <code>bun test apps/docs/test/</code>）。
 </Callout>

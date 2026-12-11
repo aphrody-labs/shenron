@@ -7,9 +7,27 @@ order: 5
 
 Shenron の **Model Context Protocol (MCP)** サーバーは **`https://dragonballfr.com/mcp`** で **Streamable HTTP** として公開されており、すべての読み取り専用ドラゴンボールツールが **認証不要・`CORS: *`** で利用できます。
 
-<Endpoint method="POST" host="https://dragonballfr.com" path="/mcp" auth="public" summary="JSON-RPC 2.0 Streamable HTTP エンドポイント（initialize, tools/list, tools/call, resources/list）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="標準 MCP ディスカバリカード（CORS: *）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/mcp/card" auth="public" summary="MCP サーバー機能一覧カード。" />
+<Endpoint
+  method="POST"
+  host="https://dragonballfr.com"
+  path="/mcp"
+  auth="public"
+  summary="JSON-RPC 2.0 Streamable HTTP エンドポイント（initialize, tools/list, tools/call, resources/list）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/.well-known/mcp.json"
+  auth="public"
+  summary="標準 MCP ディスカバリカード（CORS: *）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/mcp/card"
+  auth="public"
+  summary="MCP サーバー機能一覧カード。"
+/>
 
 ## クライアント別ワンコマンド設定
 
@@ -39,15 +57,16 @@ claude mcp add --transport http shenron https://dragonballfr.com/mcp
 
 ## 公開 MCP ツール主要カタログ（35種以上）
 
-| カテゴリ | 代表ツール |
-| --- | --- |
-| **RAG・横断検索** | `dragonball.rag_search`, `dragonball.rag_context`, `dragonball.rag_ask`, `dragonball.search`, `dragonball.sources`, `dragonball.sources_search`, `dragonball.data_coverage` |
-| **Wiki・スタッフ** | `dragonball.wiki_categories`, `dragonball.wiki_list`, `dragonball.wiki_get`, `dragonball.wiki_search`, `dragonball.wiki_variants`, `dragonball.wiki_contributors`, `dragonball.wiki_media` |
-| **正史・年表** | `dragonball.canon_check`, `dragonball.canon_references`, `dragonball.timeline`, `dragonball.wiki_timelines`, `dragonball.wiki_events` |
-| **漫画（329巻）** | `dragonball.manga_catalog`, `dragonball.manga_volumes`, `dragonball.manga_volume`, `dragonball.manga_chapter`, `dragonball.manga_chapter_page`, `dragonball.manga_page`, `dragonball.manga_search`, `dragonball.manga_search_pages` |
-| **データブック（448冊）** | `dragonball.databooks_search`, `dragonball.databooks_plates`, `dragonball.databooks_get`, `dbfr_databooks`, `dbfr_pages`, `dbfr_texts` |
-| **用語集・コミュニティ** | `dragonball.lexicon_search`, `dragonball.news`, `dragonball.bot_stats`, `dragonball.bot_leaderboard`, `dragonball.bot_commands` |
+| カテゴリ                  | 代表ツール                                                                                                                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RAG・横断検索**         | `dragonball.rag_search`, `dragonball.rag_context`, `dragonball.rag_ask`, `dragonball.search`, `dragonball.sources`, `dragonball.sources_search`, `dragonball.data_coverage`                                                         |
+| **Wiki・スタッフ**        | `dragonball.wiki_categories`, `dragonball.wiki_list`, `dragonball.wiki_get`, `dragonball.wiki_search`, `dragonball.wiki_variants`, `dragonball.wiki_contributors`, `dragonball.wiki_media`                                          |
+| **正史・年表**            | `dragonball.canon_check`, `dragonball.canon_references`, `dragonball.timeline`, `dragonball.wiki_timelines`, `dragonball.wiki_events`                                                                                               |
+| **漫画（329巻）**         | `dragonball.manga_catalog`, `dragonball.manga_volumes`, `dragonball.manga_volume`, `dragonball.manga_chapter`, `dragonball.manga_chapter_page`, `dragonball.manga_page`, `dragonball.manga_search`, `dragonball.manga_search_pages` |
+| **データブック（448冊）** | `dragonball.databooks_search`, `dragonball.databooks_plates`, `dragonball.databooks_get`, `dbfr_databooks`, `dbfr_pages`, `dbfr_texts`                                                                                              |
+| **用語集・コミュニティ**  | `dragonball.lexicon_search`, `dragonball.news`, `dragonball.bot_stats`, `dragonball.bot_leaderboard`, `dragonball.bot_commands`                                                                                                     |
 
 <Callout type="warning" title="書き込み・管理ツールはデフォルト非公開">
-  `dbfr_deposit`、`dragonball.admin_*`、`dragonball.site_config_*`、`db.*`、`redis.*`、`memory.*` は匿名接続には表示されず、有効な Bearer トークンまたは許可済み管理オリジンが必須です。
+  `dbfr_deposit`、`dragonball.admin_*`、`dragonball.site_config_*`、`db.*`、`redis.*`、`memory.*`
+  は匿名接続には表示されず、有効な Bearer トークンまたは許可済み管理オリジンが必須です。
 </Callout>

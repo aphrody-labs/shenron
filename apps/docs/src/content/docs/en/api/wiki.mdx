@@ -9,32 +9,134 @@ All endpoints below are **public** (zero authentication required) and return UTF
 
 ## Wiki Categories & Entities
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/categories" auth="public" summary="Live registry of wiki categories with database entity counts (name/total and slug/count)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/{category}?q=&limit=20&offset=0" auth="public" summary="Paginated list for one category (characters, sagas, manga, databooks, games, techniques, transformations, locations, races, items)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/{category}/{idOrSlug}" auth="public" summary="Detailed record by numeric ID or canonical slug (e.g. son-goku, vegeta, freezer)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/search?q=<query>" auth="public" summary="Typo-tolerant cross-entity search across characters, sagas, episodes, movies, manga, and databooks." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/variants" auth="public" summary="Character forms and variants grouped by saga." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/contributors" auth="public" summary="Authors, editors, animators, voice actors, and composers." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/events" auth="public" summary="Battles, Tenkaichi Budōkai tournaments, and story events." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/media" auth="public" summary="Media editions (tankōbon, kanzenban, full color, official guides)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/timelines" auth="public" summary="Narrative continuities (manga-canon, anime-toei, movies-dbz, xenoverse)." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/wiki/categories"
+  auth="public"
+  summary="Live registry of wiki categories with database entity counts (name/total and slug/count)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/wiki/{category}?q=&limit=20&offset=0"
+  auth="public"
+  summary="Paginated list for one category (characters, sagas, manga, databooks, games, techniques, transformations, locations, races, items)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/wiki/{category}/{idOrSlug}"
+  auth="public"
+  summary="Detailed record by numeric ID or canonical slug (e.g. son-goku, vegeta, freezer)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/search?q=<query>"
+  auth="public"
+  summary="Typo-tolerant cross-entity search across characters, sagas, episodes, movies, manga, and databooks."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/variants"
+  auth="public"
+  summary="Character forms and variants grouped by saga."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/contributors"
+  auth="public"
+  summary="Authors, editors, animators, voice actors, and composers."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/events"
+  auth="public"
+  summary="Battles, Tenkaichi Budōkai tournaments, and story events."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/media"
+  auth="public"
+  summary="Media editions (tankōbon, kanzenban, full color, official guides)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/timelines"
+  auth="public"
+  summary="Narrative continuities (manga-canon, anime-toei, movies-dbz, xenoverse)."
+/>
 
 ## Akira Toriyama & Staff Interviews
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/search?q=Toriyama" auth="public" summary="Full-text search across 291 indexed creator interviews (88 Akira Toriyama features, 377 searchable hits)." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/interviews/search?q=Toriyama"
+  auth="public"
+  summary="Full-text search across 291 indexed creator interviews (88 Akira Toriyama features, 377 searchable hits)."
+/>
 
 ## Trilingual Lexicon (772 JP / FR / EN Terms)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/lexicon?q=<term>&lang=fr|en|ja" auth="public" summary="Search 772 canonical Japanese (kanji/kana/rōmaji), French, and English Dragon Ball terms." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/lexicon/{idOrForm}" auth="public" summary="Lookup one attested term record (e.g. kamehameha, genkidama, saiyan)." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/lexicon?q=<term>&lang=fr|en|ja"
+  auth="public"
+  summary="Search 772 canonical Japanese (kanji/kana/rōmaji), French, and English Dragon Ball terms."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/lexicon/{idOrForm}"
+  auth="public"
+  summary="Lookup one attested term record (e.g. kamehameha, genkidama, saiyan)."
+/>
 
 ## Deterministic Canon Arbiter & Timeline
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon?q=<topic>" auth="public" summary="Deterministic canonicity verdict: 5-tier rank, authority score /100, doctrine rules, and primary citations." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon/references?q=<topic>" auth="public" summary="Primary evidence corpus (Akira Toriyama statements and verified databook plates)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/timeline" auth="public" summary="Official editorial timeline (Age 737 to Age 784+)." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/wiki/timeline/events?era=<era>" auth="public" summary="Timeline events filterable by era." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/wiki/timeline/atlas" auth="public" summary="Full timeline atlas payload." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/canon?q=<topic>"
+  auth="public"
+  summary="Deterministic canonicity verdict: 5-tier rank, authority score /100, doctrine rules, and primary citations."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/canon/references?q=<topic>"
+  auth="public"
+  summary="Primary evidence corpus (Akira Toriyama statements and verified databook plates)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/timeline"
+  auth="public"
+  summary="Official editorial timeline (Age 737 to Age 784+)."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/wiki/timeline/events?era=<era>"
+  auth="public"
+  summary="Timeline events filterable by era."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/wiki/timeline/atlas"
+  auth="public"
+  summary="Full timeline atlas payload."
+/>
 
 ## Bun / TypeScript Example
 

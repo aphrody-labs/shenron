@@ -7,10 +7,10 @@ order: 2
 
 Shenron maintient **deux plugins officiels** couvrant tous les usages, du navigateur web sans installation jusqu'au développement complet dans le monorepo :
 
-| Distribution | Dépôt / Emplacement | Prérequis | Cibles |
-| --- | --- | --- | --- |
+| Distribution               | Dépôt / Emplacement                      | Prérequis                                             | Cibles                                                                                                 |
+| -------------------------- | ---------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | **Open Plugin (`v1.4.7`)** | `github.com/aphrody-labs/shenron-plugin` | **Zéro dépendance locale** (HTTP MCP + Markdown/JSON) | Claude Web/Projects, Claude Desktop, Gemini Web/Gems, ChatGPT, Claude Code, Cursor, Codex, Antigravity |
-| **Dev Plugin (Monorepo)** | `plugin/` dans `aphrody-labs/shenron` | **Bun obligatoire** (`bun --version`) | Contributeurs Shenron, OCR local, synchronisation corpus, admin API, SVG Toriyama |
+| **Dev Plugin (Monorepo)**  | `plugin/` dans `aphrody-labs/shenron`    | **Bun obligatoire** (`bun --version`)                 | Contributeurs Shenron, OCR local, synchronisation corpus, admin API, SVG Toriyama                      |
 
 ## 1. Setup clé en main du Plugin Open (zéro dépendance)
 
@@ -72,12 +72,12 @@ bun scripts/plugin/generate-complete-exports.ts
 
 ## 3. Les 7 sous-agents embarqués
 
-| Sous-agent | Spécialité |
-| --- | --- |
-| `dbfr-wiki` | Recherche et recoupement des 683 personnages, 41 sagas, lieux, techniques et variantes |
-| `dbfr-canon` | Vérification de canonicité déterministe selon la doctrine Shenron (5 rangs, 49 règles) |
+| Sous-agent         | Spécialité                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `dbfr-wiki`        | Recherche et recoupement des 683 personnages, 41 sagas, lieux, techniques et variantes                                   |
+| `dbfr-canon`       | Vérification de canonicité déterministe selon la doctrine Shenron (5 rangs, 49 règles)                                   |
 | `dbfr-chronologie` | Chronologie éditoriale (Âge 737–784+) et continuités narratives (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`) |
-| `dbfr-tv-manga` | Navigation des 9 séries (881 épisodes), 28 films, 329 tomes manga, 448 databooks et offres Crunchyroll |
-| `dbfr-api-mcp` | Intégration REST, OpenAPI 3.1, Streamable HTTP MCP et `@aphrody/shenron-client` |
-| `dbfr-traducteur` | Traduction japonais ↔ français ↔ anglais adossée au lexique attesté de 772 termes |
-| `dbfr-ocr` | Transcription fidèle de planches japonaises (JSONL sourcé) |
+| `dbfr-tv-manga`    | Navigation des 9 séries (881 épisodes), 28 films, 329 tomes manga, 448 databooks et offres Crunchyroll                   |
+| `dbfr-api-mcp`     | Intégration REST, OpenAPI 3.1, Streamable HTTP MCP et `@aphrody/shenron-client`                                          |
+| `dbfr-traducteur`  | Traduction japonais ↔ français ↔ anglais adossée au lexique attesté de 772 termes                                        |
+| `dbfr-ocr`         | Transcription fidèle de planches japonaises (JSONL sourcé)                                                               |

@@ -7,10 +7,10 @@ order: 2
 
 Shenron は用途別に **2種類の公式プラグイン** を提供しています：
 
-| 配布形態 | リポジトリ / 配置 | 動作要件 | 対応クライアント |
-| --- | --- | --- | --- |
+| 配布形態                       | リポジトリ / 配置                        | 動作要件                                         | 対応クライアント                                                                                       |
+| ------------------------------ | ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | **Open プラグイン (`v1.4.7`)** | `github.com/aphrody-labs/shenron-plugin` | **ローカル依存ゼロ**（HTTP MCP + Markdown/JSON） | Claude Web/Projects、Claude Desktop、Gemini Web/Gems、ChatGPT、Claude Code、Cursor、Codex、Antigravity |
-| **Dev プラグイン（モノレポ）** | `aphrody-labs/shenron` 内 `plugin/` | **Bun 必須** (`bun --version`) | Shenron コントリビューター、ローカル OCR、同期検証、管理 API、鳥山 SVG |
+| **Dev プラグイン（モノレポ）** | `aphrody-labs/shenron` 内 `plugin/`      | **Bun 必須** (`bun --version`)                   | Shenron コントリビューター、ローカル OCR、同期検証、管理 API、鳥山 SVG                                 |
 
 ## 1. Open プラグイン導入（`v1.4.7`）
 
@@ -47,12 +47,12 @@ bun scripts/plugin/generate-complete-exports.ts
 
 ## 3. 同梱7サブエージェント
 
-| サブエージェント | 専門領域 |
-| --- | --- |
-| `dbfr-wiki` | 683キャラクター・41サーガ・技・形態の横断検証 |
-| `dbfr-canon` | 5段階・49規則の正史ドクトリン判定 |
-| `dbfr-chronologie` | エイジ737〜784+年表と各連続性の照合 |
-| `dbfr-tv-manga` | 全9アニメシリーズ・28映画・329巻漫画・448データブック・Crunchyroll |
-| `dbfr-api-mcp` | REST・OpenAPI 3.1・Streamable HTTP MCP・SDK 連携 |
-| `dbfr-traducteur` | 772語公式用語集に基づく日仏英翻訳 |
-| `dbfr-ocr` | 日本語スキャン図版の JSONL 忠実書き起こし |
+| サブエージェント   | 専門領域                                                           |
+| ------------------ | ------------------------------------------------------------------ |
+| `dbfr-wiki`        | 683キャラクター・41サーガ・技・形態の横断検証                      |
+| `dbfr-canon`       | 5段階・49規則の正史ドクトリン判定                                  |
+| `dbfr-chronologie` | エイジ737〜784+年表と各連続性の照合                                |
+| `dbfr-tv-manga`    | 全9アニメシリーズ・28映画・329巻漫画・448データブック・Crunchyroll |
+| `dbfr-api-mcp`     | REST・OpenAPI 3.1・Streamable HTTP MCP・SDK 連携                   |
+| `dbfr-traducteur`  | 772語公式用語集に基づく日仏英翻訳                                  |
+| `dbfr-ocr`         | 日本語スキャン図版の JSONL 忠実書き起こし                          |

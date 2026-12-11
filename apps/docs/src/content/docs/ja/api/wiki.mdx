@@ -9,29 +9,131 @@ order: 2
 
 ## Wiki カテゴリ & エンティティ
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/categories" auth="public" summary="データベース実件数付きの Wiki カテゴリ一覧（name/total および slug/count）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/{category}?q=&limit=20&offset=0" auth="public" summary="カテゴリ別のページネーション一覧（characters, sagas, manga, databooks, games, techniques, transformations, locations, races, items）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/wiki/{category}/{idOrSlug}" auth="public" summary="数値 ID または正規スラッグによる詳細レコード（例：son-goku, vegeta, freezer）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/search?q=<検索語>" auth="public" summary="キャラクター・サーガ・エピソード・映画・漫画・データブック横断検索。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/variants" auth="public" summary="サーガ別のキャラクター形態・バリエーション一覧。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/contributors" auth="public" summary="原作者・編集者・アニメーター・声優・作曲家。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/events" auth="public" summary="バトル・天下一武道会・ストーリーイベント。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/media" auth="public" summary="単行本・完全版・フルカラー・公式ガイド等の刊行版。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/wiki/timelines" auth="public" summary="連続性（manga-canon, anime-toei, movies-dbz, xenoverse）。" />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/wiki/categories"
+  auth="public"
+  summary="データベース実件数付きの Wiki カテゴリ一覧（name/total および slug/count）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/wiki/{category}?q=&limit=20&offset=0"
+  auth="public"
+  summary="カテゴリ別のページネーション一覧（characters, sagas, manga, databooks, games, techniques, transformations, locations, races, items）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/wiki/{category}/{idOrSlug}"
+  auth="public"
+  summary="数値 ID または正規スラッグによる詳細レコード（例：son-goku, vegeta, freezer）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/search?q=<検索語>"
+  auth="public"
+  summary="キャラクター・サーガ・エピソード・映画・漫画・データブック横断検索。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/variants"
+  auth="public"
+  summary="サーガ別のキャラクター形態・バリエーション一覧。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/contributors"
+  auth="public"
+  summary="原作者・編集者・アニメーター・声優・作曲家。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/events"
+  auth="public"
+  summary="バトル・天下一武道会・ストーリーイベント。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/media"
+  auth="public"
+  summary="単行本・完全版・フルカラー・公式ガイド等の刊行版。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/wiki/timelines"
+  auth="public"
+  summary="連続性（manga-canon, anime-toei, movies-dbz, xenoverse）。"
+/>
 
 ## 鳥山明・スタッフインタビュー検索
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/search?q=Toriyama" auth="public" summary="291件の翻訳済みインタビュー（鳥山明 88件・377ヒット）に対する全文検索。" />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/interviews/search?q=Toriyama"
+  auth="public"
+  summary="291件の翻訳済みインタビュー（鳥山明 88件・377ヒット）に対する全文検索。"
+/>
 
 ## 日仏英3言語用語集（772語）
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/lexicon?q=<用語>&lang=fr|en|ja" auth="public" summary="日本語（漢字・仮名・ローマ字）・フランス語・英語の正規用語772語を検索。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/public/lexicon/{idOrForm}" auth="public" summary="特定用語の検証済みレコードを取得（例：kamehameha, genkidama, saiyan）。" />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/lexicon?q=<用語>&lang=fr|en|ja"
+  auth="public"
+  summary="日本語（漢字・仮名・ローマ字）・フランス語・英語の正規用語772語を検索。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/public/lexicon/{idOrForm}"
+  auth="public"
+  summary="特定用語の検証済みレコードを取得（例：kamehameha, genkidama, saiyan）。"
+/>
 
 ## 正史（カノン）判定 & 年表
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon?q=<トピック>" auth="public" summary="決定論的正史判定（5段階ランク、スコア/100、ドクトリン規則、一次資料引用）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/canon/references?q=<トピック>" auth="public" summary="一次根拠コーパス（鳥山明発言・データブック解説）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/timeline" auth="public" summary="公式編集年表（エイジ737〜784+）。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/wiki/timeline/events?era=<時代>" auth="public" summary="時代別フィルタ可能な年表イベント。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/wiki/timeline/atlas" auth="public" summary="年表アトラス全データ。" />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/canon?q=<トピック>"
+  auth="public"
+  summary="決定論的正史判定（5段階ランク、スコア/100、ドクトリン規則、一次資料引用）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/canon/references?q=<トピック>"
+  auth="public"
+  summary="一次根拠コーパス（鳥山明発言・データブック解説）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/timeline"
+  auth="public"
+  summary="公式編集年表（エイジ737〜784+）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/wiki/timeline/events?era=<時代>"
+  auth="public"
+  summary="時代別フィルタ可能な年表イベント。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/wiki/timeline/atlas"
+  auth="public"
+  summary="年表アトラス全データ。"
+/>

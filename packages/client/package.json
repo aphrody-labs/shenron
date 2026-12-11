@@ -3,6 +3,16 @@
   "version": "1.4.7",
   "private": false,
   "description": "Complete typed TypeScript/Bun/Edge API client for Shenron (dragonballfr.com & api.dragonballfr.com) — Wiki, TV, Movies, Manga, Databooks, Canon, Lexicon, RAG, Chat SSE, MCP, and Admin.",
+  "keywords": [
+    "api-client",
+    "bun",
+    "dragon-ball",
+    "dragonballfr",
+    "mcp",
+    "openapi",
+    "shenron",
+    "typescript"
+  ],
   "homepage": "https://docs.dragonballfr.com",
   "license": "Apache-2.0",
   "repository": {
@@ -10,15 +20,10 @@
     "url": "git+https://github.com/aphrody-labs/shenron.git",
     "directory": "packages/client"
   },
-  "keywords": [
-    "dragon-ball",
-    "dragonballfr",
-    "shenron",
-    "api-client",
-    "openapi",
-    "mcp",
-    "bun",
-    "typescript"
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,
@@ -26,11 +31,6 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts"
   },
-  "files": [
-    "src",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

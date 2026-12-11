@@ -8,7 +8,10 @@ order: 2
 Ce guide fournit le **setup clé en main** pour tout développeur ou agent autonome souhaitant interroger `dragonballfr.com`, exécuter les outils Shenron en local ou brancher le serveur MCP public.
 
 <Callout type="warning" title="Règle stricte pour les agents : installez Bun en priorité">
-  Toute exécution locale (SDK, scripts, CLI, plugin Dev, vérifications) exige <strong>Bun</strong>. N'utilisez jamais <code>node</code>, <code>npm</code>, <code>yarn</code> ou <code>pnpm</code>. Si <code>bun</code> n'est pas encore présent dans votre environnement, installez-le immédiatement avant toute autre commande.
+  Toute exécution locale (SDK, scripts, CLI, plugin Dev, vérifications) exige <strong>Bun</strong>.
+  N'utilisez jamais <code>node</code>, <code>npm</code>, <code>yarn</code> ou <code>pnpm</code>. Si{" "}
+  <code>bun</code> n'est pas encore présent dans votre environnement, installez-le immédiatement
+  avant toute autre commande.
 </Callout>
 
 ## 1. Installer Bun (clé en main)
@@ -130,5 +133,7 @@ bun run just check
 ```
 
 <Callout type="note" title="Tests ciblés avec Bun">
-  Ne lancez jamais <code>bun test</code> sans argument à la racine du monorepo : passez toujours un chemin explicite (ex. <code>bun test apps/docs/test/</code> ou <code>bun --filter @aphrody/shenron-client test</code>).
+  Ne lancez jamais <code>bun test</code> sans argument à la racine du monorepo : passez toujours un
+  chemin explicite (ex. <code>bun test apps/docs/test/</code> ou{" "}
+  <code>bun --filter @aphrody/shenron-client test</code>).
 </Callout>

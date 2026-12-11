@@ -561,7 +561,10 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
       const items = page.value.items ?? [];
       for (const item of items) yield item;
       offset += items.length;
-      if (items.length < limit || (typeof page.value.total === "number" && offset >= page.value.total)) {
+      if (
+        items.length < limit ||
+        (typeof page.value.total === "number" && offset >= page.value.total)
+      ) {
         break;
       }
     }
@@ -589,7 +592,8 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
 
     health: (reqOpts?: RequestOptions) =>
       request<HealthResponse>("GET", "/api/v1/health", { target: "api", ...reqOpts }),
-    siteHealth: (reqOpts?: RequestOptions) => request<HealthResponse>("GET", "/api/health", reqOpts),
+    siteHealth: (reqOpts?: RequestOptions) =>
+      request<HealthResponse>("GET", "/api/health", reqOpts),
     siteReady: (reqOpts?: RequestOptions) =>
       request<HealthResponse>("GET", "/api/health/ready", reqOpts),
     localHealth: (reqOpts?: RequestOptions) =>
@@ -601,7 +605,10 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     leaderboard: (query?: PaginationQuery, reqOpts?: RequestOptions) =>
       request<Record<string, unknown>>("GET", "/api/public/leaderboard", { ...reqOpts, query }),
     search: (q: string, query?: PaginationQuery, reqOpts?: RequestOptions) =>
-      request<Record<string, unknown>>("GET", "/api/search", { ...reqOpts, query: { ...query, q } }),
+      request<Record<string, unknown>>("GET", "/api/search", {
+        ...reqOpts,
+        query: { ...query, q },
+      }),
 
     wiki: {
       categories: (reqOpts?: RequestOptions) =>
@@ -770,7 +777,10 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
     },
 
     lexicon: {
-      list: (query?: PaginationQuery & { kind?: string; lang?: string }, reqOpts?: RequestOptions) =>
+      list: (
+        query?: PaginationQuery & { kind?: string; lang?: string },
+        reqOpts?: RequestOptions,
+      ) =>
         request<PaginatedResponse<LexiconEntry>>("GET", "/api/public/lexicon", {
           ...reqOpts,
           query,
@@ -814,11 +824,16 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
           body,
         }),
       stream: (body: ChatRequest, reqOpts?: Omit<RequestOptions, "body">) =>
-        streamSse("POST", "/api/v1/chat", { ...body, stream: true }, {
-          target: "api",
-          auth: "user",
-          ...reqOpts,
-        }),
+        streamSse(
+          "POST",
+          "/api/v1/chat",
+          { ...body, stream: true },
+          {
+            target: "api",
+            auth: "user",
+            ...reqOpts,
+          },
+        ),
       resume: (streamId: string, reqOpts?: Omit<RequestOptions, "body">) =>
         streamSse("GET", `/api/v1/chat/streams/${encodeURIComponent(streamId)}`, undefined, {
           target: "api",
@@ -966,7 +981,10 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
 
     plugin: {
       index: (reqOpts?: RequestOptions) =>
-        request<Record<string, unknown>>("GET", "/api/public/plugin", { target: "api", ...reqOpts }),
+        request<Record<string, unknown>>("GET", "/api/public/plugin", {
+          target: "api",
+          ...reqOpts,
+        }),
       export: (format: PluginExportFormat, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>(
           "GET",
@@ -1006,16 +1024,12 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
 
     cdn: {
       url: (path: string) => buildUrl(cdnBaseUrl, path).toString(),
-      health: (reqOpts?: RequestOptions) =>
-        headMetadata("/health", { target: "cdn", ...reqOpts }),
+      health: (reqOpts?: RequestOptions) => headMetadata("/health", { target: "cdn", ...reqOpts }),
       healthJson: (reqOpts?: RequestOptions) =>
         request<HealthResponse>("GET", "/health.json", { target: "cdn", ...reqOpts }),
       head: (path: string, reqOpts?: RequestOptions) =>
         headMetadata(path, { target: "cdn", ...reqOpts }),
-      fetch: (
-        path: string,
-        opts?: RequestOptions & { range?: ByteRangeOptions | string },
-      ) => {
+      fetch: (path: string, opts?: RequestOptions & { range?: ByteRangeOptions | string }) => {
         const rangeHeader = formatRangeHeader(opts?.range);
         return binary(path, {
           target: "cdn",
@@ -1083,8 +1097,7 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
         asset: string,
         query?: { stars?: number; size?: number; variant?: string; name?: string },
         reqOpts?: RequestOptions,
-      ) =>
-        binary(`/api/assets/toriyama-svg/${encodeURIComponent(asset)}`, { ...reqOpts, query }),
+      ) => binary(`/api/assets/toriyama-svg/${encodeURIComponent(asset)}`, { ...reqOpts, query }),
       cropUrl: (query: AssetCropQuery) => buildUrl(baseUrl, "/api/assets/crop", query).toString(),
       cropJson: (query: Omit<AssetCropQuery, "format">, reqOpts?: RequestOptions) =>
         request<Record<string, unknown>>("GET", "/api/assets/crop", {

@@ -7,10 +7,7 @@ import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPa
 import { WikiEmbeddedBattles } from "@/components/wiki/WikiEmbeddedBattles";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
-import {
-  TechniqueVisualFallback,
-  techniquePalette,
-} from "@/components/wiki/TechniqueVisualCard";
+import { TechniqueVisualFallback, techniquePalette } from "@/components/wiki/TechniqueVisualCard";
 import { buildWikiContentPanels } from "@/lib/wiki-panels";
 import { getShenronTechnique, getShenronTechniques } from "@/lib/shenron";
 import { assetUrl } from "@/lib/db-universe";
@@ -164,7 +161,9 @@ export default async function TechniqueDetailPage({
                   <p className="truncate font-semibold text-white">{tech.creatorName}</p>
                   <p className="text-xs text-dbz-orange">Créateur / Référence principale</p>
                 </div>
-                <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${palette.badge}`}>
+                <span
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${palette.badge}`}
+                >
                   Créateur
                 </span>
               </Link>
@@ -202,7 +201,11 @@ export default async function TechniqueDetailPage({
       const bType = tech.type && b.type === tech.type ? 1 : 0;
       return bCreator + bType - (aCreator + aType);
     })
-    .filter((candidate) => (tech.creatorId != null && candidate.creatorId === tech.creatorId) || (tech.type && candidate.type === tech.type))
+    .filter(
+      (candidate) =>
+        (tech.creatorId != null && candidate.creatorId === tech.creatorId) ||
+        (tech.type && candidate.type === tech.type),
+    )
     .slice(0, 6);
 
   const visiblePractitioners = otherPractitioners.slice(0, 8);

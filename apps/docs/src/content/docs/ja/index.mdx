@@ -19,7 +19,9 @@ order: 1
 </StatGrid>
 
 <Callout type="tip" title="認証不要の公開読み取り API">
-  すべての公開読み取りエンドポイント（`/api/public/*`、`/api/openapi.json`、`/mcp`、`/.well-known/mcp.json`）は API キー不要で `Access-Control-Allow-Origin: *` を返します。書き込み・管理系ルートは厳格な fail-closed 保護を適用しています。
+  すべての公開読み取りエンドポイント（`/api/public/*`、`/api/openapi.json`、`/mcp`、`/.well-known/mcp.json`）は
+  API キー不要で `Access-Control-Allow-Origin: *` を返します。書き込み・管理系ルートは厳格な
+  fail-closed 保護を適用しています。
 </Callout>
 
 ## ドキュメントを探索
@@ -65,14 +67,14 @@ order: 1
 
 ## 本番サーフェス一覧
 
-| サーフェス | 正規 URL | ランタイムと役割 |
-| --- | --- | --- |
-| **メイン Web & Wiki** | `https://dragonballfr.com` | Cloudflare Worker（`shenron-site`、vinext + Hyperdrive） |
-| **TV・エピソードポータル** | `https://tv.dragonballfr.com` | 全9アニメシリーズ・28映画・年表専用ポータル |
-| **ネイティブ Rust API & MCP** | `https://api.dragonballfr.com` | `n3` 単一バイナリ `shenron`、PostgreSQL 18 (`pgvector`) + Redis 8 |
-| **公開 MCP サーバー** | `https://dragonballfr.com/mcp` | Streamable HTTP JSON-RPC 2.0、`/.well-known/mcp.json` |
-| **多言語ドキュメント** | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets（`FR` / `EN` / `JA`、MDX → JSX） |
-| **不変メディア CDN** | `https://cdn.dragonballfr.com` | Cloudflare Worker + R2（`CORS: *`、表紙・原画・フレーム） |
+| サーフェス                    | 正規 URL                        | ランタイムと役割                                                  |
+| ----------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| **メイン Web & Wiki**         | `https://dragonballfr.com`      | Cloudflare Worker（`shenron-site`、vinext + Hyperdrive）          |
+| **TV・エピソードポータル**    | `https://tv.dragonballfr.com`   | 全9アニメシリーズ・28映画・年表専用ポータル                       |
+| **ネイティブ Rust API & MCP** | `https://api.dragonballfr.com`  | `n3` 単一バイナリ `shenron`、PostgreSQL 18 (`pgvector`) + Redis 8 |
+| **公開 MCP サーバー**         | `https://dragonballfr.com/mcp`  | Streamable HTTP JSON-RPC 2.0、`/.well-known/mcp.json`             |
+| **多言語ドキュメント**        | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets（`FR` / `EN` / `JA`、MDX → JSX） |
+| **不変メディア CDN**          | `https://cdn.dragonballfr.com`  | Cloudflare Worker + R2（`CORS: *`、表紙・原画・フレーム）         |
 
 ## AI エージェント向けワンコマンド導入（Bun 必須）
 

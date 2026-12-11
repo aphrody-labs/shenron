@@ -24,8 +24,8 @@ import { createShenronClient } from "@aphrody/shenron-client";
 
 const shenron = createShenronClient({
   baseUrl: "https://dragonballfr.com", // défaut : https://dragonballfr.com
-  locale: "fr",                        // "fr" | "en" | "ja" -> Accept-Language
-  timeoutMs: 15_000,                   // timeout AbortSignal.timeout par défaut
+  locale: "fr", // "fr" | "en" | "ja" -> Accept-Language
+  timeoutMs: 15_000, // timeout AbortSignal.timeout par défaut
   token: () => process.env.SHENRON_USER_TOKEN,
   adminToken: () => process.env.SHENRON_ADMIN_TOKEN,
   userAgent: "mon-agent/1.0",
@@ -50,27 +50,27 @@ if (res.ok) {
 
 ## Tous les espaces de noms du SDK
 
-| Namespace | Méthodes principales |
-| --- | --- |
-| Racine | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard()`, `search(q)`, `request()`, `binary()` |
-| `wiki` | `categories()`, `list(category, query)`, `get(category, idOrSlug)` |
-| `series` | `list()`, `get(slugOrCode)` |
-| `episodes` | `list(query)`, `get(idOrSlug)`, `neighbors(idOrSlug)`, `timeline(id, query)` |
-| `movies` | `list(query)`, `get(idOrSlug)` |
-| `manga` | `list()`, `volumes()`, `chapters()`, `pages()`, `search(q)` |
-| `databooks` | `list(query)` |
-| `canon` | `check(q)` |
-| `timeline` | `list()`, `events({ era })`, `atlas()` |
-| `crunchyroll` | `series()`, `seriesDetail(series)`, `resolve({ series, number })` |
-| `lexicon` | `list({ q, lang })`, `get(idOrForm)` |
-| `rag` | `search({ q, limit, mode })`, `context({ q, maxChars })` |
-| `chat` | `models()`, `send(body)`, `stream(body)` *(AsyncGenerator SSE)*, `cancel(streamId)` |
-| `memory` | `list()`, `delete(id)`, `clear()` |
-| `account` | `session()`, `favorites()`, `saveFavorites()`, `watchProgress()`, `saveWatchProgress()`, `removeWatchProgress()` |
-| `site` | `config(section)`, `saveConfig(section, config)` |
-| `vfs` | `info()`, `stat(path)`, `list(path)`, `file(path)`, `query(q)` |
-| `mcp` | `card()`, `call(method, params)` |
-| `admin` | `stats()`, `economyStats()`, `bots()`, `monitoring()`, `pipeline()`, `moderation()` |
+| Namespace     | Méthodes principales                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Racine        | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard()`, `search(q)`, `request()`, `binary()` |
+| `wiki`        | `categories()`, `list(category, query)`, `get(category, idOrSlug)`                                                                              |
+| `series`      | `list()`, `get(slugOrCode)`                                                                                                                     |
+| `episodes`    | `list(query)`, `get(idOrSlug)`, `neighbors(idOrSlug)`, `timeline(id, query)`                                                                    |
+| `movies`      | `list(query)`, `get(idOrSlug)`                                                                                                                  |
+| `manga`       | `list()`, `volumes()`, `chapters()`, `pages()`, `search(q)`                                                                                     |
+| `databooks`   | `list(query)`                                                                                                                                   |
+| `canon`       | `check(q)`                                                                                                                                      |
+| `timeline`    | `list()`, `events({ era })`, `atlas()`                                                                                                          |
+| `crunchyroll` | `series()`, `seriesDetail(series)`, `resolve({ series, number })`                                                                               |
+| `lexicon`     | `list({ q, lang })`, `get(idOrForm)`                                                                                                            |
+| `rag`         | `search({ q, limit, mode })`, `context({ q, maxChars })`                                                                                        |
+| `chat`        | `models()`, `send(body)`, `stream(body)` _(AsyncGenerator SSE)_, `cancel(streamId)`                                                             |
+| `memory`      | `list()`, `delete(id)`, `clear()`                                                                                                               |
+| `account`     | `session()`, `favorites()`, `saveFavorites()`, `watchProgress()`, `saveWatchProgress()`, `removeWatchProgress()`                                |
+| `site`        | `config(section)`, `saveConfig(section, config)`                                                                                                |
+| `vfs`         | `info()`, `stat(path)`, `list(path)`, `file(path)`, `query(q)`                                                                                  |
+| `mcp`         | `card()`, `call(method, params)`                                                                                                                |
+| `admin`       | `stats()`, `economyStats()`, `bots()`, `monitoring()`, `pipeline()`, `moderation()`                                                             |
 
 ## Appel direct MCP via le SDK
 

@@ -28,7 +28,13 @@ interface UnifiedServerStatus {
   version?: string;
   runtime?: string;
   db?: { ok?: boolean; connected?: boolean; configured?: boolean; latencyMs?: number };
-  cache?: { mode?: string; backend?: string; ok?: boolean; connected?: boolean; memoryEntries?: number };
+  cache?: {
+    mode?: string;
+    backend?: string;
+    ok?: boolean;
+    connected?: boolean;
+    memoryEntries?: number;
+  };
 }
 
 async function fetchLiveServices(
@@ -99,11 +105,9 @@ export default function ServicesPage() {
   }, [services.data, filter]);
 
   const total = services.data?.actions.length ?? 0;
-  const dbOnline =
-    serverStatus.data?.db?.connected ?? serverStatus.data?.db?.ok ?? false;
+  const dbOnline = serverStatus.data?.db?.connected ?? serverStatus.data?.db?.ok ?? false;
   const cacheLabel = serverStatus.data?.cache?.backend ?? serverStatus.data?.cache?.mode;
-  const cacheOnline =
-    serverStatus.data?.cache?.connected ?? serverStatus.data?.cache?.ok ?? true;
+  const cacheOnline = serverStatus.data?.cache?.connected ?? serverStatus.data?.cache?.ok ?? true;
 
   const refreshLive = () => {
     void queryClient.fetchQuery({

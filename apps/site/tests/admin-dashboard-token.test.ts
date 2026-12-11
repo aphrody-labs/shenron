@@ -72,12 +72,10 @@ describe("sonde dashboard par jeton admin", () => {
     expect(payload.services.find((service: { id: string }) => service.id === "api").state).toBe(
       "ok",
     );
-    expect(
-      payload.services.find((service: { id: string }) => service.id === "redis").state,
-    ).toBe("ok");
-    expect(
-      payload.services.find((service: { id: string }) => service.id === "bot"),
-    ).toMatchObject({
+    expect(payload.services.find((service: { id: string }) => service.id === "redis").state).toBe(
+      "ok",
+    );
+    expect(payload.services.find((service: { id: string }) => service.id === "bot")).toMatchObject({
       state: "degraded",
       detail: "bot_offline",
     });

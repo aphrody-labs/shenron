@@ -221,7 +221,8 @@ async function probeBot(apiOrigin: string, token: string | undefined): Promise<S
     return {
       id: "bot",
       label: "Discord Bot",
-      state: result.response.status === 401 || result.response.status === 503 ? "unknown" : "degraded",
+      state:
+        result.response.status === 401 || result.response.status === 503 ? "unknown" : "degraded",
       latencyMs: result.latencyMs,
       detail:
         result.response.status === 401 || result.response.status === 503

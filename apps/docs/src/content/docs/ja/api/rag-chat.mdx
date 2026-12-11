@@ -9,24 +9,114 @@ Shenron ネイティブ RAG エンジン（Rust + PostgreSQL 18 `pgvector` + BM2
 
 ## 公開 RAG 検索（認証不要）
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/rag/search?q=<検索語>&limit=5" auth="public" summary="ベクトル＋語彙のハイブリッド検索。スコアと正規 URL 付きパッセージを返却。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/rag/context?q=<検索語>&maxChars=6000" auth="public" summary="LLM プロンプトにそのまま渡せる番号付き [1], [2]… コンテキストを maxChars 以内で生成。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/sources" auth="public" summary="登録済み外部一次ソース28件の一覧。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/vfs/info" auth="public" summary="PostgreSQL 18 カタログおよび RAG コーパスの最新件数。" />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/public/rag/search?q=<検索語>&limit=5"
+  auth="public"
+  summary="ベクトル＋語彙のハイブリッド検索。スコアと正規 URL 付きパッセージを返却。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/public/rag/context?q=<検索語>&maxChars=6000"
+  auth="public"
+  summary="LLM プロンプトにそのまま渡せる番号付き [1], [2]… コンテキストを maxChars 以内で生成。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/sources"
+  auth="public"
+  summary="登録済み外部一次ソース28件の一覧。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/public/vfs/info"
+  auth="public"
+  summary="PostgreSQL 18 カタログおよび RAG コーパスの最新件数。"
+/>
 
 ## 出典付きチャット（SSE / WebSocket）
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/models" auth="public" summary="利用可能モデル一覧。" />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/chat" auth="owner" summary="メッセージを送信し Server-Sent Events (SSE) でストリーミング応答を取得。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/chat/streams/{streamId}" auth="owner" summary="中断された SSE ストリームを streamId で再開。" />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/chat/streams/{streamId}/cancel" auth="owner" summary="実行中の生成ストリームを即時キャンセル。" />
-<Endpoint method="WS" host="wss://api.dragonballfr.com" path="/api/v1/chat/ws" auth="owner" summary="双方向 WebSocket チャンネル（idleTimeout 120秒、定期 ping 有効）。" />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/models"
+  auth="public"
+  summary="利用可能モデル一覧。"
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/chat"
+  auth="owner"
+  summary="メッセージを送信し Server-Sent Events (SSE) でストリーミング応答を取得。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/chat/streams/{streamId}"
+  auth="owner"
+  summary="中断された SSE ストリームを streamId で再開。"
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/chat/streams/{streamId}/cancel"
+  auth="owner"
+  summary="実行中の生成ストリームを即時キャンセル。"
+/>
+<Endpoint
+  method="WS"
+  host="wss://api.dragonballfr.com"
+  path="/api/v1/chat/ws"
+  auth="owner"
+  summary="双方向 WebSocket チャンネル（idleTimeout 120秒、定期 ping 有効）。"
+/>
 
 ## メモリ・会話同期・OCR (`owner`)
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/memory" auth="owner" summary="保存済みメモリ項目の一覧取得。" />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/memory/{id}/delete" auth="owner" summary="特定メモリ項目の削除。" />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/memory/clear" auth="owner" summary="認証済みオーナーの全メモリ項目をクリア。" />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/sync/conversations" auth="owner" summary="ローカル会話をサーバーへ同期。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/sync/conversations" auth="owner" summary="同期済み会話の取得。" />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/ocr" auth="owner" summary="ドラゴンボール日本語スキャンの OCR 書き起こし。" />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/memory"
+  auth="owner"
+  summary="保存済みメモリ項目の一覧取得。"
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/memory/{id}/delete"
+  auth="owner"
+  summary="特定メモリ項目の削除。"
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/memory/clear"
+  auth="owner"
+  summary="認証済みオーナーの全メモリ項目をクリア。"
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/sync/conversations"
+  auth="owner"
+  summary="ローカル会話をサーバーへ同期。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/sync/conversations"
+  auth="owner"
+  summary="同期済み会話の取得。"
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/ocr"
+  auth="owner"
+  summary="ドラゴンボール日本語スキャンの OCR 書き起こし。"
+/>

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import {
-  PUBLIC_ASSET_CORS,
-  listToriyamaSvgCatalog,
-} from "@aphrody/shenron-ui/toriyama-svg/render";
+import { PUBLIC_ASSET_CORS, listToriyamaSvgCatalog } from "@aphrody/shenron-ui/toriyama-svg/render";
 
 export const dynamic = "force-dynamic";
 

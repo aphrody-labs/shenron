@@ -19,7 +19,9 @@ order: 1
 </StatGrid>
 
 <Callout type="tip" title="Accès public sans authentification">
-  Toutes les routes de lecture publiques (`/api/public/*`, `/api/openapi.json`, `/mcp`, `/.well-known/mcp.json`) répondent sans clé API avec `Access-Control-Allow-Origin: *`. Les routes d'écriture et d'administration restent strictement protégées (fail-closed).
+  Toutes les routes de lecture publiques (`/api/public/*`, `/api/openapi.json`, `/mcp`,
+  `/.well-known/mcp.json`) répondent sans clé API avec `Access-Control-Allow-Origin: *`. Les routes
+  d'écriture et d'administration restent strictement protégées (fail-closed).
 </Callout>
 
 ## Explorer la documentation
@@ -65,14 +67,14 @@ order: 1
 
 ## Surfaces de production
 
-| Surface | URL canonique | Runtime & rôle |
-| --- | --- | --- |
-| **Site principal & Wiki** | `https://dragonballfr.com` | Cloudflare Worker (`shenron-site`, vinext + Hyperdrive) |
-| **Portail TV & Épisodes** | `https://tv.dragonballfr.com` | Portail dédié aux 9 séries anime, 28 films et chronologie |
-| **API Rust native & MCP** | `https://api.dragonballfr.com` | Binaire unique `shenron` sur `n3`, PostgreSQL 18 (`pgvector`) + Redis 8 |
-| **Serveur MCP public** | `https://dragonballfr.com/mcp` | Streamable HTTP JSON-RPC 2.0, `/.well-known/mcp.json` |
-| **Documentation multilingue** | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets (`FR` / `EN` / `JA`, MDX → JSX) |
-| **CDN médias immuable** | `https://cdn.dragonballfr.com` | Cloudflare Worker + R2 (`CORS: *`, couvertures, planches, frames) |
+| Surface                       | URL canonique                   | Runtime & rôle                                                          |
+| ----------------------------- | ------------------------------- | ----------------------------------------------------------------------- |
+| **Site principal & Wiki**     | `https://dragonballfr.com`      | Cloudflare Worker (`shenron-site`, vinext + Hyperdrive)                 |
+| **Portail TV & Épisodes**     | `https://tv.dragonballfr.com`   | Portail dédié aux 9 séries anime, 28 films et chronologie               |
+| **API Rust native & MCP**     | `https://api.dragonballfr.com`  | Binaire unique `shenron` sur `n3`, PostgreSQL 18 (`pgvector`) + Redis 8 |
+| **Serveur MCP public**        | `https://dragonballfr.com/mcp`  | Streamable HTTP JSON-RPC 2.0, `/.well-known/mcp.json`                   |
+| **Documentation multilingue** | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets (`FR` / `EN` / `JA`, MDX → JSX)        |
+| **CDN médias immuable**       | `https://cdn.dragonballfr.com`  | Cloudflare Worker + R2 (`CORS: *`, couvertures, planches, frames)       |
 
 ## Installation clé en main pour agents IA (Bun obligatoire)
 

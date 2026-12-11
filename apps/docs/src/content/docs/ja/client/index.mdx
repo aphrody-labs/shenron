@@ -41,13 +41,13 @@ if (goku.ok) {
 
 ## SDK 名前空間一覧
 
-| 名前空間 | 主なメソッド |
-| --- | --- |
-| ルート | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard()`, `search(q)`, `request()`, `binary()` |
-| `wiki` | `categories()`, `list(category, query)`, `get(category, idOrSlug)` |
-| `series` / `episodes` / `movies` | `list()`, `get()`, `neighbors()`, `timeline()` |
-| `manga` / `databooks` | `list()`, `volumes()`, `chapters()`, `pages()`, `search(q)` |
-| `canon` / `timeline` / `crunchyroll` | `check(q)`, `events({ era })`, `atlas()`, `resolve({ series, number })` |
-| `lexicon` / `rag` | `list({ q, lang })`, `search({ q, limit })`, `context({ q, maxChars })` |
-| `chat` / `memory` | `models()`, `send()`, `stream()` *(SSE AsyncGenerator)*, `cancel()`, `clear()` |
-| `account` / `site` / `vfs` / `mcp` / `admin` | `session()`, `favorites()`, `watchProgress()`, `config()`, `info()`, `call()`, `monitoring()` |
+| 名前空間                                     | 主なメソッド                                                                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| ルート                                       | `health()`, `siteHealth()`, `siteReady()`, `localHealth()`, `openApi()`, `publicStats()`, `leaderboard()`, `search(q)`, `request()`, `binary()` |
+| `wiki`                                       | `categories()`, `list(category, query)`, `get(category, idOrSlug)`                                                                              |
+| `series` / `episodes` / `movies`             | `list()`, `get()`, `neighbors()`, `timeline()`                                                                                                  |
+| `manga` / `databooks`                        | `list()`, `volumes()`, `chapters()`, `pages()`, `search(q)`                                                                                     |
+| `canon` / `timeline` / `crunchyroll`         | `check(q)`, `events({ era })`, `atlas()`, `resolve({ series, number })`                                                                         |
+| `lexicon` / `rag`                            | `list({ q, lang })`, `search({ q, limit })`, `context({ q, maxChars })`                                                                         |
+| `chat` / `memory`                            | `models()`, `send()`, `stream()` _(SSE AsyncGenerator)_, `cancel()`, `clear()`                                                                  |
+| `account` / `site` / `vfs` / `mcp` / `admin` | `session()`, `favorites()`, `watchProgress()`, `config()`, `info()`, `call()`, `monitoring()`                                                   |

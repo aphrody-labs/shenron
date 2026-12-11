@@ -9,36 +9,144 @@ Shenron's media APIs unify the streaming catalog (`tv.dragonballfr.com`), offici
 
 ## Anime Series & Episodes (9 Series · 881 Episodes)
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/series" auth="public" summary="All 9 indexed series (DBS_BEERUS, DB_DAIMA, DB, DBZ, DBZ_KAI, DBZ_KAI_FINAL, DBGT, DBS, SDBH)." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/series/{slugOrCode}" auth="public" summary="Single series metadata (episode count, broadcast dates, synopsis)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes?series=DBZ&limit=20&offset=0" auth="public" summary="Paginated catalog of 881 episodes, filterable by series code." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}" auth="public" summary="Full episode record: FR/EN/JA titles, synopsis, playback offers, subtitles." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/episodes/{slugOrId}/neighbors" auth="public" summary="Previous and next episode navigation within the series." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="Chronological episode frames or GIFs." />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/series"
+  auth="public"
+  summary="All 9 indexed series (DBS_BEERUS, DB_DAIMA, DB, DBZ, DBZ_KAI, DBZ_KAI_FINAL, DBGT, DBS, SDBH)."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/series/{slugOrCode}"
+  auth="public"
+  summary="Single series metadata (episode count, broadcast dates, synopsis)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes?series=DBZ&limit=20&offset=0"
+  auth="public"
+  summary="Paginated catalog of 881 episodes, filterable by series code."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}"
+  auth="public"
+  summary="Full episode record: FR/EN/JA titles, synopsis, playback offers, subtitles."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/episodes/{slugOrId}/neighbors"
+  auth="public"
+  summary="Previous and next episode navigation within the series."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}/timeline?kind=frame"
+  auth="public"
+  summary="Chronological episode frames or GIFs."
+/>
 
 ## Movies, TV Specials & OVAs (28 Works)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/movies" auth="public" summary="Complete catalog of all 28 movies, TV specials, and OVAs." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/movies/{id}" auth="public" summary="Single movie record (runtime, release dates, staff, watch links)." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/movies"
+  auth="public"
+  summary="Complete catalog of all 28 movies, TV specials, and OVAs."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/movies/{id}"
+  auth="public"
+  summary="Single movie record (runtime, release dates, staff, watch links)."
+/>
 
 ## Official Crunchyroll Resolver
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/series" auth="public" summary="Official Crunchyroll Dragon Ball series coverage." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/series/{series}" auth="public" summary="All Crunchyroll watch offers for one series (e.g. DBZ, DBS, DB_DAIMA)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/resolve?series=DBZ&number=1" auth="public" summary="Resolve an official Crunchyroll offer by episode ID, series+number, or Crunchyroll ID." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/crunchyroll/series"
+  auth="public"
+  summary="Official Crunchyroll Dragon Ball series coverage."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/crunchyroll/series/{series}"
+  auth="public"
+  summary="All Crunchyroll watch offers for one series (e.g. DBZ, DBS, DB_DAIMA)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/crunchyroll/resolve?series=DBZ&number=1"
+  auth="public"
+  summary="Resolve an official Crunchyroll offer by episode ID, series+number, or Crunchyroll ID."
+/>
 
 ## Manga (329 Volumes · 979 Chapters)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/manga" auth="public" summary="Complete manga catalog (Tankōbon, Kanzenban, Full Color, Dragon Ball Super)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/manga/search?q=<term>" auth="public" summary="Full-text OCR search across transcribed manga pages." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/volumes" auth="public" summary="Paginated list of 329 indexed volumes." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/chapters?volumeId=1" auth="public" summary="Paginated list of 979 chapters, filterable by volume." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/pages?chapterId=1" auth="public" summary="Chapter pages and metadata." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/manga"
+  auth="public"
+  summary="Complete manga catalog (Tankōbon, Kanzenban, Full Color, Dragon Ball Super)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/manga/search?q=<term>"
+  auth="public"
+  summary="Full-text OCR search across transcribed manga pages."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/manga/volumes"
+  auth="public"
+  summary="Paginated list of 329 indexed volumes."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/manga/chapters?volumeId=1"
+  auth="public"
+  summary="Paginated list of 979 chapters, filterable by volume."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/manga/pages?chapterId=1"
+  auth="public"
+  summary="Chapter pages and metadata."
+/>
 
 ## Official Databooks & Guides (448 Works)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/databooks" auth="public" summary="Catalog of 448 official databooks, Daizenshuu, Chōzenshū, artbooks, and guides." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/databooks/search?q=<term>" auth="public" summary="Search transcribed databook plate texts." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/databooks"
+  auth="public"
+  summary="Catalog of 448 official databooks, Daizenshuu, Chōzenshū, artbooks, and guides."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/databooks/search?q=<term>"
+  auth="public"
+  summary="Search transcribed databook plate texts."
+/>
 
 ## Canonical Redirects
 

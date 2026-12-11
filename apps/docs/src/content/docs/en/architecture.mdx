@@ -9,18 +9,19 @@ Shenron runs on a hybrid **edge + native server** architecture engineered for lo
 
 ## Production Topology
 
-| Layer | Component | Infrastructure |
-| --- | --- | --- |
-| **Edge Web & Wiki** | `shenron-site` (`apps/site`) | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
-| **Edge Docs** | `shenron-docs` (`apps/docs`) | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, FR / EN / JA) |
-| **Edge CDN** | `shenron-cdn` | Cloudflare Worker + R2 (`cdn.dragonballfr.com`, covers, plates, frames) |
-| **Native Backend** | Single `shenron` binary (`crates/shenron-cli`) | Single `n3` host behind Cloudflare Tunnel (`api.dragonballfr.com`) |
-| **Database** | PostgreSQL 18 + `pgvector` | Drizzle schema (`packages/db`) + SQL migrations (`infra/sql`) on `n3` |
-| **Cache & Realtime** | Redis 8 | Request caching, rate limiting, and coordination on `n3` |
-| **Discord Bot** | `apps/bot` (Discord.js on Bun) | Gateway on `n3` calling `SHENRON_API_URL` only (no direct DB connections) |
+| Layer                | Component                                      | Infrastructure                                                              |
+| -------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| **Edge Web & Wiki**  | `shenron-site` (`apps/site`)                   | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
+| **Edge Docs**        | `shenron-docs` (`apps/docs`)                   | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, FR / EN / JA)    |
+| **Edge CDN**         | `shenron-cdn`                                  | Cloudflare Worker + R2 (`cdn.dragonballfr.com`, covers, plates, frames)     |
+| **Native Backend**   | Single `shenron` binary (`crates/shenron-cli`) | Single `n3` host behind Cloudflare Tunnel (`api.dragonballfr.com`)          |
+| **Database**         | PostgreSQL 18 + `pgvector`                     | Drizzle schema (`packages/db`) + SQL migrations (`infra/sql`) on `n3`       |
+| **Cache & Realtime** | Redis 8                                        | Request caching, rate limiting, and coordination on `n3`                    |
+| **Discord Bot**      | `apps/bot` (Discord.js on Bun)                 | Gateway on `n3` calling `SHENRON_API_URL` only (no direct DB connections)   |
 
 <Callout type="note" title="No Direct Database Connections from Frontends or Bot">
-  Frontends and the Discord bot never open direct PostgreSQL connections; every operation goes through the typed HTTP API or Worker Hyperdrive bindings.
+  Frontends and the Discord bot never open direct PostgreSQL connections; every operation goes
+  through the typed HTTP API or Worker Hyperdrive bindings.
 </Callout>
 
 ## Monorepo Layout
@@ -49,15 +50,15 @@ shenron/
 
 The design system (`packages/ui/src/styles.css` and `docs/design/design-system/shenron/MASTER.md`) uses **measured colour values** sampled directly from original tankōbon covers and full-colour Akira Toriyama editions:
 
-| Role | Shenron Night (default dark) | Shenron Day (warm parchment) | Measured Source |
-| --- | --- | --- | --- |
-| Canvas | `#0a0a0a` | `#efe9d8` | Deep official DB black / parchment (`--color-os`) |
-| Card surface | `#141410` | `#e7dfc9` | Warm elevated surface (`--color-dbz-card`) |
-| Body text | `#efe9d8` | `#131b08` | Bone white / manga ink (`--color-encre`) |
-| Primary accent | `#e78220` | `#c46f1b` | Goku's gi orange (measured 27.4%, AA 7.18:1) |
-| Link | `#ff9c48` | `#844500` | Verified WCAG AA/AAA across Night & Day |
-| Focus ring | `#4ba8ff` | `#087cb2` | Ki blue (`--color-dbz-ki`) |
-| Success / GET | `#2e9b41` | `#1b7340` | Measured Shenron scale green |
+| Role           | Shenron Night (default dark) | Shenron Day (warm parchment) | Measured Source                                   |
+| -------------- | ---------------------------- | ---------------------------- | ------------------------------------------------- |
+| Canvas         | `#0a0a0a`                    | `#efe9d8`                    | Deep official DB black / parchment (`--color-os`) |
+| Card surface   | `#141410`                    | `#e7dfc9`                    | Warm elevated surface (`--color-dbz-card`)        |
+| Body text      | `#efe9d8`                    | `#131b08`                    | Bone white / manga ink (`--color-encre`)          |
+| Primary accent | `#e78220`                    | `#c46f1b`                    | Goku's gi orange (measured 27.4%, AA 7.18:1)      |
+| Link           | `#ff9c48`                    | `#844500`                    | Verified WCAG AA/AAA across Night & Day           |
+| Focus ring     | `#4ba8ff`                    | `#087cb2`                    | Ki blue (`--color-dbz-ki`)                        |
+| Success / GET  | `#2e9b41`                    | `#1b7340`                    | Measured Shenron scale green                      |
 
 ### Measured Vector Identity (`toriyama-svg`)
 

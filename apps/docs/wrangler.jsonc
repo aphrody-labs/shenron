@@ -6,8 +6,8 @@
   "routes": [
     {
       "pattern": "docs.dragonballfr.com",
-      "custom_domain": true
-    }
+      "custom_domain": true,
+    },
   ],
   "assets": {
     "directory": "./dist",
@@ -32,11 +32,11 @@
       "/server",
       "/server/*",
       "/corpus",
-      "/corpus/*"
-    ]
+      "/corpus/*",
+    ],
   },
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 0.1
-  }
+    "head_sampling_rate": 0.1,
+  },
 }

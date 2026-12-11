@@ -9,13 +9,55 @@ Shenron HTTP API は **172本のサイト／エッジルート**（`https://drag
 
 ## ヘルスチェック & ディスカバリ
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/health" auth="public" summary="Rust バックエンドの稼働状態（PostgreSQL 18、Redis 8、バイナリバージョン）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health" auth="public" summary="Cloudflare Worker (shenron-site) の生存確認。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/ready" auth="public" summary="API・PostgreSQL・RAG を含む総合レディネス確認。" />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/local/health" auth="public" summary="ローカルランタイム・コーパス・OCR 状態。" />
-<Endpoint method="GET" host="https://docs.dragonballfr.com" path="/health" auth="public" summary="多言語ドキュメント Worker の稼働確認。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/openapi.json" auth="public" summary="正規 OpenAPI 3.1 仕様書（/openapi.json にミラー）。" />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="公開 MCP ディスカバリカード。" />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/health"
+  auth="public"
+  summary="Rust バックエンドの稼働状態（PostgreSQL 18、Redis 8、バイナリバージョン）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/health"
+  auth="public"
+  summary="Cloudflare Worker (shenron-site) の生存確認。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/health/ready"
+  auth="public"
+  summary="API・PostgreSQL・RAG を含む総合レディネス確認。"
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/local/health"
+  auth="public"
+  summary="ローカルランタイム・コーパス・OCR 状態。"
+/>
+<Endpoint
+  method="GET"
+  host="https://docs.dragonballfr.com"
+  path="/health"
+  auth="public"
+  summary="多言語ドキュメント Worker の稼働確認。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/openapi.json"
+  auth="public"
+  summary="正規 OpenAPI 3.1 仕様書（/openapi.json にミラー）。"
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/.well-known/mcp.json"
+  auth="public"
+  summary="公開 MCP ディスカバリカード。"
+/>
 
 ## 共通仕様
 

@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ReactNode } from "react";
-import {
-  DOCS_LOCALES,
-  DOCS_STRINGS,
-  LOCALE_META,
-  localizedHref,
-  type DocsLocale,
-} from "../i18n";
+import { DOCS_LOCALES, DOCS_STRINGS, LOCALE_META, localizedHref, type DocsLocale } from "../i18n";
 import {
   DragonBallFourStar,
   MenuIcon,

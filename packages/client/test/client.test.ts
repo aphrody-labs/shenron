@@ -37,7 +37,10 @@ describe("@aphrody/shenron-client", () => {
         const hdrs = new Headers(init?.headers);
         seenIfNoneMatch.push(hdrs.get("If-None-Match"));
         if (calls === 1) {
-          return Response.json({ categories: [{ slug: "characters", label: "Characters" }] }, { headers: { ETag: '"etag-1"' } });
+          return Response.json(
+            { categories: [{ slug: "characters", label: "Characters" }] },
+            { headers: { ETag: '"etag-1"' } },
+          );
         }
         return new Response(null, { status: 304, headers: { ETag: '"etag-1"' } });
       }) as typeof fetch,
@@ -109,9 +112,12 @@ describe("@aphrody/shenron-client", () => {
       baseUrl: "https://api.dragonballfr.com",
       fetch: (async (input: RequestInfo | URL) => {
         if (String(input).endsWith("/mcp")) {
-          return new Response('event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"dragonball.search"}]}}\n\n', {
-            headers: { "Content-Type": "text/event-stream" },
-          });
+          return new Response(
+            'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"dragonball.search"}]}}\n\n',
+            {
+              headers: { "Content-Type": "text/event-stream" },
+            },
+          );
         }
         return new Response(sseBody, {
           headers: { "Content-Type": "text/event-stream" },
@@ -147,7 +153,9 @@ describe("@aphrody/shenron-client", () => {
     });
 
     const collected = [];
-    for await (const item of client.paginate((q) => client.wiki.list("characters", q), { limit: 2 })) {
+    for await (const item of client.paginate((q) => client.wiki.list("characters", q), {
+      limit: 2,
+    })) {
       collected.push(item);
     }
     expect(collected).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
@@ -191,9 +199,15 @@ describe("@aphrody/shenron-client", () => {
       }) as typeof fetch,
     });
 
-    expect(client.cdn.url("assets/wiki/goku.webp")).toBe("https://cdn.dragonballfr.com/assets/wiki/goku.webp");
-    expect(client.cdn.wikiAssetUrl("goku.webp")).toBe("https://dragonballfr.com/api/wiki-assets/goku.webp");
-    expect(client.media.episodeVideoUrl(875)).toBe("https://dragonballfr.com/api/episodes/875/video");
+    expect(client.cdn.url("assets/wiki/goku.webp")).toBe(
+      "https://cdn.dragonballfr.com/assets/wiki/goku.webp",
+    );
+    expect(client.cdn.wikiAssetUrl("goku.webp")).toBe(
+      "https://dragonballfr.com/api/wiki-assets/goku.webp",
+    );
+    expect(client.media.episodeVideoUrl(875)).toBe(
+      "https://dragonballfr.com/api/episodes/875/video",
+    );
     expect(client.media.interviewVideoUrl("toriyama-1995")).toBe(
       "https://dragonballfr.com/api/interviews/video/toriyama-1995",
     );

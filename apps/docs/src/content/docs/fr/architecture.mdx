@@ -9,18 +9,20 @@ Shenron repose sur une architecture hybride **edge + serveur natif** conçue pou
 
 ## Topologie de production
 
-| Couche | Composant | Infrastructure |
-| --- | --- | --- |
-| **Edge Web & Wiki** | `shenron-site` (`apps/site`) | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`) |
-| **Edge Docs** | `shenron-docs` (`apps/docs`) | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, 3 langues FR/EN/JA) |
-| **Edge CDN** | `shenron-cdn` | Cloudflare Worker + R2 (`cdn.dragonballfr.com`, images, couvertures, planches) |
-| **Backend natif** | Binaire unique `shenron` (`crates/shenron-cli`) | Hôte unique `n3` derrière Cloudflare Tunnel (`api.dragonballfr.com`) |
-| **Base de données** | PostgreSQL 18 + extension `pgvector` | Schéma Drizzle (`packages/db`) + migrations SQL (`infra/sql`) sur `n3` |
-| **Cache & temps réel** | Redis 8 | Cache requêtes, limitation de débit et coordination sur `n3` |
-| **Bot Discord** | `apps/bot` (Discord.js + Bun) | Passerelle sur `n3` consommant uniquement `SHENRON_API_URL` (jamais de connexion DB directe) |
+| Couche                 | Composant                                       | Infrastructure                                                                               |
+| ---------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Edge Web & Wiki**    | `shenron-site` (`apps/site`)                    | Cloudflare Workers + Hyperdrive (`dragonballfr.com`, `tv.dragonballfr.com`)                  |
+| **Edge Docs**          | `shenron-docs` (`apps/docs`)                    | Cloudflare Workers Static Assets (`docs.dragonballfr.com`, 3 langues FR/EN/JA)               |
+| **Edge CDN**           | `shenron-cdn`                                   | Cloudflare Worker + R2 (`cdn.dragonballfr.com`, images, couvertures, planches)               |
+| **Backend natif**      | Binaire unique `shenron` (`crates/shenron-cli`) | Hôte unique `n3` derrière Cloudflare Tunnel (`api.dragonballfr.com`)                         |
+| **Base de données**    | PostgreSQL 18 + extension `pgvector`            | Schéma Drizzle (`packages/db`) + migrations SQL (`infra/sql`) sur `n3`                       |
+| **Cache & temps réel** | Redis 8                                         | Cache requêtes, limitation de débit et coordination sur `n3`                                 |
+| **Bot Discord**        | `apps/bot` (Discord.js + Bun)                   | Passerelle sur `n3` consommant uniquement `SHENRON_API_URL` (jamais de connexion DB directe) |
 
 <Callout type="note" title="Frontends et bot sans accès SQL direct">
-  Conformément au contrat d'architecture Shenron, les frontends web et le bot Discord n'ouvrent jamais de connexion PostgreSQL directe : toute lecture ou écriture passe par l'API HTTP typée ou Hyperdrive contrôlé côté Worker.
+  Conformément au contrat d'architecture Shenron, les frontends web et le bot Discord n'ouvrent
+  jamais de connexion PostgreSQL directe : toute lecture ou écriture passe par l'API HTTP typée ou
+  Hyperdrive contrôlé côté Worker.
 </Callout>
 
 ## Structure du monorepo
@@ -49,15 +51,15 @@ shenron/
 
 Le design system (`packages/ui/src/styles.css` et `docs/design/design-system/shenron/MASTER.md`) s'appuie sur des **mesures colorimétriques réelles** relevées sur les couvertures des tankōbon originaux et des éditions couleur d'Akira Toriyama :
 
-| Rôle | Shenron Nuit (sombre par défaut) | Shenron Jour (parchemin clair) | Origine mesurée |
-| --- | --- | --- | --- |
-| Fond principal | `#0a0a0a` | `#efe9d8` | Noir profond DB officiel / papier parchemin (`--color-os`) |
-| Surface carte | `#141410` | `#e7dfc9` | Surface élevée chaude (`--color-dbz-card`) |
-| Texte principal | `#efe9d8` | `#131b08` | Blanc os / encre de planche (`--color-encre`) |
-| Accent primaire | `#e78220` | `#c46f1b` | Orange du gi de Goku (mesuré à 27,4 %, contraste AA 7,18:1) |
-| Lien | `#ff9c48` | `#844500` | Contraste AA/AAA garanti sur Nuit et Jour |
-| Anneau focus | `#4ba8ff` | `#087cb2` | Bleu Ki (`--color-dbz-ki`) |
-| Succès / GET | `#2e9b41` | `#1b7340` | Vert des écailles de Shenron |
+| Rôle            | Shenron Nuit (sombre par défaut) | Shenron Jour (parchemin clair) | Origine mesurée                                             |
+| --------------- | -------------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| Fond principal  | `#0a0a0a`                        | `#efe9d8`                      | Noir profond DB officiel / papier parchemin (`--color-os`)  |
+| Surface carte   | `#141410`                        | `#e7dfc9`                      | Surface élevée chaude (`--color-dbz-card`)                  |
+| Texte principal | `#efe9d8`                        | `#131b08`                      | Blanc os / encre de planche (`--color-encre`)               |
+| Accent primaire | `#e78220`                        | `#c46f1b`                      | Orange du gi de Goku (mesuré à 27,4 %, contraste AA 7,18:1) |
+| Lien            | `#ff9c48`                        | `#844500`                      | Contraste AA/AAA garanti sur Nuit et Jour                   |
+| Anneau focus    | `#4ba8ff`                        | `#087cb2`                      | Bleu Ki (`--color-dbz-ki`)                                  |
+| Succès / GET    | `#2e9b41`                        | `#1b7340`                      | Vert des écailles de Shenron                                |
 
 ### Identité vectorielle mesurée (`toriyama-svg`)
 

@@ -9,16 +9,18 @@ Shenron は **公開読み取りサーフェス**（認証不要・キャッシ�
 
 ## 権限レベル一覧
 
-| レベル | 認証方式 | 対象範囲 |
-| --- | --- | --- |
-| `public` | 不要 | Wiki、シリーズ、エピソード、映画、漫画、データブック、正史、年表、用語集、公開 RAG、インタビュー、OpenAPI、読み取り専用 MCP |
-| `user` / `reader` | 署名済みセッション Cookie または `Authorization: Bearer <token>` | アカウントセッション、お気に入り、視聴進捗 |
-| `owner` | オーナー `Authorization: Bearer <token>` | SSE ストリーミングチャット (`/api/v1/chat`)、ストリーム再開/停止、WebSocket、会話同期、メモリ、OCR |
-| `bot` | `X-Shenron-Bot-Secret` または内部サービストークン | Discord.js ボット (`apps/bot`) から Rust API への連携 |
-| `admin` | `Authorization: Bearer <adminToken>`、管理者 Cookie、または `CF-Access-Jwt-Assertion` | サイト設定更新 (`POST /api/v1/site/*`)、監視、統計、モデレーション、パイプライン、書き込み系 MCP ツール |
+| レベル            | 認証方式                                                                              | 対象範囲                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `public`          | 不要                                                                                  | Wiki、シリーズ、エピソード、映画、漫画、データブック、正史、年表、用語集、公開 RAG、インタビュー、OpenAPI、読み取り専用 MCP |
+| `user` / `reader` | 署名済みセッション Cookie または `Authorization: Bearer <token>`                      | アカウントセッション、お気に入り、視聴進捗                                                                                  |
+| `owner`           | オーナー `Authorization: Bearer <token>`                                              | SSE ストリーミングチャット (`/api/v1/chat`)、ストリーム再開/停止、WebSocket、会話同期、メモリ、OCR                          |
+| `bot`             | `X-Shenron-Bot-Secret` または内部サービストークン                                     | Discord.js ボット (`apps/bot`) から Rust API への連携                                                                       |
+| `admin`           | `Authorization: Bearer <adminToken>`、管理者 Cookie、または `CF-Access-Jwt-Assertion` | サイト設定更新 (`POST /api/v1/site/*`)、監視、統計、モデレーション、パイプライン、書き込み系 MCP ツール                     |
 
 <Callout type="warning" title="Fail-Closed 保護">
-  サーバーシークレット未設定またはトークン無効の場合、<code>owner</code>・<code>bot</code>・<code>admin</code> ルートは例外なく <code>401 Unauthorized</code> または <code>403 Forbidden</code> を返します。
+  サーバーシークレット未設定またはトークン無効の場合、<code>owner</code>・<code>bot</code>・
+  <code>admin</code> ルートは例外なく <code>401 Unauthorized</code> または{" "}
+  <code>403 Forbidden</code> を返します。
 </Callout>
 
 ## `@aphrody/shenron-client` での認証設定

@@ -58,10 +58,13 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
     setSaving(true);
     setStatus(null);
     try {
-      await client.put(`/db_character_arcs/${encodeURIComponent(`${characterId},${editingArcId}`)}`, {
-        note: note.trim() || null,
-        appearanceImage: appearanceImage.trim() || null,
-      });
+      await client.put(
+        `/db_character_arcs/${encodeURIComponent(`${characterId},${editingArcId}`)}`,
+        {
+          note: note.trim() || null,
+          appearanceImage: appearanceImage.trim() || null,
+        },
+      );
       setStatus({ ok: true, msg: "Arc mis à jour." });
       setEditingArcId(null);
       await qc.invalidateQueries({ queryKey: ["wiki-studio-char-arcs", characterId] });
@@ -164,7 +167,11 @@ export function CharacterArcsPanel({ characterId }: { characterId: string }) {
             cropAspect="portrait"
           />
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn btn-ghost text-xs" onClick={() => setAdding(false)}>
+            <button
+              type="button"
+              className="btn btn-ghost text-xs"
+              onClick={() => setAdding(false)}
+            >
               Annuler
             </button>
             <button

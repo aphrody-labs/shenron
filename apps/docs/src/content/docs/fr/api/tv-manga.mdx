@@ -9,36 +9,144 @@ Les API médias de Shenron unifient le catalogue vidéo (`tv.dragonballfr.com`),
 
 ## Séries anime & épisodes (9 séries · 881 épisodes)
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/series" auth="public" summary="Liste des 9 séries indexées (DBS_BEERUS, DB_DAIMA, DB, DBZ, DBZ_KAI, DBZ_KAI_FINAL, DBGT, DBS, SDBH)." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/series/{slugOrCode}" auth="public" summary="Métadonnées détaillées d'une série (nombre d'épisodes, périodes, diffusion)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes?series=DBZ&limit=20&offset=0" auth="public" summary="Liste paginée des 881 épisodes, filtrable par code série." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}" auth="public" summary="Détail complet d'un épisode : titres FR/EN/JA, synopsis, offres de lecture, sous-titres." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/episodes/{slugOrId}/neighbors" auth="public" summary="Épisode précédent et épisode suivant dans la série." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/episodes/{id}/timeline?kind=frame" auth="public" summary="Frames ou GIFs chronologiques d'un épisode." />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/series"
+  auth="public"
+  summary="Liste des 9 séries indexées (DBS_BEERUS, DB_DAIMA, DB, DBZ, DBZ_KAI, DBZ_KAI_FINAL, DBGT, DBS, SDBH)."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/series/{slugOrCode}"
+  auth="public"
+  summary="Métadonnées détaillées d'une série (nombre d'épisodes, périodes, diffusion)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes?series=DBZ&limit=20&offset=0"
+  auth="public"
+  summary="Liste paginée des 881 épisodes, filtrable par code série."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}"
+  auth="public"
+  summary="Détail complet d'un épisode : titres FR/EN/JA, synopsis, offres de lecture, sous-titres."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/episodes/{slugOrId}/neighbors"
+  auth="public"
+  summary="Épisode précédent et épisode suivant dans la série."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/episodes/{id}/timeline?kind=frame"
+  auth="public"
+  summary="Frames ou GIFs chronologiques d'un épisode."
+/>
 
 ## Films, TV Specials & OAV (28 œuvres)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/movies" auth="public" summary="Catalogue complet des 28 films, TV specials et OAV." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/movies/{id}" auth="public" summary="Détail d'un film (durée, date de sortie japonaise/française, staff, liens)." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/movies"
+  auth="public"
+  summary="Catalogue complet des 28 films, TV specials et OAV."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/movies/{id}"
+  auth="public"
+  summary="Détail d'un film (durée, date de sortie japonaise/française, staff, liens)."
+/>
 
 ## Résolution officielle Crunchyroll
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/series" auth="public" summary="Couverture des séries Dragon Ball disponibles sur Crunchyroll." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/series/{series}" auth="public" summary="Toutes les offres Crunchyroll pour un code série (ex. DBZ, DBS, DB_DAIMA)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/crunchyroll/resolve?series=DBZ&number=1" auth="public" summary="Résout l'URL officielle Crunchyroll par episodeId, couple series+number ou identifiant Crunchyroll." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/crunchyroll/series"
+  auth="public"
+  summary="Couverture des séries Dragon Ball disponibles sur Crunchyroll."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/crunchyroll/series/{series}"
+  auth="public"
+  summary="Toutes les offres Crunchyroll pour un code série (ex. DBZ, DBS, DB_DAIMA)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/crunchyroll/resolve?series=DBZ&number=1"
+  auth="public"
+  summary="Résout l'URL officielle Crunchyroll par episodeId, couple series+number ou identifiant Crunchyroll."
+/>
 
 ## Manga (329 tomes · 979 chapitres)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/manga" auth="public" summary="Catalogue général manga (Tankōbon, Kanzenban, Full Color, Dragon Ball Super)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/manga/search?q=<terme>" auth="public" summary="Recherche plein texte dans les planches manga transcrites par OCR." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/volumes" auth="public" summary="Liste paginée des 329 tomes indexés." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/chapters?volumeId=1" auth="public" summary="Liste paginée des 979 chapitres, filtrable par tome." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/manga/pages?chapterId=1" auth="public" summary="Pages et métadonnées d'un chapitre." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/manga"
+  auth="public"
+  summary="Catalogue général manga (Tankōbon, Kanzenban, Full Color, Dragon Ball Super)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/manga/search?q=<terme>"
+  auth="public"
+  summary="Recherche plein texte dans les planches manga transcrites par OCR."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/manga/volumes"
+  auth="public"
+  summary="Liste paginée des 329 tomes indexés."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/manga/chapters?volumeId=1"
+  auth="public"
+  summary="Liste paginée des 979 chapitres, filtrable par tome."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/manga/pages?chapterId=1"
+  auth="public"
+  summary="Pages et métadonnées d'un chapitre."
+/>
 
 ## Databooks & guides officiels (448 ouvrages)
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/databooks" auth="public" summary="Catalogue des 448 databooks, Daizenshuu, Chōzenshū, artbooks et guides." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/databooks/search?q=<terme>" auth="public" summary="Recherche dans les transcriptions de planches de databooks." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/databooks"
+  auth="public"
+  summary="Catalogue des 448 databooks, Daizenshuu, Chōzenshū, artbooks et guides."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/databooks/search?q=<terme>"
+  auth="public"
+  summary="Recherche dans les transcriptions de planches de databooks."
+/>
 
 ## Redirections canoniques
 

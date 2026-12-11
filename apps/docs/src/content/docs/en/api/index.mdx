@@ -9,13 +9,55 @@ The Shenron HTTP API exposes **172 site/edge routes** (`https://dragonballfr.com
 
 ## Health & Discovery Probes
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/health" auth="public" summary="Native Rust API health (PostgreSQL 18, Redis 8, binary version)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health" auth="public" summary="Cloudflare Worker liveness probe for shenron-site." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/ready" auth="public" summary="Full site readiness probe (API, PostgreSQL, RAG corpus)." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/local/health" auth="public" summary="Local runtime, corpus, and OCR pipeline health." />
-<Endpoint method="GET" host="https://docs.dragonballfr.com" path="/health" auth="public" summary="Multilingual documentation Worker health." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/openapi.json" auth="public" summary="Canonical OpenAPI 3.1 specification (mirrored at /openapi.json)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="Standardized public MCP discovery card." />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/health"
+  auth="public"
+  summary="Native Rust API health (PostgreSQL 18, Redis 8, binary version)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/health"
+  auth="public"
+  summary="Cloudflare Worker liveness probe for shenron-site."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/health/ready"
+  auth="public"
+  summary="Full site readiness probe (API, PostgreSQL, RAG corpus)."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/local/health"
+  auth="public"
+  summary="Local runtime, corpus, and OCR pipeline health."
+/>
+<Endpoint
+  method="GET"
+  host="https://docs.dragonballfr.com"
+  path="/health"
+  auth="public"
+  summary="Multilingual documentation Worker health."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/openapi.json"
+  auth="public"
+  summary="Canonical OpenAPI 3.1 specification (mirrored at /openapi.json)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/.well-known/mcp.json"
+  auth="public"
+  summary="Standardized public MCP discovery card."
+/>
 
 ## Global Conventions
 

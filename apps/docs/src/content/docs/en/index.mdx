@@ -19,7 +19,9 @@ order: 1
 </StatGrid>
 
 <Callout type="tip" title="Zero-auth public read surface">
-  All public read endpoints (`/api/public/*`, `/api/openapi.json`, `/mcp`, `/.well-known/mcp.json`) require no API key and return `Access-Control-Allow-Origin: *`. Write and admin routes stay strictly fail-closed.
+  All public read endpoints (`/api/public/*`, `/api/openapi.json`, `/mcp`, `/.well-known/mcp.json`)
+  require no API key and return `Access-Control-Allow-Origin: *`. Write and admin routes stay
+  strictly fail-closed.
 </Callout>
 
 ## Explore the documentation
@@ -65,14 +67,14 @@ order: 1
 
 ## Production Surfaces
 
-| Surface | Canonical URL | Runtime & Role |
-| --- | --- | --- |
-| **Main Web App & Wiki** | `https://dragonballfr.com` | Cloudflare Worker (`shenron-site`, vinext + Hyperdrive) |
-| **TV & Episodes Portal** | `https://tv.dragonballfr.com` | Dedicated portal for 9 anime series, 28 movies & timeline |
-| **Native Rust API & MCP** | `https://api.dragonballfr.com` | Unified `shenron` binary on `n3`, PostgreSQL 18 (`pgvector`) + Redis 8 |
-| **Public MCP Server** | `https://dragonballfr.com/mcp` | Streamable HTTP JSON-RPC 2.0, `/.well-known/mcp.json` |
-| **Multilingual Docs** | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets (`FR` / `EN` / `JA`, MDX → JSX) |
-| **Immutable Media CDN** | `https://cdn.dragonballfr.com` | Cloudflare Worker + R2 (`CORS: *`, covers, plates, frames) |
+| Surface                   | Canonical URL                   | Runtime & Role                                                         |
+| ------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
+| **Main Web App & Wiki**   | `https://dragonballfr.com`      | Cloudflare Worker (`shenron-site`, vinext + Hyperdrive)                |
+| **TV & Episodes Portal**  | `https://tv.dragonballfr.com`   | Dedicated portal for 9 anime series, 28 movies & timeline              |
+| **Native Rust API & MCP** | `https://api.dragonballfr.com`  | Unified `shenron` binary on `n3`, PostgreSQL 18 (`pgvector`) + Redis 8 |
+| **Public MCP Server**     | `https://dragonballfr.com/mcp`  | Streamable HTTP JSON-RPC 2.0, `/.well-known/mcp.json`                  |
+| **Multilingual Docs**     | `https://docs.dragonballfr.com` | Cloudflare Workers Static Assets (`FR` / `EN` / `JA`, MDX → JSX)       |
+| **Immutable Media CDN**   | `https://cdn.dragonballfr.com`  | Cloudflare Worker + R2 (`CORS: *`, covers, plates, frames)             |
 
 ## Turnkey Agent Setup (Bun Required)
 

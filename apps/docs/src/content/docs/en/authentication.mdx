@@ -9,16 +9,19 @@ Shenron enforces a strict boundary between the **public read surface** (open, ca
 
 ## Authorization Tiers
 
-| Tier | Accepted Mechanism | Scope |
-| --- | --- | --- |
-| `public` | None required | Wiki, series, episodes, movies, manga, databooks, canon, timeline, lexicon, public RAG, interviews, OpenAPI, read-only MCP |
-| `user` / `reader` | Signed session cookie or `Authorization: Bearer <token>` | Account session, favorites, watch progress |
-| `owner` | Owner `Authorization: Bearer <token>` | Streaming AI chat (`/api/v1/chat`), stream resume/cancel, WebSocket, conversation sync, memory, OCR |
-| `bot` | `X-Shenron-Bot-Secret` or internal service token | Discord.js gateway (`apps/bot`) bridge to Rust API |
-| `admin` | `Authorization: Bearer <adminToken>`, signed admin cookie, or `CF-Access-Jwt-Assertion` (Cloudflare Access) | Site config (`POST /api/v1/site/*`), monitoring, totals, economy, moderation, pipeline, write MCP tools |
+| Tier              | Accepted Mechanism                                                                                          | Scope                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `public`          | None required                                                                                               | Wiki, series, episodes, movies, manga, databooks, canon, timeline, lexicon, public RAG, interviews, OpenAPI, read-only MCP |
+| `user` / `reader` | Signed session cookie or `Authorization: Bearer <token>`                                                    | Account session, favorites, watch progress                                                                                 |
+| `owner`           | Owner `Authorization: Bearer <token>`                                                                       | Streaming AI chat (`/api/v1/chat`), stream resume/cancel, WebSocket, conversation sync, memory, OCR                        |
+| `bot`             | `X-Shenron-Bot-Secret` or internal service token                                                            | Discord.js gateway (`apps/bot`) bridge to Rust API                                                                         |
+| `admin`           | `Authorization: Bearer <adminToken>`, signed admin cookie, or `CF-Access-Jwt-Assertion` (Cloudflare Access) | Site config (`POST /api/v1/site/*`), monitoring, totals, economy, moderation, pipeline, write MCP tools                    |
 
 <Callout type="warning" title="Fail-Closed Enforcement">
-  If a server secret is unset or a caller token is missing or invalid, all <code>owner</code>, <code>bot</code>, and <code>admin</code> routes reject the request with <code>401 Unauthorized</code> or <code>403 Forbidden</code>. No permissive fallback exists in production.
+  If a server secret is unset or a caller token is missing or invalid, all <code>owner</code>,{" "}
+  <code>bot</code>, and <code>admin</code> routes reject the request with{" "}
+  <code>401 Unauthorized</code> or <code>403 Forbidden</code>. No permissive fallback exists in
+  production.
 </Callout>
 
 ## Usage with `@aphrody/shenron-client`

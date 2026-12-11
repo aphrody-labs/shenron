@@ -7,37 +7,163 @@ order: 6
 
 ## Compte lecteur (favoris & progression TV)
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/session" auth="public" summary="Retourne l'état de session du visiteur courant (anonyme ou authentifié)." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/favorites" auth="reader" summary="Liste des personnages, épisodes et œuvres favoris." />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/favorites" auth="reader" summary="Enregistre les favoris du compte lecteur." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress" auth="reader" summary="Progression de visionnage sur tv.dragonballfr.com." />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress" auth="reader" summary="Met à jour la position de lecture d'un épisode." />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/account/watch-progress/remove" auth="reader" summary="Retire un épisode de la liste de reprise." />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/account/session"
+  auth="public"
+  summary="Retourne l'état de session du visiteur courant (anonyme ou authentifié)."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/account/favorites"
+  auth="reader"
+  summary="Liste des personnages, épisodes et œuvres favoris."
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/account/favorites"
+  auth="reader"
+  summary="Enregistre les favoris du compte lecteur."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/account/watch-progress"
+  auth="reader"
+  summary="Progression de visionnage sur tv.dragonballfr.com."
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/account/watch-progress"
+  auth="reader"
+  summary="Met à jour la position de lecture d'un épisode."
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/account/watch-progress/remove"
+  auth="reader"
+  summary="Retire un épisode de la liste de reprise."
+/>
 
 ## Configuration dynamique du site
 
 Les sections `launch`, `chronology`, `banners`, `home` et `theme` pilotent l'affichage public sans redéploiement :
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/site/{section}" auth="public" summary="Lit la configuration active d'une section (launch, chronology, banners, home, theme)." />
-<Endpoint method="POST" host="https://api.dragonballfr.com" path="/api/v1/site/{section}" auth="admin" summary="Met à jour la configuration en base PostgreSQL (retourne 503 si PostgreSQL est indisponible)." />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/site/{section}"
+  auth="public"
+  summary="Lit la configuration active d'une section (launch, chronology, banners, home, theme)."
+/>
+<Endpoint
+  method="POST"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/site/{section}"
+  auth="admin"
+  summary="Met à jour la configuration en base PostgreSQL (retourne 503 si PostgreSQL est indisponible)."
+/>
 
 ## VFS (Virtual File System) & Exports Plugin
 
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/vfs/info" auth="public" summary="Statistiques temps réel de la base PostgreSQL 18 et des corpus RAG." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/vfs/list?path=/" auth="public" summary="Liste les répertoires virtuels du corpus." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/vfs/stat?path=<chemin>" auth="public" summary="Métadonnées d'un nœud VFS." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/v1/vfs/file?path=<chemin>" auth="public" summary="Télécharge un fichier binaire ou texte depuis le VFS." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/plugin" auth="public" summary="Page d'index et métadonnées du plugin Shenron." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/plugin/export/{format}" auth="public" summary="Export structuré du plugin dans le format cible (claude, openai, agy, json)." />
-<Endpoint method="GET" host="https://api.dragonballfr.com" path="/api/public/plugin/archive.tar.gz" auth="public" summary="Archive téléchargeable complète du plugin." />
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/public/vfs/info"
+  auth="public"
+  summary="Statistiques temps réel de la base PostgreSQL 18 et des corpus RAG."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/vfs/list?path=/"
+  auth="public"
+  summary="Liste les répertoires virtuels du corpus."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/vfs/stat?path=<chemin>"
+  auth="public"
+  summary="Métadonnées d'un nœud VFS."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/v1/vfs/file?path=<chemin>"
+  auth="public"
+  summary="Télécharge un fichier binaire ou texte depuis le VFS."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/plugin"
+  auth="public"
+  summary="Page d'index et métadonnées du plugin Shenron."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/public/plugin/export/{format}"
+  auth="public"
+  summary="Export structuré du plugin dans le format cible (claude, openai, agy, json)."
+/>
+<Endpoint
+  method="GET"
+  host="https://api.dragonballfr.com"
+  path="/api/public/plugin/archive.tar.gz"
+  auth="public"
+  summary="Archive téléchargeable complète du plugin."
+/>
 
 ## Routes d'administration (fail-closed)
 
 Toutes ces routes exigent un jeton administrateur valide (`Authorization: Bearer <adminToken>`, cookie admin signé ou Cloudflare Access) :
 
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/stats/totals" auth="admin" summary="Compteurs globaux vérifiés de la plateforme." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/economy/stats" auth="admin" summary="Statistiques de l'économie communautaire Discord." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/bots" auth="admin" summary="État des instances du bot Discord." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/health/monitoring" auth="admin" summary="Télémétrie détaillée des services (API Rust, PostgreSQL, Redis, Workers, CDN)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/admin/pipeline" auth="admin" summary="État des pipelines d'indexation, OCR et médias." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/moderation/stats" auth="admin" summary="Métriques de modération communautaire." />
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/stats/totals"
+  auth="admin"
+  summary="Compteurs globaux vérifiés de la plateforme."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/economy/stats"
+  auth="admin"
+  summary="Statistiques de l'économie communautaire Discord."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/bots"
+  auth="admin"
+  summary="État des instances du bot Discord."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/health/monitoring"
+  auth="admin"
+  summary="Télémétrie détaillée des services (API Rust, PostgreSQL, Redis, Workers, CDN)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/admin/pipeline"
+  auth="admin"
+  summary="État des pipelines d'indexation, OCR et médias."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/moderation/stats"
+  auth="admin"
+  summary="Métriques de modération communautaire."
+/>

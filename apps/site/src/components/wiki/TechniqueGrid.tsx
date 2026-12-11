@@ -7,10 +7,7 @@ import { Pagination } from "@/components/kit/Pagination";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { CharacterCardGrid } from "@/components/wiki/CharacterPosterCard";
 import { TechniqueFamiliesView } from "@/components/wiki/TechniqueFamiliesView";
-import {
-  TechniqueVisualFallback,
-  techniquePalette,
-} from "@/components/wiki/TechniqueVisualCard";
+import { TechniqueVisualFallback, techniquePalette } from "@/components/wiki/TechniqueVisualCard";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import {
   WikiFacet,

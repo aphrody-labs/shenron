@@ -314,7 +314,10 @@ export default function DashboardPage() {
         </div>
 
         <div className={styles.metricGrid}>
-          <KpiCard label={t("activeServices")} icon={<Server className="h-5 w-5" aria-hidden="true" />}>
+          <KpiCard
+            label={t("activeServices")}
+            icon={<Server className="h-5 w-5" aria-hidden="true" />}
+          >
             <Metric
               value={liveData ? onlineServices : "—"}
               suffix={liveData ? ` / ${totalServices}` : ""}
@@ -355,7 +358,10 @@ export default function DashboardPage() {
             </MetricHelp>
           </KpiCard>
 
-          <KpiCard label={t("catalogTotal")} icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}>
+          <KpiCard
+            label={t("catalogTotal")}
+            icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+          >
             <Metric value={totalEntities !== null ? totalEntities.toLocaleString(locale) : "—"} />
             <MetricHelp>
               {pipelineData
@@ -396,9 +402,7 @@ export default function DashboardPage() {
               <div className={styles.catalogGrid}>
                 {CATALOG_TILES.map((tile) => {
                   const value =
-                    tile.key === "mangaPages"
-                      ? pipelineData?.mangaPages
-                      : catalog?.[tile.key];
+                    tile.key === "mangaPages" ? pipelineData?.mangaPages : catalog?.[tile.key];
                   return (
                     <Link key={tile.key} href={tile.href} className={styles.catalogTile}>
                       <span className="text-xs text-muted-foreground">{t(tile.labelKey)}</span>

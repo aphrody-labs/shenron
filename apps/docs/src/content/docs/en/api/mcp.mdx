@@ -7,9 +7,27 @@ order: 5
 
 Shenron's **Model Context Protocol (MCP)** server runs publicly over **Streamable HTTP** at **`https://dragonballfr.com/mcp`** with `Access-Control-Allow-Origin: *` and **zero authentication required** for all read-only Dragon Ball tools.
 
-<Endpoint method="POST" host="https://dragonballfr.com" path="/mcp" auth="public" summary="JSON-RPC 2.0 Streamable HTTP endpoint (initialize, tools/list, tools/call, resources/list)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/.well-known/mcp.json" auth="public" summary="Standardized MCP discovery card (CORS: *)." />
-<Endpoint method="GET" host="https://dragonballfr.com" path="/api/mcp/card" auth="public" summary="Full MCP server capability card." />
+<Endpoint
+  method="POST"
+  host="https://dragonballfr.com"
+  path="/mcp"
+  auth="public"
+  summary="JSON-RPC 2.0 Streamable HTTP endpoint (initialize, tools/list, tools/call, resources/list)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/.well-known/mcp.json"
+  auth="public"
+  summary="Standardized MCP discovery card (CORS: *)."
+/>
+<Endpoint
+  method="GET"
+  host="https://dragonballfr.com"
+  path="/api/mcp/card"
+  auth="public"
+  summary="Full MCP server capability card."
+/>
 
 ## Turnkey Client Configuration
 
@@ -50,51 +68,53 @@ curl -sS -X POST https://dragonballfr.com/mcp \
 
 ### RAG, Sources & Global Search
 
-| Tool | Purpose |
-| --- | --- |
-| `dragonball.rag_search` | Hybrid BM25 + embeddings + reranking across manga, databooks, Kanzenshuu & wiki |
-| `dragonball.rag_context` | Numbered `[n]` citation passages with absolute URLs inside a `maxChars` budget |
-| `dragonball.rag_ask` | Grounded natural-language answer citing retrieved passages |
-| `dragonball.search` | Typo-tolerant cross-entity search across all site entities |
-| `dragonball.sources` | Lists all 28 indexed Dragon Ball corpora and external sources |
-| `dragonball.sources_search` | Searches official external sources (archives, press, interviews) |
-| `dragonball.data_coverage` | Real indexed coverage per corpus, kind, and embedding model |
+| Tool                        | Purpose                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `dragonball.rag_search`     | Hybrid BM25 + embeddings + reranking across manga, databooks, Kanzenshuu & wiki |
+| `dragonball.rag_context`    | Numbered `[n]` citation passages with absolute URLs inside a `maxChars` budget  |
+| `dragonball.rag_ask`        | Grounded natural-language answer citing retrieved passages                      |
+| `dragonball.search`         | Typo-tolerant cross-entity search across all site entities                      |
+| `dragonball.sources`        | Lists all 28 indexed Dragon Ball corpora and external sources                   |
+| `dragonball.sources_search` | Searches official external sources (archives, press, interviews)                |
+| `dragonball.data_coverage`  | Real indexed coverage per corpus, kind, and embedding model                     |
 
 ### Wiki, Creators & Editions
 
-| Tool | Purpose |
-| --- | --- |
-| `dragonball.wiki_categories` | Live wiki categories with real database counts |
-| `dragonball.wiki_list` | Paginated list for a wiki category |
-| `dragonball.wiki_get` | Detailed entity record by ID or canonical slug |
-| `dragonball.wiki_search` | Full-text search across wiki pages |
-| `dragonball.wiki_variants` | Character forms and variants grouped by saga |
-| `dragonball.wiki_contributors` | Authors, editors, animators, voice actors & composers |
-| `dragonball.wiki_media` | Media editions (tankōbon, kanzenban, full color, guides, novels) |
+| Tool                           | Purpose                                                          |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `dragonball.wiki_categories`   | Live wiki categories with real database counts                   |
+| `dragonball.wiki_list`         | Paginated list for a wiki category                               |
+| `dragonball.wiki_get`          | Detailed entity record by ID or canonical slug                   |
+| `dragonball.wiki_search`       | Full-text search across wiki pages                               |
+| `dragonball.wiki_variants`     | Character forms and variants grouped by saga                     |
+| `dragonball.wiki_contributors` | Authors, editors, animators, voice actors & composers            |
+| `dragonball.wiki_media`        | Media editions (tankōbon, kanzenban, full color, guides, novels) |
 
 ### Canon & Timelines
 
-| Tool | Purpose |
-| --- | --- |
-| `dragonball.canon_check` | Deterministic canonicity verdict (5 tiers, score, rules, Toriyama quotes, plates) |
-| `dragonball.canon_references` | Primary canon evidence corpus filterable by `q` and `provenance` |
-| `dragonball.timeline` | Official editorial timeline (`era`, `kind`) |
-| `dragonball.wiki_timelines` | Narrative continuities (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`) |
-| `dragonball.wiki_events` | Battles, tournaments, and story events (`canon`, `series`, `kind`) |
+| Tool                          | Purpose                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `dragonball.canon_check`      | Deterministic canonicity verdict (5 tiers, score, rules, Toriyama quotes, plates) |
+| `dragonball.canon_references` | Primary canon evidence corpus filterable by `q` and `provenance`                  |
+| `dragonball.timeline`         | Official editorial timeline (`era`, `kind`)                                       |
+| `dragonball.wiki_timelines`   | Narrative continuities (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`)   |
+| `dragonball.wiki_events`      | Battles, tournaments, and story events (`canon`, `series`, `kind`)                |
 
 ### Manga, Databooks, Lexicon & Community
 
-| Tool | Purpose |
-| --- | --- |
-| `dragonball.manga_catalog` | Complete manga entry point (329 volumes, 979 chapters, reading URLs) |
-| `dragonball.manga_volumes` / `manga_volume` | List volumes or addressable chapters of a volume |
-| `dragonball.manga_chapter` / `manga_chapter_page` / `manga_page` | Page-by-page reader metadata with OCR transcriptions and bubbles |
-| `dragonball.manga_search` / `manga_search_pages` | OCR text search across manga pages |
-| `dragonball.databooks_search` / `databooks_plates` / `databooks_get` | Search 448 official databooks and transcribed plates |
-| `dbfr_databooks` / `dbfr_pages` / `dbfr_texts` | Structured access to DBFR databook catalog and plate texts |
-| `dragonball.lexicon_search` | Search 772 Japanese / French / English Dragon Ball terms |
-| `dragonball.news` / `bot_stats` / `bot_leaderboard` / `bot_commands` | Public Dragon Ball news and Discord community stats |
+| Tool                                                                 | Purpose                                                              |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `dragonball.manga_catalog`                                           | Complete manga entry point (329 volumes, 979 chapters, reading URLs) |
+| `dragonball.manga_volumes` / `manga_volume`                          | List volumes or addressable chapters of a volume                     |
+| `dragonball.manga_chapter` / `manga_chapter_page` / `manga_page`     | Page-by-page reader metadata with OCR transcriptions and bubbles     |
+| `dragonball.manga_search` / `manga_search_pages`                     | OCR text search across manga pages                                   |
+| `dragonball.databooks_search` / `databooks_plates` / `databooks_get` | Search 448 official databooks and transcribed plates                 |
+| `dbfr_databooks` / `dbfr_pages` / `dbfr_texts`                       | Structured access to DBFR databook catalog and plate texts           |
+| `dragonball.lexicon_search`                                          | Search 772 Japanese / French / English Dragon Ball terms             |
+| `dragonball.news` / `bot_stats` / `bot_leaderboard` / `bot_commands` | Public Dragon Ball news and Discord community stats                  |
 
 <Callout type="warning" title="Elevated Write & Admin Tools Hidden by Default">
-  Privileged tools (`dbfr_deposit`, `dragonball.admin_*`, `dragonball.site_config_*`, `db.*`, `redis.*`, `memory.*`) are hidden from anonymous callers and require a valid Bearer token or allow-listed admin origin.
+  Privileged tools (`dbfr_deposit`, `dragonball.admin_*`, `dragonball.site_config_*`, `db.*`,
+  `redis.*`, `memory.*`) are hidden from anonymous callers and require a valid Bearer token or
+  allow-listed admin origin.
 </Callout>

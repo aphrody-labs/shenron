@@ -8,7 +8,10 @@ order: 2
 This guide gives any developer or autonomous AI agent a **turnkey setup** to query `dragonballfr.com`, run local Shenron tooling, or connect the public MCP server.
 
 <Callout type="warning" title="Strict Agent Rule: Install Bun First">
-  All local tooling (SDK, scripts, CLI, Dev plugin, test gates) requires <strong>Bun</strong>. Never use <code>node</code>, <code>npm</code>, <code>yarn</code>, or <code>pnpm</code>. If <code>bun</code> is missing in your execution environment, install it first before running any project command.
+  All local tooling (SDK, scripts, CLI, Dev plugin, test gates) requires <strong>Bun</strong>. Never
+  use <code>node</code>, <code>npm</code>, <code>yarn</code>, or <code>pnpm</code>. If{" "}
+  <code>bun</code> is missing in your execution environment, install it first before running any
+  project command.
 </Callout>
 
 ## 1. Install Bun (Turnkey)
@@ -130,5 +133,6 @@ bun run just check
 ```
 
 <Callout type="note" title="Targeted Bun Tests">
-  Never run bare <code>bun test</code> at the monorepo root: always pass an explicit path (e.g. <code>bun test apps/docs/test/</code> or <code>bun --filter @aphrody/shenron-client test</code>).
+  Never run bare <code>bun test</code> at the monorepo root: always pass an explicit path (e.g.{" "}
+  <code>bun test apps/docs/test/</code> or <code>bun --filter @aphrody/shenron-client test</code>).
 </Callout>

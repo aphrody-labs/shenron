@@ -29,9 +29,7 @@ const LEGACY_PREFIXES = [
 ];
 
 function isLegacyUnprefixedPath(pathname: string): boolean {
-  return LEGACY_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return LEGACY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export default {

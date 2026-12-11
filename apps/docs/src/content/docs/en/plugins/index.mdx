@@ -7,10 +7,10 @@ order: 2
 
 Shenron ships **two official plugins** so every AI host — from cloud web chat to full local monorepo development — works cleanly out of the box:
 
-| Distribution | Repository / Location | Requirements | Target Hosts |
-| --- | --- | --- | --- |
+| Distribution               | Repository / Location                    | Requirements                                           | Target Hosts                                                                                           |
+| -------------------------- | ---------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | **Open Plugin (`v1.4.7`)** | `github.com/aphrody-labs/shenron-plugin` | **Zero local dependencies** (HTTP MCP + Markdown/JSON) | Claude Web/Projects, Claude Desktop, Gemini Web/Gems, ChatGPT, Claude Code, Cursor, Codex, Antigravity |
-| **Dev Plugin (Monorepo)** | `plugin/` in `aphrody-labs/shenron` | **Bun required** (`bun --version`) | Shenron contributors, local OCR, corpus sync, admin API, Toriyama SVGs |
+| **Dev Plugin (Monorepo)**  | `plugin/` in `aphrody-labs/shenron`      | **Bun required** (`bun --version`)                     | Shenron contributors, local OCR, corpus sync, admin API, Toriyama SVGs                                 |
 
 ## 1. Turnkey Open Plugin Setup (Zero Dependencies)
 
@@ -72,12 +72,12 @@ bun scripts/plugin/generate-complete-exports.ts
 
 ## 3. All 7 Bundled Sub-Agents
 
-| Sub-Agent | Specialty |
-| --- | --- |
-| `dbfr-wiki` | Cross-checking 683 characters, 41 sagas, locations, techniques, and variants |
-| `dbfr-canon` | Deterministic canonicity verification under Shenron's 5-tier, 49-rule doctrine |
-| `dbfr-chronologie` | Editorial timeline (Age 737–784+) and continuities (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`) |
-| `dbfr-tv-manga` | Navigating 9 anime series (881 episodes), 28 movies, 329 manga volumes, 448 databooks, and Crunchyroll offers |
-| `dbfr-api-mcp` | REST, OpenAPI 3.1, Streamable HTTP MCP, and `@aphrody/shenron-client` integration |
-| `dbfr-traducteur` | Japanese ↔ French ↔ English translation grounded in the 772-term attested lexicon |
-| `dbfr-ocr` | Faithful Japanese Dragon Ball scan transcription into grounded JSONL |
+| Sub-Agent          | Specialty                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `dbfr-wiki`        | Cross-checking 683 characters, 41 sagas, locations, techniques, and variants                                  |
+| `dbfr-canon`       | Deterministic canonicity verification under Shenron's 5-tier, 49-rule doctrine                                |
+| `dbfr-chronologie` | Editorial timeline (Age 737–784+) and continuities (`manga-canon`, `anime-toei`, `movies-dbz`, `xenoverse`)   |
+| `dbfr-tv-manga`    | Navigating 9 anime series (881 episodes), 28 movies, 329 manga volumes, 448 databooks, and Crunchyroll offers |
+| `dbfr-api-mcp`     | REST, OpenAPI 3.1, Streamable HTTP MCP, and `@aphrody/shenron-client` integration                             |
+| `dbfr-traducteur`  | Japanese ↔ French ↔ English translation grounded in the 772-term attested lexicon                             |
+| `dbfr-ocr`         | Faithful Japanese Dragon Ball scan transcription into grounded JSONL                                          |

@@ -30,13 +30,13 @@ app.listen(8787);
 
 Le workspace `crates/*` compile le binaire unique `shenron` exposant les sous-commandes :
 
-| Commande | Rôle |
-| --- | --- |
-| `shenron serve` | Démarre l'API HTTP native (`shenron-api`), RAG `pgvector`, WebSocket et Redis 8 |
-| `shenron mcp` | Expose le serveur MCP (`shenron-mcp`) en Streamable HTTP ou stdio |
-| `shenron deploy check` | Valide `infra/environment.json` et l'état des surfaces avant déploiement |
-| `shenron deploy cloudflare` | Déploie les Workers Cloudflare (`shenron-site`, `shenron-docs`, `shenron-cdn`) |
-| `shenron ops` | Diagnostics opérationnels PostgreSQL, Redis et R2 |
+| Commande                    | Rôle                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `shenron serve`             | Démarre l'API HTTP native (`shenron-api`), RAG `pgvector`, WebSocket et Redis 8 |
+| `shenron mcp`               | Expose le serveur MCP (`shenron-mcp`) en Streamable HTTP ou stdio               |
+| `shenron deploy check`      | Valide `infra/environment.json` et l'état des surfaces avant déploiement        |
+| `shenron deploy cloudflare` | Déploie les Workers Cloudflare (`shenron-site`, `shenron-docs`, `shenron-cdn`)  |
+| `shenron ops`               | Diagnostics opérationnels PostgreSQL, Redis et R2                               |
 
 ### Règles d'ingénierie Rust
 
@@ -49,12 +49,12 @@ Le workspace `crates/*` compile le binaire unique `shenron` exposant les sous-co
 
 Les déploiements CI (`.github/workflows/deploy-prd.yml`) fonctionnent par **voies indépendantes** avec groupes de concurrence isolés (`deploy-prd-<lane>`) :
 
-| Voie (`lane`) | Cible | Mécanisme |
-| --- | --- | --- |
-| `site` | `dragonballfr.com` & `tv.dragonballfr.com` | Build Worker Cloudflare (`shenron-site`) |
-| `docs` | `docs.dragonballfr.com` | Build MDX → JSX (`apps/docs`) → Cloudflare Workers Static Assets (`shenron-docs`) |
-| `bot` | Bot Discord sur `n3` | Publication d'artefacts dans R2 → pull atomique par `shenron-pull.timer` |
-| `rust` | API Rust `api.dragonballfr.com` sur `n3` | Compilation Linux x64 → publication R2 → bascule symlink atomique + healthcheck + rollback auto |
+| Voie (`lane`) | Cible                                      | Mécanisme                                                                                       |
+| ------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `site`        | `dragonballfr.com` & `tv.dragonballfr.com` | Build Worker Cloudflare (`shenron-site`)                                                        |
+| `docs`        | `docs.dragonballfr.com`                    | Build MDX → JSX (`apps/docs`) → Cloudflare Workers Static Assets (`shenron-docs`)               |
+| `bot`         | Bot Discord sur `n3`                       | Publication d'artefacts dans R2 → pull atomique par `shenron-pull.timer`                        |
+| `rust`        | API Rust `api.dragonballfr.com` sur `n3`   | Compilation Linux x64 → publication R2 → bascule symlink atomique + healthcheck + rollback auto |
 
 ## Portes de vérification obligatoires
 

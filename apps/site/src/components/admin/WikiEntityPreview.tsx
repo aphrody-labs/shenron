@@ -68,7 +68,8 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
       return { key: c, label: columnLabel(dbLabels, c), value };
     });
 
-  const isEmpty = !image && !title && !description && !article && chips.length === 0 && !ki && !maxKi;
+  const isEmpty =
+    !image && !title && !description && !article && chips.length === 0 && !ki && !maxKi;
 
   if (isEmpty) {
     return (
@@ -88,14 +89,13 @@ export function WikiEntityPreview({ table, draft, onEditField }: Props) {
     const form = val("form");
     const role = val("role");
     const storyMarkdown = article || description;
-    const timelineEntries = buildChronologicalHistory(
-      splitHistoryIntoChapters(storyMarkdown),
-      [],
-    );
+    const timelineEntries = buildChronologicalHistory(splitHistoryIntoChapters(storyMarkdown), []);
 
     const infoboxRows = [
       { label: "Nom", value: title },
-      ja || romaji ? { label: "Nom japonais", value: [ja, romaji].filter(Boolean).join(" · ") } : null,
+      ja || romaji
+        ? { label: "Nom japonais", value: [ja, romaji].filter(Boolean).join(" · ") }
+        : null,
       form ? { label: "Forme", value: form } : null,
       role ? { label: "Rôle", value: role } : null,
       race ? { label: "Race", value: race } : null,

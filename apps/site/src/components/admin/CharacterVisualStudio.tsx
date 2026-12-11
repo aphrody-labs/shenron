@@ -171,7 +171,9 @@ export function CharacterVisualStudio({
             )}
           </div>
         )}
-        {description && <p className="max-w-3xl text-sm leading-relaxed text-white/80">{description}</p>}
+        {description && (
+          <p className="max-w-3xl text-sm leading-relaxed text-white/80">{description}</p>
+        )}
       </section>
 
       {/* Grille 2 colonnes identique à la fiche publique : Infobox à gauche + Contenu à droite */}
@@ -203,7 +205,8 @@ export function CharacterVisualStudio({
                   )
                 }
               >
-                <Crayon className="h-3 w-3" /> {activeVariant ? "Portrait variante" : "Portrait 3:4"}
+                <Crayon className="h-3 w-3" />{" "}
+                {activeVariant ? "Portrait variante" : "Portrait 3:4"}
               </button>
               <button
                 type="button"
@@ -461,8 +464,8 @@ export function CharacterVisualStudio({
                 <CharacterHistoryTimeline entries={timelineEntries} />
               ) : (
                 <div className="rounded-2xl border border-dashed border-white/15 bg-black/25 p-8 text-center text-sm text-white/55">
-                  Aucun récit rédigé pour l&apos;instant. Cliquez sur « Modifier Histoire principale »
-                  ci-dessus pour rédiger le parcours chronologique.
+                  Aucun récit rédigé pour l&apos;instant. Cliquez sur « Modifier Histoire principale
+                  » ci-dessus pour rédiger le parcours chronologique.
                 </div>
               )}
 
@@ -486,7 +489,9 @@ export function CharacterVisualStudio({
             </div>
           )}
 
-          {activeTab === "relations" && <RelationsPanel table="db_characters" entityId={characterId} />}
+          {activeTab === "relations" && (
+            <RelationsPanel table="db_characters" entityId={characterId} />
+          )}
 
           {activeTab === "sections" && (
             <WikiSectionsPanel

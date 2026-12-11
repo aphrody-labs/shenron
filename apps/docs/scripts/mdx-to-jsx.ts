@@ -354,8 +354,12 @@ export async function buildDocs(): Promise<{
               currentHref: page.href,
               sections,
               headings: page.headings,
-              prev: prevPage ? { title: prevPage.frontmatter.title, href: prevPage.href } : undefined,
-              next: nextPage ? { title: nextPage.frontmatter.title, href: nextPage.href } : undefined,
+              prev: prevPage
+                ? { title: prevPage.frontmatter.title, href: prevPage.href }
+                : undefined,
+              next: nextPage
+                ? { title: nextPage.frontmatter.title, href: nextPage.href }
+                : undefined,
               githubPath: page.relPath,
             },
             contentEl,
@@ -448,13 +452,15 @@ export async function buildDocs(): Promise<{
     "",
     "## Turnkey Bun Setup for Agents",
     "- macOS / Linux: `curl -fsSL https://bun.sh/install | bash`",
-    "- Windows PowerShell: `powershell -c \"irm bun.sh/install.ps1 | iex\"`",
+    '- Windows PowerShell: `powershell -c "irm bun.sh/install.ps1 | iex"`',
     "",
   ];
   for (const locale of DOCS_LOCALES) {
     llmsLines.push(`## Pages (${locale.toUpperCase()})`);
     for (const p of pagesByLocale.get(locale) ?? []) {
-      llmsLines.push(`- [${p.frontmatter.title}](https://docs.dragonballfr.com${p.href}): ${p.frontmatter.description}`);
+      llmsLines.push(
+        `- [${p.frontmatter.title}](https://docs.dragonballfr.com${p.href}): ${p.frontmatter.description}`,
+      );
     }
     llmsLines.push("");
   }

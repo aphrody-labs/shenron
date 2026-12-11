@@ -318,88 +318,88 @@ function WikiStudioSession({ table, id }: Props) {
             />
           ) : (
             <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          {/* Formulaire */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!notReady) submitDraft();
-            }}
-            className="dbz-panel min-w-0 p-5"
-            aria-busy={save.isPending || uploading}
-          >
-            <fieldset
-              disabled={save.isPending || notReady}
-              className="min-w-0 space-y-4 disabled:opacity-70"
-            >
-              {cols.map((c) => (
-                <Field
-                  key={c}
-                  table={table}
-                  col={c}
-                  value={draft[c] ?? ""}
-                  original={row?.[c]}
-                  onChange={(v) => setDraft((d) => ({ ...d, [c]: v }))}
-                  onUploadStateChange={(busy) => uploadState(c, busy)}
-                />
-              ))}
-              <button
-                type="submit"
-                disabled={save.isPending || notReady || uploading}
-                className="btn btn-primary w-full"
+              {/* Formulaire */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!notReady) submitDraft();
+                }}
+                className="dbz-panel min-w-0 p-5"
+                aria-busy={save.isPending || uploading}
               >
-                <Enregistrer className="h-4 w-4" />
-                {save.isPending ? t("common.loading") : t("common.save")}
-              </button>
-            </fieldset>
-          </form>
+                <fieldset
+                  disabled={save.isPending || notReady}
+                  className="min-w-0 space-y-4 disabled:opacity-70"
+                >
+                  {cols.map((c) => (
+                    <Field
+                      key={c}
+                      table={table}
+                      col={c}
+                      value={draft[c] ?? ""}
+                      original={row?.[c]}
+                      onChange={(v) => setDraft((d) => ({ ...d, [c]: v }))}
+                      onUploadStateChange={(busy) => uploadState(c, busy)}
+                    />
+                  ))}
+                  <button
+                    type="submit"
+                    disabled={save.isPending || notReady || uploading}
+                    className="btn btn-primary w-full"
+                  >
+                    <Enregistrer className="h-4 w-4" />
+                    {save.isPending ? t("common.loading") : t("common.save")}
+                  </button>
+                </fieldset>
+              </form>
 
-          {/* Aperçu live + relations (sticky sur grand écran) */}
-          <div className="min-w-0 space-y-4">
-            <div className="dbz-panel p-6">
-              <div className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-                <Oeil className="h-3.5 w-3.5" /> {t("adminDesign.previewTitle")}
+              {/* Aperçu live + relations (sticky sur grand écran) */}
+              <div className="min-w-0 space-y-4">
+                <div className="dbz-panel p-6">
+                  <div className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
+                    <Oeil className="h-3.5 w-3.5" /> {t("adminDesign.previewTitle")}
+                  </div>
+                  <WikiEntityPreview table={table} draft={draft} onEditField={focusStudioField} />
+                </div>
+                {hasRelations &&
+                  (mode === "edit" ? (
+                    <RelationsPanel table={table} entityId={id} />
+                  ) : (
+                    <div className="dbz-panel p-5 text-xs text-white/50">
+                      {t("adminWiki.studio.saveRelations")}
+                    </div>
+                  ))}
+                {secType &&
+                  (mode === "edit" ? (
+                    <>
+                      <WikiSectionsPanel table={table} entityId={id} entityType={secType} />
+                      <WikiAiAssistant
+                        entityType={secType}
+                        entityId={id}
+                        entityName={String(
+                          (draft as Record<string, unknown>)?.name ??
+                            (draft as Record<string, unknown>)?.title ??
+                            "",
+                        )}
+                      />
+                    </>
+                  ) : (
+                    <div className="dbz-panel p-5 text-xs text-white/50">
+                      {t("adminWiki.studio.saveSections")}
+                    </div>
+                  ))}
+                {mode === "edit" && (
+                  <details className="dbz-panel p-5">
+                    <summary className="flex cursor-pointer items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
+                      <Historique className="h-3.5 w-3.5" /> {t("admin.pages.wikiHistory.title")}
+                    </summary>
+                    <div className="mt-4">
+                      <WikiHistory table={table} rowId={id} compact />
+                    </div>
+                  </details>
+                )}
               </div>
-              <WikiEntityPreview table={table} draft={draft} onEditField={focusStudioField} />
             </div>
-            {hasRelations &&
-              (mode === "edit" ? (
-                <RelationsPanel table={table} entityId={id} />
-              ) : (
-                <div className="dbz-panel p-5 text-xs text-white/50">
-                  {t("adminWiki.studio.saveRelations")}
-                </div>
-              ))}
-            {secType &&
-              (mode === "edit" ? (
-                <>
-                  <WikiSectionsPanel table={table} entityId={id} entityType={secType} />
-                  <WikiAiAssistant
-                    entityType={secType}
-                    entityId={id}
-                    entityName={String(
-                      (draft as Record<string, unknown>)?.name ??
-                        (draft as Record<string, unknown>)?.title ??
-                        "",
-                    )}
-                  />
-                </>
-              ) : (
-                <div className="dbz-panel p-5 text-xs text-white/50">
-                  {t("adminWiki.studio.saveSections")}
-                </div>
-              ))}
-            {mode === "edit" && (
-              <details className="dbz-panel p-5">
-                <summary className="flex cursor-pointer items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-dbz-blue-light">
-                  <Historique className="h-3.5 w-3.5" /> {t("admin.pages.wikiHistory.title")}
-                </summary>
-                <div className="mt-4">
-                  <WikiHistory table={table} rowId={id} compact />
-                </div>
-              </details>
-            )}
-          </div>
-        </div>
           )}
         </div>
       )}

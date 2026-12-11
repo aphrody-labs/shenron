@@ -30,13 +30,13 @@ app.listen(8787);
 
 The `crates/*` workspace builds the single `shenron` binary exposing:
 
-| Subcommand | Role |
-| --- | --- |
-| `shenron serve` | Runs native HTTP API (`shenron-api`), `pgvector` RAG, WebSocket, and Redis 8 |
-| `shenron mcp` | Exposes `shenron-mcp` over Streamable HTTP or stdio |
-| `shenron deploy check` | Validates `infra/environment.json` and live surface readiness |
-| `shenron deploy cloudflare` | Deploys Cloudflare Workers (`shenron-site`, `shenron-docs`, `shenron-cdn`) |
-| `shenron ops` | Operational diagnostics for PostgreSQL, Redis, and R2 |
+| Subcommand                  | Role                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `shenron serve`             | Runs native HTTP API (`shenron-api`), `pgvector` RAG, WebSocket, and Redis 8 |
+| `shenron mcp`               | Exposes `shenron-mcp` over Streamable HTTP or stdio                          |
+| `shenron deploy check`      | Validates `infra/environment.json` and live surface readiness                |
+| `shenron deploy cloudflare` | Deploys Cloudflare Workers (`shenron-site`, `shenron-docs`, `shenron-cdn`)   |
+| `shenron ops`               | Operational diagnostics for PostgreSQL, Redis, and R2                        |
 
 ### Rust Engineering Contract
 
@@ -49,11 +49,11 @@ The `crates/*` workspace builds the single `shenron` binary exposing:
 
 CI deployments (`.github/workflows/deploy-prd.yml`) run on **independent lanes** with per-lane concurrency (`deploy-prd-<lane>`):
 
-| Lane | Target | Mechanism |
-| --- | --- | --- |
-| `site` | `dragonballfr.com` & `tv.dragonballfr.com` | Cloudflare Worker build (`shenron-site`) |
-| `docs` | `docs.dragonballfr.com` | MDX → JSX build (`apps/docs`) → Cloudflare Workers Static Assets (`shenron-docs`) |
-| `bot` | Discord bot on `n3` | R2 artifact upload → atomic pull via `shenron-pull.timer` |
+| Lane   | Target                                         | Mechanism                                                                               |
+| ------ | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `site` | `dragonballfr.com` & `tv.dragonballfr.com`     | Cloudflare Worker build (`shenron-site`)                                                |
+| `docs` | `docs.dragonballfr.com`                        | MDX → JSX build (`apps/docs`) → Cloudflare Workers Static Assets (`shenron-docs`)       |
+| `bot`  | Discord bot on `n3`                            | R2 artifact upload → atomic pull via `shenron-pull.timer`                               |
 | `rust` | Native Rust API `api.dragonballfr.com` on `n3` | Linux x64 release build → R2 upload → atomic symlink swap + healthcheck + auto-rollback |
 
 ## Verification Gates
