@@ -87,22 +87,25 @@ jobs:
           }
 
           publish_to_github() {
+            owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
             umask 077
-            printf '//npm.pkg.github.com/:_authToken=%s\n@aphrody:registry=https://npm.pkg.github.com/\n' "$GITHUB_TOKEN" > "$HOME/.npmrc"
+            printf '//npm.pkg.github.com/:_authToken=%s\n@%s:registry=https://npm.pkg.github.com/\n' "$GITHUB_TOKEN" "$owner" > "$HOME/.npmrc"
             for dir in $PACKAGES; do
-              name="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).name)' "$dir/package.json")"
+              pkg_name="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).name)' "$dir/package.json")"
+              gh_name="@${owner}/${pkg_name#*/}"
               version="$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).version)' "$dir/package.json")"
-              if [ "$DRY_RUN" != "true" ] && curl -fsS -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://npm.pkg.github.com/${name}/${version}" >/dev/null 2>&1; then
-                echo "[github] Skipping ${name}@${version} (${dir}): already published."
+              if [ "$DRY_RUN" != "true" ] && curl -fsS -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://npm.pkg.github.com/${gh_name}/${version}" >/dev/null 2>&1; then
+                echo "[github] Skipping ${gh_name}@${version} (${dir}): already published."
                 continue
               fi
-              echo "[github] Publishing ${name}@${version} (${dir})..."
+              echo "[github] Publishing ${gh_name}@${version} (${dir})..."
               bun -e '
-                const p = process.argv[1];
+                const [p, ghName] = process.argv.slice(1);
                 const pkg = JSON.parse(await Bun.file(p).text());
+                pkg.name = ghName;
                 pkg.publishConfig = { ...(pkg.publishConfig ?? {}), registry: "https://npm.pkg.github.com/" };
                 await Bun.write(p, `${JSON.stringify(pkg, null, 2)}\n`);
-              ' "$dir/package.json"
+              ' "$dir/package.json" "$gh_name"
               if [ "$DRY_RUN" = "true" ]; then
                 (cd "$dir" && bun run --if-present build && bun publish --registry https://npm.pkg.github.com/ --tag "$TAG" --dry-run)
               else
