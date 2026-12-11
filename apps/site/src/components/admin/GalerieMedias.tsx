@@ -1,8 +1,11 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role, react/set-state-in-effect -- legacy UI kept as-is (behavior-preserving lint pass) */
+/* oxlint-disable react/set-state-in-effect -- legacy UI kept as-is (behavior-preserving lint pass) */
 "use client";
 
-import { useFocusTrap } from "@aphrody/shenron-ui/use-focus-trap";
-import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Lightbox, type LightboxMedia } from "@astryxdesign/core/Lightbox";
+import { Overlay } from "@astryxdesign/core/Overlay";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/toast";
@@ -62,7 +65,6 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
   const tw = useTranslations("wikiAdminUi");
   const tc = useTranslations("common");
   const [ouvert, setOuvert] = useState<number | null>(null);
-  const [zoom, setZoom] = useState(false);
   const [selection, setSelection] = useState<Set<number>>(new Set());
   const [occupe, setOccupe] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -75,34 +77,6 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
       else copie.add(id);
       return copie;
     });
-
-  // ── Visionneuse ────────────────────────────────────────────────────────────
-  const deplacer = useCallback(
-    (pas: number) => {
-      setOuvert((i) => (i === null ? null : (i + pas + medias.length) % medias.length));
-      setZoom(false);
-    },
-    [medias.length],
-  );
-
-  // Focus gardé dans la visionneuse, Échap pour fermer, défilement du fond bloqué,
-  // focus rendu à la vignette d'origine.
-  const visionneuse = useRef<HTMLDivElement>(null);
-  useFocusTrap(visionneuse, ouvert !== null, () => setOuvert(null));
-
-  useEffect(() => {
-    if (ouvert === null) return;
-    const touche = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") deplacer(1);
-      else if (e.key === "ArrowLeft") deplacer(-1);
-      else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) {
-        e.preventDefault();
-        setZoom((z) => !z);
-      }
-    };
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
-  }, [ouvert, deplacer]);
 
   // ── Dépôt en lot ───────────────────────────────────────────────────────────
   const champFichiers = useRef<HTMLInputElement>(null);
@@ -185,7 +159,33 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
     router.refresh();
   }
 
-  const media = ouvert === null ? null : medias[ouvert];
+  const lightboxMedia = useMemo<LightboxMedia[]>(
+    () =>
+      medias.map((m, idx) => ({
+        type: "image",
+        src: m.url,
+        alt: m.chemin,
+        caption: (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/80">
+            <span className="truncate font-mono">
+              {`#${m.id} · ${m.chemin} · ${idx + 1}/${medias.length} · ${bucket || t("allBuckets")}`}
+            </span>
+            <span className="truncate text-white/60">
+              {[
+                m.attribution,
+                m.licence,
+                m.largeur && m.hauteur ? `${m.largeur}×${m.hauteur}` : null,
+                poids(m.octets, t),
+                m.typeEntite ? `${m.typeEntite} #${m.idEntite}` : t("unattached"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+        ),
+      })),
+    [medias, bucket, t],
+  );
 
   return (
     <>
@@ -285,39 +285,62 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
         </div>
       ) : null}
 
-      {occupe ? <p className="text-sm text-dbz-orange mb-3">{occupe}</p> : null}
-      {erreur ? <p className="text-sm text-red-400 mb-3">{erreur}</p> : null}
+      {occupe ? (
+        <div className="mb-3">
+          <Banner status="info" title={occupe} />
+        </div>
+      ) : null}
+      {erreur ? (
+        <div className="mb-3">
+          <Banner
+            status="error"
+            title={erreur}
+            isDismissable
+            dismissLabel={tw("dismiss")}
+            onDismiss={() => setErreur(null)}
+          />
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
         {medias.map((m, index) => (
           <figure key={m.id} className="group flex flex-col">
             <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setOuvert(index);
-                  setZoom(false);
-                }}
-                className="block w-full"
-                title={m.chemin}
+              <div
+                className={`overflow-hidden rounded-lg border bg-muted/40 transition-colors ${
+                  selection.has(m.id)
+                    ? "border-primary ring-2 ring-primary/40"
+                    : "border-border group-hover:border-primary/60"
+                }`}
               >
-                {/* `contain` et non `cover` : une galerie d'archive ne rogne pas ses pièces. */}
-                <div
-                  className={`relative aspect-square bg-muted/40 border overflow-hidden rounded-lg transition-colors ${
-                    selection.has(m.id)
-                      ? "border-primary ring-2 ring-primary/40"
-                      : "border-border group-hover:border-primary/60"
-                  }`}
+                <Overlay
+                  showOn="hover-or-focus"
+                  scrim="dark"
+                  position="bottom"
+                  content={
+                    <div className="w-full truncate px-2 py-1 font-mono text-[10px] text-white/90">
+                      {`#${m.id}${m.role ? ` · ${m.role}` : ""}`}
+                    </div>
+                  }
                 >
-                  <img
-                    src={m.url}
-                    alt={m.role ?? m.chemin}
-                    loading="lazy"
-                    className="h-full w-full object-contain p-1"
-                  />
-                </div>
-              </button>
-              <label className="absolute top-1 left-1 flex items-center justify-center w-7 h-7 bg-black/70 border border-white/30 cursor-pointer">
+                  <AspectRatio ratio={1} fit="contain">
+                    <button
+                      type="button"
+                      onClick={() => setOuvert(index)}
+                      className="block h-full w-full"
+                      title={m.chemin}
+                    >
+                      <img
+                        src={m.url}
+                        alt={m.role ?? m.chemin}
+                        loading="lazy"
+                        className="h-full w-full object-contain p-1"
+                      />
+                    </button>
+                  </AspectRatio>
+                </Overlay>
+              </div>
+              <label className="absolute top-1 left-1 z-10 flex items-center justify-center w-7 h-7 bg-black/70 border border-white/30 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={selection.has(m.id)}
@@ -385,75 +408,17 @@ export function GalerieMedias({ medias, bucket }: { medias: Media[]; bucket: str
         ))}
       </div>
 
-      {/* Visionneuse */}
-      {media ? (
-        <div
-          ref={visionneuse}
-          tabIndex={-1}
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col focus:outline-none"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("mediaLabel", { id: media.id })}
-        >
-          <div className="flex items-center justify-between gap-3 p-3 text-sm text-white/70">
-            <span className="font-mono truncate">
-              #{media.id} · {media.chemin}
-            </span>
-            <span className="shrink-0 text-white/40">
-              {(ouvert ?? 0) + 1} / {medias.length} · {bucket || t("allBuckets")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setOuvert(null)}
-              className="dbz-button-ghost !text-xs cible-44 shrink-0"
-            >
-              {t("closeEsc")}
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setZoom((z) => !z)}
-            className={`flex-1 min-h-0 relative ${zoom ? "overflow-auto cursor-zoom-out" : "cursor-zoom-in"}`}
-            aria-label={zoom ? t("zoomOut") : t("zoomIn")}
-          >
-            {/* En zoom on sert l'image à sa taille propre, sinon on l'ajuste à l'écran. */}
-            {zoom ? (
-              <img src={media.url} alt={media.chemin} className="max-w-none mx-auto" />
-            ) : (
-              <img src={media.url} alt={media.chemin} className="h-full w-full object-contain" />
-            )}
-          </button>
-
-          <div className="flex items-center justify-between gap-3 p-3">
-            <button
-              type="button"
-              onClick={() => deplacer(-1)}
-              className="dbz-button-ghost !text-xs cible-44"
-            >
-              {t("previous")}
-            </button>
-            <p className="text-xs text-white/50 text-center truncate">
-              {[
-                media.attribution,
-                media.licence,
-                media.largeur && media.hauteur ? `${media.largeur}×${media.hauteur}` : null,
-                poids(media.octets, t),
-                media.typeEntite ? `${media.typeEntite} #${media.idEntite}` : t("unattached"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <button
-              type="button"
-              onClick={() => deplacer(1)}
-              className="dbz-button-ghost !text-xs cible-44"
-            >
-              {t("next")}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {/* Astryx Lightbox gallery mode */}
+      <Lightbox
+        isOpen={ouvert !== null}
+        onOpenChange={(next) => {
+          if (!next) setOuvert(null);
+        }}
+        media={lightboxMedia}
+        index={ouvert ?? 0}
+        onIndexChange={setOuvert}
+        hasZoom
+      />
     </>
   );
 }

@@ -1,6 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from "@astryxdesign/core/Table";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { PowerLevel } from "@/lib/db-universe";
@@ -228,17 +236,17 @@ export function PowerLevelsTable({
         aria-label={tp("tableLabel")}
         tabIndex={0}
       >
-        <table className="w-full min-w-[44rem] text-left text-sm text-white/80 md:min-w-[60rem]">
-          <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wider text-white/50">
-            <tr>
-              <th className="px-4 py-3">{tp("colWarrior")}</th>
-              <th className="px-4 py-3">{tp("colPeriod")}</th>
-              <th className="px-4 py-3 text-right">{tp("colBattlePower")}</th>
-              <th className="px-4 py-3">{tp("colDevice")}</th>
-              <th className="px-4 py-3 hidden md:table-cell">{tp("colContext")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
+        <Table emptyState={false}>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell>{tp("colWarrior")}</TableHeaderCell>
+              <TableHeaderCell>{tp("colPeriod")}</TableHeaderCell>
+              <TableHeaderCell>{tp("colBattlePower")}</TableHeaderCell>
+              <TableHeaderCell>{tp("colDevice")}</TableHeaderCell>
+              <TableHeaderCell>{tp("colContext")}</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filtered.map((p) => {
               const isUnfathomable = /insondable/i.test(p.battle_power_display);
               const isKiri = isKiriEntry(p);
@@ -251,13 +259,9 @@ export function PowerLevelsTable({
                   : 0;
 
               return (
-                <tr
-                  key={p.id}
-                  id={`niveau-${p.id}`}
-                  className="transition-colors hover:bg-white/[0.04]"
-                >
-                  <td className="relative px-4 py-3.5">
-                    <div className="flex items-center gap-3">
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <div id={`niveau-${p.id}`} className="flex items-center gap-3">
                       {p.image && (
                         <div
                           className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-black/30"
@@ -293,48 +297,52 @@ export function PowerLevelsTable({
                         {p.form && <div className="text-xs text-orange-400/90">{p.form}</div>}
                       </div>
                     </div>
-                  </td>
-                  <td className="px-4 py-3.5 text-xs text-white/70">
-                    {p.saga_name ?? tp("classicSaga")}
-                  </td>
-                  <td className="px-4 py-3.5 text-right font-mono font-bold">
-                    <div
-                      className={
-                        isUnfathomable
-                          ? "inline-flex items-center rounded-full border border-fuchsia-400/40 bg-fuchsia-500/15 px-2.5 py-1 text-xs font-bold text-fuchsia-300"
-                          : "text-base text-amber-400"
-                      }
-                    >
-                      {p.battle_power_display}
-                    </div>
-                    {barPct > 0 && (
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-xs text-white/70">
+                      {p.saga_name ?? tp("classicSaga")}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-right font-mono font-bold">
                       <div
-                        className="ml-auto mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-white/10"
-                        title={
+                        className={
                           isUnfathomable
-                            ? tp("unfathomableTitle")
-                            : isKiri
-                              ? tp("kiriScaleTitle", { value: p.battle_power ?? 0, max: maxKiri })
-                              : tp("logScaleTitle", {
-                                  max: format.number(Math.pow(10, maxLogBp)),
-                                })
+                            ? "inline-flex items-center rounded-full border border-fuchsia-400/40 bg-fuchsia-500/15 px-2.5 py-1 text-xs font-bold text-fuchsia-300"
+                            : "text-base text-amber-400"
                         }
                       >
-                        <div
-                          className={
-                            isUnfathomable
-                              ? "h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-amber-300"
-                              : isKiri
-                                ? "h-full rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400"
-                                : "h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
-                          }
-                          style={{ width: `${barPct.toFixed(1)}%` }}
-                        />
+                        {p.battle_power_display}
                       </div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                      {barPct > 0 && (
+                        <div
+                          className="ml-auto mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-white/10"
+                          title={
+                            isUnfathomable
+                              ? tp("unfathomableTitle")
+                              : isKiri
+                                ? tp("kiriScaleTitle", { value: p.battle_power ?? 0, max: maxKiri })
+                                : tp("logScaleTitle", {
+                                    max: format.number(Math.pow(10, maxLogBp)),
+                                  })
+                          }
+                        >
+                          <div
+                            className={
+                              isUnfathomable
+                                ? "h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-amber-300"
+                                : isKiri
+                                  ? "h-full rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400"
+                                  : "h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+                            }
+                            style={{ width: `${barPct.toFixed(1)}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       <span className="font-medium text-white/85">
                         {p.scouter_device ?? tp("measure")}
                       </span>
@@ -351,15 +359,15 @@ export function PowerLevelsTable({
                     {p.source_page && (
                       <div className="mt-1 text-[11px] text-white/55">{p.source_page}</div>
                     )}
-                  </td>
-                  <td className="px-4 py-3.5 text-xs text-white/70 hidden md:table-cell max-w-xs">
-                    {p.notes ?? "—"}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell>
+                    <span className="block max-w-xs text-xs text-white/70">{p.notes ?? "—"}</span>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
 
         {filtered.length === 0 && (
           <div className="p-8 text-center text-white/50 text-xs">{tp("empty")}</div>
