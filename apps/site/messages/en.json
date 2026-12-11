@@ -11885,7 +11885,12 @@
       },
       "fallbackShort": "Movies",
       "fallbackFull": "Dragon Ball movie"
-    }
+    },
+    "gallery": "Gallery",
+    "relatedMovies": "More movies in this series",
+    "theaterOn": "Theater mode",
+    "theaterOff": "Exit theater",
+    "linkCopied": "Link copied"
   },
   "reader": {
     "empty": "No pages to show yet.",

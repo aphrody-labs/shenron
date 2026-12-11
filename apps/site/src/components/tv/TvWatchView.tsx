@@ -4,16 +4,22 @@ import React, { useState, useEffect, useId, useMemo, useSyncExternalStore } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { ArrowUpDown, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import {
-  ChevronDroite,
-  ChevronGauche,
-  Coche,
-  Croix,
-  Lecture,
-  Rafraichir,
-  Recherche,
-} from "@aphrody/shenron-ui/icones";
+  ArrowUpDown,
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  RefreshCw,
+  Search,
+  Share2,
+  X,
+} from "lucide-react";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { TrackHistory } from "@/components/history/TrackHistory";
+import { EntityAssetActionBar } from "@/components/media/EntityAssetActionBar";
 import { TvPageFrame } from "./TvPageFrame";
 import { TvPlayer, type SubtitleTrack, type VideoSourceOption } from "./TvPlayer";
 import { resolveTvHref, useTvHost } from "./TvSubNav";
@@ -369,6 +375,16 @@ export function TvWatchView({
 
   return (
     <TvPageFrame active="episodes">
+      {episodeId !== undefined && (
+        <TrackHistory
+          kind="episode"
+          id={episodeId}
+          title={episodeTitle}
+          href={canonicalUrl}
+          image={poster}
+          caption={`${seriesTitle} · #${episodeNumber}`}
+        />
+      )}
       {/* Autoplay Next Episode Toast */}
       {autoplayCountdown !== null && nextEp && (
         <output
@@ -402,7 +418,7 @@ export function TvWatchView({
               style={{ backgroundColor: activeTheme.accent, color: "#0F0F0F" }}
               className="min-h-[44px] px-4 text-xs font-semibold rounded-full inline-flex items-center gap-1.5 transition-opacity hover:opacity-90 motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
             >
-              <Lecture size={14} aria-hidden="true" />
+              <Play size={14} aria-hidden="true" />
               <span>{t("playNow")}</span>
             </button>
           </div>
@@ -500,6 +516,8 @@ export function TvWatchView({
               episodeId={episodeId}
               episodeNumber={episodeNumber}
               episodeTitle={episodeTitle}
+              poster={poster}
+              canonicalUrl={canonicalUrl}
               titleJa={liveTitleJa}
               airDate={airDate}
               qualityLabel={qualityLabel}
@@ -546,6 +564,8 @@ interface EpisodeDetailsSectionProps {
   episodeId?: number | string;
   episodeNumber: number | string;
   episodeTitle: string;
+  poster?: string;
+  canonicalUrl?: string;
   titleJa?: string | null;
   airDate?: number;
   qualityLabel?: string;
@@ -568,8 +588,11 @@ interface EpisodeDetailsSectionProps {
 
 function EpisodeDetailsSection({
   seriesTitle,
+  episodeId,
   episodeNumber,
   episodeTitle,
+  poster,
+  canonicalUrl,
   titleJa,
   airDate,
   qualityLabel,
@@ -642,7 +665,7 @@ function EpisodeDetailsSection({
                   aria-hidden="true"
                   className="inline-block h-2 w-2 rounded-full bg-emerald-400"
                 />
-                <Rafraichir
+                <RefreshCw
                   size={14}
                   aria-hidden="true"
                   className={isRefreshingLive ? "animate-spin" : ""}
@@ -653,6 +676,16 @@ function EpisodeDetailsSection({
                     : t("liveFeed")}
                 </span>
               </button>
+            )}
+            {episodeId !== undefined && canonicalUrl && (
+              <FavoriteButton
+                kind="episode"
+                id={episodeId}
+                title={episodeTitle}
+                href={canonicalUrl}
+                image={poster}
+                caption={seriesTitle}
+              />
             )}
             <button
               type="button"
@@ -678,7 +711,7 @@ function EpisodeDetailsSection({
               aria-label={t("shareLabel")}
             >
               {copied ? (
-                <Coche size={15} aria-hidden="true" />
+                <Check size={15} aria-hidden="true" />
               ) : (
                 <Share2 size={15} aria-hidden="true" />
               )}
@@ -729,7 +762,7 @@ function EpisodeDetailsSection({
               </div>
               <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA]">
-                  <ChevronGauche size={14} aria-hidden="true" />
+                  <ChevronLeft size={14} aria-hidden="true" />
                   {t("previousEpisode", { number: prevEp.number })}
                 </span>
                 <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#F8F9FC]">
@@ -755,7 +788,7 @@ function EpisodeDetailsSection({
                   className="inline-flex items-center justify-end gap-1 text-xs font-medium"
                 >
                   {t("nextEpisode", { number: nextEp.number })}
-                  <ChevronDroite size={14} aria-hidden="true" />
+                  <ChevronRight size={14} aria-hidden="true" />
                 </span>
                 <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[#F8F9FC]">
                   {nextEp.title}
@@ -850,6 +883,14 @@ function EpisodeDetailsSection({
               ))}
           </div>
         </section>
+      )}
+      {episodeId !== undefined && (
+        <EntityAssetActionBar
+          entityType="episode"
+          entityId={String(episodeId)}
+          title={episodeTitle}
+          coverUrl={poster}
+        />
       )}
     </section>
   );
@@ -1058,7 +1099,7 @@ function EpisodePlaylistSection({
             {t("filterLabel")}
           </label>
           <div className="relative flex items-center">
-            <Recherche
+            <Search
               size={15}
               aria-hidden="true"
               className="pointer-events-none absolute left-3 text-[#A1A1AA]"
@@ -1092,7 +1133,7 @@ function EpisodePlaylistSection({
                 aria-label={t("clearFilter")}
                 className="absolute right-0.5 inline-flex h-11 w-11 items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF]"
               >
-                <Croix size={14} aria-hidden="true" />
+                <X size={14} aria-hidden="true" />
               </button>
             )}
           </div>

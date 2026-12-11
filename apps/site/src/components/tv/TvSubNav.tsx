@@ -4,8 +4,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
-import { Image as ImageIcon } from "lucide-react";
-import { Film, Historique, Tv } from "@aphrody/shenron-ui/icones";
+import { Film, History, Image as ImageIcon, Tv } from "lucide-react";
 import { isTvHostname, resolveTvHref, type TvSection } from "@/lib/tv";
 import {
   TV_THEME_CONFIG,
@@ -54,12 +53,12 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
       id: "timeline" as const,
       href: resolveTvHref(isTvHost, "/timeline"),
       label: tCategories("chronologie.label"),
-      Icon: Historique,
+      Icon: History,
     },
     {
       id: "gallery" as const,
       href: resolveTvHref(isTvHost, "/gallery"),
-      label: "Galerie",
+      label: t("gallery"),
       Icon: ImageIcon,
     },
   ];
@@ -91,13 +90,13 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
                     borderColor: activeTheme.border,
                   }
             }
-            className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
+            className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
               isCurrent
                 ? "shadow-sm"
                 : "border text-[#E4E4E7] hover:brightness-125 hover:text-white"
             }`}
           >
-            <Icon size={16} aria-hidden="true" />
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{label}</span>
           </Link>
         );

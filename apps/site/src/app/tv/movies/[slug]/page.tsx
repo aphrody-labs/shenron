@@ -50,10 +50,23 @@ export default async function TvMovieDetailPage({ params }: { params: Promise<{ 
   const m = await dbUniverse.movie(slug);
   if (!m) notFound();
 
-  const [nav, capabilities] = await Promise.all([
+  const [nav, capabilities, allMovies] = await Promise.all([
     dbUniverse.movieNav(m.series, m.id),
     readPlaybackCapabilities(),
+    dbUniverse.movies(),
   ]);
+
+  const relatedMovies = (allMovies?.movies ?? [])
+    .filter((item) => item.series === m.series && item.id !== m.id)
+    .slice(0, 6)
+    .map((item) => ({
+      id: item.id,
+      slug: item.slug,
+      title: item.title,
+      poster: item.poster ? assetUrl(item.poster) : null,
+      year: item.release_date ? new Date(item.release_date * 1000).getFullYear() : null,
+      durationMin: item.duration_min ?? null,
+    }));
 
   const synopsis = stripSourceTags(m.synopsis);
   const year = m.release_date ? new Date(m.release_date * 1000).getFullYear() : null;
@@ -105,15 +118,20 @@ export default async function TvMovieDetailPage({ params }: { params: Promise<{ 
     <>
       <JsonLd data={jsonLd} />
       <TvMovieDetailView
+        movieId={m.id}
+        slug={slug}
         title={m.title}
         titleJa={m.title_ja}
         seriesLabel={seriesLabel}
         year={year}
         durationMin={m.duration_min}
+        poster={poster}
         synopsis={synopsis}
+        canonicalUrl={tvCanonicalUrl(`/movies/${slug}`)}
         player={player}
         prev={nav?.prev ? { slug: nav.prev.slug, title: nav.prev.title } : null}
         next={nav?.next ? { slug: nav.next.slug, title: nav.next.title } : null}
+        relatedMovies={relatedMovies}
       />
     </>
   );

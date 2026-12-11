@@ -11885,7 +11885,12 @@
       },
       "fallbackShort": "Films",
       "fallbackFull": "Film Dragon Ball"
-    }
+    },
+    "gallery": "Galerie",
+    "relatedMovies": "Autres films de la série",
+    "theaterOn": "Mode Cinéma",
+    "theaterOff": "Quitter le cinéma",
+    "linkCopied": "Lien copié"
   },
   "reader": {
     "empty": "Aucune page à afficher pour le moment.",

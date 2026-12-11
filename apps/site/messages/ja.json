@@ -11885,7 +11885,12 @@
       },
       "fallbackShort": "映画",
       "fallbackFull": "ドラゴンボール 劇場版"
-    }
+    },
+    "gallery": "ギャラリー",
+    "relatedMovies": "同じシリーズの映画",
+    "theaterOn": "シアターモード",
+    "theaterOff": "シアター終了",
+    "linkCopied": "リンクをコピーしました"
   },
   "reader": {
     "empty": "表示できるページはまだありません。",

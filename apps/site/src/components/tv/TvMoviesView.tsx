@@ -5,15 +5,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { eraOf } from "@aphrody/shenron-config/chronology";
-import {
-  Croix,
-  Film,
-  Flamme,
-  Historique,
-  Horloge,
-  Lecture,
-  Recherche,
-} from "@aphrody/shenron-ui/icones";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Overlay } from "@astryxdesign/core/Overlay";
+import { Clock, Film, Flame, History, Play, Search, X } from "lucide-react";
 import { resolveTvHref, tvMovieSeriesLabel, type TvMovieCard } from "@/lib/tv";
 import {
   TV_THEME_CONFIG,
@@ -102,7 +96,11 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
         >
           <div className="flex flex-col gap-3">
             <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#E4E4E7]">
-              <Flamme size={13} style={{ color: activeTheme.accent }} aria-hidden="true" />
+              <Flame
+                className="h-3.5 w-3.5"
+                style={{ color: activeTheme.accent }}
+                aria-hidden="true"
+              />
               <span>{t("featured")}</span>
             </div>
             <h1
@@ -124,13 +122,13 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium text-[#F8F9FC]"
               >
-                <Film size={12} aria-hidden="true" />
+                <Film className="h-3 w-3" aria-hidden="true" />
                 {seriesLabel(featured.series)}
               </span>
               {featured.year && <span>{featured.year}</span>}
               {featured.durationMin && (
                 <span className="inline-flex items-center gap-1">
-                  <Horloge size={13} aria-hidden="true" />
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   {tMedia("durationMinutes", { minutes: featured.durationMin })}
                 </span>
               )}
@@ -159,7 +157,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 style={{ backgroundColor: activeTheme.accent, color: "#0F0F0F" }}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.02] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
               >
-                <Lecture size={16} aria-hidden="true" />
+                <Play className="h-4 w-4" aria-hidden="true" />
                 <span>{t("watch")}</span>
               </Link>
               <Link
@@ -170,7 +168,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 }}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium text-[#F8F9FC] transition-colors hover:brightness-125 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
               >
-                <Historique size={15} aria-hidden="true" />
+                <History className="h-4 w-4" aria-hidden="true" />
                 <span>{tCategories("chronologie.label")}</span>
               </Link>
             </div>
@@ -235,10 +233,9 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
           </fieldset>
 
           <div className="relative flex w-full items-center sm:w-72">
-            <Recherche
-              size={16}
+            <Search
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#A1A1AA]"
               aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 text-[#A1A1AA]"
             />
             <input
               id="tv-movies-search"
@@ -261,7 +258,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                 aria-label={t("clearSearch")}
                 className="absolute right-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#A1A1AA] hover:text-white"
               >
-                <Croix size={15} aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -291,38 +288,49 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                   backgroundColor: activeTheme.surface,
                   borderColor: activeTheme.border,
                 }}
-                className="group flex flex-col overflow-hidden rounded-xl border transition-all duration-150 hover:-translate-y-1 hover:brightness-110"
+                className="group flex flex-col overflow-hidden rounded-xl border transition-transform duration-150 hover:-translate-y-1 hover:brightness-110 [content-visibility:auto] [contain-intrinsic-size:auto_320px]"
               >
-                <Link
-                  href={watchHref}
-                  className="relative aspect-[2/3] w-full overflow-hidden bg-black focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-                >
-                  {movie.poster ? (
-                    <img
-                      src={movie.poster}
-                      alt={movie.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                    />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center text-[#A1A1AA]">
-                      <Film size={32} aria-hidden="true" />
+                <Overlay
+                  showOn="always"
+                  scrim="dark"
+                  position="bottom"
+                  content={
+                    <div className="flex w-full items-center justify-between gap-1 px-2.5 pb-2 pt-4 text-[11px] font-medium text-white tabular-nums">
+                      <span>{movie.year ?? tTv(`movieKinds.${movie.kind}`)}</span>
+                      <span className="flex items-center gap-1">
+                        {movie.hasVf && (
+                          <span className="rounded bg-black/75 px-1.5 py-0.5">{tMedia("vf")}</span>
+                        )}
+                        {movie.hasVostfr && (
+                          <span className="rounded bg-black/75 px-1.5 py-0.5">
+                            {tMedia("vostfr")}
+                          </span>
+                        )}
+                      </span>
                     </div>
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-medium text-white tabular-nums">
-                    <span>{movie.year ?? tTv(`movieKinds.${movie.kind}`)}</span>
-                    <span className="flex items-center gap-1">
-                      {movie.hasVf && (
-                        <span className="rounded bg-black/75 px-1.5 py-0.5">{tMedia("vf")}</span>
+                  }
+                >
+                  <AspectRatio ratio={2 / 3} fit="cover">
+                    <Link
+                      href={watchHref}
+                      className="block h-full w-full overflow-hidden bg-black focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                    >
+                      {movie.poster ? (
+                        <img
+                          src={movie.poster}
+                          alt={movie.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center text-[#A1A1AA]">
+                          <Film className="h-8 w-8" aria-hidden="true" />
+                        </div>
                       )}
-                      {movie.hasVostfr && (
-                        <span className="rounded bg-black/75 px-1.5 py-0.5">
-                          {tMedia("vostfr")}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                </Link>
+                    </Link>
+                  </AspectRatio>
+                </Overlay>
                 <div className="flex flex-1 flex-col gap-2 p-3">
                   <Link
                     href={watchHref}
@@ -342,7 +350,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                       style={{ backgroundColor: activeTheme.accent, color: "#0F0F0F" }}
                       className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
                     >
-                      <Lecture size={12} aria-hidden="true" />
+                      <Play className="h-3 w-3" aria-hidden="true" />
                       <span>{t("watch")}</span>
                     </Link>
                     <Link
@@ -355,7 +363,7 @@ export function TvMoviesView({ movies, featured }: TvMoviesViewProps) {
                       }}
                       className="inline-flex min-h-8 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium text-[#D4D4D8] transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
                     >
-                      <Historique size={12} aria-hidden="true" />
+                      <History className="h-3 w-3" aria-hidden="true" />
                       <span className="sr-only sm:not-sr-only">
                         {tCategories("chronologie.label")}
                       </span>
