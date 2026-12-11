@@ -83,7 +83,7 @@ export async function lire(chemin: string, o: Options): Promise<string> {
     if (!r.ok) throw new Error(`source absente de ${o.depuis} : ${chemin}`);
     texte = r.sortie;
   } else {
-    texte = await Bun.file(join(RACINE, chemin)).text();
+    texte = (await Bun.file(join(RACINE, chemin)).text()).replaceAll("\r\n", "\n");
   }
   cache.set(cle, texte);
   return texte;

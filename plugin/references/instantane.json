@@ -6,7 +6,7 @@
       "revision": "non commitée",
       "date": "inconnue",
       "sources": {
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343",
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af",
         "scripts/plugin/src/canon-engine.ts": "d611bfc31d4762d0409c898062b13170b76bbc5eee518ac8fa7a30dfd63647f9"
       },
       "sha256": "476387be92d13993661814a95d08b4ead361667daab32d67654079a8427d9c82"
@@ -26,7 +26,7 @@
       "date": "2026-11-13",
       "sources": {
         "data/lexicon/terms.json": "e3ed079515e911cf2020275c1862a719ac887754359bcd57f66a496ef59f950c",
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "17694ebe552869676da30e7732154d0a015c4f7d629e570d5a589de08cf75d97"
     },
@@ -35,7 +35,7 @@
       "date": "2026-11-13",
       "sources": {
         "data/lexicon/terms.json": "e3ed079515e911cf2020275c1862a719ac887754359bcd57f66a496ef59f950c",
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "77f71a4ad866640c79c379b3c0aafbe44fdd36bbe18765de410e3730a6517145"
     },
@@ -90,7 +90,7 @@
       "revision": "inconnue",
       "date": "inconnue",
       "sources": {
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "57e68e17073ed9a2ea6ec8733d2fc50db1408364f37df441047b77d15cd96517"
     },
@@ -98,7 +98,7 @@
       "revision": "inconnue",
       "date": "inconnue",
       "sources": {
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "6e47924e33dce431342e2a0a48d77bbfed2fc059b8b7a9824efde25b6ef92554"
     },
@@ -106,7 +106,7 @@
       "revision": "inconnue",
       "date": "inconnue",
       "sources": {
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "be1e0e7b28237fdbfc936119281e6df2b43e49bbfa9a99498c174f58481b3f5b"
     },
@@ -114,7 +114,7 @@
       "revision": "inconnue",
       "date": "inconnue",
       "sources": {
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "44fecf92a42d341c404127de8a9341181a303fef22b8fbd003ec8ec11a0dcada"
     },
@@ -122,12 +122,12 @@
       "revision": "inconnue",
       "date": "inconnue",
       "sources": {
-        "scripts/plugin/build-references.ts": "5660b4ffdd6a9f803af3e9e02e63e699f9c6db077d7215e6e4d7f96c98979343"
+        "scripts/plugin/build-references.ts": "a1e214298a0800ab1440446b739dcfb73592b05340125993a6d66c9e494314af"
       },
       "sha256": "808401eef60340c493e23af9380bd806e3f46528f5b0b492ec33a98ffb6969df"
     },
     "plugin/skills/toriyama-svg/scripts/toriyama.js": {
-      "revision": "860682ffa+modifications",
+      "revision": "f9473aba0",
       "date": "2026-12-12",
       "sources": {
         "packages/ui/src/toriyama-svg/compose.ts": "143f8bb260202e71703d7d116160624b630a2404b922dd1c54dbfb622c00347a",
@@ -146,7 +146,7 @@
         "packages/ui/src/toriyama-svg/wordmark.ts": "6723721a17a8579ba745cb0f96a57c38263fd122f0d9458c6e14a60c235d0629",
         "scripts/plugin/src/toriyama.ts": "6ced9b484051c16b7deffefec12c44f4b870781e1a82a7bbd4917a5ab92054dd"
       },
-      "sha256": "91cecf90fd77d8459f19bc089718fde707c4f6d65fe62f519beff5570905bcdf",
+      "sha256": "05b1cfe2852fd37a8461d85087e7196d1a6973f1f38d1688d74c3e101d3b7d92",
       "paquet": true
     }
   }
