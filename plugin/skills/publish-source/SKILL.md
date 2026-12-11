@@ -1,6 +1,6 @@
 ---
 name: publish-source
-description: "Publie une source publique dans Shenron à partir de son URL et de l’URL du site cible : crawl natif, objets du CDN et catalogue public, sans reconstruire ni redéployer Next."
+description: "Publie une source publique dans Shenron à partir de son URL et de l’URL du site cible : crawl natif, objets du CDN R2 et catalogue public, sans reconstruire ni redéployer le Worker Cloudflare shenron-site."
 ---
 
 # Publier une source

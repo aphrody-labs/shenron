@@ -13,7 +13,7 @@ du plugin.
    et la date de ses sources. Sans Bun, lire directement les fichiers `.md` et
    `.json` des dossiers `references/`.
 2. **Sources vivantes, facultatives** : API publique (`https://dragonballfr.com`,
-   `https://bot.dragonballfr.com`), outils MCP `dragonball.*` (serveur
+   `https://api.dragonballfr.com`, `https://docs.dragonballfr.com`), outils MCP `dragonball.*` (serveur
    `shenron-mcp` déclaré par ce plugin, ou le même catalogue exposé par un autre
    client), RAG. Elles **enrichissent** une réponse quand elles répondent ; elles ne
    la conditionnent jamais. Une seule sonde courte suffit : sur un délai dépassé, un
@@ -45,6 +45,6 @@ livrer la requête exacte et la proposition, sans rien écrire
 ([administration](../skills/shenron-admin/SKILL.md)). Les secrets restent dans
 l'environnement protégé : jamais dans les prompts, arguments, URLs, fichiers du
 plugin, reçus ou journaux. Les lecteurs et traducteurs proposent ; Shenron valide
-et dépose. PostgreSQL est la source éditoriale, SQLite le réplica du bot : aucun
+et dépose. PostgreSQL 18 (`pgvector`) est la source éditoriale unique avec cache Redis 8 : aucun
 accès direct à une base depuis le plugin. Aucune écriture OCR ou traduction
 pendant un gel des databooks.

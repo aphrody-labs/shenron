@@ -33,9 +33,17 @@ jobs:
           PACKAGES: ${{ inputs.packages }}
           DRY_RUN: ${{ inputs.dry_run }}
           TAG: ${{ inputs.tag }}
-          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
+          if [ "$DRY_RUN" != "true" ]; then
+            if [ -z "${NPM_TOKEN:-}" ]; then
+              echo "::error::NPM_TOKEN secret is empty or not configured."
+              exit 1
+            fi
+            umask 077
+            printf '//registry.npmjs.org/:_authToken=%s\nregistry=https://registry.npmjs.org/\n' "$NPM_TOKEN" > "$HOME/.npmrc"
+          fi
           if [ "$PACKAGES" = "all" ]; then
             PACKAGES="packages/config packages/client packages/engine packages/koharu packages/lexicon packages/auth packages/db packages/media packages/native packages/dbxv2 packages/pipeline packages/api packages/ui"
           fi

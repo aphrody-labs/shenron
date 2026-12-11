@@ -174,8 +174,8 @@ jobs:
           bun run deploy
       - name: Verify live docs Worker (docs.dragonballfr.com)
         run: |
-          curl -fsS https://docs.dragonballfr.com/health
-          curl -fsS https://docs.dragonballfr.com/openapi.json >/dev/null
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors https://docs.dragonballfr.com/health
+          curl -fsS --retry 5 --retry-delay 2 --retry-all-errors https://docs.dragonballfr.com/openapi.json >/dev/null
 
   deploy-bot:
     name: Build & Publish Bun Discord Bot (R2 -> shenron-pull on n3)
