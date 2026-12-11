@@ -12,3 +12,4 @@ export * as potara from "./potara";
 export * as gohanUltime from "./gohan-ultime";
 export * as couverture from "./couverture";
 export * from "./model3d";
+export * from "./render";

@@ -14,12 +14,14 @@
 import {
   ShenronApiError,
   type ApiResult,
+  type AssetCropQuery,
   type ByteRangeOptions,
   type CanonVerdict,
   type CdnObjectMetadata,
   type ChatRequest,
   type ChatStreamEvent,
   type CrunchyrollResolveQuery,
+  type EpisodeClipQuery,
   type ErrorEnvelope,
   type HealthResponse,
   type HttpMethod,
@@ -1063,6 +1065,34 @@ export function createShenronClient(options: ShenronClientOptions = {}) {
           `/api/episodes/${encodeURIComponent(String(id))}/timeline`,
           { ...reqOpts, query },
         ),
+    },
+
+    assets: {
+      toriyamaSvgCatalog: (reqOpts?: RequestOptions) =>
+        request<{ assets: Record<string, unknown>[] }>("GET", "/api/assets/toriyama-svg", reqOpts),
+      toriyamaSvgUrl: (
+        asset: string,
+        query?: { stars?: number; size?: number; variant?: string; name?: string },
+      ) =>
+        buildUrl(
+          baseUrl,
+          `/api/assets/toriyama-svg/${encodeURIComponent(asset)}`,
+          query,
+        ).toString(),
+      toriyamaSvg: (
+        asset: string,
+        query?: { stars?: number; size?: number; variant?: string; name?: string },
+        reqOpts?: RequestOptions,
+      ) =>
+        binary(`/api/assets/toriyama-svg/${encodeURIComponent(asset)}`, { ...reqOpts, query }),
+      cropUrl: (query: AssetCropQuery) => buildUrl(baseUrl, "/api/assets/crop", query).toString(),
+      cropJson: (query: Omit<AssetCropQuery, "format">, reqOpts?: RequestOptions) =>
+        request<Record<string, unknown>>("GET", "/api/assets/crop", {
+          ...reqOpts,
+          query: { ...query, format: "json" },
+        }),
+      episodeClipUrl: (query: EpisodeClipQuery) =>
+        buildUrl(baseUrl, "/api/assets/episode-clip", query).toString(),
     },
 
     mcp: {

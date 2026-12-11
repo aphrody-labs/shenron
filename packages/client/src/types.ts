@@ -298,5 +298,31 @@ export interface ByteRangeOptions {
   end?: number;
 }
 
+export interface AssetCropQuery extends QueryParams {
+  chapter?: number;
+  page?: number;
+  src?: string;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  width?: number;
+  height?: number;
+  radius?: number;
+  inkBorder?: boolean | 0 | 1;
+  format?: "svg" | "json";
+}
+
+export interface EpisodeClipQuery extends QueryParams {
+  episode: number;
+  kind?: "frame" | "gif" | "video";
+  index?: number;
+  duration?: number;
+  fps?: number;
+  width?: number;
+  start?: number;
+  end?: number;
+}
+
 export type PluginExportFormat = "claude" | "openai" | "agy" | "json" | string;
 export type SiteConfigSection = "launch" | "chronology" | "banners" | "home" | "theme" | "canon";

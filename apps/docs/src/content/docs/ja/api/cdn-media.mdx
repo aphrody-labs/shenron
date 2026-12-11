@@ -24,6 +24,13 @@ order: 7
 <Endpoint method="GET" host="https://dragonballfr.com" path="/api/media/video?source={url}" auth="public" summary="承認済みソース向け HTTP Range & CORS * 動画プロキシ。" />
 <Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/video/{slug}" auth="public" summary="インタビュー動画アーカイブの MP4 ストリーミング（Range 206 + CDN フォールバック）。" />
 
+## オンザフライ・アセット生成（鳥山 SVG・漫画コマ切り抜き・エピソードクリップ）
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg" auth="public" summary="実測 Toriyama SVG ジェネレーター一覧（wordmark, dragon-ball, kinto-un, senzu, potara, emblem）。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg/{asset}?stars=4&size=512" auth="public" summary="@aphrody/shenron-ui/toriyama-svg から実測 SVG を即時生成（image/svg+xml, ETag, CORS *）。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1" auth="public" summary="漫画ページまたは承認済み CDN 画像からコマ・キャラを即時切り抜き（format=svg|json）。" />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/episode-clip?episode=875&kind=frame|gif|video" auth="public" summary="全881話から HD フレーム・アニメーション GIF・MP4 バイトレンジを即時抽出。" />
+
 ## `@aphrody/shenron-client` での利用例
 
 ```ts

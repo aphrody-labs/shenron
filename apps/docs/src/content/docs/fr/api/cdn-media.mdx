@@ -31,6 +31,13 @@ Toutes les ressources visuelles et vidéo de **dragonballfr.com** sont accessibl
 <Endpoint method="GET" host="https://dragonballfr.com" path="/api/media/video?source={url}" auth="public" summary="Proxy vidéo vérifié avec support HTTP Range et CORS * pour les sources autorisées." />
 <Endpoint method="GET" host="https://dragonballfr.com" path="/api/interviews/video/{slug}" auth="public" summary="Streaming MP4 des archives vidéo d'interviews (Range 206 + repli CDN automatique)." />
 
+## Génération d'assets à la volée (Toriyama SVG, découpe manga & clips épisodes)
+
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg" auth="public" summary="Catalogue JSON des SVG mesurés Toriyama disponibles à la volée (wordmark, dragon-ball, kinto-un, senzu, potara, emblem)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/toriyama-svg/{asset}?stars=4&size=512" auth="public" summary="Génère à la volée un SVG mesuré depuis @aphrody/shenron-ui/toriyama-svg (image/svg+xml, ETag, CORS *)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1" auth="public" summary="Découpe à la volée une case ou un personnage depuis une planche manga ou une image CDN approuvée (format=svg|json)." />
+<Endpoint method="GET" host="https://dragonballfr.com" path="/api/assets/episode-clip?episode=875&kind=frame|gif|video" auth="public" summary="Extrait à la volée une frame HD, un GIF animé ou une plage MP4 (HTTP 206) depuis l'un des 881 épisodes." />
+
 ## Utilisation avec `@aphrody/shenron-client`
 
 ```ts

@@ -23,6 +23,15 @@ Public media delivery across `https://cdn.dragonballfr.com` (Cloudflare Workers 
 | `GET` / `HEAD` / `OPTIONS` | `/api/media/video?source={url}` | Approved-origin video proxy with `Range` & `CORS: *` |
 | `GET` / `HEAD` / `OPTIONS` | `/api/interviews/video/{slug}` | Interview video MP4 stream (`Range` 206 + automatic CDN fallback) |
 
+## On-the-Fly Asset Generation (`@aphrody/shenron-ui/toriyama-svg/render`)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/assets/toriyama-svg` | JSON catalog of measured Toriyama SVG generators (`wordmark`, `dragon-ball`, `kinto-un`, `senzu`, `potara`, `emblem`) |
+| `GET` / `HEAD` | `/api/assets/toriyama-svg/{asset}?stars=4&size=512` | Generates measured `image/svg+xml` on the fly (`CORS: *`, `ETag`) |
+| `GET` / `HEAD` | `/api/assets/crop?chapter=1&page=1&x=0.1&y=0.1&w=0.5&h=0.5&inkBorder=1` | On-the-fly normalized panel/character cutout from manga pages or approved CDN images (`format=svg\|json`) |
+| `GET` / `HEAD` | `/api/assets/episode-clip?episode=875&kind=frame\|gif\|video` | On-the-fly HD frame, animated GIF, or byte-range MP4 clip extraction |
+
 ## SDK Usage (`@aphrody/shenron-client`)
 
 ```ts
