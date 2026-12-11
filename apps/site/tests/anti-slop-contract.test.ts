@@ -896,4 +896,38 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(botSetup).toContain("delete process.env.DATABASE_URL");
     expect(botSetup).toContain("delete process.env.REDIS_URL");
   });
+
+  it("enforces fail-closed Rust API auth, JSON 404 on unknown /api/*, and safe site proxies", () => {
+    const rustLib = readFileSync(join(REPO_ROOT, "crates/shenron-api/src/lib.rs"), "utf8");
+    expect(rustLib).toContain('path.starts_with("/api/")');
+
+    const rustV1 = readFileSync(join(REPO_ROOT, "crates/shenron-api/src/v1.rs"), "utf8");
+    expect(rustV1).toContain(
+      "handle_stats_totals(State(state): State<AppState>, headers: HeaderMap)",
+    );
+    expect(rustV1).toContain(
+      "handle_economy_stats(State(state): State<AppState>, headers: HeaderMap)",
+    );
+    expect(rustV1).toContain("handle_memory_clear");
+
+    const studioProxy = readFileSync(
+      join(REPO_ROOT, "apps/site/src/app/api/studio/[...path]/route.ts"),
+      "utf8",
+    );
+    expect(studioProxy).toContain('duplex: "half"');
+    expect(studioProxy).toContain("studio_upstream_unreachable");
+
+    const botUserProxy = readFileSync(
+      join(REPO_ROOT, "apps/site/src/app/api/bot-user/[...path]/route.ts"),
+      "utf8",
+    );
+    expect(botUserProxy).toContain("AbortSignal.timeout");
+    expect(botUserProxy).toContain("bot_upstream_unreachable");
+
+    const siteHealth = readFileSync(
+      join(REPO_ROOT, "apps/site/src/app/api/health/route.ts"),
+      "utf8",
+    );
+    expect(siteHealth).not.toContain('"0.1.0"');
+  });
 });

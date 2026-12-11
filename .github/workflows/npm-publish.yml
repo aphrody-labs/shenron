@@ -35,5 +35,5 @@ jobs:
           NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for dir in $PACKAGES; do
-            (cd "$dir" && bun publish --access public --tag "$TAG" $([ "$DRY_RUN" = true ] && echo --dry-run))
+            (cd "$dir" && bun run --if-present build && bun publish --access public --tag "$TAG" $([ "$DRY_RUN" = true ] && echo --dry-run))
           done

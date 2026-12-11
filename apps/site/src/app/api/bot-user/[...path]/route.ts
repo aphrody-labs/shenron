@@ -37,18 +37,27 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
   // En-têtes `x-acting-user` / `x-acting-ts` / `x-acting-sig` (ordre et octets
   // inchangés), signés par le module partagé `@aphrody/shenron-auth/acting-user`.
   const acting = signActingUser({ secret: USER_SECRET, discordId: me.discordId });
-  const res = await fetch(url, {
-    method: req.method,
-    body,
-    ...(body ? { duplex: "half" as const } : {}),
-    headers: {
-      "content-type": req.headers.get("content-type") ?? "application/json",
-      accept: req.headers.get("accept") ?? "application/json",
-      ...acting,
-    },
-    cache: "no-store",
-    signal: req.signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: req.method,
+      body,
+      ...(body ? { duplex: "half" as const } : {}),
+      headers: {
+        "content-type": req.headers.get("content-type") ?? "application/json",
+        accept: req.headers.get("accept") ?? "application/json",
+        ...acting,
+      },
+      cache: "no-store",
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(15_000)]),
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && err.name === "TimeoutError";
+    return Response.json(
+      { error: timedOut ? "bot_upstream_timeout" : "bot_upstream_unreachable" },
+      { status: timedOut ? 504 : 502, headers: { "cache-control": "no-store" } },
+    );
+  }
 
   return await streamUpstreamResponse(req, res);
 }

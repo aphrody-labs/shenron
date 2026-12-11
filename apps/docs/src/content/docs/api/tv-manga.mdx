@@ -1,0 +1,27 @@
+---
+title: TV, Movies, Manga & Canon
+description: Episodes, movies, Crunchyroll watch-offer resolution, manga catalogues, databooks, and chronological timeline.
+section: API Reference
+order: 3
+---
+
+## Episodes & Series
+
+<Endpoint method="GET" path="/api/v1/series" auth="public" summary="List all Dragon Ball anime series." />
+<Endpoint method="GET" path="/api/episodes" auth="public" summary="List visible episodes with series filter and pagination." />
+<Endpoint method="GET" path="/api/episodes/{id}" auth="public" summary="Episode details, playback offers, subtitles, and metadata." />
+<Endpoint method="GET" path="/api/episodes/{id}/timeline" auth="public" summary="On-demand frame timeline metadata, WebP frame, or GIF." />
+
+## Movies & Crunchyroll
+
+<Endpoint method="GET" path="/api/movies" auth="public" summary="List Dragon Ball movies, TV specials, and OVAs." />
+<Endpoint method="GET" path="/api/crunchyroll/series" auth="public" summary="Official Crunchyroll series watch-offer coverage." />
+<Endpoint method="GET" path="/api/crunchyroll/resolve" auth="public" summary="Resolve an official Crunchyroll offer by episode, series+number, or crunchyroll ID." />
+
+## Manga, Databooks, Canon & Timeline
+
+<Endpoint method="GET" path="/api/manga" auth="public" summary="Manga volumes and chapters catalogue." />
+<Endpoint method="GET" path="/api/manga/search" auth="public" summary="Search manga chapters and pages." />
+<Endpoint method="GET" path="/api/databooks" auth="public" summary="Official Dragon Ball databooks." />
+<Endpoint method="GET" path="/api/canon" auth="public" summary="Check canonicity against the Shenron doctrine." />
+<Endpoint method="GET" path="/api/v1/wiki/timeline/events" auth="public" summary="Chronological timeline events with optional ?era= filter." />

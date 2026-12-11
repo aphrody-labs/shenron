@@ -4,6 +4,7 @@
 node_modules/
 target/
 dist/
+.generated/
 pkg/
 packages/crunchyroll/bin/
 nohup.out

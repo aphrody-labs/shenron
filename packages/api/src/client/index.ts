@@ -59,6 +59,8 @@ export interface ShenronApiClientOptions {
   timeoutMs?: number;
   /** Server-side callers only; the token is sent to `admin` endpoints when it returns a value. */
   adminToken?: () => string | null;
+  /** Bearer token for `owner` or `reader` authenticated endpoints. */
+  authToken?: () => string | null;
   /** Injected signer (for instance `@aphrody/shenron-auth` `signActingUser`): keeps this module pure. */
   signActingUser?: (discordId: string) => Record<string, string>;
   userAgent?: string;
@@ -76,7 +78,13 @@ function appendQuery(url: URL, query: unknown): void {
   if (!query || typeof query !== "object") return;
   for (const [key, value] of Object.entries(query as Record<string, unknown>)) {
     if (value === undefined || value === null) continue;
-    url.searchParams.set(key, String(value));
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== undefined && item !== null) url.searchParams.append(key, String(item));
+      }
+    } else {
+      url.searchParams.set(key, String(value));
+    }
   }
 }
 
@@ -148,6 +156,9 @@ export function createShenronApiClient(o: ShenronApiClientOptions) {
     if (o.userAgent) headers.set("User-Agent", o.userAgent);
     if (endpoint.auth === "admin" && o.adminToken) {
       const token = o.adminToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+    } else if ((endpoint.auth === "owner" || endpoint.auth === "reader") && o.authToken) {
+      const token = o.authToken();
       if (token) headers.set("Authorization", `Bearer ${token}`);
     }
     if (loose.actingUserId && o.signActingUser) {
@@ -250,6 +261,46 @@ export function createShenronApiClient(o: ShenronApiClientOptions) {
         call(endpoints.adminTableRows, { params: { table: name }, query: page }),
       wikiStats: () => call(endpoints.adminWikiStats, {}),
       economyStats: () => call(endpoints.adminEconomyStats, {}),
+    },
+    lexicon: {
+      list: (query?: EndpointInput<typeof endpoints.lexiconList>["query"]) =>
+        call(endpoints.lexiconList, { query }),
+      get: (idOrForm: string) => call(endpoints.lexiconTerm, { params: { idOrForm } }),
+    },
+    meta: {
+      health: () => call(endpoints.health, {}),
+      apiHealth: () => call(endpoints.apiHealth, {}),
+      publicStats: () => call(endpoints.publicStats, {}),
+      openApi: () => call(endpoints.openApi, {}),
+    },
+    site: {
+      wikiLaunch: () => call(endpoints.wikiLaunch, {}),
+      chronology: () => call(endpoints.chronology, {}),
+      pageBanners: () => call(endpoints.pageBanners, {}),
+      homeConfig: () => call(endpoints.homeConfig, {}),
+      siteTheme: () => call(endpoints.siteTheme, {}),
+    },
+    account: {
+      session: () => call(endpoints.accountSession, {}),
+      favorites: () => call(endpoints.favorites, {}),
+      watchProgress: () => call(endpoints.watchProgress, {}),
+    },
+    memory: {
+      list: (query?: EndpointInput<typeof endpoints.memoryList>["query"]) =>
+        call(endpoints.memoryList, { query }),
+      delete: (id: string) => call(endpoints.memoryDelete, { params: { id } }),
+      clear: () => call(endpoints.memoryClear, {}),
+    },
+    chat: {
+      models: () => call(endpoints.models, {}),
+      conversations: () => call(endpoints.conversations, {}),
+    },
+    vfs: {
+      info: () => call(endpoints.vfsInfo, {}),
+      stat: (path: string) => call(endpoints.vfsStat, { query: { path } }),
+      list: (path?: string) => call(endpoints.vfsList, path ? { query: { path } } : {}),
+      query: (body: EndpointInput<typeof endpoints.vfsQuery>["body"]) =>
+        call(endpoints.vfsQuery, { body }),
     },
   };
 }

@@ -1,3 +1,4 @@
+import pkg from "../../../../package.json";
 import { createServiceHealth } from "@/lib/service-health";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 export async function GET(): Promise<Response> {
   const health = createServiceHealth(
     "site",
-    process.env.npm_package_version ?? "0.1.0",
+    process.env.npm_package_version ?? pkg.version,
     { http: "ok" },
     {
       probe: "liveness",

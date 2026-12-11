@@ -1233,6 +1233,7 @@ export function createShenronApi(
         if (!parsed.success) return fail(parsed.error);
         query = parsed.data;
       }
+      let params: Record<string, string> = found.params;
       if (spec.params) {
         const parsed = spec.params.safeParse({ ...found.params });
         if (!parsed.success) {
@@ -1240,6 +1241,7 @@ export function createShenronApi(
           if (spec.id.startsWith("wiki")) return finish(json(NOT_FOUND, 404, cors));
           return fail(parsed.error);
         }
+        params = parsed.data as Record<string, string>;
       }
       // A POST without a body schema (stream cancel) takes no body: none is read.
       let body: unknown;
@@ -1302,10 +1304,15 @@ export function createShenronApi(
           );
         }
       }
+      // Bun 1.4.5+: disable idleTimeout on SSE streaming requests so long generations never drop.
+      if (spec.stream === "sse" && server) {
+        const withTimeout = server as { timeout?: (req: Request, seconds: number) => void };
+        if (typeof withTimeout.timeout === "function") withTimeout.timeout(request, 0);
+      }
       const response = await run({
         request,
         url,
-        params: found.params,
+        params,
         query,
         body,
         ownerId,
@@ -1393,6 +1400,8 @@ export function createShenronApi(
   }
 
   const websocket: WebSocketHandler<ChatSocketData> = {
+    idleTimeout: 120,
+    sendPings: true,
     async message(ws: ServerWebSocket<ChatSocketData>, raw) {
       let message: { type?: string; request?: unknown; streamId?: string; after?: number };
       try {

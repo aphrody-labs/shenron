@@ -1,0 +1,26 @@
+---
+title: Wiki & Lexicon
+description: Dragon Ball encyclopedia categories, entities, and trilingual Japanese/French/English lexicon.
+section: API Reference
+order: 2
+---
+
+## Wiki Endpoints
+
+<Endpoint method="GET" path="/api/public/wiki/categories" auth="public" summary="List all wiki categories with live entity counts." />
+<Endpoint method="GET" path="/api/public/wiki/{category}" auth="public" summary="Paginated, searchable list of entities in a category (characters, sagas, techniques, transformations, races, items, locations, games, manga, databooks)." />
+<Endpoint method="GET" path="/api/public/wiki/{category}/{idOrSlug}" auth="public" summary="Fetch a single wiki entity by numeric ID or canonical slug." />
+
+```ts
+const list = await client.wiki.list("characters", { q: "Vegeta", limit: 10 });
+const item = await client.wiki.get("characters", "vegeta");
+```
+
+## Trilingual Lexicon
+
+<Endpoint method="GET" path="/api/public/lexicon" auth="public" summary="Search canonical Dragon Ball terms across Japanese, French, and English." />
+<Endpoint method="GET" path="/api/public/lexicon/{idOrForm}" auth="public" summary="Look up one lexicon term by ID or attested spelling." />
+
+```ts
+const terms = await client.lexicon.list({ q: "Kamehameha", lang: "ja" });
+```

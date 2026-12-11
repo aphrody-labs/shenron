@@ -5,6 +5,20 @@
     "version": "2.0.0",
     "description": "Single API of Shenron (site, bot, desktop, MCP): public wiki and RAG, unified chat (SSE, WebSocket, resumable streams), conversation sync, VFS and OCR (docs/architecture/STACK.md §3.6)."
   },
+  "servers": [
+    {
+      "url": "https://dragonballfr.com",
+      "description": "Public site & edge API"
+    },
+    {
+      "url": "https://api.dragonballfr.com",
+      "description": "Native Rust API & MCP"
+    }
+  ],
+  "externalDocs": {
+    "description": "Shenron API Documentation",
+    "url": "https://docs.dragonballfr.com"
+  },
   "paths": {
     "/api/v1/account/favorites": {
       "get": {

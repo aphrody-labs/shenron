@@ -61,13 +61,14 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
   }
   if (head === "resolve") {
     const episode = Number(url.searchParams.get("episode"));
-    const number = Number(url.searchParams.get("number"));
+    const rawNumber = url.searchParams.get("number");
+    const number = rawNumber !== null && rawNumber.trim() !== "" ? Number(rawNumber) : Number.NaN;
     const series = url.searchParams.get("series")?.toUpperCase();
     const crunchyroll = url.searchParams.get("crunchyroll") ?? undefined;
     const query =
       Number.isSafeInteger(episode) && episode > 0
         ? { episode }
-        : series && Number.isSafeInteger(number)
+        : series && Number.isSafeInteger(number) && number > 0
           ? { series, number }
           : crunchyroll
             ? { crunchyroll }

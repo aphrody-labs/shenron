@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "shenron-docs",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "docs.dragonballfr.com",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/openapi.json", "/health"]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1
+  }
+}

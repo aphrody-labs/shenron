@@ -1,0 +1,45 @@
+---
+title: "@aphrody/shenron-client"
+description: Full TypeScript SDK reference for @aphrody/shenron-client.
+section: Client SDK
+order: 1
+---
+
+`@aphrody/shenron-client` is a zero-dependency TypeScript client published to npm covering every public, authenticated, streaming, binary, MCP, and admin endpoint.
+
+## Configuration
+
+```ts
+import { createShenronClient } from "@aphrody/shenron-client";
+
+const client = createShenronClient({
+  baseUrl: "https://dragonballfr.com", // or "https://api.dragonballfr.com"
+  locale: "fr",                        // Accept-Language header
+  timeoutMs: 15_000,                   // per-request AbortSignal.timeout
+  token: () => process.env.USER_TOKEN,
+  adminToken: () => process.env.SHENRON_ADMIN_TOKEN,
+});
+```
+
+## Namespaces
+
+- `client.health()`, `client.siteHealth()`, `client.siteReady()`, `client.localHealth()`, `client.openApi()`
+- `client.wiki`: `categories()`, `list(category, query)`, `get(category, idOrSlug)`
+- `client.series`: `list()`, `get(slugOrCode)`
+- `client.episodes`: `list(query)`, `get(idOrSlug)`, `neighbors(idOrSlug)`, `timeline(id, query)`
+- `client.movies`: `list(query)`, `get(idOrSlug)`
+- `client.manga`: `list(query)`, `volumes(query)`, `chapters(query)`, `pages(query)`, `search(q)`
+- `client.databooks`: `list(query)`
+- `client.canon`: `check(q)`
+- `client.timeline`: `list(query)`, `events(query)`, `atlas()`
+- `client.crunchyroll`: `series()`, `seriesDetail(series)`, `resolve(query)`
+- `client.lexicon`: `list(query)`, `get(idOrForm)`
+- `client.rag`: `search(query)`, `context(query)`
+- `client.chat`: `models()`, `send(body)`, `stream(body)`, `cancel(streamId)`
+- `client.memory`: `list(query)`, `delete(id)`, `clear()`
+- `client.account`: `session()`, `favorites()`, `saveFavorites(body)`, `watchProgress()`, `saveWatchProgress(body)`, `removeWatchProgress(body)`
+- `client.site`: `config(section)`, `saveConfig(section, config)`
+- `client.vfs`: `info()`, `stat(path)`, `list(path)`, `file(path)`, `query(q)`
+- `client.mcp`: `card()`, `call(method, params)`
+- `client.admin`: `stats()`, `economyStats()`, `bots()`, `monitoring()`, `pipeline()`, `moderation()`
+- Low-level escape hatches: `client.request(method, path, opts)` and `client.binary(path, opts)`

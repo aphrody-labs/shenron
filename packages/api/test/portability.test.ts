@@ -24,6 +24,7 @@ const RUNTIME: Record<string, string> = {
   "./bot-client": "pure",
   "./http": "pure",
   "./server": "server",
+  "./elysia": "bun",
   "./chat": "bun",
   "./desktop-link": "server",
   "./admin-lab": "server",

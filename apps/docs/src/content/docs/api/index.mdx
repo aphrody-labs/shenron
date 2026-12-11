@@ -1,0 +1,33 @@
+---
+title: API Overview
+description: Complete endpoint inventory, OpenAPI 3.1 contract, error envelope, and caching headers.
+section: API Reference
+order: 1
+---
+
+The Shenron HTTP API exposes **172** site routes, **66** typed contract operations, and **117** native Rust backend routes.
+
+## Health & Discovery
+
+<Endpoint method="GET" path="/api/v1/health" auth="public" summary="Native Rust API health with PostgreSQL and Redis status." />
+<Endpoint method="GET" path="/api/health" auth="public" summary="Site Worker liveness probe." />
+<Endpoint method="GET" path="/api/health/ready" auth="public" summary="Site readiness probe (API, PostgreSQL, RAG)." />
+<Endpoint method="GET" path="/api/local/health" auth="public" summary="Local runtime, corpus, and OCR health." />
+<Endpoint method="GET" path="/api/openapi.json" auth="public" summary="Canonical OpenAPI 3.1 specification." />
+
+## Standard Error Envelope
+
+All error responses return JSON with an HTTP status code (`400`, `401`, `403`, `404`, `413`, `429`, `500`, `502`, `503`):
+
+```json
+{
+  "error": "API route not found",
+  "code": "not_found",
+  "status": 404
+}
+```
+
+## Caching & Localization
+
+- Public read endpoints return `ETag` and `Cache-Control` headers supporting conditional `If-None-Match` (`304 Not Modified`).
+- Send `Accept-Language: fr`, `en`, or `ja` to localize responses.

@@ -1,3 +1,4 @@
+import pkg from "../../../../../package.json";
 import { API_URL } from "@/lib/config";
 import {
   createServiceHealth,
@@ -33,7 +34,7 @@ export function createReadinessHandler(deps: ReadinessDeps = {}) {
 
     const health = createServiceHealth(
       "site",
-      process.env.npm_package_version ?? "0.1.0",
+      process.env.npm_package_version ?? pkg.version,
       {
         api,
         database,

@@ -22,6 +22,7 @@
     "./bot-client": "./src/client/bot-client.ts",
     "./http": "./src/http.ts",
     "./server": "./src/server/index.ts",
+    "./elysia": "./src/server/elysia.ts",
     "./chat": "./src/chat/index.ts",
     "./desktop-link": "./src/desktop-link.ts",
     "./admin-lab": "./src/admin-lab.ts",
@@ -45,7 +46,9 @@
     "@aphrody/shenron-db": "workspace:*",
     "@aphrody/shenron-lexicon": "workspace:*",
     "@aphrody/shenron-pipeline": "workspace:*",
+    "@elysiajs/openapi": "catalog:",
     "drizzle-orm": "catalog:",
+    "elysia": "catalog:",
     "zod": "catalog:"
   },
   "engines": {
@@ -58,6 +61,7 @@
       "./bot-client": "pure",
       "./http": "pure",
       "./server": "server",
+      "./elysia": "bun",
       "./chat": "bun",
       "./desktop-link": "server",
       "./admin-lab": "server",

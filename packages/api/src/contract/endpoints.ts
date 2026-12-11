@@ -147,7 +147,7 @@ export const ConversationParams = z.object({ id: z.string().regex(/^[A-Za-z0-9_:
 /** `{streamId}` of a chat stream (resumption). */
 export const StreamParams = z.object({ streamId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/) });
 /** Numeric `{id}` path parameter of the cockpit routes. */
-export const NumericIdParams = z.object({ id: z.number().int().positive() });
+export const NumericIdParams = z.object({ id: z.coerce.number().int().positive() });
 /** `{table}` path parameter of the bot table explorer. */
 export const TableParams = z.object({ table: z.string().min(1).max(100) });
 

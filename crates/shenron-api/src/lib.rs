@@ -27,7 +27,7 @@ use std::sync::{Arc, RwLock};
 
 use axum::{
     Json, Router,
-    http::header::CACHE_CONTROL,
+    http::{StatusCode, header::CACHE_CONTROL},
     middleware,
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -112,9 +112,13 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("post", "/api/v1/comments/{targetKind}/{targetId}"),
     ("post", "/api/v1/comments/{commentId}/react"),
     ("get", "/api/v1/site/{section}"),
+    ("post", "/api/v1/site/{section}"),
     ("get", "/api/v1/indexer/status"),
     ("get", "/api/v1/admin/status"),
     ("get", "/api/v1/tv/enrichment/{slugOrId}"),
+    ("get", "/api/v1/tv/timeline"),
+    ("get", "/api/v1/tv/timeline/events"),
+    ("get", "/api/v1/tv/timeline/atlas"),
     ("post", "/api/v1/crawl/enrich"),
     ("get", "/api/v1/crawl/stream"),
     ("get", "/api/v1/models"),
@@ -123,6 +127,7 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("post", "/v1/chat/completions"),
     ("get", "/api/v1/memory"),
     ("post", "/api/v1/memory/{id}/delete"),
+    ("post", "/api/v1/memory/clear"),
     ("get", "/api/local/health"),
     ("get", "/api/local/rag/search"),
     ("get", "/api/studio/status"),
@@ -131,10 +136,23 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/api/internal/bot/episodes"),
     ("get", "/api/internal/bot/search"),
     ("get", "/api/internal/bot/settings/{guildId}"),
+    ("put", "/api/internal/bot/settings/{guildId}"),
+    ("patch", "/api/internal/bot/settings/{guildId}"),
     ("post", "/api/internal/bot/settings/{guildId}"),
-    ("get", "/api/internal/bot/rpc"),
     ("post", "/api/internal/bot/rpc"),
     ("get", "/api/public/sources"),
+    ("get", "/api/public/vfs/info"),
+    ("get", "/api/public/stats"),
+    ("get", "/api/public/shop"),
+    ("get", "/api/public/personas"),
+    ("get", "/api/public/presence"),
+    ("get", "/api/a2a/events"),
+    ("get", "/api/bots"),
+    ("get", "/api/health/monitoring"),
+    ("get", "/api/stats/totals"),
+    ("get", "/api/admin/pipeline"),
+    ("get", "/api/economy/stats"),
+    ("get", "/api/moderation/stats"),
     ("get", "/api/v1/leaderboard"),
     ("get", "/api/discord/channels"),
     ("get", "/api/discord/messages"),
@@ -144,6 +162,7 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/api/discord/members"),
     ("get", "/arena-ws"),
     ("get", "/arena-ws/health"),
+    ("get", "/assets/wiki/{category}/{filename}"),
     ("get", "/vendor/hls.min.js"),
 ];
 
@@ -331,6 +350,7 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/v1/chat/completions", post(v1::handle_chat_completions))
         .route("/api/v1/memory", get(v1::handle_memory_list))
         .route("/api/v1/memory/{id}/delete", post(v1::handle_memory_delete))
+        .route("/api/v1/memory/clear", post(v1::handle_memory_clear))
         .route("/api/local/health", get(v1::handle_local_health))
         .route("/api/local/rag/search", get(v1::handle_rag_search))
         .route("/api/studio/status", get(v1::handle_local_health))
@@ -368,10 +388,26 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .unwrap_or_else(|_| state.http.clone());
-        api = api.fallback(move |req| {
+        api = api.fallback(move |req: axum::extract::Request| {
             let http = proxy_http.clone();
             let upstream = Arc::clone(&upstream);
-            async move { front::proxy_to_site_upstream(&http, &upstream, req).await }
+            async move {
+                let path = req.uri().path();
+                if path == "/api" || path.starts_with("/api/") {
+                    return (
+                        StatusCode::NOT_FOUND,
+                        Json(json!({
+                            "ok": false,
+                            "status": 404,
+                            "code": "not_found",
+                            "error": "API route not found",
+                            "path": path,
+                        })),
+                    )
+                        .into_response();
+                }
+                front::proxy_to_site_upstream(&http, &upstream, req).await
+            }
         });
     }
 

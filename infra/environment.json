@@ -5,7 +5,7 @@
   "primaryReason": "Public web UI (`apps/site`) and CDN (`shenron-cdn`) run on Cloudflare Workers + R2 + Hyperdrive; persistent services (`postgresql`, `shenron.service`, `shenron-bot.service`, `shenron-n3-tunnel.service`) run natively under systemd on the single kept OVH VPS (`n3`), which pulls its releases from R2 (`shenron-pull.timer`, scripts/release/pull-server.ts); nothing deploys over SSH.",
   "hosts": {
     "cloudflare": {
-      "workers": ["shenron-site", "shenron-cdn"],
+      "workers": ["shenron-site", "shenron-cdn", "shenron-docs"],
       "hyperdrive": "588492aed0e64580ae827b9e60a45b1b",
       "tunnel": "aa58ae10-248c-479c-a5e7-cfcd914c00a5",
       "domain": "dragonballfr.com",

@@ -1,0 +1,54 @@
+{
+  "name": "@aphrody/shenron-client",
+  "version": "1.4.7",
+  "private": false,
+  "description": "Complete typed TypeScript/Bun/Edge API client for Shenron (dragonballfr.com & api.dragonballfr.com) — Wiki, TV, Movies, Manga, Databooks, Canon, Lexicon, RAG, Chat SSE, MCP, and Admin.",
+  "homepage": "https://docs.dragonballfr.com",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aphrody-labs/shenron.git",
+    "directory": "packages/client"
+  },
+  "keywords": [
+    "dragon-ball",
+    "dragonballfr",
+    "shenron",
+    "api-client",
+    "openapi",
+    "mcp",
+    "bun",
+    "typescript"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "bun build src/index.ts --outdir dist --target browser --format esm --sourcemap && bun x tsc --project tsconfig.build.json",
+    "test": "bun test --path-ignore-patterns='**/*.live.test.ts' test/",
+    "test:live": "bun test test/client.live.test.ts",
+    "typecheck": "bun check --project tsconfig.json",
+    "lint": "bun lint -c ../../.oxlintrc.json src"
+  },
+  "engines": {
+    "bun": ">=1.4.5",
+    "node": ">=20"
+  }
+}

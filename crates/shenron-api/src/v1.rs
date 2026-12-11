@@ -201,6 +201,8 @@ pub struct CatalogQuery {
     pub include_ocr: Option<String>,
     #[serde(rename = "includePages")]
     pub include_pages: Option<String>,
+    #[serde(rename = "maxChars")]
+    pub max_chars: Option<usize>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
 }
@@ -737,20 +739,42 @@ pub async fn handle_timeline(
 ) -> Response {
     let limit = q.limit.unwrap_or(200).clamp(1, 1000);
     let offset = q.offset.unwrap_or(0).max(0);
-    let params: [&(dyn tokio_postgres::types::ToSql + Sync); 2] = [&limit, &offset];
-    let (items_res, total) = tokio::join!(
-        state.store.query_json_rows(
-            "SELECT json_build_object(\
-                'id', t.id, 'age_year', t.age_year, 'age_month', t.age_month, 'age_day', t.age_day, \
-                'era', t.era, 'title', t.title, 'title_ja', t.title_ja, 'description', coalesce(t.description, ''), \
-                'characters_involved', t.characters_involved, 'source_ref', t.source_ref, \
-                'canon', (t.canon::text IN ('true', 't', '1')), 'order_idx', coalesce(t.order_idx, 0)\
-             ) FROM bot.db_timeline_events t WHERE visible = true \
-             ORDER BY age_year ASC, age_month ASC NULLS LAST, age_day ASC NULLS LAST, id ASC LIMIT $1 OFFSET $2",
-            &params,
-        ),
-        state.store.query_count("SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true", &[]),
-    );
+    let era = q.era.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+    let (items_res, total) = if let Some(era_val) = era {
+        let params: [&(dyn tokio_postgres::types::ToSql + Sync); 3] = [&era_val, &limit, &offset];
+        let count_params: [&(dyn tokio_postgres::types::ToSql + Sync); 1] = [&era_val];
+        tokio::join!(
+            state.store.query_json_rows(
+                "SELECT json_build_object(\
+                    'id', t.id, 'age_year', t.age_year, 'age_month', t.age_month, 'age_day', t.age_day, \
+                    'era', t.era, 'title', t.title, 'title_ja', t.title_ja, 'description', coalesce(t.description, ''), \
+                    'characters_involved', t.characters_involved, 'source_ref', t.source_ref, \
+                    'canon', (t.canon::text IN ('true', 't', '1')), 'order_idx', coalesce(t.order_idx, 0)\
+                 ) FROM bot.db_timeline_events t WHERE visible = true AND lower(coalesce(t.era, '')) = lower($1) \
+                 ORDER BY age_year ASC, age_month ASC NULLS LAST, age_day ASC NULLS LAST, id ASC LIMIT $2 OFFSET $3",
+                &params,
+            ),
+            state.store.query_count(
+                "SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true AND lower(coalesce(era, '')) = lower($1)",
+                &count_params,
+            ),
+        )
+    } else {
+        let params: [&(dyn tokio_postgres::types::ToSql + Sync); 2] = [&limit, &offset];
+        tokio::join!(
+            state.store.query_json_rows(
+                "SELECT json_build_object(\
+                    'id', t.id, 'age_year', t.age_year, 'age_month', t.age_month, 'age_day', t.age_day, \
+                    'era', t.era, 'title', t.title, 'title_ja', t.title_ja, 'description', coalesce(t.description, ''), \
+                    'characters_involved', t.characters_involved, 'source_ref', t.source_ref, \
+                    'canon', (t.canon::text IN ('true', 't', '1')), 'order_idx', coalesce(t.order_idx, 0)\
+                 ) FROM bot.db_timeline_events t WHERE visible = true \
+                 ORDER BY age_year ASC, age_month ASC NULLS LAST, age_day ASC NULLS LAST, id ASC LIMIT $1 OFFSET $2",
+                &params,
+            ),
+            state.store.query_count("SELECT count(*)::bigint FROM bot.db_timeline_events WHERE visible = true", &[]),
+        )
+    };
     let items = items_res.unwrap_or_default();
     cached_json(
         json!({ "items": items, "events": items, "total": total, "limit": limit, "offset": offset }),
@@ -1239,10 +1263,15 @@ pub async fn handle_search(
 pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
     let query = q.q.as_deref().map(str::trim).unwrap_or("");
     if query.is_empty() {
-        return bad_request_json(
-            "Missing search query",
-            "missing_query",
-            "Query parameter 'q' is required.",
+        return cached_json(
+            json!({
+                "q": "",
+                "mode": "lexical",
+                "total": 0,
+                "results": [],
+                "items": [],
+            }),
+            "public, max-age=15, stale-while-revalidate=60",
         );
     }
     let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 50)).unwrap_or(8);
@@ -1253,7 +1282,7 @@ pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
     cached_json(
         json!({
             "q": query,
-            "mode": "rust-bm25-2.3",
+            "mode": "lexical",
             "total": hits.len(),
             "results": hits,
             "items": hits,
@@ -1266,18 +1295,23 @@ pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
 pub async fn handle_rag_context(Query(q): Query<CatalogQuery>) -> Response {
     let query = q.q.as_deref().map(str::trim).unwrap_or("");
     if query.is_empty() {
-        return bad_request_json(
-            "Missing search query",
-            "missing_query",
-            "Query parameter 'q' is required.",
+        return cached_json(
+            json!({
+                "q": "",
+                "mode": "lexical",
+                "context": "",
+                "sources": [],
+            }),
+            "public, max-age=15, stale-while-revalidate=60",
         );
     }
     let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 25)).unwrap_or(8);
+    let max_chars = q.max_chars.map(|n| n.clamp(500, 32_000)).unwrap_or(6_000);
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
     let opts =
         shenron_rag::LocalSearchOptions { limit: Some(limit), kind: q.kind, ..Default::default() };
     cached_json(
-        corpus.context_json(query, &opts, Some(6_000)),
+        corpus.context_json(query, &opts, Some(max_chars)),
         "public, max-age=15, stale-while-revalidate=60",
     )
 }
@@ -1288,11 +1322,11 @@ pub async fn handle_wiki_categories(State(state): State<AppState>) -> Response {
     cached_json(
         json!({
             "categories": [
-                { "slug": "characters", "label": "Personnages", "count": counts["characters"] },
-                { "slug": "sagas", "label": "Sagas", "count": counts["sagas"] },
-                { "slug": "manga", "label": "Manga", "count": counts["mangaVolumes"] },
-                { "slug": "databooks", "label": "Databooks", "count": counts["databooks"] },
-                { "slug": "games", "label": "Jeux vidéo", "count": counts["games"] },
+                { "name": "characters", "slug": "characters", "label": "Personnages", "total": counts["characters"], "count": counts["characters"] },
+                { "name": "sagas", "slug": "sagas", "label": "Sagas", "total": counts["sagas"], "count": counts["sagas"] },
+                { "name": "manga", "slug": "manga", "label": "Manga", "total": counts["mangaVolumes"], "count": counts["mangaVolumes"] },
+                { "name": "databooks", "slug": "databooks", "label": "Databooks", "total": counts["databooks"], "count": counts["databooks"] },
+                { "name": "games", "slug": "games", "label": "Jeux vidéo", "total": counts["games"], "count": counts["games"] },
             ]
         }),
         SWR_PUBLIC_CACHE,
@@ -1308,7 +1342,6 @@ async fn query_generic_wiki_table(
 ) -> Response {
     let limit = q.limit.unwrap_or(100).clamp(1, 500);
     let offset = q.offset.unwrap_or(0).max(0);
-    let count_sql = format!("SELECT count(*)::bigint FROM {table} WHERE visible = true");
     let (items_res, total) = if let Some(pat) =
         q.q.as_deref()
             .map(str::trim)
@@ -1319,12 +1352,17 @@ async fn query_generic_wiki_table(
             "SELECT row_to_json(t) FROM {table} t WHERE visible = true AND lower(coalesce({search_col}, '')) LIKE $1 \
              ORDER BY id ASC LIMIT $2 OFFSET $3"
         );
+        let filtered_count_sql = format!(
+            "SELECT count(*)::bigint FROM {table} WHERE visible = true AND lower(coalesce({search_col}, '')) LIKE $1"
+        );
         let params: [&(dyn tokio_postgres::types::ToSql + Sync); 3] = [&pat, &limit, &offset];
+        let count_params: [&(dyn tokio_postgres::types::ToSql + Sync); 1] = [&pat];
         tokio::join!(
             state.store.query_json_rows(&list_sql, &params),
-            state.store.query_count(&count_sql, &[]),
+            state.store.query_count(&filtered_count_sql, &count_params),
         )
     } else {
+        let count_sql = format!("SELECT count(*)::bigint FROM {table} WHERE visible = true");
         let list_sql = format!(
             "SELECT row_to_json(t) FROM {table} t WHERE visible = true ORDER BY id ASC LIMIT $1 OFFSET $2"
         );
@@ -1980,7 +2018,8 @@ pub async fn handle_models() -> Response {
 /// `POST /api/v1/chat` & `POST /v1/chat/completions` — grounded RAG chat powered by `shenron-rag` 2026!
 pub async fn handle_chat_completions(Json(body): Json<Value>) -> Response {
     let prompt = body
-        .get("prompt")
+        .get("message")
+        .or_else(|| body.get("prompt"))
         .or_else(|| body.get("question"))
         .and_then(Value::as_str)
         .map(str::to_owned)
@@ -2026,18 +2065,25 @@ pub async fn handle_chat_completions(Json(body): Json<Value>) -> Response {
 }
 
 /// `GET /api/v1/memory`
-pub async fn handle_memory_list(Query(q): Query<CatalogQuery>) -> Response {
+pub async fn handle_memory_list(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
+    if let Err(denied) = auth::require_bot(&headers, &state.env) {
+        return *denied;
+    }
     let Ok(path) = shenron_home::paths::state_dir().map(|d| d.join("memory.sqlite")) else {
-        return cached_json(json!({ "items": [], "total": 0 }), "no-store");
+        return cached_json(json!({ "memories": [], "items": [], "total": 0 }), "no-store");
     };
     let Ok(store) = shenron_memory::SqliteLocalProvider::open(&path) else {
-        return cached_json(json!({ "items": [], "total": 0 }), "no-store");
+        return cached_json(json!({ "memories": [], "items": [], "total": 0 }), "no-store");
     };
     let mut query = shenron_memory::MemoryQuery::for_agent("shenron");
     query.q = q.q;
     query.limit = q.limit.and_then(|n| u32::try_from(n.clamp(1, 200)).ok());
     let items = store.search(query).await.unwrap_or_default();
-    cached_json(json!({ "items": items, "total": items.len() }), "no-store")
+    cached_json(json!({ "memories": items, "items": items, "total": items.len() }), "no-store")
 }
 
 /// `POST /api/v1/memory/{id}/delete`
@@ -2046,19 +2092,38 @@ pub async fn handle_memory_delete(
     headers: HeaderMap,
     AxumPath(id): AxumPath<String>,
 ) -> Response {
-    if (state.env.admin_token.is_some() || state.env.bot_api_token.is_some())
-        && let Err(denied) = auth::require_bot(&headers, &state.env)
-    {
+    if let Err(denied) = auth::require_bot(&headers, &state.env) {
         return *denied;
     }
     let Ok(path) = shenron_home::paths::state_dir().map(|d| d.join("memory.sqlite")) else {
-        return cached_json(json!({ "deleted": false }), "no-store");
+        return cached_json(json!({ "ok": false, "deleted": false }), "no-store");
     };
     let deleted = match shenron_memory::SqliteLocalProvider::open(&path) {
         Ok(store) => store.delete(&id).await.is_ok(),
         Err(_) => false,
     };
-    cached_json(json!({ "id": id, "deleted": deleted }), "no-store")
+    cached_json(json!({ "ok": deleted, "id": id, "deleted": deleted }), "no-store")
+}
+
+/// `POST /api/v1/memory/clear`
+pub async fn handle_memory_clear(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_bot(&headers, &state.env) {
+        return *denied;
+    }
+    let Ok(path) = shenron_home::paths::state_dir().map(|d| d.join("memory.sqlite")) else {
+        return cached_json(json!({ "ok": true, "cleared": 0 }), "no-store");
+    };
+    let mut cleared = 0usize;
+    if let Ok(store) = shenron_memory::SqliteLocalProvider::open(&path) {
+        let mut query = shenron_memory::MemoryQuery::for_agent("shenron");
+        query.limit = Some(1000);
+        for item in store.search(query).await.unwrap_or_default() {
+            if store.delete(&item.id).await.is_ok() {
+                cleared += 1;
+            }
+        }
+    }
+    cached_json(json!({ "ok": true, "cleared": cleared }), "no-store")
 }
 
 /// `GET /api/local/health` & `GET /api/studio/status`
@@ -2146,9 +2211,7 @@ pub async fn handle_site_config_post(
     let Some(table) = site_config_table(&section) else {
         return not_found_json("Site config section not found", "site_config_not_found");
     };
-    if (state.env.admin_token.is_some() || state.env.bot_api_token.is_some())
-        && let Err(denied) = auth::require_bot(&headers, &state.env)
-    {
+    if let Err(denied) = auth::require_bot(&headers, &state.env) {
         return *denied;
     }
     let config_val = body.get("config").cloned().unwrap_or(body);
@@ -2160,20 +2223,29 @@ pub async fn handle_site_config_post(
         );
     };
     let updated_by = headers.get("x-admin-actor").and_then(|v| v.to_str().ok()).unwrap_or("admin");
-    if let Ok(client) = state.store.pg_client().await {
-        let sql = format!(
-            "INSERT INTO {table} (id, data, \"updatedBy\", \"updatedAt\") \
-             VALUES ('default', $1::text::jsonb, $2, now()) \
-             ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, \"updatedBy\" = EXCLUDED.\"updatedBy\", \"updatedAt\" = now()"
-        );
-        if let Err(err) = client.execute(&sql, &[&serialized_cfg, &updated_by]).await {
-            tracing::warn!(%err, %section, "failed to persist site config");
+    let client = match state.store.pg_client().await {
+        Ok(c) => c,
+        Err(err) => {
+            tracing::warn!(%err, %section, "postgres unavailable for site config save");
             return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": "site_config_save_failed", "detail": err.to_string() })),
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": "pg_unavailable", "detail": "Database connection unavailable." })),
             )
                 .into_response();
-        }
+        },
+    };
+    let sql = format!(
+        "INSERT INTO {table} (id, data, \"updatedBy\", \"updatedAt\") \
+         VALUES ('default', $1::text::jsonb, $2, now()) \
+         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, \"updatedBy\" = EXCLUDED.\"updatedBy\", \"updatedAt\" = now()"
+    );
+    if let Err(err) = client.execute(&sql, &[&serialized_cfg, &updated_by]).await {
+        tracing::warn!(%err, %section, "failed to persist site config");
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "site_config_save_failed", "detail": err.to_string() })),
+        )
+            .into_response();
     }
     let payload = json!({ "ok": true, "section": section, "config": config_val });
     if let Ok(cached_val) =
@@ -2200,7 +2272,10 @@ pub async fn handle_vfs_info(State(state): State<AppState>) -> Response {
 }
 
 /// `GET /api/bots`
-pub async fn handle_admin_bots(State(state): State<AppState>) -> Response {
+pub async fn handle_admin_bots(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
     let (db, users) = tokio::join!(
         state.store.check_db(),
         state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
@@ -2221,7 +2296,13 @@ pub async fn handle_admin_bots(State(state): State<AppState>) -> Response {
 }
 
 /// `GET /api/health/monitoring`
-pub async fn handle_health_monitoring(State(state): State<AppState>) -> Response {
+pub async fn handle_health_monitoring(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
     let (db, cache, counts) = tokio::join!(
         state.store.check_db(),
         state.store.check_cache(),
@@ -2242,7 +2323,10 @@ pub async fn handle_health_monitoring(State(state): State<AppState>) -> Response
 }
 
 /// `GET /api/stats/totals`
-pub async fn handle_stats_totals(State(state): State<AppState>) -> Response {
+pub async fn handle_stats_totals(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
     let (counts, users, shop_items, tickets) = tokio::join!(
         state.store.catalog_counts(),
         state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
@@ -2261,7 +2345,10 @@ pub async fn handle_stats_totals(State(state): State<AppState>) -> Response {
 }
 
 /// `GET /api/admin/pipeline`
-pub async fn handle_admin_pipeline(State(state): State<AppState>) -> Response {
+pub async fn handle_admin_pipeline(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
     let (counts, manga_pages) = tokio::join!(
         state.store.catalog_counts(),
@@ -2280,7 +2367,10 @@ pub async fn handle_admin_pipeline(State(state): State<AppState>) -> Response {
 }
 
 /// `GET /api/economy/stats`
-pub async fn handle_economy_stats(State(state): State<AppState>) -> Response {
+pub async fn handle_economy_stats(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
     let (users, shop_items) = tokio::join!(
         state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]),
         state.store.query_count("SELECT count(*)::bigint FROM bot.shop_items", &[]),
@@ -2304,7 +2394,13 @@ pub async fn handle_economy_stats(State(state): State<AppState>) -> Response {
 }
 
 /// `GET /api/moderation/stats`
-pub async fn handle_moderation_stats(State(state): State<AppState>) -> Response {
+pub async fn handle_moderation_stats(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(denied) = auth::require_admin(&headers, &state.env) {
+        return *denied;
+    }
     let (open_tickets, total_tickets) = tokio::join!(
         state
             .store

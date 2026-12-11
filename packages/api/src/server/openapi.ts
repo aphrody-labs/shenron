@@ -123,6 +123,14 @@ export function buildOpenApiDocument(): Json {
   return {
     openapi: "3.1.0",
     info: DOCUMENT_INFO,
+    servers: [
+      { url: "https://dragonballfr.com", description: "Public site & edge API" },
+      { url: "https://api.dragonballfr.com", description: "Native Rust API & MCP" },
+    ],
+    externalDocs: {
+      description: "Shenron API Documentation",
+      url: "https://docs.dragonballfr.com",
+    },
     paths,
     components: {
       schemas: Object.fromEntries(

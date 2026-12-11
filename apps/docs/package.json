@@ -1,0 +1,25 @@
+{
+  "name": "@aphrody/shenron-docs",
+  "version": "1.4.7",
+  "private": true,
+  "description": "Sober MDX documentation site for Shenron API & @aphrody/shenron-client (docs.dragonballfr.com), modeled on cloudflare/cloudflare-docs with MDX-to-JSX compilation and Cloudflare Workers Static Assets.",
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/mdx-to-jsx.ts",
+    "dev": "bun scripts/dev.ts",
+    "deploy": "bun run build && bunx wrangler deploy",
+    "test": "bun test test/",
+    "typecheck": "bun check --project tsconfig.json",
+    "lint": "bun lint -c ../../.oxlintrc.json src scripts worker"
+  },
+  "dependencies": {
+    "@mdx-js/mdx": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
+  }
+}

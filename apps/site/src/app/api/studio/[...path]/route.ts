@@ -27,13 +27,22 @@ async function handle(request: Request) {
     if (value) headers.set(name, value);
   }
   headers.set("x-shenron-studio-relay", "1");
-  return fetch(target, {
-    method: request.method,
-    headers,
-    body: request.method === "POST" ? request.body : undefined,
-    redirect: "manual",
-    signal: request.signal,
-  });
+  const body = request.method === "POST" ? request.body : undefined;
+  try {
+    return await fetch(target, {
+      method: request.method,
+      headers,
+      body,
+      ...(body ? { duplex: "half" as const } : {}),
+      redirect: "manual",
+      signal: request.signal,
+    });
+  } catch {
+    return Response.json(
+      { available: false, error: "studio_upstream_unreachable" },
+      { status: 502, headers: { "cache-control": "no-store" } },
+    );
+  }
 }
 
 export const GET = handle;
