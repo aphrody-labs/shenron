@@ -88,6 +88,7 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
   if (path === "/films" || path === "/films/") return redirectTv("/movies");
   if (path.startsWith("/films/")) return redirectTv(`/movies/${path.slice("/films/".length)}`);
   if (path === "/chronologie" || path === "/chronologie/") return redirectTv("/timeline");
+  if (path === "/galerie" || path === "/galerie/") return redirectTv("/gallery");
   const epMatch = /^\/episodes?\/(.+)$/.exec(path);
   if (epMatch) return redirectTv(`/watch/${epMatch[1]}`);
   if (path.startsWith("/player/")) return redirectTv(`/watch/${path.slice("/player/".length)}`);
@@ -108,6 +109,7 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
   if (path.startsWith("/watch/") || path.startsWith("/series/")) return rewriteTo(`/tv${path}`);
   if (path === "/movies" || path.startsWith("/movies/")) return rewriteTo(`/tv${path}`);
   if (path === "/timeline" || path.startsWith("/timeline/")) return rewriteTo(`/tv${path}`);
+  if (path === "/gallery" || path.startsWith("/gallery/")) return rewriteTo(`/tv${path}`);
 
   // Non-TV routes (e.g. `/wiki/characters`, `/games`) bounce cleanly to the apex site.
   const apex = new URL(path, CANONICAL_URL);

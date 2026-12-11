@@ -6,7 +6,6 @@
  */
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PUBLIC_DB_CORS: Record<string, string> = {
