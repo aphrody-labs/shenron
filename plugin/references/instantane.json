@@ -127,8 +127,8 @@
       "sha256": "808401eef60340c493e23af9380bd806e3f46528f5b0b492ec33a98ffb6969df"
     },
     "plugin/skills/toriyama-svg/scripts/toriyama.js": {
-      "revision": "295ce5279+modifications",
-      "date": "2026-12-12",
+      "revision": "79285fa69",
+      "date": "2026-12-11",
       "sources": {
         "packages/ui/src/toriyama-svg/compose.ts": "ba20d5bd2b1d570cc52abe9528784499259506a69aefdacfd12a142985ddd3e3",
         "packages/ui/src/toriyama-svg/couverture.ts": "36bb1c785adc37ba09c7d516d8ec8845ffb97de4f1f940cb3db530a6b78978c6",
@@ -147,7 +147,7 @@
         "packages/ui/src/toriyama-svg/wordmark.ts": "6723721a17a8579ba745cb0f96a57c38263fd122f0d9458c6e14a60c235d0629",
         "scripts/plugin/src/toriyama.ts": "6ced9b484051c16b7deffefec12c44f4b870781e1a82a7bbd4917a5ab92054dd"
       },
-      "sha256": "a606259c1d009a77a3a83137440b36d0a740dff42bd51a55b858c196abbf3328",
+      "sha256": "ad9a8b0b4b83a4dc75e644e1c563b2f37ad43f332fbd4581b3bfd40ffb96f031",
       "paquet": true
     }
   }
