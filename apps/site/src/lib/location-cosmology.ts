@@ -224,6 +224,7 @@ export interface LocationScaleBlueprint {
   scaleModes: readonly LocationScaleMode[];
   focusZones: readonly ScaleFocusZone[];
   legendItems: readonly ScaleLegendItem[];
+  visual?: Location3dVisualOverride;
 }
 
 type Values = Record<string, string | number>;
@@ -880,30 +881,37 @@ export const COSMOLOGY_3D_SECTION_KEY = "__cosmology_3d_config__" as const;
 export const LOCATION_SCENE_OPTIONS: ReadonlyArray<{
   value: LocationSceneKind;
   label: string;
+  category:
+    | "Terrestre"
+    | "Monde des Vivants"
+    | "Dimensions"
+    | "Autre Monde"
+    | "Divin"
+    | "Multivers";
 }> = [
-  { value: "terrestrial-island", label: "Terrestre · Île (Kame House)" },
-  { value: "terrestrial-city", label: "Terrestre · Ville & Métropole" },
-  { value: "terrestrial-snow", label: "Terrestre · Montagnes enneigées" },
-  { value: "terrestrial-mountain", label: "Terrestre · Montagnes & Plateaux" },
-  { value: "terrestrial-vertical", label: "Terrestre · Sanctuaire / Tour Karin" },
-  { value: "living-planet", label: "Monde des Vivants · Planète" },
-  { value: "living-galaxies", label: "Monde des Vivants · 4 Galaxies" },
-  { value: "other-universe", label: "Autre Univers (Univers 6 / Jumeaux)" },
-  { value: "pocket-time-chamber", label: "Dimension · Salle de l'Esprit et du Temps" },
-  { value: "pocket-dead-zone", label: "Dimension · Dead Zone" },
-  { value: "pocket-sugoroku", label: "Dimension · Espace Sugoroku" },
-  { value: "pocket-makai", label: "Dimension · Royaume des Démons (Makai)" },
-  { value: "afterlife-overview", label: "Autre Monde · Vue globale (Ano Yo)" },
-  { value: "afterlife-enma", label: "Autre Monde · Palais du Roi Enma" },
-  { value: "afterlife-serpent", label: "Autre Monde · Route du Serpent" },
-  { value: "afterlife-kaio", label: "Autre Monde · Planète de Kaiō" },
-  { value: "afterlife-heaven", label: "Autre Monde · Paradis & Grand Kaiō" },
-  { value: "afterlife-hell", label: "Autre Monde · Enfer (Jigoku)" },
-  { value: "divine-kaioshin", label: "Divin · Domaine Sacré des Kaiōshin" },
-  { value: "divine-beerus", label: "Divin · Planète de Beerus" },
-  { value: "divine-macrocosm", label: "Divin · Macrocosme (Univers 7)" },
-  { value: "multiverse-zeno", label: "Multivers · Palais du Roi Zeno (12 Univers)" },
-  { value: "multiverse-void", label: "Multivers · Monde du Vide (Tournoi)" },
+  { value: "terrestrial-island", label: "Île (Kame House)", category: "Terrestre" },
+  { value: "terrestrial-city", label: "Ville & Métropole", category: "Terrestre" },
+  { value: "terrestrial-snow", label: "Montagnes enneigées", category: "Terrestre" },
+  { value: "terrestrial-mountain", label: "Montagnes & Plateaux", category: "Terrestre" },
+  { value: "terrestrial-vertical", label: "Sanctuaire / Tour Karin", category: "Terrestre" },
+  { value: "living-planet", label: "Planète", category: "Monde des Vivants" },
+  { value: "living-galaxies", label: "4 Galaxies", category: "Monde des Vivants" },
+  { value: "other-universe", label: "Autre Univers (U6 / Jumeaux)", category: "Monde des Vivants" },
+  { value: "pocket-time-chamber", label: "Salle de l'Esprit et du Temps", category: "Dimensions" },
+  { value: "pocket-dead-zone", label: "Dead Zone", category: "Dimensions" },
+  { value: "pocket-sugoroku", label: "Espace Sugoroku", category: "Dimensions" },
+  { value: "pocket-makai", label: "Royaume des Démons (Makai)", category: "Dimensions" },
+  { value: "afterlife-overview", label: "Vue globale (Ano Yo)", category: "Autre Monde" },
+  { value: "afterlife-enma", label: "Palais du Roi Enma", category: "Autre Monde" },
+  { value: "afterlife-serpent", label: "Route du Serpent", category: "Autre Monde" },
+  { value: "afterlife-kaio", label: "Planète de Kaiō", category: "Autre Monde" },
+  { value: "afterlife-heaven", label: "Paradis & Grand Kaiō", category: "Autre Monde" },
+  { value: "afterlife-hell", label: "Enfer (Jigoku)", category: "Autre Monde" },
+  { value: "divine-kaioshin", label: "Domaine Sacré des Kaiōshin", category: "Divin" },
+  { value: "divine-beerus", label: "Planète de Beerus", category: "Divin" },
+  { value: "divine-macrocosm", label: "Macrocosme (Univers 7)", category: "Divin" },
+  { value: "multiverse-zeno", label: "Palais du Roi Zeno (12 Univers)", category: "Multivers" },
+  { value: "multiverse-void", label: "Monde du Vide (Tournoi)", category: "Multivers" },
 ];
 
 export interface Location3dCameraOverride {
@@ -912,6 +920,23 @@ export interface Location3dCameraOverride {
   zoom?: number;
   autoRotate?: boolean;
   rotationSpeed?: number;
+}
+
+export interface Location3dVisualOverride {
+  /** Couleur du centre du fond radial 3D (ex. #071422). */
+  bgColor?: string;
+  /** Couleur d'accent pour les particules et le halo ambiant (surcharge colorHex). */
+  accentColor?: string;
+  /** Nombre de particules d'ambiance (0 à 80). */
+  particleCount?: number;
+  /** Intensité du halo central (0 à 1). */
+  glowIntensity?: number;
+  /** Afficher les étiquettes/pilules 3D flottantes. */
+  showLabels?: boolean;
+  /** Afficher les grilles filaires sur les plans 3D. */
+  showGrid?: boolean;
+  /** Multiplicateur d'échelle globale du modèle 3D (0.65 à 1.5). */
+  scaleMultiplier?: number;
 }
 
 export interface Location3dOverride {
@@ -925,6 +950,7 @@ export interface Location3dOverride {
   sectorCode?: string;
   terrainTag?: string;
   camera?: Location3dCameraOverride;
+  visual?: Location3dVisualOverride;
   scaleModes?: LocationScaleMode[];
   focusZones?: ScaleFocusZone[];
 }
@@ -954,6 +980,7 @@ export function applyLocation3dOverride(
       : base.humanRatioLabel,
     sectorCode: override.sectorCode?.trim() ? override.sectorCode : base.sectorCode,
     terrainTag: override.terrainTag?.trim() ? override.terrainTag : base.terrainTag,
+    visual: override.visual ? { ...override.visual } : undefined,
     scaleModes:
       Array.isArray(override.scaleModes) && override.scaleModes.length > 0
         ? override.scaleModes

@@ -12,7 +12,7 @@
  * radicalement différente pour illustrer les infinités (∞), les projections 5-D/6-D
  * et la hiérarchie infinie de Takao Koyama (D₃ → … → D∞ → 1-A).
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { useTranslations } from "next-intl";
 import {
   UNIVERSE_COUNT,
@@ -48,6 +48,9 @@ export function Hologram3dCanvas({
   currentSlug,
   camera,
   onCameraChange,
+  enableWheelZoom = false,
+  className,
+  liveCameraRef,
 }: {
   blueprint: LocationScaleBlueprint;
   activeScaleMode: LocationScaleMode;
@@ -55,6 +58,9 @@ export function Hologram3dCanvas({
   currentSlug: string;
   camera: HologramCameraState;
   onCameraChange: (next: Partial<HologramCameraState>) => void;
+  enableWheelZoom?: boolean;
+  className?: string;
+  liveCameraRef?: MutableRefObject<{ yaw: number; pitch: number; zoom: number }>;
 }) {
   const tGps = useTranslations("wiki.locationDetail.gps");
   const tHolo = useTranslations("wiki.locationDetail.gps.hologram");
@@ -62,6 +68,17 @@ export function Hologram3dCanvas({
   const dragRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const camRef = useRef(camera);
   camRef.current = camera;
+  const liveAnglesRef = useRef({ yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom });
+  const renderStateRef = useRef({
+    blueprint,
+    activeScaleMode,
+    currentName,
+    currentSlug,
+    tHolo,
+  });
+  renderStateRef.current = { blueprint, activeScaleMode, currentName, currentSlug, tHolo };
+  const liveCameraOutRef = useRef(liveCameraRef);
+  liveCameraOutRef.current = liveCameraRef;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -74,6 +91,8 @@ export function Hologram3dCanvas({
     let currentYaw = camRef.current.yaw;
     let currentPitch = camRef.current.pitch;
     let currentZoom = camRef.current.zoom;
+    let lastWidth = 0;
+    let lastHeight = 0;
 
     const project = (
       p: Vec3,
@@ -95,7 +114,8 @@ export function Hologram3dCanvas({
       const y2 = p.y * cp - z1 * sp;
       const z2 = p.y * sp + z1 * cp;
 
-      const fov = 560 * zoom;
+      const scaleMult = renderStateRef.current.blueprint.visual?.scaleMultiplier ?? 1;
+      const fov = 560 * zoom * scaleMult;
       const dist = 540;
       const factor = fov / Math.max(80, dist + z2);
       return {
@@ -114,6 +134,7 @@ export function Hologram3dCanvas({
       bg: string,
       border: string,
     ) => {
+      if (renderStateRef.current.blueprint.visual?.showLabels === false) return;
       ctx.save();
       ctx.font = "700 11px ui-sans-serif, system-ui, sans-serif";
       const metrics = ctx.measureText(text);
@@ -176,7 +197,7 @@ export function Hologram3dCanvas({
           ctx.lineWidth = 1.6;
           ctx.stroke();
 
-          if (gridLines > 0) {
+          if (gridLines > 0 && renderStateRef.current.blueprint.visual?.showGrid !== false) {
             ctx.strokeStyle = stroke;
             ctx.globalAlpha = 0.25;
             ctx.lineWidth = 0.9;
@@ -481,28 +502,46 @@ export function Hologram3dCanvas({
 
     const renderFrame = () => {
       time += 0.016;
+      const { blueprint, activeScaleMode, currentName, currentSlug, tHolo } =
+        renderStateRef.current;
+      const visual = blueprint.visual;
       const targetCam = camRef.current;
       if (targetCam.autoRotate && !dragRef.current) {
         currentYaw += targetCam.rotationSpeed ?? 0.0032;
       } else {
-        currentYaw += (targetCam.yaw - currentYaw) * 0.14;
+        currentYaw += (targetCam.yaw - currentYaw) * 0.22;
       }
-      currentPitch += (targetCam.pitch - currentPitch) * 0.14;
-      currentZoom += (targetCam.zoom - currentZoom) * 0.14;
+      currentPitch += (targetCam.pitch - currentPitch) * 0.22;
+      currentZoom += (targetCam.zoom - currentZoom) * 0.22;
 
-      const dpr = window.devicePixelRatio || 1;
+      liveAnglesRef.current = { yaw: currentYaw, pitch: currentPitch, zoom: currentZoom };
+      if (liveCameraOutRef.current) {
+        liveCameraOutRef.current.current = {
+          yaw: currentYaw,
+          pitch: currentPitch,
+          zoom: currentZoom,
+        };
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const cw = Math.max(320, Math.floor(rect.width));
       const ch = Math.max(260, Math.floor(rect.height));
-      if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
-        canvas.width = cw * dpr;
-        canvas.height = ch * dpr;
+      if (lastWidth !== cw * dpr || lastHeight !== ch * dpr) {
+        lastWidth = cw * dpr;
+        lastHeight = ch * dpr;
+        canvas.width = lastWidth;
+        canvas.height = lastHeight;
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
 
       // Fond holographique Capsule Corp / Dragon Radar
+      const bgCenter =
+        visual?.bgColor?.trim() ||
+        (activeScaleMode.visualStyle === "low-outer" ? "#160829" : "#071422");
+      const accentHex = visual?.accentColor?.trim() || activeScaleMode.colorHex;
       const bgGrad = ctx.createRadialGradient(
         cw * 0.5,
         ch * 0.45,
@@ -511,21 +550,44 @@ export function Hologram3dCanvas({
         ch * 0.5,
         cw * 0.7,
       );
-      bgGrad.addColorStop(0, activeScaleMode.visualStyle === "low-outer" ? "#160829" : "#071422");
+      bgGrad.addColorStop(0, bgCenter);
       bgGrad.addColorStop(1, "#03050a");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, cw, ch);
 
-      // Particules holographiques d'ambiance
-      ctx.save();
-      ctx.fillStyle = activeScaleMode.colorHex;
-      for (let i = 0; i < 24; i++) {
-        const px = (i * 97 + time * 14) % cw;
-        const py = (i * 53 + Math.sin(time + i) * 18 + ch) % ch;
-        ctx.globalAlpha = 0.18 + (i % 3) * 0.08;
-        ctx.fillRect(px, py, 2, 2);
+      // Halo ambiant d'accent (configurable dans le Studio 3D)
+      const glow = visual?.glowIntensity ?? 0.28;
+      if (glow > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.65, glow * 0.42);
+        const halo = ctx.createRadialGradient(
+          cw * 0.5,
+          ch * 0.5,
+          10,
+          cw * 0.5,
+          ch * 0.5,
+          Math.min(cw, ch) * 0.48,
+        );
+        halo.addColorStop(0, accentHex);
+        halo.addColorStop(1, "transparent");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.restore();
       }
-      ctx.restore();
+
+      // Particules holographiques d'ambiance
+      const particleCount = Math.max(0, Math.min(80, Math.round(visual?.particleCount ?? 24)));
+      if (particleCount > 0) {
+        ctx.save();
+        ctx.fillStyle = accentHex;
+        for (let i = 0; i < particleCount; i++) {
+          const px = (i * 97 + time * 14) % cw;
+          const py = (i * 53 + Math.sin(time + i) * 18 + ch) % ch;
+          ctx.globalAlpha = 0.18 + (i % 3) * 0.08;
+          ctx.fillRect(px, py, 2, 2);
+        }
+        ctx.restore();
+      }
 
       const cmds: RenderCmd[] = [];
       const kind = blueprint.sceneKind;
@@ -1717,22 +1779,33 @@ export function Hologram3dCanvas({
 
     rafId = requestAnimationFrame(renderFrame);
     return () => cancelAnimationFrame(rafId);
-  }, [blueprint, activeScaleMode, currentName, currentSlug, tHolo]);
+  }, []);
 
   return (
     <canvas
       ref={canvasRef}
       role="img"
       aria-label={tGps("canvasLabel", { name: currentName })}
-      className="h-[345px] w-full cursor-grab select-none active:cursor-grabbing sm:h-[415px]"
+      className={
+        className ??
+        "h-[345px] w-full cursor-grab select-none touch-none active:cursor-grabbing sm:h-[415px]"
+      }
       onPointerDown={(e) => {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore pointer capture errors on synthetic events.
+        }
+        const live = liveAnglesRef.current;
         dragRef.current = {
           x: e.clientX,
           y: e.clientY,
-          yaw: camera.yaw,
-          pitch: camera.pitch,
+          yaw: live.yaw,
+          pitch: live.pitch,
         };
-        if (camera.autoRotate) onCameraChange({ autoRotate: false });
+        if (camera.autoRotate) {
+          onCameraChange({ yaw: live.yaw, pitch: live.pitch, autoRotate: false });
+        }
       }}
       onPointerMove={(e) => {
         if (!dragRef.current) return;
@@ -1740,15 +1813,35 @@ export function Hologram3dCanvas({
         const dy = e.clientY - dragRef.current.y;
         onCameraChange({
           yaw: dragRef.current.yaw + dx * 0.008,
-          pitch: Math.max(-1.1, Math.min(1.1, dragRef.current.pitch + dy * 0.006)),
+          pitch: Math.max(-1.15, Math.min(1.15, dragRef.current.pitch + dy * 0.006)),
         });
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
+        dragRef.current = null;
+        try {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore.
+        }
+      }}
+      onPointerCancel={() => {
         dragRef.current = null;
       }}
-      onPointerLeave={() => {
-        dragRef.current = null;
-      }}
+      onWheel={
+        enableWheelZoom
+          ? (e) => {
+              e.preventDefault();
+              const delta = e.deltaY > 0 ? -0.08 : 0.08;
+              const nextZoom = Math.max(
+                0.55,
+                Math.min(2.2, Number((liveAnglesRef.current.zoom + delta).toFixed(2))),
+              );
+              onCameraChange({ zoom: nextZoom });
+            }
+          : undefined
+      }
     />
   );
 }

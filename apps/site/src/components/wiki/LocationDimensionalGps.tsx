@@ -73,7 +73,6 @@ export function LocationDimensionalGps({
   const tCommon = useTranslations("common");
   const baseBlueprint = useMemo(() => buildLocationScaleBlueprint(current, t), [current, t]);
   const [savedOverride, setSavedOverride] = useState<Location3dOverride | null>(initialOverride);
-  const [liveOverride, setLiveOverride] = useState<Location3dOverride | null>(initialOverride);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const adminEditMode = useAdminEditMode();
@@ -89,18 +88,18 @@ export function LocationDimensionalGps({
   }, [locationId]);
 
   const blueprint = useMemo(
-    () => applyLocation3dOverride(baseBlueprint, liveOverride),
-    [baseBlueprint, liveOverride],
+    () => applyLocation3dOverride(baseBlueprint, savedOverride),
+    [baseBlueprint, savedOverride],
   );
   const effectiveDefaultCamera = useMemo<HologramCameraState>(
     () => ({
-      yaw: liveOverride?.camera?.yaw ?? DEFAULT_CAMERA.yaw,
-      pitch: liveOverride?.camera?.pitch ?? DEFAULT_CAMERA.pitch,
-      zoom: liveOverride?.camera?.zoom ?? DEFAULT_CAMERA.zoom,
-      autoRotate: liveOverride?.camera?.autoRotate ?? DEFAULT_CAMERA.autoRotate,
-      rotationSpeed: liveOverride?.camera?.rotationSpeed,
+      yaw: savedOverride?.camera?.yaw ?? DEFAULT_CAMERA.yaw,
+      pitch: savedOverride?.camera?.pitch ?? DEFAULT_CAMERA.pitch,
+      zoom: savedOverride?.camera?.zoom ?? DEFAULT_CAMERA.zoom,
+      autoRotate: savedOverride?.camera?.autoRotate ?? DEFAULT_CAMERA.autoRotate,
+      rotationSpeed: savedOverride?.camera?.rotationSpeed,
     }),
-    [liveOverride?.camera],
+    [savedOverride?.camera],
   );
 
   const [stepIndex, setStepIndex] = useState<number>(0);
@@ -262,13 +261,12 @@ export function LocationDimensionalGps({
         <Cosmology3dEditDrawer
           locationId={locationId}
           locationName={current.name}
+          locationSlug={current.slug}
           baseBlueprint={baseBlueprint}
           currentOverride={savedOverride}
           currentCamera={camera}
-          onLivePreview={(next) => setLiveOverride(next)}
           onSaved={(next) => {
             setSavedOverride(next);
-            setLiveOverride(next);
           }}
           onClose={() => setDrawerOpen(false)}
         />
