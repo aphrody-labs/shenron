@@ -78,6 +78,10 @@ describe("isPathPublic", () => {
     expect(isPathPublic("/wiki/movies/x", EMPTY)).toBe(true);
     expect(isPathPublic("/wiki/manga/1", EMPTY)).toBe(true);
     expect(isPathPublic("/wiki/timeline", EMPTY)).toBe(true);
+    expect(isPathPublic("/wiki/staff?tier=voice", EMPTY)).toBe(true);
+    expect(isPathPublic("/wiki/staff#voice", EMPTY)).toBe(true);
+    expect(isPathPublic("/wiki/contributors/masako-nozawa", EMPTY)).toBe(true);
+    expect(isPathPublic("/wiki?section=staff", EMPTY)).toBe(true);
   });
 
   test("`members` et `roles` ne valent pas public", () => {

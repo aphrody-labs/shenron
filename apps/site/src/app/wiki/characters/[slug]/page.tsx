@@ -1917,55 +1917,63 @@ export default async function CharacterPage({
         <section className="space-y-4">
           <h2 className="font-saiyan text-2xl text-white">{versionT("voiceActors")}</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {pageVoiceActors.map((actor) => (
-              <li key={actor.id} className="dbz-panel relative isolate min-h-32 overflow-hidden">
-                {showcasePreview && actor.image && (
-                  <div
-                    className="absolute inset-y-0 left-0 w-[46%] overflow-hidden"
-                    style={{
-                      maskImage: "linear-gradient(to right, black 0%, black 54%, transparent 100%)",
-                      WebkitMaskImage:
-                        "linear-gradient(to right, black 0%, black 54%, transparent 100%)",
-                    }}
-                  >
-                    <WikiImg
-                      src={actor.image}
-                      alt={actor.name}
-                      className="h-full w-full object-cover object-[center_28%] opacity-55"
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-                <div className="relative z-10 ml-[39%] min-h-32 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-white/50">
-                    {actor.nationality === "ja"
-                      ? versionT("japaneseVoice")
-                      : actor.nationality === "fr"
-                        ? versionT("frenchVoice")
-                        : versionT("voiceLabel", { nationality: actor.nationality.toUpperCase() })}
-                  </p>
-                  <div className="mt-1 font-semibold text-dbz-orange">
-                    {showcasePreview ? (
-                      <Link href={`/wiki/contributors/${actor.slug}`} className="hover:underline">
-                        {actor.name}
-                      </Link>
-                    ) : (
-                      <GatedWrap href="/wiki/staff?tier=voice" className="hover:underline">
+            {pageVoiceActors.map((actor) => {
+              const hasActorImage = Boolean(actor.image);
+              const actorHref = actor.slug
+                ? `/wiki/contributors/${actor.slug}`
+                : "/wiki/staff?tier=voice";
+              return (
+                <li
+                  key={actor.id}
+                  className={`dbz-panel relative isolate overflow-hidden ${hasActorImage ? "min-h-32" : ""}`}
+                >
+                  {hasActorImage && actor.image && (
+                    <div
+                      className="absolute inset-y-0 left-0 w-[46%] overflow-hidden"
+                      style={{
+                        maskImage:
+                          "linear-gradient(to right, black 0%, black 54%, transparent 100%)",
+                        WebkitMaskImage:
+                          "linear-gradient(to right, black 0%, black 54%, transparent 100%)",
+                      }}
+                    >
+                      <WikiImg
+                        src={actor.image}
+                        alt={actor.name}
+                        className="h-full w-full object-cover object-[center_28%] opacity-55"
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
+                  <div className={`relative z-10 p-4 ${hasActorImage ? "ml-[39%] min-h-32" : ""}`}>
+                    <p className="text-xs font-bold uppercase tracking-wider text-white/50">
+                      {actor.nationality === "ja"
+                        ? versionT("japaneseVoice")
+                        : actor.nationality === "fr"
+                          ? versionT("frenchVoice")
+                          : versionT("voiceLabel", {
+                              nationality: actor.nationality.toUpperCase(),
+                            })}
+                    </p>
+                    <div className="mt-1 font-semibold text-dbz-orange">
+                      <GatedWrap href={actorHref} className="hover:underline">
                         {actor.name}
                       </GatedWrap>
-                    )}
-                    {actor.nameJa && (
-                      <span lang="ja" className="ml-2 font-jp text-xs text-white/70">
-                        {actor.nameJa}
-                      </span>
+                      {actor.nameJa && (
+                        <span lang="ja" className="ml-2 font-jp text-xs text-white/70">
+                          {actor.nameJa}
+                        </span>
+                      )}
+                    </div>
+                    {actor.roleNotes && (
+                      <p className="mt-1 text-xs leading-relaxed text-white/50">
+                        {actor.roleNotes}
+                      </p>
                     )}
                   </div>
-                  {actor.roleNotes && (
-                    <p className="mt-1 text-xs leading-relaxed text-white/50">{actor.roleNotes}</p>
-                  )}
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ),

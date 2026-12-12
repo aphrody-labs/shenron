@@ -477,16 +477,22 @@ export function entryByKey(key: string): LaunchCategory | undefined {
   return BY_KEY.get(key) ?? BY_KEY.get(LEGACY_ENTRY_KEYS[key] ?? "");
 }
 
+function stripQueryAndHash(pathname: string): string {
+  const cut = pathname.search(/[?#]/);
+  return cut === -1 ? pathname : pathname.slice(0, cut);
+}
+
 /**
  * Entrée gouvernant un pathname, par match de préfixe **le plus long** : sans ça
  * `/wiki/techniques` serait capté par une entrée `/wiki` plus courte.
  */
 export function findEntry(pathname: string): LaunchCategory | undefined {
+  const cleanPath = stripQueryAndHash(pathname);
   let best: LaunchCategory | undefined;
   let bestLen = -1;
   for (const e of ALL_ENTRIES) {
     for (const p of e.prefixes) {
-      if ((pathname === p || pathname.startsWith(`${p}/`)) && p.length > bestLen) {
+      if ((cleanPath === p || cleanPath.startsWith(`${p}/`)) && p.length > bestLen) {
         best = e;
         bestLen = p.length;
       }
@@ -570,10 +576,11 @@ export type AccessSnapshot = {
  * `proxy.ts`), ailleurs la page est publique (accueil, à propos, crédits…).
  */
 export function isPathPublic(pathname: string, cfg: AccessSnapshot): boolean {
+  const cleanPath = stripQueryAndHash(pathname);
   // `/wiki` exactement = le sommaire, public (cf. `proxy.ts`, même règle).
-  if (pathname === "/wiki") return true;
-  const entry = findEntry(pathname);
-  if (!entry) return !pathname.startsWith("/wiki/");
+  if (cleanPath === "/wiki") return true;
+  const entry = findEntry(cleanPath);
+  if (!entry) return !cleanPath.startsWith("/wiki/");
   return resolveAccess(entry.key, cfg).mode === "public";
 }
 
