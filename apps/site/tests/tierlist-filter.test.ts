@@ -7,6 +7,7 @@ import {
   normalizeAffiliationLabel,
   normalizeSeriesLabel,
 } from "@/lib/tierlist-filter";
+import { computeTierlistConsensus } from "@/lib/tierlist-consensus";
 
 const SAMPLE_POOL: TierlistItem[] = [
   {
@@ -112,5 +113,60 @@ describe("tierlist-filter", () => {
     expect(normalizeSeriesLabel("daima")).toBe("Dragon Ball Daima");
     expect(normalizeAffiliationLabel("Z Fighter")).toBe("Z-Fighters");
     expect(normalizeAffiliationLabel("Army of Frieza")).toBe("Armée de Freezer");
+  });
+
+  test("computeTierlistConsensus aggregates normalized scores and S-tier shares", () => {
+    const res = computeTierlistConsensus([
+      {
+        tiers: [
+          {
+            id: "s",
+            label: "S",
+            color: "#ff5252",
+            items: [{ id: "char:1", label: "Goku", image: null }],
+          },
+          {
+            id: "a",
+            label: "A",
+            color: "#ff9800",
+            items: [{ id: "char:2", label: "Freezer", image: null }],
+          },
+          {
+            id: "d",
+            label: "D",
+            color: "#42a5f5",
+            items: [{ id: "char:3", label: "Yamcha", image: null }],
+          },
+        ],
+      },
+      {
+        tiers: [
+          {
+            id: "s",
+            label: "S",
+            color: "#ff5252",
+            items: [{ id: "char:1", label: "Goku", image: null }],
+          },
+          {
+            id: "b",
+            label: "B",
+            color: "#ffd54f",
+            items: [{ id: "char:2", label: "Freezer", image: null }],
+          },
+          {
+            id: "d",
+            label: "D",
+            color: "#42a5f5",
+            items: [{ id: "char:3", label: "Yamcha", image: null }],
+          },
+        ],
+      },
+    ]);
+    expect(res.totalLists).toBe(2);
+    expect(res.totalVotes).toBe(6);
+    expect(res.topFavorites[0]?.id).toBe("char:1");
+    expect(res.topFavorites[0]?.sPercent).toBe(100);
+    expect(res.tiers[0]?.items.map((i) => i.id)).toContain("char:1");
+    expect(res.tiers[4]?.items.map((i) => i.id)).toContain("char:3");
   });
 });

@@ -11298,6 +11298,12 @@
     "featured": "★ ピックアップ",
     "backToAll": "← すべてのティアリスト",
     "createOwn": "自分も作る",
+    "makeMyVersion": "自分バージョンを作る",
+    "editTitle": "ティアリストを編集",
+    "backToTierlist": "← ティアリストに戻る",
+    "forkTitle": "自分バージョンを作る",
+    "forkSubtitle": "「{title}」をベースに、自分なりの順位を付けよう。",
+    "forkDefaultTitle": "{title}（自分版）",
     "create": "ティアリストを作る",
     "pickTheme": "テーマを選んで始めよう。",
     "cardsSource": "カードはDragon Ball FRのWikiから取得しています。",
@@ -11313,8 +11319,33 @@
     "like": {
       "label": "いいね"
     },
+    "export": {
+      "downloadPng": "PNGで保存",
+      "exporting": "書き出し中…",
+      "copyLink": "リンクをコピー",
+      "copied": "コピーしました！"
+    },
+    "gallery": {
+      "filterAll": "すべてのテーマ",
+      "sortFeatured": "ピックアップ",
+      "sortLikes": "人気順",
+      "sortRecent": "新着順"
+    },
+    "consensus": {
+      "eyebrow": "DBFR コミュニティ集計",
+      "title": "みんなの平均ランキング",
+      "subtitle": "{lists}件のティアリスト（合計{votes}配置）からリアルタイム集計。"
+    },
+    "challenge": {
+      "eyebrow": "コミュニティチャレンジ",
+      "title": "ドラゴンボール全宇宙をランク付けしよう",
+      "description": "プロフィールに公開し、PNG画像で保存してDBFRのDiscordで議論しよう！",
+      "ctaCharacters": "キャラクターを並べる",
+      "ctaTransformations": "変身を並べる"
+    },
     "manager": {
       "empty": "まだティアリストがありません。<link>最初のひとつを作る</link>。",
+      "edit": "編集",
       "deleteError": "削除できませんでした。",
       "confirmDelete": "本当に削除？",
       "delete": "削除"
@@ -11392,7 +11423,27 @@
     "templates": {
       "characters": {
         "title": "ドラゴンボールのキャラクター",
-        "description": "シリーズ全体のヒーロー、神、悪役をランク付けしよう。"
+        "description": "Wikiの全キャラクターをシリーズ・編・種族・所属で絞り込んでランク付け。"
+      },
+      "variants": {
+        "title": "編ごとのバリエーション",
+        "description": "少年期悟空、ナメック星悟空、魔人ベジータなど編ごとの姿で評価しよう。"
+      },
+      "transformations": {
+        "title": "変身・形態",
+        "description": "超サイヤ人、身勝手の極意、ゴールデンフリーザ、ビーストまで全形態を格付け。"
+      },
+      "techniques": {
+        "title": "必殺技・テクニック",
+        "description": "かめはめ波、ファイナルフラッシュ、元気玉、魔貫光殺砲などの技を並べよう。"
+      },
+      "sagas": {
+        "title": "ストーリー編・アーク",
+        "description": "天下一武道会から超・DAIMAまで、お気に入りの編をランク付け。"
+      },
+      "movies": {
+        "title": "映画・OVA",
+        "description": "ブロリー、復活のフュージョン、神と神、スーパーヒーローまで劇場版を格付け。"
       },
       "saiyans": {
         "title": "サイヤ人",
@@ -11400,7 +11451,7 @@
       },
       "allCharacters": {
         "title": "全宇宙（上級者向け）",
-        "description": "イラスト付きキャラクターの全プール。こだわり派向け。"
+        "description": "Wikiキャラクターの全プール。こだわり派向け。"
       },
       "blank": {
         "title": "自由なティアリスト",

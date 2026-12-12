@@ -378,9 +378,11 @@ export function TierlistEditor({
       return;
     }
 
+    // Flux public : PATCH /api/tierlists/[id] (édition) ou POST /api/tierlists (création).
     try {
-      const res = await fetch("/api/tierlists", {
-        method: "POST",
+      const isEdit = !!tierlistId;
+      const res = await fetch(isEdit ? `/api/tierlists/${tierlistId}` : "/api/tierlists", {
+        method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
@@ -396,6 +398,7 @@ export function TierlistEditor({
         return;
       }
       router.push(`/tierlists/${data.slug}`);
+      router.refresh();
     } catch {
       setError(tEditor("networkErrorRetry"));
       setSaving(false);
@@ -1176,11 +1179,11 @@ export function TierlistEditor({
         >
           {saving
             ? tEditor("saving")
-            : isAdmin
-              ? tierlistId
-                ? tEditor("update")
-                : tEditor("create")
-              : tEditor("publish")}
+            : tierlistId
+              ? tEditor("update")
+              : isAdmin
+                ? tEditor("create")
+                : tEditor("publish")}
         </button>
         <button
           type="button"

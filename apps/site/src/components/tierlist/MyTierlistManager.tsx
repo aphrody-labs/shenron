@@ -72,18 +72,30 @@ export function MyTierlistManager({ initial }: { initial: MyTierlistItem[] }) {
               >
                 {item.title}
               </Link>
-              <button
-                type="button"
-                onClick={() => remove(item.id)}
-                disabled={busy === item.id}
-                className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                  confirmId === item.id
-                    ? "bg-rose-500 text-white"
-                    : "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
-                }`}
-              >
-                {busy === item.id ? "…" : confirmId === item.id ? t("confirmDelete") : t("delete")}
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  href={`/tierlists/${item.slug}/edit`}
+                  className="rounded-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white/80 transition-colors hover:border-dbz-amber/60 hover:text-dbz-amber"
+                >
+                  {t("edit")}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => remove(item.id)}
+                  disabled={busy === item.id}
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                    confirmId === item.id
+                      ? "bg-rose-500 text-white"
+                      : "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                  }`}
+                >
+                  {busy === item.id
+                    ? "…"
+                    : confirmId === item.id
+                      ? t("confirmDelete")
+                      : t("delete")}
+                </button>
+              </div>
             </div>
             <TierlistView tiers={item.tiers} compact />
           </div>

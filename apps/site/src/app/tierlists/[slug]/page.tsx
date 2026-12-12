@@ -2,11 +2,15 @@ import { hasEditorialDatabase } from "@/lib/prerender";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Copy } from "lucide-react";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { TierlistLike } from "@/components/tierlist/TierlistLike";
 import { TierlistByline } from "@/components/tierlist/TierlistByline";
+import { TierlistExportButton } from "@/components/tierlist/TierlistExportButton";
+import { TierlistOwnerEditButton } from "@/components/tierlist/TierlistOwnerEditButton";
+import { CommentThread } from "@/components/social/CommentThread";
 import { T } from "@/components/T";
 import { getTierlistBySlug, listTierlists } from "@/lib/tierlists";
 import { ogMeta } from "@/lib/og";
@@ -84,8 +88,22 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
         <TierlistView tiers={tl.tiers} />
       </div>
 
-      <div className="mt-6 flex justify-center">
+      {/* Barre d'actions : Like, Export PNG / Copier le lien, Faire ma version, Modifier */}
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
         <TierlistLike tierlistId={tl.id} />
+        <TierlistExportButton
+          title={tl.title}
+          author={tl.author?.username ?? null}
+          tiers={tl.tiers}
+        />
+        <Link
+          href={`/tierlists/new?from=${encodeURIComponent(tl.slug)}`}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dbz-orange/45 bg-dbz-orange/15 px-4 py-2 text-sm font-bold text-dbz-orange transition-colors hover:bg-dbz-orange/25"
+        >
+          <Copy size={15} aria-hidden />
+          <T k="tierlists.makeMyVersion" />
+        </Link>
+        <TierlistOwnerEditButton slug={tl.slug} authorUsername={tl.author?.username ?? null} />
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -102,6 +120,11 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
           <T k="tierlists.createOwn" />
         </Link>
       </div>
+
+      {/* Fil de discussion & débats sur les placements */}
+      <section className="mt-12">
+        <CommentThread target={`tierlist:${tl.id}`} callbackURL={`/tierlists/${tl.slug}`} />
+      </section>
     </PageShell>
   );
 }

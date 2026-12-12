@@ -11298,6 +11298,12 @@
     "featured": "★ Featured",
     "backToAll": "← All tier lists",
     "createOwn": "Create your own",
+    "makeMyVersion": "Make my version",
+    "editTitle": "Edit my tier list",
+    "backToTierlist": "← Back to tier list",
+    "forkTitle": "Make your own version",
+    "forkSubtitle": "Based on “{title}” — rank the cards your way.",
+    "forkDefaultTitle": "{title} (my take)",
     "create": "Create a tier list",
     "pickTheme": "Pick a theme to get started.",
     "cardsSource": "Cards come from the Dragon Ball FR wiki.",
@@ -11313,8 +11319,33 @@
     "like": {
       "label": "likes"
     },
+    "export": {
+      "downloadPng": "Download PNG",
+      "exporting": "Exporting…",
+      "copyLink": "Copy link",
+      "copied": "Link copied!"
+    },
+    "gallery": {
+      "filterAll": "All themes",
+      "sortFeatured": "Featured",
+      "sortLikes": "Most liked",
+      "sortRecent": "Most recent"
+    },
+    "consensus": {
+      "eyebrow": "DBFR Community Consensus",
+      "title": "Average community ranking",
+      "subtitle": "Computed live from {lists, plural, one {# tier list} other {# tier lists}} ({votes} total placements)."
+    },
+    "challenge": {
+      "eyebrow": "Community challenge",
+      "title": "Rank the entire Dragon Ball universe",
+      "description": "Publish your tier list on your profile, export it as PNG and share it on the DBFR Discord to spark the debate!",
+      "ctaCharacters": "Rank characters",
+      "ctaTransformations": "Rank transformations"
+    },
     "manager": {
       "empty": "You don't have a tier list yet. <link>Create your first one</link>.",
+      "edit": "Edit",
       "deleteError": "Deletion failed.",
       "confirmDelete": "Confirm?",
       "delete": "Delete"
@@ -11392,15 +11423,35 @@
     "templates": {
       "characters": {
         "title": "Dragon Ball characters",
-        "description": "Rank the heroes, gods and villains of the whole saga."
+        "description": "Every character from the wiki, filterable by series, saga, race and affiliation."
+      },
+      "variants": {
+        "title": "Saga variants",
+        "description": "Kid Goku, Namek Goku, Majin Vegeta… rank each version by story arc."
+      },
+      "transformations": {
+        "title": "Transformations",
+        "description": "Super Saiyan, Ultra Instinct, Golden Frieza, Beast… rank every form."
+      },
+      "techniques": {
+        "title": "Iconic techniques",
+        "description": "Kamehameha, Final Flash, Spirit Bomb, Special Beam Cannon… rank wiki moves."
+      },
+      "sagas": {
+        "title": "Sagas & Arcs",
+        "description": "From the first tournament through Super and Daima: rank your favorite arcs."
+      },
+      "movies": {
+        "title": "Movies & OVAs",
+        "description": "Broly, Fusion Reborn, Battle of Gods, Super Hero… rank every feature film."
       },
       "saiyans": {
         "title": "The Saiyans",
-        "description": "Rank the warriors of the proudest race in the universe."
+        "description": "Rank every warrior of the proudest race in the universe."
       },
       "allCharacters": {
         "title": "The whole universe (advanced)",
-        "description": "The full pool of illustrated characters. For purists."
+        "description": "The full pool of wiki characters. For purists."
       },
       "blank": {
         "title": "Free tier list",

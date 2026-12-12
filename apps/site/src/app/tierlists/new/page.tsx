@@ -6,6 +6,7 @@ import { TierlistEditor } from "@/components/tierlist/TierlistEditor";
 import {
   TIERLIST_TEMPLATES,
   emptyTiers,
+  getTierlistBySlug,
   getTierlistPool,
   getTierlistTemplate,
 } from "@/lib/tierlists";
@@ -19,23 +20,62 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+/** Templates affichés dans le sélecteur (on masque l'alias historique `personnages-all`). */
+const PICKER_TEMPLATES = TIERLIST_TEMPLATES.filter((t) => t.key !== "personnages-all");
+
 export default async function CreerTierlistPage({
   searchParams,
 }: {
-  searchParams: Promise<{ template?: string }>;
+  searchParams: Promise<{ template?: string; from?: string }>;
 }) {
   await requireUser("/tierlists/new");
   const sp = await searchParams;
-  const tpl = sp.template ? getTierlistTemplate(sp.template) : undefined;
   const t = await getTranslations("tierlists");
+
+  // Mode « Faire ma version » (fork d'une tierlist existante via `?from=<slug>`).
+  if (sp.from) {
+    const source = await getTierlistBySlug(sp.from);
+    if (source) {
+      const sourceItems = source.tiers.flatMap((tier) => tier.items);
+      const seen = new Set(sourceItems.map((i) => i.id));
+      const basePool = source.templateKey ? await getTierlistPool(source.templateKey) : [];
+      const mergedPool = [...sourceItems, ...basePool.filter((item) => !seen.has(item.id))];
+      const freshTiers = source.tiers.map((tier) => ({ ...tier, items: [] }));
+
+      return (
+        <PageShell width="narrow">
+          <PageHeader
+            eyebrow={t("eyebrow")}
+            title={t("forkTitle")}
+            subtitle={t("forkSubtitle", { title: source.title })}
+            size="md"
+          />
+          <TierlistEditor
+            templateKey={source.templateKey}
+            defaultTitle={t("forkDefaultTitle", { title: source.title })}
+            defaultDescription={source.description ?? ""}
+            pool={mergedPool}
+            initialTiers={freshTiers.length > 0 ? freshTiers : emptyTiers()}
+          />
+          <p className="mt-6 text-center text-[13px] text-white/50">
+            <Link href="/tierlists/new" className="hover:text-white/80">
+              {t("changeTheme")}
+            </Link>
+          </p>
+        </PageShell>
+      );
+    }
+  }
+
+  const tpl = sp.template ? getTierlistTemplate(sp.template) : undefined;
 
   // Étape 1 — choix du template (pool d'images).
   if (!tpl) {
     return (
-      <PageShell width="prose">
+      <PageShell width="narrow">
         <PageHeader eyebrow={t("eyebrow")} title={t("create")} subtitle={t("pickTheme")} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {TIERLIST_TEMPLATES.map((template, idx) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {PICKER_TEMPLATES.map((template, idx) => (
             <Link
               key={template.key}
               href={`/tierlists/new?template=${template.key}`}
@@ -62,7 +102,6 @@ export default async function CreerTierlistPage({
 
   // Étape 2 — éditeur sur le pool du template.
   const pool = await getTierlistPool(tpl.key);
-  // Le template « libre » part d'une page blanche : on autorise un pool vide.
   const allowEmpty = tpl.source === "none";
 
   return (

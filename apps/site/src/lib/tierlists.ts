@@ -4,9 +4,17 @@ import { slugify } from "@aphrody/shenron-config/slug";
 import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
 import { db } from "@/lib/db";
 import { tierlists, tierlistVotes, users, type TierlistItem, type TierlistTier } from "@/db/schema";
-import { botCharacters, botCharacterVariants, botSagas } from "@/db/bot-schema";
+import {
+  botCharacters,
+  botCharacterVariants,
+  botMovies,
+  botSagas,
+  botTechniques,
+  botTransformations,
+} from "@/db/bot-schema";
 import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
 import { normalizeAffiliationLabel, normalizeSeriesLabel } from "@/lib/tierlist-filter";
+import { computeTierlistConsensus, type TierlistConsensusResult } from "@/lib/tierlist-consensus";
 
 export type { TierlistItem, TierlistTier };
 
@@ -17,13 +25,31 @@ export type { TierlistItem, TierlistTier };
  * la tierlist sauvegardée est un snapshot autonome (items figés en jsonb).
  */
 
+export type TierlistTemplateSource =
+  | "characters"
+  | "variants"
+  | "transformations"
+  | "techniques"
+  | "sagas"
+  | "movies"
+  | "none";
+
 export interface TierlistTemplate {
   /** Stable id, stored on the tierlist (`templateKey`) and used in `?template=`. */
   key: string;
   /** Title and description: `tierlists.templates.<messageKey>.{title,description}`. */
-  messageKey: "characters" | "saiyans" | "allCharacters" | "blank";
-  /** Source du pool d'images : personnages du wiki, ou `none` (page blanche). */
-  source: "characters" | "none";
+  messageKey:
+    | "characters"
+    | "variants"
+    | "transformations"
+    | "techniques"
+    | "sagas"
+    | "movies"
+    | "saiyans"
+    | "allCharacters"
+    | "blank";
+  /** Source du pool d'images : personnages/variantes/transformations/techniques/sagas/films, ou `none`. */
+  source: TierlistTemplateSource;
   /** Filtre optionnel sur la race (ex: Saiyans). */
   race?: RegExp;
   /** Nombre max d'items dans le pool (les plus canoniques d'abord). */
@@ -35,6 +61,31 @@ export const TIERLIST_TEMPLATES: TierlistTemplate[] = [
     key: "personnages",
     messageKey: "characters",
     source: "characters",
+  },
+  {
+    key: "personnages-variantes",
+    messageKey: "variants",
+    source: "variants",
+  },
+  {
+    key: "transformations",
+    messageKey: "transformations",
+    source: "transformations",
+  },
+  {
+    key: "techniques",
+    messageKey: "techniques",
+    source: "techniques",
+  },
+  {
+    key: "sagas",
+    messageKey: "sagas",
+    source: "sagas",
+  },
+  {
+    key: "films",
+    messageKey: "movies",
+    source: "movies",
   },
   {
     key: "saiyans",
@@ -239,10 +290,228 @@ async function loadEnrichedCharacterPool(opts?: {
   }
 }
 
-/** Charge le pool complet de personnages d'un template depuis le wiki (PostgreSQL `bot.*`). */
+/** Charge les variantes par saga des personnages du wiki (ex. Goku Enfant, Goku Namek…). */
+async function loadVariantsPool(): Promise<TierlistItem[]> {
+  try {
+    const [variantRows, charRows, sagaRows] = await Promise.all([
+      db
+        .select({
+          id: botCharacterVariants.id,
+          characterId: botCharacterVariants.characterId,
+          sagaId: botCharacterVariants.sagaId,
+          label: botCharacterVariants.label,
+          displayName: botCharacterVariants.displayName,
+          form: botCharacterVariants.form,
+          image: botCharacterVariants.image,
+          affiliation: botCharacterVariants.affiliation,
+        })
+        .from(botCharacterVariants)
+        .orderBy(asc(botCharacterVariants.characterId), asc(botCharacterVariants.id)),
+      db
+        .select({
+          id: botCharacters.id,
+          name: botCharacters.name,
+          nameJa: botCharacters.nameJa,
+          image: botCharacters.image,
+          portrait: botCharacters.portraitXv2,
+          race: botCharacters.race,
+          affiliation: botCharacters.affiliation,
+        })
+        .from(botCharacters)
+        .where(eq(botCharacters.visible, true)),
+      db
+        .select({
+          id: botSagas.id,
+          name: botSagas.name,
+          series: botSagas.series,
+          orderIdx: botSagas.orderIdx,
+        })
+        .from(botSagas)
+        .where(eq(botSagas.visible, true)),
+    ]);
+
+    const charById = new Map(charRows.map((c) => [c.id, c]));
+    const sagaById = new Map(sagaRows.map((s) => [s.id, s]));
+
+    return variantRows
+      .filter((v) => !CHARACTER_DUPLICATE_REDIRECTS[v.characterId] && charById.has(v.characterId))
+      .map((v) => {
+        const c = charById.get(v.characterId)!;
+        const s = sagaById.get(v.sagaId);
+        const series = normalizeSeriesLabel(s?.series);
+        const title = v.displayName?.trim() || `${c.name} (${v.label})`;
+        const primaryImage = v.image || c.image || c.portrait || null;
+        const fallbackImage =
+          primaryImage !== (c.portrait || c.image) ? c.portrait || c.image || null : null;
+        return {
+          id: `variant:${v.id}`,
+          label: title.slice(0, 72),
+          image: primaryImage,
+          fallbackImage,
+          category: categoryOf(c.race),
+          sagas: s ? [s.name] : undefined,
+          series: series ? [series] : undefined,
+          affiliation: normalizeAffiliationLabel(v.affiliation || c.affiliation),
+          nameJa: c.nameJa || null,
+        };
+      });
+  } catch (e) {
+    console.error("loadVariantsPool failed:", e);
+    return [];
+  }
+}
+
+/** Charge toutes les transformations visibles du wiki. */
+async function loadTransformationsPool(): Promise<TierlistItem[]> {
+  try {
+    const [rows, chars] = await Promise.all([
+      db
+        .select({
+          id: botTransformations.id,
+          name: botTransformations.name,
+          image: botTransformations.image,
+          characterId: botTransformations.characterId,
+        })
+        .from(botTransformations)
+        .where(eq(botTransformations.visible, true))
+        .orderBy(asc(botTransformations.id)),
+      db
+        .select({
+          id: botCharacters.id,
+          name: botCharacters.name,
+          race: botCharacters.race,
+          image: botCharacters.image,
+          portrait: botCharacters.portraitXv2,
+        })
+        .from(botCharacters)
+        .where(eq(botCharacters.visible, true)),
+    ]);
+    const charById = new Map(chars.map((c) => [c.id, c]));
+    return rows.map((t) => {
+      const c = t.characterId ? charById.get(t.characterId) : undefined;
+      return {
+        id: `transfo:${t.id}`,
+        label: t.name,
+        image: t.image || c?.image || c?.portrait || null,
+        fallbackImage: t.image ? c?.portrait || c?.image || null : null,
+        category: c ? categoryOf(c.race) : "Transformations",
+      };
+    });
+  } catch (e) {
+    console.error("loadTransformationsPool failed:", e);
+    return [];
+  }
+}
+
+/** Charge les techniques visibles du wiki groupées par type. */
+async function loadTechniquesPool(): Promise<TierlistItem[]> {
+  try {
+    const rows = await db
+      .select({
+        id: botTechniques.id,
+        name: botTechniques.name,
+        nameJa: botTechniques.nameJa,
+        type: botTechniques.type,
+        image: botTechniques.image,
+      })
+      .from(botTechniques)
+      .where(eq(botTechniques.visible, true))
+      .orderBy(asc(botTechniques.id));
+
+    rows.sort((a, b) => {
+      const aImg = a.image ? 0 : 1;
+      const bImg = b.image ? 0 : 1;
+      return aImg !== bImg ? aImg - bImg : a.id - b.id;
+    });
+
+    return rows.map((t) => ({
+      id: `tech:${t.id}`,
+      label: t.name,
+      image: t.image || null,
+      category: t.type?.trim() || "Techniques",
+      nameJa: t.nameJa || null,
+    }));
+  } catch (e) {
+    console.error("loadTechniquesPool failed:", e);
+    return [];
+  }
+}
+
+/** Charge toutes les sagas & arcs visibles du wiki groupés par série. */
+async function loadSagasPool(): Promise<TierlistItem[]> {
+  try {
+    const rows = await db
+      .select({
+        id: botSagas.id,
+        name: botSagas.name,
+        nameJa: botSagas.nameJa,
+        series: botSagas.series,
+        image: botSagas.image,
+        orderIdx: botSagas.orderIdx,
+      })
+      .from(botSagas)
+      .where(eq(botSagas.visible, true))
+      .orderBy(asc(botSagas.orderIdx), asc(botSagas.id));
+
+    return rows.map((s) => {
+      const series = normalizeSeriesLabel(s.series) ?? "Autres";
+      return {
+        id: `saga:${s.id}`,
+        label: s.name,
+        image: s.image || null,
+        category: series,
+        series: [series],
+        nameJa: s.nameJa || null,
+      };
+    });
+  } catch (e) {
+    console.error("loadSagasPool failed:", e);
+    return [];
+  }
+}
+
+/** Charge tous les films & OAV visibles du wiki. */
+async function loadMoviesPool(): Promise<TierlistItem[]> {
+  try {
+    const rows = await db
+      .select({
+        id: botMovies.id,
+        title: botMovies.title,
+        titleJa: botMovies.titleJa,
+        series: botMovies.series,
+        poster: botMovies.poster,
+        releaseDate: botMovies.releaseDate,
+      })
+      .from(botMovies)
+      .where(eq(botMovies.visible, true))
+      .orderBy(asc(botMovies.releaseDate), asc(botMovies.id));
+
+    return rows.map((m) => {
+      const series = normalizeSeriesLabel(m.series) ?? "Films & OAV";
+      return {
+        id: `movie:${m.id}`,
+        label: m.title,
+        image: m.poster || null,
+        category: series,
+        series: [series],
+        nameJa: m.titleJa || null,
+      };
+    });
+  } catch (e) {
+    console.error("loadMoviesPool failed:", e);
+    return [];
+  }
+}
+
+/** Charge le pool complet d'un template depuis le wiki (PostgreSQL `bot.*`). */
 export async function getTierlistPool(templateKey: string): Promise<TierlistItem[]> {
   const tpl = getTierlistTemplate(templateKey);
-  if (!tpl || tpl.source !== "characters") return [];
+  if (!tpl || tpl.source === "none") return [];
+  if (tpl.source === "variants") return loadVariantsPool();
+  if (tpl.source === "transformations") return loadTransformationsPool();
+  if (tpl.source === "techniques") return loadTechniquesPool();
+  if (tpl.source === "sagas") return loadSagasPool();
+  if (tpl.source === "movies") return loadMoviesPool();
   return loadEnrichedCharacterPool({ race: tpl.race, limit: tpl.limit });
 }
 
@@ -285,6 +554,8 @@ export async function getAdminCharacterPool(limit?: number): Promise<TierlistIte
   return loadEnrichedCharacterPool(limit ? { limit } : undefined);
 }
 
+export type TierlistGallerySort = "featured" | "recent" | "likes";
+
 export async function listTierlists(limit = 60) {
   return db.query.tierlists.findMany({
     where: eq(tierlists.published, true),
@@ -293,6 +564,109 @@ export async function listTierlists(limit = 60) {
     with: { author: true },
     limit,
   });
+}
+
+/**
+ * Liste filtrable et triable des tierlists publiées pour la galerie `/tierlists`.
+ */
+export async function listTierlistsGallery(
+  opts: {
+    sort?: TierlistGallerySort;
+    template?: string | null;
+    q?: string | null;
+    limit?: number;
+  } = {},
+) {
+  const sort = opts.sort ?? "featured";
+  const limit = Math.min(120, Math.max(1, opts.limit ?? 60));
+  const conds = [eq(tierlists.published, true)];
+
+  if (opts.template && opts.template !== "all") {
+    if (opts.template === "personnages") {
+      conds.push(inArray(tierlists.templateKey, ["personnages", "personnages-all"]));
+    } else if (opts.template === "official") {
+      conds.push(eq(tierlists.official, true));
+    } else {
+      conds.push(eq(tierlists.templateKey, opts.template));
+    }
+  }
+  const q = opts.q?.trim();
+  if (q) {
+    conds.push(ilike(tierlists.title, `%${escapeLike(q)}%`));
+  }
+
+  const orderBy =
+    sort === "recent"
+      ? [desc(tierlists.createdAt)]
+      : [desc(tierlists.featured), desc(tierlists.official), desc(tierlists.createdAt)];
+
+  const lists = await db.query.tierlists.findMany({
+    where: and(...conds),
+    orderBy,
+    with: { author: true },
+    limit,
+  });
+
+  const likeCounts = await getLikeCountsFor(lists.map((l) => l.id));
+  if (sort === "likes") {
+    lists.sort(
+      (a, b) =>
+        (likeCounts[b.id] ?? 0) - (likeCounts[a.id] ?? 0) ||
+        b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+  }
+  return { lists, likeCounts };
+}
+
+/**
+ * Calcule le consensus communautaire DBFR sur toutes les tierlists publiées
+ * d'un template donné (ou sur l'ensemble des tierlists personnages par défaut).
+ */
+export async function getCommunityConsensus(
+  templateKey = "personnages",
+): Promise<TierlistConsensusResult> {
+  const keys = templateKey === "personnages" ? ["personnages", "personnages-all"] : [templateKey];
+  const lists = await db
+    .select({ tiers: tierlists.tiers })
+    .from(tierlists)
+    .where(and(eq(tierlists.published, true), inArray(tierlists.templateKey, keys)))
+    .orderBy(desc(tierlists.createdAt))
+    .limit(200);
+  return computeTierlistConsensus(lists);
+}
+
+/** Charge une tierlist par slug pour son auteur (ou un admin), y compris si masquée. */
+export async function getTierlistBySlugForEditor(slug: string, authorId: string, isAdmin: boolean) {
+  const tl = await db.query.tierlists.findFirst({
+    where: eq(tierlists.slug, slug),
+    with: { author: true },
+  });
+  if (!tl) return null;
+  if (!isAdmin && tl.authorId !== authorId) return null;
+  return tl;
+}
+
+/** Met à jour une tierlist appartenant à l'auteur (ou par un admin). */
+export async function updateTierlistOwned(
+  id: string,
+  authorId: string,
+  isAdmin: boolean,
+  patch: { title: string; description?: string | null; tiers: TierlistTier[] },
+): Promise<{ slug: string } | null> {
+  const where = isAdmin
+    ? eq(tierlists.id, id)
+    : and(eq(tierlists.id, id), eq(tierlists.authorId, authorId));
+  const [updated] = await db
+    .update(tierlists)
+    .set({
+      title: patch.title.slice(0, 120),
+      description: patch.description ? patch.description.slice(0, 500) : null,
+      tiers: patch.tiers,
+      updatedAt: new Date(),
+    })
+    .where(where)
+    .returning({ slug: tierlists.slug });
+  return updated ?? null;
 }
 
 export async function getTierlistBySlug(slug: string) {

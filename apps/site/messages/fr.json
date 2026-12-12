@@ -11298,6 +11298,12 @@
     "featured": "★ Mise en avant",
     "backToAll": "← Toutes les tierlists",
     "createOwn": "Créer la mienne",
+    "makeMyVersion": "Faire ma version",
+    "editTitle": "Modifier ma tierlist",
+    "backToTierlist": "← Retour à la tierlist",
+    "forkTitle": "Faire ma version",
+    "forkSubtitle": "Inspirée de « {title} » — reclasse les cartes à ta façon.",
+    "forkDefaultTitle": "{title} (ma version)",
     "create": "Créer une tierlist",
     "pickTheme": "Choisis un thème pour commencer.",
     "cardsSource": "Les cartes proviennent du wiki Dragon Ball FR.",
@@ -11313,8 +11319,33 @@
     "like": {
       "label": "j'aime"
     },
+    "export": {
+      "downloadPng": "Télécharger en PNG",
+      "exporting": "Export…",
+      "copyLink": "Copier le lien",
+      "copied": "Lien copié !"
+    },
+    "gallery": {
+      "filterAll": "Tous les thèmes",
+      "sortFeatured": "En avant",
+      "sortLikes": "Les plus aimées",
+      "sortRecent": "Plus récentes"
+    },
+    "consensus": {
+      "eyebrow": "Consensus communautaire DBFR",
+      "title": "Le classement moyen de la communauté",
+      "subtitle": "Calculé en direct à partir de {lists, plural, one {# tierlist} other {# tierlists}} ({votes} placements cumulés)."
+    },
+    "challenge": {
+      "eyebrow": "Défi de la communauté",
+      "title": "Classe tout l'univers Dragon Ball",
+      "description": "Publie ta tierlist sur ton profil, exporte-la en PNG et partage-la sur le Discord DBFR pour lancer le débat !",
+      "ctaCharacters": "Classer les personnages",
+      "ctaTransformations": "Classer les transformations"
+    },
     "manager": {
       "empty": "Tu n'as pas encore de tierlist. <link>Créer la première</link>.",
+      "edit": "Modifier",
       "deleteError": "Échec de la suppression.",
       "confirmDelete": "Confirmer ?",
       "delete": "Supprimer"
@@ -11392,15 +11423,35 @@
     "templates": {
       "characters": {
         "title": "Personnages Dragon Ball",
-        "description": "Classe les héros, dieux et vilains de toute la saga."
+        "description": "Tous les personnages du wiki, filtrables par série, saga, race et affiliation."
+      },
+      "variants": {
+        "title": "Variantes par saga",
+        "description": "Goku Enfant, Goku Namek, Vegeta Majin… classe chaque version par arc."
+      },
+      "transformations": {
+        "title": "Transformations",
+        "description": "Super Saiyan, Ultra Instinct, Golden Freezer, Beast… classe toutes les formes."
+      },
+      "techniques": {
+        "title": "Techniques emblématiques",
+        "description": "Kamehameha, Final Flash, Genkidama, Makankosappo… classe les attaques du wiki."
+      },
+      "sagas": {
+        "title": "Sagas & Arcs",
+        "description": "Du premier tournoi d'arts martiaux jusqu'à Super et Daima : classe tes arcs préférés."
+      },
+      "movies": {
+        "title": "Films & OAV",
+        "description": "Broly, Fusion, Battle of Gods, Super Hero… classe tous les longs-métrages."
       },
       "saiyans": {
         "title": "Les Saiyans",
-        "description": "Range les guerriers de la race la plus fière de l'univers."
+        "description": "Range tous les guerriers de la race la plus fière de l'univers."
       },
       "allCharacters": {
         "title": "Tout l'univers (avancé)",
-        "description": "Le pool complet des personnages avec illustration. Pour les puristes."
+        "description": "Le pool complet des personnages du wiki. Pour les puristes."
       },
       "blank": {
         "title": "Tierlist libre",
