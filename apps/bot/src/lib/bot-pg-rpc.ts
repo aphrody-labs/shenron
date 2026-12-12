@@ -965,6 +965,76 @@ export class BotPgRpcStore {
         );
       }
 
+      case "profileSync.listUpdatedUsers": {
+        const sinceMs = Math.max(0, num(params.sinceMs, 0));
+        const limit = Math.min(100, Math.max(1, num(params.limit, 50)));
+        return this.tryQuery(
+          async (sql) => {
+            const rows = (await sql`
+              SELECT id, equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner, updated_at
+              FROM bot.users
+              WHERE updated_at IS NOT NULL AND updated_at > ${sinceMs}
+              ORDER BY updated_at ASC
+              LIMIT ${limit}
+            `) as Array<Record<string, unknown>>;
+            return rows.map((r) => ({
+              userId: str(r.id),
+              equippedCard: optStr(r.equipped_card),
+              equippedBadge: optStr(r.equipped_badge),
+              equippedColor: optStr(r.equipped_color),
+              equippedTitle: optStr(r.equipped_title),
+              equippedBanner: optStr(r.equipped_banner),
+              updatedAt: num(r.updated_at, 0),
+            }));
+          },
+          () =>
+            [...mem.users.values()]
+              .filter((u) => num(u.updatedAt, 0) > sinceMs)
+              .sort((a, b) => num(a.updatedAt, 0) - num(b.updatedAt, 0))
+              .slice(0, limit)
+              .map((u) => ({
+                userId: u.id,
+                equippedCard: u.equippedCard ?? null,
+                equippedBadge: u.equippedBadge ?? null,
+                equippedColor: u.equippedColor ?? null,
+                equippedTitle: u.equippedTitle ?? null,
+                equippedBanner: u.equippedBanner ?? null,
+                updatedAt: num(u.updatedAt, 0),
+              })),
+        );
+      }
+
+      case "profileSync.getCustomCardBg": {
+        const userId = str(params.userId);
+        if (!userId) return null;
+        const identity = `d:${userId}`;
+        return this.tryQuery(
+          async (sql) => {
+            const [row] = (await sql`
+              SELECT prefs FROM public.user_preferences
+              WHERE identity = ${identity}
+              LIMIT 1
+            `) as Array<{ prefs?: Record<string, unknown> | null }>;
+            const raw = row?.prefs?.profileCardBg;
+            if (!raw || typeof raw !== "object") return null;
+            const bg = raw as Record<string, unknown>;
+            const mediaKey = typeof bg.mediaKey === "string" ? bg.mediaKey.trim() : "";
+            const imageUrl = typeof bg.imageUrl === "string" ? bg.imageUrl.trim() : "";
+            if (!mediaKey || !imageUrl) return null;
+            return {
+              mediaKey,
+              imageUrl,
+              title: typeof bg.title === "string" ? bg.title : null,
+              cropX: num(bg.cropX, 50),
+              cropY: num(bg.cropY, 50),
+              zoom: num(bg.zoom, 1.15),
+              opacity: num(bg.opacity, 0.55),
+            };
+          },
+          () => null,
+        );
+      }
+
       case "xp.add": {
         const userId = str(params.userId);
         const amount = int(params.amount, 0);

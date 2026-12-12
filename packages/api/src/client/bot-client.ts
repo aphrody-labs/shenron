@@ -847,6 +847,32 @@ export interface BotRpcContract {
   "achievements.setEnabled": { params: { code: string; enabled: boolean }; result: boolean };
   "cardThemes.list": { params: Record<string, never>; result: CardThemeRow[] };
 
+  // Real-time site -> bot profile synchronization
+  "profileSync.listUpdatedUsers": {
+    params: { sinceMs: number; limit?: number };
+    result: Array<{
+      userId: string;
+      equippedCard: string | null;
+      equippedBadge: string | null;
+      equippedColor: string | null;
+      equippedTitle: string | null;
+      equippedBanner: string | null;
+      updatedAt: number;
+    }>;
+  };
+  "profileSync.getCustomCardBg": {
+    params: { userId: string };
+    result: {
+      mediaKey: string;
+      imageUrl: string;
+      title: string | null;
+      cropX: number;
+      cropY: number;
+      zoom: number;
+      opacity: number;
+    } | null;
+  };
+
   // AntiCheat, Inflation & URSAF
   "anticheat.inspect": {
     params: { ctx: Record<string, unknown>; thresholds: Record<string, unknown> };

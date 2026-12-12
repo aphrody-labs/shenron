@@ -45,6 +45,8 @@ import {
   voicePresencesByChannel,
   type XpBoost,
 } from "~/lib/xp-boosts";
+import { BackendClient } from "~/lib/backend-client";
+import { SiteProfileSyncService } from "~/services/SiteProfileSyncService";
 
 @Discord()
 @Bot("shenron")
@@ -57,6 +59,8 @@ export class LevelCommands {
     @inject(CardService) private cards: CardService,
     @inject(LeaderboardService) private leaderboard: LeaderboardService,
     @inject(SettingsService) private settings: SettingsService,
+    @inject(BackendClient) private backend: BackendClient,
+    @inject(SiteProfileSyncService) private siteSync: SiteProfileSyncService,
   ) {}
 
   /**
@@ -207,13 +211,34 @@ export class LevelCommands {
 
       const partnerId = fusion?.userA === user.id ? fusion.userB : fusion?.userA;
 
-      // Résolution exhaustive des parures équipées (titre, badge, couleur, bannière)
-      const [titleItem, badgeItem, colorItem, bannerItem] = await Promise.all([
+      // Résolution exhaustive des parures équipées (titre, badge, couleur, bannière, fond personnalisé site)
+      const [titleItem, badgeItem, colorItem, bannerItem, customBg] = await Promise.all([
         data?.equippedTitle ? this.eco.getShopItem(data.equippedTitle) : Promise.resolve(null),
         data?.equippedBadge ? this.eco.getShopItem(data.equippedBadge) : Promise.resolve(null),
         data?.equippedColor ? this.eco.getShopItem(data.equippedColor) : Promise.resolve(null),
         data?.equippedBanner ? this.eco.getShopItem(data.equippedBanner) : Promise.resolve(null),
+        this.backend.rpcOr<{ imageUrl?: string | null } | null>(
+          "profileSync.getCustomCardBg",
+          { userId: user.id },
+          null,
+        ),
       ]);
+
+      // Réconciliation opportuniste des rôles cosmétiques Discord si le profil a été modifié sur le site
+      if (interaction.guild && data) {
+        const guildMember =
+          interaction.guild.members.cache.get(user.id) ??
+          (await interaction.guild.members.fetch(user.id).catch(() => null));
+        if (guildMember) {
+          void this.siteSync
+            .reconcileMemberRoles(guildMember, {
+              color: data.equippedColor ?? null,
+              title: data.equippedTitle ?? null,
+              badge: data.equippedBadge ?? null,
+            })
+            .catch(() => {});
+        }
+      }
       const titleText = titleItem?.name ?? data?.equippedTitle ?? null;
       const badgeText = badgeItem
         ? (badgeItem.name.match(/[\u3400-\u9FFF]/)?.[0] ?? badgeItem.name)
@@ -241,9 +266,9 @@ export class LevelCommands {
         colorHex = data.equippedColor.trim();
       }
 
-      // Résolution du visuel de bannière équipé
-      let bannerPath: string | null = null;
-      if (bannerItem?.meta) {
+      // Résolution du visuel de bannière équipé (priorité au fond personnalisé rogné sur le site)
+      let bannerPath: string | null = customBg?.imageUrl?.trim() || null;
+      if (!bannerPath && bannerItem?.meta) {
         try {
           const parsed = JSON.parse(bannerItem.meta);
           if (parsed.bannerPath) bannerPath = parsed.bannerPath;

@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/session";
 import { clampCropConfig, type ProfileCardCropConfig } from "@/lib/profile-card-media";
 import {
   listCardMediaCatalog,
+  notifyBotProfileSync,
   purchaseInventoryItemInDb,
   readStudioStateFromDb,
   resolveCardMediaByKey,
@@ -239,8 +240,10 @@ export async function POST(req: NextRequest) {
       await writeProfileCardBg(me.discordId, nextBg);
     }
 
+    await notifyBotProfileSync(me.discordId, "save_card");
+
     let discordRoleSynced = true;
-    let syncVia: "bot" | "discord-rest" | "db-only" = "bot";
+    let syncVia: "bot" | "discord-rest" | "pg-realtime" = "pg-realtime";
     for (const slot of ["color", "title", "badge"] as const) {
       if (state.equipped[slot] !== nextEq[slot]) {
         const oldRoleId = state.equipped[slot]

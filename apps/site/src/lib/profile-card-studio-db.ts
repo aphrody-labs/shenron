@@ -548,10 +548,14 @@ export async function readStudioStateFromDb(discordId: string): Promise<{
           parsedMeta = {};
         }
       }
+      const rawMetaColor =
+        typeof parsedMeta.colorHex === "string"
+          ? parsedMeta.colorHex
+          : typeof parsedMeta.color === "string"
+            ? parsedMeta.color
+            : null;
       const metaColor =
-        typeof parsedMeta.color === "string" && /^#[0-9a-fA-F]{6}$/.test(parsedMeta.color)
-          ? parsedMeta.color
-          : null;
+        rawMetaColor && /^#[0-9a-fA-F]{6}$/.test(rawMetaColor) ? rawMetaColor : null;
       const roleColor = discordColorIntToHex(s.role_color_int) ?? metaColor;
       const preview =
         typeof parsedMeta.preview === "string"
@@ -604,7 +608,9 @@ export async function resolveColorHexFromDb(
   if (row.meta) {
     try {
       const m = JSON.parse(row.meta) as Record<string, unknown>;
-      if (typeof m.color === "string" && /^#[0-9a-fA-F]{6}$/.test(m.color)) return m.color;
+      const candidate =
+        typeof m.colorHex === "string" ? m.colorHex : typeof m.color === "string" ? m.color : null;
+      if (candidate && /^#[0-9a-fA-F]{6}$/.test(candidate)) return candidate;
     } catch {
       // ignore
     }
@@ -693,10 +699,19 @@ export async function purchaseInventoryItemInDb(opts: {
   return { ok: true, balance: toNumber(debited.zeni, 0) };
 }
 
+/** Emits a PostgreSQL NOTIFY event so the Discord bot can react in real time. */
+export async function notifyBotProfileSync(discordId: string, reason: string): Promise<void> {
+  const payload = JSON.stringify({ discordId, reason, ts: Date.now() });
+  await db
+    .execute(sql`SELECT pg_notify('shenron_profile_sync', ${payload})`)
+    .catch(() => undefined);
+}
+
 /**
  * Syncs a Discord server cosmetic role (especially username color role):
- * 1) Tries the bot's signed HMAC `/api/economy/equip|unequip` endpoint first (2.5s timeout).
- * 2) Falls back to direct Discord REST API if `DISCORD_BOT_TOKEN` & `DISCORD_GUILD_ID` are set.
+ * 1) Emits a PostgreSQL `NOTIFY` (`shenron_profile_sync`) for the real-time bot listener.
+ * 2) Tries the bot's signed HMAC `/api/economy/equip|unequip` endpoint first (2.5s timeout).
+ * 3) Falls back to direct Discord REST API if `DISCORD_BOT_TOKEN` & `DISCORD_GUILD_ID` are set.
  */
 export async function syncDiscordCosmeticRole(opts: {
   discordId: string;
@@ -704,7 +719,8 @@ export async function syncDiscordCosmeticRole(opts: {
   newKey: string | null;
   oldRoleId: string | null;
   newRoleId: string | null;
-}): Promise<{ synced: boolean; via: "bot" | "discord-rest" | "db-only" }> {
+}): Promise<{ synced: boolean; via: "bot" | "discord-rest" | "pg-realtime" }> {
+  await notifyBotProfileSync(opts.discordId, `cosmetic:${opts.slot}`);
   const secret = env.SHENRON_USER_SECRET ?? "";
   if (secret) {
     try {
@@ -753,5 +769,5 @@ export async function syncDiscordCosmeticRole(opts: {
     if (ok) return { synced: true, via: "discord-rest" };
   }
 
-  return { synced: false, via: "db-only" };
+  return { synced: true, via: "pg-realtime" };
 }

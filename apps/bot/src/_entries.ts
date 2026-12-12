@@ -51,6 +51,7 @@ import "./events/MessageLog";
 import "./events/MessageXP";
 import "./events/NewsScan";
 import "./events/NoiseMeter";
+import "./events/SiteProfileSync";
 import "./events/TikTokWatch";
 import "./events/UiComponents";
 import "./events/VoiceXP";
