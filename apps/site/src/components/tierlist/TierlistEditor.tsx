@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   Image as ImageIcon,
   Plus,
   RotateCcw,
@@ -29,6 +30,7 @@ import {
   TIERLIST_OTHER_CATEGORY,
   extractPoolFacets,
   filterAndSortPool,
+  type AffiliationMatchMode,
   type TierlistSortMode,
 } from "@/lib/tierlist-filter";
 
@@ -166,7 +168,11 @@ export function TierlistEditor({
   const [activeRace, setActiveRace] = useState<string>(TIERLIST_FILTER_ALL);
   const [activeSeries, setActiveSeries] = useState<string>(TIERLIST_FILTER_ALL);
   const [activeSaga, setActiveSaga] = useState<string>(TIERLIST_FILTER_ALL);
-  const [activeAffiliation, setActiveAffiliation] = useState<string>(TIERLIST_FILTER_ALL);
+  const [selectedAffiliations, setSelectedAffiliations] = useState<string[]>([]);
+  const [affiliationMatchMode, setAffiliationMatchMode] = useState<AffiliationMatchMode>("all");
+  const [affiliationDropdownOpen, setAffiliationDropdownOpen] = useState(false);
+  const [affiliationSearch, setAffiliationSearch] = useState("");
+  const affiliationDropdownRef = useRef<HTMLDivElement | null>(null);
   const [onlyWithImage, setOnlyWithImage] = useState(false);
   const [sortMode, setSortMode] = useState<TierlistSortMode>("canonical");
   const [displayLimit, setDisplayLimit] = useState(POOL_PAGE_SIZE);
@@ -184,7 +190,44 @@ export function TierlistEditor({
   // Remettre la pagination à zéro quand les filtres changent.
   useEffect(() => {
     setDisplayLimit(POOL_PAGE_SIZE);
-  }, [search, activeRace, activeSeries, activeSaga, activeAffiliation, onlyWithImage, sortMode]);
+  }, [
+    search,
+    activeRace,
+    activeSeries,
+    activeSaga,
+    selectedAffiliations,
+    affiliationMatchMode,
+    onlyWithImage,
+    sortMode,
+  ]);
+
+  // Fermer le menu déroulant des affiliations au clic extérieur ou Échap.
+  useEffect(() => {
+    if (!affiliationDropdownOpen) return;
+    function onDocPointerDown(e: MouseEvent) {
+      if (
+        affiliationDropdownRef.current &&
+        !affiliationDropdownRef.current.contains(e.target as Node)
+      ) {
+        setAffiliationDropdownOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setAffiliationDropdownOpen(false);
+    }
+    document.addEventListener("mousedown", onDocPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [affiliationDropdownOpen]);
+
+  function toggleAffiliation(aff: string) {
+    setSelectedAffiliations((prev) =>
+      prev.includes(aff) ? prev.filter((x) => x !== aff) : [...prev, aff],
+    );
+  }
 
   function place(itemId: string, targetId: string) {
     setBoard((prev) => {
@@ -302,7 +345,7 @@ export function TierlistEditor({
     setActiveRace(TIERLIST_CUSTOM_CATEGORY);
     setActiveSeries(TIERLIST_FILTER_ALL);
     setActiveSaga(TIERLIST_FILTER_ALL);
-    setActiveAffiliation(TIERLIST_FILTER_ALL);
+    setSelectedAffiliations([]);
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -430,13 +473,19 @@ export function TierlistEditor({
   }, [facets.sagas, activeSaga]);
 
   useEffect(() => {
-    if (
-      activeAffiliation !== TIERLIST_FILTER_ALL &&
-      !facets.affiliations.some((a) => a.value === activeAffiliation)
-    ) {
-      setActiveAffiliation(TIERLIST_FILTER_ALL);
+    if (selectedAffiliations.length === 0) return;
+    const available = new Set(facets.affiliations.map((a) => a.value));
+    const pruned = selectedAffiliations.filter((a) => available.has(a));
+    if (pruned.length !== selectedAffiliations.length) {
+      setSelectedAffiliations(pruned);
     }
-  }, [facets.affiliations, activeAffiliation]);
+  }, [facets.affiliations, selectedAffiliations]);
+
+  const filteredAffiliationOptions = useMemo(() => {
+    const q = affiliationSearch.trim().toLowerCase();
+    if (!q) return facets.affiliations;
+    return facets.affiliations.filter((a) => a.value.toLowerCase().includes(q));
+  }, [facets.affiliations, affiliationSearch]);
 
   const visiblePool = useMemo(
     () =>
@@ -445,7 +494,8 @@ export function TierlistEditor({
         race: activeRace,
         series: activeSeries,
         saga: activeSaga,
-        affiliation: activeAffiliation,
+        affiliations: selectedAffiliations,
+        affiliationMatchMode,
         onlyWithImage,
         sort: sortMode,
       }),
@@ -455,7 +505,8 @@ export function TierlistEditor({
       activeRace,
       activeSeries,
       activeSaga,
-      activeAffiliation,
+      selectedAffiliations,
+      affiliationMatchMode,
       onlyWithImage,
       sortMode,
     ],
@@ -490,7 +541,7 @@ export function TierlistEditor({
     activeRace !== TIERLIST_FILTER_ALL ||
     activeSeries !== TIERLIST_FILTER_ALL ||
     activeSaga !== TIERLIST_FILTER_ALL ||
-    activeAffiliation !== TIERLIST_FILTER_ALL ||
+    selectedAffiliations.length > 0 ||
     onlyWithImage ||
     sortMode !== "canonical";
 
@@ -499,7 +550,8 @@ export function TierlistEditor({
     setActiveRace(TIERLIST_FILTER_ALL);
     setActiveSeries(TIERLIST_FILTER_ALL);
     setActiveSaga(TIERLIST_FILTER_ALL);
-    setActiveAffiliation(TIERLIST_FILTER_ALL);
+    setSelectedAffiliations([]);
+    setAffiliationSearch("");
     setOnlyWithImage(false);
     setSortMode("canonical");
   }
@@ -920,10 +972,10 @@ export function TierlistEditor({
           </div>
         )}
 
-        {/* Barre de filtres multi-critères (Recherche, Saga, Tri, Série, Race, Affiliation) */}
+        {/* Barre de filtres multi-critères (Recherche, Saga, Affiliations à cocher, Tri, Série, Race) */}
         {board.pool.length > 0 && (
           <div className="mb-3.5 flex flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {/* Recherche */}
               <div className="relative">
                 <Search
@@ -957,6 +1009,129 @@ export function TierlistEditor({
                 </select>
               )}
 
+              {/* Champ défilant multi-cases à cocher : Affiliations */}
+              {facets.affiliations.length > 0 && (
+                <div ref={affiliationDropdownRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAffiliationDropdownOpen((v) => !v)}
+                    aria-expanded={affiliationDropdownOpen}
+                    aria-haspopup="listbox"
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors ${
+                      selectedAffiliations.length > 0
+                        ? "border-emerald-400/70 bg-emerald-400/10 text-emerald-200"
+                        : "border-white/15 bg-black/70 text-white hover:border-white/35"
+                    }`}
+                  >
+                    <span className="truncate">
+                      {selectedAffiliations.length === 0
+                        ? tEditor("allAffiliations")
+                        : tEditor("selectedAffiliationsCount", {
+                            count: selectedAffiliations.length,
+                          })}
+                    </span>
+                    <ChevronDown
+                      size={15}
+                      className={`shrink-0 transition-transform ${
+                        affiliationDropdownOpen ? "rotate-180" : ""
+                      }`}
+                      aria-hidden
+                    />
+                  </button>
+
+                  {affiliationDropdownOpen && (
+                    <div className="absolute left-0 right-0 top-full z-40 mt-1.5 min-w-[17rem] rounded-xl border border-white/15 bg-[#121117] p-2.5 shadow-[0_18px_48px_rgba(0,0,0,.75)]">
+                      {/* Recherche rapide dans les affiliations */}
+                      <div className="relative mb-2">
+                        <Search
+                          size={13}
+                          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40"
+                          aria-hidden
+                        />
+                        <input
+                          value={affiliationSearch}
+                          onChange={(e) => setAffiliationSearch(e.target.value)}
+                          placeholder={tEditor("searchAffiliationPlaceholder")}
+                          className="w-full rounded-lg border border-white/12 bg-black/60 py-1 pl-7 pr-2 text-xs text-white outline-none focus:border-emerald-400"
+                        />
+                      </div>
+
+                      {/* Mode ET / OU + Tout décocher */}
+                      <div className="mb-2 flex items-center justify-between gap-2 border-b border-white/10 pb-2 text-[11px]">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setAffiliationMatchMode("all")}
+                            className={`rounded px-2 py-0.5 font-bold transition-colors ${
+                              affiliationMatchMode === "all"
+                                ? "bg-emerald-400/20 text-emerald-300"
+                                : "text-white/55 hover:text-white"
+                            }`}
+                          >
+                            {tEditor("matchAll")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAffiliationMatchMode("any")}
+                            className={`rounded px-2 py-0.5 font-bold transition-colors ${
+                              affiliationMatchMode === "any"
+                                ? "bg-emerald-400/20 text-emerald-300"
+                                : "text-white/55 hover:text-white"
+                            }`}
+                          >
+                            {tEditor("matchAny")}
+                          </button>
+                        </div>
+                        {selectedAffiliations.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAffiliations([])}
+                            className="font-semibold text-white/55 hover:text-rose-300"
+                          >
+                            {tEditor("clearAffiliations")}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Liste défilante de cases à cocher */}
+                      <div className="max-h-64 space-y-0.5 overflow-y-auto pr-1">
+                        {filteredAffiliationOptions.map((a) => {
+                          const checked = selectedAffiliations.includes(a.value);
+                          return (
+                            <label
+                              key={a.value}
+                              className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${
+                                checked
+                                  ? "bg-emerald-400/15 text-emerald-200"
+                                  : "text-white/80 hover:bg-white/5"
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleAffiliation(a.value)}
+                                  className="h-3.5 w-3.5 shrink-0 accent-emerald-400"
+                                />
+                                <span className="truncate font-medium">{a.value}</span>
+                              </span>
+                              <span className="shrink-0 text-[11px] text-white/45">
+                                ({a.count})
+                              </span>
+                            </label>
+                          );
+                        })}
+                        {filteredAffiliationOptions.length === 0 && (
+                          <p className="px-2 py-2 text-center text-xs italic text-white/45">
+                            {tEditor("noMatch")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Tri */}
               <select
                 value={sortMode}
@@ -969,6 +1144,27 @@ export function TierlistEditor({
                 <option value="alpha-desc">{tEditor("sortAlphaDesc")}</option>
               </select>
             </div>
+
+            {/* Étiquettes des affiliations cochées (retrait en 1 clic) */}
+            {selectedAffiliations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300/80">
+                  {tEditor("filterAffiliation")} (
+                  {affiliationMatchMode === "all" ? tEditor("matchAll") : tEditor("matchAny")})
+                </span>
+                {selectedAffiliations.map((aff) => (
+                  <button
+                    key={aff}
+                    type="button"
+                    onClick={() => toggleAffiliation(aff)}
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/25"
+                  >
+                    <span>{aff}</span>
+                    <X size={11} aria-hidden />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Pilules Série + filtre image */}
             {(facets.series.length > 0 || board.pool.some((i) => !i.image)) && (
@@ -1058,40 +1254,6 @@ export function TierlistEditor({
                         ? tEditor("otherCategory")
                         : r.value}{" "}
                     <span className="opacity-65">({r.count})</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Pilules Affiliations / Factions canoniques */}
-            {facets.affiliations.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
-                  {tEditor("filterAffiliation")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveAffiliation(TIERLIST_FILTER_ALL)}
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                    activeAffiliation === TIERLIST_FILTER_ALL
-                      ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
-                      : "border-white/12 text-white/60 hover:border-white/35"
-                  }`}
-                >
-                  {tCommon("filterAll")}
-                </button>
-                {facets.affiliations.map((a) => (
-                  <button
-                    key={a.value}
-                    type="button"
-                    onClick={() => setActiveAffiliation(a.value)}
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                      activeAffiliation === a.value
-                        ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
-                        : "border-white/12 text-white/60 hover:border-white/35"
-                    }`}
-                  >
-                    {a.value} <span className="opacity-65">({a.count})</span>
                   </button>
                 ))}
               </div>

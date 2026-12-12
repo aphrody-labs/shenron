@@ -13,7 +13,7 @@ import {
   botTransformations,
 } from "@/db/bot-schema";
 import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
-import { normalizeSeriesLabel, resolveAffiliationFromCandidates } from "@/lib/tierlist-filter";
+import { normalizeSeriesLabel, resolveAllCharacterAffiliations } from "@/lib/tierlist-filter";
 import { computeTierlistConsensus, type TierlistConsensusResult } from "@/lib/tierlist-consensus";
 
 export type { TierlistItem, TierlistTier };
@@ -267,10 +267,13 @@ async function loadEnrichedCharacterPool(opts?: {
         if (s.series) seriesSet.add(s.series);
       }
 
-      const affiliation = resolveAffiliationFromCandidates([
-        c.affiliation,
-        ...(variantInfo?.affiliations ?? []),
-      ]);
+      const affiliations = resolveAllCharacterAffiliations({
+        name: c.name,
+        race: c.race,
+        affiliation: c.affiliation,
+        variantAffiliations: variantInfo?.affiliations,
+        sagas,
+      });
 
       const primaryImage = c.image || c.portrait || null;
       const fallbackImage = c.image && c.portrait && c.image !== c.portrait ? c.portrait : null;
@@ -283,7 +286,8 @@ async function loadEnrichedCharacterPool(opts?: {
         category: categoryOf(c.race),
         sagas: sagas.length > 0 ? sagas : undefined,
         series: seriesSet.size > 0 ? [...seriesSet] : undefined,
-        affiliation,
+        affiliation: affiliations[0] ?? null,
+        affiliations: affiliations.length > 0 ? affiliations : undefined,
         nameJa: c.nameJa || null,
       };
     });
@@ -346,6 +350,13 @@ async function loadVariantsPool(): Promise<TierlistItem[]> {
         const primaryImage = v.image || c.image || c.portrait || null;
         const fallbackImage =
           primaryImage !== (c.portrait || c.image) ? c.portrait || c.image || null : null;
+        const affiliations = resolveAllCharacterAffiliations({
+          name: c.name,
+          race: c.race,
+          affiliation: v.affiliation || c.affiliation,
+          variantAffiliations: [v.affiliation, c.affiliation],
+          sagas: s ? [s.name] : undefined,
+        });
         return {
           id: `variant:${v.id}`,
           label: title.slice(0, 72),
@@ -354,7 +365,8 @@ async function loadVariantsPool(): Promise<TierlistItem[]> {
           category: categoryOf(c.race),
           sagas: s ? [s.name] : undefined,
           series: series ? [series] : undefined,
-          affiliation: resolveAffiliationFromCandidates([v.affiliation, c.affiliation]),
+          affiliation: affiliations[0] ?? null,
+          affiliations: affiliations.length > 0 ? affiliations : undefined,
           nameJa: c.nameJa || null,
         };
       });

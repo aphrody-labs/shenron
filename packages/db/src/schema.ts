@@ -125,6 +125,7 @@ export type TierlistItem = {
   sagas?: string[];
   series?: string[];
   affiliation?: string | null;
+  affiliations?: string[];
   nameJa?: string | null;
 };
 export type TierlistTier = { id: string; label: string; color: string; items: TierlistItem[] };

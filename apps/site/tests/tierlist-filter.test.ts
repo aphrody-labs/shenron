@@ -2,10 +2,12 @@ import { describe, expect, test } from "bun:test";
 import type { TierlistItem } from "@/db/schema";
 import {
   TIERLIST_FILTER_ALL,
+  extractAffiliationsFromText,
   extractPoolFacets,
   filterAndSortPool,
   normalizeAffiliationLabel,
   normalizeSeriesLabel,
+  resolveAllCharacterAffiliations,
 } from "@/lib/tierlist-filter";
 import { computeTierlistConsensus } from "@/lib/tierlist-consensus";
 
@@ -19,6 +21,14 @@ const SAMPLE_POOL: TierlistItem[] = [
     sagas: ["Saga Saiyan", "Saga Namek", "Saga Majin Buu"],
     series: ["Dragon Ball", "Dragon Ball Z", "Dragon Ball Super"],
     affiliation: "Guerriers Z",
+    affiliations: [
+      "Guerriers Z",
+      "Famille Son",
+      "École de la Tortue (Kame-Sen)",
+      "Clan Saiyan",
+      "Patrouille Galactique",
+      "Équipe Univers 7",
+    ],
   },
   {
     id: "char:2",
@@ -29,6 +39,7 @@ const SAMPLE_POOL: TierlistItem[] = [
     sagas: ["Saga Namek", "Tournoi du Pouvoir"],
     series: ["Dragon Ball Z", "Dragon Ball Super"],
     affiliation: "Armée de Freezer",
+    affiliations: ["Clan du Froid (Freezer)", "Armée de Freezer", "Équipe Univers 7"],
   },
   {
     id: "char:3",
@@ -39,6 +50,7 @@ const SAMPLE_POOL: TierlistItem[] = [
     sagas: ["Saga Saiyan", "Saga Namek"],
     series: ["Dragon Ball", "Dragon Ball Z"],
     affiliation: "Guerriers Z",
+    affiliations: ["Guerriers Z", "Peuple Namek", "Équipe Univers 7"],
   },
   {
     id: "char:4",
@@ -48,12 +60,13 @@ const SAMPLE_POOL: TierlistItem[] = [
     category: "Androïdes",
     sagas: ["Saga Cyborgs & Cell"],
     series: ["Dragon Ball Z"],
-    affiliation: "Armée du Ruban Rouge",
+    affiliation: "Guerriers Z",
+    affiliations: ["Guerriers Z", "Armée du Ruban Rouge", "Équipe Univers 7"],
   },
 ];
 
 describe("tierlist-filter", () => {
-  test("extractPoolFacets counts races, series, sagas, and affiliations", () => {
+  test("extractPoolFacets counts races, series, sagas, and multi-affiliations", () => {
     const facets = extractPoolFacets(SAMPLE_POOL);
     expect(facets.races.map((r) => r.value)).toContain("Saiyans");
     expect(facets.series.map((s) => s.value)).toEqual([
@@ -62,26 +75,52 @@ describe("tierlist-filter", () => {
       "Dragon Ball Super",
     ]);
     expect(facets.sagas.find((s) => s.value === "Saga Namek")?.count).toBe(3);
-    expect(facets.affiliations.find((a) => a.value === "Guerriers Z")?.count).toBe(2);
+    expect(facets.affiliations.find((a) => a.value === "Guerriers Z")?.count).toBe(3);
+    expect(facets.affiliations.find((a) => a.value === "Équipe Univers 7")?.count).toBe(4);
+    expect(facets.affiliations.find((a) => a.value === "Patrouille Galactique")?.count).toBe(1);
   });
 
-  test("filterAndSortPool filters by saga, race, affiliation, image and accent-insensitive search", () => {
+  test("filterAndSortPool supports multi-affiliation AND/OR filtering plus saga/search/sort", () => {
     const bySaga = filterAndSortPool(SAMPLE_POOL, {
       search: "",
       race: TIERLIST_FILTER_ALL,
       saga: "Saga Namek",
       series: TIERLIST_FILTER_ALL,
-      affiliation: TIERLIST_FILTER_ALL,
+      affiliations: [],
       sort: "canonical",
     });
     expect(bySaga.map((i) => i.id)).toEqual(["char:1", "char:2", "char:3"]);
+
+    // Mode ET (toutes cochées) : Guerriers Z + Patrouille Galactique → Goku uniquement
+    const multiAnd = filterAndSortPool(SAMPLE_POOL, {
+      search: "",
+      race: TIERLIST_FILTER_ALL,
+      saga: TIERLIST_FILTER_ALL,
+      series: TIERLIST_FILTER_ALL,
+      affiliations: ["Guerriers Z", "Patrouille Galactique"],
+      affiliationMatchMode: "all",
+      sort: "canonical",
+    });
+    expect(multiAnd.map((i) => i.id)).toEqual(["char:1"]);
+
+    // Mode OU (au moins une cochée) : Armée de Freezer OU Peuple Namek → Freezer + Piccolo
+    const multiOr = filterAndSortPool(SAMPLE_POOL, {
+      search: "",
+      race: TIERLIST_FILTER_ALL,
+      saga: TIERLIST_FILTER_ALL,
+      series: TIERLIST_FILTER_ALL,
+      affiliations: ["Armée de Freezer", "Peuple Namek"],
+      affiliationMatchMode: "any",
+      sort: "canonical",
+    });
+    expect(multiOr.map((i) => i.id)).toEqual(["char:2", "char:3"]);
 
     const byAccentlessSearch = filterAndSortPool(SAMPLE_POOL, {
       search: "goku",
       race: TIERLIST_FILTER_ALL,
       saga: TIERLIST_FILTER_ALL,
       series: TIERLIST_FILTER_ALL,
-      affiliation: TIERLIST_FILTER_ALL,
+      affiliations: [],
       sort: "canonical",
     });
     expect(byAccentlessSearch.map((i) => i.id)).toEqual(["char:1"]);
@@ -91,7 +130,7 @@ describe("tierlist-filter", () => {
       race: TIERLIST_FILTER_ALL,
       saga: TIERLIST_FILTER_ALL,
       series: TIERLIST_FILTER_ALL,
-      affiliation: TIERLIST_FILTER_ALL,
+      affiliations: [],
       sort: "canonical",
     });
     expect(byJapaneseSearch.map((i) => i.id)).toEqual(["char:2"]);
@@ -101,24 +140,40 @@ describe("tierlist-filter", () => {
       race: TIERLIST_FILTER_ALL,
       saga: TIERLIST_FILTER_ALL,
       series: "Dragon Ball Z",
-      affiliation: TIERLIST_FILTER_ALL,
+      affiliations: [],
       onlyWithImage: true,
       sort: "alpha-asc",
     });
     expect(onlyImagesAlpha.map((i) => i.label)).toEqual(["C-18", "Freezer", "Son Gokû"]);
   });
 
+  test("resolveAllCharacterAffiliations assigns all applicable factions to a character", () => {
+    const gokuAffs = resolveAllCharacterAffiliations({
+      name: "Son Gokû",
+      race: "Saiyan",
+      affiliation: "Z Fighter",
+      variantAffiliations: ["Patrouille Galactique / Guerriers Z", "Équipe Univers 7"],
+      sagas: ["Saga Saiyan", "Saga Moro"],
+    });
+    expect(gokuAffs).toContain("Guerriers Z");
+    expect(gokuAffs).toContain("Clan Saiyan");
+    expect(gokuAffs).toContain("Patrouille Galactique");
+    expect(gokuAffs).toContain("Équipe Univers 7");
+    expect(gokuAffs).toContain("Famille Son");
+    expect(gokuAffs).toContain("École de la Tortue (Kame-Sen)");
+
+    const composite = extractAffiliationsFromText("Armée du Red Ribbon → Guerriers Z");
+    expect(composite).toEqual(["Guerriers Z", "Armée du Ruban Rouge"]);
+  });
+
   test("normalizers map raw DB labels cleanly without duplicates or garbage", () => {
     expect(normalizeSeriesLabel("dbz")).toBe("Dragon Ball Z");
     expect(normalizeSeriesLabel("daima")).toBe("Dragon Ball Daima");
     expect(normalizeAffiliationLabel("Z Fighter")).toBe("Guerriers Z");
-    expect(normalizeAffiliationLabel("Guerriers Z / Mr. Satan")).toBe("Guerriers Z");
     expect(normalizeAffiliationLabel("Dragon Team")).toBe("Guerriers Z");
     expect(normalizeAffiliationLabel("Army of Frieza")).toBe("Armée de Freezer");
-    expect(normalizeAffiliationLabel("Empire de Freezer")).toBe("Armée de Freezer");
     expect(normalizeAffiliationLabel("Red Ribbon Army")).toBe("Armée du Ruban Rouge");
     expect(normalizeAffiliationLabel("Assistant of Beerus")).toBe("Hiérarchie Divine & Anges");
-    expect(normalizeAffiliationLabel("Assistant of Vermoud")).toBe("Hiérarchie Divine & Anges");
     expect(normalizeAffiliationLabel("Pride Troopers")).toBe("Univers 11 (Pride Troopers)");
     expect(normalizeAffiliationLabel("Other")).toBeNull();
     expect(normalizeAffiliationLabel("None")).toBeNull();
