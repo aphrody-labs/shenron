@@ -9,7 +9,9 @@ import {
   normalizeRaceLabel,
   normalizeSeriesLabel,
   resolveAllCharacterAffiliations,
+  resolveCharacterRaceBadge,
 } from "@/lib/tierlist-filter";
+import { computeFicheCompletenessPct } from "@/lib/character-richesse";
 import { computeTierlistConsensus } from "@/lib/tierlist-consensus";
 
 const SAMPLE_POOL: TierlistItem[] = [
@@ -185,6 +187,30 @@ describe("tierlist-filter", () => {
     expect(normalizeRaceLabel("Humaine modifiée (Cyborg)")).toBe("Androïdes & Cyborgs");
     expect(normalizeRaceLabel("Glind type Kaiô Shin")).toBe("Glinds & Kaïos");
     expect(normalizeRaceLabel("Inconnue")).toBeNull();
+    expect(resolveCharacterRaceBadge(null, "Zabon")).toBe("Extraterrestres");
+    expect(resolveCharacterRaceBadge("Inconnue", "Ginyu")).toBe("Extraterrestres");
+    expect(resolveCharacterRaceBadge(null, "Personnage Mystère XYZ")).toBe("Non établie");
+    expect(
+      computeFicheCompletenessPct(
+        {
+          longueurArticle: 2000,
+          longueurDescription: 180,
+          longueurSections: 400,
+          nbSections: 2,
+          nbVariantes: 2,
+          nbTransformations: 0,
+          nbTechniques: 4,
+          aNomJa: true,
+          aRace: true,
+          aKi: false,
+          aPlaneteOrigine: true,
+          imagePropre: true,
+          aDebutEpisode: true,
+          aDebutChapitre: true,
+        },
+        { hasCanonicalRace: true, hasAffiliation: true, hasImage: true, hasNameJa: true },
+      ),
+    ).toBe(100);
   });
 
   test("computeTierlistConsensus aggregates normalized scores and S-tier shares", () => {

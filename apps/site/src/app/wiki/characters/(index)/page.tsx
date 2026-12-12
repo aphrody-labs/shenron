@@ -9,13 +9,18 @@ import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterGrid } from "@/components/wiki/CharacterGrid";
 import { countVariantCards, getShenronCharacterCards } from "@/lib/shenron";
-import { resolveAllCharacterAffiliations } from "@/lib/tierlist-filter";
 import { dbUniverse } from "@/lib/db-universe";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import { pageHero } from "@/lib/banner-config";
 import type { Metadata } from "next";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
-import { comparerRichesse, scoreRichesse, type SignauxRichesse } from "@/lib/character-richesse";
+import {
+  comparerRichesse,
+  computeFicheCompletenessPct,
+  scoreRichesse,
+  type SignauxRichesse,
+} from "@/lib/character-richesse";
+import { resolveAllCharacterAffiliations, resolveCharacterRaceBadge } from "@/lib/tierlist-filter";
 
 import { ogMeta } from "@/lib/og";
 
@@ -82,20 +87,28 @@ export default async function PersonnagesPage() {
         race: c.race,
         affiliation: c.affiliation,
       });
+      const raceBadge = resolveCharacterRaceBadge(c.race, c.name);
+      const signaux = richesse?.get(c.id);
       return {
         id: c.id,
         slug: c.slug,
         name: c.name,
         nameJa: c.nameJa,
         race: c.race,
+        raceBadge,
         affiliations: affiliations.length > 0 ? affiliations : undefined,
         // `ki` retiré de la charge : déclaré dans le type de la grille mais
         // jamais rendu — évite de traverser le réseau pour rien.
         image: c.image,
         portraitXv2: c.portraitXv2,
-        // Arrondi au dixième : la note ne sert qu'à trier et à afficher une
-        // jauge, deux décimales de plus ne feraient qu'alourdir la charge RSC.
+        // Arrondi au dixième : la note sert à trier ; `completudePct` pilote la jauge.
         richesse: noteDe(richesse, c.id),
+        completudePct: computeFicheCompletenessPct(signaux, {
+          hasCanonicalRace: raceBadge !== "Non établie",
+          hasAffiliation: affiliations.length > 0,
+          hasImage: Boolean(c.image || c.portraitXv2),
+          hasNameJa: Boolean(c.nameJa?.trim()),
+        }),
       };
     })
     .toSorted(comparerRichesse);

@@ -170,6 +170,58 @@ export function scoreRichesse(s: SignauxRichesse): number {
 }
 
 /**
+ * Indice de complétude (0–100 %) affiché par la barre de progression d'une carte
+ * personnage sur `/wiki/characters`.
+ *
+ * Contrairement à `scoreRichesse` (qui sert à départager l'ordre de tri avec un
+ * plafond théorique exigeant toutes les dimensions), cet indice mesure la
+ * complétude réelle atteignable par TOUTE fiche (y compris un personnage sans
+ * transformation comme Bulma ou Krilin, ou d'une seule saga comme Cell).
+ */
+export function computeFicheCompletenessPct(
+  s: SignauxRichesse | null | undefined,
+  extra: {
+    hasCanonicalRace: boolean;
+    hasAffiliation: boolean;
+    hasImage: boolean;
+    hasNameJa: boolean;
+  },
+): number {
+  let pts = 0;
+
+  // 1. Dossier rédactionnel (article + sections + description) — max 45 pts
+  if (s) {
+    const textChars = s.longueurArticle + s.longueurSections;
+    pts += Math.min(30, (textChars / 1800) * 30);
+    pts += Math.min(10, (s.longueurDescription / 140) * 10);
+    pts += Math.min(5, s.nbSections * 2.5);
+  }
+
+  // 2. Identité canonique (race, nom japonais, affiliations, planète/début) — max 25 pts
+  if (extra.hasCanonicalRace || s?.aRace) pts += 7;
+  if (extra.hasNameJa || s?.aNomJa) pts += 6;
+  if (extra.hasAffiliation) pts += 6;
+  if (s?.aPlaneteOrigine || s?.aDebutEpisode || s?.aDebutChapitre || s?.aKi) pts += 6;
+
+  // 3. Visuel (artwork ou portrait présent) — 15 pts
+  if (extra.hasImage || s?.imagePropre) pts += 15;
+
+  // 4. Liens univers (variantes, relations, combats, techniques, transformations) — max 15 pts
+  if (s) {
+    const universeSignals =
+      s.nbVariantes * 6 +
+      s.nbTransformations * 5 +
+      s.nbTechniques * 2 +
+      (s.nbRelations ?? 0) * 2 +
+      (s.nbBattles ?? 0) * 3 +
+      (s.nbArcs ?? 0) * 3;
+    pts += Math.min(15, universeSignals);
+  }
+
+  return Math.max(12, Math.min(100, Math.round(pts)));
+}
+
+/**
  * Comparateur de tri « les mieux documentés d'abord ».
  *
  * Le nom départage à note égale : sans lui, les ~400 fiches vides (toutes à 0)

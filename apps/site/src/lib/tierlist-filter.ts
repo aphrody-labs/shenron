@@ -148,6 +148,109 @@ export function normalizeRaceLabel(raw: string | null | undefined): string | nul
 }
 
 /**
+ * Résout TOUJOURS une pastille de race canonique pour un personnage :
+ * 1) normalise `race` si renseignée ;
+ * 2) sinon déduit la race canonique établie depuis le nom (ex. Zabon, Ginyu, Jeice…) ;
+ * 3) sinon renvoie « Non établie » afin qu'aucune carte ne soit privée de pastille.
+ */
+export function resolveCharacterRaceBadge(
+  race: string | null | undefined,
+  name?: string | null,
+): string {
+  const fromField = normalizeRaceLabel(race);
+  if (fromField) return fromField;
+
+  const n = normalizeSearchText(name ?? "");
+  if (n) {
+    if (
+      /\b(goku|vegeta|gohan|goten|trunks|bardock|baddack|broly|raditz|nappa|paragus|turles|thales|tarble|cabba|kyabe|caulifla|kale|kefla|vegetto|vegito|gogeta|gotenks|shallot|giblet|cumber|gine|fasha|toma|shugesh|borgos)\b/.test(
+        n,
+      )
+    ) {
+      return "Saiyans";
+    }
+    if (
+      /\b(piccolo|dende|nail|kami|tout-puissant|slug|moori|saonel|pirina|tambourine|cymbal|drum|piano|katas|guru|neva)\b/.test(
+        n,
+      )
+    ) {
+      return "Nameks";
+    }
+    if (/\b(freezer|frieza|cooler|cold|frost|chilled|kuriza)\b/.test(n)) {
+      return "Race de Freezer";
+    }
+    if (
+      /\b(c-8|c-13|c-14|c-15|c-16|c-17|c-18|c-19|c-20|c-21|android|androide|cell|gamma 1|gamma 2|super 17|hatchiyack|eighter|arale)\b/.test(
+        n,
+      )
+    ) {
+      return "Androïdes & Cyborgs";
+    }
+    if (/\b(buu|boo|uub|majuub|bibidi|babidi|majin kuu|majin duu)\b/.test(n)) {
+      return "Majins";
+    }
+    if (
+      /\b(beerus|bills|champa|vermoud|belmod|sidra|quitela|liquiir|iwan|heles|mosco|arak|rumsshi|geene)\b/.test(
+        n,
+      )
+    ) {
+      return "Dieux de la Destruction";
+    }
+    if (
+      /\b(whis|vados|merus|marcarita|cus|korn|awamo|sour|camparri|cognac|mojito|martinu|grand pretre|daishinkan)\b/.test(
+        n,
+      )
+    ) {
+      return "Anges";
+    }
+    if (
+      /\b(kaio|kaioshin|shin|kibito|zamasu|gowasu|chronoa|degesu|arinsu|zeno|grand kaio|roi kaio)\b/.test(
+        n,
+      )
+    ) {
+      return "Glinds & Kaïos";
+    }
+    if (
+      /\b(dabra|dabura|janemba|gomah|towa|mira|garlic|demigra|mechikabura|fu|glorio|pansy|spopovich|yamu|akkuman|ackman)\b/.test(
+        n,
+      )
+    ) {
+      return "Démons";
+    }
+    if (
+      /\b(shenron|polunga|porunga|toronbo|omega|syn|nuova|eis|oceanus|haze|rage|naturon|li shenron|suu shenron)\b/.test(
+        n,
+      )
+    ) {
+      return "Dragons";
+    }
+    if (
+      /\b(oolong|puar|puerh|karin|korin|shu|shuu|bubbles|gregory|bee|umigame|scratch|icarus|hirudegarn)\b/.test(
+        n,
+      )
+    ) {
+      return "Animaux anthropomorphes";
+    }
+    if (
+      /\b(zabon|zarbon|dodoria|ginyu|jeice|jeece|burter|butta|recoome|reacum|guldo|ghourdo|cui|kiwi|appule|raspberry|banan|sui|tagoma|shisami|sorbet|cheelai|lemo|kikono|berryblue|monaka|jaco|hit|jiren|toppo|dyspo|tapion|bojack|boujack|pikkon|paikuhan|granolah|granola|moro|gas|elec|maki|oil|seven-three|botamo|magetta|bergamo|basil|lavender|ribrianne|pui pui|yakon|salza|sauzer|dore|neiz)\b/.test(
+        n,
+      )
+    ) {
+      return "Extraterrestres";
+    }
+    if (
+      /\b(bulma|krilin|krillin|yamcha|tenshinhan|ten shin han|tien|chaozu|chiaotzu|videl|chichi|chi-chi|satan|roshi|tortue geniale|kame sennin|yajirobe|lunch|launch|mai|pan|bra|bulla|tao pai pai|gyumao|upa|bora|nam|giran|ranfan|bacterian|baba|pilaf|brief|tights|marron|hedo|magenta|carmine|general blue|general red|general white|colonel silver|murasaki|dr\.?\s*gero|tsuru|shen|chapa|pamput|man-wolf|king furry)\b/.test(
+        n,
+      )
+    ) {
+      return "Terriens";
+    }
+  }
+
+  return "Non établie";
+}
+
+/**
  * Taxonomie canonique complète des affiliations Dragon Ball (ordre d'affichage).
  * Un même personnage peut appartenir à PLUSIEURS affiliations simultanément
  * (ex. Son Gokû : Guerriers Z, Clan Saiyan, Famille Son, École de la Tortue,

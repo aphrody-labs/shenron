@@ -18,7 +18,7 @@ import { comparerRichesse, RICHESSE_MAX } from "@/lib/character-richesse";
 import {
   CANONICAL_AFFILIATION_ORDER,
   CANONICAL_RACE_ORDER,
-  normalizeRaceLabel,
+  resolveCharacterRaceBadge,
 } from "@/lib/tierlist-filter";
 
 // Grille personnages filtrable (client). Importe `@/lib/assets` (client-safe),
@@ -29,16 +29,18 @@ export type GridCharacter = {
   name: string;
   nameJa: string | null;
   race: string | null;
+  raceBadge?: string;
   affiliations?: string[];
   image: string | null;
   /** Portrait XV2 — repli d'image quand `image` 404 (cf. WikiImg). */
   portraitXv2?: string | null;
   /**
    * Note de richesse mesurée (`@/lib/character-richesse`), calculée côté
-   * serveur. Sert au tri par défaut et à la jauge de la carte ; absente, la
-   * grille retombe sur l'ordre alphabétique.
+   * serveur. Sert au tri par défaut ; absente, la grille retombe sur l'alpha.
    */
   richesse?: number;
+  /** Indice de complétude réaliste (0–100 %) affiché en jauge sur la carte. */
+  completudePct?: number;
 };
 
 const QUICK_FACTIONS = [
@@ -203,12 +205,12 @@ export function CharacterGrid({
   const charTechniques = facets?.charTechniques ?? vide;
   const charArcs = facets?.charArcs ?? vide;
 
-  // Facettes races canoniques dédoublonnées (14 familles propres au lieu de ~115 doublons bruts).
+  // Facettes races canoniques dédoublonnées (14 familles propres + déduction canonique).
   const raceOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of characters) {
-      const canonical = normalizeRaceLabel(c.race);
-      if (!canonical) continue;
+      const canonical = c.raceBadge ?? resolveCharacterRaceBadge(c.race, c.name);
+      if (!canonical || canonical === "Non établie") continue;
       counts.set(canonical, (counts.get(canonical) ?? 0) + 1);
     }
     return [...counts.entries()]
@@ -259,8 +261,8 @@ export function CharacterGrid({
     return characters.filter((c) => {
       if (onlyWithImage && !c.image && !c.portraitXv2) return false;
       if (raceSet) {
-        const canonicalRace = normalizeRaceLabel(c.race);
-        if (!canonicalRace || !raceSet.has(canonicalRace)) return false;
+        const canonicalRace = c.raceBadge ?? resolveCharacterRaceBadge(c.race, c.name);
+        if (!raceSet.has(canonicalRace)) return false;
       }
       if (affSet) {
         const ca = c.affiliations ?? [];
@@ -308,8 +310,8 @@ export function CharacterGrid({
     return variants.filter((v) => {
       if (onlyWithImage && !v.image && !v.characterImage) return false;
       if (raceSet) {
-        const canonicalRace = normalizeRaceLabel(v.race);
-        if (!canonicalRace || !raceSet.has(canonicalRace)) return false;
+        const canonicalRace = resolveCharacterRaceBadge(v.race, v.name);
+        if (!raceSet.has(canonicalRace)) return false;
       }
       if (affSet) {
         const ca = charAffiliationsById.get(v.characterId) ?? [];
@@ -599,6 +601,7 @@ export function CharacterGrid({
               // n'en changer que quelques champs.
               href={`/wiki/characters/${v.characterId}#saga-${v.sagaId}`}
               name={v.name}
+              raceBadge={resolveCharacterRaceBadge(v.race, v.name)}
               subtitle={v.saga}
               meta={v.form}
               image={v.image ?? v.characterImage}
@@ -617,16 +620,18 @@ export function CharacterGrid({
               name={c.name}
               nameJa={c.nameJa}
               race={c.race}
-              raceBadge={normalizeRaceLabel(c.race)}
+              raceBadge={c.raceBadge ?? resolveCharacterRaceBadge(c.race, c.name)}
               image={c.image}
               fallback={c.portraitXv2}
               width="full"
               loading={index < 12 ? "eager" : "lazy"}
               access={access}
               richnessPct={
-                tri === "richesse" && typeof c.richesse === "number" && c.richesse > 0
-                  ? Math.min(100, Math.round((c.richesse / RICHESSE_MAX) * 100))
-                  : undefined
+                typeof c.completudePct === "number"
+                  ? c.completudePct
+                  : typeof c.richesse === "number" && c.richesse > 0
+                    ? Math.min(100, Math.round((c.richesse / RICHESSE_MAX) * 100))
+                    : undefined
               }
               // Morph d'élément partagé : la vignette et l'image de la fiche
               // partagent `character-img-${id}`, la grille « se déplie » au clic.
