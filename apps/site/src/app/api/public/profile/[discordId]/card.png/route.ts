@@ -29,12 +29,57 @@ const MIME_BY_EXT: Record<string, string> = {
 
 interface R2ObjectLike {
   arrayBuffer(): Promise<ArrayBuffer>;
+  json?<T>(): Promise<T>;
   httpMetadata?: { contentType?: string };
 }
 
 interface CfWorkersEnvLike {
   CDN?: { get(key: string): Promise<R2ObjectLike | null> };
   ASSETS?: { fetch(input: RequestInfo | URL): Promise<Response> };
+}
+
+const CDN_MANIFEST_PREFIXES = [
+  "_migration/manifests/publication-060903ac2850564646dfa3e9/",
+  "_migration/manifests/",
+] as const;
+
+async function lookupCdnManifestObject(
+  cdn: { get(key: string): Promise<R2ObjectLike | null> },
+  publicPath: string,
+  maxBytes: number,
+): Promise<LoadedImageResult | null> {
+  const cleanPath = publicPath.startsWith("/") ? publicPath : `/${publicPath}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cleanPath));
+  const shard = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 2);
+
+  for (const prefix of CDN_MANIFEST_PREFIXES) {
+    try {
+      const manifestObj = await cdn.get(`${prefix}${shard}.json`);
+      if (!manifestObj) continue;
+      const entries = manifestObj.json
+        ? await manifestObj.json<Record<string, { sha256?: string; contentType?: string }>>()
+        : (JSON.parse(new TextDecoder().decode(await manifestObj.arrayBuffer())) as Record<
+            string,
+            { sha256?: string; contentType?: string }
+          >);
+      const entry = entries[cleanPath];
+      if (!entry?.sha256 || !/^[a-f0-9]{64}$/.test(entry.sha256)) continue;
+      const blobObj = await cdn.get(`_objects/${entry.sha256}`);
+      if (!blobObj) continue;
+      const buf = new Uint8Array(await blobObj.arrayBuffer());
+      const ct =
+        entry.contentType?.split(";")[0]?.trim() ||
+        blobObj.httpMetadata?.contentType?.split(";")[0]?.trim() ||
+        guessMime(cleanPath);
+      const uri = bytesToDataUri(buf, ct, maxBytes);
+      if (uri) return { dataUri: uri, reason: "r2-manifest" };
+    } catch {
+      // try next manifest prefix
+    }
+  }
+  return null;
 }
 
 async function getCfEnv(): Promise<CfWorkersEnvLike | null> {
@@ -90,16 +135,21 @@ async function loadImageAsDataUri(
     normalizedUrl = `https://cdn.dragonballfr.com/assets/wiki/${wikiAssetMatch[1]}`;
   }
 
-  // 1. Try direct Cloudflare R2 binding (`env.CDN`) for site/CDN/wiki-assets paths.
+  // 1. Try direct Cloudflare R2 binding (`env.CDN`) — both direct keys and content-addressed manifest objects.
   if (cfEnv?.CDN) {
     const r2Candidates: string[] = [];
+    let manifestPath: string | null = null;
     if (normalizedUrl.startsWith("/banners/")) {
       r2Candidates.push(normalizedUrl.slice(1), `assets${normalizedUrl}`);
+      manifestPath = normalizedUrl;
     } else if (normalizedUrl.startsWith("/assets/")) {
       r2Candidates.push(normalizedUrl.slice(1));
+      manifestPath = normalizedUrl;
     } else if (/^https?:\/\/cdn\.dragonballfr\.com\//i.test(normalizedUrl)) {
       try {
-        const p = new URL(normalizedUrl).pathname.replace(/^\/+/, "");
+        const pathname = decodeURIComponent(new URL(normalizedUrl).pathname);
+        manifestPath = pathname;
+        const p = pathname.replace(/^\/+/, "");
         if (p) {
           r2Candidates.push(p);
           if (p.startsWith("assets/")) r2Candidates.push(p.slice("assets/".length));
@@ -121,6 +171,11 @@ async function loadImageAsDataUri(
       } catch {
         // try next candidate
       }
+    }
+
+    if (manifestPath) {
+      const fromManifest = await lookupCdnManifestObject(cfEnv.CDN, manifestPath, maxBytes);
+      if (fromManifest) return fromManifest;
     }
   }
 
