@@ -67,7 +67,7 @@ import {
 } from "@/lib/wiki-slugs";
 import { findCharacterByCanonicalSlug } from "@/lib/wiki-slugs";
 
-interface ShenronUser {
+export interface ShenronUser {
   discordId: string;
   username: string | null;
   avatar: string | null;
@@ -801,17 +801,17 @@ export async function getShenronUserResult(discordId: string): Promise<ShenronUs
   try {
     const res = await fetch(`${SHENRON_API_URL}/api/public/user/${discordId}`, {
       next: { revalidate: 60 },
-      // Sans délai maximal, un bot qui accepte la connexion sans répondre
-      // bloque le rendu de la page jusqu'au timeout par défaut.
-      signal: AbortSignal.timeout(8_000),
+      // Délai borné pour basculer rapidement sur PostgreSQL si l'API bot répond 502/timeout.
+      signal: AbortSignal.timeout(3_500),
     });
-    if (res.status === 404) return { status: "absent" };
-    if (!res.ok) return { status: "unavailable" };
-    return { status: "ok", user: (await res.json()) as ShenronUser };
+    if (res.ok) {
+      return { status: "ok", user: (await res.json()) as ShenronUser };
+    }
   } catch (e) {
-    console.error("[shenron] getShenronUserResult a échoué:", e);
-    return { status: "unavailable" };
+    console.error("[shenron] getShenronUserResult API bot indisponible, repli PostgreSQL:", e);
   }
+  const { readShenronUserFromDb } = await import("@/lib/profile-db-fallback");
+  return readShenronUserFromDb(discordId);
 }
 
 const SHOP_ITEM_TYPES = new Set<ShenronShopItem["type"]>([
