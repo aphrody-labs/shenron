@@ -16,6 +16,7 @@ import {
   type CardMediaItem,
   type ProfileCardCropConfig,
 } from "@/lib/profile-card-media";
+import { PROFILE_CARD_THEMES } from "@/lib/profile-card-svg";
 
 function toRows<T>(raw: unknown): T[] {
   if (Array.isArray(raw)) return raw as T[];
@@ -115,6 +116,20 @@ export async function resolveCardMediaByKey(
 ): Promise<CardMediaItem | null> {
   const parsed = parseCardMediaKey(mediaKey);
   if (!parsed) return null;
+
+  if (parsed.kind === "theme_banner") {
+    const theme = PROFILE_CARD_THEMES[parsed.themeId];
+    if (!theme) return null;
+    return {
+      key: `theme:${theme.id}`,
+      kind: "theme_banner",
+      title: `Thème ${theme.label}`,
+      subtitle: "Visuel officiel du thème de carte",
+      imageUrl: theme.bannerPath,
+      price: 0,
+      owned: true,
+    };
+  }
 
   if (parsed.kind === "episode_frame" || parsed.kind === "episode_cover") {
     const res = await db

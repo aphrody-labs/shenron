@@ -6,7 +6,7 @@
  * Client- & Workers-safe: no `server-only`, no database imports.
  */
 
-export type CardMediaKind = "episode_frame" | "episode_cover" | "databook_cover";
+export type CardMediaKind = "episode_frame" | "episode_cover" | "databook_cover" | "theme_banner";
 
 export interface CardMediaItem {
   /** Stable inventory key, e.g. `ep:123:0`, `ep-cover:123`, or `db:42`. */
@@ -73,11 +73,13 @@ export function priceForDatabookCover(
 export type ParsedCardMediaKey =
   | { kind: "episode_frame"; episodeId: number; frameIndex: number }
   | { kind: "episode_cover"; episodeId: number }
-  | { kind: "databook_cover"; databookId: number };
+  | { kind: "databook_cover"; databookId: number }
+  | { kind: "theme_banner"; themeId: string };
 
 const EP_FRAME_RE = /^ep:(\d{1,7}):(\d{1,4})$/;
 const EP_COVER_RE = /^ep-cover:(\d{1,7})$/;
 const DB_COVER_RE = /^db:(\d{1,7})$/;
+const THEME_BANNER_RE = /^theme:([a-z0-9_-]{1,32})$/i;
 
 export function parseCardMediaKey(key: string | null | undefined): ParsedCardMediaKey | null {
   if (!key) return null;
@@ -97,6 +99,10 @@ export function parseCardMediaKey(key: string | null | undefined): ParsedCardMed
   const dbCover = DB_COVER_RE.exec(trimmed);
   if (dbCover) {
     return { kind: "databook_cover", databookId: Number(dbCover[1]) };
+  }
+  const themeBanner = THEME_BANNER_RE.exec(trimmed);
+  if (themeBanner) {
+    return { kind: "theme_banner", themeId: themeBanner[1]!.toLowerCase().replace(/^card_/, "") };
   }
   return null;
 }
@@ -129,8 +135,8 @@ export function computeCardImageViewport(
   cropX: number,
   cropY: number,
   zoom: number,
-  cardWidth = 1200,
-  cardHeight = 630,
+  cardWidth = 1000,
+  cardHeight = 360,
 ): { x: number; y: number; width: number; height: number } {
   const safe = clampCropConfig({ cropX, cropY, zoom });
   const width = Math.round(cardWidth * safe.zoom);

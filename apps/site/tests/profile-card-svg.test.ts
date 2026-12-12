@@ -50,10 +50,12 @@ const SAMPLE_USER: ShenronUser = {
   },
 };
 
-describe("profile-card-svg: official 1200x630 fallback canvas", () => {
-  test("resolves all 8 themes with or without card_ prefix and validates hex color overrides", () => {
+describe("profile-card-svg: official 1000x360 bot-matched canvas", () => {
+  test("resolves all 8 themes with bannerPath, card_ prefix, and hex color overrides", () => {
     for (const key of Object.keys(PROFILE_CARD_THEMES)) {
-      expect(resolveProfileCardTheme(key).id).toBe(key);
+      const resolved = resolveProfileCardTheme(key);
+      expect(resolved.id).toBe(key);
+      expect(resolved.bannerPath).toMatch(/^\/banners\/banner-\d+\.(?:jpg|png)$/);
       expect(resolveProfileCardTheme(`card_${key}`).id).toBe(key);
     }
     expect(resolveProfileCardTheme("goku", "#00ff88").accent).toBe("#00ff88");
@@ -62,25 +64,31 @@ describe("profile-card-svg: official 1200x630 fallback canvas", () => {
     );
   });
 
-  test("renders escaped 1200x630 SVG with stats, level, fusion, and embedded avatar", () => {
+  test("renders escaped 1000x360 SVG matching Discord bot layout (rank, stats, XP gauge, avatar)", () => {
     const svg = renderOfficialProfileCardSvg({
       user: SAMPLE_USER,
       theme: "card_ultra",
+      rank: 1,
+      messageCount: 14500,
       avatarDataUri: "data:image/png;base64,AAAA",
     });
 
-    expect(svg).toContain('width="1200" height="630"');
+    expect(svg).toContain('width="1000" height="360"');
     expect(svg).toContain("ULTRA INSTINCT");
-    expect(svg).toContain("Omar &lt;DBFR&gt;");
+    expect(svg).toContain("OMAR &lt;DBFR&gt;");
     expect(svg).not.toContain("<DBFR>");
-    expect(svg).toContain("NIV. 18");
-    expect(svg).toContain("28 175 375 132");
-    expect(svg).toContain("37 300 Ƶ");
-    expect(svg).toContain("Fusion avec L&apos;Horrible Pangolino");
+    expect(svg).toContain("#1");
+    expect(svg).toContain("NIVEAU");
+    expect(svg).toContain("ZÉNI");
+    expect(svg).toContain("MESSAGES");
+    expect(svg).toContain("NIVEAU DE KI");
+    expect(svg).toContain("EXPÉRIENCE");
+    expect(svg).toContain("72%");
+    expect(svg).toContain("FUSION · L&apos;HORRIBLE");
     expect(svg).toContain("data:image/png;base64,AAAA");
   });
 
-  test("renders cropped custom episode/databook background with clamped geometry", () => {
+  test("renders cropped custom episode/databook/theme background with clamped 1000x360 geometry", () => {
     const svg = renderOfficialProfileCardSvg({
       user: SAMPLE_USER,
       theme: "goku",
@@ -95,11 +103,11 @@ describe("profile-card-svg: official 1200x630 fallback canvas", () => {
 
     expect(svg).toContain("data:image/webp;base64,BBBB");
     expect(svg).toContain('clip-path="url(#cardClip)"');
-    expect(svg).toContain('width="2400" height="1260"');
+    expect(svg).toContain('width="2000" height="720"');
     expect(svg).toContain('opacity="0.65"');
   });
 
-  test("validates media keys, economy pricing, crop geometry, and Discord color conversion", () => {
+  test("validates media keys (episode, databook, theme), pricing, crop geometry, and Discord color", () => {
     expect(parseCardMediaKey("ep:875:2")).toEqual({
       kind: "episode_frame",
       episodeId: 875,
@@ -112,6 +120,10 @@ describe("profile-card-svg: official 1200x630 fallback canvas", () => {
     expect(parseCardMediaKey("db:107")).toEqual({
       kind: "databook_cover",
       databookId: 107,
+    });
+    expect(parseCardMediaKey("theme:card_goku")).toEqual({
+      kind: "theme_banner",
+      themeId: "goku",
     });
     expect(parseCardMediaKey("https://evil.example/x.png")).toBeNull();
     expect(parseCardMediaKey("ep:../1:0")).toBeNull();
@@ -132,11 +144,11 @@ describe("profile-card-svg: official 1200x630 fallback canvas", () => {
       zoom: 3,
       opacity: 0.2,
     });
-    expect(computeCardImageViewport(50, 50, 2, 1200, 630)).toEqual({
-      x: -600,
-      y: -315,
-      width: 2400,
-      height: 1260,
+    expect(computeCardImageViewport(50, 50, 2, 1000, 360)).toEqual({
+      x: -500,
+      y: -180,
+      width: 2000,
+      height: 720,
     });
 
     expect(discordColorIntToHex(0xff8800)).toBe("#ff8800");

@@ -205,7 +205,10 @@ export async function POST(req: NextRequest) {
       const rawBg = body.customBg as Partial<ProfileCardCropConfig>;
       const mediaKey = typeof rawBg.mediaKey === "string" ? rawBg.mediaKey.trim() : "";
       if (mediaKey) {
-        if (!ownsSlot(state.owned, "card_media", mediaKey)) {
+        const isThemeBg = mediaKey.startsWith("theme:");
+        const themeId = isThemeBg ? mediaKey.slice("theme:".length) : "";
+        const allowedThemeBg = isThemeBg && ownsSlot(state.owned, "card", themeId);
+        if (!allowedThemeBg && !ownsSlot(state.owned, "card_media", mediaKey)) {
           return NextResponse.json(
             { error: "Tu dois d'abord acheter cette image avant de l'équiper." },
             { status: 403 },

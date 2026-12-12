@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Pure 1200x630 Dragon Ball FR official profile card SVG renderer.
+ * Official 1000x360 Dragon Ball FR profile card SVG renderer.
  *
- * Used by `/api/public/profile/[discordId]/card.png` whenever the bot's Skia
- * canvas upstream is unreachable (HTTP 502/503/timeout). Self-contained and
- * Cloudflare Workers safe (no native canvas bindings).
+ * Matches the exact geometry, palette, and visual model of the Discord bot's
+ * profile card (`apps/bot/src/render/cards/profile.ts`: 1000x360, circular
+ * avatar at (124, 138, r=80), title + uppercase name, role/fusion chips,
+ * 4-column stats panel, XP gauge, and full-bleed background artwork).
  */
 import type { ShenronUser } from "@/lib/shenron";
 import { clampCropConfig, computeCardImageViewport } from "@/lib/profile-card-media";
+
+export const PROFILE_CARD_WIDTH = 1000;
+export const PROFILE_CARD_HEIGHT = 360;
 
 export interface ProfileCardTheme {
   id: string;
@@ -18,88 +22,97 @@ export interface ProfileCardTheme {
   accent: string;
   accentSoft: string;
   aura: string;
+  bannerPath: string;
 }
 
 export const PROFILE_CARD_THEMES: Record<string, ProfileCardTheme> = {
   default: {
     id: "default",
     label: "DB CLASSIC",
-    bgStart: "#120E09",
-    bgMid: "#1F160C",
-    bgEnd: "#0B0A09",
+    bgStart: "#550000",
+    bgMid: "#D67711",
+    bgEnd: "#1A0A00",
     accent: "#F3E603",
-    accentSoft: "#F59E0B",
-    aura: "#F59E0B",
+    accentSoft: "#FBBF24",
+    aura: "#D67711",
+    bannerPath: "/banners/banner-17.jpg",
   },
   goku: {
     id: "goku",
     label: "SON GOKU",
-    bgStart: "#160B06",
-    bgMid: "#2A1208",
-    bgEnd: "#0B0A0F",
+    bgStart: "#3B0D00",
+    bgMid: "#F85B1A",
+    bgEnd: "#072083",
     accent: "#F85B1A",
     accentSoft: "#FBBF24",
-    aura: "#F97316",
+    aura: "#FA5A1E",
+    bannerPath: "/banners/banner-08.jpg",
   },
   vegeta: {
     id: "vegeta",
     label: "PRINCE VEGETA",
-    bgStart: "#080D1C",
-    bgMid: "#0E1B3B",
-    bgEnd: "#070910",
-    accent: "#3B82F6",
+    bgStart: "#0A0F3D",
+    bgMid: "#2955DC",
+    bgEnd: "#181463",
+    accent: "#2955DC",
     accentSoft: "#60A5FA",
-    aura: "#2563EB",
+    aura: "#4169E1",
+    bannerPath: "/banners/banner-03.png",
   },
   kaio: {
     id: "kaio",
     label: "KAIO-KEN",
-    bgStart: "#1B0709",
-    bgMid: "#360A10",
-    bgEnd: "#0C0708",
+    bgStart: "#4A0000",
+    bgMid: "#FA0011",
+    bgEnd: "#1A0000",
     accent: "#FA0011",
     accentSoft: "#FB7185",
-    aura: "#EF4444",
+    aura: "#FF3030",
+    bannerPath: "/banners/banner-10.jpg",
   },
   ssj: {
     id: "ssj",
     label: "SUPER SAIYAN",
-    bgStart: "#171305",
-    bgMid: "#2E2408",
-    bgEnd: "#0D0B06",
+    bgStart: "#422006",
+    bgMid: "#F3A903",
+    bgEnd: "#0F0800",
     accent: "#F9EE54",
     accentSoft: "#FDE047",
-    aura: "#EAB308",
+    aura: "#FFD700",
+    bannerPath: "/banners/banner-04.jpg",
   },
   blue: {
     id: "blue",
     label: "SUPER SAIYAN BLUE",
-    bgStart: "#05141A",
-    bgMid: "#082938",
-    bgEnd: "#060B10",
+    bgStart: "#001A3D",
+    bgMid: "#0369A1",
+    bgEnd: "#00091F",
     accent: "#00E5FF",
     accentSoft: "#38BDF8",
-    aura: "#06B6D4",
+    aura: "#00B8FF",
+    bannerPath: "/banners/banner-15.jpg",
   },
   rose: {
     id: "rose",
     label: "SUPER SAIYAN ROSÉ",
-    bgStart: "#190814",
-    bgMid: "#330D27",
-    bgEnd: "#0D070C",
+    bgStart: "#3A0420",
+    bgMid: "#9D174D",
+    bgEnd: "#0A0208",
     accent: "#FF4FB0",
     accentSoft: "#F472B6",
-    aura: "#EC4899",
+    aura: "#FF1493",
+    bannerPath: "/banners/banner-16.png",
   },
   ultra: {
     id: "ultra",
     label: "ULTRA INSTINCT",
-    bgStart: "#0B0E14",
-    bgMid: "#1B2230",
-    bgEnd: "#080A0F",
+    bgStart: "#000814",
+    bgMid: "#475569",
+    bgEnd: "#000000",
     accent: "#E5E9F0",
     accentSoft: "#93C5FD",
-    aura: "#CBD5E1",
+    aura: "#B4C4DD",
+    bannerPath: "/banners/banner-02.jpg",
   },
 };
 
@@ -136,11 +149,20 @@ function truncate(value: string, max: number): string {
   return `${clean.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 }
 
-function formatCompactFr(n: number): string {
+function formatSpacedInt(n: number): string {
   if (!Number.isFinite(n)) return "0";
   return Math.trunc(n)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function formatCompactBot(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(".", ",")} Md`;
+  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")} M`;
+  if (abs >= 10_000) return `${(n / 1_000).toFixed(1).replace(".", ",")} k`;
+  return formatSpacedInt(n);
 }
 
 export interface RenderProfileCardCustomBg {
@@ -158,9 +180,13 @@ export interface RenderProfileCardOptions {
   badge?: string | null;
   title?: string | null;
   color?: string | null;
+  /** Optional server rank (e.g. `#1`), rendered top-right like the Discord bot card. */
+  rank?: number | null;
+  /** Optional message count for the 3rd stat column (falls back to achievements count). */
+  messageCount?: number | null;
   /** Optional embedded `data:image/...;base64,...` avatar so `<img src="...svg">` renders it cleanly. */
   avatarDataUri?: string | null;
-  /** Optional cropped episode frame / databook cover background image. */
+  /** Optional cropped episode frame / databook cover / theme banner image. */
   customBg?: RenderProfileCardCustomBg | null;
 }
 
@@ -171,21 +197,30 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     opts.color ?? user.equipped?.color,
   );
 
-  const username = truncate(user.username || "Guerrier DBFR", 22);
-  const initial = escapeXml((username.charAt(0) || "D").toUpperCase());
-  const roleName = user.topRole?.name?.trim() ? truncate(user.topRole.name, 26) : null;
+  const rawUsername = truncate(user.username || "Guerrier DBFR", 22);
+  const displayUsername = rawUsername.toUpperCase();
+  const initial = escapeXml((rawUsername.charAt(0) || "D").toUpperCase());
+  const roleName = user.topRole?.name?.trim()
+    ? truncate(user.topRole.name, 24).toUpperCase()
+    : null;
   const roleColor =
     user.topRole?.color && HEX_COLOR_RE.test(user.topRole.color)
       ? user.topRole.color
       : theme.accent;
   const equippedTitle = (opts.title ?? user.equipped?.title)?.trim() || null;
   const equippedBadge = (opts.badge ?? user.equipped?.badge)?.trim() || null;
+  const badgeGlyph = equippedBadge
+    ? (equippedBadge.match(/[\u3400-\u9FFF]/)?.[0] ?? Array.from(equippedBadge)[0] ?? "★")
+    : null;
 
   const level = Math.max(0, Math.trunc(user.level || 0));
-  const xpStr = formatCompactFr(user.xp || 0);
-  const zeniStr = `${formatCompactFr(user.zeni || 0)} Ƶ`;
-  const achCount = String(user.achievements?.length ?? 0);
-  const invCount = String(user.inventory?.length ?? 0);
+  const xp = Math.max(0, Math.trunc(user.xp || 0));
+  const zeni = Math.max(0, Math.trunc(user.zeni || 0));
+  const thirdStatLabel = typeof opts.messageCount === "number" ? "MESSAGES" : "SUCCÈS";
+  const thirdStatValue =
+    typeof opts.messageCount === "number"
+      ? formatCompactBot(opts.messageCount)
+      : formatCompactBot(user.achievements?.length ?? 0);
 
   const ratio = user.xpProgress
     ? Math.min(
@@ -199,165 +234,178 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
       )
     : 1;
   const pct = Math.round(ratio * 100);
-  const barWidth = Math.max(18, Math.round(720 * ratio));
-  const nextLevelLabel = user.xpProgress
-    ? `PROGRESSION VERS NIV. ${user.xpProgress.nextLevel} · ${pct}%`
-    : "NIVEAU MAXIMUM ATTEINT · 100%";
 
-  const fusionLabel = user.fusion ? truncate(`✦ Fusion avec ${user.fusion.partnerName}`, 36) : null;
+  // Exact bot geometry: X0=238, XR=960, panelW=722
+  const X0 = 238;
+  const XR = 960;
+  const panelW = XR - X0; // 722
+  const cellW = panelW / 4; // 180.5
+  const gaugeW = Math.max(14, Math.round(panelW * ratio));
 
-  const avatarMarkup = opts.avatarDataUri
-    ? `<image href="${escapeXml(opts.avatarDataUri)}" x="76" y="128" width="216" height="216" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)" />`
-    : `<rect x="76" y="128" width="216" height="216" rx="34" fill="#18181B" />
-       <text x="184" y="264" text-anchor="middle" fill="${theme.accent}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="96" font-weight="900">${initial}</text>`;
+  const nextLabel = user.xpProgress ? formatCompactBot(user.xpProgress.nextLevelXp) : "MAX";
+  const progressFooter = user.xpProgress
+    ? `${formatSpacedInt(Math.max(0, user.xpProgress.needed))} XP avant le niveau ${user.xpProgress.nextLevel}`
+    : "Niveau maximum atteint";
 
-  const customBgMarkup = opts.customBg?.imageDataUri
+  const hasRank = typeof opts.rank === "number" && opts.rank > 0;
+  const nameFontSize = displayUsername.length > 16 ? 40 : displayUsername.length > 11 ? 48 : 54;
+
+  // Chips row (y=124, height=26) matching bot's role + fusion pills
+  const chips: Array<{ label: string; color: string }> = [];
+  if (roleName) chips.push({ label: roleName, color: roleColor });
+  if (user.fusion) {
+    chips.push({
+      label: truncate(`✦ FUSION · ${user.fusion.partnerName.toUpperCase()}`, 28),
+      color: "#EC4899",
+    });
+  }
+
+  let chipCursor = X0;
+  const chipsMarkup = chips
+    .map((c) => {
+      const w = Math.min(320, Math.max(96, 28 + c.label.length * 8.2));
+      const x = chipCursor;
+      chipCursor += w + 10;
+      return `<rect x="${x}" y="124" width="${Math.round(w)}" height="26" rx="13" fill="#12100E" fill-opacity="0.78" stroke="${c.color}" stroke-width="1.5" />
+    <text x="${Math.round(x + w / 2)}" y="141" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="800" letter-spacing="0.8">${escapeXml(c.label)}</text>`;
+    })
+    .join("\n  ");
+
+  const bgMarkup = opts.customBg?.imageDataUri
     ? (() => {
         const clamped = clampCropConfig(opts.customBg);
-        const vp = computeCardImageViewport(clamped.cropX, clamped.cropY, clamped.zoom, 1200, 630);
+        const vp = computeCardImageViewport(
+          clamped.cropX,
+          clamped.cropY,
+          clamped.zoom,
+          PROFILE_CARD_WIDTH,
+          PROFILE_CARD_HEIGHT,
+        );
         return `
-  <!-- Custom Cropped Episode / Databook Artwork -->
+  <!-- Full-bleed Background Artwork (Theme Banner or Cropped Episode/Databook) -->
   <g clip-path="url(#cardClip)">
     <image href="${escapeXml(opts.customBg.imageDataUri)}" x="${vp.x}" y="${vp.y}" width="${vp.width}" height="${vp.height}" preserveAspectRatio="xMidYMid slice" opacity="${clamped.opacity}" />
-    <rect width="1200" height="630" fill="url(#customBgScrim)" />
+    <rect width="1000" height="360" fill="url(#shadeScrim)" />
+    <rect x="226" y="16" width="540" height="142" rx="18" fill="#090807" fill-opacity="0.34" />
+    <rect x="226" y="262" width="748" height="90" rx="14" fill="#090807" fill-opacity="0.40" />
   </g>`;
       })()
     : "";
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Carte officielle de ${escapeXml(username)}">
+  const avatarMarkup = opts.avatarDataUri
+    ? `<image href="${escapeXml(opts.avatarDataUri)}" x="44" y="58" width="160" height="160" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarCircleClip)" />`
+    : `<circle cx="124" cy="138" r="80" fill="#18181B" />
+       <text x="124" y="164" text-anchor="middle" fill="${theme.accent}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="900">${initial}</text>`;
+
+  const badgeMarkup = badgeGlyph
+    ? `
+  <!-- Equipped Badge Circle (bot coordinates: cx=182, cy=197, r=24) -->
+  <circle cx="184" cy="200" r="24" fill="#000000" fill-opacity="0.55" />
+  <circle cx="182" cy="197" r="24" fill="#1A1613" stroke="${theme.accent}" stroke-width="3" />
+  <text x="182" y="205" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">${escapeXml(badgeGlyph)}</text>`
+    : "";
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" role="img" aria-label="Carte officielle de ${escapeXml(rawUsername)}">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${theme.bgStart}" />
       <stop offset="52%" stop-color="${theme.bgMid}" />
       <stop offset="100%" stop-color="${theme.bgEnd}" />
     </linearGradient>
-    <radialGradient id="auraGlow" cx="18%" cy="38%" r="48%">
-      <stop offset="0%" stop-color="${theme.aura}" stop-opacity="0.34" />
-      <stop offset="60%" stop-color="${theme.aura}" stop-opacity="0.08" />
+    <linearGradient id="shadeScrim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0908" stop-opacity="0.62" />
+      <stop offset="50%" stop-color="#0B0908" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#0B0908" stop-opacity="0.72" />
+    </linearGradient>
+    <radialGradient id="avatarAura" cx="12.4%" cy="38.3%" r="28%">
+      <stop offset="0%" stop-color="${theme.aura}" stop-opacity="0.48" />
+      <stop offset="65%" stop-color="${theme.aura}" stop-opacity="0.12" />
       <stop offset="100%" stop-color="${theme.aura}" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="rightGlow" cx="88%" cy="18%" r="42%">
-      <stop offset="0%" stop-color="${theme.accentSoft}" stop-opacity="0.24" />
-      <stop offset="100%" stop-color="${theme.accentSoft}" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="xpFill" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="${theme.accent}" />
       <stop offset="100%" stop-color="${theme.accentSoft}" />
     </linearGradient>
-    <linearGradient id="dbBall" x1="25%" y1="20%" x2="80%" y2="85%">
-      <stop offset="0%" stop-color="#FDE047" />
-      <stop offset="55%" stop-color="#F97316" />
-      <stop offset="100%" stop-color="#B45309" />
-    </linearGradient>
-    <pattern id="scouterGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1" />
-    </pattern>
-    <linearGradient id="customBgScrim" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#090807" stop-opacity="0.72" />
-      <stop offset="55%" stop-color="#090807" stop-opacity="0.46" />
-      <stop offset="100%" stop-color="#090807" stop-opacity="0.78" />
-    </linearGradient>
     <clipPath id="cardClip">
-      <rect width="1200" height="630" rx="28" />
+      <rect width="1000" height="360" rx="20" />
     </clipPath>
-    <clipPath id="avatarClip">
-      <rect x="76" y="128" width="216" height="216" rx="34" />
+    <clipPath id="avatarCircleClip">
+      <circle cx="124" cy="138" r="80" />
     </clipPath>
   </defs>
 
-  <!-- Background & Aura -->
-  <rect width="1200" height="630" rx="28" fill="url(#bgGrad)" />${customBgMarkup}
-  <rect width="1200" height="630" rx="28" fill="url(#scouterGrid)" />
-  <rect width="1200" height="630" rx="28" fill="url(#auraGlow)" />
-  <rect width="1200" height="630" rx="28" fill="url(#rightGlow)" />
+  <!-- Base Gradient + Artwork + Aura -->
+  <rect width="1000" height="360" rx="20" fill="url(#bgGrad)" />${bgMarkup}
+  <rect width="1000" height="360" rx="20" fill="url(#avatarAura)" />
 
-  <!-- Decorative speed lines -->
-  <path d="M 880 0 L 1200 0 L 1200 220 L 980 220 Z" fill="${theme.accent}" fill-opacity="0.06" />
-  <line x1="895" y1="0" x2="770" y2="630" stroke="${theme.accent}" stroke-opacity="0.14" stroke-width="2" />
-  <line x1="912" y1="0" x2="787" y2="630" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+  <!-- Outer Shell Border (matches finishShell) -->
+  <rect x="6" y="6" width="988" height="348" rx="16" fill="none" stroke="${theme.accent}" stroke-opacity="0.75" stroke-width="2.5" />
+  <rect x="12" y="12" width="976" height="336" rx="12" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1" />
 
-  <!-- Outer Frame -->
-  <rect x="18" y="18" width="1164" height="594" rx="22" fill="none" stroke="${theme.accent}" stroke-opacity="0.45" stroke-width="2.5" />
-  <rect x="28" y="28" width="1144" height="574" rx="16" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
-
-  <!-- Top Header Strip -->
-  <text x="76" y="78" fill="${theme.accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" letter-spacing="4">DRAGON BALL FRANCE · CARTE OFFICIELLE</text>
-  <rect x="928" y="50" width="204" height="34" rx="17" fill="${theme.accent}" fill-opacity="0.16" stroke="${theme.accent}" stroke-opacity="0.55" stroke-width="1.5" />
-  <text x="1030" y="72" text-anchor="middle" fill="${theme.accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2">${escapeXml(theme.label)}</text>
-
-  <!-- Avatar Container -->
-  <rect x="68" y="120" width="232" height="232" rx="40" fill="#000000" fill-opacity="0.45" stroke="${theme.accent}" stroke-width="4" />
+  <!-- Circular Avatar (cx=124, cy=138, r=80) -->
+  <circle cx="124" cy="138" r="87" fill="none" stroke="${theme.aura}" stroke-opacity="0.38" stroke-width="8" />
+  <circle cx="124" cy="138" r="83" fill="#090807" stroke="${theme.accent}" stroke-width="4.5" />
   ${avatarMarkup}
+  ${badgeMarkup}
 
-  <!-- Level Pill -->
-  <rect x="196" y="318" width="124" height="44" rx="22" fill="${theme.accent}" stroke="#0B0A09" stroke-width="5" />
-  <text x="258" y="346" text-anchor="middle" fill="#09090B" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" font-weight="900">NIV. ${level}</text>
+  <!-- Wordmark Bottom-Left (x=40, y=280) -->
+  <text x="124" y="294" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="900" letter-spacing="2.2">DRAGON BALL</text>
+  <text x="124" y="314" text-anchor="middle" fill="${theme.accent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800" letter-spacing="4">FRANCE</text>
 
-  <!-- 4-Star Dragon Ball Emblem (top-right watermark) -->
-  <g transform="translate(1070, 160)" opacity="0.9">
-    <circle cx="0" cy="0" r="44" fill="url(#dbBall)" stroke="#FEF08A" stroke-opacity="0.6" stroke-width="2" />
-    <ellipse cx="-14" cy="-16" rx="12" ry="7" fill="#FFFFFF" fill-opacity="0.35" transform="rotate(-25 -14 -16)" />
-    <text x="-13" y="-6" fill="#B91C1C" font-size="16" font-weight="900">★</text>
-    <text x="4" y="-6" fill="#B91C1C" font-size="16" font-weight="900">★</text>
-    <text x="-13" y="16" fill="#B91C1C" font-size="16" font-weight="900">★</text>
-    <text x="4" y="16" fill="#B91C1C" font-size="16" font-weight="900">★</text>
-  </g>
-
-  <!-- Username & Chips -->
-  <text x="352" y="182" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="56" font-weight="900" letter-spacing="-1">${escapeXml(username)}</text>
-
+  <!-- Rank Top-Right (XR=960) -->
   ${
-    roleName
-      ? `<rect x="352" y="202" width="${Math.min(340, 40 + roleName.length * 10)}" height="32" rx="16" fill="${roleColor}" fill-opacity="0.18" stroke="${roleColor}" stroke-opacity="0.55" stroke-width="1.2" />
-         <text x="372" y="223" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="700">${escapeXml(roleName)}</text>`
+    hasRank
+      ? `<text x="${XR}" y="38" text-anchor="end" fill="#F4F4F5" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="800" letter-spacing="3">RANG</text>
+  <text x="${XR}" y="106" text-anchor="end" fill="#FDE047" stroke="#090807" stroke-width="6" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="900">#${formatSpacedInt(opts.rank!)}</text>`
       : ""
   }
 
+  <!-- Equipped Title & Uppercase Username (X0=238) -->
   ${
     equippedTitle
-      ? `<text x="352" y="${roleName ? 264 : 226}" fill="${theme.accentSoft}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" letter-spacing="1.5">「 ${escapeXml(truncate(equippedTitle, 32))} 」</text>`
+      ? `<text x="${X0}" y="44" fill="${theme.accentSoft}" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-style="italic" font-weight="700">${escapeXml(truncate(equippedTitle, 36))}</text>`
       : ""
   }
+  <text x="${X0}" y="106" fill="#FFFFFF" stroke="#090807" stroke-width="6.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${nameFontSize}" font-weight="900" letter-spacing="-0.5">${escapeXml(displayUsername)}</text>
 
+  <!-- Role & Fusion Chips (y=124) -->
+  ${chipsMarkup}
+
+  <!-- 4-Column Stats Panel (x=238, y=166, w=722, h=80) -->
+  <rect x="${X0}" y="166" width="${panelW}" height="80" rx="14" fill="#0F0D0B" fill-opacity="0.82" stroke="${theme.accent}" stroke-opacity="0.48" stroke-width="1.5" />
+  <line x1="${X0 + cellW}" y1="180" x2="${X0 + cellW}" y2="232" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+  <line x1="${X0 + cellW * 2}" y1="180" x2="${X0 + cellW * 2}" y2="232" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+  <line x1="${X0 + cellW * 3}" y1="180" x2="${X0 + cellW * 3}" y2="232" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+
+  <!-- Cell 1: NIVEAU -->
+  <text x="${X0 + cellW * 0.5}" y="191" text-anchor="middle" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.6">NIVEAU</text>
+  <text x="${X0 + cellW * 0.5}" y="232" text-anchor="middle" fill="#FDE047" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="34" font-weight="900">${level}</text>
+
+  <!-- Cell 2: ZÉNI -->
+  <text x="${X0 + cellW * 1.5}" y="191" text-anchor="middle" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.6">ZÉNI</text>
+  <text x="${X0 + cellW * 1.5}" y="232" text-anchor="middle" fill="#FBBF24" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="900">${escapeXml(formatCompactBot(zeni))} Ƶ</text>
+
+  <!-- Cell 3: MESSAGES / SUCCÈS -->
+  <text x="${X0 + cellW * 2.5}" y="191" text-anchor="middle" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.6">${thirdStatLabel}</text>
+  <text x="${X0 + cellW * 2.5}" y="232" text-anchor="middle" fill="#FFFFFF" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="32" font-weight="900">${escapeXml(thirdStatValue)}</text>
+
+  <!-- Cell 4: NIVEAU DE KI -->
+  <text x="${X0 + cellW * 3.5}" y="191" text-anchor="middle" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.6">NIVEAU DE KI</text>
+  <text x="${X0 + cellW * 3.5}" y="232" text-anchor="middle" fill="#38BDF8" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="900">${escapeXml(formatCompactBot(xp))}</text>
+
+  <!-- XP Gauge (x=238, y=282, w=722, h=28) -->
+  <text x="${X0}" y="272" fill="#D4D4D8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="800" letter-spacing="2">EXPÉRIENCE</text>
+  <text x="${XR}" y="274" text-anchor="end" fill="#FFFFFF" stroke="#090807" stroke-width="3" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" font-weight="900">${escapeXml(formatCompactBot(xp))} / ${escapeXml(nextLabel)}</text>
+  <rect x="${X0}" y="282" width="${panelW}" height="28" rx="14" fill="#14110E" stroke="#090807" stroke-width="2.5" />
+  <rect x="${X0}" y="282" width="${gaugeW}" height="28" rx="14" fill="url(#xpFill)" />
   ${
-    equippedBadge
-      ? `<text x="720" y="${roleName ? 223 : 226}" fill="#E4E4E7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">✦ ${escapeXml(truncate(equippedBadge, 24))}</text>`
+    ratio > 0.12
+      ? `<text x="${X0 + 16}" y="301" fill="#FFFFFF" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="900">${pct}%</text>`
       : ""
   }
 
-  ${
-    fusionLabel
-      ? `<rect x="352" y="280" width="440" height="32" rx="16" fill="#C026D3" fill-opacity="0.2" stroke="#E879F9" stroke-opacity="0.5" stroke-width="1.2" />
-         <text x="372" y="301" fill="#F5D0FE" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="700">${escapeXml(fusionLabel)}</text>`
-      : ""
-  }
-
-  <!-- XP Progress Bar -->
-  <text x="352" y="352" fill="#D4D4D8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.5">${escapeXml(nextLevelLabel)}</text>
-  <rect x="352" y="366" width="760" height="22" rx="11" fill="#000000" fill-opacity="0.6" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
-  <rect x="354" y="368" width="${barWidth}" height="18" rx="9" fill="url(#xpFill)" />
-
-  <!-- Stats Cards Grid -->
-  <g transform="translate(76, 430)">
-    <rect x="0" y="0" width="320" height="114" rx="18" fill="#000000" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" />
-    <text x="24" y="36" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2">XP TOTAL</text>
-    <text x="24" y="84" fill="${theme.accent}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="32" font-weight="900">${escapeXml(xpStr)}</text>
-
-    <rect x="344" y="0" width="260" height="114" rx="18" fill="#000000" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" />
-    <text x="368" y="36" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2">ZÉNIS</text>
-    <text x="368" y="84" fill="#FDE047" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="32" font-weight="900">${escapeXml(zeniStr)}</text>
-
-    <rect x="628" y="0" width="196" height="114" rx="18" fill="#000000" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" />
-    <text x="652" y="36" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2">SUCCÈS</text>
-    <text x="652" y="84" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="34" font-weight="900">${escapeXml(achCount)}</text>
-
-    <rect x="848" y="0" width="196" height="114" rx="18" fill="#000000" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" />
-    <text x="872" y="36" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2">OBJETS</text>
-    <text x="872" y="84" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="34" font-weight="900">${escapeXml(invCount)}</text>
-  </g>
-
-  <!-- Footer -->
-  <text x="76" y="582" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" letter-spacing="2">DRAGONBALLFR.COM · ID ${escapeXml(user.discordId)}</text>
-  <text x="1124" y="582" text-anchor="end" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" letter-spacing="2">SHENRON CANVAS 1200×630</text>
+  <!-- Footer (y=340) -->
+  <text x="${X0}" y="340" fill="#D4D4D8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600">${escapeXml(progressFooter)}</text>
+  <text x="${XR}" y="340" text-anchor="end" fill="#D4D4D8" stroke="#090807" stroke-width="3" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.8">${escapeXml(theme.label)}</text>
 </svg>`;
 }

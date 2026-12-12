@@ -139,11 +139,11 @@ async function renderCardUrlToPngBlob(url: string): Promise<Blob> {
       el.src = objectUrl;
     });
     const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 630;
+    canvas.width = 2000;
+    canvas.height = 720;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D indisponible.");
-    ctx.drawImage(img, 0, 0, 1200, 630);
+    ctx.drawImage(img, 0, 0, 2000, 720);
     const pngBlob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/png", 1),
     );
@@ -598,15 +598,15 @@ export function ProfileCardCustomizer({
         </p>
       )}
 
-      {/* Carte de profil principale */}
+      {/* Carte de profil principale (format officiel 1000x360 identique au bot Discord) */}
       <div className="relative overflow-hidden rounded-xl border border-dbz-orange/20">
         <img
           src={cardUrl}
           alt={`Carte de ${username}`}
-          width="1200"
-          height="630"
+          width="1000"
+          height="360"
           fetchPriority="high"
-          className="w-full object-cover transition-opacity duration-300"
+          className="aspect-[1000/360] w-full object-cover transition-opacity duration-300"
         />
       </div>
 
@@ -704,7 +704,7 @@ export function ProfileCardCustomizer({
       )}
 
       <p className="mt-3 text-center text-xs text-white/40">
-        Format officiel 1200×630 · Export PNG haute définition
+        Modèle officiel Discord 1000×360 · Export PNG HD 2× (2000×720)
       </p>
 
       {/* MODAL / ÉDITEUR INTERACTIF COMPLET */}
@@ -740,7 +740,7 @@ export function ProfileCardCustomizer({
               <div className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-scouter text-[10px] uppercase tracking-widest text-dbz-orange">
-                    Aperçu officiel 1200×630
+                    Aperçu officiel 1000×360 (modèle bot Discord)
                   </span>
                   {previewLoading && (
                     <span className="flex items-center gap-1 text-[11px] text-zinc-400">
@@ -750,7 +750,7 @@ export function ProfileCardCustomizer({
                   )}
                 </div>
 
-                <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-lg border border-dbz-orange/30 bg-black">
+                <div className="relative aspect-[1000/360] w-full overflow-hidden rounded-lg border border-dbz-orange/30 bg-black">
                   <img
                     src={getLivePreviewUrl()}
                     alt="Aperçu carte"
@@ -841,8 +841,8 @@ export function ProfileCardCustomizer({
                             Rognage interactif — {draftBg.title || draftBg.mediaKey}
                           </p>
                           <p className="text-[11px] text-zinc-400">
-                            Glisse l&apos;image dans le cadre 1200×630 pour choisir le cadrage
-                            exact.
+                            Glisse l&apos;image dans le cadre 1000×360 pour choisir le cadrage exact
+                            (le cercle indique la position de ton avatar).
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -882,7 +882,7 @@ export function ProfileCardCustomizer({
                           onPointerMove={onCropPointerMove}
                           onPointerUp={onCropPointerUp}
                           onPointerCancel={onCropPointerUp}
-                          className="relative aspect-[1200/630] w-full cursor-grab select-none overflow-hidden rounded-lg border-2 border-cyan-400/60 bg-black active:cursor-grabbing touch-none"
+                          className="relative aspect-[1000/360] w-full cursor-grab select-none overflow-hidden rounded-lg border-2 border-cyan-400/60 bg-black active:cursor-grabbing touch-none"
                         >
                           <img
                             src={draftBg.imageUrl}
@@ -896,12 +896,21 @@ export function ProfileCardCustomizer({
                               opacity: draftBg.opacity,
                             }}
                           />
-                          {/* Grille des tiers */}
+                          {/* Guide silhouette avatar + grille des tiers (format 1000x360 du bot) */}
                           <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
                             {Array.from({ length: 9 }).map((_, idx) => (
                               <div key={idx} className="border border-white/10" />
                             ))}
                           </div>
+                          <div
+                            className="pointer-events-none absolute rounded-full border-2 border-dashed border-amber-300/60 bg-black/20"
+                            style={{
+                              left: "4.4%",
+                              top: "16.1%",
+                              width: "16%",
+                              height: "44.4%",
+                            }}
+                          />
                           <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
                             X {draftBg.cropX}% · Y {draftBg.cropY}% · {draftBg.zoom.toFixed(2)}×
                           </span>
@@ -1131,15 +1140,15 @@ export function ProfileCardCustomizer({
                         <div
                           key={theme.id}
                           onClick={() => {
-                            if (owned)
-                              handleSelectDraft("card", theme.id === "default" ? null : theme.id);
+                            // Permet de prévisualiser immédiatement le thème et son visuel sur la carte
+                            handleSelectDraft("card", theme.id === "default" ? null : theme.id);
                           }}
-                          className={`group relative overflow-hidden rounded-xl border p-2 transition-all ${
+                          className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
                             isSelected
                               ? "border-amber-400 bg-amber-500/10"
                               : owned
-                                ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
-                                : "border-dashed border-zinc-700 bg-black/25"
+                                ? "border-white/10 bg-black/40 hover:border-white/30"
+                                : "border-dashed border-zinc-700 bg-black/25 hover:border-amber-400/50"
                           }`}
                         >
                           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/60">
@@ -1157,10 +1166,10 @@ export function ProfileCardCustomizer({
                             </span>
                           </div>
 
-                          <div className="mt-2 flex items-center justify-between text-xs">
+                          <div className="mt-2 flex items-center justify-between gap-1 text-xs">
                             {isSelected ? (
                               <span className="flex items-center gap-1 text-[11px] font-bold text-amber-400">
-                                <Coche className="h-3 w-3" /> Sélectionné
+                                <Coche className="h-3 w-3" /> {owned ? "Sélectionné" : "Aperçu"}
                               </span>
                             ) : owned ? (
                               <span className="text-[11px] text-zinc-400">Possédé</span>
@@ -1186,6 +1195,33 @@ export function ProfileCardCustomizer({
                               >
                                 Boutique ↗
                               </Link>
+                            )}
+                            {owned && (
+                              <button
+                                type="button"
+                                onClick={(e: MouseEvent) => {
+                                  e.stopPropagation();
+                                  handleSelectDraft(
+                                    "card",
+                                    theme.id === "default" ? null : theme.id,
+                                  );
+                                  setDraftBg({
+                                    mediaKey: `theme:${theme.id}`,
+                                    imageUrl: theme.preview,
+                                    title: `Thème ${theme.name}`,
+                                    cropX: 50,
+                                    cropY: 50,
+                                    zoom: 1.05,
+                                    opacity: 0.55,
+                                  });
+                                  setActiveTab("media");
+                                  setPreviewLoading(true);
+                                  setPreviewTs(nowMs());
+                                }}
+                                className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
+                              >
+                                Rogner
+                              </button>
                             )}
                           </div>
                         </div>
