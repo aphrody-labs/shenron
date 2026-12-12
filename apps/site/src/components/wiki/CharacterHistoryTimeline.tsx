@@ -1,10 +1,48 @@
 // SPDX-License-Identifier: Apache-2.0
+import Link from "next/link";
+import type { ReactNode } from "react";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { T } from "@/components/T";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import type { ChronologicalHistoryEntry } from "@/lib/character-history-chronology";
+
+/**
+ * Rend un titre de section chronologique en convertissant les liens Markdown
+ * inline `[Texte](/wiki/...)` en vrais liens cliquables (et en retirant `**`).
+ */
+function renderHistoryHeading(raw: string): ReactNode {
+  const cleaned = raw.replace(/\*\*([^*]+)\*\*/g, "$1").trim();
+  const linkRe = /\[([^\]]+)\]\((\/[^\s)]+)\)/g;
+  const parts: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = linkRe.exec(cleaned)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(cleaned.slice(lastIndex, match.index));
+    }
+    const label = match[1]!;
+    const href = match[2]!;
+    parts.push(
+      <Link
+        key={`hl-${keyIdx++}`}
+        href={href}
+        className="text-dbz-amber underline decoration-dbz-amber/40 underline-offset-4 transition-colors hover:text-dbz-orange hover:decoration-dbz-orange"
+      >
+        {label}
+      </Link>,
+    );
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < cleaned.length) {
+    parts.push(cleaned.slice(lastIndex));
+  }
+  return parts.length > 0 ? parts : cleaned;
+}
 
 export function CharacterHistoryTimeline({
   entries,
@@ -69,7 +107,7 @@ export function CharacterHistoryTimeline({
 
             {entry.heading && (
               <h3 className="font-saiyan text-xl uppercase tracking-wide text-white sm:text-2xl">
-                {entry.heading}
+                {renderHistoryHeading(entry.heading)}
               </h3>
             )}
 

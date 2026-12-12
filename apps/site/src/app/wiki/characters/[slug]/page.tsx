@@ -11,7 +11,8 @@ import { CharacterPageSelectors } from "@/components/wiki/CharacterPageSelectors
 import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSectionsReader";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
-import { AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
+import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
+import { resolveAllCharacterAffiliations, resolveCharacterRaceBadge } from "@/lib/tierlist-filter";
 import { CharacterHistoryTimeline } from "@/components/wiki/CharacterHistoryTimeline";
 import {
   buildChronologicalHistory,
@@ -2502,32 +2503,34 @@ export default async function CharacterPage({
           accent,
           node: (
             <div className="space-y-8">
-              <div className="flex flex-wrap justify-end gap-2">
-                <AdminInlineEditButton
-                  href={`/admin/wiki/studio/db_characters/${character.id}`}
-                  label={drawerConfig.label}
-                  drawer={{
-                    table: "db_characters",
-                    id: character.id,
-                    characterId: character.id,
-                    title: drawerConfig.title,
-                    panel: drawerConfig.panel,
-                  }}
-                />
-                {key === "powers" && (
+              <AdminEditModeOnly>
+                <div className="flex flex-wrap justify-end gap-2">
                   <AdminInlineEditButton
                     href={`/admin/wiki/studio/db_characters/${character.id}`}
-                    label={tw("transformations")}
+                    label={drawerConfig.label}
                     drawer={{
                       table: "db_characters",
                       id: character.id,
                       characterId: character.id,
-                      title: `Transformations · ${pageCharacterName}`,
-                      panel: "transformations",
+                      title: drawerConfig.title,
+                      panel: drawerConfig.panel,
                     }}
                   />
-                )}
-              </div>
+                  {key === "powers" && (
+                    <AdminInlineEditButton
+                      href={`/admin/wiki/studio/db_characters/${character.id}`}
+                      label={tw("transformations")}
+                      drawer={{
+                        table: "db_characters",
+                        id: character.id,
+                        characterId: character.id,
+                        title: `Transformations · ${pageCharacterName}`,
+                        panel: "transformations",
+                      }}
+                    />
+                  )}
+                </div>
+              </AdminEditModeOnly>
               {content}
             </div>
           ),
@@ -2536,106 +2539,137 @@ export default async function CharacterPage({
     },
   );
 
+  const resolvedRaceLabel =
+    character.race?.trim() || resolveCharacterRaceBadge(character.race, character.name);
+  const resolvedGenderLabel = (() => {
+    const g = (character.gender ?? "").trim().toLowerCase();
+    if (!g) return null;
+    if (g === "male" || g === "masculin" || g === "homme" || g === "m") return t("genderMale");
+    if (g === "female" || g === "féminin" || g === "feminin" || g === "femme" || g === "f") {
+      return t("genderFemale");
+    }
+    if (g === "none" || g === "genderless" || g === "asexué" || g === "asexue" || g === "aucun") {
+      return t("genderNone");
+    }
+    return character.gender;
+  })();
+  const resolvedAffiliations = resolveAllCharacterAffiliations({
+    name: character.name,
+    race: character.race,
+    affiliation: pageAffiliation,
+    variantAffiliations: sagaVariants.map((v) => v.affiliation),
+    sagas: sagaVariants.map((v) => v.sagaName),
+  });
+  const firstVolume = activeVariant?.firstVolume ?? null;
+  const firstEpisode = activeVariant?.firstEpisode ?? null;
+  const hasDebutInfo =
+    character.debutChapterId != null ||
+    character.debutEpisodeId != null ||
+    firstVolume != null ||
+    firstEpisode != null;
+
   const infobox = (
     <div className="wiki-infobox">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/40 px-3 py-2">
-        <AdminInlineEditButton
-          href={`/admin/wiki/studio/db_characters/${character.id}`}
-          label={tw("portraitAndInfo")}
-          drawer={{
-            table: "db_characters",
-            id: character.id,
-            title: `Portrait & identité · ${pageCharacterName}`,
-            fields: [
-              "image",
-              "name",
-              "nameJa",
-              "nameRomaji",
-              "race",
-              "gender",
-              "affiliation",
-              "originPlanetId",
-              "ki",
-              "maxKi",
-              "debutEpisodeId",
-              "debutChapterId",
-              "debutSagaId",
-            ],
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
-          {activeVariant && (
-            <>
-              <AdminInlineEditButton
-                href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                label={tw("variant")}
-                drawer={{
-                  table: "db_character_variants",
-                  id: activeVariant.id,
-                  title: `Variante · ${activeVariant.sagaName}`,
-                  fields: [
-                    "image",
-                    "label",
-                    "displayName",
-                    "form",
-                    "age",
-                    "powerLevel",
-                    "ki",
-                    "maxKi",
-                    "role",
-                    "affiliation",
-                    "summary",
-                  ],
-                }}
-              />
-              <AdminInlineEditButton
-                href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                label={tw("appearances")}
-                drawer={{
-                  table: "db_character_variants",
-                  id: activeVariant.id,
-                  characterId: character.id,
-                  title: `Apparences · ${activeVariant.sagaName}`,
-                  panel: "variant-appearances",
-                }}
-              />
-            </>
-          )}
+      <AdminEditModeOnly>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/40 px-3 py-2">
           <AdminInlineEditButton
             href={`/admin/wiki/studio/db_characters/${character.id}`}
-            label={tw("arcs")}
+            label={tw("portraitAndInfo")}
             drawer={{
               table: "db_characters",
               id: character.id,
-              characterId: character.id,
-              title: `Arcs & Apparitions · ${pageCharacterName}`,
-              panel: "arcs",
-            }}
-          />
-          <AdminInlineEditButton
-            href={`/admin/wiki/studio/db_characters/${character.id}`}
-            label={tw("addSaga")}
-            drawer={{
-              table: "db_character_variants",
-              id: "new",
-              characterId: character.id,
-              title: `Nouvelle version / saga · ${pageCharacterName}`,
-              panel: "new-variant",
+              title: `Portrait & identité · ${pageCharacterName}`,
               fields: [
-                "characterId",
-                "sagaId",
-                "slug",
-                "label",
-                "displayName",
-                "form",
                 "image",
-                "role",
-                "summary",
+                "name",
+                "nameJa",
+                "nameRomaji",
+                "race",
+                "gender",
+                "affiliation",
+                "originPlanetId",
+                "ki",
+                "maxKi",
+                "debutEpisodeId",
+                "debutChapterId",
+                "debutSagaId",
               ],
             }}
           />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeVariant && (
+              <>
+                <AdminInlineEditButton
+                  href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                  label={tw("variant")}
+                  drawer={{
+                    table: "db_character_variants",
+                    id: activeVariant.id,
+                    title: `Variante · ${activeVariant.sagaName}`,
+                    fields: [
+                      "image",
+                      "label",
+                      "displayName",
+                      "form",
+                      "age",
+                      "powerLevel",
+                      "ki",
+                      "maxKi",
+                      "role",
+                      "affiliation",
+                      "summary",
+                    ],
+                  }}
+                />
+                <AdminInlineEditButton
+                  href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                  label={tw("appearances")}
+                  drawer={{
+                    table: "db_character_variants",
+                    id: activeVariant.id,
+                    characterId: character.id,
+                    title: `Apparences · ${activeVariant.sagaName}`,
+                    panel: "variant-appearances",
+                  }}
+                />
+              </>
+            )}
+            <AdminInlineEditButton
+              href={`/admin/wiki/studio/db_characters/${character.id}`}
+              label={tw("arcs")}
+              drawer={{
+                table: "db_characters",
+                id: character.id,
+                characterId: character.id,
+                title: `Arcs & Apparitions · ${pageCharacterName}`,
+                panel: "arcs",
+              }}
+            />
+            <AdminInlineEditButton
+              href={`/admin/wiki/studio/db_characters/${character.id}`}
+              label={tw("addSaga")}
+              drawer={{
+                table: "db_character_variants",
+                id: "new",
+                characterId: character.id,
+                title: `Nouvelle version / saga · ${pageCharacterName}`,
+                panel: "new-variant",
+                fields: [
+                  "characterId",
+                  "sagaId",
+                  "slug",
+                  "label",
+                  "displayName",
+                  "form",
+                  "image",
+                  "role",
+                  "summary",
+                ],
+              }}
+            />
+          </div>
         </div>
-      </div>
+      </AdminEditModeOnly>
       {/* Portrait principal */}
       {/* Main character art with optional editor-added appearance thumbnails. */}
       <CharacterPortraitWithTransformations
@@ -2694,21 +2728,65 @@ export default async function CharacterPage({
             <span className="wiki-infobox-value italic">{character.nameRomaji}</span>
           </div>
         )}
-        {character.race && (
-          <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">{t("race")}</span>
+        <div className="wiki-infobox-row">
+          <span className="wiki-infobox-label">{t("race")}</span>
+          {character.race ? (
             <GatedWrap
               href={`/wiki/races/${slugDeRace(character.race, character.name)}`}
               className="wiki-infobox-value text-dbz-yellow underline decoration-dbz-yellow/30 underline-offset-4 hover:decoration-dbz-yellow"
             >
               {character.race}
             </GatedWrap>
+          ) : (
+            <span className="wiki-infobox-value text-dbz-yellow">{resolvedRaceLabel}</span>
+          )}
+        </div>
+        {resolvedGenderLabel && (
+          <div className="wiki-infobox-row">
+            <span className="wiki-infobox-label">{t("gender")}</span>
+            <span className="wiki-infobox-value">{resolvedGenderLabel}</span>
           </div>
         )}
-        {pageAffiliation && (
+        {resolvedAffiliations.length > 0 ? (
           <div className="wiki-infobox-row">
-            <span className="wiki-infobox-label">{t("affiliation")}</span>
-            <span className="wiki-infobox-value">{pageAffiliation}</span>
+            <span className="wiki-infobox-label">{t("affiliations")}</span>
+            <span className="wiki-infobox-value flex flex-wrap justify-end gap-1">
+              {resolvedAffiliations.map((aff) => (
+                <span
+                  key={aff}
+                  className="rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-200"
+                >
+                  {aff}
+                </span>
+              ))}
+            </span>
+          </div>
+        ) : (
+          pageAffiliation && (
+            <div className="wiki-infobox-row">
+              <span className="wiki-infobox-label">{t("affiliation")}</span>
+              <span className="wiki-infobox-value">{pageAffiliation}</span>
+            </div>
+          )
+        )}
+        {activeVariant?.role && (
+          <div className="wiki-infobox-row">
+            <span className="wiki-infobox-label">{t("role")}</span>
+            <span className="wiki-infobox-value">{activeVariant.role}</span>
+          </div>
+        )}
+        {activeVariant?.form && (
+          <div className="wiki-infobox-row">
+            <span className="wiki-infobox-label">{t("form")}</span>
+            <span className="wiki-infobox-value text-dbz-amber">{activeVariant.form}</span>
+          </div>
+        )}
+        {activeVariant?.powerLevel && (
+          <div className="wiki-infobox-row">
+            <span className="wiki-infobox-label">{t("powerLevel")}</span>
+            <span className="wiki-infobox-value font-mono text-dbz-yellow">
+              {activeVariant.powerLevel}
+            </span>
           </div>
         )}
         {activeVariant?.age != null && (
@@ -2716,6 +2794,41 @@ export default async function CharacterPage({
             <span className="wiki-infobox-label">{versionT("age")}</span>
             <span className="wiki-infobox-value">
               {activeVariant.age} {versionT("years")}
+            </span>
+          </div>
+        )}
+        {hasDebutInfo && (
+          <div className="wiki-infobox-row">
+            <span className="wiki-infobox-label">{t("firstAppearance")}</span>
+            <span className="wiki-infobox-value flex flex-col items-end gap-0.5 text-xs">
+              {character.debutChapterId != null ? (
+                <GatedWrap
+                  href={`/wiki/manga`}
+                  className="text-dbz-amber underline decoration-dbz-amber/35 underline-offset-2 hover:decoration-dbz-amber"
+                >
+                  {t("mangaChapter", { number: character.debutChapterId })}
+                </GatedWrap>
+              ) : (
+                firstVolume != null && (
+                  <span className="text-dbz-amber">
+                    {t("mangaVolume", { number: firstVolume })}
+                  </span>
+                )
+              )}
+              {character.debutEpisodeId != null ? (
+                <GatedWrap
+                  href={`/wiki/episodes/${character.debutEpisodeId}`}
+                  className="text-dbz-cyan underline decoration-dbz-cyan/35 underline-offset-2 hover:decoration-dbz-cyan"
+                >
+                  {t("animeEpisode", { number: character.debutEpisodeId })}
+                </GatedWrap>
+              ) : (
+                firstEpisode != null && (
+                  <span className="text-dbz-cyan">
+                    {t("animeEpisode", { number: firstEpisode })}
+                  </span>
+                )
+              )}
             </span>
           </div>
         )}
