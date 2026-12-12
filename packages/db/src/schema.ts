@@ -117,6 +117,8 @@ export type TierlistItem = {
   id: string;
   label: string;
   image: string | null;
+  // Image de secours (ex. portraitXv2 si l'artwork principal échoue) — non persisté.
+  fallbackImage?: string | null;
   // Métadonnées d'origine du pool (race, sagas, séries, affiliation, nom japonais) —
   // servent aux filtres et au tri de l'éditeur. Non persistées dans le snapshot jsonb.
   category?: string | null;

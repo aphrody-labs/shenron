@@ -9,7 +9,7 @@ import type { TierlistItem, TierlistTier } from "@/db/schema";
  * appelants sont server), mais sans dépendance `server-only`.
  */
 
-export const MAX_ITEMS = 1000;
+export const MAX_ITEMS = 2000;
 export const MAX_TIERS = 12;
 
 /**

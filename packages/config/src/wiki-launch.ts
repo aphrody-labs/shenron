@@ -295,8 +295,9 @@ export const SITE_SECTIONS: LaunchCategory[] = [
     key: "tierlists",
     href: "/tierlists",
     prefixes: ["/tierlists"],
+    alwaysOpen: true,
     scope: "site",
-    defaultMode: "admin",
+    defaultMode: "public",
     group: "communaute",
   },
   {

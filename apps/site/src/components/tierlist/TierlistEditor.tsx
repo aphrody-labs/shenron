@@ -37,7 +37,60 @@ interface Board {
   pool: TierlistItem[];
 }
 
-const POOL_PAGE_SIZE = 84;
+const POOL_PAGE_SIZE = 180;
+const POOL_SCROLL_STEP = 200;
+
+/**
+ * Portrait d'une carte avec repli automatique (`image` → `fallbackImage` → monogramme DBZ)
+ * pour garantir qu'aucun personnage n'apparaisse cassé ou vide.
+ */
+function CardPortrait({ item, compact = false }: { item: TierlistItem; compact?: boolean }) {
+  const [stage, setStage] = useState<"primary" | "fallback" | "monogram">(
+    item.image ? "primary" : item.fallbackImage ? "fallback" : "monogram",
+  );
+
+  const src = stage === "primary" ? item.image : stage === "fallback" ? item.fallbackImage : null;
+
+  if (!src || stage === "monogram") {
+    return (
+      <span className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_top,rgba(243,132,24,.22),rgba(12,12,16,.9))] px-1 text-center">
+        <span
+          className={`font-saiyan leading-none text-dbz-amber/90 ${compact ? "text-sm" : "text-base"}`}
+        >
+          {item.label.slice(0, 2).toUpperCase()}
+        </span>
+        {!compact && (
+          <span className="mt-1 line-clamp-2 text-[9px] font-semibold leading-tight text-white/80">
+            {item.label}
+          </span>
+        )}
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <img
+        src={assetUrl(src)}
+        alt={item.label}
+        loading="lazy"
+        onError={() => {
+          if (stage === "primary" && item.fallbackImage) {
+            setStage("fallback");
+          } else {
+            setStage("monogram");
+          }
+        }}
+        className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+      />
+      {!compact && (
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/95 via-black/70 to-transparent px-1 pb-0.5 pt-3 text-center text-[10px] font-semibold leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          {item.label}
+        </span>
+      )}
+    </>
+  );
+}
 
 const TIER_COLOR_PRESETS = [
   "#ff5252",
@@ -117,6 +170,8 @@ export function TierlistEditor({
   const [onlyWithImage, setOnlyWithImage] = useState(false);
   const [sortMode, setSortMode] = useState<TierlistSortMode>("canonical");
   const [displayLimit, setDisplayLimit] = useState(POOL_PAGE_SIZE);
+  const poolScrollRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Panneau d'ajout de carte custom.
   const [addOpen, setAddOpen] = useState(false);
@@ -408,6 +463,25 @@ export function TierlistEditor({
     [visiblePool, displayLimit],
   );
 
+  // Chargement automatique fluide au défilement dans la réserve : tous les personnages
+  // apparaissent sans effort dès qu'on scrolle.
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    const root = poolScrollRef.current;
+    if (!sentinel || !root || displayLimit >= visiblePool.length) return;
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setDisplayLimit((n) => Math.min(visiblePool.length, n + POOL_SCROLL_STEP));
+        }
+      },
+      { root, rootMargin: "240px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [displayLimit, visiblePool.length]);
+
   const hasActiveFilters =
     search.trim().length > 0 ||
     activeRace !== TIERLIST_FILTER_ALL ||
@@ -467,28 +541,7 @@ export function TierlistEditor({
             : "border-white/12 hover:z-10 hover:scale-105 hover:border-dbz-orange/70 hover:shadow-[0_0_12px_rgba(243,132,24,.3)]"
         }`}
       >
-        {it.image ? (
-          <>
-            <img
-              src={assetUrl(it.image)}
-              alt={it.label}
-              loading="lazy"
-              className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
-            />
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/95 via-black/70 to-transparent px-1 pb-0.5 pt-3 text-center text-[10px] font-semibold leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              {it.label}
-            </span>
-          </>
-        ) : (
-          <span className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_top,rgba(243,132,24,.22),rgba(12,12,16,.9))] px-1 text-center">
-            <span className="font-saiyan text-base leading-none text-dbz-amber/90">
-              {it.label.slice(0, 2).toUpperCase()}
-            </span>
-            <span className="mt-1 line-clamp-2 text-[9px] font-semibold leading-tight text-white/80">
-              {it.label}
-            </span>
-          </span>
-        )}
+        <CardPortrait item={it} />
       </button>
     );
   };
@@ -531,17 +584,7 @@ export function TierlistEditor({
         <div className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dbz-amber/50 bg-[#17130d]/95 p-3 shadow-[0_12px_36px_rgba(0,0,0,.65)] backdrop-blur-md">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-dbz-amber/50 bg-black/50">
-              {selectedItem.image ? (
-                <img
-                  src={assetUrl(selectedItem.image)}
-                  alt={selectedItem.label}
-                  className="h-full w-full object-cover object-top"
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center font-saiyan text-sm text-dbz-amber">
-                  {selectedItem.label.slice(0, 2).toUpperCase()}
-                </span>
-              )}
+              <CardPortrait item={selectedItem} compact />
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{selectedItem.label}</p>
@@ -775,6 +818,18 @@ export function TierlistEditor({
             {visiblePool.length !== board.pool.length ? ` / ${board.pool.length}` : ""}
           </button>
           <div className="flex flex-wrap items-center gap-2">
+            {visiblePool.length > displayLimit && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDisplayLimit(visiblePool.length);
+                }}
+                className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[12px] font-semibold text-white/80 transition-colors hover:border-dbz-amber/50 hover:text-dbz-amber"
+              >
+                {tEditor("showAll", { count: visiblePool.length })}
+              </button>
+            )}
             {hasActiveFilters && (
               <button
                 type="button"
@@ -1024,9 +1079,15 @@ export function TierlistEditor({
           </div>
         )}
 
-        {/* Grille de cartes de la réserve */}
-        <div className="flex max-h-[26rem] flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
+        {/* Grille de cartes de la réserve (scroll infini fluide pour 1 300+ personnages) */}
+        <div
+          ref={poolScrollRef}
+          className="flex max-h-[36rem] flex-wrap content-start gap-1.5 overflow-y-auto pr-1"
+        >
           {displayedPool.map(renderCard)}
+          {visiblePool.length > displayLimit && (
+            <div ref={loadMoreRef} className="h-6 w-full shrink-0" aria-hidden />
+          )}
           {board.pool.length === 0 &&
             (placedCount > 0 ? (
               <span className="text-[12px] italic text-white/50">{tEditor("allPlaced")}</span>
@@ -1038,7 +1099,7 @@ export function TierlistEditor({
           )}
         </div>
 
-        {/* Pagination progressive pour garder l'UI fluide avec 600+ personnages */}
+        {/* Boutons d'expansion rapide si des cartes restent au-delà de la fenêtre chargée */}
         {visiblePool.length > displayLimit && (
           <div
             className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-3"
@@ -1046,7 +1107,7 @@ export function TierlistEditor({
           >
             <button
               type="button"
-              onClick={() => setDisplayLimit((n) => n + POOL_PAGE_SIZE)}
+              onClick={() => setDisplayLimit((n) => n + POOL_SCROLL_STEP)}
               className="rounded-lg border border-dbz-amber/40 bg-dbz-amber/10 px-4 py-1.5 text-xs font-bold text-dbz-amber transition-colors hover:bg-dbz-amber/20"
             >
               {tEditor("showMore", {

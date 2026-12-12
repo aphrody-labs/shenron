@@ -7,7 +7,6 @@ import { tierlists, tierlistVotes, users, type TierlistItem, type TierlistTier }
 import { botCharacters, botCharacterVariants, botSagas } from "@/db/bot-schema";
 import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
 import { normalizeAffiliationLabel, normalizeSeriesLabel } from "@/lib/tierlist-filter";
-import { MAX_ITEMS } from "@/lib/tierlist-input";
 
 export type { TierlistItem, TierlistTier };
 
@@ -219,10 +218,14 @@ async function loadEnrichedCharacterPool(opts?: {
 
       const affiliation = normalizeAffiliationLabel(c.affiliation || variantInfo?.affiliation);
 
+      const primaryImage = c.image || c.portrait || null;
+      const fallbackImage = c.image && c.portrait && c.image !== c.portrait ? c.portrait : null;
+
       return {
         id: `char:${c.id}`,
         label: c.name,
-        image: c.portrait || c.image || null,
+        image: primaryImage,
+        fallbackImage,
         category: categoryOf(c.race),
         sagas: sagas.length > 0 ? sagas : undefined,
         series: seriesSet.size > 0 ? [...seriesSet] : undefined,
@@ -278,8 +281,8 @@ export async function createTierlist(input: CreateTierlistInput): Promise<{ slug
  * Pool complet des personnages du wiki, pour bâtir une tier list **officielle**
  * côté admin : pas de filtre de template, métadonnées saga/race/affiliation incluses.
  */
-export async function getAdminCharacterPool(limit = MAX_ITEMS): Promise<TierlistItem[]> {
-  return loadEnrichedCharacterPool({ limit });
+export async function getAdminCharacterPool(limit?: number): Promise<TierlistItem[]> {
+  return loadEnrichedCharacterPool(limit ? { limit } : undefined);
 }
 
 export async function listTierlists(limit = 60) {
