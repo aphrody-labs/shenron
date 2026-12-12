@@ -57,6 +57,11 @@ function bytesToDataUri(bytes: Uint8Array, contentType: string, maxBytes: number
   return `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}`;
 }
 
+interface LoadedImageResult {
+  dataUri: string | null;
+  reason: string;
+}
+
 /**
  * Loads an image (static `/banners/...`, R2 `cdn.dragonballfr.com/...`, `/api/wiki-assets/...`,
  * or external HTTPS URL) directly into a `data:image/...;base64,...` URI.
@@ -68,33 +73,37 @@ async function loadImageAsDataUri(
   imageUrl: string | null | undefined,
   reqOrigin: string,
   maxBytes = 2_500_000,
-  timeoutMs = 3_500,
-): Promise<string | null> {
+  timeoutMs = 5_000,
+): Promise<LoadedImageResult> {
   const raw = imageUrl?.trim();
-  if (!raw) return null;
+  if (!raw) return { dataUri: null, reason: "empty-url" };
 
   const cfEnv = await getCfEnv();
+
+  // Rewrite same-origin `/api/wiki-assets/<p>` directly to `https://cdn.dragonballfr.com/assets/wiki/<p>`
+  // so Cloudflare Workers never loops back onto `dragonballfr.com` via a 307 redirect.
+  let normalizedUrl = raw;
+  const wikiAssetMatch = raw.match(
+    /^(?:https?:\/\/(?:www\.)?dragonballfr\.com)?\/api\/wiki-assets\/(.+)$/i,
+  );
+  if (wikiAssetMatch) {
+    normalizedUrl = `https://cdn.dragonballfr.com/assets/wiki/${wikiAssetMatch[1]}`;
+  }
 
   // 1. Try direct Cloudflare R2 binding (`env.CDN`) for site/CDN/wiki-assets paths.
   if (cfEnv?.CDN) {
     const r2Candidates: string[] = [];
-    if (raw.startsWith("/banners/")) {
-      r2Candidates.push(raw.slice(1), `assets${raw}`);
-    } else if (raw.startsWith("/assets/")) {
-      r2Candidates.push(raw.slice(1));
-    } else if (raw.startsWith("/api/wiki-assets/")) {
-      r2Candidates.push(`assets/wiki/${raw.slice("/api/wiki-assets/".length)}`);
-    } else if (/^https?:\/\/cdn\.dragonballfr\.com\//i.test(raw)) {
+    if (normalizedUrl.startsWith("/banners/")) {
+      r2Candidates.push(normalizedUrl.slice(1), `assets${normalizedUrl}`);
+    } else if (normalizedUrl.startsWith("/assets/")) {
+      r2Candidates.push(normalizedUrl.slice(1));
+    } else if (/^https?:\/\/cdn\.dragonballfr\.com\//i.test(normalizedUrl)) {
       try {
-        const p = new URL(raw).pathname.replace(/^\/+/, "");
-        if (p) r2Candidates.push(p);
-      } catch {
-        // ignore
-      }
-    } else if (/^https?:\/\/(?:www\.)?dragonballfr\.com\/api\/wiki-assets\//i.test(raw)) {
-      try {
-        const p = new URL(raw).pathname.slice("/api/wiki-assets/".length);
-        if (p) r2Candidates.push(`assets/wiki/${p}`);
+        const p = new URL(normalizedUrl).pathname.replace(/^\/+/, "");
+        if (p) {
+          r2Candidates.push(p);
+          if (p.startsWith("assets/")) r2Candidates.push(p.slice("assets/".length));
+        }
       } catch {
         // ignore
       }
@@ -107,7 +116,7 @@ async function loadImageAsDataUri(
           const buf = new Uint8Array(await obj.arrayBuffer());
           const ct = obj.httpMetadata?.contentType?.split(";")[0]?.trim() || guessMime(key);
           const uri = bytesToDataUri(buf, ct, maxBytes);
-          if (uri) return uri;
+          if (uri) return { dataUri: uri, reason: `r2:${key}` };
         }
       } catch {
         // try next candidate
@@ -116,15 +125,17 @@ async function loadImageAsDataUri(
   }
 
   // 2. Try Cloudflare static ASSETS binding for local `/banners/...` paths.
-  if (cfEnv?.ASSETS && raw.startsWith("/")) {
+  if (cfEnv?.ASSETS && normalizedUrl.startsWith("/")) {
     try {
-      const assetRes = await cfEnv.ASSETS.fetch(new URL(raw, reqOrigin));
+      const assetRes = await cfEnv.ASSETS.fetch(new URL(normalizedUrl, reqOrigin));
       if (assetRes.ok) {
-        const ct = (assetRes.headers.get("content-type") ?? guessMime(raw)).split(";")[0]!.trim();
+        const ct = (assetRes.headers.get("content-type") ?? guessMime(normalizedUrl))
+          .split(";")[0]!
+          .trim();
         if (ct.startsWith("image/")) {
           const buf = new Uint8Array(await assetRes.arrayBuffer());
           const uri = bytesToDataUri(buf, ct, maxBytes);
-          if (uri) return uri;
+          if (uri) return { dataUri: uri, reason: "assets" };
         }
       }
     } catch {
@@ -132,21 +143,33 @@ async function loadImageAsDataUri(
     }
   }
 
-  // 3. HTTP fetch fallback (external hosts like Discord CDN, Carddass, or local dev server).
-  const fetchUrl = raw.startsWith("/") ? new URL(raw, reqOrigin).toString() : raw;
-  if (!/^https?:\/\//i.test(fetchUrl)) return null;
+  // 3. HTTP fetch fallback (external hosts like Discord CDN, cdn.dragonballfr.com, Carddass).
+  const fetchUrl = normalizedUrl.startsWith("/")
+    ? new URL(normalizedUrl, reqOrigin).toString()
+    : normalizedUrl;
+  if (!/^https?:\/\//i.test(fetchUrl)) return { dataUri: null, reason: "non-http" };
   try {
     const res = await fetch(fetchUrl, {
-      headers: { accept: "image/*,*/*;q=0.8" },
+      redirect: "follow",
+      headers: {
+        accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
+        "user-agent":
+          "Mozilla/5.0 (compatible; ShenronCardRenderer/1.0; +https://dragonballfr.com)",
+      },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { dataUri: null, reason: `http-${res.status}` };
     const ct = (res.headers.get("content-type") ?? guessMime(fetchUrl)).split(";")[0]!.trim();
-    if (!ct.startsWith("image/")) return null;
+    if (!ct.startsWith("image/")) return { dataUri: null, reason: `ct-${ct}` };
     const buf = new Uint8Array(await res.arrayBuffer());
-    return bytesToDataUri(buf, ct, maxBytes);
-  } catch {
-    return null;
+    const uri = bytesToDataUri(buf, ct, maxBytes);
+    if (!uri) return { dataUri: null, reason: `size-${buf.byteLength}` };
+    return { dataUri: uri, reason: "http-ok" };
+  } catch (err) {
+    return {
+      dataUri: null,
+      reason: `err-${err instanceof Error ? err.name : "unknown"}`,
+    };
   }
 }
 
@@ -269,20 +292,20 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     };
   }
 
-  const [avatarDataUri, bgDataUri, extraStats] = await Promise.all([
+  const [avatarLoad, bgLoad, extraStats] = await Promise.all([
     result.user.avatarUrl && /^https:\/\/cdn\.discordapp\.com\//i.test(result.user.avatarUrl)
       ? loadImageAsDataUri(result.user.avatarUrl, reqOrigin, 512_000, 2_000)
-      : Promise.resolve(null),
+      : Promise.resolve({ dataUri: null, reason: "no-avatar" }),
     targetBg
-      ? loadImageAsDataUri(targetBg.imageUrl, reqOrigin, 2_500_000, 3_500)
-      : Promise.resolve(null),
+      ? loadImageAsDataUri(targetBg.imageUrl, reqOrigin, 2_500_000, 5_000)
+      : Promise.resolve({ dataUri: null, reason: "no-bg" }),
     readExtraProfileStats(discordId),
   ]);
 
   const customBg: RenderProfileCardCustomBg | null =
-    targetBg && bgDataUri
+    targetBg && bgLoad.dataUri
       ? {
-          imageDataUri: bgDataUri,
+          imageDataUri: bgLoad.dataUri,
           cropX: targetBg.cropX,
           cropY: targetBg.cropY,
           zoom: targetBg.zoom,
@@ -298,7 +321,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     color: resolvedColorHex ?? rawColor,
     rank: extraStats.rank,
     messageCount: extraStats.messageCount,
-    avatarDataUri,
+    avatarDataUri: avatarLoad.dataUri,
     customBg,
   });
 
@@ -308,7 +331,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
       "content-type": "image/svg+xml; charset=utf-8",
       "cache-control": hasPreviewBg ? "no-store" : "public, max-age=30, stale-while-revalidate=120",
       "x-content-type-options": "nosniff",
-      "x-card-bg": customBg ? "embedded" : "gradient-only",
+      "x-card-bg": customBg ? `embedded:${bgLoad.reason}` : `gradient-only:${bgLoad.reason}`,
     },
   });
 }
