@@ -214,7 +214,7 @@ export function ProfileCardCustomizer({
     if (draftEquipped.title) params.set("title", draftEquipped.title);
     if (draftEquipped.color) params.set("color", draftEquipped.color);
     params.set("ts", String(previewTs));
-    return `/api/public/profile/${discordId}/card.png?${params.toString()}`;
+    return `/api/profile-card/${discordId}?${params.toString()}`;
   };
 
   // Sauvegarde / Équipement des modifications
@@ -271,7 +271,7 @@ export function ProfileCardCustomizer({
       setStatusMsg({ ok: true, text: t("saved") });
       // Mettre à jour l'image de la carte principale
       const newTs = Date.now();
-      setCardUrl(`/api/public/profile/${discordId}/card.png?v=${newTs}`);
+      setCardUrl(`/api/profile-card/${discordId}?v=${newTs}`);
       setTimeout(() => {
         setIsOpen(false);
         setStatusMsg(null);
