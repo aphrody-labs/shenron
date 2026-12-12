@@ -20,7 +20,11 @@ import {
   scoreRichesse,
   type SignauxRichesse,
 } from "@/lib/character-richesse";
-import { resolveAllCharacterAffiliations, resolveCharacterRaceBadge } from "@/lib/tierlist-filter";
+import {
+  resolveAllCharacterAffiliations,
+  resolveCharacterCanonStatus,
+  resolveCharacterRaceBadge,
+} from "@/lib/tierlist-filter";
 
 import { ogMeta } from "@/lib/og";
 
@@ -88,6 +92,7 @@ export default async function PersonnagesPage() {
         affiliation: c.affiliation,
       });
       const raceBadge = resolveCharacterRaceBadge(c.race, c.name);
+      const canonStatus = resolveCharacterCanonStatus({ name: c.name });
       const signaux = richesse?.get(c.id);
       return {
         id: c.id,
@@ -96,6 +101,7 @@ export default async function PersonnagesPage() {
         nameJa: c.nameJa,
         race: c.race,
         raceBadge,
+        canonStatus,
         affiliations: affiliations.length > 0 ? affiliations : undefined,
         // `ki` retiré de la charge : déclaré dans le type de la grille mais
         // jamais rendu — évite de traverser le réseau pour rien.

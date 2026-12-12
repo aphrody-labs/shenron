@@ -118,7 +118,7 @@ export const LAUNCH_CATEGORIES: LaunchCategory[] = [
   {
     key: "characters",
     href: "/wiki/characters",
-    prefixes: ["/wiki/characters", "/wiki/dragon-ball/character"],
+    prefixes: ["/wiki/characters", "/wiki/dragon-ball/character", "/wiki/dragons"],
     group: "wiki",
   },
   {

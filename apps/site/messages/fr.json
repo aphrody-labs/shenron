@@ -3321,7 +3321,18 @@
       "maxKi": "Ki maximum",
       "crumbUniverse": "L'Univers",
       "sheetArrow": "Fiche →",
-      "sourceBadge": "Source"
+      "sourceBadge": "Source",
+      "battleRecordTitle": "Palmarès martial",
+      "battleWins": "Victoires",
+      "battleLosses": "Défaites",
+      "battleDraws": "Nuls",
+      "battleWinRate": "Taux de victoire",
+      "tierlistConsensusTitle": "Consensus Tierlists DBFR",
+      "tierlistConsensusStats": "Classé dans {votes, plural, one {# tierlist} other {# tierlists}} · {sPercent} % en rang S",
+      "tierlistConsensusEmpty": "Pas encore classé dans une tierlist publique.",
+      "rankInTierlist": "Classer en tierlist →",
+      "exportCollectorCard": "Carte Collector PNG",
+      "exportingCollectorCard": "Export…"
     },
     "contributorDetail": {
       "categories": {
@@ -3476,6 +3487,7 @@
       "searchLabel": "Rechercher un personnage",
       "searchPlaceholder": "Rechercher un personnage…",
       "searchPlaceholderVersions": "Personnage ou saga…",
+      "facetCanon": "Canonicité",
       "facetRace": "Race",
       "facetAffiliations": "Affiliations",
       "quickAll": "Tous",

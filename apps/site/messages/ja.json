@@ -3321,7 +3321,18 @@
       "maxKi": "最大の気",
       "crumbUniverse": "世界観",
       "sheetArrow": "詳細 →",
-      "sourceBadge": "出典"
+      "sourceBadge": "出典",
+      "battleRecordTitle": "戦績まとめ",
+      "battleWins": "勝利",
+      "battleLosses": "敗北",
+      "battleDraws": "引分",
+      "battleWinRate": "勝率",
+      "tierlistConsensusTitle": "DBFR ティアリスト評価",
+      "tierlistConsensusStats": "{votes}件のティアリストに選出 · Sランク率 {sPercent}%",
+      "tierlistConsensusEmpty": "まだ公開ティアリストに選出されていません。",
+      "rankInTierlist": "ティアリストで評価 →",
+      "exportCollectorCard": "コレクターカードPNG",
+      "exportingCollectorCard": "書き出し中…"
     },
     "contributorDetail": {
       "categories": {
@@ -3476,6 +3487,7 @@
       "searchLabel": "キャラクターを検索",
       "searchPlaceholder": "キャラクターを検索…",
       "searchPlaceholderVersions": "キャラクターまたは物語…",
+      "facetCanon": "正史区分",
       "facetRace": "種族",
       "facetAffiliations": "所属",
       "quickAll": "すべて",

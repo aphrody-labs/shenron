@@ -12,7 +12,14 @@ import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSect
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
 import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
-import { resolveAllCharacterAffiliations, resolveCharacterRaceBadge } from "@/lib/tierlist-filter";
+import {
+  resolveAllCharacterAffiliations,
+  resolveCharacterCanonStatus,
+  resolveCharacterRaceBadge,
+} from "@/lib/tierlist-filter";
+import { computeBattleRecord } from "@/lib/character-battle-record";
+import { getCharacterTierlistStanding } from "@/lib/tierlists";
+import { CharacterCollectorCardButton } from "@/components/wiki/CharacterCollectorCardButton";
 import { CharacterHistoryTimeline } from "@/components/wiki/CharacterHistoryTimeline";
 import {
   buildChronologicalHistory,
@@ -2541,6 +2548,17 @@ export default async function CharacterPage({
 
   const resolvedRaceLabel =
     character.race?.trim() || resolveCharacterRaceBadge(character.race, character.name);
+  const resolvedCanonStatus = resolveCharacterCanonStatus({
+    name: character.name,
+    series: sagaVariants.map((v) => v.sagaSeries ?? "").filter(Boolean),
+    sagas: sagaVariants.map((v) => v.sagaName),
+  });
+  const battleRecord = computeBattleRecord(
+    character.name,
+    variantBattles.length > 0 ? variantBattles : character.battles,
+  );
+  const tierlistStanding =
+    character.id > 0 ? await getCharacterTierlistStanding(character.id).catch(() => null) : null;
   const resolvedGenderLabel = (() => {
     const g = (character.gender ?? "").trim().toLowerCase();
     if (!g) return null;
@@ -2869,6 +2887,117 @@ export default async function CharacterPage({
             </div>
           ))}
       </div>
+
+      {/* Palmarès martial (calculé depuis les combats sourcés de la fiche) */}
+      {battleRecord.total > 0 && (
+        <div className="border-t border-white/10 bg-black/25 p-4">
+          <p className="font-scouter text-[10px] font-bold uppercase tracking-[0.18em] text-dbz-orange">
+            {t("battleRecordTitle")}
+          </p>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 py-2">
+              <p className="font-saiyan text-xl text-emerald-300">{battleRecord.wins}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                {t("battleWins")}
+              </p>
+            </div>
+            <div className="rounded-lg border border-rose-400/25 bg-rose-400/10 py-2">
+              <p className="font-saiyan text-xl text-rose-300">{battleRecord.losses}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                {t("battleLosses")}
+              </p>
+            </div>
+            <div className="rounded-lg border border-white/15 bg-white/5 py-2">
+              <p className="font-saiyan text-xl text-white/85">{battleRecord.draws}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                {t("battleDraws")}
+              </p>
+            </div>
+          </div>
+          {battleRecord.winRatePct != null && (
+            <div className="mt-2.5">
+              <div className="flex items-center justify-between text-[11px] text-white/60">
+                <span>{t("battleWinRate")}</span>
+                <strong className="font-mono text-dbz-amber">{battleRecord.winRatePct}%</strong>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-dbz-orange to-emerald-400"
+                  style={{ width: `${battleRecord.winRatePct}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Consensus Tierlists DBFR */}
+      <div className="border-t border-white/10 bg-black/25 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-scouter text-[10px] font-bold uppercase tracking-[0.18em] text-dbz-amber">
+            {t("tierlistConsensusTitle")}
+          </p>
+          {tierlistStanding && (
+            <span
+              className="rounded-md px-2 py-0.5 text-xs font-black text-black"
+              style={{ background: tierlistStanding.tierColor }}
+            >
+              Tier {tierlistStanding.tierLabel}
+            </span>
+          )}
+        </div>
+        {tierlistStanding ? (
+          <div className="mt-2 space-y-2 text-xs text-white/70">
+            <p>
+              {t("tierlistConsensusStats", {
+                votes: tierlistStanding.votes,
+                sPercent: tierlistStanding.sPercent,
+              })}
+            </p>
+            {tierlistStanding.featuredLists.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {tierlistStanding.featuredLists.map((tl) => (
+                  <Link
+                    key={tl.slug}
+                    href={`/tierlists/${tl.slug}`}
+                    className="max-w-full truncate rounded-md border border-white/12 bg-white/5 px-2 py-0.5 text-[11px] text-white/80 hover:border-dbz-amber/50 hover:text-dbz-amber"
+                  >
+                    {tl.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-1.5 text-xs text-white/55">{t("tierlistConsensusEmpty")}</p>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Link
+            href="/tierlists/new?template=personnages"
+            className="inline-flex min-h-9 items-center rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-white/85 transition-colors hover:border-dbz-orange/60 hover:text-dbz-amber"
+          >
+            {t("rankInTierlist")}
+          </Link>
+          <CharacterCollectorCardButton
+            name={pageCharacterName}
+            nameJa={pageCharacterNameJa}
+            slug={character.slug}
+            race={resolvedRaceLabel}
+            canonStatus={resolvedCanonStatus}
+            affiliations={resolvedAffiliations}
+            planet={character.originPlanet?.name ?? null}
+            ki={activeVariant?.ki ?? character.ki}
+            maxKi={activeVariant?.maxKi ?? character.maxKi}
+            image={heroImage}
+            techniques={character.techniques.map((tech) => tech.technique.name)}
+            battleWins={battleRecord.wins}
+            battleTotal={battleRecord.total}
+            consensusTier={tierlistStanding?.tierLabel ?? null}
+            label={t("exportCollectorCard")}
+            exportingLabel={t("exportingCollectorCard")}
+          />
+        </div>
+      </div>
     </div>
   );
 
@@ -2914,6 +3043,17 @@ export default async function CharacterPage({
                   <span>{character.race}</span>
                 </GatedWrap>
               )}
+              <span
+                className={`toriyama-badge px-3.5 py-1 text-xs font-black ${
+                  resolvedCanonStatus === "Canon Manga"
+                    ? "bg-dbz-yellow text-black"
+                    : resolvedCanonStatus === "Canon Super & Daima"
+                      ? "bg-sky-400 text-black"
+                      : "bg-white/15 text-white/85"
+                }`}
+              >
+                <span>{resolvedCanonStatus}</span>
+              </span>
               {pageAffiliation && (
                 <span className="toriyama-badge bg-white px-3.5 py-1 text-xs font-black text-black">
                   <span>{pageAffiliation}</span>

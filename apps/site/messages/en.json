@@ -3321,7 +3321,18 @@
       "maxKi": "Maximum ki",
       "crumbUniverse": "The Universe",
       "sheetArrow": "Sheet →",
-      "sourceBadge": "Source"
+      "sourceBadge": "Source",
+      "battleRecordTitle": "Battle record",
+      "battleWins": "Wins",
+      "battleLosses": "Losses",
+      "battleDraws": "Draws",
+      "battleWinRate": "Win rate",
+      "tierlistConsensusTitle": "DBFR Tier List Consensus",
+      "tierlistConsensusStats": "Ranked in {votes, plural, one {# tier list} other {# tier lists}} · {sPercent}% S-tier",
+      "tierlistConsensusEmpty": "Not yet ranked in a public tier list.",
+      "rankInTierlist": "Rank in tier list →",
+      "exportCollectorCard": "Collector Card PNG",
+      "exportingCollectorCard": "Exporting…"
     },
     "contributorDetail": {
       "categories": {
@@ -3476,6 +3487,7 @@
       "searchLabel": "Search for a character",
       "searchPlaceholder": "Search for a character…",
       "searchPlaceholderVersions": "Character or saga…",
+      "facetCanon": "Canon status",
       "facetRace": "Race",
       "facetAffiliations": "Affiliations",
       "quickAll": "All",

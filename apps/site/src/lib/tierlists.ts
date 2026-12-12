@@ -650,6 +650,70 @@ export async function getCommunityConsensus(
   return computeTierlistConsensus(lists);
 }
 
+export interface CharacterTierlistStanding {
+  tierLabel: string;
+  tierColor: string;
+  votes: number;
+  sPercent: number;
+  totalLists: number;
+  featuredLists: Array<{ slug: string; title: string }>;
+}
+
+/**
+ * Calcule le rang Consensus DBFR d'un personnage précis (`char:<id>`) à partir
+ * des tierlists publiées, avec les liens vers les tierlists qui le classent.
+ */
+export async function getCharacterTierlistStanding(
+  characterId: number,
+): Promise<CharacterTierlistStanding | null> {
+  try {
+    const lists = await db
+      .select({
+        slug: tierlists.slug,
+        title: tierlists.title,
+        tiers: tierlists.tiers,
+      })
+      .from(tierlists)
+      .where(
+        and(
+          eq(tierlists.published, true),
+          inArray(tierlists.templateKey, ["personnages", "personnages-all", "saiyans"]),
+        ),
+      )
+      .orderBy(desc(tierlists.featured), desc(tierlists.createdAt))
+      .limit(200);
+
+    const targetId = `char:${characterId}`;
+    const matchingLists = lists.filter((l) =>
+      l.tiers.some((tier) => tier.items.some((item) => item.id === targetId)),
+    );
+    if (matchingLists.length === 0) return null;
+
+    const consensus = computeTierlistConsensus(matchingLists);
+    const matchedTier = consensus.tiers.find((tier) =>
+      tier.items.some((item) => item.id === targetId),
+    );
+    if (!matchedTier) return null;
+
+    let sVotes = 0;
+    for (const l of matchingLists) {
+      if (l.tiers[0]?.items.some((item) => item.id === targetId)) sVotes += 1;
+    }
+
+    return {
+      tierLabel: matchedTier.label,
+      tierColor: matchedTier.color,
+      votes: matchingLists.length,
+      sPercent: Math.round((sVotes / matchingLists.length) * 100),
+      totalLists: lists.length,
+      featuredLists: matchingLists.slice(0, 3).map((l) => ({ slug: l.slug, title: l.title })),
+    };
+  } catch (e) {
+    console.error("getCharacterTierlistStanding failed:", e);
+    return null;
+  }
+}
+
 /** Charge une tierlist par slug pour son auteur (ou un admin), y compris si masquée. */
 export async function getTierlistBySlugForEditor(slug: string, authorId: string, isAdmin: boolean) {
   const tl = await db.query.tierlists.findFirst({

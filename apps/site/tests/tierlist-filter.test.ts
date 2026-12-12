@@ -9,9 +9,11 @@ import {
   normalizeRaceLabel,
   normalizeSeriesLabel,
   resolveAllCharacterAffiliations,
+  resolveCharacterCanonStatus,
   resolveCharacterRaceBadge,
 } from "@/lib/tierlist-filter";
 import { computeFicheCompletenessPct } from "@/lib/character-richesse";
+import { computeBattleRecord } from "@/lib/character-battle-record";
 import { computeTierlistConsensus } from "@/lib/tierlist-consensus";
 
 const SAMPLE_POOL: TierlistItem[] = [
@@ -190,6 +192,19 @@ describe("tierlist-filter", () => {
     expect(resolveCharacterRaceBadge(null, "Zabon")).toBe("Extraterrestres");
     expect(resolveCharacterRaceBadge("Inconnue", "Ginyu")).toBe("Extraterrestres");
     expect(resolveCharacterRaceBadge(null, "Personnage Mystère XYZ")).toBe("Non établie");
+    expect(resolveCharacterCanonStatus({ name: "Son Goku" })).toBe("Canon Manga");
+    expect(resolveCharacterCanonStatus({ name: "Beerus" })).toBe("Canon Super & Daima");
+    expect(resolveCharacterCanonStatus({ name: "Son Goku (Jump Force)" })).toBe(
+      "Dérivé (Films / GT / Jeux)",
+    );
+    expect(
+      computeBattleRecord("Son Goku", [
+        { winnerName: "Son Goku" },
+        { winnerName: "Son Goku (Ōzaru)" },
+        { winnerName: "Match nul (fuite de Yamcha)" },
+        { winnerName: "Cell" },
+      ]),
+    ).toEqual({ total: 4, wins: 2, losses: 1, draws: 1, winRatePct: 67 });
     expect(
       computeFicheCompletenessPct(
         {

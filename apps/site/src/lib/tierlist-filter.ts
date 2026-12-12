@@ -250,6 +250,61 @@ export function resolveCharacterRaceBadge(
   return "Non établie";
 }
 
+export type CharacterCanonStatus =
+  | "Canon Manga"
+  | "Canon Super & Daima"
+  | "Dérivé (Films / GT / Jeux)";
+
+export const CANON_STATUS_ORDER: readonly CharacterCanonStatus[] = [
+  "Canon Manga",
+  "Canon Super & Daima",
+  "Dérivé (Films / GT / Jeux)",
+];
+
+/**
+ * Classe un personnage selon la doctrine canonique DBFR (Canon Manga 42 tomes,
+ * Canon Super & Daima supervisé par Toriyama, ou Dérivé : Films Toei 1986-1995,
+ * GT, SDBH, jeux vidéo).
+ */
+export function resolveCharacterCanonStatus(input: {
+  name?: string | null;
+  series?: ReadonlyArray<string>;
+  sagas?: ReadonlyArray<string>;
+}): CharacterCanonStatus {
+  const n = normalizeSearchText(input.name ?? "");
+  const seriesSet = new Set((input.series ?? []).map((s) => normalizeSearchText(s)));
+
+  // Indices explicites de dérivés (jeux vidéo, GT, films Toei 1986-1995, SDBH)
+  if (
+    /\b(jump force|xenoverse|heroes|sdb[h]|gt|shallot|giblet|cumber|fu|demigra|towa|mira|chronoa|mechikabura|hatchiyack|cooler|bojack|boujack|janemba|tapion|hirudegarn|turles|thales|slug|garlic|android 13|c-13|android 14|c-14|android 15|c-15|super 17|baby|omega shenron|syn shenron|nuova shenron|eis shenron|oceanus|naturon|haze shenron|rage shenron|ledgic|rilldo|rild|general rild|pikkon|paikuhan|salza|sauzer|bio-broly|dr\.?\s*wheelo|wheelo|android 21|c-21|bulla gt|pan gt)\b/.test(
+      n,
+    ) ||
+    (seriesSet.size > 0 &&
+      !seriesSet.has("dragon ball") &&
+      !seriesSet.has("dragon ball z") &&
+      !seriesSet.has("dragon ball super") &&
+      !seriesSet.has("dragon ball daima") &&
+      (seriesSet.has("dragon ball gt") || seriesSet.has("films & oav")))
+  ) {
+    return "Dérivé (Films / GT / Jeux)";
+  }
+
+  // Personnages introduits dans Dragon Ball Super ou Dragon Ball Daima
+  if (
+    /\b(beerus|bills|whis|champa|vados|hit|cabba|kyabe|caulifla|kale|kefla|frost|magetta|botamo|jiren|toppo|dyspo|vermoud|belmod|marcarita|zeno|grand pretre|daishinkan|zamasu|goku black|gowasu|jaco|merus|moro|granolah|granola|elec|gas|maki|oil|seven-three|monaka|tagoma|shisami|sorbet|cheelai|lemo|kikono|berryblue|gamma 1|gamma 2|dr\.?\s*hedo|magenta|carmine|bergamo|basil|lavender|ribrianne|saonel|pirina|gomah|glorio|pansy|arinsu|degesu|majin kuu|majin duu|tamagami|neva|hybis)\b/.test(
+      n,
+    ) ||
+    (seriesSet.size > 0 &&
+      !seriesSet.has("dragon ball") &&
+      !seriesSet.has("dragon ball z") &&
+      (seriesSet.has("dragon ball super") || seriesSet.has("dragon ball daima")))
+  ) {
+    return "Canon Super & Daima";
+  }
+
+  return "Canon Manga";
+}
+
 /**
  * Taxonomie canonique complète des affiliations Dragon Ball (ordre d'affichage).
  * Un même personnage peut appartenir à PLUSIEURS affiliations simultanément
