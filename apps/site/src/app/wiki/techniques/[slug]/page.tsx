@@ -1,5 +1,4 @@
 import { hasEditorialDatabase } from "@/lib/prerender";
-import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
 import { WikiFicheVide } from "@/components/wiki/WikiFicheVide";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
@@ -22,6 +21,8 @@ import { ogMeta } from "@/lib/og";
 import { capParams } from "@/lib/prerender";
 import { TechniqueArtworkPanel } from "@/components/wiki/TechniqueArtworkPanel";
 import { resolveTechniqueArtwork } from "@/lib/technique-artwork";
+import { getTechniqueDossier } from "@/lib/technique-dossier";
+import { TechniqueCitationsSection } from "@/components/wiki/TechniqueCitationsSection";
 
 export const revalidate = 3600;
 export async function generateStaticParams() {
@@ -65,22 +66,207 @@ export default async function TechniqueDetailPage({
   const tech = await getShenronTechnique(slug);
   if (!tech) notFound();
   const artwork = resolveTechniqueArtwork(tech);
-  const contentPanels = await buildWikiContentPanels({
-    entityType: "technique",
-    entityId: tech.id,
-    article: tech.article,
-    description: tech.description,
-    fallbackHeading: "Description",
-  });
+
+  const [contentPanels, dossier] = await Promise.all([
+    buildWikiContentPanels({
+      entityType: "technique",
+      entityId: tech.id,
+      article: tech.article,
+      description: tech.description,
+      fallbackHeading: "Description",
+    }),
+    getTechniqueDossier({
+      id: tech.id,
+      slug: tech.slug,
+      name: tech.name,
+      nameJa: tech.nameJa,
+      nameRomaji: tech.nameRomaji,
+      creatorId: tech.creatorId,
+    }),
+  ]);
+
+  const { profile, databookExcerpts, variantUses, animeMentions, relatedTechniques } = dossier;
+  const curatedCitations = profile?.citations ?? [];
+  const totalCitationsCount = curatedCitations.length + databookExcerpts.length;
+
+  if (profile) {
+    contentPanels.push({
+      key: "analyse-technique",
+      label: "Mécanique & Analyse",
+      accent: "cyan",
+      origine: "db",
+      node: (
+        <div className="space-y-5">
+          {(profile.school || profile.segClassification) && (
+            <div className="flex flex-wrap gap-2">
+              {profile.school && (
+                <span className="rounded-full border border-cyan-400/35 bg-cyan-500/10 px-3 py-1 font-mono text-[11px] text-cyan-200">
+                  {profile.school}
+                </span>
+              )}
+              {profile.segClassification && (
+                <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 font-mono text-[11px] text-amber-200">
+                  {profile.segClassification}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-cyan-300">
+                Principe &amp; mécanique du ki
+              </p>
+              <p className="text-xs sm:text-sm leading-relaxed text-white/85">
+                {profile.mechanics}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-orange">
+                Posture &amp; exécution
+              </p>
+              <p className="text-xs sm:text-sm leading-relaxed text-white/85">
+                {profile.execution}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-amber-300">
+                Forces, limites &amp; contreparties
+              </p>
+              <p className="text-xs sm:text-sm leading-relaxed text-white/85">
+                {profile.strengthsAndLimits}
+              </p>
+            </div>
+          </div>
+
+          {profile.notableVariants && profile.notableVariants.length > 0 && (
+            <div className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-2">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-white/55">
+                Variantes notables recensées dans les databooks
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {profile.notableVariants.map((variant) => (
+                  <li
+                    key={variant}
+                    className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-white/85"
+                  >
+                    {variant}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      ),
+    });
+  }
+
+  if (totalCitationsCount > 0) {
+    contentPanels.push({
+      key: "databooks-et-anime",
+      label: `Databooks & Animé (${totalCitationsCount})`,
+      accent: "gold",
+      origine: "db",
+      node: (
+        <TechniqueCitationsSection
+          techniqueName={tech.name}
+          citations={curatedCitations}
+          databookExcerpts={databookExcerpts}
+        />
+      ),
+    });
+  }
+
+  const practitioners = tech.practitioners ?? [];
+  if (practitioners.length > 0 || variantUses.length > 0) {
+    const countLabel = practitioners.length > 0 ? practitioners.length : variantUses.length;
+    contentPanels.push({
+      key: "pratiquants",
+      label: `Pratiquants & Usages (${countLabel})`,
+      accent: "green",
+      origine: "db",
+      node: (
+        <div className="space-y-6">
+          {practitioners.length > 0 && (
+            <div className="space-y-3">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+                Personnages pratiquant {tech.name} ({practitioners.length})
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {practitioners.map((p) => (
+                  <Link
+                    key={p.id}
+                    href={`/wiki/characters/${p.slug}`}
+                    className="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 transition-colors hover:border-emerald-400/45 hover:bg-emerald-500/[0.06]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white group-hover:text-emerald-300">
+                        {p.name}
+                      </p>
+                      {p.race && <p className="truncate text-xs text-white/55">{p.race}</p>}
+                    </div>
+                    <span className="text-xs text-white/40 group-hover:text-emerald-300">→</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {variantUses.length > 0 && (
+            <div className="space-y-3">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
+                Utilisations sourcées par saga ({variantUses.length})
+              </p>
+              <div className="space-y-2.5">
+                {variantUses.map((u) => (
+                  <div
+                    key={u.id}
+                    className="rounded-xl border border-white/10 bg-black/30 p-3.5 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <Link
+                          href={`/wiki/characters/${u.characterSlug}#${u.variantSlug}`}
+                          className="font-semibold text-dbz-orange hover:underline"
+                        >
+                          {u.characterName}
+                        </Link>
+                        <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/80">
+                          {u.sagaName ?? u.variantLabel}
+                        </span>
+                      </div>
+                      {u.sourceUrl ? (
+                        <GatedWrap
+                          href={u.sourceUrl}
+                          className="font-mono text-[11px] text-dbz-blue-light hover:underline"
+                        >
+                          {u.sourceLabel} →
+                        </GatedWrap>
+                      ) : (
+                        <span className="font-mono text-[11px] text-white/55">
+                          {u.sourceLabel}
+                        </span>
+                      )}
+                    </div>
+                    {u.note && <p className="text-xs leading-relaxed text-white/75">{u.note}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ),
+    });
+  }
 
   // Ces repères ne sont pas déduits d'un moveset : ils ne sont renseignés que
   // lorsqu'une source éditoriale a pu les établir. Les rendre ici évite que la
   // fiche canonique reste vide lorsque l'entrée n'a pas encore de long article.
-  const reperesCanoniques = techniqueCanonicalFacts(tech);
+  const reperesCanoniques = techniqueCanonicalFacts(tech, animeMentions);
   if (reperesCanoniques) {
     contentPanels.push({
       key: "reperes-canoniques",
-      label: "Repères canoniques",
+      label: "Repères & Apparitions",
       accent: "blue",
       origine: "db",
       node: reperesCanoniques,
@@ -123,11 +309,46 @@ export default async function TechniqueDetailPage({
       ),
     });
   }
+
+  if (relatedTechniques.length > 0) {
+    contentPanels.push({
+      key: "techniques-liees",
+      label: `Variantes & Lignée (${relatedTechniques.length})`,
+      accent: "purple",
+      origine: "db",
+      node: (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {relatedTechniques.map((rt) => (
+            <Link
+              key={rt.id}
+              href={`/wiki/techniques/${rt.slug}`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 transition-colors hover:border-dbz-purple/50 hover:bg-dbz-purple/[0.08]"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white group-hover:text-purple-200">
+                  {rt.name}
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-white/55">
+                  {rt.nameJa && <span lang="ja">{rt.nameJa}</span>}
+                  <span>·</span>
+                  <span>
+                    {rt.relation === "family" ? "Même lignée" : "Même créateur"}
+                  </span>
+                </div>
+              </div>
+              <span className="text-xs text-white/40 group-hover:text-purple-200">→</span>
+            </Link>
+          ))}
+        </div>
+      ),
+    });
+  }
+
   const jsonLdData: WithContext<DefinedTerm> = {
     "@context": "https://schema.org",
     "@type": "DefinedTerm",
     name: tech.name,
-    description: tech.description ?? undefined,
+    description: tech.description ?? profile?.mechanics ?? undefined,
     termCode: String(tech.id),
     inDefinedTermSet: `${SITE_URL}/wiki/techniques`,
   };
@@ -154,9 +375,25 @@ export default async function TechniqueDetailPage({
               <span className="font-saiyan text-xs uppercase tracking-widest px-3 py-1 rounded bg-dbz-orange/20 border border-dbz-orange/50 text-dbz-orange shadow-[2px_2px_0px_#000]">
                 {libelleType(tech.type)}
               </span>
+              {totalCitationsCount > 0 && (
+                <span className="font-scouter text-xs uppercase tracking-widest px-3 py-1 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200 shadow-[2px_2px_0px_#000]">
+                  {totalCitationsCount} citation{totalCitationsCount > 1 ? "s" : ""} sourcées
+                </span>
+              )}
             </>
           }
         >
+          {(tech.nameJa || tech.nameRomaji) && (
+            <p className="text-sm sm:text-base text-white/65 font-medium">
+              {tech.nameJa && (
+                <span lang="ja" className="font-jp text-white/85">
+                  {tech.nameJa}
+                </span>
+              )}
+              {tech.nameJa && tech.nameRomaji && <span className="mx-2 text-white/35">·</span>}
+              {tech.nameRomaji && <span className="italic">{tech.nameRomaji}</span>}
+            </p>
+          )}
           {tech.creatorName && (
             <p className="text-base sm:text-lg text-white/80 font-medium">
               Créateur / utilisateur :{" "}
@@ -187,12 +424,40 @@ export default async function TechniqueDetailPage({
                   <th className="wiki-infobox-label">Nom</th>
                   <td className="wiki-infobox-value font-semibold text-white">{tech.name}</td>
                 </tr>
+                {tech.nameJa && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">Japonais</th>
+                    <td className="wiki-infobox-value font-jp text-white/90" lang="ja">
+                      {tech.nameJa}
+                    </td>
+                  </tr>
+                )}
+                {tech.nameRomaji && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">Romaji</th>
+                    <td className="wiki-infobox-value italic text-white/75">{tech.nameRomaji}</td>
+                  </tr>
+                )}
                 <tr className="wiki-infobox-row">
                   <th className="wiki-infobox-label">Type</th>
                   <td className="wiki-infobox-value text-dbz-orange font-medium">
                     {libelleType(tech.type)}
                   </td>
                 </tr>
+                {profile?.school && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">École</th>
+                    <td className="wiki-infobox-value text-white/85">{profile.school}</td>
+                  </tr>
+                )}
+                {profile?.segClassification && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">Catégorie SEG</th>
+                    <td className="wiki-infobox-value text-amber-200/90">
+                      {profile.segClassification}
+                    </td>
+                  </tr>
+                )}
                 {tech.creatorName && (
                   <tr className="wiki-infobox-row">
                     <th className="wiki-infobox-label">Pratiquant</th>
@@ -209,6 +474,48 @@ export default async function TechniqueDetailPage({
                       >
                         {tech.creatorName}
                       </Link>
+                    </td>
+                  </tr>
+                )}
+                {tech.debutChapter && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">1re app. Manga</th>
+                    <td className="wiki-infobox-value">
+                      <Link
+                        href={`/wiki/manga/${tech.debutChapter.id}`}
+                        className="text-dbz-blue-light hover:underline"
+                      >
+                        Chap. {tech.debutChapter.chapterNumber ?? tech.debutChapter.id}
+                      </Link>
+                    </td>
+                  </tr>
+                )}
+                {tech.debutEpisode && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">1re app. Animé</th>
+                    <td className="wiki-infobox-value">
+                      <Link
+                        href={`/wiki/episodes/${tech.debutEpisode.id}`}
+                        className="text-cyan-300 hover:underline"
+                      >
+                        Ép. {tech.debutEpisode.numberInSeries ?? tech.debutEpisode.id}
+                      </Link>
+                    </td>
+                  </tr>
+                )}
+                {practitioners.length > 0 && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">Utilisateurs</th>
+                    <td className="wiki-infobox-value text-emerald-300 font-medium">
+                      {practitioners.length} recensé{practitioners.length > 1 ? "s" : ""}
+                    </td>
+                  </tr>
+                )}
+                {totalCitationsCount > 0 && (
+                  <tr className="wiki-infobox-row">
+                    <th className="wiki-infobox-label">Citations</th>
+                    <td className="wiki-infobox-value text-amber-300 font-medium">
+                      {totalCitationsCount} source{totalCitationsCount > 1 ? "s" : ""}
                     </td>
                   </tr>
                 )}
@@ -256,43 +563,129 @@ export default async function TechniqueDetailPage({
 }
 
 /**
- * Champs factuels issus des fiches sourcées (databooks/manga), distincts des
- * catégories et des illustrations de jeu. Cette carte reste absente quand il
- * n'y a aucun fait vérifié à montrer : elle ne fabrique pas de canon par défaut.
+ * Champs factuels issus des fiches sourcées (databooks/manga/animé), distincts
+ * des catégories et des illustrations de jeu. Cette carte reste absente quand
+ * il n'y a aucun fait vérifié à montrer : elle ne fabrique pas de canon par défaut.
  */
-function techniqueCanonicalFacts(tech: Awaited<ReturnType<typeof getShenronTechnique>>) {
+function techniqueCanonicalFacts(
+  tech: Awaited<ReturnType<typeof getShenronTechnique>>,
+  animeMentions: readonly {
+    episodeId: number;
+    series: string;
+    numberInSeries: number | null;
+    title: string;
+    excerpt: string;
+    href: string;
+  }[],
+) {
   if (!tech) return null;
-  const hasFacts = tech.nameJa || tech.nameRomaji || tech.debutChapter;
+  const linkedTransformations = (tech.relatedTransformations ?? []).filter((t) => t.hasArticle);
+  const hasFacts =
+    tech.nameJa ||
+    tech.nameRomaji ||
+    tech.debutChapter ||
+    tech.debutEpisode ||
+    linkedTransformations.length > 0 ||
+    animeMentions.length > 0;
   if (!hasFacts) return null;
+
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {(tech.nameJa || tech.nameRomaji) && (
-        <div className="rounded-xl border border-dbz-blue/25 bg-dbz-blue/[0.06] p-4">
-          <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
-            Nom japonais
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {(tech.nameJa || tech.nameRomaji) && (
+          <div className="rounded-xl border border-dbz-blue/25 bg-dbz-blue/[0.06] p-4">
+            <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
+              Nom japonais
+            </p>
+            <p className="mt-1 text-base font-semibold text-white font-jp" lang="ja">
+              {tech.nameJa ?? "—"}
+            </p>
+            {tech.nameRomaji && <p className="mt-1 text-sm text-white/60">{tech.nameRomaji}</p>}
+          </div>
+        )}
+        {tech.debutChapter && (
+          <Link
+            href={`/wiki/manga/${tech.debutChapter.id}`}
+            className="group rounded-xl border border-dbz-blue/25 bg-dbz-blue/[0.06] p-4 transition-colors hover:border-dbz-blue/60 hover:bg-dbz-blue/[0.12]"
+          >
+            <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
+              Première apparition manga
+            </p>
+            <p className="mt-1 text-base font-semibold text-white group-hover:text-dbz-blue-light">
+              Chapitre {tech.debutChapter.chapterNumber ?? tech.debutChapter.id}
+            </p>
+            {tech.debutChapter.title && (
+              <p className="mt-1 text-sm text-white/60">{tech.debutChapter.title}</p>
+            )}
+            <p className="mt-2 text-xs text-white/45">Lire le chapitre →</p>
+          </Link>
+        )}
+        {tech.debutEpisode && (
+          <Link
+            href={`/wiki/episodes/${tech.debutEpisode.id}`}
+            className="group rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 transition-colors hover:border-cyan-400/60 hover:bg-cyan-500/[0.12]"
+          >
+            <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-cyan-300">
+              Première apparition animé
+            </p>
+            <p className="mt-1 text-base font-semibold text-white group-hover:text-cyan-300">
+              Épisode {tech.debutEpisode.numberInSeries ?? tech.debutEpisode.id}
+            </p>
+            {tech.debutEpisode.title && (
+              <p className="mt-1 text-sm text-white/60">{tech.debutEpisode.title}</p>
+            )}
+            <p className="mt-2 text-xs text-white/45">Voir l’épisode →</p>
+          </Link>
+        )}
+      </div>
+
+      {animeMentions.length > 0 && (
+        <div className="space-y-2.5">
+          <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-cyan-300">
+            Épisodes de l’animé mentionnant {tech.name} ({animeMentions.length})
           </p>
-          <p className="mt-1 text-base font-semibold text-white" lang="ja">
-            {tech.nameJa ?? "—"}
-          </p>
-          {tech.nameRomaji && <p className="mt-1 text-sm text-white/60">{tech.nameRomaji}</p>}
+          <div className="grid gap-3 md:grid-cols-2">
+            {animeMentions.map((ep) => (
+              <Link
+                key={ep.episodeId}
+                href={ep.href}
+                className="group rounded-xl border border-white/10 bg-white/[0.025] p-3.5 space-y-1.5 transition-colors hover:border-cyan-400/45 hover:bg-cyan-500/[0.06]"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-cyan-300">{ep.series}</span>
+                  {ep.numberInSeries != null && (
+                    <span className="font-mono text-white/55">Ép. {ep.numberInSeries}</span>
+                  )}
+                </div>
+                <p className="text-sm font-semibold text-white group-hover:text-cyan-200">
+                  {ep.title}
+                </p>
+                {ep.excerpt && (
+                  <p className="text-xs leading-relaxed text-white/65 line-clamp-2">{ep.excerpt}</p>
+                )}
+              </Link>
+            ))}
+          </div>
         </div>
       )}
-      {tech.debutChapter && (
-        <Link
-          href={`/wiki/manga/${tech.debutChapter.id}`}
-          className="group rounded-xl border border-dbz-blue/25 bg-dbz-blue/[0.06] p-4 transition-colors hover:border-dbz-blue/60 hover:bg-dbz-blue/[0.12]"
-        >
-          <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
-            Première apparition manga
+
+      {linkedTransformations.length > 0 && (
+        <div className="space-y-2.5">
+          <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-orange">
+            Transformations associées au créateur
           </p>
-          <p className="mt-1 text-base font-semibold text-white group-hover:text-dbz-blue-light">
-            Chapitre {tech.debutChapter.chapterNumber ?? tech.debutChapter.id}
-          </p>
-          {tech.debutChapter.title && (
-            <p className="mt-1 text-sm text-white/60">{tech.debutChapter.title}</p>
-          )}
-          <p className="mt-2 text-xs text-white/45">Lire le chapitre →</p>
-        </Link>
+          <div className="flex flex-wrap gap-2">
+            {linkedTransformations.map((tr) => (
+              <Link
+                key={tr.id}
+                href={`/wiki/transformations/${tr.slug}`}
+                className="rounded-lg border border-dbz-orange/30 bg-dbz-orange/10 px-3 py-1.5 text-xs font-medium text-dbz-orange transition-colors hover:bg-dbz-orange/20"
+              >
+                {tr.name} →
+              </Link>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
