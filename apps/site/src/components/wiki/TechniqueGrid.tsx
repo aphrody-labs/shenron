@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Pagination } from "@/components/kit/Pagination";
@@ -17,7 +18,6 @@ import {
 } from "@/components/wiki/WikiListLayout";
 import { assetUrl } from "@/lib/assets";
 import { SEG_CATEGORY_LABELS, type SegCategoryKey } from "@/lib/technique-citations";
-import { useTechniqueText } from "@/lib/technique-ui-text";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 export type TechniqueCard = {
@@ -32,9 +32,7 @@ export type TechniqueCard = {
   icon?: string | null;
   source?: { label: string; url: string } | null;
   creatorName: string | null;
-  /** Official Super Exciting Guide classification key when documented. */
   segCategory?: SegCategoryKey | null;
-  /** True when the technique has a full curated databook + anime dossier. */
   hasCuratedDossier?: boolean;
 };
 
@@ -49,7 +47,7 @@ export function TechniqueGrid({
   libelles: Record<string, string>;
   access: AccessSnapshot;
 }) {
-  const t = useTechniqueText();
+  const t = useTranslations("techniques");
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<string[]>([]);
   const [segCategories, setSegCategories] = useState<string[]>([]);
