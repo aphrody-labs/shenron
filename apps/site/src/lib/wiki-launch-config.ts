@@ -61,31 +61,23 @@ export async function saveLaunchConfig(
   const config = resolveLaunchConfig(result.value.config);
   generation++;
   cached = { config, expires: Date.now() + TTL_MS };
-  pending = null;
   return config;
 }
 
 const TTL_MS = 30_000;
 let cached: { config: LaunchConfig; expires: number } | null = null;
-let pending: Promise<LaunchConfig> | null = null;
 let generation = 0;
 
 export async function getLaunchConfig(): Promise<LaunchConfig> {
   if (cached && Date.now() < cached.expires) return cached.config;
-  if (pending) return pending;
+  // Do not share an in-flight fetch Promise across requests: on Cloudflare Workers, awaiting
+  // an I/O Promise created by another request throws a cross-request I/O error.
   const started = generation;
-  const flight = readLaunchConfig()
-    .catch(() => cached?.config ?? structuredClone(DEFAULT_LAUNCH_CONFIG))
-    .then((config) => {
-      if (generation === started) cached = { config, expires: Date.now() + TTL_MS };
-      return generation === started ? config : (cached?.config ?? config);
-    });
-  pending = flight;
-  try {
-    return await flight;
-  } finally {
-    if (pending === flight) pending = null;
-  }
+  const config = await readLaunchConfig().catch(
+    () => cached?.config ?? structuredClone(DEFAULT_LAUNCH_CONFIG),
+  );
+  if (generation === started) cached = { config, expires: Date.now() + TTL_MS };
+  return generation === started ? config : (cached?.config ?? config);
 }
 
 export async function getOpenCategoryKeys(): Promise<string[]> {

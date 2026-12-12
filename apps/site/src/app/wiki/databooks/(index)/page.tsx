@@ -39,15 +39,17 @@ export const metadata: Metadata = {
 };
 
 export default async function DatabooksIndexPage() {
-  const [data, access, progression, locale] = await Promise.all([
-    dbUniverse.databookSummaries({ order: "desc" }),
-    getLaunchConfig().catch(() => null),
-    progressionTranscription().catch(() => null),
-    getLocale(),
-  ]);
+  // Sequential Hyperdrive reads: avoid concurrent pg.Client contention on Cloudflare Workers.
+  const locale = await getLocale();
+  let data = await dbUniverse.databookSummaries({ order: "desc" });
+  if (data === null) {
+    data = await dbUniverse.databookSummaries({ order: "desc" });
+  }
   if (data === null) {
     throw new Error("Databooks catalogue temporarily unavailable");
   }
+  const access = await getLaunchConfig().catch(() => null);
+  const progression = await progressionTranscription().catch(() => null);
   const items = data.items
     .filter((d) => {
       if (d.kind === "interview") return false;

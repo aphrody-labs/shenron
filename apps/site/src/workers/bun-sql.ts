@@ -181,12 +181,29 @@ class Session {
     }
   }
 
-  async query(text: string, params: Param[], rowMode: "objects" | "array"): Promise<unknown[]> {
-    if (!this.persistent) {
+  private async connectStandalone(): Promise<Client> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 2; attempt++) {
       const client = this.createClient();
       client.on("error", () => undefined);
       try {
         await client.connect();
+        return client;
+      } catch (error) {
+        lastError = error;
+        await client.end().catch(() => undefined);
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 40));
+        }
+      }
+    }
+    throw lastError;
+  }
+
+  async query(text: string, params: Param[], rowMode: "objects" | "array"): Promise<unknown[]> {
+    if (!this.persistent) {
+      const client = await this.connectStandalone();
+      try {
         const result =
           rowMode === "array"
             ? await client.query({ text, values: params, rowMode: "array" })

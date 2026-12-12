@@ -166,11 +166,10 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
   if (n !== null && MIGRATED_LIGHT_NOVELS.has(n)) permanentRedirect("/wiki/manga");
   if (n !== null && MIGRATED_BOOKS_TO_MANGA[n])
     permanentRedirect(`/wiki/manga/volume/${MIGRATED_BOOKS_TO_MANGA[n]}`);
-  const [book, allSummaries] = await Promise.all([
-    n === null ? Promise.resolve(null) : dbUniverse.databook(n),
-    dbUniverse.databookSummaries({ order: "desc" }).catch(() => null),
-  ]);
+  // Sequential Hyperdrive reads: avoid concurrent pg.Client contention on Cloudflare Workers.
+  const book = n === null ? null : await dbUniverse.databook(n);
   if (!book) notFound();
+  const allSummaries = await dbUniverse.databookSummaries({ order: "desc" }).catch(() => null);
 
   const siblingList = allSummaries?.items ?? [];
   const currentIdx = siblingList.findIndex((item) => item.id === book.id);
