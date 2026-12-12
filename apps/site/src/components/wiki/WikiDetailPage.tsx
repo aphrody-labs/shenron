@@ -6,7 +6,11 @@ import { JsonLd } from "@/components/JsonLd";
 import { DomainBar } from "@/components/kit/DomainBar";
 import { ContributeRail } from "@/components/kit/ContributeRail";
 import { WikiEditBar } from "@/components/wiki/WikiEditBar";
-import { AdminEditModeOnly, AdminEditModeToggle } from "@/components/wiki/AdminInlineEditButton";
+import {
+  AdminEditModeOnly,
+  AdminEditModeToggle,
+  AdminInlineEditButton,
+} from "@/components/wiki/AdminInlineEditButton";
 import { FICHE_ASIDE, FICHE_GRID, FICHE_MAIN } from "@/components/wiki/fiche-layout";
 import { wikiSourceSection, wikiVisualTopic } from "@/lib/wiki-visual-theme";
 import { WikiImg } from "@/components/wiki/WikiImg";
@@ -115,7 +119,26 @@ export function WikiDetailPage({
             >
               <div className={styles.detailHeaderCopy}>{header}</div>
               {(image || fallbackImage) && (
-                <figure className={styles.detailFigure}>
+                <figure className={`${styles.detailFigure} relative`}>
+                  {edit &&
+                    (edit.table === "db_locations" ||
+                      edit.table === "db_techniques" ||
+                      edit.table === "db_characters") && (
+                      <AdminEditModeOnly>
+                        <div className="absolute right-2 top-2 z-20">
+                          <AdminInlineEditButton
+                            href={`/admin/wiki/studio/${edit.table}/${edit.id}`}
+                            label="Modifier l'image"
+                            drawer={{
+                              table: edit.table,
+                              id: edit.id,
+                              title: `Illustration · ${edit.label}`,
+                              fields: ["image"],
+                            }}
+                          />
+                        </div>
+                      </AdminEditModeOnly>
+                    )}
                   <div className={styles.detailArtwork}>
                     {image ? (
                       <WikiImg

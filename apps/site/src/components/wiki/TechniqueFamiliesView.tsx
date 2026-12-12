@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ClientGatedWrap } from "@/components/GatedClientLink";
+import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
 import { Layers, ChevronDown, ChevronUp } from "lucide-react";
 import { TechniqueVisualFallback } from "./TechniqueVisualCard";
 import { WikiImg } from "./WikiImg";
@@ -145,51 +146,75 @@ export function TechniqueFamiliesView({
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                       {list.map((tech) => (
-                        <ClientGatedWrap
-                          key={tech.slug}
-                          access={access}
-                          href={`/wiki/techniques/${tech.slug}`}
-                          className="group flex flex-col justify-between rounded-xl border border-white/10 bg-black/50 p-3 hover:border-orange-500/50 hover:bg-black/70 transition-all shadow-md"
-                        >
-                          <div>
-                            <div className="relative mb-2.5 aspect-[16/10] w-full overflow-hidden rounded-lg border border-white/10 bg-black/40">
-                              {tech.image ? (
-                                <WikiImg
-                                  src={tech.image}
-                                  alt={tech.name}
-                                  sizes="(min-width: 1024px) 220px, 45vw"
-                                  className="object-contain"
-                                />
-                              ) : (
-                                <TechniqueVisualFallback
-                                  name={tech.name}
-                                  nameJa={tech.nameJa}
-                                  slug={tech.slug}
-                                  type={tech.type}
-                                />
+                        <div key={tech.slug} className="relative min-w-0">
+                          <AdminEditModeOnly>
+                            <div className="absolute right-2 top-2 z-20">
+                              <AdminInlineEditButton
+                                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                                label="Éditer"
+                                drawer={{
+                                  table: "db_techniques",
+                                  id: tech.id,
+                                  title: `Modifier · ${tech.name}`,
+                                  fields: [
+                                    "name",
+                                    "nameJa",
+                                    "nameRomaji",
+                                    "type",
+                                    "creatorId",
+                                    "image",
+                                    "description",
+                                    "article",
+                                  ],
+                                }}
+                              />
+                            </div>
+                          </AdminEditModeOnly>
+                          <ClientGatedWrap
+                            access={access}
+                            href={`/wiki/techniques/${tech.slug}`}
+                            className="group flex h-full flex-col justify-between rounded-xl border border-white/10 bg-black/50 p-3 hover:border-orange-500/50 hover:bg-black/70 transition-all shadow-md"
+                          >
+                            <div>
+                              <div className="relative mb-2.5 aspect-[16/10] w-full overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                                {tech.image ? (
+                                  <WikiImg
+                                    src={tech.image}
+                                    alt={tech.name}
+                                    sizes="(min-width: 1024px) 220px, 45vw"
+                                    className="object-contain"
+                                  />
+                                ) : (
+                                  <TechniqueVisualFallback
+                                    name={tech.name}
+                                    nameJa={tech.nameJa}
+                                    slug={tech.slug}
+                                    type={tech.type}
+                                  />
+                                )}
+                              </div>
+                              <div className="flex items-center justify-between gap-1 text-[10px] text-white/40">
+                                <span>{tech.type ?? t("technique")}</span>
+                                {tech.creatorName && (
+                                  <span className="text-orange-300/80 font-medium truncate max-w-[120px]">
+                                    {tech.creatorName}
+                                  </span>
+                                )}
+                              </div>
+                              <h5 className="font-bold text-sm text-white group-hover:text-orange-300 transition-colors mt-1">
+                                {tech.name}
+                              </h5>
+                              {tech.description && (
+                                <p className="text-[11px] leading-relaxed text-white/60 line-clamp-2 mt-1.5">
+                                  {tech.description}
+                                </p>
                               )}
                             </div>
-                            <div className="flex items-center justify-between gap-1 text-[10px] text-white/40">
-                              <span>{tech.type ?? t("technique")}</span>
-                              {tech.creatorName && (
-                                <span className="text-orange-300/80 font-medium truncate max-w-[120px]">
-                                  {tech.creatorName}
-                                </span>
-                              )}
+                            <div className="mt-3 text-right text-[10px] font-bold text-orange-400 group-hover:translate-x-0.5 transition-transform">
+                              {t("viewEntry")}
                             </div>
-                            <h5 className="font-bold text-sm text-white group-hover:text-orange-300 transition-colors mt-1">
-                              {tech.name}
-                            </h5>
-                            {tech.description && (
-                              <p className="text-[11px] leading-relaxed text-white/60 line-clamp-2 mt-1.5">
-                                {tech.description}
-                              </p>
-                            )}
-                          </div>
-                          <div className="mt-3 text-right text-[10px] font-bold text-orange-400 group-hover:translate-x-0.5 transition-transform">
-                            {t("viewEntry")}
-                          </div>
-                        </ClientGatedWrap>
+                          </ClientGatedWrap>
+                        </div>
                       ))}
                     </div>
                   )}

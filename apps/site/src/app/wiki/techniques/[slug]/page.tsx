@@ -940,7 +940,10 @@ export default async function TechniqueDetailPage({
           </div>
         </AdminEditModeOnly>
         {contentPanels.length > 1 ? (
-          <WikiSectionsReader panels={contentPanels} />
+          <WikiSectionsReader
+            panels={contentPanels}
+            editContext={{ table: "db_techniques", id: tech.id, label: tech.name }}
+          />
         ) : (
           contentPanels[0]!.node
         )}
@@ -955,39 +958,63 @@ export default async function TechniqueDetailPage({
                 const peerPalette = techniquePalette(peer.type);
                 const peerArt = resolveTechniqueArtwork(peer);
                 return (
-                  <Link
-                    key={peer.id}
-                    href={`/wiki/techniques/${peer.slug}`}
-                    className={`group flex items-center gap-3.5 rounded-xl border ${peerPalette.border} ${peerPalette.hoverBorder} bg-white/[0.03] p-3 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-white/[0.06] motion-reduce:transition-none`}
-                  >
-                    <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40">
-                      {peerArt ? (
-                        <WikiImg
-                          src={peerArt.image}
-                          alt={peer.name}
-                          sizes="56px"
-                          className="object-contain"
+                  <div key={peer.id} className="relative min-w-0">
+                    <AdminEditModeOnly>
+                      <div className="absolute right-2 top-2 z-20">
+                        <AdminInlineEditButton
+                          href={`/admin/wiki/studio/db_techniques/${peer.id}`}
+                          label="Éditer"
+                          drawer={{
+                            table: "db_techniques",
+                            id: peer.id,
+                            title: `Modifier · ${peer.name}`,
+                            fields: [
+                              "name",
+                              "nameJa",
+                              "nameRomaji",
+                              "type",
+                              "creatorId",
+                              "image",
+                              "description",
+                              "article",
+                            ],
+                          }}
                         />
-                      ) : (
-                        <TechniqueVisualFallback
-                          name={peer.name}
-                          nameJa={peer.nameJa}
-                          slug={peer.slug}
-                          type={peer.type}
-                        />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="line-clamp-2 font-semibold text-sm text-white group-hover:text-dbz-orange transition-colors">
-                        {peer.name}
-                      </p>
-                      <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${peerPalette.badge}`}
-                      >
-                        {libelleType(peer.type)}
-                      </span>
-                    </div>
-                  </Link>
+                      </div>
+                    </AdminEditModeOnly>
+                    <Link
+                      href={`/wiki/techniques/${peer.slug}`}
+                      className={`group flex items-center gap-3.5 rounded-xl border ${peerPalette.border} ${peerPalette.hoverBorder} bg-white/[0.03] p-3 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-white/[0.06] motion-reduce:transition-none`}
+                    >
+                      <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                        {peerArt ? (
+                          <WikiImg
+                            src={peerArt.image}
+                            alt={peer.name}
+                            sizes="56px"
+                            className="object-contain"
+                          />
+                        ) : (
+                          <TechniqueVisualFallback
+                            name={peer.name}
+                            nameJa={peer.nameJa}
+                            slug={peer.slug}
+                            type={peer.type}
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="line-clamp-2 font-semibold text-sm text-white group-hover:text-dbz-orange transition-colors">
+                          {peer.name}
+                        </p>
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${peerPalette.badge}`}
+                        >
+                          {libelleType(peer.type)}
+                        </span>
+                      </div>
+                    </Link>
+                  </div>
                 );
               })}
             </div>

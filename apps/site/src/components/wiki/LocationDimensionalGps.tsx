@@ -10,7 +10,7 @@
  *    (Sobre ∞ vs Daizenshuu 5-D/6-D vs Hiérarchie Infinie D₃→D∞ de Takao Koyama)
  *  - Diaporama par zones, comparaison directe aux humains en 3D et légende dédiée
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import {
@@ -37,7 +37,11 @@ import {
   type ScaleFocusZone,
 } from "@/lib/location-cosmology";
 import { Hologram3dCanvas, type HologramCameraState } from "@/components/wiki/Hologram3dCanvas";
-import { AdminEditModeOnly } from "@/components/wiki/AdminInlineEditButton";
+import {
+  AdminEditModeOnly,
+  OPEN_3D_EDITOR_EVENT,
+  useAdminEditMode,
+} from "@/components/wiki/AdminInlineEditButton";
 import { Cosmology3dEditDrawer } from "@/components/wiki/Cosmology3dEditDrawer";
 
 export interface GpsLocationPeer {
@@ -71,6 +75,18 @@ export function LocationDimensionalGps({
   const [savedOverride, setSavedOverride] = useState<Location3dOverride | null>(initialOverride);
   const [liveOverride, setLiveOverride] = useState<Location3dOverride | null>(initialOverride);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const adminEditMode = useAdminEditMode();
+
+  useEffect(() => {
+    if (locationId == null) return;
+    const onOpen = () => {
+      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setDrawerOpen(true);
+    };
+    window.addEventListener(OPEN_3D_EDITOR_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_3D_EDITOR_EVENT, onOpen);
+  }, [locationId]);
 
   const blueprint = useMemo(
     () => applyLocation3dOverride(baseBlueprint, liveOverride),
@@ -132,9 +148,32 @@ export function LocationDimensionalGps({
 
   return (
     <section
+      ref={sectionRef}
+      id="modele-cosmologique-3d"
       aria-label={t("sectionLabel")}
-      className="relative mt-8 overflow-hidden rounded-2xl border border-dbz-orange/45 bg-gradient-to-b from-[#0b0f18] via-[#060911] to-black p-4 shadow-2xl shadow-black/75 sm:p-6"
+      className={`relative mt-8 overflow-hidden rounded-2xl border bg-gradient-to-b from-[#0b0f18] via-[#060911] to-black p-4 shadow-2xl shadow-black/75 sm:p-6 ${
+        adminEditMode && locationId != null
+          ? "border-dbz-orange ring-2 ring-dbz-orange/35"
+          : "border-dbz-orange/45"
+      }`}
     >
+      {locationId != null && (
+        <AdminEditModeOnly>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/50 bg-dbz-orange/15 px-3.5 py-2">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+              Modèle graphique 3D éditable · Scène, caméra, échelles &amp; zones
+            </span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-dbz-orange px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow hover:brightness-110"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Ouvrir le Studio 3D</span>
+            </button>
+          </div>
+        </AdminEditModeOnly>
+      )}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-dbz-orange to-transparent"

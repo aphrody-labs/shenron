@@ -21,6 +21,11 @@ import { isSuppressedTocSectionLabel } from "@/lib/wiki-internal-sources";
 import { normalizeWikiSectionGroups } from "@/lib/wiki-section-groups";
 import { useT } from "@/components/T";
 import { FICHE_ASIDE, FICHE_GRID, FICHE_MAIN, STICKY_TOP } from "@/components/wiki/fiche-layout";
+import {
+  AdminEditModeOnly,
+  AdminInlineEditButton,
+  useAdminEditMode,
+} from "@/components/wiki/AdminInlineEditButton";
 
 export interface ReaderPanel {
   key: string;
@@ -89,6 +94,7 @@ export function WikiSectionsReader({
   panels,
   allLabel,
   aside,
+  editContext,
   children,
 }: {
   panels: ReaderPanel[];
@@ -99,11 +105,18 @@ export function WikiSectionsReader({
    * du contenu sur mobile, avec le sommaire sous l'infobox.
    */
   aside?: ReactNode;
+  /** Cible d'édition admin (révèle des boutons sur chaque rubrique en mode édition). */
+  editContext?: {
+    table: "db_characters" | "db_techniques" | "db_locations";
+    id: number;
+    label: string;
+  };
   /** Contenu de pied de colonne principale (sources, notes). */
   children?: ReactNode;
 }) {
   const t = useT();
   const readerText = useTranslations("wikiPublic.reader");
+  const adminEditMode = useAdminEditMode();
   const tout = allLabel ?? t("wiki.reader.all");
   const titreSommaire = t("wiki.reader.toc");
   const [active, setActive] = useState<string>("all");
@@ -329,7 +342,47 @@ export function WikiSectionsReader({
         className="scroll-mt-[calc(var(--shell-header-h,4rem)+4.5rem)] space-y-10"
       >
         {items.map((p) => (
-          <div key={p.key} id={`rubrique-${p.key}`} hidden={!visible(p)}>
+          <div
+            key={p.key}
+            id={`rubrique-${p.key}`}
+            hidden={!visible(p)}
+            className={
+              editContext && adminEditMode
+                ? "rounded-2xl border border-dashed border-dbz-orange/45 bg-dbz-orange/[0.03] p-3 sm:p-4"
+                : undefined
+            }
+          >
+            {editContext && (
+              <AdminEditModeOnly>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dbz-orange/25 pb-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+                    Rubrique · {p.label}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <AdminInlineEditButton
+                      href={`/admin/wiki/studio/${editContext.table}/${editContext.id}`}
+                      label="Modifier rubriques"
+                      drawer={{
+                        table: editContext.table,
+                        id: editContext.id,
+                        title: `Rubriques · ${editContext.label}`,
+                        panel: "sections",
+                      }}
+                    />
+                    <AdminInlineEditButton
+                      href={`/admin/wiki/studio/${editContext.table}/${editContext.id}`}
+                      label="Modifier l'article"
+                      drawer={{
+                        table: editContext.table,
+                        id: editContext.id,
+                        title: `Article · ${editContext.label}`,
+                        fields: ["article"],
+                      }}
+                    />
+                  </div>
+                </div>
+              </AdminEditModeOnly>
+            )}
             {p.node}
           </div>
         ))}

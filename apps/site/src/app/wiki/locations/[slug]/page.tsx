@@ -13,7 +13,11 @@ import { WikiEmbeddedBattles } from "@/components/wiki/WikiEmbeddedBattles";
 import { WikiFicheVide } from "@/components/wiki/WikiFicheVide";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
 import { LocationDimensionalGps } from "@/components/wiki/LocationDimensionalGps";
-import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
+import {
+  AdminEditModeOnly,
+  AdminInlineEditButton,
+  AdminOpen3dEditorButton,
+} from "@/components/wiki/AdminInlineEditButton";
 import type { Location3dOverride } from "@/lib/location-cosmology";
 import { getLocation3dOverride } from "@/lib/shenron";
 import { SITE_URL } from "@/lib/config";
@@ -330,6 +334,7 @@ export default async function LocationDetailPage({
                   ],
                 }}
               />
+              <AdminOpen3dEditorButton label="Modèle graphique 3D" />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
                 label="Ouvrir le Studio"
@@ -448,7 +453,10 @@ export default async function LocationDetailPage({
     >
       <div className="space-y-8">
         {panelsWithGps.length > 1 ? (
-          <WikiSectionsReader panels={panelsWithGps} />
+          <WikiSectionsReader
+            panels={panelsWithGps}
+            editContext={{ table: "db_locations", id: loc.id, label: loc.name }}
+          />
         ) : panelsWithGps.length === 1 ? (
           <>
             {panelsWithGps[0]!.node}

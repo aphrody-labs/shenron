@@ -21,21 +21,34 @@ export interface AdminDrawerTarget {
 }
 
 // ── Store partagé du mode édition sur les fiches publiques ───────────────────
-// Par défaut `false` : l'administrateur voit exactement la même fiche publique
-// que les visiteurs, sans boutons d'édition intrusifs, avec un seul bouton
-// discret en haut à droite pour basculer en mode édition.
-let editModeState = false;
+// Stocké sur `globalThis` + événement `window` pour garantir une synchronisation
+// instantanée même si Vite/Rolldown place `AdminEditModeToggle` et
+// `AdminEditModeOnly` / `AdminInlineEditButton` dans des chunks différents.
+const EDIT_MODE_GLOBAL_KEY = "__SHENRON_ADMIN_EDIT_MODE__";
+const EDIT_MODE_EVENT = "shenron:admin-edit-mode";
+export const OPEN_3D_EDITOR_EVENT = "shenron:open-3d-editor";
+
 const listeners = new Set<() => void>();
+
+function readGlobalEditMode(): boolean {
+  return Boolean((globalThis as Record<string, unknown>)[EDIT_MODE_GLOBAL_KEY]);
+}
 
 function subscribeEditMode(listener: () => void) {
   listeners.add(listener);
+  if (typeof window !== "undefined") {
+    window.addEventListener(EDIT_MODE_EVENT, listener);
+  }
   return () => {
     listeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener(EDIT_MODE_EVENT, listener);
+    }
   };
 }
 
 function getEditModeSnapshot() {
-  return editModeState;
+  return readGlobalEditMode();
 }
 
 function getEditModeServerSnapshot() {
@@ -43,13 +56,37 @@ function getEditModeServerSnapshot() {
 }
 
 function setAdminEditMode(next: boolean) {
-  if (editModeState === next) return;
-  editModeState = next;
+  if (readGlobalEditMode() === next) return;
+  (globalThis as Record<string, unknown>)[EDIT_MODE_GLOBAL_KEY] = next;
   for (const listener of listeners) listener();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(EDIT_MODE_EVENT));
+  }
 }
 
 export function useAdminEditMode(): boolean {
   return useSyncExternalStore(subscribeEditMode, getEditModeSnapshot, getEditModeServerSnapshot);
+}
+
+/** Bouton qui scrolle vers l'hologramme 3D de la fiche et ouvre son Studio d'édition. */
+export function AdminOpen3dEditorButton({ label = "Modèle graphique 3D" }: { label?: string }) {
+  const me = useMe();
+  const editMode = useAdminEditMode();
+  if (!me?.isAdmin || !editMode) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent(OPEN_3D_EDITOR_EVENT));
+        }
+      }}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange bg-dbz-orange px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-sm transition-all hover:brightness-110"
+    >
+      <Crayon className="h-3 w-3 shrink-0" />
+      <span>{label}</span>
+    </button>
+  );
 }
 
 /**
