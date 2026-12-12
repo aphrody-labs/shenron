@@ -8,9 +8,10 @@ import type {
   DatabookTechniqueExcerpt,
   TechniqueCitationItem,
   TechniqueCitationTier,
+  TechniqueVariantGuideQuote,
 } from "@/lib/technique-citations";
 
-type CitationFilter = "all" | "databook" | "anime" | "canon" | "corpus";
+type CitationFilter = "all" | "databook" | "variants" | "anime" | "canon" | "corpus";
 
 const TIER_STYLES: Record<
   TechniqueCitationTier,
@@ -60,30 +61,34 @@ function resolvePlateImageSrc(image: string | null): string | null {
 export function TechniqueCitationsSection({
   techniqueName,
   citations,
+  variantQuotes = [],
   databookExcerpts,
 }: {
   techniqueName: string;
   citations: readonly TechniqueCitationItem[];
+  variantQuotes?: readonly TechniqueVariantGuideQuote[];
   databookExcerpts: readonly DatabookTechniqueExcerpt[];
 }) {
   const [filter, setFilter] = useState<CitationFilter>("all");
 
   const counts = useMemo(() => {
     const databook = citations.filter((c) => c.tier === "databook").length;
+    const variants = variantQuotes.length;
     const anime = citations.filter((c) => c.tier === "anime" || c.tier === "supervised").length;
     const canon = citations.filter((c) => c.tier === "canon").length;
     const corpus = databookExcerpts.length;
     return {
-      all: citations.length + corpus,
+      all: citations.length + variants + corpus,
       databook,
+      variants,
       anime,
       canon,
       corpus,
     };
-  }, [citations, databookExcerpts]);
+  }, [citations, variantQuotes, databookExcerpts]);
 
   const visibleCitations = useMemo(() => {
-    if (filter === "corpus") return [];
+    if (filter === "corpus" || filter === "variants") return [];
     if (filter === "all") return citations;
     if (filter === "anime") {
       return citations.filter((c) => c.tier === "anime" || c.tier === "supervised");
@@ -91,14 +96,20 @@ export function TechniqueCitationsSection({
     return citations.filter((c) => c.tier === filter);
   }, [citations, filter]);
 
+  const showVariants = (filter === "all" || filter === "variants") && variantQuotes.length > 0;
   const showCorpus = (filter === "all" || filter === "corpus") && databookExcerpts.length > 0;
 
-  if (citations.length === 0 && databookExcerpts.length === 0) return null;
+  if (citations.length === 0 && variantQuotes.length === 0 && databookExcerpts.length === 0) {
+    return null;
+  }
 
   const filterButtons: Array<{ key: CitationFilter; label: string; count: number }> = [
     { key: "all", label: "Tout", count: counts.all },
     ...(counts.databook > 0
       ? [{ key: "databook" as const, label: "Databooks", count: counts.databook }]
+      : []),
+    ...(counts.variants > 0
+      ? [{ key: "variants" as const, label: "Variantes (Guides)", count: counts.variants }]
       : []),
     ...(counts.anime > 0 ? [{ key: "anime" as const, label: "Animé", count: counts.anime }] : []),
     ...(counts.canon > 0 ? [{ key: "canon" as const, label: "Manga", count: counts.canon }] : []),
@@ -242,6 +253,76 @@ export function TechniqueCitationsSection({
                 </article>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {showVariants && (
+        <section
+          id="citations-variantes-guides"
+          className="space-y-4 rounded-2xl border border-purple-500/25 bg-purple-950/[0.12] p-5 sm:p-6"
+        >
+          <header className="space-y-1.5 border-b border-white/10 pb-3.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-purple-200">
+              <BookOpen className="size-3" aria-hidden="true" />
+              Textes exacts des guides · {variantQuotes.length} variante
+              {variantQuotes.length > 1 ? "s" : ""}
+            </span>
+            <h3 className="font-saiyan text-lg uppercase tracking-wide text-white sm:text-xl">
+              Citations officielles des variantes de {techniqueName}
+            </h3>
+            <p className="text-xs text-white/70">
+              Notices japonaises et traductions exactes issues des dictionnaires des techniques (
+              <em>Daizenshuu 7</em>, <em>Chōzenshū 4</em>, <em>Super Exciting Guide</em>) pour
+              chaque variante dérivée.
+            </p>
+          </header>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {variantQuotes.map((v) => (
+              <article
+                key={v.key}
+                className="flex flex-col justify-between space-y-2.5 rounded-xl border border-purple-400/20 bg-black/35 p-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-white">{v.variantName}</h4>
+                      <p lang="ja" className="font-jp text-xs text-purple-200/80">
+                        {v.variantNameJa}
+                      </p>
+                    </div>
+                    {v.animeOnly && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">
+                        <Sparkles className="size-2.5" aria-hidden="true" />☆ Animé / Film
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    lang="ja"
+                    className="rounded-lg border border-white/10 bg-black/45 px-3 py-2 font-jp text-xs leading-relaxed text-amber-200/95"
+                  >
+                    「{v.quoteJa}」
+                  </p>
+                  <p className="text-xs leading-relaxed text-white/85">{v.translationFr}</p>
+                </div>
+                <div className="pt-1">
+                  {v.sourceHref ? (
+                    <Link
+                      href={v.sourceHref}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light transition-colors hover:text-dbz-orange hover:underline"
+                    >
+                      <span>{v.sourceLabel}</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : (
+                    <span className="inline-block font-mono text-[11px] text-white/55">
+                      {v.sourceLabel}
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       )}

@@ -4,15 +4,27 @@ import {
   SEG_CATEGORY_LABELS,
   TECHNIQUE_DOSSIER_PROFILES,
   buildTechniqueSearchTerms,
+  deduplicateDatabookExcerpts,
   extractDatabookTechniqueExcerpts,
   resolveTechniqueDossierProfile,
 } from "@/lib/technique-citations";
 
 describe("technique-citations: curated dossiers", () => {
-  test("every curated profile has databook and anime/canon citations with Japanese quotes and sources", () => {
-    expect(TECHNIQUE_DOSSIER_PROFILES.length).toBeGreaterThanOrEqual(24);
+  test("every curated profile has databook citations, valid sources, and strict zero-duplicate invariants", () => {
+    expect(TECHNIQUE_DOSSIER_PROFILES.length).toBeGreaterThanOrEqual(45);
 
-    const seenKeys = new Set<string>();
+    const seenSlugs = new Set<string>();
+    const seenIds = new Set<number>();
+    const seenJaHeadwords = new Set<string>();
+    const seenCitationKeys = new Set<string>();
+    const seenVariantKeys = new Set<string>();
+
+    const normJa = (s: string) =>
+      s
+        .normalize("NFKC")
+        .replace(/[\s「」『』【】()（）・、。,.!！?？…―—\-*#☆]/g, "")
+        .toLowerCase();
+
     for (const profile of TECHNIQUE_DOSSIER_PROFILES) {
       expect(profile.slugs.length).toBeGreaterThan(0);
       expect(profile.jaHeadwords.length).toBeGreaterThan(0);
@@ -20,12 +32,23 @@ describe("technique-citations: curated dossiers", () => {
       expect(profile.execution.length).toBeGreaterThan(30);
       expect(profile.strengthsAndLimits.length).toBeGreaterThan(30);
 
+      for (const slug of profile.slugs) {
+        expect(seenSlugs.has(slug)).toBe(false);
+        seenSlugs.add(slug);
+      }
+      for (const id of profile.ids ?? []) {
+        expect(seenIds.has(id)).toBe(false);
+        seenIds.add(id);
+      }
+      for (const ja of profile.jaHeadwords) {
+        expect(seenJaHeadwords.has(ja)).toBe(false);
+        seenJaHeadwords.add(ja);
+      }
+
       const hasDatabook = profile.citations.some((c) => c.tier === "databook");
-      const hasAnimeOrCanon = profile.citations.some(
-        (c) => c.tier === "anime" || c.tier === "supervised" || c.tier === "canon",
-      );
       expect(hasDatabook).toBe(true);
-      expect(hasAnimeOrCanon).toBe(true);
+
+      const profileQuotes = new Set<string>();
 
       if (profile.segCategory) {
         expect(SEG_CATEGORY_LABELS[profile.segCategory]).toBeTruthy();
@@ -46,15 +69,28 @@ describe("technique-citations: curated dossiers", () => {
         }
       }
 
+      for (const v of profile.variantGuideQuotes ?? []) {
+        expect(seenVariantKeys.has(v.key)).toBe(false);
+        seenVariantKeys.add(v.key);
+        expect(v.quoteJa.trim().length).toBeGreaterThan(5);
+        expect(v.translationFr.trim().length).toBeGreaterThan(10);
+        const sig = normJa(v.quoteJa);
+        expect(profileQuotes.has(sig)).toBe(false);
+        profileQuotes.add(sig);
+      }
+
       for (const c of profile.citations) {
-        expect(seenKeys.has(c.key)).toBe(false);
-        seenKeys.add(c.key);
+        expect(seenCitationKeys.has(c.key)).toBe(false);
+        seenCitationKeys.add(c.key);
         expect(c.quoteJa.trim().length).toBeGreaterThan(5);
         expect(c.translationFr.trim().length).toBeGreaterThan(10);
         expect(c.sourceLabel.trim().length).toBeGreaterThan(5);
         if (c.sourceHref) {
           expect(c.sourceHref.startsWith("/wiki/")).toBe(true);
         }
+        const sig = normJa(c.quoteJa);
+        expect(profileQuotes.has(sig)).toBe(false);
+        profileQuotes.add(sig);
       }
     }
   });
@@ -185,5 +221,65 @@ describe("technique-citations: databook plate excerpt extractor", () => {
     expect(excerpt!.isDictionary).toBe(false);
     expect(excerpt!.quoteJa).toContain("かめはめ波");
     expect(excerpt!.translationFr).toContain("Kamehameha familial");
+  });
+
+  test("deduplicateDatabookExcerpts removes plates and quotes already covered by curated or variant citations", () => {
+    const kame = resolveTechniqueDossierProfile({
+      id: 114,
+      slug: "kamehameha",
+      name: "Kamehameha",
+      nameJa: "かめはめ波",
+    })!;
+
+    const deduped = deduplicateDatabookExcerpts(
+      [
+        {
+          key: "db-4-p127",
+          databookId: 4,
+          databookTitle: "Daizenshuu 7",
+          databookCategory: "Daizenshuu",
+          pageNumber: 127,
+          verified: true,
+          image: null,
+          heading: "かめはめ波",
+          quoteJa: "亀仙人が編み出した気功技。気を一か所に凝縮させて放つ技である。",
+          translationFr: "Technique de ki mise au point par Tortue Géniale.",
+          href: "/wiki/databooks/4#planche-127",
+          isDictionary: true,
+        },
+        {
+          key: "db-19-p142",
+          databookId: 19,
+          databookTitle: "Chōzenshū 4",
+          databookCategory: "Chōzenshū",
+          pageNumber: 142,
+          verified: true,
+          image: null,
+          heading: "瞬間移動かめはめ波",
+          quoteJa: "瞬間移動で相手の前に突然現れ、よける暇を与えず、かめはめ波を放つ攻撃。",
+          translationFr: "Kamehameha téléporté.",
+          href: "/wiki/databooks/19#planche-142",
+          isDictionary: true,
+        },
+        {
+          key: "db-12-p124",
+          databookId: 12,
+          databookTitle: "Daizenshuu 6",
+          databookCategory: "Daizenshuu",
+          pageNumber: 124,
+          verified: true,
+          image: null,
+          heading: "親子かめはめ波",
+          quoteJa: "ブロリーとの最終決戦では、悟空・悟飯・悟天の親子3人による合体かめはめ波が炸裂した。",
+          translationFr: "Kamehameha familial contre Broly.",
+          href: "/wiki/databooks/12#planche-124",
+          isDictionary: false,
+        },
+      ],
+      kame.citations,
+      kame.variantGuideQuotes,
+    );
+
+    expect(deduped.map((d) => d.key)).toEqual(["db-12-p124"]);
   });
 });

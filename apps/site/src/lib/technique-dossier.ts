@@ -13,6 +13,7 @@ import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
 import { foldText } from "@aphrody/shenron-config/slug";
 import {
   buildTechniqueSearchTerms,
+  deduplicateDatabookExcerpts,
   extractDatabookTechniqueExcerpts,
   resolveTechniqueDossierProfile,
   type DatabookTechniqueExcerpt,
@@ -351,12 +352,18 @@ export async function getTechniqueDossier(tech: {
   const profile = resolveTechniqueDossierProfile(tech);
   const searchTerms = buildTechniqueSearchTerms(tech, profile);
 
-  const [databookExcerpts, variantUses, animeMentions, relatedTechniques] = await Promise.all([
+  const [rawDatabookExcerpts, variantUses, animeMentions, relatedTechniques] = await Promise.all([
     fetchDatabookExcerpts(searchTerms),
     fetchVariantUses(tech.id),
     fetchAnimeMentions(searchTerms),
     fetchRelatedTechniques({ id: tech.id, name: tech.name, creatorId: tech.creatorId }),
   ]);
+
+  const databookExcerpts = deduplicateDatabookExcerpts(
+    rawDatabookExcerpts,
+    profile?.citations ?? [],
+    profile?.variantGuideQuotes ?? [],
+  );
 
   return {
     profile,

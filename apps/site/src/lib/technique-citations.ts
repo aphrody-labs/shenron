@@ -7,6 +7,8 @@
  * Pure & client-safe: no database or `server-only` imports.
  */
 
+import { EXTENDED_TECHNIQUE_PROFILES } from "./technique-citations-extended";
+
 export type TechniqueCitationTier = "databook" | "anime" | "canon" | "supervised";
 
 /** Official Super Exciting Guide (Character Volume, pp. 74–87) technique taxonomy. */
@@ -49,6 +51,18 @@ export interface TechniqueCounterItem {
   howItWorks: string;
   sourceLabel: string;
   sourceHref?: string;
+}
+
+export interface TechniqueVariantGuideQuote {
+  key: string;
+  variantName: string;
+  variantNameJa: string;
+  quoteJa: string;
+  translationFr: string;
+  sourceLabel: string;
+  sourceHref?: string;
+  /** Marks anime/movie/GT-original variants (`☆` in Daizenshuu 7 / Chōzenshū 4). */
+  animeOnly?: boolean;
 }
 
 export interface TechniqueCitationItem {
@@ -97,6 +111,8 @@ export interface TechniqueDossierProfile {
   evolutionTimeline?: readonly TechniqueEvolutionStep[];
   /** Documented counters, parries, and weaknesses. */
   knownCounters?: readonly TechniqueCounterItem[];
+  /** Exact verbatim databook guide quotes for every official variant of this technique. */
+  variantGuideQuotes?: readonly TechniqueVariantGuideQuote[];
   /** Verified primary citations from databooks, anime transcriptions, and manga. */
   citations: readonly TechniqueCitationItem[];
 }
@@ -151,7 +167,7 @@ export interface RelatedTechniqueLink {
 /** Priority technique-dictionary databooks (Daizenshuu 7, Chōzenshū 4, Super Exciting Guide). */
 export const TECHNIQUE_DICTIONARY_BOOK_IDS = new Set([4, 19, 6]);
 
-export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
+export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
   {
     slugs: ["kamehameha", "kame-hame-ha"],
     ids: [114],
@@ -226,6 +242,97 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
         howItWorks:
           "Les capteurs palmaires des cyborgs absorbent directement l'énergie projetée, rendant les vagues de ki contre-productives.",
         sourceLabel: "Manga Tome 29 · DBZ ép. 127–129",
+      },
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-kame-feet",
+        variantName: "Kamehameha depuis les pieds",
+        variantNameJa: "足からかめはめ波",
+        quoteJa:
+          "ロケット噴射のように足から発し、相手に向かって突撃する。両手が自由になるので多彩な攻撃を繰り出せる。",
+        translationFr:
+          "« Projeté depuis les pieds à la manière d'un réacteur pour charger l'adversaire, laissant les deux mains libres pour enchaîner les attaques. » (1re app. : chap. 188, Son Goku)",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 127",
+        sourceHref: "/wiki/databooks/4#planche-127",
+      },
+      {
+        key: "var-kame-counter",
+        variantName: "Contre-Kamehameha",
+        variantNameJa: "かめはめ波返し",
+        quoteJa:
+          "かめはめ波をかめはめ波でかき消してしまう技。ジャッキー・チュンのかめはめ波に対してぶつけて放った。",
+        translationFr:
+          "« Technique annulant un Kamehameha adverse en lui opposant son propre Kamehameha, utilisée contre celui de Jackie Chun. » (1re app. : chap. 47, Son Goku)",
+        sourceLabel: "Daizenshuu 7, p. 127 · Chōzenshū 4, p. 142",
+        sourceHref: "/wiki/databooks/4#planche-127",
+      },
+      {
+        key: "var-kame-bending",
+        variantName: "Kamehameha guidé",
+        variantNameJa: "曲がるかめはめ波",
+        quoteJa:
+          "かめはめ波を放ち、手の上に残った気功の尾を使って操る技。ピッコロ大魔王に悟空が使った。",
+        translationFr:
+          "« Après avoir tiré le Kamehameha, Son Goku le dirige à l'aide de la traînée de ki restée sur ses mains. Utilisé contre le Roi démon Piccolo. » (1re app. : chap. 157)",
+        sourceLabel: "Daizenshuu 7, p. 128 · Chōzenshū 4, p. 142",
+        sourceHref: "/wiki/databooks/4#planche-128",
+      },
+      {
+        key: "var-kame-continuous",
+        variantName: "Kamehameha en rafale",
+        variantNameJa: "連続かめはめ波",
+        quoteJa:
+          "かめはめ波を連続放出する技。厳しい修行を積んだ者にしか出せない。ナメック星に行く宇宙船で、自分の戦闘値を上げるために使う。",
+        translationFr:
+          "« Enchaînement de Kamehameha réservé à ceux qui ont suivi un entraînement rigoureux. Utilisé dans le vaisseau en route vers Namek pour accroître sa puissance. » (1re app. : chap. 270)",
+        sourceLabel: "Daizenshuu 7, p. 128 · Chōzenshū 4, p. 143",
+        sourceHref: "/wiki/databooks/4#planche-128",
+      },
+      {
+        key: "var-kame-feint",
+        variantName: "Kamehameha feinté",
+        variantNameJa: "フェイントかめはめ波",
+        quoteJa:
+          "フリーザをだますために使用。海中でかめはめ波を2発用意し、上空に飛ばす。そちらに気を取られているスキに直接攻撃した。",
+        translationFr:
+          "« Utilisé pour tromper Freezer : sous l'eau, il prépare deux Kamehameha qu'il envoie vers le ciel, profitant que l'attention de Freezer soit détournée pour attaquer directement. » (1re app. : chap. 309)",
+        sourceLabel: "Daizenshuu 7, p. 127 · Chōzenshū 4, p. 142",
+        sourceHref: "/wiki/databooks/19#planche-142",
+      },
+      {
+        key: "var-kame-instant",
+        variantName: "Kamehameha avec Téléportation",
+        variantNameJa: "瞬間移動かめはめ波",
+        quoteJa:
+          "瞬間移動で相手の前に突然現れ、よける暇を与えず、かめはめ波を放つ攻撃。この技でセルの上半身は消し飛んでしまった。",
+        translationFr:
+          "« Apparaît soudainement devant l'adversaire par Téléportation pour tirer un Kamehameha à bout portant sans lui laisser le temps d'esquiver ; le haut du corps de Cell fut ainsi pulvérisé. » (1re app. : chap. 401)",
+        sourceLabel: "Daizenshuu 7, p. 127 · Chōzenshū 4, p. 142 · SEG, p. 82",
+        sourceHref: "/wiki/databooks/19#planche-142",
+      },
+      {
+        key: "var-kame-super",
+        variantName: "Super Kamehameha",
+        variantNameJa: "超かめはめ波",
+        quoteJa:
+          "天界での神様との修行によりパワーアップした、かめはめ波。ピッコロの強力な魔光線を跳ね返すほどの力をもつ。",
+        translationFr:
+          "« Kamehameha renforcé par l'entraînement auprès de Dieu au Sanctuaire céleste, assez puissant pour repousser le redoutable rayon démoniaque de Piccolo. » (1re app. : chap. 185)",
+        sourceLabel: "Daizenshuu 7, p. 127 · Chōzenshū 4, p. 142",
+        sourceHref: "/wiki/databooks/19#planche-142",
+      },
+      {
+        key: "var-kame-x10",
+        variantName: "Kamehameha x10 ☆",
+        variantNameJa: "10倍かめはめ波☆",
+        quoteJa:
+          "かめはめ波 派生技。超サイヤ人4の悟空が『DBGT』で放つ強化版かめはめ波。",
+        translationFr:
+          "« Technique dérivée du Kamehameha exécutée par Son Goku Super Saiyan 4 dans *Dragon Ball GT*. »",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 142",
+        sourceHref: "/wiki/databooks/19#planche-142",
+        animeOnly: true,
       },
     ],
     citations: [
@@ -561,6 +668,20 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
         sourceHref: "/wiki/databooks/4#planche-125",
       },
     ],
+    variantGuideQuotes: [
+      {
+        key: "var-kaio-super",
+        variantName: "Super Kaiō-ken ☆",
+        variantNameJa: "スーパー界王拳☆",
+        quoteJa:
+          "あの世一武道会のパイクーハン戦で使用。超サイヤ人第2段階にパワーアップした後、体内の気を瞬時に増幅し、さらなる能力を引き出した。超サイヤ人2を体得する前に、たった一度だけ使用した合体技である。",
+        translationFr:
+          "« Utilisé lors du tournoi de L'Autre Monde contre Paikūhan : il amplifie instantanément son ki interne en Super Saiyan pour frapper un adversaire dont il ne lisait pas les mouvements. Technique combinée utilisée une seule fois avant de maîtriser le Super Saiyan 2. »",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 139",
+        sourceHref: "/wiki/databooks/19#planche-139",
+        animeOnly: true,
+      },
+    ],
     citations: [
       {
         key: "kaio-d7-125",
@@ -793,6 +914,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "L'utilisateur lève une main paume vers le ciel pour matérialiser le disque énergétique tournoyant, puis le lance horizontalement vers sa cible.",
     strengthsAndLimits:
       "Pouvoir tranchant redoutable même contre des ennemis infiniment plus puissants : il manque de décapiter Nappa (sauvé par l'avertissement de Vegeta) et sectionne la queue de Freezer 2e forme sur Namek. Sa trajectoire est en revanche linéaire dans sa version de base, et le disque peut être esquivé si l'ennemi le repère à temps (Freezer en développera une variante à tête chercheuse).",
+    variantGuideQuotes: [
+      {
+        key: "var-kienzan-barrage",
+        variantName: "Kienzan en rafale",
+        variantNameJa: "連続気円斬",
+        quoteJa:
+          "気円斬 派生技。数十発放ち相手を囲むように浮遊させ、合図とともに一斉に相手めがけて攻撃を仕掛ける技。",
+        translationFr:
+          "« Technique dérivée du Kienzan consistant à tirer plusieurs dizaines de disques, à les faire flotter en cercle autour de l'adversaire puis à les lancer tous ensemble à un signal. »",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 144",
+        sourceHref: "/wiki/databooks/19#planche-144",
+      },
+    ],
     citations: [
       {
         key: "kienzan-d7-128",
@@ -849,6 +983,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     strengthsAndLimits:
       "Puissance bien supérieure à celle d'un Kamehameha de même niveau (capable de raser le ring du Tenkaichi Budokai ou, en version Shin Kikōhō, de clouer au sol Cell 2e forme). Contrepartie dramatique : la technique puise directement dans l'énergie vitale et peut tuer son propre utilisateur en cas d'abus.",
     notableVariants: ["Shin Kikōhō (新気功砲 — Nouveau Kikōhō, utilisé contre Cell 2e forme)"],
+    variantGuideQuotes: [
+      {
+        key: "var-kikoho-shin",
+        variantName: "Shin Kikōhō (Nouveau Kikōhō)",
+        variantNameJa: "新気功砲",
+        quoteJa:
+          "気功砲の威力を増した技。厳しい修業により気の放出能力を向上させたことで、より高い威力を持つ攻撃となった。18号を吸収しようとしたセルの動きを封じるために放った技だが、力つきて倒れてしまった。",
+        translationFr:
+          "« Technique accroissant la puissance du Kikōhō grâce à un entraînement rigoureux améliorant la capacité de libération du ki. Lancée pour bloquer Cell qui tentait d'absorber C-18, au point que Tenshinhan s'effondra d'épuisement. » (1re app. : chap. 373)",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 145",
+        sourceHref: "/wiki/databooks/19#planche-145",
+      },
+    ],
     citations: [
       {
         key: "kikoho-c4-145",
@@ -906,6 +1053,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "L'utilisateur pointe son index vers la cible et déclenche instantanément un fin faisceau de ki concentré sans longue incantation.",
     strengthsAndLimits:
       "Plus rapide à déclencher que le Kamehameha initial et plus meurtrière à niveau de ki comparable lors de sa première apparition (Tao Pai Pai terrasse Goku à la Tour Karin, ne manquant de le tuer que grâce à la Dragon Ball à 4 étoiles). Sa version cyborg (Super Dodompa) peut néanmoins être dissipée par un kiai supérieur.",
+    variantGuideQuotes: [
+      {
+        key: "var-dodonpa-super",
+        variantName: "Super Dodompa",
+        variantNameJa: "スーパーどどん波",
+        quoteJa:
+          "孫悟空に敗れてサイボーグ化した桃白白が、右腕に仕込んだ大砲からパワーアップしたどどん波を発射する。ロックオンした相手を必ず仕留める。",
+        translationFr:
+          "« Vaincu par Son Goku et transformé en cyborg, Tao Pai Pai tire un Dodompa surpuissant depuis le canon dissimulé dans son bras droit, achevant infailliblement la cible verrouillée. » (1re app. : chap. 172)",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 143",
+        sourceHref: "/wiki/databooks/4#planche-143",
+      },
+    ],
     citations: [
       {
         key: "dodonpa-d7-148",
@@ -1005,6 +1165,20 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "Vegeta se penche latéralement, ramène les deux mains dos à dos ou superposées sur son flanc dans une aura violette, puis tend les bras vers l'adversaire paumes orientées en avant pour pousser le flux de ki.",
     strengthsAndLimits:
       "À puissance égale, elle rivalise exactement avec le Kamehameha Kaiō-ken ×3 de Son Goku ; ce dernier est contraint de pousser jusqu'au Kaiō-ken ×4 pour briser l'égalité et repousser le Canon Garric dans l'espace.",
+    variantGuideQuotes: [
+      {
+        key: "var-galick-super",
+        variantName: "Super Canon Garric ☆",
+        variantNameJa: "超ギャリック砲☆",
+        quoteJa:
+          "『DBGT』で黄金大猿化したベジータの必殺技。ベジータのギャリック砲よりさらに威力が増している。地球に向けて放ち、地球の人々を殺そうとして悟空を挑発した。超サイヤ人4になった悟空を追い詰めるほどの威力。",
+        translationFr:
+          "« Technique ultime de Vegeta transformé en Singe géant doré dans *DBGT*, encore plus puissante que le Canon Garric habituel : tirée vers la Terre pour provoquer Goku, elle accule même Son Goku Super Saiyan 4. »",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 146",
+        sourceHref: "/wiki/databooks/19#planche-146",
+        animeOnly: true,
+      },
+    ],
     citations: [
       {
         key: "galick-c4-146",
@@ -1147,6 +1321,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     strengthsAndLimits:
       "Ne laisse aucune ouverture pour contre-attaquer face à un adversaire de niveau proche (elle met brièvement Son Goku K.-O. lors de leur première rencontre). Sa puissance par coup isolé reste cependant modeste face aux combattants d'élite.",
     notableVariants: ["Néo-technique du loup (新狼牙風風拳 — 10 coups/seconde estimés)"],
+    variantGuideQuotes: [
+      {
+        key: "var-roga-neo",
+        variantName: "Néo-technique du loup",
+        variantNameJa: "新狼牙風風拳",
+        quoteJa:
+          "亀仙人との厳しい修業により、狼牙風風拳がパワーアップ。技の切れやスピードが前にも増して数段鋭くなった。第22回天下一武道会の天津飯との試合で出した技だが、あまり有効ではなかった。",
+        translationFr:
+          "« Grâce au rude entraînement de Tortue Géniale, la Technique du loup gagna en puissance, devenant nettement plus acérée et rapide (10 coups/seconde estimés dans le *SEG*). » (1re app. : chap. 117)",
+        sourceLabel: "Chōzenshū 4, p. 175 · Super Exciting Guide, p. 84",
+        sourceHref: "/wiki/databooks/19#planche-175",
+      },
+    ],
     citations: [
       {
         key: "roga-d7-160",
@@ -1214,6 +1401,41 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
           "Dans l'animé, Tenron (maître du style du Croc de Panthère) brise l'Image rémanente de Goku en balayant tout l'espace d'un coup de pied tourbillonnant.",
         sourceLabel: "Daizenshuu 7, p. 153 · Chōzenshū 4, p. 168",
         sourceHref: "/wiki/databooks/4#planche-153",
+      },
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-zanzo-double",
+        variantName: "Double image rémanente",
+        variantNameJa: "二重残像拳",
+        quoteJa:
+          "残像をふたつ出して相手を混乱させる技。相手はひとつの残像を見切っても、ふたつめの残像に引っ掛かり攻撃を仕掛けてくる。そこを狙って攻撃をくらわす。",
+        translationFr:
+          "« Technique produisant deux images rémanentes pour semer la confusion : même s'il déjoue la première, l'adversaire se laisse prendre par la seconde et attaque à vide. » (1re app. : chap. 48, Jackie Chun)",
+        sourceLabel: "Daizenshuu 7, p. 138 · Chōzenshū 4, p. 151",
+        sourceHref: "/wiki/databooks/4#planche-138",
+      },
+      {
+        key: "var-zanzo-triple",
+        variantName: "Triple image rémanente",
+        variantNameJa: "三重残像拳",
+        quoteJa:
+          "3つの残像を出して相手を翻弄する。第21回天下一武道会の決勝戦で、ジャッキー・チュンは3番目の悟空を攻撃したが、残像だったため真上から攻撃を受けた。",
+        translationFr:
+          "« Déstabilise l'adversaire avec trois images rémanentes : en finale du 21e Tenkaichi Budokai, Jackie Chun frappa la troisième image et fut attaqué droit d'au-dessus. » (1re app. : chap. 48, Son Goku)",
+        sourceLabel: "Chōzenshū 4, p. 151 · Daizenshuu 7, p. 138",
+        sourceHref: "/wiki/databooks/19#planche-151",
+      },
+      {
+        key: "var-zanzo-multi",
+        variantName: "Images rémanentes multiples",
+        variantNameJa: "多重残像拳",
+        quoteJa:
+          "相手を取り囲むように残像を出し、どこから攻撃を仕掛けるのか相手に悟られないようにする。第22回天下一武道会の天津飯戦において使用された。",
+        translationFr:
+          "« Fait apparaître des images rémanentes tout autour de l'adversaire afin qu'il ne puisse deviner d'où viendra l'attaque (contre Tenshinhan au 22e Tenkaichi Budokai). » (1re app. : chap. 123)",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 151",
+        sourceHref: "/wiki/databooks/19#planche-151",
       },
     ],
     citations: [
@@ -1306,6 +1528,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     strengthsAndLimits:
       "Puissance explosive et imprévisibilité exceptionnelles qui surprennent même Piccolo et infligent de graves dégâts à Super Boo. Limite comique mais réelle : les fantômes ayant une volonté propre, ils peuvent se distraire ou se toucher entre eux et exploser prématurément.",
     notableVariants: ["Attaque groupée des 10 fantômes (オバケまとめて10人フィニッシュ)"],
+    variantGuideQuotes: [
+      {
+        key: "var-ghost-10",
+        variantName: "Attaque groupée des 10 fantômes",
+        variantNameJa: "オバケまとめて10人フィニッシュ",
+        quoteJa:
+          "スーパーゴーストカミカゼアタックの強化バージョン。オバケを10人出し、連続で敵に攻撃をしかける技。もとの技と同様、それぞれの気が意思を持っている。結果、技にひっかかったブウは、こっぱみじんに砕け散った。",
+        translationFr:
+          "« Version renforcée créant dix fantômes dotés chacun de sa propre volonté pour attaquer en chaîne : Majin Boo (Mal) tomba dans le piège et fut réduit en miettes avant de se régénérer. » (1re app. : chap. 491)",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 155",
+        sourceHref: "/wiki/databooks/19#planche-155",
+      },
+    ],
     citations: [
       {
         key: "ghost-c4-155",
@@ -1405,6 +1640,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
           "Sans récipient intact ou sans talisman de scellement, la cible s'échappe immédiatement (comme Zamasu dans Dragon Ball Super ou la tentative ratée de Tortue Géniale).",
         sourceLabel: "Daizenshuu 7, p. 158 · DBS ép. 62–64",
         sourceHref: "/wiki/databooks/4#planche-158",
+      },
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-mafuba-counter",
+        variantName: "Contre-Mafūba",
+        variantNameJa: "魔封波がえし",
+        quoteJa:
+          "相手の魔封波より強大な魔封波で、相手を封じ込める技。第23回天下一武道会でピッコロを封じ込めようとした神を、逆にお札を張った小瓶に封じ込めた。",
+        translationFr:
+          "« Technique consistant à retourner un Mafūba plus puissant pour sceller l'adversaire : au 23e Tenkaichi Budokai, Piccolo enferma à son tour le Tout-Puissant dans la fiole scellée. » (1re app. : chap. 181)",
+        sourceLabel: "Chōzenshū 4, p. 173 · Daizenshuu 7, p. 158",
+        sourceHref: "/wiki/databooks/19#planche-173",
       },
     ],
     citations: [
@@ -1613,6 +1861,19 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "Gotenks dessine un anneau lumineux du bout du doigt, le projette autour de la cible puis resserre le cercle ; en version rafale (*Renzoku Super Donut*), il enferme Majin Boo dans une sphère pour enchaîner sur l'Ultra Boo Boo Volleyball.",
     strengthsAndLimits:
       "Très efficace pour entraver temporairement un adversaire puissant ou préparer une attaque combinée, mais un combattant très supérieur peut déchirer l'anneau par la force brute (comme Son Goku face aux anneaux de Boo-Gotenks).",
+    variantGuideQuotes: [
+      {
+        key: "var-donut-continuous",
+        variantName: "Super Donuts en rafale",
+        variantNameJa: "連続スーパードーナツ",
+        quoteJa:
+          "ギャラクティカドーナツを連続して発射する技。ゴテンクスはこの技で、魔人ブウ（悪）が入った気の輪をギュッと縮め、バレーボールくらいの大きさにして、激突ウルトラブウブウバレーボールへと技をつなげた。",
+        translationFr:
+          "« Technique tirant des Galactica Donuts en rafale : Gotenks resserra l'anneau enfermant Majin Boo jusqu'à la taille d'un ballon de volley pour enchaîner sur l'Ultra Boo Boo Volleyball. » (1re app. : chap. 494)",
+        sourceLabel: "Chōzenshū 4, p. 146 · Daizenshuu 7, p. 160",
+        sourceHref: "/wiki/databooks/19#planche-146",
+      },
+    ],
     citations: [
       {
         key: "donut-seg-77",
@@ -1809,6 +2070,73 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     ],
   },
 ];
+
+export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
+  ...CORE_TECHNIQUE_DOSSIER_PROFILES,
+  ...EXTENDED_TECHNIQUE_PROFILES,
+];
+
+function normalizeQuoteSignature(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[\s「」『』【】()（）・、。,.!！?？…―—\-*#☆]/g, "")
+    .toLowerCase();
+}
+
+function parseDatabookHrefKey(href?: string): string | null {
+  if (!href) return null;
+  const match = /\/wiki\/databooks\/(\d+)#planche-(\d+)/.exec(href);
+  if (!match) return null;
+  return `db-${match[1]}-p${match[2]}`;
+}
+
+/**
+ * Guarantees zero duplicate databook plates or duplicate Japanese quotes between
+ * curated primary citations, curated variant guide quotes, and dynamically
+ * indexed `bot.db_databooks.pages` excerpts.
+ */
+export function deduplicateDatabookExcerpts(
+  excerpts: readonly DatabookTechniqueExcerpt[],
+  curatedCitations: readonly TechniqueCitationItem[],
+  variantQuotes: readonly TechniqueVariantGuideQuote[] = [],
+): DatabookTechniqueExcerpt[] {
+  const coveredPlateKeys = new Set<string>();
+  const coveredSignatures: string[] = [];
+
+  for (const c of curatedCitations) {
+    const plateKey = parseDatabookHrefKey(c.sourceHref);
+    if (plateKey) coveredPlateKeys.add(plateKey);
+    const sig = normalizeQuoteSignature(c.quoteJa);
+    if (sig.length >= 16) coveredSignatures.push(sig);
+  }
+  for (const v of variantQuotes) {
+    const plateKey = parseDatabookHrefKey(v.sourceHref);
+    if (plateKey) coveredPlateKeys.add(plateKey);
+    const sig = normalizeQuoteSignature(v.quoteJa);
+    if (sig.length >= 16) coveredSignatures.push(sig);
+  }
+
+  const out: DatabookTechniqueExcerpt[] = [];
+  const seenKeys = new Set<string>();
+  const seenExcerptsSig = new Set<string>();
+
+  for (const ex of excerpts) {
+    if (seenKeys.has(ex.key) || coveredPlateKeys.has(ex.key)) continue;
+    const sig = normalizeQuoteSignature(ex.quoteJa);
+    if (sig.length >= 16) {
+      if (seenExcerptsSig.has(sig)) continue;
+      const overlapsCurated = coveredSignatures.some(
+        (cur) => cur.includes(sig.slice(0, 28)) || sig.includes(cur.slice(0, 28)),
+      );
+      if (overlapsCurated) continue;
+      seenExcerptsSig.add(sig);
+    }
+    seenKeys.add(ex.key);
+    out.push(ex);
+  }
+
+  return out;
+}
 
 function foldForMatch(value: string | null | undefined): string {
   if (!value) return "";

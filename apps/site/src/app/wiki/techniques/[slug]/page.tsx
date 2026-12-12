@@ -87,7 +87,9 @@ export default async function TechniqueDetailPage({
 
   const { profile, databookExcerpts, variantUses, animeMentions, relatedTechniques } = dossier;
   const curatedCitations = profile?.citations ?? [];
-  const totalCitationsCount = curatedCitations.length + databookExcerpts.length;
+  const variantQuotes = profile?.variantGuideQuotes ?? [];
+  const totalCitationsCount =
+    curatedCitations.length + variantQuotes.length + databookExcerpts.length;
 
   if (profile) {
     contentPanels.push({
@@ -232,6 +234,7 @@ export default async function TechniqueDetailPage({
         <TechniqueCitationsSection
           techniqueName={tech.name}
           citations={curatedCitations}
+          variantQuotes={variantQuotes}
           databookExcerpts={databookExcerpts}
         />
       ),
