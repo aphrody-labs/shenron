@@ -7,6 +7,7 @@
  * Cloudflare Workers safe (no native canvas bindings).
  */
 import type { ShenronUser } from "@/lib/shenron";
+import { clampCropConfig, computeCardImageViewport } from "@/lib/profile-card-media";
 
 export interface ProfileCardTheme {
   id: string;
@@ -142,6 +143,15 @@ function formatCompactFr(n: number): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
+export interface RenderProfileCardCustomBg {
+  /** Base64 data URI (`data:image/...;base64,...`) embedded for safe canvas PNG export. */
+  imageDataUri: string;
+  cropX: number;
+  cropY: number;
+  zoom: number;
+  opacity: number;
+}
+
 export interface RenderProfileCardOptions {
   user: ShenronUser;
   theme?: string | null;
@@ -150,6 +160,8 @@ export interface RenderProfileCardOptions {
   color?: string | null;
   /** Optional embedded `data:image/...;base64,...` avatar so `<img src="...svg">` renders it cleanly. */
   avatarDataUri?: string | null;
+  /** Optional cropped episode frame / databook cover background image. */
+  customBg?: RenderProfileCardCustomBg | null;
 }
 
 export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): string {
@@ -192,14 +204,25 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     ? `PROGRESSION VERS NIV. ${user.xpProgress.nextLevel} · ${pct}%`
     : "NIVEAU MAXIMUM ATTEINT · 100%";
 
-  const fusionLabel = user.fusion
-    ? truncate(`✦ Fusion avec ${user.fusion.partnerName}`, 36)
-    : null;
+  const fusionLabel = user.fusion ? truncate(`✦ Fusion avec ${user.fusion.partnerName}`, 36) : null;
 
   const avatarMarkup = opts.avatarDataUri
     ? `<image href="${escapeXml(opts.avatarDataUri)}" x="76" y="128" width="216" height="216" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)" />`
     : `<rect x="76" y="128" width="216" height="216" rx="34" fill="#18181B" />
        <text x="184" y="264" text-anchor="middle" fill="${theme.accent}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="96" font-weight="900">${initial}</text>`;
+
+  const customBgMarkup = opts.customBg?.imageDataUri
+    ? (() => {
+        const clamped = clampCropConfig(opts.customBg);
+        const vp = computeCardImageViewport(clamped.cropX, clamped.cropY, clamped.zoom, 1200, 630);
+        return `
+  <!-- Custom Cropped Episode / Databook Artwork -->
+  <g clip-path="url(#cardClip)">
+    <image href="${escapeXml(opts.customBg.imageDataUri)}" x="${vp.x}" y="${vp.y}" width="${vp.width}" height="${vp.height}" preserveAspectRatio="xMidYMid slice" opacity="${clamped.opacity}" />
+    <rect width="1200" height="630" fill="url(#customBgScrim)" />
+  </g>`;
+      })()
+    : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Carte officielle de ${escapeXml(username)}">
   <defs>
@@ -229,13 +252,21 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     <pattern id="scouterGrid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1" />
     </pattern>
+    <linearGradient id="customBgScrim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090807" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#090807" stop-opacity="0.46" />
+      <stop offset="100%" stop-color="#090807" stop-opacity="0.78" />
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="630" rx="28" />
+    </clipPath>
     <clipPath id="avatarClip">
       <rect x="76" y="128" width="216" height="216" rx="34" />
     </clipPath>
   </defs>
 
   <!-- Background & Aura -->
-  <rect width="1200" height="630" rx="28" fill="url(#bgGrad)" />
+  <rect width="1200" height="630" rx="28" fill="url(#bgGrad)" />${customBgMarkup}
   <rect width="1200" height="630" rx="28" fill="url(#scouterGrid)" />
   <rect width="1200" height="630" rx="28" fill="url(#auraGlow)" />
   <rect width="1200" height="630" rx="28" fill="url(#rightGlow)" />

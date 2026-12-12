@@ -5,6 +5,16 @@ import {
   renderOfficialProfileCardSvg,
   resolveProfileCardTheme,
 } from "@/lib/profile-card-svg";
+import {
+  CARD_MEDIA_PRICES,
+  clampCropConfig,
+  computeCardImageViewport,
+  discordColorIntToHex,
+  parseCardMediaKey,
+  priceForDatabookCover,
+  priceForEpisodeCover,
+  priceForEpisodeFrame,
+} from "@/lib/profile-card-media";
 import type { ShenronUser } from "@/lib/shenron";
 
 const SAMPLE_USER: ShenronUser = {
@@ -68,5 +78,69 @@ describe("profile-card-svg: official 1200x630 fallback canvas", () => {
     expect(svg).toContain("37 300 Ƶ");
     expect(svg).toContain("Fusion avec L&apos;Horrible Pangolino");
     expect(svg).toContain("data:image/png;base64,AAAA");
+  });
+
+  test("renders cropped custom episode/databook background with clamped geometry", () => {
+    const svg = renderOfficialProfileCardSvg({
+      user: SAMPLE_USER,
+      theme: "goku",
+      customBg: {
+        imageDataUri: "data:image/webp;base64,BBBB",
+        cropX: 25,
+        cropY: 75,
+        zoom: 2,
+        opacity: 0.65,
+      },
+    });
+
+    expect(svg).toContain("data:image/webp;base64,BBBB");
+    expect(svg).toContain('clip-path="url(#cardClip)"');
+    expect(svg).toContain('width="2400" height="1260"');
+    expect(svg).toContain('opacity="0.65"');
+  });
+
+  test("validates media keys, economy pricing, crop geometry, and Discord color conversion", () => {
+    expect(parseCardMediaKey("ep:875:2")).toEqual({
+      kind: "episode_frame",
+      episodeId: 875,
+      frameIndex: 2,
+    });
+    expect(parseCardMediaKey("ep-cover:42")).toEqual({
+      kind: "episode_cover",
+      episodeId: 42,
+    });
+    expect(parseCardMediaKey("db:107")).toEqual({
+      kind: "databook_cover",
+      databookId: 107,
+    });
+    expect(parseCardMediaKey("https://evil.example/x.png")).toBeNull();
+    expect(parseCardMediaKey("ep:../1:0")).toBeNull();
+
+    expect(priceForEpisodeFrame(false)).toBe(CARD_MEDIA_PRICES.episodeFrameStandard);
+    expect(priceForEpisodeFrame(true)).toBe(CARD_MEDIA_PRICES.episodeFrameNotable);
+    expect(priceForEpisodeCover()).toBe(CARD_MEDIA_PRICES.episodeCover);
+    expect(priceForDatabookCover("Databook", "Daizenshuu 7")).toBe(
+      CARD_MEDIA_PRICES.databookPremium,
+    );
+    expect(priceForDatabookCover("Interview", "V-Jump Q&A")).toBe(
+      CARD_MEDIA_PRICES.databookStandard,
+    );
+
+    expect(clampCropConfig({ cropX: -20, cropY: 140, zoom: 9, opacity: 0.05 })).toEqual({
+      cropX: 0,
+      cropY: 100,
+      zoom: 3,
+      opacity: 0.2,
+    });
+    expect(computeCardImageViewport(50, 50, 2, 1200, 630)).toEqual({
+      x: -600,
+      y: -315,
+      width: 2400,
+      height: 1260,
+    });
+
+    expect(discordColorIntToHex(0xff8800)).toBe("#ff8800");
+    expect(discordColorIntToHex(0)).toBeNull();
+    expect(discordColorIntToHex(null)).toBeNull();
   });
 });
