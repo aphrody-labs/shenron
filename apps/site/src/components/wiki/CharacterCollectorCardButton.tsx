@@ -30,7 +30,6 @@ export function CharacterCollectorCardButton({
   nameJa,
   slug,
   race,
-  canonStatus,
   affiliations,
   planet,
   ki,
@@ -47,7 +46,6 @@ export function CharacterCollectorCardButton({
   nameJa?: string | null;
   slug: string;
   race: string;
-  canonStatus: string;
   affiliations: readonly string[];
   planet?: string | null;
   ki?: string | null;
@@ -96,17 +94,6 @@ export function CharacterCollectorCardButton({
       ctx.fillStyle = "#f6b12d";
       ctx.font = "700 13px system-ui, -apple-system, sans-serif";
       ctx.fillText("DRAGONBALLFR.COM · FICHE COLLECTOR", 46, 62);
-
-      // Pastille Statut canonique en haut à droite
-      ctx.font = "700 12px system-ui, -apple-system, sans-serif";
-      const canonW = ctx.measureText(canonStatus).width + 24;
-      ctx.fillStyle = "rgba(243,132,24,0.22)";
-      ctx.fillRect(W - 46 - canonW, 44, canonW, 26);
-      ctx.strokeStyle = "rgba(243,132,24,0.65)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(W - 46 - canonW, 44, canonW, 26);
-      ctx.fillStyle = "#ffd54f";
-      ctx.fillText(canonStatus, W - 46 - canonW + 12, 61);
 
       // Cadre portrait
       const px = 46;

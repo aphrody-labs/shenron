@@ -18,10 +18,7 @@ import { comparerRichesse, RICHESSE_MAX } from "@/lib/character-richesse";
 import {
   CANONICAL_AFFILIATION_ORDER,
   CANONICAL_RACE_ORDER,
-  CANON_STATUS_ORDER,
-  resolveCharacterCanonStatus,
   resolveCharacterRaceBadge,
-  type CharacterCanonStatus,
 } from "@/lib/tierlist-filter";
 
 // Grille personnages filtrable (client). Importe `@/lib/assets` (client-safe),
@@ -33,7 +30,6 @@ export type GridCharacter = {
   nameJa: string | null;
   race: string | null;
   raceBadge?: string;
-  canonStatus?: CharacterCanonStatus;
   affiliations?: string[];
   image: string | null;
   /** Portrait XV2 — repli d'image quand `image` 404 (cf. WikiImg). */
@@ -194,7 +190,6 @@ export function CharacterGrid({
 
   const [query, setQuery] = useState("");
   const [races, setRaces] = useState<string[]>([]);
-  const [canonFilters, setCanonFilters] = useState<string[]>([]);
   const [affiliations, setAffiliations] = useState<string[]>([]);
   const [techniques, setTechniques] = useState<string[]>([]);
   const [arcs, setArcs] = useState<string[]>([]);
@@ -228,20 +223,6 @@ export function CharacterGrid({
       .map(([value, count]) => ({ value, label: value, count }));
   }, [characters]);
 
-  // Facettes statut canonique selon la doctrine DBFR.
-  const canonOptions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const c of characters) {
-      const status = c.canonStatus ?? resolveCharacterCanonStatus({ name: c.name });
-      counts.set(status, (counts.get(status) ?? 0) + 1);
-    }
-    return CANON_STATUS_ORDER.filter((s) => (counts.get(s) ?? 0) > 0).map((value) => ({
-      value,
-      label: value,
-      count: counts.get(value) ?? 0,
-    }));
-  }, [characters]);
-
   // Facettes affiliations canoniques (multi-affiliations par personnage).
   const affiliationOptions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -269,23 +250,11 @@ export function CharacterGrid({
     [characters],
   );
 
-  const charCanonById = useMemo(
-    () =>
-      new Map(
-        characters.map((c) => [
-          c.id,
-          c.canonStatus ?? resolveCharacterCanonStatus({ name: c.name }),
-        ]),
-      ),
-    [characters],
-  );
-
-  // Filtrage CUMULATIF : ET entre catégories (race ET canon ET affiliation ET technique ET arc ET
+  // Filtrage CUMULATIF : ET entre catégories (race ET affiliation ET technique ET arc ET
   // recherche), OU à l'intérieur d'une catégorie.
   const filtered = useMemo(() => {
     const q = norm(query);
     const raceSet = races.length ? new Set(races) : null;
-    const canonSet = canonFilters.length ? new Set(canonFilters) : null;
     const affSet = affiliations.length ? new Set(affiliations) : null;
     const techSet = techniques.length ? new Set(techniques) : null;
     const arcSet = arcs.length ? new Set(arcs) : null;
@@ -294,10 +263,6 @@ export function CharacterGrid({
       if (raceSet) {
         const canonicalRace = c.raceBadge ?? resolveCharacterRaceBadge(c.race, c.name);
         if (!raceSet.has(canonicalRace)) return false;
-      }
-      if (canonSet) {
-        const status = c.canonStatus ?? resolveCharacterCanonStatus({ name: c.name });
-        if (!canonSet.has(status)) return false;
       }
       if (affSet) {
         const ca = c.affiliations ?? [];
@@ -322,7 +287,6 @@ export function CharacterGrid({
     characters,
     query,
     races,
-    canonFilters,
     affiliations,
     techniques,
     arcs,
@@ -340,7 +304,6 @@ export function CharacterGrid({
     if (vue !== "versions") return [];
     const q = norm(query);
     const raceSet = races.length ? new Set(races) : null;
-    const canonSet = canonFilters.length ? new Set(canonFilters) : null;
     const affSet = affiliations.length ? new Set(affiliations) : null;
     const techSet = techniques.length ? new Set(techniques) : null;
     const arcSet = arcs.length ? new Set(arcs) : null;
@@ -349,11 +312,6 @@ export function CharacterGrid({
       if (raceSet) {
         const canonicalRace = resolveCharacterRaceBadge(v.race, v.name);
         if (!raceSet.has(canonicalRace)) return false;
-      }
-      if (canonSet) {
-        const status =
-          charCanonById.get(v.characterId) ?? resolveCharacterCanonStatus({ name: v.name });
-        if (!canonSet.has(status)) return false;
       }
       if (affSet) {
         const ca = charAffiliationsById.get(v.characterId) ?? [];
@@ -375,12 +333,10 @@ export function CharacterGrid({
     vue,
     query,
     races,
-    canonFilters,
     affiliations,
     techniques,
     arcs,
     onlyWithImage,
-    charCanonById,
     charAffiliationsById,
     charTechniques,
     charArcs,
@@ -441,7 +397,6 @@ export function CharacterGrid({
     const cle = JSON.stringify([
       query,
       races,
-      canonFilters,
       affiliations,
       techniques,
       arcs,
@@ -457,18 +412,7 @@ export function CharacterGrid({
       return;
     }
     if (!premier) setPage(1);
-  }, [
-    query,
-    races,
-    canonFilters,
-    affiliations,
-    techniques,
-    arcs,
-    onlyWithImage,
-    vue,
-    tri,
-    initial.vue,
-  ]);
+  }, [query, races, affiliations, techniques, arcs, onlyWithImage, vue, tri, initial.vue]);
   const pages = Math.max(1, Math.ceil(liste.length / PAGE));
   const pageSure = Math.min(page, pages);
   const visible = useMemo(
@@ -481,15 +425,9 @@ export function CharacterGrid({
   );
 
   const activeCount =
-    races.length +
-    canonFilters.length +
-    affiliations.length +
-    techniques.length +
-    arcs.length +
-    (onlyWithImage ? 1 : 0);
+    races.length + affiliations.length + techniques.length + arcs.length + (onlyWithImage ? 1 : 0);
   const resetFilters = () => {
     setRaces([]);
-    setCanonFilters([]);
     setAffiliations([]);
     setTechniques([]);
     setArcs([]);
@@ -513,12 +451,6 @@ export function CharacterGrid({
       }
       filters={
         <>
-          <WikiFacet
-            title={t("facetCanon")}
-            options={canonOptions}
-            selected={canonFilters}
-            onChange={setCanonFilters}
-          />
           <WikiFacet
             title={t("facetRace")}
             options={raceOptions}

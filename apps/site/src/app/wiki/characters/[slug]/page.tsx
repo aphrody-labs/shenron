@@ -12,11 +12,7 @@ import { WikiSectionsReader, type ReaderPanel } from "@/components/wiki/WikiSect
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterPortraitWithTransformations } from "@/components/wiki/CharacterPortraitWithTransformations";
 import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
-import {
-  resolveAllCharacterAffiliations,
-  resolveCharacterCanonStatus,
-  resolveCharacterRaceBadge,
-} from "@/lib/tierlist-filter";
+import { resolveAllCharacterAffiliations, resolveCharacterRaceBadge } from "@/lib/tierlist-filter";
 import { computeBattleRecord } from "@/lib/character-battle-record";
 import { getCharacterTierlistStanding } from "@/lib/tierlists";
 import { CharacterCollectorCardButton } from "@/components/wiki/CharacterCollectorCardButton";
@@ -2548,11 +2544,6 @@ export default async function CharacterPage({
 
   const resolvedRaceLabel =
     character.race?.trim() || resolveCharacterRaceBadge(character.race, character.name);
-  const resolvedCanonStatus = resolveCharacterCanonStatus({
-    name: character.name,
-    series: sagaVariants.map((v) => v.sagaSeries ?? "").filter(Boolean),
-    sagas: sagaVariants.map((v) => v.sagaName),
-  });
   const battleRecord = computeBattleRecord(
     character.name,
     variantBattles.length > 0 ? variantBattles : character.battles,
@@ -2983,7 +2974,6 @@ export default async function CharacterPage({
             nameJa={pageCharacterNameJa}
             slug={character.slug}
             race={resolvedRaceLabel}
-            canonStatus={resolvedCanonStatus}
             affiliations={resolvedAffiliations}
             planet={character.originPlanet?.name ?? null}
             ki={activeVariant?.ki ?? character.ki}
@@ -3043,17 +3033,6 @@ export default async function CharacterPage({
                   <span>{character.race}</span>
                 </GatedWrap>
               )}
-              <span
-                className={`toriyama-badge px-3.5 py-1 text-xs font-black ${
-                  resolvedCanonStatus === "Canon Manga"
-                    ? "bg-dbz-yellow text-black"
-                    : resolvedCanonStatus === "Canon Super & Daima"
-                      ? "bg-sky-400 text-black"
-                      : "bg-white/15 text-white/85"
-                }`}
-              >
-                <span>{resolvedCanonStatus}</span>
-              </span>
               {pageAffiliation && (
                 <span className="toriyama-badge bg-white px-3.5 py-1 text-xs font-black text-black">
                   <span>{pageAffiliation}</span>
