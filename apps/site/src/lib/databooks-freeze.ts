@@ -3,8 +3,10 @@
  * Garde-fou synchrone partagé par les writers HTTP et les scripts databooks.
  * Façade de `createDatabooksFreezeGate` (@aphrody/shenron-db/guards, S11) :
  * - `DATABOOKS_FREEZE_FILE` défini : ce fichier fait foi ;
- * - sinon, hors production : chemin dérivé historique (`<dépôt>/.coord/FREEZE-databooks.json`) ;
- * - sinon, en production : gel (fail closed, « DATABOOKS_FREEZE_FILE non configuré »).
+ * - sinon, en production, `DATABOOKS_FROZEN=false` libère explicitement les
+ *   écritures sur les runtimes sans système de fichiers (Cloudflare Workers) ;
+ *   `DATABOOKS_FROZEN=true` ou toute autre valeur / absence reste gelé (fail closed) ;
+ * - sinon, hors production : chemin dérivé historique (`<dépôt>/.coord/FREEZE-databooks.json`).
  * Un fichier contenant `{"frozen": false}` libère explicitement les écritures.
  */
 import { realpathSync } from "node:fs";
@@ -47,11 +49,30 @@ export const DATABOOKS_FREEZE_FILE: string | null = resolveFreezeFile();
 
 const gate = createDatabooksFreezeGate({ freezeFile: DATABOOKS_FREEZE_FILE, production });
 
+function workersEnvFreezeOverride(): { frozen: boolean; reason: string } | null {
+  if (!production || DATABOOKS_FREEZE_FILE !== null) return null;
+  const raw = process.env.DATABOOKS_FROZEN?.trim().toLowerCase();
+  if (raw === "false") return { frozen: false, reason: "" };
+  if (raw === "true") return { frozen: true, reason: "DATABOOKS_FROZEN=true" };
+  return null;
+}
+
 export function databooksFreeze(): { reason: string; path: string | null } | null {
+  const override = workersEnvFreezeOverride();
+  if (override !== null) {
+    return override.frozen ? { reason: override.reason, path: null } : null;
+  }
   const state = gate.state();
   return state.frozen ? { reason: state.reason, path: state.path } : null;
 }
 
 export function assertDatabooksWritable(): void {
+  const override = workersEnvFreezeOverride();
+  if (override !== null) {
+    if (override.frozen) {
+      throw new DatabooksFrozenError({ frozen: true, reason: override.reason, path: null });
+    }
+    return;
+  }
   gate.assertWritable();
 }

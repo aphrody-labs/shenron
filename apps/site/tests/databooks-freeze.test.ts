@@ -28,7 +28,14 @@ function probe(env: Record<string, string | undefined>, cwd = siteDir): Probe {
 	`;
   const base: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (v !== undefined && k !== "DATABOOKS_FREEZE_FILE" && k !== "NODE_ENV") base[k] = v;
+    if (
+      v !== undefined &&
+      k !== "DATABOOKS_FREEZE_FILE" &&
+      k !== "DATABOOKS_FROZEN" &&
+      k !== "NODE_ENV"
+    ) {
+      base[k] = v;
+    }
   }
   for (const [k, v] of Object.entries(env)) if (v !== undefined) base[k] = v;
   const res = Bun.spawnSync([process.execPath, "--no-env-file", "-e", script], {
@@ -97,6 +104,32 @@ describe("databooks-freeze (S11)", () => {
     const raw = join(tmp, "raw.txt");
     writeFileSync(raw, "stop");
     expect(probe({ DATABOOKS_FREEZE_FILE: raw }).freeze?.reason).toBe("stop");
+  });
+
+  it("production + DATABOOKS_FROZEN=false sans fichier -> libre", () => {
+    const r = probe({ NODE_ENV: "production", DATABOOKS_FROZEN: "false" });
+    expect(r.file).toBeNull();
+    expect(r.freeze).toBeNull();
+    expect(r.throws).toBeNull();
+  });
+
+  it("production + DATABOOKS_FROZEN=true sans fichier -> gelé", () => {
+    const r = probe({ NODE_ENV: "production", DATABOOKS_FROZEN: "true" });
+    expect(r.file).toBeNull();
+    expect(r.freeze).toEqual({ reason: "DATABOOKS_FROZEN=true", path: null });
+    expect(r.throws).toBe("DATABOOKS_FROZEN");
+  });
+
+  it("DATABOOKS_FREEZE_FILE prime sur DATABOOKS_FROZEN=false", () => {
+    const file = join(tmp, "frozen-priority.json");
+    writeFileSync(file, JSON.stringify({ reason: "priorite-fichier" }));
+    const r = probe({
+      NODE_ENV: "production",
+      DATABOOKS_FREEZE_FILE: file,
+      DATABOOKS_FROZEN: "false",
+    });
+    expect(r.freeze).toEqual({ reason: "priorite-fichier", path: file });
+    expect(r.throws).toBe("DATABOOKS_FROZEN");
   });
 
   it("code de sortie 3 inchangé", () => {

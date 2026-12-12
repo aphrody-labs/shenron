@@ -62,6 +62,8 @@ export default defineConfig({
       // CDN images on R2 are already AVIF/WebP; serve directly without /_next/image double-hop.
       SHENRON_IMAGES_UNOPTIMIZED: bindings.text("1"),
       NEXT_PUBLIC_SHENRON_IMAGES_UNOPTIMIZED: bindings.text("1"),
+      // Databook editorial writes are unfrozen (PLAN.md 2026-10-11); Workers has no filesystem for DATABOOKS_FREEZE_FILE.
+      DATABOOKS_FROZEN: bindings.text("false"),
       ...localDevBindings,
     },
   }),
