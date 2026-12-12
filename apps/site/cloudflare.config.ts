@@ -33,6 +33,14 @@ export default defineConfig({
     name: "shenron-site",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-30",
+    workersDev: false,
+    previewUrls: false,
+    observability: {
+      enabled: true,
+      headSamplingRate: 0.1,
+      logs: { enabled: true, invocationLogs: false },
+      traces: { enabled: true, headSamplingRate: 0.05 },
+    },
     // `node-postgres` drives the Hyperdrive connection and needs the Node.js built-ins.
     compatibilityFlags: ["nodejs_compat"],
     assets: {
