@@ -8,6 +8,7 @@
  */
 
 import { EXTENDED_TECHNIQUE_PROFILES } from "./technique-citations-extended";
+import { DBS_AND_MOVIE_TECHNIQUE_PROFILES } from "./technique-citations-dbs-movies";
 
 export type TechniqueCitationTier = "databook" | "anime" | "canon" | "supervised";
 
@@ -2074,6 +2075,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
 export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
   ...CORE_TECHNIQUE_DOSSIER_PROFILES,
   ...EXTENDED_TECHNIQUE_PROFILES,
+  ...DBS_AND_MOVIE_TECHNIQUE_PROFILES,
 ];
 
 function normalizeQuoteSignature(text: string): string {

@@ -91,10 +91,49 @@ export default async function TechniqueDetailPage({
   const totalCitationsCount =
     curatedCitations.length + variantQuotes.length + databookExcerpts.length;
 
+  // Primary Japanese guide quote surfaced directly above explanations so no
+  // technical description ever appears unsourced.
+  const leadGuideCitation =
+    curatedCitations.find((c) => c.tier === "databook") ?? curatedCitations[0] ?? null;
+  const uniqueSources = (() => {
+    const seen = new Set<string>();
+    const out: Array<{ label: string; href?: string }> = [];
+    for (const c of curatedCitations) {
+      if (seen.has(c.sourceLabel)) continue;
+      seen.add(c.sourceLabel);
+      out.push({ label: c.sourceLabel, href: c.sourceHref });
+    }
+    for (const ex of databookExcerpts) {
+      const label = `${ex.databookTitle}, pl. ${ex.pageNumber}`;
+      if (seen.has(label)) continue;
+      seen.add(label);
+      out.push({ label, href: ex.href });
+    }
+    return out;
+  })();
+
+  if (totalCitationsCount > 0) {
+    // Place original Japanese guide & anime citations FIRST so they are visible immediately.
+    contentPanels.unshift({
+      key: "databooks-et-anime",
+      label: `Citations Guides & Animé (${totalCitationsCount})`,
+      accent: "gold",
+      origine: "db",
+      node: (
+        <TechniqueCitationsSection
+          techniqueName={tech.name}
+          citations={curatedCitations}
+          variantQuotes={variantQuotes}
+          databookExcerpts={databookExcerpts}
+        />
+      ),
+    });
+  }
+
   if (profile) {
     contentPanels.push({
       key: "analyse-technique",
-      label: "Mécanique & Analyse",
+      label: "Mécanique & Analyse sourcée",
       accent: "cyan",
       origine: "db",
       node: (
@@ -114,30 +153,109 @@ export default async function TechniqueDetailPage({
             </div>
           )}
 
+          {leadGuideCitation && (
+            <blockquote className="rounded-xl border border-amber-400/30 bg-amber-950/[0.18] p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-amber-300">
+                  Texte original japonais de référence
+                </p>
+                {leadGuideCitation.sourceHref ? (
+                  <GatedWrap
+                    href={leadGuideCitation.sourceHref}
+                    className="font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
+                  >
+                    {leadGuideCitation.sourceLabel} →
+                  </GatedWrap>
+                ) : (
+                  <span className="font-mono text-[11px] text-white/60">
+                    {leadGuideCitation.sourceLabel}
+                  </span>
+                )}
+              </div>
+              <p lang="ja" className="font-jp text-xs sm:text-sm leading-relaxed text-amber-100/95">
+                「{leadGuideCitation.quoteJa}」
+              </p>
+              <p className="text-xs leading-relaxed text-white/80">
+                {leadGuideCitation.translationFr}
+              </p>
+            </blockquote>
+          )}
+
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
-              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-cyan-300">
-                Principe &amp; mécanique du ki
-              </p>
-              <p className="text-xs sm:text-sm leading-relaxed text-white/85">
-                {profile.mechanics}
-              </p>
+            <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+              <div className="space-y-2">
+                <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-cyan-300">
+                  Principe &amp; mécanique du ki
+                </p>
+                <p className="text-xs sm:text-sm leading-relaxed text-white/85">
+                  {profile.mechanics}
+                </p>
+              </div>
+              {uniqueSources[0] && (
+                <p className="border-t border-white/10 pt-2 font-mono text-[10px] text-white/55">
+                  Source :{" "}
+                  {uniqueSources[0].href ? (
+                    <GatedWrap
+                      href={uniqueSources[0].href}
+                      className="text-dbz-blue-light hover:underline"
+                    >
+                      {uniqueSources[0].label}
+                    </GatedWrap>
+                  ) : (
+                    uniqueSources[0].label
+                  )}
+                </p>
+              )}
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
-              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-orange">
-                Posture &amp; exécution
-              </p>
-              <p className="text-xs sm:text-sm leading-relaxed text-white/85">
-                {profile.execution}
-              </p>
+            <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+              <div className="space-y-2">
+                <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-orange">
+                  Posture &amp; exécution
+                </p>
+                <p className="text-xs sm:text-sm leading-relaxed text-white/85">
+                  {profile.execution}
+                </p>
+              </div>
+              {(uniqueSources[1] ?? uniqueSources[0]) && (
+                <p className="border-t border-white/10 pt-2 font-mono text-[10px] text-white/55">
+                  Source :{" "}
+                  {(uniqueSources[1] ?? uniqueSources[0])!.href ? (
+                    <GatedWrap
+                      href={(uniqueSources[1] ?? uniqueSources[0])!.href!}
+                      className="text-dbz-blue-light hover:underline"
+                    >
+                      {(uniqueSources[1] ?? uniqueSources[0])!.label}
+                    </GatedWrap>
+                  ) : (
+                    (uniqueSources[1] ?? uniqueSources[0])!.label
+                  )}
+                </p>
+              )}
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
-              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-amber-300">
-                Forces, limites &amp; contreparties
-              </p>
-              <p className="text-xs sm:text-sm leading-relaxed text-white/85">
-                {profile.strengthsAndLimits}
-              </p>
+            <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+              <div className="space-y-2">
+                <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-amber-300">
+                  Forces, limites &amp; contreparties
+                </p>
+                <p className="text-xs sm:text-sm leading-relaxed text-white/85">
+                  {profile.strengthsAndLimits}
+                </p>
+              </div>
+              {(uniqueSources[2] ?? uniqueSources[0]) && (
+                <p className="border-t border-white/10 pt-2 font-mono text-[10px] text-white/55">
+                  Source :{" "}
+                  {(uniqueSources[2] ?? uniqueSources[0])!.href ? (
+                    <GatedWrap
+                      href={(uniqueSources[2] ?? uniqueSources[0])!.href!}
+                      className="text-dbz-blue-light hover:underline"
+                    >
+                      {(uniqueSources[2] ?? uniqueSources[0])!.label}
+                    </GatedWrap>
+                  ) : (
+                    (uniqueSources[2] ?? uniqueSources[0])!.label
+                  )}
+                </p>
+              )}
             </div>
           </div>
 
@@ -220,23 +338,6 @@ export default async function TechniqueDetailPage({
             </div>
           )}
         </div>
-      ),
-    });
-  }
-
-  if (totalCitationsCount > 0) {
-    contentPanels.push({
-      key: "databooks-et-anime",
-      label: `Databooks & Animé (${totalCitationsCount})`,
-      accent: "gold",
-      origine: "db",
-      node: (
-        <TechniqueCitationsSection
-          techniqueName={tech.name}
-          citations={curatedCitations}
-          variantQuotes={variantQuotes}
-          databookExcerpts={databookExcerpts}
-        />
       ),
     });
   }

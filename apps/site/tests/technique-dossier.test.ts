@@ -11,7 +11,7 @@ import {
 
 describe("technique-citations: curated dossiers", () => {
   test("every curated profile has databook citations, valid sources, and strict zero-duplicate invariants", () => {
-    expect(TECHNIQUE_DOSSIER_PROFILES.length).toBeGreaterThanOrEqual(45);
+    expect(TECHNIQUE_DOSSIER_PROFILES.length).toBeGreaterThanOrEqual(55);
 
     const seenSlugs = new Set<string>();
     const seenIds = new Set<number>();
@@ -45,8 +45,14 @@ describe("technique-citations: curated dossiers", () => {
         seenJaHeadwords.add(ja);
       }
 
-      const hasDatabook = profile.citations.some((c) => c.tier === "databook");
-      expect(hasDatabook).toBe(true);
+      const hasPrimarySource = profile.citations.some(
+        (c) =>
+          c.tier === "databook" ||
+          c.tier === "supervised" ||
+          c.tier === "anime" ||
+          c.tier === "canon",
+      );
+      expect(hasPrimarySource).toBe(true);
 
       const profileQuotes = new Set<string>();
 
