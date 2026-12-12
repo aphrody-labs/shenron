@@ -71,8 +71,17 @@ export function CharacterVisualStudio({
         `/db_character_variants?as=byParent&col=characterId&id=${encodeURIComponent(characterId)}`,
       ),
   });
+  const sagasQuery = useQuery({
+    queryKey: ["wiki-studio-saga-options"],
+    queryFn: () =>
+      client.get<{ options: Array<{ id: number; label: string }> }>(`/db_sagas?as=options`),
+  });
 
   const variants = variantsQuery.data?.rows ?? [];
+  const sagaLabelMap = useMemo(
+    () => new Map((sagasQuery.data?.options ?? []).map((o) => [Number(o.id), o.label])),
+    [sagasQuery.data?.options],
+  );
   const activeVariant =
     selectedVariantId != null
       ? (variants.find((v) => Number(v.id) === selectedVariantId) ?? null)
@@ -291,6 +300,8 @@ export function CharacterVisualStudio({
                 {variants.map((v) => {
                   const vid = Number(v.id);
                   const active = selectedVariantId === vid;
+                  const sagaName = v.sagaId != null ? sagaLabelMap.get(Number(v.sagaId)) : null;
+                  const vLabel = str(v, "label") || str(v, "displayName") || `#${vid}`;
                   return (
                     <button
                       key={vid}
@@ -302,7 +313,9 @@ export function CharacterVisualStudio({
                           : "border-white/15 bg-white/5 text-white/75 hover:border-white/40"
                       }`}
                     >
-                      {str(v, "label") || str(v, "displayName") || `#${vid}`}
+                      {sagaName && !vLabel.toLowerCase().includes(sagaName.toLowerCase())
+                        ? `${vLabel} · ${sagaName}`
+                        : vLabel}
                     </button>
                   );
                 })}
@@ -445,6 +458,51 @@ export function CharacterVisualStudio({
                         }
                       >
                         <Crayon className="h-3 w-3" /> {tw("appearances")}
+                      </button>
+                      <button
+                        type="button"
+                        className={editButtonClass}
+                        onClick={() =>
+                          setDrawer({
+                            table: "db_character_variants",
+                            id: String(activeVariant.id),
+                            characterId,
+                            title: `Combats · ${str(activeVariant, "label")}`,
+                            panel: "variant-battles",
+                          })
+                        }
+                      >
+                        <Crayon className="h-3 w-3" /> Combats
+                      </button>
+                      <button
+                        type="button"
+                        className={editButtonClass}
+                        onClick={() =>
+                          setDrawer({
+                            table: "db_character_variants",
+                            id: String(activeVariant.id),
+                            characterId,
+                            title: `Techniques · ${str(activeVariant, "label")}`,
+                            panel: "variant-techniques",
+                          })
+                        }
+                      >
+                        <Crayon className="h-3 w-3" /> Techniques
+                      </button>
+                      <button
+                        type="button"
+                        className={editButtonClass}
+                        onClick={() =>
+                          setDrawer({
+                            table: "db_character_variants",
+                            id: String(activeVariant.id),
+                            characterId,
+                            title: `Voix & Staff · ${str(activeVariant, "label")}`,
+                            panel: "variant-credits",
+                          })
+                        }
+                      >
+                        <Crayon className="h-3 w-3" /> Voix &amp; Staff
                       </button>
                     </>
                   )}

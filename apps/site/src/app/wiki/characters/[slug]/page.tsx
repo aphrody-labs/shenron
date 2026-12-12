@@ -2406,16 +2406,51 @@ export default async function CharacterPage({
                     }}
                   />
                   {activeVariant && (
-                    <AdminInlineEditButton
-                      href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                      label={tw("editThisSaga")}
-                      drawer={{
-                        table: "db_character_variants",
-                        id: activeVariant.id,
-                        title: `Récit Saga · ${activeVariant.sagaName}`,
-                        fields: ["summary", "article", "highlights", "firstVolume", "lastVolume"],
-                      }}
-                    />
+                    <>
+                      <AdminInlineEditButton
+                        href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                        label={tw("editThisSaga")}
+                        drawer={{
+                          table: "db_character_variants",
+                          id: activeVariant.id,
+                          title: `Récit Saga · ${activeVariant.sagaName}`,
+                          fields: ["summary", "article", "highlights", "firstVolume", "lastVolume"],
+                        }}
+                      />
+                      <AdminInlineEditButton
+                        href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                        label="Combats"
+                        drawer={{
+                          table: "db_character_variants",
+                          id: activeVariant.id,
+                          characterId: character.id,
+                          title: `Combats · ${activeVariant.sagaName}`,
+                          panel: "variant-battles",
+                        }}
+                      />
+                      <AdminInlineEditButton
+                        href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                        label="Techniques"
+                        drawer={{
+                          table: "db_character_variants",
+                          id: activeVariant.id,
+                          characterId: character.id,
+                          title: `Techniques · ${activeVariant.sagaName}`,
+                          panel: "variant-techniques",
+                        }}
+                      />
+                      <AdminInlineEditButton
+                        href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                        label="Voix & Staff"
+                        drawer={{
+                          table: "db_character_variants",
+                          id: activeVariant.id,
+                          characterId: character.id,
+                          title: `Voix & Staff · ${activeVariant.sagaName}`,
+                          panel: "variant-credits",
+                        }}
+                      />
+                    </>
                   )}
                 </div>
                 {identityChips.length > 0 && (
