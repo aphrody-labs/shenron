@@ -6,6 +6,7 @@ import {
   extractPoolFacets,
   filterAndSortPool,
   normalizeAffiliationLabel,
+  normalizeRaceLabel,
   normalizeSeriesLabel,
   resolveAllCharacterAffiliations,
 } from "@/lib/tierlist-filter";
@@ -179,6 +180,11 @@ describe("tierlist-filter", () => {
     expect(normalizeAffiliationLabel("None")).toBeNull();
     expect(normalizeAffiliationLabel("Aucune")).toBeNull();
     expect(normalizeAffiliationLabel("Unknown")).toBeNull();
+    expect(normalizeRaceLabel("Terrienne (Guide)")).toBe("Terriens");
+    expect(normalizeRaceLabel("Métis Saiyan (1/16 Saiyan)")).toBe("Saiyans");
+    expect(normalizeRaceLabel("Humaine modifiée (Cyborg)")).toBe("Androïdes & Cyborgs");
+    expect(normalizeRaceLabel("Glind type Kaiô Shin")).toBe("Glinds & Kaïos");
+    expect(normalizeRaceLabel("Inconnue")).toBeNull();
   });
 
   test("computeTierlistConsensus aggregates normalized scores and S-tier shares", () => {

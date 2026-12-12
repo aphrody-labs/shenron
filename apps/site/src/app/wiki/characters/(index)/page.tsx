@@ -1,5 +1,6 @@
 // Keep the index loader scoped to the catalogue, not streamed detail routes.
 // SPDX-License-Identifier: Apache-2.0
+import Link from "next/link";
 import { GatedLink } from "@/components/GatedLink";
 import { T } from "@/components/T";
 import { SectionHeading } from "@aphrody/shenron-ui/layout/SectionHeading";
@@ -8,6 +9,7 @@ import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { CharacterGrid } from "@/components/wiki/CharacterGrid";
 import { countVariantCards, getShenronCharacterCards } from "@/lib/shenron";
+import { resolveAllCharacterAffiliations } from "@/lib/tierlist-filter";
 import { dbUniverse } from "@/lib/db-universe";
 import { SectionUnavailable } from "@/components/wiki/SectionUnavailable";
 import { pageHero } from "@/lib/banner-config";
@@ -74,20 +76,28 @@ export default async function PersonnagesPage() {
   // figures d'un seul chapitre avant Goku. La note est mesurée
   // (cf. `@/lib/character-richesse`), pas saisie à la main.
   const cartes = characters
-    .map((c) => ({
-      id: c.id,
-      slug: c.slug,
-      name: c.name,
-      nameJa: c.nameJa,
-      race: c.race,
-      // `ki` retiré de la charge : déclaré dans le type de la grille mais
-      // jamais rendu — évite de traverser le réseau pour rien.
-      image: c.image,
-      portraitXv2: c.portraitXv2,
-      // Arrondi au dixième : la note ne sert qu'à trier et à afficher une
-      // jauge, deux décimales de plus ne feraient qu'alourdir la charge RSC.
-      richesse: noteDe(richesse, c.id),
-    }))
+    .map((c) => {
+      const affiliations = resolveAllCharacterAffiliations({
+        name: c.name,
+        race: c.race,
+        affiliation: c.affiliation,
+      });
+      return {
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        nameJa: c.nameJa,
+        race: c.race,
+        affiliations: affiliations.length > 0 ? affiliations : undefined,
+        // `ki` retiré de la charge : déclaré dans le type de la grille mais
+        // jamais rendu — évite de traverser le réseau pour rien.
+        image: c.image,
+        portraitXv2: c.portraitXv2,
+        // Arrondi au dixième : la note ne sert qu'à trier et à afficher une
+        // jauge, deux décimales de plus ne feraient qu'alourdir la charge RSC.
+        richesse: noteDe(richesse, c.id),
+      };
+    })
     .toSorted(comparerRichesse);
   const dragonsShown = dragons ?? [];
   const heroImage = await pageHero("personnages");
@@ -102,6 +112,14 @@ export default async function PersonnagesPage() {
       crumbs={[{ label: "Personnages", display: <T k="wiki.charactersHub.title" /> }]}
       category="characters"
       contributeKey="kit.contribute.what.character"
+      actions={
+        <Link
+          href="/tierlists/new?template=personnages"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-dbz-amber/40 bg-dbz-amber/10 px-4 py-2 text-xs font-bold uppercase tracking-wide text-dbz-amber transition-colors hover:bg-dbz-amber/20"
+        >
+          <T k="wiki.characterGrid.createTierlistCta" />
+        </Link>
+      }
     >
       <CharacterGrid
         access={access}

@@ -5,19 +5,29 @@ import { ViewTransition } from "@aphrody/shenron-ui/layout/ViewTransition";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
+/** Accent visuel discret par grande famille de race Dragon Ball. */
+function raceBadgeTone(race: string | null | undefined): string {
+  const r = (race ?? "").toLowerCase();
+  if (r.includes("saiyan")) return "border-amber-400/45 bg-amber-500/20 text-amber-200";
+  if (r.includes("namek")) return "border-emerald-400/45 bg-emerald-500/20 text-emerald-200";
+  if (r.includes("andro") || r.includes("cyborg") || r.includes("artificiel")) {
+    return "border-cyan-400/45 bg-cyan-500/20 text-cyan-200";
+  }
+  if (r.includes("freezer") || r.includes("frieza")) {
+    return "border-purple-400/45 bg-purple-500/20 text-purple-200";
+  }
+  if (r.includes("majin")) return "border-pink-400/45 bg-pink-500/20 text-pink-200";
+  if (r.includes("ange") || r.includes("dieu") || r.includes("glind") || r.includes("shinjin")) {
+    return "border-violet-400/45 bg-violet-500/20 text-violet-200";
+  }
+  if (r.includes("démon") || r.includes("demon")) {
+    return "border-rose-400/45 bg-rose-500/20 text-rose-200";
+  }
+  return "border-white/20 bg-black/55 text-white/80";
+}
+
 /**
  * Carte portrait d'un personnage — LA carte de personnage du wiki.
- *
- * Cinq variantes vivaient côte à côte : la vignette de `CharacterGrid`, les
- * « représentants » d'une race, les personnages d'une saga, les versions et
- * affiliés d'une fiche (`WikiRelatedCharacters`), et celle-ci sur l'accueil du
- * wiki. Mêmes données, cinq tailles de texte, trois proportions d'image, des
- * zooms au survol de 105 à 110 %. Il n'en reste qu'une.
- *
- * Le survol ne fait que souligner (filet orange) : tout ce qu'il montre est déjà
- * visible au toucher, et le focus clavier produit le même filet. Le repli
- * d'image passe par `WikiImg` ; une cible fermée (`access`) se rend inerte avec
- * sa pastille, sans lien vers une impasse.
  *
  * Sans `"use client"` : utilisable dans une page serveur comme dans une grille
  * client.
@@ -25,27 +35,35 @@ import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 export function CharacterPosterCard({
   href,
   name,
+  nameJa,
   race,
+  raceBadge,
   subtitle,
   meta,
   image,
   fallback,
+  richnessPct,
   width = "rail",
   sizes,
   loading = "lazy",
   access,
-  richnessPct,
   morphId,
 }: {
   href: string;
   name: string;
+  /** Nom japonais affiché discrètement sous le nom principal. */
+  nameJa?: string | null;
   race?: string | null;
+  /** Pastille courte de race canonique posée en haut du portrait. */
+  raceBadge?: string | null;
   /** Seconde ligne, à la place de la race (saga d'une version, rôle…). */
   subtitle?: ReactNode;
   /** Troisième ligne discrète (mesure, forme). */
   meta?: ReactNode;
   image: string | null;
   fallback?: string | null;
+  /** Indice de complétude documentaire (0–100) — fine jauge au bas du portrait. */
+  richnessPct?: number;
   /** "rail" = largeur fixe (défilement horizontal) ; "full" = suit la grille. */
   width?: "rail" | "full";
   /** Largeur de rendu pour `next/image` ; par défaut celle d'une colonne de grille. */
@@ -53,8 +71,6 @@ export function CharacterPosterCard({
   loading?: "lazy" | "eager";
   /** Instantané d'ouverture des rubriques ; sans lui, le lien est toujours rendu. */
   access?: AccessSnapshot | null;
-  /** Subtle content-richness indicator (0–100) rendered as a hairline bar on the portrait frame. */
-  richnessPct?: number;
   /** Identifiant de morph View Transitions partagé avec l'image de la fiche. */
   morphId?: string | number;
 }) {
@@ -70,7 +86,7 @@ export function CharacterPosterCard({
           ? "140px"
           : "(min-width: 1280px) 180px, (min-width: 1024px) 16vw, (min-width: 640px) 25vw, 45vw")
       }
-      className="object-cover object-top transition-transform duration-500 group-hover/card:scale-[1.03] motion-reduce:transition-none"
+      className="object-cover object-top transition-transform duration-500 group-hover/card:scale-[1.04] motion-reduce:transition-none"
     />
   );
   return (
@@ -82,7 +98,7 @@ export function CharacterPosterCard({
         width === "rail" ? "w-[124px] sm:w-[140px]" : "w-full"
       }`}
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-dbz-card transition-colors group-hover/card:border-dbz-orange/60 group-focus-visible/card:border-dbz-orange/60">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.1] bg-dbz-card shadow-[0_4px_16px_rgba(0,0,0,.35)] transition-all duration-300 group-hover/card:border-dbz-orange/70 group-hover/card:shadow-[0_10px_28px_rgba(243,132,24,.18)] group-focus-visible/card:border-dbz-orange/70">
         {morphId !== undefined ? (
           <ViewTransition name={`character-img-${morphId}`} share="morph">
             {img}
@@ -90,24 +106,40 @@ export function CharacterPosterCard({
         ) : (
           img
         )}
-        {typeof richnessPct === "number" && richnessPct > 0 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+        />
+        {raceBadge && (
           <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/50"
+            className={`pointer-events-none absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide backdrop-blur-sm ${raceBadgeTone(raceBadge)}`}
           >
-            <span
-              className="block h-full bg-dbz-orange/85 transition-all"
-              style={{ width: `${Math.max(6, Math.min(100, richnessPct))}%` }}
-            />
+            {raceBadge}
           </span>
+        )}
+        {typeof richnessPct === "number" && richnessPct > 0 && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-black/50"
+          >
+            <div
+              className="h-full bg-gradient-to-r from-dbz-orange to-dbz-amber transition-all"
+              style={{ width: `${Math.max(8, Math.min(100, richnessPct))}%` }}
+            />
+          </div>
         )}
       </div>
       <div className="mt-2 px-0.5">
-        <p className="truncate font-display text-[13px] font-semibold text-white/90 transition-colors group-hover/card:text-dbz-orange group-focus-visible/card:text-dbz-orange">
+        <p className="truncate font-display text-[13px] font-semibold text-white/95 transition-colors group-hover/card:text-dbz-orange group-focus-visible/card:text-dbz-orange">
           {name}
         </p>
+        {nameJa && (
+          <p lang="ja" className="truncate font-jp text-[11px] leading-4 text-dbz-amber/75">
+            {nameJa}
+          </p>
+        )}
         {(subtitle ?? race) && (
-          <p className="line-clamp-2 text-xs leading-5 text-white/70">{subtitle ?? race}</p>
+          <p className="line-clamp-2 text-xs leading-5 text-white/65">{subtitle ?? race}</p>
         )}
         {meta && <p className="line-clamp-2 text-xs leading-5 text-dbz-orange/90">{meta}</p>}
       </div>

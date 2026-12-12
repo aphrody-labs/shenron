@@ -15,6 +15,11 @@ import {
 } from "@/components/wiki/WikiListLayout";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { comparerRichesse, RICHESSE_MAX } from "@/lib/character-richesse";
+import {
+  CANONICAL_AFFILIATION_ORDER,
+  CANONICAL_RACE_ORDER,
+  normalizeRaceLabel,
+} from "@/lib/tierlist-filter";
 
 // Grille personnages filtrable (client). Importe `@/lib/assets` (client-safe),
 // JAMAIS db-universe/shenron (server-only → `postgres` fuiterait dans le bundle).
@@ -24,6 +29,7 @@ export type GridCharacter = {
   name: string;
   nameJa: string | null;
   race: string | null;
+  affiliations?: string[];
   image: string | null;
   /** Portrait XV2 — repli d'image quand `image` 404 (cf. WikiImg). */
   portraitXv2?: string | null;
@@ -34,6 +40,18 @@ export type GridCharacter = {
    */
   richesse?: number;
 };
+
+const QUICK_FACTIONS = [
+  "Guerriers Z",
+  "Clan Saiyan",
+  "Armée de Freezer",
+  "Armée du Ruban Rouge",
+  "Équipe Univers 7",
+  "Patrouille Galactique",
+  "Hiérarchie Divine & Anges",
+  "Clan Majin & Babidi",
+  "Royaume des Démons (Makai)",
+] as const;
 
 /**
  * Facettes de filtrage servies par `dbUniverse.characterFacets()` (server) :
@@ -170,8 +188,10 @@ export function CharacterGrid({
 
   const [query, setQuery] = useState("");
   const [races, setRaces] = useState<string[]>([]);
+  const [affiliations, setAffiliations] = useState<string[]>([]);
   const [techniques, setTechniques] = useState<string[]>([]);
   const [arcs, setArcs] = useState<string[]>([]);
+  const [onlyWithImage, setOnlyWithImage] = useState(false);
 
   const techniqueOptions = facets?.techniqueOptions ?? [];
   const arcOptions = facets?.arcOptions ?? [];
@@ -183,28 +203,69 @@ export function CharacterGrid({
   const charTechniques = facets?.charTechniques ?? vide;
   const charArcs = facets?.charArcs ?? vide;
 
-  // Facettes races (avec compte), triées par fréquence puis alpha → options du
-  // filtre. Reste dérivé des personnages (colonne `race`, pas de la jointure).
+  // Facettes races canoniques dédoublonnées (14 familles propres au lieu de ~115 doublons bruts).
   const raceOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of characters) {
-      if (!c.race) continue;
-      counts.set(c.race, (counts.get(c.race) ?? 0) + 1);
+      const canonical = normalizeRaceLabel(c.race);
+      if (!canonical) continue;
+      counts.set(canonical, (counts.get(canonical) ?? 0) + 1);
     }
     return [...counts.entries()]
-      .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .toSorted((a, b) => {
+        const ia = CANONICAL_RACE_ORDER.indexOf(a[0] as (typeof CANONICAL_RACE_ORDER)[number]);
+        const ib = CANONICAL_RACE_ORDER.indexOf(b[0] as (typeof CANONICAL_RACE_ORDER)[number]);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        return b[1] - a[1] || a[0].localeCompare(b[0], "fr");
+      })
       .map(([value, count]) => ({ value, label: value, count }));
   }, [characters]);
 
-  // Filtrage CUMULATIF : ET entre catégories (race ET technique ET arc ET
+  // Facettes affiliations canoniques (multi-affiliations par personnage).
+  const affiliationOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of characters) {
+      for (const a of c.affiliations ?? []) {
+        counts.set(a, (counts.get(a) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .toSorted((a, b) => {
+        const ia = CANONICAL_AFFILIATION_ORDER.indexOf(
+          a[0] as (typeof CANONICAL_AFFILIATION_ORDER)[number],
+        );
+        const ib = CANONICAL_AFFILIATION_ORDER.indexOf(
+          b[0] as (typeof CANONICAL_AFFILIATION_ORDER)[number],
+        );
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        return b[1] - a[1] || a[0].localeCompare(b[0], "fr");
+      })
+      .map(([value, count]) => ({ value, label: value, count }));
+  }, [characters]);
+
+  const charAffiliationsById = useMemo(
+    () => new Map(characters.map((c) => [c.id, c.affiliations ?? []])),
+    [characters],
+  );
+
+  // Filtrage CUMULATIF : ET entre catégories (race ET affiliation ET technique ET arc ET
   // recherche), OU à l'intérieur d'une catégorie.
   const filtered = useMemo(() => {
     const q = norm(query);
     const raceSet = races.length ? new Set(races) : null;
+    const affSet = affiliations.length ? new Set(affiliations) : null;
     const techSet = techniques.length ? new Set(techniques) : null;
     const arcSet = arcs.length ? new Set(arcs) : null;
     return characters.filter((c) => {
-      if (raceSet && (!c.race || !raceSet.has(c.race))) return false;
+      if (onlyWithImage && !c.image && !c.portraitXv2) return false;
+      if (raceSet) {
+        const canonicalRace = normalizeRaceLabel(c.race);
+        if (!canonicalRace || !raceSet.has(canonicalRace)) return false;
+      }
+      if (affSet) {
+        const ca = c.affiliations ?? [];
+        if (!ca.some((a) => affSet.has(a))) return false;
+      }
       if (techSet) {
         const ct = charTechniques[String(c.id)];
         if (!ct || !ct.some((tech) => techSet.has(tech))) return false;
@@ -214,24 +275,46 @@ export function CharacterGrid({
         if (!ca || !ca.some((a) => arcSet.has(a))) return false;
       }
       if (!q) return true;
-      return norm(c.name).includes(q) || (c.nameJa ? c.nameJa.includes(query.trim()) : false);
+      return (
+        norm(c.name).includes(q) ||
+        (c.nameJa ? c.nameJa.includes(query.trim()) : false) ||
+        (c.affiliations?.some((a) => norm(a).includes(q)) ?? false)
+      );
     });
-  }, [characters, query, races, techniques, arcs, charTechniques, charArcs]);
+  }, [
+    characters,
+    query,
+    races,
+    affiliations,
+    techniques,
+    arcs,
+    onlyWithImage,
+    charTechniques,
+    charArcs,
+  ]);
 
   /**
    * Versions filtrées — mêmes règles que les fiches, appliquées au personnage
-   * PARENT (race, techniques, arcs lui appartiennent), plus la saga dans la
-   * recherche : taper « namek » doit remonter les versions de la saga Namek
-   * autant que les Nameks.
+   * PARENT (race, affiliations, techniques, arcs lui appartiennent), plus la saga
+   * dans la recherche.
    */
   const versionsFiltrees = useMemo(() => {
     if (vue !== "versions") return [];
     const q = norm(query);
     const raceSet = races.length ? new Set(races) : null;
+    const affSet = affiliations.length ? new Set(affiliations) : null;
     const techSet = techniques.length ? new Set(techniques) : null;
     const arcSet = arcs.length ? new Set(arcs) : null;
     return variants.filter((v) => {
-      if (raceSet && (!v.race || !raceSet.has(v.race))) return false;
+      if (onlyWithImage && !v.image && !v.characterImage) return false;
+      if (raceSet) {
+        const canonicalRace = normalizeRaceLabel(v.race);
+        if (!canonicalRace || !raceSet.has(canonicalRace)) return false;
+      }
+      if (affSet) {
+        const ca = charAffiliationsById.get(v.characterId) ?? [];
+        if (!ca.some((a) => affSet.has(a))) return false;
+      }
       if (techSet) {
         const ct = charTechniques[String(v.characterId)];
         if (!ct || !ct.some((tech) => techSet.has(tech))) return false;
@@ -243,7 +326,19 @@ export function CharacterGrid({
       if (!q) return true;
       return norm(v.name).includes(q) || norm(v.saga).includes(q);
     });
-  }, [variants, vue, query, races, techniques, arcs, charTechniques, charArcs]);
+  }, [
+    variants,
+    vue,
+    query,
+    races,
+    affiliations,
+    techniques,
+    arcs,
+    onlyWithImage,
+    charAffiliationsById,
+    charTechniques,
+    charArcs,
+  ]);
 
   /** Fiches filtrées PUIS classées. */
   const fichesTriees = useMemo(
@@ -297,7 +392,16 @@ export function CharacterGrid({
   const filtresPrecedents = useRef<string | null>(null);
   const restauration = useRef(initial.page > 1);
   useEffect(() => {
-    const cle = JSON.stringify([query, races, techniques, arcs, vue, tri]);
+    const cle = JSON.stringify([
+      query,
+      races,
+      affiliations,
+      techniques,
+      arcs,
+      onlyWithImage,
+      vue,
+      tri,
+    ]);
     if (filtresPrecedents.current === cle) return;
     const premier = filtresPrecedents.current === null;
     filtresPrecedents.current = cle;
@@ -306,7 +410,7 @@ export function CharacterGrid({
       return;
     }
     if (!premier) setPage(1);
-  }, [query, races, techniques, arcs, vue, tri, initial.vue]);
+  }, [query, races, affiliations, techniques, arcs, onlyWithImage, vue, tri, initial.vue]);
   const pages = Math.max(1, Math.ceil(liste.length / PAGE));
   const pageSure = Math.min(page, pages);
   const visible = useMemo(
@@ -318,12 +422,19 @@ export function CharacterGrid({
     [versionsTriees, pageSure],
   );
 
-  const activeCount = races.length + techniques.length + arcs.length;
+  const activeCount =
+    races.length + affiliations.length + techniques.length + arcs.length + (onlyWithImage ? 1 : 0);
   const resetFilters = () => {
     setRaces([]);
+    setAffiliations([]);
     setTechniques([]);
     setArcs([]);
+    setOnlyWithImage(false);
   };
+  const quickFactionsAvailable = useMemo(
+    () => QUICK_FACTIONS.filter((f) => affiliationOptions.some((o) => o.value === f)),
+    [affiliationOptions],
+  );
   const unite = vue === "versions" ? t("unitVersions") : t("unitCharacters");
 
   return (
@@ -344,6 +455,14 @@ export function CharacterGrid({
             selected={races}
             onChange={setRaces}
           />
+          {affiliationOptions.length > 0 && (
+            <WikiFacet
+              title={t("facetAffiliations")}
+              options={affiliationOptions}
+              selected={affiliations}
+              onChange={setAffiliations}
+            />
+          )}
           <WikiFacet
             title={t("facetTechniques")}
             options={techniqueOptions}
@@ -394,6 +513,56 @@ export function CharacterGrid({
           : t("resultCharacters", { shown: filtered.length, total: characters.length })
       }
     >
+      {/* Barre d'accès rapide par grandes factions + filtre illustrés */}
+      {quickFactionsAvailable.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setAffiliations([])}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              affiliations.length === 0
+                ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
+                : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"
+            }`}
+          >
+            {t("quickAll")}
+          </button>
+          {quickFactionsAvailable.map((faction) => {
+            const active = affiliations.includes(faction);
+            return (
+              <button
+                key={faction}
+                type="button"
+                onClick={() =>
+                  setAffiliations((prev) =>
+                    prev.includes(faction) ? prev.filter((x) => x !== faction) : [...prev, faction],
+                  )
+                }
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-emerald-400 bg-emerald-400/15 text-emerald-200"
+                    : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"
+                }`}
+              >
+                {faction}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setOnlyWithImage((v) => !v)}
+            aria-pressed={onlyWithImage}
+            className={`ml-auto rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              onlyWithImage
+                ? "border-sky-400/60 bg-sky-400/15 text-sky-300"
+                : "border-white/12 text-white/55 hover:border-white/35 hover:text-white"
+            }`}
+          >
+            {t("onlyWithImage")}
+          </button>
+        </div>
+      )}
+
       {vue === "versions" && (etatVersions === "vierge" || etatVersions === "chargement") ? (
         <p className="py-20 text-center text-sm text-white/55">{t("loadingVersions")}</p>
       ) : vue === "versions" && etatVersions === "erreur" ? (
@@ -446,7 +615,9 @@ export function CharacterGrid({
               key={c.id}
               href={`/wiki/characters/${c.slug ?? c.id}`}
               name={c.name}
+              nameJa={c.nameJa}
               race={c.race}
+              raceBadge={normalizeRaceLabel(c.race)}
               image={c.image}
               fallback={c.portraitXv2}
               width="full"

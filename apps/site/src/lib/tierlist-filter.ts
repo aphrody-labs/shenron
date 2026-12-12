@@ -42,6 +42,112 @@ const SERIES_ORDER = [
 ];
 
 /**
+ * Taxonomie canonique dédoublonnée des races Dragon Ball pour l'index
+ * `/wiki/characters` (fusionne les ~115 variantes brutes en 14 familles propres).
+ */
+export const CANONICAL_RACE_ORDER = [
+  "Saiyans",
+  "Terriens",
+  "Nameks",
+  "Androïdes & Cyborgs",
+  "Race de Freezer",
+  "Majins",
+  "Glinds & Kaïos",
+  "Dieux de la Destruction",
+  "Anges",
+  "Démons",
+  "Dragons",
+  "Animaux anthropomorphes",
+  "Machines & Robots",
+  "Extraterrestres",
+] as const;
+
+export function normalizeRaceLabel(raw: string | null | undefined): string | null {
+  const s = (raw ?? "").trim();
+  if (!s) return null;
+  const low = normalizeSearchText(s);
+  if (
+    low === "inconnue" ||
+    low === "inconnu" ||
+    low === "unknown" ||
+    low === "autre" ||
+    low === "other"
+  ) {
+    return null;
+  }
+  if (low.includes("saiyan") || low.includes("saien") || low.includes("saiyen")) return "Saiyans";
+  if (
+    low.includes("androide") ||
+    low.includes("android") ||
+    low.includes("cyborg") ||
+    low.includes("humain artificiel") ||
+    low.includes("humaine modifiee") ||
+    low.includes("bio-warrior") ||
+    low.includes("creature artificielle")
+  ) {
+    return "Androïdes & Cyborgs";
+  }
+  if (low.includes("namek")) return "Nameks";
+  if (
+    low.includes("freezer") ||
+    low.includes("frieza") ||
+    low.includes("freeza") ||
+    low.includes("frost")
+  ) {
+    return "Race de Freezer";
+  }
+  if (low.includes("majin")) return "Majins";
+  if (low.includes("dieu de la destruction") || low.includes("god of destruction")) {
+    return "Dieux de la Destruction";
+  }
+  if (low.includes("ange") || low.includes("angel")) return "Anges";
+  if (
+    low.includes("glind") ||
+    low.includes("shinjin") ||
+    low.includes("kaio") ||
+    low.includes("nucleico") ||
+    low.includes("entite omnisciente") ||
+    low.includes("genie divin") ||
+    low.includes("deite")
+  ) {
+    return "Glinds & Kaïos";
+  }
+  if (
+    low.includes("demon") ||
+    low.includes("diable") ||
+    low.includes("makai") ||
+    low.includes("makyan") ||
+    low.includes("ogre")
+  ) {
+    return "Démons";
+  }
+  if (low.includes("dragon")) return "Dragons";
+  if (
+    low.includes("machine") ||
+    low.includes("robot") ||
+    low.includes("metalman") ||
+    low.includes("bionique")
+  ) {
+    return "Machines & Robots";
+  }
+  if (
+    low.includes("animal") ||
+    low.includes("chat") ||
+    low.includes("loup") ||
+    low.includes("leopard") ||
+    low.includes("senbyo") ||
+    low.includes("criquet") ||
+    low.includes("bete sauvage")
+  ) {
+    return "Animaux anthropomorphes";
+  }
+  if (low.includes("terrien") || low.includes("humain") || low.includes("earthling")) {
+    return "Terriens";
+  }
+  return "Extraterrestres";
+}
+
+/**
  * Taxonomie canonique complète des affiliations Dragon Ball (ordre d'affichage).
  * Un même personnage peut appartenir à PLUSIEURS affiliations simultanément
  * (ex. Son Gokû : Guerriers Z, Clan Saiyan, Famille Son, École de la Tortue,
