@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { DomainBar } from "@/components/kit/DomainBar";
 import { ContributeRail } from "@/components/kit/ContributeRail";
 import { WikiEditBar } from "@/components/wiki/WikiEditBar";
+import { AdminEditModeOnly, AdminEditModeToggle } from "@/components/wiki/AdminInlineEditButton";
 import { FICHE_ASIDE, FICHE_GRID, FICHE_MAIN } from "@/components/wiki/fiche-layout";
 import { wikiSourceSection, wikiVisualTopic } from "@/lib/wiki-visual-theme";
 import { WikiImg } from "@/components/wiki/WikiImg";
@@ -13,7 +14,7 @@ import styles from "./wiki-editorial.module.css";
 
 const FICHE_GRID_ASIDE_LEFT =
   "grid items-start gap-8 lg:grid-cols-[minmax(16rem,18rem)_minmax(0,1fr)] lg:gap-10";
-const FICHE_ASIDE_LEFT = `space-y-4 lg:sticky top-[var(--shell-header-h,4rem)] lg:col-start-1 lg:row-start-1 lg:max-h-[calc(100dvh-var(--shell-header-h,4rem)-1.5rem)] lg:overflow-y-auto lg:pt-2 lg:[scrollbar-width:thin]`;
+const FICHE_ASIDE_LEFT = "space-y-4 lg:col-start-1 lg:row-start-1 lg:pt-2";
 const FICHE_MAIN_RIGHT = "min-w-0 space-y-10 lg:col-start-2 lg:row-start-1";
 
 type EditTarget = {
@@ -90,16 +91,21 @@ export function WikiDetailPage({
     >
       {jsonLd && <JsonLd data={jsonLd} />}
       {tracker}
-      <DomainBar domain="wiki" />
+      <AdminEditModeToggle />
+      <AdminEditModeOnly>
+        <DomainBar domain="wiki" />
+      </AdminEditModeOnly>
       <Breadcrumbs items={crumbs} />
       {edit && (
-        <WikiEditBar
-          sansArticle
-          table={edit.table}
-          id={edit.id}
-          indexHref={edit.indexHref}
-          label={edit.label}
-        />
+        <AdminEditModeOnly>
+          <WikiEditBar
+            sansArticle
+            table={edit.table}
+            id={edit.id}
+            indexHref={edit.indexHref}
+            label={edit.label}
+          />
+        </AdminEditModeOnly>
       )}
       {lead}
       {editorial
