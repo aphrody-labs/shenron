@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 import type { Crumb } from "@/components/Breadcrumbs";
 import { WikiPageShell } from "@/components/wiki/WikiPageShell";
+import { AdminEditModeToggle } from "@/components/wiki/AdminInlineEditButton";
 import type { ShellWidth } from "@aphrody/shenron-ui/layout/PageShell";
 
 /**
@@ -61,6 +62,7 @@ export function WikiIndexPage({
 }) {
   return (
     <div>
+      <AdminEditModeToggle />
       {jsonLd && <JsonLd data={jsonLd} />}
       <PageHero
         eyebrow={eyebrow}

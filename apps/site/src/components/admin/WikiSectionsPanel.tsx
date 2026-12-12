@@ -112,7 +112,10 @@ export function WikiSectionsPanel({
   // Mémoïsé : le littéral `[]` du repli changeait d'identité à chaque rendu, si
   // bien que la dépendance de `groupNames` était toujours neuve et que son
   // useMemo ne mémoïsait rien — c'est ce que signalait react-hooks/exhaustive-deps.
-  const sections = useMemo(() => query.data?.items ?? [], [query.data]);
+  const sections = useMemo(
+    () => (query.data?.items ?? []).filter((s) => s.key !== "__cosmology_3d_config__"),
+    [query.data],
+  );
   // Sous-catégories déjà utilisées → suggestions (datalist) dans chaque éditeur.
   const groupNames = useMemo(
     () =>

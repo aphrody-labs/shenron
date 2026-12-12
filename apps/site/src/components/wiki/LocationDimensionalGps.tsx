@@ -29,12 +29,16 @@ import {
   ZoomOut,
 } from "lucide-react";
 import {
+  applyLocation3dOverride,
   buildLocationScaleBlueprint,
   resolveLocationStratum,
+  type Location3dOverride,
   type LocationScaleMode,
   type ScaleFocusZone,
 } from "@/lib/location-cosmology";
 import { Hologram3dCanvas, type HologramCameraState } from "@/components/wiki/Hologram3dCanvas";
+import { AdminEditModeOnly } from "@/components/wiki/AdminInlineEditButton";
+import { Cosmology3dEditDrawer } from "@/components/wiki/Cosmology3dEditDrawer";
 
 export interface GpsLocationPeer {
   slug: string;
@@ -53,22 +57,48 @@ const DEFAULT_CAMERA: HologramCameraState = {
 export function LocationDimensionalGps({
   current,
   allLocations,
+  locationId,
+  initialOverride = null,
 }: {
   current: GpsLocationPeer;
   allLocations: readonly GpsLocationPeer[];
+  locationId?: number;
+  initialOverride?: Location3dOverride | null;
 }) {
   const t = useTranslations("wiki.locationDetail.gps");
   const tCommon = useTranslations("common");
-  const blueprint = useMemo(() => buildLocationScaleBlueprint(current, t), [current, t]);
+  const baseBlueprint = useMemo(() => buildLocationScaleBlueprint(current, t), [current, t]);
+  const [savedOverride, setSavedOverride] = useState<Location3dOverride | null>(initialOverride);
+  const [liveOverride, setLiveOverride] = useState<Location3dOverride | null>(initialOverride);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const blueprint = useMemo(
+    () => applyLocation3dOverride(baseBlueprint, liveOverride),
+    [baseBlueprint, liveOverride],
+  );
+  const effectiveDefaultCamera = useMemo<HologramCameraState>(
+    () => ({
+      yaw: liveOverride?.camera?.yaw ?? DEFAULT_CAMERA.yaw,
+      pitch: liveOverride?.camera?.pitch ?? DEFAULT_CAMERA.pitch,
+      zoom: liveOverride?.camera?.zoom ?? DEFAULT_CAMERA.zoom,
+      autoRotate: liveOverride?.camera?.autoRotate ?? DEFAULT_CAMERA.autoRotate,
+      rotationSpeed: liveOverride?.camera?.rotationSpeed,
+    }),
+    [liveOverride?.camera],
+  );
+
   const [stepIndex, setStepIndex] = useState<number>(0);
   const [scaleModeId, setScaleModeId] = useState<string>(blueprint.scaleModes[0]?.id ?? "");
-  const [camera, setCamera] = useState<HologramCameraState>(DEFAULT_CAMERA);
+  const [camera, setCamera] = useState<HologramCameraState>(effectiveDefaultCamera);
 
   useEffect(() => {
     setStepIndex(0);
     setScaleModeId(blueprint.scaleModes[0]?.id ?? "");
-    setCamera(DEFAULT_CAMERA);
-  }, [blueprint]);
+  }, [blueprint.sceneKind, blueprint.scaleModes.length]);
+
+  useEffect(() => {
+    setCamera(effectiveDefaultCamera);
+  }, [effectiveDefaultCamera]);
 
   const activeZone: ScaleFocusZone = blueprint.focusZones[stepIndex] ?? blueprint.focusZones[0]!;
   const activeScaleMode: LocationScaleMode =
@@ -169,14 +199,41 @@ export function LocationDimensionalGps({
           </button>
           <button
             type="button"
-            onClick={() => setCamera(DEFAULT_CAMERA)}
+            onClick={() => setCamera(effectiveDefaultCamera)}
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dbz-orange/55 bg-dbz-orange/15 px-2.5 py-1 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange/25"
           >
             <Crosshair className="h-3.5 w-3.5" />
             {t("resetView")}
           </button>
+          {locationId != null && (
+            <AdminEditModeOnly>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dbz-orange bg-dbz-orange px-3 py-1 text-xs font-bold uppercase tracking-wider text-black shadow-md transition-all hover:brightness-110"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Modifier le modèle 3D</span>
+              </button>
+            </AdminEditModeOnly>
+          )}
         </div>
       </div>
+      {drawerOpen && locationId != null && (
+        <Cosmology3dEditDrawer
+          locationId={locationId}
+          locationName={current.name}
+          baseBlueprint={baseBlueprint}
+          currentOverride={savedOverride}
+          currentCamera={camera}
+          onLivePreview={(next) => setLiveOverride(next)}
+          onSaved={(next) => {
+            setSavedOverride(next);
+            setLiveOverride(next);
+          }}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
 
       {/* Corps : Hologramme 3D (gauche) + Diaporama (droite) */}
       <div className="mt-5 grid gap-5 lg:grid-cols-12">

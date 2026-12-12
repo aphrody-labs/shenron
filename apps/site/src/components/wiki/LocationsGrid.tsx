@@ -10,6 +10,7 @@ import { mergeArticleAndColumnEvents } from "@/lib/wiki-internal-sources";
 import { isCosmologyLocation } from "@/lib/cosmology-location";
 import { WikiCatalogueToolbar } from "./WikiCatalogueToolbar";
 import { WikiDiscoveryCard } from "./WikiDiscoveryCard";
+import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
 import styles from "./wiki-editorial.module.css";
 
 type MacroScope = "ALL" | "COSMOLOGY" | "PLANETS" | "EARTH";
@@ -157,38 +158,78 @@ export function LocationsGrid({ locations }: { locations: Location[] }) {
         filterLabel={t("realms")}
         count={filtered.length}
       />
+      <AdminEditModeOnly>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 px-4 py-2.5">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+            Mode édition · Cosmologie &amp; Lieux ({locations.length})
+          </span>
+          <AdminInlineEditButton
+            href="/admin/wiki/studio/db_locations/new"
+            label="+ Nouveau lieu"
+          />
+        </div>
+      </AdminEditModeOnly>
       <div className={styles.topicGrid}>
         {filtered.map((location) => {
           const events = mergeArticleAndColumnEvents(location.article, location.key_events);
           return (
-            <WikiDiscoveryCard
-              key={location.slug}
-              href={"/wiki/locations/" + location.slug}
-              title={location.name}
-              subtitle={location.name_ja}
-              image={location.image}
-              description={
-                <>
-                  <p>{location.description}</p>
-                  {events.length > 0 && (
-                    <p>
-                      {t("events")} ·{" "}
-                      {events
-                        .slice(0, 2)
-                        .map((event) => event.title)
-                        .join(" · ")}
-                    </p>
-                  )}
-                </>
-              }
-              meta={[location.realm_type, location.planet].filter(Boolean).join(" · ")}
-              detail={
-                location.debut_chapter ? t("debut") + " · " + location.debut_chapter : t("explore")
-              }
-              category="locations"
-              layout="grid"
-              headingLevel={3}
-            />
+            <div key={location.slug} className="relative min-w-0">
+              <AdminEditModeOnly>
+                <div className="absolute right-2 top-2 z-30">
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_locations/${location.id}`}
+                    label="Éditer"
+                    drawer={{
+                      table: "db_locations",
+                      id: location.id,
+                      title: `Modifier · ${location.name}`,
+                      fields: [
+                        "name",
+                        "nameJa",
+                        "nameRomaji",
+                        "realmType",
+                        "planet",
+                        "image",
+                        "description",
+                        "debutChapter",
+                        "debutEpisode",
+                        "article",
+                        "visible",
+                      ],
+                    }}
+                  />
+                </div>
+              </AdminEditModeOnly>
+              <WikiDiscoveryCard
+                href={"/wiki/locations/" + location.slug}
+                title={location.name}
+                subtitle={location.name_ja}
+                image={location.image}
+                description={
+                  <>
+                    <p>{location.description}</p>
+                    {events.length > 0 && (
+                      <p>
+                        {t("events")} ·{" "}
+                        {events
+                          .slice(0, 2)
+                          .map((event) => event.title)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </>
+                }
+                meta={[location.realm_type, location.planet].filter(Boolean).join(" · ")}
+                detail={
+                  location.debut_chapter
+                    ? t("debut") + " · " + location.debut_chapter
+                    : t("explore")
+                }
+                category="locations"
+                layout="grid"
+                headingLevel={3}
+              />
+            </div>
           );
         })}
       </div>

@@ -28,6 +28,7 @@ import { TechniqueArtworkPanel } from "@/components/wiki/TechniqueArtworkPanel";
 import { resolveTechniqueArtwork } from "@/lib/technique-artwork";
 import { getTechniqueDossier } from "@/lib/technique-dossier";
 import { TechniqueCitationsSection } from "@/components/wiki/TechniqueCitationsSection";
+import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
 
 export const revalidate = 3600;
 
@@ -661,21 +662,111 @@ export default async function TechniqueDetailPage({
               </Link>
             </p>
           )}
+          <AdminEditModeOnly>
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 p-2.5">
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Identité & Noms"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Identité · ${tech.name}`,
+                  fields: ["name", "nameJa", "nameRomaji", "slug"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Type & Créateur"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Classification · ${tech.name}`,
+                  fields: ["type", "creatorId"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Description"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Description · ${tech.name}`,
+                  fields: ["description"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Rubriques & Sections"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Rubriques · ${tech.name}`,
+                  panel: "sections",
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Article complet"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Article · ${tech.name}`,
+                  fields: ["article"],
+                }}
+              />
+            </div>
+          </AdminEditModeOnly>
         </WikiEntityHeader>
       }
       aside={
         <>
           <div className="wiki-infobox">
-            <div className="wiki-infobox-header">
-              <T k="wiki.techniqueDetail.infoboxHeader" />
+            <div className="wiki-infobox-header flex items-center justify-between gap-2">
+              <span>
+                <T k="wiki.techniqueDetail.infoboxHeader" />
+              </span>
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Données"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Données officielles · ${tech.name}`,
+                  fields: [
+                    "name",
+                    "nameJa",
+                    "nameRomaji",
+                    "type",
+                    "creatorId",
+                    "debutChapterId",
+                    "debutEpisodeId",
+                  ],
+                }}
+              />
             </div>
-            <TechniqueArtworkPanel
-              name={tech.name}
-              slug={tech.slug}
-              type={tech.type}
-              nameJa={tech.nameJa}
-              artwork={artwork}
-            />
+            <div className="relative">
+              <TechniqueArtworkPanel
+                name={tech.name}
+                slug={tech.slug}
+                type={tech.type}
+                nameJa={tech.nameJa}
+                artwork={artwork}
+              />
+              <AdminEditModeOnly>
+                <div className="absolute right-2 top-2 z-20">
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                    label="Image / Rognage"
+                    drawer={{
+                      table: "db_techniques",
+                      id: tech.id,
+                      title: `Illustration & Miniature · ${tech.name}`,
+                      fields: ["image"],
+                    }}
+                  />
+                </div>
+              </AdminEditModeOnly>
+            </div>
             <table className="w-full text-left text-xs sm:text-sm">
               <tbody>
                 <tr className="wiki-infobox-row">
@@ -793,6 +884,61 @@ export default async function TechniqueDetailPage({
       }
     >
       <div className="space-y-8">
+        <AdminEditModeOnly>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/30 bg-black/40 px-4 py-2.5">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+              Édition du contenu technique
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Apparitions (Chapitre & Épisode)"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Apparitions · ${tech.name}`,
+                  fields: ["debutChapterId", "debutEpisodeId"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Sections & Blocs"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Sections · ${tech.name}`,
+                  panel: "sections",
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Tous les champs"
+                drawer={{
+                  table: "db_techniques",
+                  id: tech.id,
+                  title: `Édition complète · ${tech.name}`,
+                  fields: [
+                    "name",
+                    "nameJa",
+                    "nameRomaji",
+                    "slug",
+                    "type",
+                    "creatorId",
+                    "image",
+                    "description",
+                    "debutChapterId",
+                    "debutEpisodeId",
+                    "article",
+                  ],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_techniques/${tech.id}`}
+                label="Ouvrir le Studio"
+              />
+            </div>
+          </div>
+        </AdminEditModeOnly>
         {contentPanels.length > 1 ? (
           <WikiSectionsReader panels={contentPanels} />
         ) : (

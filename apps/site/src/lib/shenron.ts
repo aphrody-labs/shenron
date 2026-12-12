@@ -675,6 +675,34 @@ export async function getWikiSections(
   }
 }
 
+/**
+ * Lit la configuration personnalisée du modèle graphique 3D d'un lieu
+ * (stockée dans `bot.db_wiki_sections` sous `key = '__cosmology_3d_config__'`, `visible = false`).
+ */
+export async function getLocation3dOverride(
+  locationId: number,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const rows = await db
+      .select({ body: botWikiSections.body })
+      .from(botWikiSections)
+      .where(
+        and(
+          eq(botWikiSections.entityType, "location"),
+          eq(botWikiSections.entityId, locationId),
+          eq(botWikiSections.key, "__cosmology_3d_config__"),
+        ),
+      )
+      .limit(1);
+    const raw = rows[0]?.body?.trim();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // Wiki Dragon Ball — lu DIRECTEMENT depuis PostgreSQL (schéma `bot`, miroir du
 // SQLite du bot). Découplé de l'API REST du bot : les pages /wiki ne dépendent

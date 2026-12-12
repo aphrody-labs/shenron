@@ -12,7 +12,7 @@ import {
 } from "@/components/wiki/AdminQuickEditDrawer";
 
 export interface AdminDrawerTarget {
-  table: "db_characters" | "db_character_variants";
+  table: "db_characters" | "db_character_variants" | "db_techniques" | "db_locations";
   id: string | number;
   title: string;
   fields?: readonly string[];

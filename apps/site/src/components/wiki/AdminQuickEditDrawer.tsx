@@ -28,7 +28,7 @@ export type QuickEditPanelKind =
   | "new-variant";
 
 export interface QuickEditDrawerProps {
-  table: "db_characters" | "db_character_variants";
+  table: "db_characters" | "db_character_variants" | "db_techniques" | "db_locations";
   id: string | number;
   title: string;
   fields?: readonly string[];
@@ -190,9 +190,15 @@ export function AdminQuickEditDrawer({
             <RelationsPanel table="db_characters" entityId={effectiveCharacterId} />
           ) : panel === "sections" ? (
             <WikiSectionsPanel
-              table="db_characters"
-              entityId={effectiveCharacterId}
-              entityType="character"
+              table={table === "db_character_variants" ? "db_characters" : table}
+              entityId={table === "db_character_variants" ? effectiveCharacterId : String(id)}
+              entityType={
+                table === "db_techniques"
+                  ? "technique"
+                  : table === "db_locations"
+                    ? "location"
+                    : "character"
+              }
             />
           ) : panel === "arcs" ? (
             <CharacterArcsPanel characterId={effectiveCharacterId} />

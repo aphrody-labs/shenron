@@ -7,6 +7,7 @@ import { Pagination } from "@/components/kit/Pagination";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { CharacterCardGrid } from "@/components/wiki/CharacterPosterCard";
 import { TechniqueFamiliesView } from "@/components/wiki/TechniqueFamiliesView";
+import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
 import { TechniqueVisualFallback, techniquePalette } from "@/components/wiki/TechniqueVisualCard";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import {
@@ -215,6 +216,17 @@ export function TechniqueGrid({
       resultCount={filtered.length}
       resultLabel={t("results", { count: filtered.length, total: techniques.length })}
     >
+      <AdminEditModeOnly>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 px-4 py-2.5">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+            Mode édition · Catalogue Techniques ({techniques.length})
+          </span>
+          <AdminInlineEditButton
+            href="/admin/wiki/studio/db_techniques/new"
+            label="+ Nouvelle technique"
+          />
+        </div>
+      </AdminEditModeOnly>
       {view === "families" ? (
         <TechniqueFamiliesView techniques={filtered} access={access} />
       ) : (
@@ -223,7 +235,30 @@ export function TechniqueGrid({
             {visible.map((technique, index) => {
               const palette = techniquePalette(technique.type);
               return (
-                <article key={technique.id} className="min-w-0">
+                <article key={technique.id} className="relative min-w-0">
+                  <AdminEditModeOnly>
+                    <div className="absolute right-2 top-2 z-30 flex items-center gap-1">
+                      <AdminInlineEditButton
+                        href={`/admin/wiki/studio/db_techniques/${technique.id}`}
+                        label="Éditer"
+                        drawer={{
+                          table: "db_techniques",
+                          id: technique.id,
+                          title: `Modifier · ${technique.name}`,
+                          fields: [
+                            "name",
+                            "nameJa",
+                            "nameRomaji",
+                            "type",
+                            "creatorId",
+                            "image",
+                            "description",
+                            "article",
+                          ],
+                        }}
+                      />
+                    </div>
+                  </AdminEditModeOnly>
                   <ClientGatedWrap
                     access={access}
                     href={`/wiki/techniques/${technique.slug}`}

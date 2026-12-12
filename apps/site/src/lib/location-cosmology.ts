@@ -874,3 +874,93 @@ function buildRawLocationScaleBlueprint(
     ],
   };
 }
+
+export const COSMOLOGY_3D_SECTION_KEY = "__cosmology_3d_config__" as const;
+
+export const LOCATION_SCENE_OPTIONS: ReadonlyArray<{
+  value: LocationSceneKind;
+  label: string;
+}> = [
+  { value: "terrestrial-island", label: "Terrestre · Île (Kame House)" },
+  { value: "terrestrial-city", label: "Terrestre · Ville & Métropole" },
+  { value: "terrestrial-snow", label: "Terrestre · Montagnes enneigées" },
+  { value: "terrestrial-mountain", label: "Terrestre · Montagnes & Plateaux" },
+  { value: "terrestrial-vertical", label: "Terrestre · Sanctuaire / Tour Karin" },
+  { value: "living-planet", label: "Monde des Vivants · Planète" },
+  { value: "living-galaxies", label: "Monde des Vivants · 4 Galaxies" },
+  { value: "other-universe", label: "Autre Univers (Univers 6 / Jumeaux)" },
+  { value: "pocket-time-chamber", label: "Dimension · Salle de l'Esprit et du Temps" },
+  { value: "pocket-dead-zone", label: "Dimension · Dead Zone" },
+  { value: "pocket-sugoroku", label: "Dimension · Espace Sugoroku" },
+  { value: "pocket-makai", label: "Dimension · Royaume des Démons (Makai)" },
+  { value: "afterlife-overview", label: "Autre Monde · Vue globale (Ano Yo)" },
+  { value: "afterlife-enma", label: "Autre Monde · Palais du Roi Enma" },
+  { value: "afterlife-serpent", label: "Autre Monde · Route du Serpent" },
+  { value: "afterlife-kaio", label: "Autre Monde · Planète de Kaiō" },
+  { value: "afterlife-heaven", label: "Autre Monde · Paradis & Grand Kaiō" },
+  { value: "afterlife-hell", label: "Autre Monde · Enfer (Jigoku)" },
+  { value: "divine-kaioshin", label: "Divin · Domaine Sacré des Kaiōshin" },
+  { value: "divine-beerus", label: "Divin · Planète de Beerus" },
+  { value: "divine-macrocosm", label: "Divin · Macrocosme (Univers 7)" },
+  { value: "multiverse-zeno", label: "Multivers · Palais du Roi Zeno (12 Univers)" },
+  { value: "multiverse-void", label: "Multivers · Monde du Vide (Tournoi)" },
+];
+
+export interface Location3dCameraOverride {
+  yaw?: number;
+  pitch?: number;
+  zoom?: number;
+  autoRotate?: boolean;
+  rotationSpeed?: number;
+}
+
+export interface Location3dOverride {
+  sceneKind?: LocationSceneKind;
+  stratumId?: DimensionalStratumId;
+  mapTitle?: string;
+  scaleBadge?: string;
+  gravityLabel?: string;
+  accessLabel?: string;
+  humanRatioLabel?: string;
+  sectorCode?: string;
+  terrainTag?: string;
+  camera?: Location3dCameraOverride;
+  scaleModes?: LocationScaleMode[];
+  focusZones?: ScaleFocusZone[];
+}
+
+/**
+ * Fusionne une configuration 3D personnalisée (enregistrée par l'admin)
+ * par-dessus le blueprint cosmologique calculé par défaut.
+ */
+export function applyLocation3dOverride(
+  base: LocationScaleBlueprint,
+  override?: Location3dOverride | null,
+): LocationScaleBlueprint {
+  if (!override) return base;
+  const resolvedStratum =
+    (override.stratumId && DIMENSIONAL_STRATA.find((s) => s.id === override.stratumId)) ||
+    base.stratum;
+  return {
+    ...base,
+    sceneKind: override.sceneKind ?? base.sceneKind,
+    stratum: resolvedStratum,
+    mapTitle: override.mapTitle?.trim() ? override.mapTitle : base.mapTitle,
+    scaleBadge: override.scaleBadge?.trim() ? override.scaleBadge : base.scaleBadge,
+    gravityLabel: override.gravityLabel?.trim() ? override.gravityLabel : base.gravityLabel,
+    accessLabel: override.accessLabel?.trim() ? override.accessLabel : base.accessLabel,
+    humanRatioLabel: override.humanRatioLabel?.trim()
+      ? override.humanRatioLabel
+      : base.humanRatioLabel,
+    sectorCode: override.sectorCode?.trim() ? override.sectorCode : base.sectorCode,
+    terrainTag: override.terrainTag?.trim() ? override.terrainTag : base.terrainTag,
+    scaleModes:
+      Array.isArray(override.scaleModes) && override.scaleModes.length > 0
+        ? override.scaleModes
+        : base.scaleModes,
+    focusZones:
+      Array.isArray(override.focusZones) && override.focusZones.length > 0
+        ? override.focusZones
+        : base.focusZones,
+  };
+}

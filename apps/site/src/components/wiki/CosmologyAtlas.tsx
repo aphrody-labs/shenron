@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { GatedLink } from "@/components/GatedLink";
 import { T } from "@/components/T";
+import { AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
 import type { Location } from "@/lib/db-universe";
 
 interface StratumSpec {
@@ -241,16 +242,37 @@ export function CosmologyAtlas({ locations }: { locations: readonly Location[] }
                 <div className="mt-3.5 flex flex-wrap gap-2">
                   {linked.map(({ slug, loc, fallbackLabel }) =>
                     loc ? (
-                      <GatedLink
-                        key={slug}
-                        href={`/wiki/locations/${loc.slug}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 text-xs font-semibold text-white/90 transition-all hover:border-dbz-orange hover:bg-dbz-orange/15 hover:text-white"
-                      >
-                        <span>{loc.name}</span>
-                        <span className="text-dbz-orange" aria-hidden>
-                          →
-                        </span>
-                      </GatedLink>
+                      <div key={slug} className="inline-flex items-center gap-1">
+                        <GatedLink
+                          href={`/wiki/locations/${loc.slug}`}
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 text-xs font-semibold text-white/90 transition-all hover:border-dbz-orange hover:bg-dbz-orange/15 hover:text-white"
+                        >
+                          <span>{loc.name}</span>
+                          <span className="text-dbz-orange" aria-hidden>
+                            →
+                          </span>
+                        </GatedLink>
+                        <AdminInlineEditButton
+                          href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                          label="Éditer"
+                          drawer={{
+                            table: "db_locations",
+                            id: loc.id,
+                            title: `Cosmologie · ${loc.name}`,
+                            fields: [
+                              "name",
+                              "nameJa",
+                              "nameRomaji",
+                              "realmType",
+                              "planet",
+                              "image",
+                              "description",
+                              "article",
+                              "visible",
+                            ],
+                          }}
+                        />
+                      </div>
                     ) : (
                       <span
                         key={slug}

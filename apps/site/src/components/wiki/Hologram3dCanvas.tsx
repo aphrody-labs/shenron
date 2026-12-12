@@ -38,6 +38,7 @@ export interface HologramCameraState {
   pitch: number;
   zoom: number;
   autoRotate: boolean;
+  rotationSpeed?: number;
 }
 
 export function Hologram3dCanvas({
@@ -482,7 +483,7 @@ export function Hologram3dCanvas({
       time += 0.016;
       const targetCam = camRef.current;
       if (targetCam.autoRotate && !dragRef.current) {
-        currentYaw += 0.0032;
+        currentYaw += targetCam.rotationSpeed ?? 0.0032;
       } else {
         currentYaw += (targetCam.yaw - currentYaw) * 0.14;
       }

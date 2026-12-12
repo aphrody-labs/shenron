@@ -13,6 +13,9 @@ import { WikiEmbeddedBattles } from "@/components/wiki/WikiEmbeddedBattles";
 import { WikiFicheVide } from "@/components/wiki/WikiFicheVide";
 import { WikiSectionsReader } from "@/components/wiki/WikiSectionsReader";
 import { LocationDimensionalGps } from "@/components/wiki/LocationDimensionalGps";
+import { AdminEditModeOnly, AdminInlineEditButton } from "@/components/wiki/AdminInlineEditButton";
+import type { Location3dOverride } from "@/lib/location-cosmology";
+import { getLocation3dOverride } from "@/lib/shenron";
 import { SITE_URL } from "@/lib/config";
 import { assetUrl, dbUniverse } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
@@ -102,15 +105,18 @@ export default async function LocationDetailPage({
     />
   );
 
-  const contentPanels = await buildWikiContentPanels({
-    entityType: "location",
-    entityId: loc.id,
-    article: loc.article,
-    description: loc.description,
-    articleTarget: { table: "db_locations", rowId: loc.id },
-    fallbackHeading: "Présentation",
-    firstPanelExtra: embeddedChroniclesAndBattles,
-  });
+  const [contentPanels, location3dOverride] = await Promise.all([
+    buildWikiContentPanels({
+      entityType: "location",
+      entityId: loc.id,
+      article: loc.article,
+      description: loc.description,
+      articleTarget: { table: "db_locations", rowId: loc.id },
+      fallbackHeading: "Présentation",
+      firstPanelExtra: embeddedChroniclesAndBattles,
+    }),
+    getLocation3dOverride(loc.id),
+  ]);
 
   const gpsPeers = (allLocations ?? []).map((item) => ({
     slug: item.slug,
@@ -127,6 +133,8 @@ export default async function LocationDetailPage({
         planet: loc.planet ?? null,
       }}
       allLocations={gpsPeers}
+      locationId={loc.id}
+      initialOverride={location3dOverride as Location3dOverride | null}
     />
   );
 
@@ -237,13 +245,125 @@ export default async function LocationDetailPage({
               {loc.description}
             </p>
           )}
+          <AdminEditModeOnly>
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 p-2.5">
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Identité & Noms"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Identité · ${loc.name}`,
+                  fields: ["name", "nameJa", "nameRomaji", "slug"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Strate & Planète"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Cosmologie & Strate · ${loc.name}`,
+                  fields: ["realmType", "planet"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Illustration"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Illustration · ${loc.name}`,
+                  fields: ["image"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Description"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Description · ${loc.name}`,
+                  fields: ["description"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Rubriques & Sections"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Rubriques · ${loc.name}`,
+                  panel: "sections",
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Article complet"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Article · ${loc.name}`,
+                  fields: ["article"],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Tous les champs"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Édition complète · ${loc.name}`,
+                  fields: [
+                    "name",
+                    "nameJa",
+                    "nameRomaji",
+                    "slug",
+                    "realmType",
+                    "planet",
+                    "image",
+                    "description",
+                    "debutChapter",
+                    "debutEpisode",
+                    "article",
+                    "visible",
+                  ],
+                }}
+              />
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Ouvrir le Studio"
+              />
+            </div>
+          </AdminEditModeOnly>
         </WikiEntityHeader>
       }
       aside={
         <>
           <div className="wiki-infobox">
-            <div className="wiki-infobox-header">
-              <T k="wiki.locationDetail.infoboxHeader" />
+            <div className="wiki-infobox-header flex items-center justify-between gap-2">
+              <span>
+                <T k="wiki.locationDetail.infoboxHeader" />
+              </span>
+              <AdminInlineEditButton
+                href={`/admin/wiki/studio/db_locations/${loc.id}`}
+                label="Données"
+                drawer={{
+                  table: "db_locations",
+                  id: loc.id,
+                  title: `Données officielles · ${loc.name}`,
+                  fields: [
+                    "name",
+                    "nameJa",
+                    "nameRomaji",
+                    "realmType",
+                    "planet",
+                    "debutChapter",
+                    "debutEpisode",
+                    "visible",
+                  ],
+                }}
+              />
             </div>
             <table className="w-full text-left text-xs sm:text-sm">
               <tbody>
@@ -335,9 +455,12 @@ export default async function LocationDetailPage({
             {scalePanelIndex < 0 && gpsNode}
           </>
         ) : (
-          <div className="wiki-content-card">
-            <WikiFicheVide table="db_locations" rowId={loc.id} label={loc.name} what="location" />
-          </div>
+          <>
+            <div className="wiki-content-card">
+              <WikiFicheVide table="db_locations" rowId={loc.id} label={loc.name} what="location" />
+            </div>
+            {gpsNode}
+          </>
         )}
         {panelsWithGps.length > 1 && scalePanelIndex < 0 && gpsNode}
 
