@@ -20,6 +20,8 @@ import { discordDefaultAvatarUrl } from "@aphrody/shenron-config/public-urls";
 import { getShenronUserResult, xpProgressPercent } from "@/lib/shenron";
 import { getSessionUser } from "@/lib/session";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
+import { TierlistView } from "@/components/tierlist/TierlistView";
+import { listPublicTierlistsByDiscordId } from "@/lib/tierlists";
 
 export const dynamic = "force-dynamic";
 /** A count in the reader's language, like the `<T>` text around it. */
@@ -63,13 +65,18 @@ export default async function ProfilePage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!ID_DISCORD.test(id)) notFound();
   const memberView = query.member === "1";
-  const [result, siteActivity, ledger, viewer] = await Promise.all([
+  const [result, siteActivity, ledger, viewer, profileTierlists] = await Promise.all([
     getShenronUserResult(id),
     readPublicProfileActivity(id).catch(() => null),
     // Registre public des notes : c'est lui qui rend le concours arbitrable
     // (on peut relire fiche par fiche ce qu'un membre a réellement écrit).
     getMemberContributions(id, { limit: 200 }).catch(() => null as MemberContributions | null),
     getSessionUser().catch(() => null),
+    listPublicTierlistsByDiscordId(id, 12).catch(() => ({
+      lists: [],
+      likeCounts: {} as Record<string, number>,
+      totalCount: 0,
+    })),
   ]);
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
@@ -123,6 +130,7 @@ export default async function ProfilePage({
             titleValues={{ name: viewer.user.username }}
             className="mt-8"
           />
+          <ProfileTierlists data={profileTierlists} isOwner={isOwner} />
           <MemberLibrary />
         </div>
       </PageShell>
@@ -264,6 +272,7 @@ export default async function ProfilePage({
           </>
         )}
         {siteActivity && <SiteActivity activity={siteActivity} />}
+        <ProfileTierlists data={profileTierlists} isOwner={isOwner} />
         {ledger && <MemberLedger data={ledger} />}
         <div className="mt-6 grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
           <section className="rounded-2xl border border-white/10 bg-dbz-card p-5 md:p-7">
@@ -351,6 +360,113 @@ export default async function ProfilePage({
         </div>
       </div>
     </PageShell>
+  );
+}
+
+type PublicTierlistsData = Awaited<ReturnType<typeof listPublicTierlistsByDiscordId>>;
+
+function ProfileTierlists({ data, isOwner }: { data: PublicTierlistsData; isOwner: boolean }) {
+  if (data.lists.length === 0 && !isOwner) return null;
+
+  return (
+    <section
+      aria-labelledby="profile-tierlists-title"
+      className="mt-8 rounded-3xl border border-white/10 bg-dbz-card p-5 md:p-7"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="profile-tierlists-title" className="font-saiyan text-3xl text-dbz-orange">
+            <T k="profile.tierlistsTitle" />
+          </h2>
+          <p className="mt-1 text-sm text-white/50">
+            <T k="profile.tierlistsLead" values={{ count: data.totalCount }} />
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isOwner && (
+            <>
+              <Link
+                href="/tierlists/mine"
+                className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-white/80 transition-colors hover:border-dbz-amber/50 hover:text-white"
+              >
+                <T k="tierlists.mine" />
+              </Link>
+              <Link
+                href="/tierlists/new"
+                className="rounded-lg bg-gradient-to-r from-dbz-orange to-dbz-amber px-3.5 py-1.5 text-xs font-bold text-black transition-all hover:brightness-110"
+              >
+                <T k="tierlists.create" />
+              </Link>
+            </>
+          )}
+          {!isOwner && (
+            <Link
+              href="/tierlists"
+              className="text-sm font-semibold text-white/60 hover:text-dbz-orange"
+            >
+              <T k="profile.seeTierlists" />
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {data.lists.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-black/20 p-6 text-center">
+          <p className="text-sm text-white/55">
+            <T k="profile.tierlistsEmptyOwner" />
+          </p>
+          <Link
+            href="/tierlists/new"
+            className="mt-4 inline-flex items-center rounded-xl bg-gradient-to-r from-dbz-orange to-dbz-amber px-5 py-2 text-xs font-bold uppercase tracking-wide text-black transition-all hover:brightness-110"
+          >
+            <T k="tierlists.createMine" />
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {data.lists.map((tl) => {
+            const totalItems = tl.tiers.reduce((n, t) => n + t.items.length, 0);
+            const likes = data.likeCounts[tl.id] ?? 0;
+            return (
+              <Link
+                key={tl.id}
+                href={`/tierlists/${tl.slug}`}
+                className="group block rounded-2xl border border-white/10 bg-black/25 p-4 transition-all hover:border-dbz-orange/60 hover:bg-black/35 hover:shadow-[0_10px_28px_rgba(243,132,24,.12)]"
+              >
+                <div className="mb-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                      {tl.official && (
+                        <span className="rounded-full border border-dbz-yellow/40 bg-dbz-yellow/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-yellow">
+                          <T k="tierlists.officialBadge" />
+                        </span>
+                      )}
+                      {tl.featured && (
+                        <span className="rounded-full border border-dbz-orange/40 bg-dbz-orange/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
+                          <T k="tierlists.featuredBadge" />
+                        </span>
+                      )}
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-white/60">
+                        <T k="tierlists.cardCount" values={{ count: totalItems }} />
+                      </span>
+                    </div>
+                    <h3 className="truncate text-base font-bold text-white transition-colors group-hover:text-dbz-amber">
+                      {tl.title}
+                    </h3>
+                  </div>
+                  {likes > 0 && (
+                    <span className="shrink-0 rounded-full border border-rose-500/25 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-300">
+                      ♥ {likes}
+                    </span>
+                  )}
+                </div>
+                <TierlistView tiers={tl.tiers} compact />
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

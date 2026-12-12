@@ -1,30 +1,65 @@
 "use client";
-/* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react/set-state-in-effect -- reviewed: legacy patterns, behavior preserved */
+/* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react/set-state-in-effect -- reviewed: drag-and-drop & tap-to-place interactions */
 
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import {
+  ArrowDown,
+  ArrowUp,
+  Image as ImageIcon,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings2,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { assetUrl } from "@/lib/assets";
 import type { TierlistItem, TierlistTier } from "@/db/schema";
-import type { OfficialTierlistPayload, SaveTierlistResult } from "@/lib/tierlist-input";
+import {
+  MAX_TIERS,
+  type OfficialTierlistPayload,
+  type SaveTierlistResult,
+} from "@/lib/tierlist-input";
+import {
+  TIERLIST_CUSTOM_CATEGORY,
+  TIERLIST_FILTER_ALL,
+  TIERLIST_OTHER_CATEGORY,
+  extractPoolFacets,
+  filterAndSortPool,
+  type TierlistSortMode,
+} from "@/lib/tierlist-filter";
 
 interface Board {
   tiers: TierlistTier[];
   pool: TierlistItem[];
 }
 
-// Client-safe (lib/tierlists est `server-only`) : on recopie juste le libellé.
-const CUSTOM_CATEGORY = "Mes ajouts";
-/** Filter identity of uncategorised cards; displayed through the catalogue. */
-const OTHER_CATEGORY = "Autres";
-const ALL = "__all__";
+const POOL_PAGE_SIZE = 84;
+
+const TIER_COLOR_PRESETS = [
+  "#ff5252",
+  "#ff9800",
+  "#ffd54f",
+  "#66bb6a",
+  "#42a5f5",
+  "#ab47bc",
+  "#ec407a",
+  "#26c6da",
+  "#8d6e63",
+  "#78909c",
+];
 
 /**
- * Éditeur de tierlist. Trois apports pour l'usage réel :
- *  - tap-pour-placer (mobile + desktop) + glisser-déposer HTML5 (desktop) ;
- *  - **catégories + recherche** dans la réserve pour retrouver une carte vite ;
- *  - **ajout de ses propres cartes** : upload d'image, image par URL, ou carte
- *    texte. À la publication, POST /api/tierlists → redirection.
+ * Éditeur de tierlist Dragon Ball modernisé :
+ *  - Pool complet du wiki filtrable par Série, Saga, Race, Affiliation et recherche
+ *    (accent-insensitive + nom japonais), triable (Canon, A→Z, Z→A) ;
+ *  - Personnalisation des tiers (renommer, couleur, réordonner, ajouter, vider, supprimer) ;
+ *  - Barre d'assignation rapide au clic/tap + glisser-déposer HTML5 fluide ;
+ *  - Pagination progressive de la réserve pour garder 600+ personnages ultra-rapides ;
+ *  - Ajout de cartes personnalisées (upload, URL HTTPS ou texte).
  */
 export function TierlistEditor({
   templateKey,
@@ -61,6 +96,8 @@ export function TierlistEditor({
   const [description, setDescription] = useState(defaultDescription);
   const [board, setBoard] = useState<Board>({ tiers: initialTiers, pool });
   const [selected, setSelected] = useState<string | null>(null);
+  const [editingTierId, setEditingTierId] = useState<string | null>(null);
+  const [dragOverZone, setDragOverZone] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dragId = useRef<string | null>(null);
@@ -71,9 +108,15 @@ export function TierlistEditor({
   const [published, setPublished] = useState(initialPublished);
   const isAdmin = admin && typeof onSave === "function";
 
-  // Filtres de la réserve.
+  // Filtres & tri de la réserve.
   const [search, setSearch] = useState("");
-  const [activeCat, setActiveCat] = useState<string>(ALL);
+  const [activeRace, setActiveRace] = useState<string>(TIERLIST_FILTER_ALL);
+  const [activeSeries, setActiveSeries] = useState<string>(TIERLIST_FILTER_ALL);
+  const [activeSaga, setActiveSaga] = useState<string>(TIERLIST_FILTER_ALL);
+  const [activeAffiliation, setActiveAffiliation] = useState<string>(TIERLIST_FILTER_ALL);
+  const [onlyWithImage, setOnlyWithImage] = useState(false);
+  const [sortMode, setSortMode] = useState<TierlistSortMode>("canonical");
+  const [displayLimit, setDisplayLimit] = useState(POOL_PAGE_SIZE);
 
   // Panneau d'ajout de carte custom.
   const [addOpen, setAddOpen] = useState(false);
@@ -82,6 +125,11 @@ export function TierlistEditor({
   const [uploading, setUploading] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // Remettre la pagination à zéro quand les filtres changent.
+  useEffect(() => {
+    setDisplayLimit(POOL_PAGE_SIZE);
+  }, [search, activeRace, activeSeries, activeSaga, activeAffiliation, onlyWithImage, sortMode]);
 
   function place(itemId: string, targetId: string) {
     setBoard((prev) => {
@@ -98,11 +146,11 @@ export function TierlistEditor({
       let pool2 = take(prev.pool);
       if (!moved) return prev;
       if (targetId === "pool") {
-        pool2 = [...pool2, moved];
+        pool2 = [moved, ...pool2];
       } else {
         const t = tiers.find((x) => x.id === targetId);
         if (t) t.items = [...t.items, moved];
-        else pool2 = [...pool2, moved];
+        else pool2 = [moved, ...pool2];
       }
       return { tiers, pool: pool2 };
     });
@@ -114,16 +162,72 @@ export function TierlistEditor({
   }
 
   function onDrop(e: DragEvent<HTMLElement>, targetId: string) {
-    // Sans `preventDefault`, un fichier ou une image déposés depuis l'extérieur
-    // font naviguer le navigateur vers cette image et on perd le travail en cours.
     e.preventDefault();
+    setDragOverZone(null);
     if (dragId.current) place(dragId.current, targetId);
     dragId.current = null;
   }
 
-  /** `libelle` explicite : l'appelant qui vient de calculer un nom ne peut pas
-   * le passer par `setAddLabel` (état React asynchrone, invisible dans le même
-   * tour). Sans lui, toute image importée s'appelait « Carte ». */
+  // ── Gestion des tiers (renommer, couleur, ordre, ajout, suppression) ──────
+  function updateTier(tierId: string, patch: Partial<Pick<TierlistTier, "label" | "color">>) {
+    setBoard((prev) => ({
+      ...prev,
+      tiers: prev.tiers.map((t) => (t.id === tierId ? { ...t, ...patch } : t)),
+    }));
+  }
+
+  function moveTier(tierId: string, direction: -1 | 1) {
+    setBoard((prev) => {
+      const idx = prev.tiers.findIndex((t) => t.id === tierId);
+      const nextIdx = idx + direction;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= prev.tiers.length) return prev;
+      const next = [...prev.tiers];
+      const [removed] = next.splice(idx, 1);
+      next.splice(nextIdx, 0, removed);
+      return { ...prev, tiers: next };
+    });
+  }
+
+  function clearTier(tierId: string) {
+    setBoard((prev) => {
+      const target = prev.tiers.find((t) => t.id === tierId);
+      if (!target || target.items.length === 0) return prev;
+      return {
+        tiers: prev.tiers.map((t) => (t.id === tierId ? { ...t, items: [] } : t)),
+        pool: [...target.items, ...prev.pool],
+      };
+    });
+  }
+
+  function removeTier(tierId: string) {
+    setBoard((prev) => {
+      if (prev.tiers.length <= 1) return prev;
+      const target = prev.tiers.find((t) => t.id === tierId);
+      const returned = target ? target.items : [];
+      return {
+        tiers: prev.tiers.filter((t) => t.id !== tierId),
+        pool: [...returned, ...prev.pool],
+      };
+    });
+    if (editingTierId === tierId) setEditingTierId(null);
+  }
+
+  function addTier() {
+    setBoard((prev) => {
+      if (prev.tiers.length >= MAX_TIERS) return prev;
+      const color = TIER_COLOR_PRESETS[prev.tiers.length % TIER_COLOR_PRESETS.length];
+      const nextLabel = `T${prev.tiers.length + 1}`;
+      return {
+        ...prev,
+        tiers: [
+          ...prev.tiers,
+          { id: `tier-${crypto.randomUUID().slice(0, 8)}`, label: nextLabel, color, items: [] },
+        ],
+      };
+    });
+  }
+
+  // ── Ajout de carte personnalisée ──────────────────────────────────────────
   function addCard(image: string | null, libelle?: string) {
     const label = (libelle ?? addLabel).trim() || (image ? tEditor("defaultCardLabel") : "");
     if (!label) {
@@ -134,13 +238,16 @@ export function TierlistEditor({
       id: `custom:${crypto.randomUUID().slice(0, 12)}`,
       label: label.slice(0, 60),
       image,
-      category: CUSTOM_CATEGORY,
+      category: TIERLIST_CUSTOM_CATEGORY,
     };
     setBoard((prev) => ({ ...prev, pool: [item, ...prev.pool] }));
     setAddLabel("");
     setAddUrl("");
     setAddError(null);
-    setActiveCat(CUSTOM_CATEGORY);
+    setActiveRace(TIERLIST_CUSTOM_CATEGORY);
+    setActiveSeries(TIERLIST_FILTER_ALL);
+    setActiveSaga(TIERLIST_FILTER_ALL);
+    setActiveAffiliation(TIERLIST_FILTER_ALL);
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -190,7 +297,6 @@ export function TierlistEditor({
     }
     setSaving(true);
 
-    // Mode admin : sauvegarde via la Server Action (création ou édition).
     if (isAdmin && onSave) {
       try {
         const res = await onSave({
@@ -217,7 +323,6 @@ export function TierlistEditor({
       return;
     }
 
-    // Flux public : POST /api/tierlists → page de la tierlist.
     try {
       const res = await fetch("/api/tierlists", {
         method: "POST",
@@ -230,8 +335,6 @@ export function TierlistEditor({
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { slug?: string; error?: string };
-      // Sans le contrôle du slug, une réponse 200 sans slug envoyait sur
-      // `/tierlists/undefined` (404) en laissant croire à un enregistrement réussi.
       if (!res.ok || !data.slug) {
         setError(data.error ?? tEditor("saveError"));
         setSaving(false);
@@ -244,136 +347,421 @@ export function TierlistEditor({
     }
   }
 
-  // Catégories présentes dans la réserve (pour les onglets de filtre).
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const it of board.pool) set.add(it.category || OTHER_CATEGORY);
-    return [...set].toSorted((a, b) =>
-      a === CUSTOM_CATEGORY ? -1 : b === CUSTOM_CATEGORY ? 1 : a.localeCompare(b),
-    );
-  }, [board.pool]);
+  // Facettes dynamiques calculées depuis la réserve courante.
+  const facets = useMemo(() => extractPoolFacets(board.pool), [board.pool]);
 
-  // Si la catégorie active disparaît (toutes ses cartes placées dans des tiers),
-  // on revient sur « Tous » pour ne pas bloquer la réserve sur un filtre vide.
   useEffect(() => {
-    if (activeCat !== ALL && !categories.includes(activeCat)) setActiveCat(ALL);
-  }, [categories, activeCat]);
+    if (activeRace !== TIERLIST_FILTER_ALL && !facets.races.some((r) => r.value === activeRace)) {
+      setActiveRace(TIERLIST_FILTER_ALL);
+    }
+  }, [facets.races, activeRace]);
 
-  const visiblePool = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return board.pool.filter((it) => {
-      if (activeCat !== ALL && (it.category || OTHER_CATEGORY) !== activeCat) return false;
-      if (q && !it.label.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [board.pool, search, activeCat]);
+  useEffect(() => {
+    if (
+      activeSeries !== TIERLIST_FILTER_ALL &&
+      !facets.series.some((s) => s.value === activeSeries)
+    ) {
+      setActiveSeries(TIERLIST_FILTER_ALL);
+    }
+  }, [facets.series, activeSeries]);
 
-  const placedCount = board.tiers.reduce((n, t) => n + t.items.length, 0);
+  useEffect(() => {
+    if (activeSaga !== TIERLIST_FILTER_ALL && !facets.sagas.some((s) => s.value === activeSaga)) {
+      setActiveSaga(TIERLIST_FILTER_ALL);
+    }
+  }, [facets.sagas, activeSaga]);
 
-  const renderCard = (it: TierlistItem) => (
-    <button
-      key={it.id}
-      type="button"
-      draggable
-      onDragStart={() => {
-        dragId.current = it.id;
-      }}
-      onClick={(e) => {
-        // Le clic ne doit PAS remonter à la zone (tier ou réserve) : elle y
-        // placerait aussitôt la carte précédemment sélectionnée, puis
-        // annulerait la sélection qu'on vient tout juste de faire.
-        e.stopPropagation();
-        setSelected((s) => (s === it.id ? null : it.id));
-      }}
-      aria-pressed={selected === it.id}
-      title={it.label}
-      className={`relative block h-14 w-14 shrink-0 cursor-grab overflow-hidden rounded-md border bg-white/5 transition-all active:cursor-grabbing sm:h-16 sm:w-16 ${
-        selected === it.id
-          ? "border-dbz-amber ring-2 ring-dbz-amber scale-105"
-          : "border-white/10 hover:border-white/40"
-      }`}
-    >
-      {it.image ? (
-        <img
-          src={assetUrl(it.image)}
-          alt={it.label}
-          loading="lazy"
-          className="h-full w-full object-cover object-top"
-        />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center px-0.5 text-center text-[11px] font-semibold leading-tight text-white/70">
-          {it.label}
-        </span>
-      )}
-    </button>
+  useEffect(() => {
+    if (
+      activeAffiliation !== TIERLIST_FILTER_ALL &&
+      !facets.affiliations.some((a) => a.value === activeAffiliation)
+    ) {
+      setActiveAffiliation(TIERLIST_FILTER_ALL);
+    }
+  }, [facets.affiliations, activeAffiliation]);
+
+  const visiblePool = useMemo(
+    () =>
+      filterAndSortPool(board.pool, {
+        search,
+        race: activeRace,
+        series: activeSeries,
+        saga: activeSaga,
+        affiliation: activeAffiliation,
+        onlyWithImage,
+        sort: sortMode,
+      }),
+    [
+      board.pool,
+      search,
+      activeRace,
+      activeSeries,
+      activeSaga,
+      activeAffiliation,
+      onlyWithImage,
+      sortMode,
+    ],
   );
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={120}
-          aria-label={tEditor("titleLabel")}
-          placeholder={tEditor("titleLabel")}
-          className="rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm font-bold text-white outline-none focus:border-dbz-amber"
-        />
-        <input
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          maxLength={200}
-          aria-label={tEditor("descriptionLabel")}
-          placeholder={tEditor("descriptionPlaceholder")}
-          className="rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white/80 outline-none focus:border-dbz-amber"
-        />
-      </div>
+  const displayedPool = useMemo(
+    () => visiblePool.slice(0, displayLimit),
+    [visiblePool, displayLimit],
+  );
 
-      <p className="text-[12px] text-white/50">
-        {tEditor("instructions")} {selected ? tEditor("cardSelected") : ""}
-      </p>
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    activeRace !== TIERLIST_FILTER_ALL ||
+    activeSeries !== TIERLIST_FILTER_ALL ||
+    activeSaga !== TIERLIST_FILTER_ALL ||
+    activeAffiliation !== TIERLIST_FILTER_ALL ||
+    onlyWithImage ||
+    sortMode !== "canonical";
 
-      {/* Tiers */}
-      <div className="flex flex-col gap-1.5">
-        {board.tiers.map((t) => (
-          <div
-            key={t.id}
-            onClick={() => onTapZone(t.id)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => onDrop(e, t.id)}
-            className={`flex overflow-hidden rounded-lg border transition-colors ${
-              selected ? "cursor-pointer border-dbz-amber/40" : "border-white/10"
-            }`}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onTapZone(t.id);
-              }}
-              aria-label={tEditor("placeInTier", { tier: t.label })}
-              className="flex w-14 shrink-0 cursor-pointer items-center justify-center text-lg font-black text-black/85 sm:w-16"
-              style={{ background: t.color }}
-            >
-              {t.label}
-            </button>
-            <div className="flex min-h-[4.5rem] flex-1 flex-wrap content-start gap-1 bg-black/30 p-1.5">
-              {t.items.map(renderCard)}
-            </div>
-          </div>
-        ))}
-      </div>
+  function clearFilters() {
+    setSearch("");
+    setActiveRace(TIERLIST_FILTER_ALL);
+    setActiveSeries(TIERLIST_FILTER_ALL);
+    setActiveSaga(TIERLIST_FILTER_ALL);
+    setActiveAffiliation(TIERLIST_FILTER_ALL);
+    setOnlyWithImage(false);
+    setSortMode("canonical");
+  }
 
-      {/* Réserve (cartes non classées) + filtres + ajout */}
-      <div
-        onClick={() => onTapZone("pool")}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => onDrop(e, "pool")}
-        className={`rounded-xl border bg-black/40 p-3 ${
-          selected ? "cursor-pointer border-dbz-amber/40" : "border-white/10"
+  const placedCount = board.tiers.reduce((n, t) => n + t.items.length, 0);
+  const totalCount = placedCount + board.pool.length;
+
+  const selectedItem = useMemo(() => {
+    if (!selected) return null;
+    const inPool = board.pool.find((i) => i.id === selected);
+    if (inPool) return inPool;
+    for (const t of board.tiers) {
+      const found = t.items.find((i) => i.id === selected);
+      if (found) return found;
+    }
+    return null;
+  }, [selected, board]);
+
+  const renderCard = (it: TierlistItem) => {
+    const isSel = selected === it.id;
+    const subtitle = it.sagas?.[0] || it.category || null;
+    return (
+      <button
+        key={it.id}
+        type="button"
+        draggable
+        onDragStart={() => {
+          dragId.current = it.id;
+        }}
+        onDragEnd={() => {
+          setDragOverZone(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setSelected((s) => (s === it.id ? null : it.id));
+        }}
+        aria-pressed={isSel}
+        title={subtitle ? `${it.label} — ${subtitle}` : it.label}
+        className={`group relative block h-16 w-16 shrink-0 cursor-grab overflow-hidden rounded-lg border bg-gradient-to-b from-white/10 to-black/60 transition-all duration-150 active:cursor-grabbing sm:h-[4.5rem] sm:w-[4.5rem] ${
+          isSel
+            ? "z-10 scale-105 border-dbz-amber ring-2 ring-dbz-amber shadow-[0_0_18px_rgba(246,177,45,.45)]"
+            : "border-white/12 hover:z-10 hover:scale-105 hover:border-dbz-orange/70 hover:shadow-[0_0_12px_rgba(243,132,24,.3)]"
         }`}
       >
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        {it.image ? (
+          <>
+            <img
+              src={assetUrl(it.image)}
+              alt={it.label}
+              loading="lazy"
+              className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+            />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/95 via-black/70 to-transparent px-1 pb-0.5 pt-3 text-center text-[10px] font-semibold leading-tight text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              {it.label}
+            </span>
+          </>
+        ) : (
+          <span className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_top,rgba(243,132,24,.22),rgba(12,12,16,.9))] px-1 text-center">
+            <span className="font-saiyan text-base leading-none text-dbz-amber/90">
+              {it.label.slice(0, 2).toUpperCase()}
+            </span>
+            <span className="mt-1 line-clamp-2 text-[9px] font-semibold leading-tight text-white/80">
+              {it.label}
+            </span>
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* En-tête : titre, description & progression */}
+      <div className="rounded-2xl border border-white/12 bg-[linear-gradient(145deg,rgba(243,132,24,.08),rgba(0,0,0,.45))] p-4 shadow-[0_12px_36px_rgba(0,0,0,.35)]">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={120}
+            aria-label={tEditor("titleLabel")}
+            placeholder={tEditor("titleLabel")}
+            className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm font-bold text-white outline-none transition-colors focus:border-dbz-amber"
+          />
+          <input
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={200}
+            aria-label={tEditor("descriptionLabel")}
+            placeholder={tEditor("descriptionPlaceholder")}
+            className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm text-white/85 outline-none transition-colors focus:border-dbz-amber"
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-white/60">
+          <p className="flex items-center gap-1.5">
+            <Sparkles size={14} className="shrink-0 text-dbz-amber" aria-hidden />
+            <span>{tEditor("instructions")}</span>
+          </p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-dbz-amber/30 bg-dbz-amber/10 px-3 py-1 text-[11px] font-bold text-dbz-amber">
+            {tEditor("progress", { placed: placedCount, total: totalCount })}
+          </span>
+        </div>
+      </div>
+
+      {/* Barre d'assignation rapide quand une carte est sélectionnée */}
+      {selectedItem && (
+        <div className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dbz-amber/50 bg-[#17130d]/95 p-3 shadow-[0_12px_36px_rgba(0,0,0,.65)] backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-dbz-amber/50 bg-black/50">
+              {selectedItem.image ? (
+                <img
+                  src={assetUrl(selectedItem.image)}
+                  alt={selectedItem.label}
+                  className="h-full w-full object-cover object-top"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center font-saiyan text-sm text-dbz-amber">
+                  {selectedItem.label.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-white">{selectedItem.label}</p>
+              <p className="truncate text-[11px] text-white/55">
+                {[selectedItem.category, selectedItem.sagas?.[0]].filter(Boolean).join(" · ") ||
+                  tEditor("cardSelected")}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {board.tiers.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => place(selectedItem.id, t.id)}
+                className="min-w-9 rounded-lg px-2.5 py-1.5 text-xs font-black text-black/90 shadow-sm transition-transform hover:scale-105"
+                style={{ background: t.color }}
+              >
+                {t.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => place(selectedItem.id, "pool")}
+              className="rounded-lg border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/80 hover:border-white/45"
+            >
+              {tEditor("sendToPoolShort")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label={tCommon("close")}
+              className="rounded-lg p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tiers */}
+      <div className="flex flex-col gap-2">
+        {board.tiers.map((t, tierIdx) => {
+          const isEditing = editingTierId === t.id;
+          const isOver = dragOverZone === t.id;
+          return (
+            <div
+              key={t.id}
+              onClick={() => onTapZone(t.id)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (dragOverZone !== t.id) setDragOverZone(t.id);
+              }}
+              onDragLeave={() => {
+                if (dragOverZone === t.id) setDragOverZone(null);
+              }}
+              onDrop={(e) => onDrop(e, t.id)}
+              className={`overflow-hidden rounded-xl border transition-all ${
+                isOver
+                  ? "border-dbz-amber bg-dbz-amber/10 ring-1 ring-dbz-amber"
+                  : selected
+                    ? "cursor-pointer border-dbz-amber/40 bg-black/35"
+                    : "border-white/12 bg-black/35"
+              }`}
+            >
+              <div className="flex">
+                <div
+                  className="relative flex w-16 shrink-0 flex-col items-center justify-center px-1 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.35)] sm:w-20"
+                  style={{ background: t.color }}
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTapZone(t.id);
+                    }}
+                    aria-label={tEditor("placeInTier", { tier: t.label })}
+                    className="w-full cursor-pointer break-words text-lg font-black leading-tight text-black/85 sm:text-xl"
+                  >
+                    {t.label}
+                  </button>
+                  <span className="mt-0.5 rounded-full bg-black/20 px-1.5 text-[10px] font-bold text-black/80">
+                    {t.items.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingTierId((cur) => (cur === t.id ? null : t.id));
+                    }}
+                    aria-label={tEditor("editTier", { tier: t.label })}
+                    className="mt-1 rounded p-0.5 text-black/60 transition-colors hover:bg-black/20 hover:text-black"
+                  >
+                    <Settings2 size={13} />
+                  </button>
+                </div>
+
+                <div className="flex min-h-[5rem] flex-1 flex-wrap content-start gap-1.5 p-2">
+                  {t.items.map(renderCard)}
+                  {t.items.length === 0 && (
+                    <span className="self-center px-2 text-[12px] italic text-white/30">
+                      {selected ? tEditor("tapToDropHere") : "—"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Panneau d'édition du tier */}
+              {isEditing && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex flex-wrap items-center gap-3 border-t border-white/10 bg-[#121217] px-3 py-2.5 text-xs"
+                >
+                  <input
+                    value={t.label}
+                    onChange={(e) => updateTier(t.id, { label: e.target.value.slice(0, 24) })}
+                    maxLength={24}
+                    aria-label={tEditor("tierNameLabel")}
+                    className="w-28 rounded-md border border-white/15 bg-black/60 px-2 py-1 text-xs font-bold text-white outline-none focus:border-dbz-amber"
+                  />
+                  <div className="flex flex-wrap items-center gap-1">
+                    {TIER_COLOR_PRESETS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => updateTier(t.id, { color: c })}
+                        aria-label={c}
+                        className={`h-5 w-5 rounded-full border transition-transform hover:scale-110 ${
+                          t.color.toLowerCase() === c
+                            ? "border-white ring-2 ring-white/50"
+                            : "border-black/40"
+                        }`}
+                        style={{ background: c }}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={/^#[0-9a-fA-F]{6}$/.test(t.color) ? t.color : "#ff9800"}
+                      onChange={(e) => updateTier(t.id, { color: e.target.value })}
+                      aria-label={tEditor("tierColorLabel")}
+                      className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                  </div>
+                  <div className="ml-auto flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveTier(t.id, -1)}
+                      disabled={tierIdx === 0}
+                      title={tEditor("moveTierUp")}
+                      className="rounded-md border border-white/15 p-1 text-white/75 hover:border-white/40 disabled:opacity-30"
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveTier(t.id, 1)}
+                      disabled={tierIdx === board.tiers.length - 1}
+                      title={tEditor("moveTierDown")}
+                      className="rounded-md border border-white/15 p-1 text-white/75 hover:border-white/40 disabled:opacity-30"
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    {t.items.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => clearTier(t.id)}
+                        className="rounded-md border border-white/15 px-2 py-1 text-[11px] font-semibold text-white/75 hover:border-dbz-amber/50 hover:text-dbz-amber"
+                      >
+                        {tEditor("clearTier")}
+                      </button>
+                    )}
+                    {board.tiers.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeTier(t.id)}
+                        title={tEditor("deleteTier")}
+                        className="rounded-md border border-rose-500/30 p-1 text-rose-400 hover:bg-rose-500/15"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {board.tiers.length < MAX_TIERS && (
+          <button
+            type="button"
+            onClick={addTier}
+            className="inline-flex w-fit items-center gap-1.5 self-start rounded-lg border border-dashed border-white/20 px-3 py-1.5 text-xs font-semibold text-white/65 transition-colors hover:border-dbz-amber/60 hover:text-dbz-amber"
+          >
+            <Plus size={14} />
+            {tEditor("addTier")}
+          </button>
+        )}
+      </div>
+
+      {/* Réserve (cartes non classées) + filtres avancés + ajout */}
+      <div
+        onClick={() => onTapZone("pool")}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (dragOverZone !== "pool") setDragOverZone("pool");
+        }}
+        onDragLeave={() => {
+          if (dragOverZone === "pool") setDragOverZone(null);
+        }}
+        onDrop={(e) => onDrop(e, "pool")}
+        className={`rounded-2xl border bg-[#121116]/90 p-4 transition-colors ${
+          dragOverZone === "pool"
+            ? "border-dbz-amber ring-1 ring-dbz-amber"
+            : selected
+              ? "cursor-pointer border-dbz-amber/40"
+              : "border-white/12"
+        }`}
+      >
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={(e) => {
@@ -381,28 +769,43 @@ export function TierlistEditor({
               onTapZone("pool");
             }}
             aria-label={tEditor("returnToPool")}
-            className="cursor-pointer text-[12px] font-bold uppercase tracking-[0.14em] text-white/55"
+            className="cursor-pointer font-scouter text-[12px] font-bold uppercase tracking-[0.16em] text-dbz-amber"
           >
             {tEditor("pool", { count: visiblePool.length })}
             {visiblePool.length !== board.pool.length ? ` / ${board.pool.length}` : ""}
           </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setAddOpen((v) => !v);
-            }}
-            className="rounded-md border border-dbz-amber/40 px-2.5 py-1 text-[12px] font-bold text-dbz-amber hover:bg-dbz-amber/10"
-          >
-            {addOpen ? tCommon("close") : tEditor("addImage")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearFilters();
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[12px] font-semibold text-white/70 hover:border-white/40 hover:text-white"
+              >
+                <RotateCcw size={12} />
+                {tEditor("resetFilters")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAddOpen((v) => !v);
+              }}
+              className="rounded-lg border border-dbz-amber/45 bg-dbz-amber/10 px-3 py-1 text-[12px] font-bold text-dbz-amber transition-colors hover:bg-dbz-amber/20"
+            >
+              {addOpen ? tCommon("close") : tEditor("addImage")}
+            </button>
+          </div>
         </div>
 
         {/* Panneau d'ajout de carte custom */}
         {addOpen && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="mb-3 grid gap-2 rounded-lg border border-white/10 bg-black/40 p-3 sm:grid-cols-[1fr_auto]"
+            className="mb-4 grid gap-2.5 rounded-xl border border-white/12 bg-black/45 p-3.5 sm:grid-cols-[1fr_auto]"
           >
             <input
               value={addLabel}
@@ -410,7 +813,7 @@ export function TierlistEditor({
               maxLength={60}
               aria-label={tEditor("newCardName")}
               placeholder={tEditor("newCardNamePlaceholder")}
-              className="rounded-md border border-white/15 bg-black/50 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber sm:col-span-2"
+              className="rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-sm text-white outline-none focus:border-dbz-amber sm:col-span-2"
             />
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -422,7 +825,7 @@ export function TierlistEditor({
                   const f = e.target.files?.[0];
                   if (f) void onPickFile(f);
                 }}
-                className="max-w-[12rem] text-[12px] text-white/70 file:mr-2 file:rounded file:border-0 file:bg-dbz-amber file:px-2 file:py-1 file:text-[12px] file:font-bold file:text-black"
+                className="max-w-[13rem] text-[12px] text-white/70 file:mr-2 file:rounded file:border-0 file:bg-dbz-amber file:px-2.5 file:py-1 file:text-[12px] file:font-bold file:text-black"
               />
               {uploading && (
                 <span className="text-[12px] text-white/50">{tEditor("uploading")}</span>
@@ -434,12 +837,12 @@ export function TierlistEditor({
                 onChange={(e) => setAddUrl(e.target.value)}
                 aria-label={tEditor("imageUrlLabel")}
                 placeholder={tEditor("imageUrlPlaceholder")}
-                className="min-w-0 flex-1 rounded-md border border-white/15 bg-black/50 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
+                className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
               />
               <button
                 type="button"
                 onClick={addByUrl}
-                className="shrink-0 rounded-md border border-white/20 px-2.5 py-1.5 text-[12px] font-bold text-white/80 hover:border-white/50"
+                className="shrink-0 rounded-lg border border-white/20 px-3 py-1.5 text-[12px] font-bold text-white/85 hover:border-white/50"
               >
                 URL
               </button>
@@ -447,7 +850,7 @@ export function TierlistEditor({
             <button
               type="button"
               onClick={() => addCard(null)}
-              className="justify-self-start text-[12px] text-white/50 hover:text-white/80 sm:col-span-2"
+              className="justify-self-start text-[12px] text-white/55 hover:text-white/85 sm:col-span-2"
             >
               {tEditor("addTextCard")}
             </button>
@@ -459,45 +862,161 @@ export function TierlistEditor({
           </div>
         )}
 
-        {/* Recherche + onglets catégories */}
+        {/* Barre de filtres multi-critères (Recherche, Tri, Série, Saga, Race, Affiliation) */}
         {board.pool.length > 0 && (
-          <div className="mb-2 flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label={tEditor("searchLabel")}
-              placeholder={tEditor("searchPlaceholder")}
-              className="w-full rounded-md border border-white/12 bg-black/50 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber sm:max-w-xs"
-            />
-            {categories.length > 1 && (
-              <div className="flex flex-wrap gap-1.5">
+          <div className="mb-3.5 flex flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Recherche */}
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"
+                  aria-hidden
+                />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label={tEditor("searchLabel")}
+                  placeholder={tEditor("searchPlaceholder")}
+                  className="w-full rounded-lg border border-white/15 bg-black/55 py-1.5 pl-8 pr-3 text-sm text-white outline-none focus:border-dbz-amber"
+                />
+              </div>
+
+              {/* Filtre Saga */}
+              {facets.sagas.length > 0 && (
+                <select
+                  value={activeSaga}
+                  onChange={(e) => setActiveSaga(e.target.value)}
+                  aria-label={tEditor("filterSaga")}
+                  className="rounded-lg border border-white/15 bg-black/70 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
+                >
+                  <option value={TIERLIST_FILTER_ALL}>{tEditor("allSagas")}</option>
+                  {facets.sagas.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.value} ({s.count})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Filtre Affiliation */}
+              {facets.affiliations.length > 0 && (
+                <select
+                  value={activeAffiliation}
+                  onChange={(e) => setActiveAffiliation(e.target.value)}
+                  aria-label={tEditor("filterAffiliation")}
+                  className="rounded-lg border border-white/15 bg-black/70 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
+                >
+                  <option value={TIERLIST_FILTER_ALL}>{tEditor("allAffiliations")}</option>
+                  {facets.affiliations.map((a) => (
+                    <option key={a.value} value={a.value}>
+                      {a.value} ({a.count})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Tri */}
+              <select
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as TierlistSortMode)}
+                aria-label={tEditor("sortLabel")}
+                className="rounded-lg border border-white/15 bg-black/70 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
+              >
+                <option value="canonical">{tEditor("sortCanonical")}</option>
+                <option value="alpha-asc">{tEditor("sortAlphaAsc")}</option>
+                <option value="alpha-desc">{tEditor("sortAlphaDesc")}</option>
+              </select>
+            </div>
+
+            {/* Pilules Série + filtre image */}
+            {(facets.series.length > 0 || board.pool.some((i) => !i.image)) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {facets.series.length > 0 && (
+                  <>
+                    <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                      {tEditor("filterSeries")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSeries(TIERLIST_FILTER_ALL)}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                        activeSeries === TIERLIST_FILTER_ALL
+                          ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
+                          : "border-white/12 text-white/60 hover:border-white/35"
+                      }`}
+                    >
+                      {tCommon("filterAll")}
+                    </button>
+                    {facets.series.map((s) => (
+                      <button
+                        key={s.value}
+                        type="button"
+                        onClick={() => setActiveSeries(s.value)}
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                          activeSeries === s.value
+                            ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
+                            : "border-white/12 text-white/60 hover:border-white/35"
+                        }`}
+                      >
+                        {s.value} <span className="opacity-65">({s.count})</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+
+                {board.pool.some((i) => !i.image) && (
+                  <button
+                    type="button"
+                    onClick={() => setOnlyWithImage((v) => !v)}
+                    aria-pressed={onlyWithImage}
+                    className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                      onlyWithImage
+                        ? "border-sky-400/60 bg-sky-400/15 text-sky-300"
+                        : "border-white/12 text-white/55 hover:border-white/35"
+                    }`}
+                  >
+                    <ImageIcon size={11} />
+                    {tEditor("onlyWithImage")}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Pilules Race */}
+            {facets.races.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                  {tEditor("filterRace")}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setActiveCat(ALL)}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    activeCat === ALL
+                  onClick={() => setActiveRace(TIERLIST_FILTER_ALL)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                    activeRace === TIERLIST_FILTER_ALL
                       ? "border-dbz-amber bg-dbz-amber/15 text-dbz-amber"
-                      : "border-white/12 text-white/55 hover:border-white/35"
+                      : "border-white/12 text-white/60 hover:border-white/35"
                   }`}
                 >
                   {tCommon("filterAll")}
                 </button>
-                {categories.map((c) => (
+                {facets.races.map((r) => (
                   <button
-                    key={c}
+                    key={r.value}
                     type="button"
-                    onClick={() => setActiveCat(c)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                      activeCat === c
+                    onClick={() => setActiveRace(r.value)}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                      activeRace === r.value
                         ? "border-dbz-amber bg-dbz-amber/15 text-dbz-amber"
-                        : "border-white/12 text-white/55 hover:border-white/35"
+                        : "border-white/12 text-white/60 hover:border-white/35"
                     }`}
                   >
-                    {c === CUSTOM_CATEGORY
+                    {r.value === TIERLIST_CUSTOM_CATEGORY
                       ? tEditor("customCategory")
-                      : c === OTHER_CATEGORY
+                      : r.value === TIERLIST_OTHER_CATEGORY
                         ? tEditor("otherCategory")
-                        : c}
+                        : r.value}{" "}
+                    <span className="opacity-65">({r.count})</span>
                   </button>
                 ))}
               </div>
@@ -505,8 +1024,9 @@ export function TierlistEditor({
           </div>
         )}
 
-        <div className="flex max-h-72 flex-wrap content-start gap-1 overflow-y-auto">
-          {visiblePool.map(renderCard)}
+        {/* Grille de cartes de la réserve */}
+        <div className="flex max-h-[26rem] flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
+          {displayedPool.map(renderCard)}
           {board.pool.length === 0 &&
             (placedCount > 0 ? (
               <span className="text-[12px] italic text-white/50">{tEditor("allPlaced")}</span>
@@ -517,11 +1037,36 @@ export function TierlistEditor({
             <span className="text-[12px] italic text-white/50">{tEditor("noMatch")}</span>
           )}
         </div>
+
+        {/* Pagination progressive pour garder l'UI fluide avec 600+ personnages */}
+        {visiblePool.length > displayLimit && (
+          <div
+            className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setDisplayLimit((n) => n + POOL_PAGE_SIZE)}
+              className="rounded-lg border border-dbz-amber/40 bg-dbz-amber/10 px-4 py-1.5 text-xs font-bold text-dbz-amber transition-colors hover:bg-dbz-amber/20"
+            >
+              {tEditor("showMore", {
+                remaining: visiblePool.length - displayLimit,
+              })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayLimit(visiblePool.length)}
+              className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/65 transition-colors hover:border-white/40 hover:text-white"
+            >
+              {tEditor("showAll", { count: visiblePool.length })}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Drapeaux de curation — admin uniquement. */}
       {isAdmin && (
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dbz-amber/25 bg-black/30 p-3">
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dbz-amber/25 bg-black/30 p-3.5">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-dbz-amber/80">
             {tEditor("curation")}
           </span>
@@ -561,12 +1106,12 @@ export function TierlistEditor({
         </p>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={save}
           disabled={saving}
-          className="rounded-lg bg-dbz-amber px-5 py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="rounded-xl bg-gradient-to-r from-dbz-orange to-dbz-amber px-6 py-2.5 text-sm font-bold text-black shadow-[0_6px_24px_rgba(243,132,24,.35)] transition-all hover:brightness-110 disabled:opacity-50"
         >
           {saving
             ? tEditor("saving")
@@ -579,10 +1124,6 @@ export function TierlistEditor({
         <button
           type="button"
           onClick={() => {
-            // Renvoyer TOUTES les cartes du plateau dans la réserve, pas seulement
-            // le `pool` d'origine : en édition admin la réserve exclut déjà les
-            // cartes classées, et une carte ajoutée à la main n'y figure jamais —
-            // réinitialiser les faisait toutes disparaître définitivement.
             setBoard((prev) => {
               const vues = new Set<string>();
               const reserve = [...prev.pool, ...prev.tiers.flatMap((t) => t.items)].filter(
@@ -592,7 +1133,7 @@ export function TierlistEditor({
             });
             setSelected(null);
           }}
-          className="text-[13px] text-white/50 hover:text-white/80"
+          className="rounded-xl border border-white/15 px-4 py-2.5 text-[13px] font-semibold text-white/60 transition-colors hover:border-white/35 hover:text-white"
         >
           {tEditor("reset")}
         </button>

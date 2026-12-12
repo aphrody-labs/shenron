@@ -35,16 +35,21 @@ export default async function CreerTierlistPage({
       <PageShell width="prose">
         <PageHeader eyebrow={t("eyebrow")} title={t("create")} subtitle={t("pickTheme")} />
         <div className="grid gap-4 sm:grid-cols-2">
-          {TIERLIST_TEMPLATES.map((template) => (
+          {TIERLIST_TEMPLATES.map((template, idx) => (
             <Link
               key={template.key}
               href={`/tierlists/new?template=${template.key}`}
-              className="dbz-panel block p-5 transition-colors hover:border-dbz-orange/60"
+              className="dbz-panel group relative overflow-hidden p-5 transition-all hover:border-dbz-orange/65 hover:shadow-[0_12px_32px_rgba(243,132,24,.15)]"
             >
-              <h2 className="text-lg font-bold text-white">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="rounded-full border border-dbz-amber/30 bg-dbz-amber/10 px-2.5 py-0.5 font-scouter text-[10px] font-bold uppercase tracking-wider text-dbz-amber">
+                  {idx === 0 ? "★" : `#${idx + 1}`}
+                </span>
+              </div>
+              <h2 className="text-lg font-bold text-white transition-colors group-hover:text-dbz-amber">
                 {t(`templates.${template.messageKey}.title`)}
               </h2>
-              <p className="mt-1 text-[13px] text-white/55">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-white/60">
                 {t(`templates.${template.messageKey}.description`)}
               </p>
             </Link>
@@ -80,7 +85,7 @@ export default async function CreerTierlistPage({
         />
       )}
       <p className="mt-6 text-center text-[13px] text-white/50">
-        <Link href="/tierlists/new" className="hover:text-white/70">
+        <Link href="/tierlists/new" className="hover:text-white/80">
           {t("changeTheme")}
         </Link>
       </p>

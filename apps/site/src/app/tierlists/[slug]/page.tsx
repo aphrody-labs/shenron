@@ -47,6 +47,7 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
   if (!tl) notFound();
 
   const totalItems = tl.tiers.reduce((n, t) => n + t.items.length, 0);
+  const authorDiscordId = tl.author?.discordId;
 
   return (
     <PageShell width="narrow">
@@ -56,20 +57,26 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
         subtitle={<TierlistByline author={tl.author?.username ?? null} count={totalItems} />}
       />
 
-      {(tl.official || tl.featured) && (
-        <div className="mb-4 flex flex-wrap justify-center gap-2">
-          {tl.official && (
-            <span className="rounded-full bg-dbz-yellow/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-yellow border border-dbz-yellow/40">
-              <T k="tierlists.officialList" />
-            </span>
-          )}
-          {tl.featured && (
-            <span className="rounded-full bg-dbz-orange/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange border border-dbz-orange/40">
-              <T k="tierlists.featured" />
-            </span>
-          )}
-        </div>
-      )}
+      <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+        {tl.official && (
+          <span className="rounded-full border border-dbz-yellow/40 bg-dbz-yellow/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-yellow">
+            <T k="tierlists.officialList" />
+          </span>
+        )}
+        {tl.featured && (
+          <span className="rounded-full border border-dbz-orange/40 bg-dbz-orange/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+            <T k="tierlists.featured" />
+          </span>
+        )}
+        {authorDiscordId && tl.author?.username && (
+          <Link
+            href={`/profile/${authorDiscordId}`}
+            className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-white/75 transition-colors hover:border-dbz-orange/60 hover:text-dbz-amber"
+          >
+            <T k="tierlists.viewAuthorProfile" values={{ author: tl.author.username }} />
+          </Link>
+        )}
+      </div>
 
       {tl.description && <p className="mb-6 text-center text-white/65">{tl.description}</p>}
 
@@ -81,13 +88,16 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
         <TierlistLike tierlistId={tl.id} />
       </div>
 
-      <div className="mt-8 flex justify-center gap-4">
-        <Link href="/tierlists" className="text-sm text-white/55 hover:text-white/90">
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <Link
+          href="/tierlists"
+          className="text-sm text-white/60 transition-colors hover:text-white"
+        >
           <T k="tierlists.backToAll" />
         </Link>
         <Link
           href="/tierlists/new"
-          className="rounded-lg bg-dbz-orange px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90"
+          className="rounded-xl bg-gradient-to-r from-dbz-orange to-dbz-amber px-5 py-2.5 text-sm font-bold text-black transition-all hover:brightness-110"
         >
           <T k="tierlists.createOwn" />
         </Link>

@@ -1,10 +1,12 @@
 import "server-only";
-import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { slugify } from "@aphrody/shenron-config/slug";
 import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
 import { db } from "@/lib/db";
-import { tierlists, tierlistVotes, type TierlistItem, type TierlistTier } from "@/db/schema";
-import { botCharacters } from "@/db/bot-schema";
+import { tierlists, tierlistVotes, users, type TierlistItem, type TierlistTier } from "@/db/schema";
+import { botCharacters, botCharacterVariants, botSagas } from "@/db/bot-schema";
+import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
+import { normalizeAffiliationLabel, normalizeSeriesLabel } from "@/lib/tierlist-filter";
 import { MAX_ITEMS } from "@/lib/tierlist-input";
 
 export type { TierlistItem, TierlistTier };
@@ -34,20 +36,17 @@ export const TIERLIST_TEMPLATES: TierlistTemplate[] = [
     key: "personnages",
     messageKey: "characters",
     source: "characters",
-    limit: 60,
   },
   {
     key: "saiyans",
     messageKey: "saiyans",
     source: "characters",
     race: /saiyan|saïen|saiyen|saïan/i,
-    limit: 40,
   },
   {
     key: "personnages-all",
     messageKey: "allCharacters",
     source: "characters",
-    limit: 150,
   },
   {
     key: "libre",
@@ -77,17 +76,34 @@ export function getTierlistTemplate(key: string): TierlistTemplate | undefined {
 function categoryOf(race: string | null | undefined): string {
   const r = (race ?? "").toLowerCase();
   if (!r) return "Autres";
-  if (r.includes("saiyan") || r.includes("saïen") || r.includes("saiyen")) return "Saiyans";
+  if (r.includes("saiyan") || r.includes("saïen") || r.includes("saiyen") || r.includes("saïan")) {
+    return "Saiyans";
+  }
   if (r.includes("android") || r.includes("androïde") || r.includes("cyborg")) return "Androïdes";
   if (r.includes("namek")) return "Nameks";
-  if (r.includes("frieza") || r.includes("freezer") || r.includes("freeza"))
+  if (
+    r.includes("frieza") ||
+    r.includes("freezer") ||
+    r.includes("freeza") ||
+    r.includes("frost")
+  ) {
     return "Race de Freezer";
+  }
   if (r.includes("majin")) return "Majins";
   if (r.includes("angel") || r.includes("ange")) return "Anges";
-  if (r.includes("nucleico") || r.includes("kaio") || r.includes("kaïo"))
+  if (r.includes("nucleico") || r.includes("kaio") || r.includes("kaïo") || r.includes("shinjin")) {
     return "Kaïos & divinités";
+  }
   if (r.includes("god") || r.includes("dieu") || r.includes("divin")) return "Dieux";
-  if (r.includes("human") || r.includes("terrien") || r.includes("humain")) return "Humains";
+  if (r.includes("demon") || r.includes("démon") || r.includes("makai")) return "Démons";
+  if (
+    r.includes("human") ||
+    r.includes("terrien") ||
+    r.includes("humain") ||
+    r.includes("earthling")
+  ) {
+    return "Humains";
+  }
   if (r.includes("jiren")) return "Univers 11";
   return "Autres";
 }
@@ -101,41 +117,130 @@ export function emptyTiers(): TierlistTier[] {
   }));
 }
 
-/** Charge le pool d'images d'un template depuis le wiki (PostgreSQL `bot.*`). */
+/**
+ * Charge l'intégralité des personnages canoniques visibles du wiki avec leurs
+ * métadonnées enrichies (sagas, séries, race normalisée, affiliation, nom japonais)
+ * pour alimenter les filtres et tris de l'éditeur de tierlist.
+ */
+async function loadEnrichedCharacterPool(opts?: {
+  race?: RegExp;
+  limit?: number;
+}): Promise<TierlistItem[]> {
+  try {
+    const [charRows, sagaRows, variantRows] = await Promise.all([
+      db
+        .select({
+          id: botCharacters.id,
+          name: botCharacters.name,
+          nameJa: botCharacters.nameJa,
+          image: botCharacters.image,
+          // Portrait HQ Xenoverse 2 (carré, cadré visage) — icône idéale de tier list ;
+          // préféré à l'artwork plein cadre quand il existe.
+          portrait: botCharacters.portraitXv2,
+          race: botCharacters.race,
+          affiliation: botCharacters.affiliation,
+          debutSagaId: botCharacters.debutSagaId,
+        })
+        .from(botCharacters)
+        .where(eq(botCharacters.visible, true))
+        .orderBy(asc(botCharacters.id)),
+      db
+        .select({
+          id: botSagas.id,
+          name: botSagas.name,
+          series: botSagas.series,
+          orderIdx: botSagas.orderIdx,
+        })
+        .from(botSagas)
+        .where(eq(botSagas.visible, true))
+        .orderBy(asc(botSagas.orderIdx), asc(botSagas.id)),
+      db
+        .select({
+          characterId: botCharacterVariants.characterId,
+          sagaId: botCharacterVariants.sagaId,
+          affiliation: botCharacterVariants.affiliation,
+        })
+        .from(botCharacterVariants),
+    ]);
+
+    const sagaById = new Map<number, { name: string; series: string | null; order: number }>();
+    sagaRows.forEach((s, idx) => {
+      sagaById.set(s.id, {
+        name: s.name,
+        series: normalizeSeriesLabel(s.series),
+        order: s.orderIdx ?? idx,
+      });
+    });
+
+    const variantsByChar = new Map<number, { sagaIds: Set<number>; affiliation?: string | null }>();
+    for (const v of variantRows) {
+      let entry = variantsByChar.get(v.characterId);
+      if (!entry) {
+        entry = { sagaIds: new Set<number>() };
+        variantsByChar.set(v.characterId, entry);
+      }
+      entry.sagaIds.add(v.sagaId);
+      if (!entry.affiliation && v.affiliation) entry.affiliation = v.affiliation;
+    }
+
+    const filtered = charRows
+      .filter((c) => !CHARACTER_DUPLICATE_REDIRECTS[c.id])
+      .filter((c) => (opts?.race ? !!c.race && opts.race.test(c.race) : true));
+
+    // Mettre les personnages illustrés en tête tout en conservant 100 % du roster wiki.
+    filtered.sort((a, b) => {
+      const aHasImg = a.portrait || a.image ? 0 : 1;
+      const bHasImg = b.portrait || b.image ? 0 : 1;
+      if (aHasImg !== bHasImg) return aHasImg - bHasImg;
+      return a.id - b.id;
+    });
+
+    const sliced = opts?.limit ? filtered.slice(0, opts.limit) : filtered;
+
+    return sliced.map((c) => {
+      const variantInfo = variantsByChar.get(c.id);
+      const sagaIds = new Set<number>();
+      if (c.debutSagaId) sagaIds.add(c.debutSagaId);
+      if (variantInfo) {
+        for (const sid of variantInfo.sagaIds) sagaIds.add(sid);
+      }
+
+      const matchedSagas = [...sagaIds]
+        .map((sid) => sagaById.get(sid))
+        .filter((s): s is { name: string; series: string | null; order: number } => !!s)
+        .toSorted((a, b) => a.order - b.order);
+
+      const sagas: string[] = [];
+      const seriesSet = new Set<string>();
+      for (const s of matchedSagas) {
+        if (!sagas.includes(s.name)) sagas.push(s.name);
+        if (s.series) seriesSet.add(s.series);
+      }
+
+      const affiliation = normalizeAffiliationLabel(c.affiliation || variantInfo?.affiliation);
+
+      return {
+        id: `char:${c.id}`,
+        label: c.name,
+        image: c.portrait || c.image || null,
+        category: categoryOf(c.race),
+        sagas: sagas.length > 0 ? sagas : undefined,
+        series: seriesSet.size > 0 ? [...seriesSet] : undefined,
+        affiliation,
+        nameJa: c.nameJa || null,
+      };
+    });
+  } catch (e) {
+    console.error("loadEnrichedCharacterPool failed:", e);
+    return [];
+  }
+}
+
+/** Charge le pool complet de personnages d'un template depuis le wiki (PostgreSQL `bot.*`). */
 export async function getTierlistPool(templateKey: string): Promise<TierlistItem[]> {
   const tpl = getTierlistTemplate(templateKey);
   if (!tpl || tpl.source !== "characters") return [];
-  try {
-    const rows = await db
-      .select({
-        id: botCharacters.id,
-        name: botCharacters.name,
-        image: botCharacters.image,
-        // Portrait HQ Xenoverse 2 (carré, cadré visage) — icône idéale de tier list ;
-        // préféré à l'artwork plein cadre quand il existe (les persos canoniques l'ont).
-        portrait: botCharacters.portraitXv2,
-        race: botCharacters.race,
-      })
-      .from(botCharacters)
-      // Seules lectures de `botCharacters` du code qui omettaient ce filtre :
-      // un personnage masqué depuis /admin/visibility restait proposé (nom +
-      // portrait) dans l'éditeur de tier list, page ouverte aux membres.
-      .where(eq(botCharacters.visible, true))
-      .orderBy(botCharacters.id);
-    return rows
-      .filter((c) => !!c.portrait || !!c.image)
-      .filter((c) => (tpl.race ? !!c.race && tpl.race.test(c.race) : true))
-      .slice(0, tpl.limit ?? 80)
-      .map((c) => ({
-        id: `char:${c.id}`,
-        label: c.name,
-        image: c.portrait || c.image,
-        category: categoryOf(c.race),
-      }));
-  } catch (e) {
-    console.error("getTierlistPool failed:", e);
-    return [];
-  }
+  return loadEnrichedCharacterPool({ race: tpl.race, limit: tpl.limit });
 }
 
 export interface CreateTierlistInput {
@@ -170,35 +275,11 @@ export async function createTierlist(input: CreateTierlistInput): Promise<{ slug
 }
 
 /**
- * Pool complet des personnages du wiki (avec illustration), pour bâtir une tier
- * list **officielle** côté admin : pas de filtre de template, cap généreux.
+ * Pool complet des personnages du wiki, pour bâtir une tier list **officielle**
+ * côté admin : pas de filtre de template, métadonnées saga/race/affiliation incluses.
  */
 export async function getAdminCharacterPool(limit = MAX_ITEMS): Promise<TierlistItem[]> {
-  try {
-    const rows = await db
-      .select({
-        id: botCharacters.id,
-        name: botCharacters.name,
-        image: botCharacters.image,
-        portrait: botCharacters.portraitXv2,
-        race: botCharacters.race,
-      })
-      .from(botCharacters)
-      .where(eq(botCharacters.visible, true))
-      .orderBy(botCharacters.id);
-    return rows
-      .filter((c) => !!c.portrait || !!c.image)
-      .slice(0, limit)
-      .map((c) => ({
-        id: `char:${c.id}`,
-        label: c.name,
-        image: c.portrait || c.image,
-        category: categoryOf(c.race),
-      }));
-  } catch (e) {
-    console.error("getAdminCharacterPool failed:", e);
-    return [];
-  }
+  return loadEnrichedCharacterPool({ limit });
 }
 
 export async function listTierlists(limit = 60) {
@@ -225,6 +306,40 @@ export async function listTierlistsByAuthor(authorId: string, limit = 30) {
     with: { author: true },
     limit,
   });
+}
+
+/**
+ * Tierlists publiées par un membre identifié par son `discordId`, avec le
+ * compteur de likes pour affichage direct sur `/profile/[id]`.
+ */
+export async function listPublicTierlistsByDiscordId(discordId: string, limit = 12) {
+  const [member] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.discordId, discordId))
+    .limit(1);
+  if (!member) {
+    return { lists: [], likeCounts: {} as Record<string, number>, totalCount: 0 };
+  }
+
+  const [lists, countRows] = await Promise.all([
+    db.query.tierlists.findMany({
+      where: and(eq(tierlists.authorId, member.id), eq(tierlists.published, true)),
+      orderBy: [desc(tierlists.featured), desc(tierlists.createdAt)],
+      limit,
+    }),
+    db
+      .select({ c: sql<number>`count(*)::int` })
+      .from(tierlists)
+      .where(and(eq(tierlists.authorId, member.id), eq(tierlists.published, true))),
+  ]);
+
+  const likeCounts = await getLikeCountsFor(lists.map((l) => l.id));
+  return {
+    lists,
+    likeCounts,
+    totalCount: Number(countRows[0]?.c ?? lists.length),
+  };
 }
 
 // ── Likes ───────────────────────────────────────────────────────────────────

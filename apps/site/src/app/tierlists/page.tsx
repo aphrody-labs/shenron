@@ -37,16 +37,16 @@ export default async function TierlistsPage() {
         subtitle={<T k="tierlists.indexSubtitle" />}
       />
 
-      <div className="mb-10 flex flex-wrap justify-center gap-4">
+      <div className="mb-10 flex flex-wrap justify-center gap-3">
         <Link
           href="/tierlists/new"
-          className="rounded-lg bg-dbz-orange px-6 py-3 text-sm font-bold uppercase tracking-wide text-black transition-opacity hover:opacity-90"
+          className="rounded-xl bg-gradient-to-r from-dbz-orange to-dbz-amber px-6 py-3 text-sm font-bold uppercase tracking-wide text-black shadow-[0_8px_28px_rgba(243,132,24,.3)] transition-all hover:brightness-110"
         >
           <T k="tierlists.createMine" />
         </Link>
         <Link
           href="/tierlists/mine"
-          className="rounded-lg border border-white/15 px-6 py-3 text-sm font-bold uppercase tracking-wide text-white/80 transition-colors hover:border-white/40"
+          className="rounded-xl border border-white/15 bg-white/[0.03] px-6 py-3 text-sm font-bold uppercase tracking-wide text-white/85 transition-colors hover:border-dbz-amber/50 hover:text-white"
         >
           <T k="tierlists.mine" />
         </Link>
@@ -54,7 +54,7 @@ export default async function TierlistsPage() {
 
       {lists.length === 0 ? (
         <div className="dbz-panel p-8 text-center">
-          <p className="text-2xl font-saiyan uppercase text-dbz-orange">
+          <p className="font-saiyan text-2xl uppercase text-dbz-orange">
             <T k="tierlists.emptyTitle" />
           </p>
           <p className="mt-2 text-white/60">
@@ -63,44 +63,68 @@ export default async function TierlistsPage() {
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2">
-          {lists.map((tl) => (
-            <Link
-              key={tl.id}
-              href={`/tierlists/${tl.slug}`}
-              className="dbz-panel block p-4 transition-colors hover:border-dbz-orange/60"
-            >
-              <div className="mb-3 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                    {tl.official && (
-                      <span className="rounded bg-dbz-yellow/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-yellow border border-dbz-yellow/40">
-                        <T k="tierlists.officialBadge" />
+          {lists.map((tl) => {
+            const totalItems = tl.tiers.reduce((n, t) => n + t.items.length, 0);
+            const authorDiscordId = tl.author?.discordId;
+            return (
+              <article
+                key={tl.id}
+                className="dbz-panel group flex flex-col p-4 transition-all hover:border-dbz-orange/60 hover:shadow-[0_12px_36px_rgba(243,132,24,.12)]"
+              >
+                <div className="mb-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                      {tl.official && (
+                        <span className="rounded-full border border-dbz-yellow/40 bg-dbz-yellow/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-yellow">
+                          <T k="tierlists.officialBadge" />
+                        </span>
+                      )}
+                      {tl.featured && (
+                        <span className="rounded-full border border-dbz-orange/40 bg-dbz-orange/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
+                          <T k="tierlists.featuredBadge" />
+                        </span>
+                      )}
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-white/60">
+                        <T k="tierlists.cardCount" values={{ count: totalItems }} />
                       </span>
-                    )}
-                    {tl.featured && (
-                      <span className="rounded bg-dbz-orange/20 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange border border-dbz-orange/40">
-                        <T k="tierlists.featuredBadge" />
-                      </span>
-                    )}
+                    </div>
+                    <h2 className="truncate text-lg font-bold text-white">
+                      <Link
+                        href={`/tierlists/${tl.slug}`}
+                        className="transition-colors hover:text-dbz-amber"
+                      >
+                        {tl.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-0.5 text-[12px] text-white/55">
+                      {tl.author?.username != null ? (
+                        authorDiscordId ? (
+                          <Link
+                            href={`/profile/${authorDiscordId}`}
+                            className="transition-colors hover:text-dbz-orange hover:underline"
+                          >
+                            <T k="tierlists.byAuthor" values={{ author: tl.author.username }} />
+                          </Link>
+                        ) : (
+                          <T k="tierlists.byAuthor" values={{ author: tl.author.username }} />
+                        )
+                      ) : (
+                        <T k="tierlists.byAnonymous" />
+                      )}
+                    </p>
                   </div>
-                  <h2 className="truncate text-lg font-bold text-white">{tl.title}</h2>
-                  <p className="text-[12px] text-white/50">
-                    {tl.author?.username != null ? (
-                      <T k="tierlists.byAuthor" values={{ author: tl.author.username }} />
-                    ) : (
-                      <T k="tierlists.byAnonymous" />
-                    )}
-                  </p>
+                  {(likeCounts[tl.id] ?? 0) > 0 && (
+                    <span className="shrink-0 rounded-full border border-rose-500/25 bg-rose-500/15 px-2.5 py-0.5 text-[12px] font-bold text-rose-300">
+                      ♥ {likeCounts[tl.id]}
+                    </span>
+                  )}
                 </div>
-                {(likeCounts[tl.id] ?? 0) > 0 && (
-                  <span className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 text-[12px] font-bold text-rose-300">
-                    ♥ {likeCounts[tl.id]}
-                  </span>
-                )}
-              </div>
-              <TierlistView tiers={tl.tiers} compact />
-            </Link>
-          ))}
+                <Link href={`/tierlists/${tl.slug}`} className="block flex-1">
+                  <TierlistView tiers={tl.tiers} compact />
+                </Link>
+              </article>
+            );
+          })}
         </div>
       )}
     </PageShell>

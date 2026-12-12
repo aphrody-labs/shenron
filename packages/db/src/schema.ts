@@ -117,9 +117,13 @@ export type TierlistItem = {
   id: string;
   label: string;
   image: string | null;
-  // Catégorie d'origine du pool (Saiyans, Androïdes, Mes ajouts…) — sert au
-  // filtre/recherche de l'éditeur. Non persisté dans le snapshot sauvegardé.
+  // Métadonnées d'origine du pool (race, sagas, séries, affiliation, nom japonais) —
+  // servent aux filtres et au tri de l'éditeur. Non persistées dans le snapshot jsonb.
   category?: string | null;
+  sagas?: string[];
+  series?: string[];
+  affiliation?: string | null;
+  nameJa?: string | null;
 };
 export type TierlistTier = { id: string; label: string; color: string; items: TierlistItem[] };
 
