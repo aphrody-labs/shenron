@@ -36,6 +36,7 @@ type RawDatabookPlateRow = {
   databook_category: string | null;
   page_number: number;
   verified: boolean | null;
+  page_image: string | null;
   page_text: string | null;
   page_text_fr: string | null;
 };
@@ -114,6 +115,7 @@ async function fetchDatabookExcerpts(
         d.category AS databook_category,
         coalesce((p->>'number')::int, 1) AS page_number,
         coalesce((p->>'verified')::boolean, false) AS verified,
+        p->>'image' AS page_image,
         p->>'text' AS page_text,
         p->>'text_fr' AS page_text_fr
       FROM bot.db_databooks d,
@@ -139,6 +141,7 @@ async function fetchDatabookExcerpts(
         databookCategory: row.databook_category,
         pageNumber: Number(row.page_number),
         verified: Boolean(row.verified),
+        image: row.page_image,
         text: row.page_text,
         textFr: row.page_text_fr,
         terms,

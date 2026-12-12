@@ -1,11 +1,16 @@
+"use client";
 // SPDX-License-Identifier: Apache-2.0
-import { GatedWrap } from "@/components/GatedLink";
-import { BookOpen, CheckCircle2, Film, ScrollText } from "lucide-react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { BookOpen, CheckCircle2, Film, ScrollText, Sparkles } from "lucide-react";
+import { assetUrl } from "@/lib/assets";
 import type {
   DatabookTechniqueExcerpt,
   TechniqueCitationItem,
   TechniqueCitationTier,
 } from "@/lib/technique-citations";
+
+type CitationFilter = "all" | "databook" | "anime" | "canon" | "corpus";
 
 const TIER_STYLES: Record<
   TechniqueCitationTier,
@@ -42,6 +47,16 @@ const TIER_STYLES: Record<
   },
 };
 
+function resolvePlateImageSrc(image: string | null): string | null {
+  if (!image) return null;
+  const trimmed = image.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/")) {
+    return trimmed;
+  }
+  return assetUrl(trimmed);
+}
+
 export function TechniqueCitationsSection({
   techniqueName,
   citations,
@@ -51,17 +66,85 @@ export function TechniqueCitationsSection({
   citations: readonly TechniqueCitationItem[];
   databookExcerpts: readonly DatabookTechniqueExcerpt[];
 }) {
+  const [filter, setFilter] = useState<CitationFilter>("all");
+
+  const counts = useMemo(() => {
+    const databook = citations.filter((c) => c.tier === "databook").length;
+    const anime = citations.filter((c) => c.tier === "anime" || c.tier === "supervised").length;
+    const canon = citations.filter((c) => c.tier === "canon").length;
+    const corpus = databookExcerpts.length;
+    return {
+      all: citations.length + corpus,
+      databook,
+      anime,
+      canon,
+      corpus,
+    };
+  }, [citations, databookExcerpts]);
+
+  const visibleCitations = useMemo(() => {
+    if (filter === "corpus") return [];
+    if (filter === "all") return citations;
+    if (filter === "anime") {
+      return citations.filter((c) => c.tier === "anime" || c.tier === "supervised");
+    }
+    return citations.filter((c) => c.tier === filter);
+  }, [citations, filter]);
+
+  const showCorpus = (filter === "all" || filter === "corpus") && databookExcerpts.length > 0;
+
   if (citations.length === 0 && databookExcerpts.length === 0) return null;
 
-  const databookCuratedCount = citations.filter((c) => c.tier === "databook").length;
-  const animeCuratedCount = citations.filter(
-    (c) => c.tier === "anime" || c.tier === "supervised",
-  ).length;
-  const mangaCuratedCount = citations.filter((c) => c.tier === "canon").length;
+  const filterButtons: Array<{ key: CitationFilter; label: string; count: number }> = [
+    { key: "all", label: "Tout", count: counts.all },
+    ...(counts.databook > 0
+      ? [{ key: "databook" as const, label: "Databooks", count: counts.databook }]
+      : []),
+    ...(counts.anime > 0 ? [{ key: "anime" as const, label: "Animé", count: counts.anime }] : []),
+    ...(counts.canon > 0 ? [{ key: "canon" as const, label: "Manga", count: counts.canon }] : []),
+    ...(counts.corpus > 0
+      ? [{ key: "corpus" as const, label: "Planches DBFR", count: counts.corpus }]
+      : []),
+  ];
 
   return (
     <div className="space-y-6">
-      {citations.length > 0 && (
+      {filterButtons.length > 2 && (
+        <div
+          role="tablist"
+          aria-label="Filtrer les citations par source"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {filterButtons.map((btn) => {
+            const active = filter === btn.key;
+            return (
+              <button
+                key={btn.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(btn.key)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "border-dbz-orange bg-dbz-orange text-black shadow-[0_0_12px_rgba(231,130,32,0.28)]"
+                    : "border-white/15 bg-white/[0.03] text-white/75 hover:border-dbz-orange/55 hover:text-white"
+                }`}
+              >
+                <span>{btn.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                    active ? "bg-black/20 text-black" : "bg-white/10 text-white/65"
+                  }`}
+                >
+                  {btn.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {visibleCitations.length > 0 && (
         <section
           id="citations-primaires-technique"
           className="space-y-5 rounded-2xl border border-amber-500/25 bg-black/35 p-5 sm:p-6"
@@ -72,20 +155,20 @@ export function TechniqueCitationsSection({
                 <BookOpen className="size-3" aria-hidden="true" />
                 Citations vérifiées · VO Japonaise &amp; Traduction
               </span>
-              {databookCuratedCount > 0 && (
+              {counts.databook > 0 && (
                 <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">
-                  {databookCuratedCount} databook{databookCuratedCount > 1 ? "s" : ""}
+                  {counts.databook} databook{counts.databook > 1 ? "s" : ""}
                 </span>
               )}
-              {animeCuratedCount > 0 && (
+              {counts.anime > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
                   <Film className="size-2.5" aria-hidden="true" />
-                  {animeCuratedCount} transcription{animeCuratedCount > 1 ? "s" : ""} animé
+                  {counts.anime} transcription{counts.anime > 1 ? "s" : ""} animé
                 </span>
               )}
-              {mangaCuratedCount > 0 && (
+              {counts.canon > 0 && (
                 <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-200">
-                  {mangaCuratedCount} manga
+                  {counts.canon} manga
                 </span>
               )}
             </div>
@@ -95,13 +178,13 @@ export function TechniqueCitationsSection({
             <p className="max-w-3xl text-xs leading-relaxed text-white/75 sm:text-sm">
               Extraits exacts issus des encyclopédies officielles japonaises (<em>Daizenshuu 7</em>,{" "}
               <em>Chōzenshū 4</em>, <em>Super Exciting Guide</em>), des transcriptions de l’animé et
-              du manga original, accompagnés de leur version japonaise et de liens vers les planches
-              du site.
+              du manga original. La marque <strong>☆</strong> reprend la convention de{" "}
+              <em>Daizenshuu 7</em> pour les éléments propres à l’animé ou aux films.
             </p>
           </header>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            {citations.map((item) => {
+            {visibleCitations.map((item) => {
               const style = TIER_STYLES[item.tier];
               return (
                 <article
@@ -111,11 +194,21 @@ export function TechniqueCitationsSection({
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-sm font-bold text-white">{item.title}</h4>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${style.badge}`}
-                      >
-                        {style.label}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {item.animeOnly && (
+                          <span
+                            title="Élément propre à l'animé ou aux films (convention ☆ Daizenshuu 7)"
+                            className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fuchsia-200"
+                          >
+                            <Sparkles className="size-2.5" aria-hidden="true" />☆ Animé / Film
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${style.badge}`}
+                        >
+                          {style.label}
+                        </span>
+                      </div>
                     </div>
                     {item.speaker && (
                       <p className="font-mono text-[11px] text-cyan-200/80">{item.speaker}</p>
@@ -133,13 +226,13 @@ export function TechniqueCitationsSection({
                   </div>
                   <div className="pt-1">
                     {item.sourceHref ? (
-                      <GatedWrap
+                      <Link
                         href={item.sourceHref}
                         className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light transition-colors hover:text-dbz-orange hover:underline"
                       >
                         <span>{item.sourceLabel}</span>
                         <span aria-hidden="true">→</span>
-                      </GatedWrap>
+                      </Link>
                     ) : (
                       <span className="inline-block font-mono text-[11px] text-white/55">
                         {item.sourceLabel}
@@ -153,7 +246,7 @@ export function TechniqueCitationsSection({
         </section>
       )}
 
-      {databookExcerpts.length > 0 && (
+      {showCorpus && (
         <section
           id="extraits-corpus-databooks"
           className="space-y-4 rounded-2xl border border-dbz-blue/25 bg-black/30 p-5 sm:p-6"
@@ -168,69 +261,93 @@ export function TechniqueCitationsSection({
               Passages relevés dans les Databooks de Dragon Ball FR
             </h3>
             <p className="text-xs text-white/70">
-              Extraits automatiquement relevés dans les transcriptions et traductions des ouvrages
-              numérisés du site qui mentionnent <strong className="text-white">{techniqueName}</strong>.
+              Extraits automatiquement relevés dans les transcriptions, traductions et planches
+              numérisées du site qui mentionnent{" "}
+              <strong className="text-white">{techniqueName}</strong>.
             </p>
           </header>
 
           <div className="space-y-3">
-            {databookExcerpts.map((ex) => (
-              <article
-                key={ex.key}
-                className="rounded-xl border border-white/10 bg-white/[0.025] p-4 space-y-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-white">{ex.databookTitle}</span>
-                    <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/80">
-                      Planche {ex.pageNumber}
-                    </span>
-                    {ex.isDictionary && (
-                      <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300">
-                        Dictionnaire 技事典
+            {databookExcerpts.map((ex) => {
+              const plateThumb = resolvePlateImageSrc(ex.image);
+              return (
+                <article
+                  key={ex.key}
+                  className="rounded-xl border border-white/10 bg-white/[0.025] p-4 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-white">{ex.databookTitle}</span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/80">
+                        Planche {ex.pageNumber}
                       </span>
-                    )}
-                    {ex.verified && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">
-                        <CheckCircle2 className="size-2.5" aria-hidden="true" />
-                        Vérifiée
-                      </span>
-                    )}
+                      {ex.isDictionary && (
+                        <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300">
+                          Dictionnaire 技事典
+                        </span>
+                      )}
+                      {ex.verified && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">
+                          <CheckCircle2 className="size-2.5" aria-hidden="true" />
+                          Vérifiée
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      href={ex.href}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
+                    >
+                      <span>Lire la planche</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
                   </div>
-                  <GatedWrap
-                    href={ex.href}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
-                  >
-                    <span>Lire la planche</span>
-                    <span aria-hidden="true">→</span>
-                  </GatedWrap>
-                </div>
 
-                {ex.heading && (
-                  <p className="text-xs font-semibold text-amber-200/85">{ex.heading}</p>
-                )}
+                  {ex.heading && (
+                    <p className="text-xs font-semibold text-amber-200/85">{ex.heading}</p>
+                  )}
 
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-lg border border-white/10 bg-black/45 p-3">
-                    <p className="mb-1 font-scouter text-[9px] uppercase tracking-[0.16em] text-white/45">
-                      Texte japonais (Transcription)
-                    </p>
-                    <p lang="ja" className="font-jp text-xs leading-relaxed text-amber-100/90">
-                      {ex.quoteJa}
-                    </p>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    {plateThumb && (
+                      <Link
+                        href={ex.href}
+                        className="group relative block h-36 w-28 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-black/60 transition-colors hover:border-dbz-orange/70"
+                        title={`Ouvrir la planche ${ex.pageNumber} de ${ex.databookTitle}`}
+                      >
+                        <img
+                          src={plateThumb}
+                          alt={`${ex.databookTitle} — Planche ${ex.pageNumber}`}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 bg-black/75 px-1.5 py-0.5 text-center font-mono text-[9px] text-white/90">
+                          p. {ex.pageNumber}
+                        </span>
+                      </Link>
+                    )}
+
+                    <div className="grid flex-1 gap-3 md:grid-cols-2">
+                      <div className="rounded-lg border border-white/10 bg-black/45 p-3">
+                        <p className="mb-1 font-scouter text-[9px] uppercase tracking-[0.16em] text-white/45">
+                          Texte japonais (Transcription)
+                        </p>
+                        <p lang="ja" className="font-jp text-xs leading-relaxed text-amber-100/90">
+                          {ex.quoteJa}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-white/10 bg-black/30 p-3">
+                        <p className="mb-1 font-scouter text-[9px] uppercase tracking-[0.16em] text-white/45">
+                          Traduction française
+                        </p>
+                        <p className="text-xs leading-relaxed text-white/85">
+                          {ex.translationFr ??
+                            "Traduction française en cours de relecture — consultez la planche originale ci-dessus."}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-black/30 p-3">
-                    <p className="mb-1 font-scouter text-[9px] uppercase tracking-[0.16em] text-white/45">
-                      Traduction française
-                    </p>
-                    <p className="text-xs leading-relaxed text-white/85">
-                      {ex.translationFr ??
-                        "Traduction française en cours de relecture — consultez la planche originale ci-dessus."}
-                    </p>
-                  </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

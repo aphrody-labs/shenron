@@ -156,6 +156,67 @@ export default async function TechniqueDetailPage({
               </ul>
             </div>
           )}
+
+          {profile.evolutionTimeline && profile.evolutionTimeline.length > 0 && (
+            <div className="rounded-xl border border-dbz-blue/25 bg-black/35 p-4 sm:p-5 space-y-3.5">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
+                Frise chronologique d’évolution ({profile.evolutionTimeline.length} jalons)
+              </p>
+              <ol className="relative space-y-3 border-l border-dbz-blue/35 pl-4">
+                {profile.evolutionTimeline.map((step) => (
+                  <li key={`${step.era}-${step.title}`} className="relative space-y-1">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border border-dbz-blue-light bg-dbz-bg"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-dbz-orange">
+                        {step.era}
+                      </span>
+                      {step.animeOnly && (
+                        <span className="rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">
+                          ☆ Animé / Film
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm font-bold text-white">{step.title}</p>
+                    <p className="text-xs leading-relaxed text-white/80">{step.detail}</p>
+                    <p className="font-mono text-[10px] text-white/50">{step.sourceLabel}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {profile.knownCounters && profile.knownCounters.length > 0 && (
+            <div className="rounded-xl border border-rose-500/25 bg-rose-950/[0.12] p-4 sm:p-5 space-y-3">
+              <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-rose-300">
+                Contres &amp; parades documentés ({profile.knownCounters.length})
+              </p>
+              <div className="grid gap-3 md:grid-cols-2">
+                {profile.knownCounters.map((counter) => (
+                  <div
+                    key={counter.counterName}
+                    className="rounded-lg border border-white/10 bg-black/35 p-3.5 space-y-1.5"
+                  >
+                    <p className="text-sm font-bold text-white">{counter.counterName}</p>
+                    <p className="text-xs leading-relaxed text-white/80">{counter.howItWorks}</p>
+                    {counter.sourceHref ? (
+                      <GatedWrap
+                        href={counter.sourceHref}
+                        className="inline-flex items-center gap-1 font-mono text-[10px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
+                      >
+                        <span>{counter.sourceLabel}</span>
+                        <span aria-hidden="true">→</span>
+                      </GatedWrap>
+                    ) : (
+                      <p className="font-mono text-[10px] text-white/55">{counter.sourceLabel}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ),
     });
@@ -378,6 +439,11 @@ export default async function TechniqueDetailPage({
               {totalCitationsCount > 0 && (
                 <span className="font-scouter text-xs uppercase tracking-widest px-3 py-1 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200 shadow-[2px_2px_0px_#000]">
                   {totalCitationsCount} citation{totalCitationsCount > 1 ? "s" : ""} sourcées
+                </span>
+              )}
+              {profile?.animeOnly && (
+                <span className="font-scouter text-xs uppercase tracking-widest px-3 py-1 rounded bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 shadow-[2px_2px_0px_#000]">
+                  ☆ Animé / Film
                 </span>
               )}
             </>

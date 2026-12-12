@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, test } from "bun:test";
 import {
+  SEG_CATEGORY_LABELS,
   TECHNIQUE_DOSSIER_PROFILES,
   buildTechniqueSearchTerms,
   extractDatabookTechniqueExcerpts,
@@ -9,7 +10,7 @@ import {
 
 describe("technique-citations: curated dossiers", () => {
   test("every curated profile has databook and anime/canon citations with Japanese quotes and sources", () => {
-    expect(TECHNIQUE_DOSSIER_PROFILES.length).toBeGreaterThanOrEqual(15);
+    expect(TECHNIQUE_DOSSIER_PROFILES.length).toBeGreaterThanOrEqual(24);
 
     const seenKeys = new Set<string>();
     for (const profile of TECHNIQUE_DOSSIER_PROFILES) {
@@ -25,6 +26,25 @@ describe("technique-citations: curated dossiers", () => {
       );
       expect(hasDatabook).toBe(true);
       expect(hasAnimeOrCanon).toBe(true);
+
+      if (profile.segCategory) {
+        expect(SEG_CATEGORY_LABELS[profile.segCategory]).toBeTruthy();
+      }
+      if (profile.evolutionTimeline) {
+        for (const step of profile.evolutionTimeline) {
+          expect(step.era.length).toBeGreaterThan(2);
+          expect(step.title.length).toBeGreaterThan(3);
+          expect(step.detail.length).toBeGreaterThan(10);
+          expect(step.sourceLabel.length).toBeGreaterThan(3);
+        }
+      }
+      if (profile.knownCounters) {
+        for (const counter of profile.knownCounters) {
+          expect(counter.counterName.length).toBeGreaterThan(3);
+          expect(counter.howItWorks.length).toBeGreaterThan(10);
+          expect(counter.sourceLabel.length).toBeGreaterThan(3);
+        }
+      }
 
       for (const c of profile.citations) {
         expect(seenKeys.has(c.key)).toBe(false);
@@ -106,6 +126,7 @@ describe("technique-citations: databook plate excerpt extractor", () => {
       databookCategory: "Daizenshuu",
       pageNumber: 127,
       verified: true,
+      image: "./assets/wiki/databooks/d7-p127.jpg",
       text: plateText,
       textFr: null,
       terms: ["かめはめ波", "Kamehameha"],
@@ -114,6 +135,7 @@ describe("technique-citations: databook plate excerpt extractor", () => {
     expect(excerpt).not.toBeNull();
     expect(excerpt!.isDictionary).toBe(true);
     expect(excerpt!.verified).toBe(true);
+    expect(excerpt!.image).toBe("./assets/wiki/databooks/d7-p127.jpg");
     expect(excerpt!.href).toBe("/wiki/databooks/4#planche-127");
     expect(excerpt!.quoteJa).toContain("亀仙人が編み出した気功技");
     expect(excerpt!.translationFr).toContain("Technique de ki mise au point par Tortue Géniale");

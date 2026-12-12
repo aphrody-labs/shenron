@@ -9,6 +9,48 @@
 
 export type TechniqueCitationTier = "databook" | "anime" | "canon" | "supervised";
 
+/** Official Super Exciting Guide (Character Volume, pp. 74–87) technique taxonomy. */
+export type SegCategoryKey =
+  | "ki-basic"
+  | "ki-kiai"
+  | "ki-morph"
+  | "ki-guided"
+  | "ki-focused"
+  | "ki-accumulate"
+  | "ki-support"
+  | "ki-movement"
+  | "martial-combo"
+  | "special";
+
+export const SEG_CATEGORY_LABELS: Record<SegCategoryKey, string> = {
+  "ki-basic": "Ki · Type basique (基本型)",
+  "ki-kiai": "Ki · Type kiai (気合い型)",
+  "ki-morph": "Ki · Type métamorphose (変化型)",
+  "ki-guided": "Ki · Type guidé (誘導型)",
+  "ki-focused": "Ki · Type concentré (集中型)",
+  "ki-accumulate": "Ki · Type accumulation (集積型)",
+  "ki-support": "Ki · Soutien offensif (攻撃サポート型)",
+  "ki-movement": "Ki · Déplacement (移動型)",
+  "martial-combo": "Arts martiaux · Enchaînement (複合型)",
+  special: "Technique spéciale (特殊)",
+};
+
+export interface TechniqueEvolutionStep {
+  era: string;
+  title: string;
+  detail: string;
+  sourceLabel: string;
+  /** Mirrors the Daizenshuu 7 `☆` convention for anime/movie-original milestones. */
+  animeOnly?: boolean;
+}
+
+export interface TechniqueCounterItem {
+  counterName: string;
+  howItWorks: string;
+  sourceLabel: string;
+  sourceHref?: string;
+}
+
 export interface TechniqueCitationItem {
   key: string;
   title: string;
@@ -21,6 +63,8 @@ export interface TechniqueCitationItem {
   translationFr: string;
   /** Speaker or narrator context (especially for anime transcriptions). */
   speaker?: string;
+  /** Marks anime/movie-only elements using the Daizenshuu 7 `☆` convention. */
+  animeOnly?: boolean;
   /** Precise bibliographic reference (databook + page, episode, or manga chapter). */
   sourceLabel: string;
   /** Internal dragonballfr.com link when available. */
@@ -38,13 +82,21 @@ export interface TechniqueDossierProfile {
   searchTerms: readonly string[];
   /** Martial school or lineage (e.g. « École Tortue (Kame-sen-ryū) »). */
   school?: string;
-  /** Official Super Exciting Guide classification (e.g. « Type basique (気功技 1 基本型) »). */
+  /** Official Super Exciting Guide classification label. */
   segClassification?: string;
+  /** Normalized SEG category key for index faceting. */
+  segCategory?: SegCategoryKey;
+  /** Marks a movie/anime-original technique (`☆` in Daizenshuu 7 / Chōzenshū 4). */
+  animeOnly?: boolean;
   /** Structured technical breakdown (shown alongside DB article/description). */
   mechanics: string;
   execution: string;
   strengthsAndLimits: string;
   notableVariants?: readonly string[];
+  /** Chronological milestones of the technique across manga & anime. */
+  evolutionTimeline?: readonly TechniqueEvolutionStep[];
+  /** Documented counters, parries, and weaknesses. */
+  knownCounters?: readonly TechniqueCounterItem[];
   /** Verified primary citations from databooks, anime transcriptions, and manga. */
   citations: readonly TechniqueCitationItem[];
 }
@@ -56,6 +108,7 @@ export interface DatabookTechniqueExcerpt {
   databookCategory: string | null;
   pageNumber: number;
   verified: boolean;
+  image: string | null;
   heading: string | null;
   quoteJa: string;
   translationFr: string | null;
@@ -106,6 +159,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["かめはめ波", "Kamehameha", "Kaméhaméha"],
     school: "École Tortue (Kame-sen-ryū · 亀仙流)",
     segClassification: "Technique de ki — Type basique (気功技 1 基本型)",
+    segCategory: "ki-basic",
     mechanics:
       "Technique emblématique mise au point par Tortue Géniale après cinquante ans d'entraînement. Elle consiste à rassembler le ki réparti dans tout le corps — du sommet du crâne jusqu'aux orteils — en un seul point au creux des mains pour l'amplifier avant de le libérer en vague énergétique. Sa puissance dépend directement du niveau de ki de l'utilisateur et de sa maîtrise du contrôle énergétique.",
     execution:
@@ -121,6 +175,58 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "Kamehameha feinté (フェイントかめはめ波)",
       "Kamehameha x10 (10倍かめはめ波)",
       "Kamehameha Père-Fils (親子かめはめ波)",
+    ],
+    evolutionTimeline: [
+      {
+        era: "Dragon Ball · Tome 2 (ch. 14–15)",
+        title: "Première démonstration & copie instantanée",
+        detail:
+          "Tortue Géniale éteint le Mont Frypan après 50 ans de mise au point ; Son Goku la reproduit du premier coup en détruisant la voiture de Yamcha.",
+        sourceLabel: "Manga ch. 14–15 · DB ép. 8",
+      },
+      {
+        era: "23e Tenkaichi Budokai (ch. 185–188)",
+        title: "Super Kamehameha & propulsion par les pieds",
+        detail:
+          "Goku perfectionne la charge au Sanctuaire céleste (Super Kamehameha) et invente le tir depuis les pieds pour garder les mains libres contre Piccolo.",
+        sourceLabel: "Daizenshuu 7, p. 127 · Chōzenshū 4, p. 142",
+      },
+      {
+        era: "Saga Saiyan (ch. 231)",
+        title: "Duel contre le Canon Garric (Kaiō-ken ×4)",
+        detail:
+          "Combiné au Kaiō-ken ×4, le Kamehameha repousse le Canon Garric de Vegeta qui menaçait de pulvériser la Terre.",
+        sourceLabel: "Manga ch. 231 · DBZ ép. 31",
+      },
+      {
+        era: "Cell Games (ch. 401 & ch. 416)",
+        title: "Téléportation Kamehameha & Kamehameha Père-Fils",
+        detail:
+          "Goku pulvérise le haut du corps de Cell à bout portant par Téléportation, puis Gohan SSJ2 anéantit Cell Parfait d'un Kamehameha à une main soutenu par son père.",
+        sourceLabel: "Daizenshuu 7, p. 127 · DBZ ép. 191",
+      },
+    ],
+    knownCounters: [
+      {
+        counterName: "Contre-Kamehameha (かめはめ波返し)",
+        howItWorks:
+          "Opposer directement un second Kamehameha de puissance égale ou supérieure pour annuler le rayon adverse (Goku face à Jackie Chun au 21e Tenkaichi Budokai).",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 127",
+        sourceHref: "/wiki/databooks/4#planche-127",
+      },
+      {
+        counterName: "Peau caoutchouteuse / Renvoi d'attaque (攻撃跳ね返し)",
+        howItWorks:
+          "La peau élastique de Boing (Muscle Tower) absorbe et renvoie intact un Kamehameha standard de Goku enfant.",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 136",
+        sourceHref: "/wiki/databooks/4#planche-136",
+      },
+      {
+        counterName: "Absorption énergétique (C-19 / C-20 / Yakon)",
+        howItWorks:
+          "Les capteurs palmaires des cyborgs absorbent directement l'énergie projetée, rendant les vagues de ki contre-productives.",
+        sourceLabel: "Manga Tome 29 · DBZ ép. 127–129",
+      },
     ],
     citations: [
       {
@@ -238,6 +344,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["元気玉", "Genkidama", "Genki Dama"],
     school: "Enseignement divin de Kaïō du Nord (北の界王)",
     segClassification: "Technique de ki — Type accumulation (気功技 6 集積型)",
+    segCategory: "ki-accumulate",
     mechanics:
       "Technique suprême enseignée à Son Goku par Kaïō du Nord. Contrairement aux attaques puisant dans le ki propre de l'utilisateur, le Genkidama collecte une petite part de l'énergie vitale (genki) des plantes, animaux, humains, objets, planètes et astres environnants pour la concentrer en une sphère lumineuse au-dessus du lanceur.",
     execution:
@@ -248,6 +355,52 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "Genkidama de la Terre (contre Vegeta)",
       "Grand Genkidama de Namek et des planètes voisines (contre Freezer)",
       "Super Genkidama (超元気玉, contre Majin Boo Pur)",
+    ],
+    evolutionTimeline: [
+      {
+        era: "Planète de Kaïō (ch. 212)",
+        title: "Apprentissage initial sur la planète de Kaïō",
+        detail:
+          "Son Goku forme une petite sphère qui pulvérise une brique géante lancée à pleine vitesse ; Kaïō l'avertit qu'elle pourrait détruire une planète.",
+        sourceLabel: "Daizenshuu 7, p. 135 · DBZ ép. 20",
+      },
+      {
+        era: "Saga Saiyan (ch. 236–239)",
+        title: "Genkidama terrestre transmis à Krilin",
+        detail:
+          "Goku transfère le reste d'énergie concentrée à Krilin ; déviée par Gohan au cœur pur, la sphère blesse gravement Vegeta.",
+        sourceLabel: "SEG p. 80 · DBZ ép. 34",
+      },
+      {
+        era: "Saga Namek (ch. 315–316)",
+        title: "Grand Genkidama de Namek et des planètes voisines",
+        detail:
+          "Piccolo gagne du temps pendant que Goku collecte le genki des astres proches ; Freezer survit de justesse à l'impact.",
+        sourceLabel: "Manga ch. 315–316 · DBZ ép. 94",
+      },
+      {
+        era: "Saga Boo (ch. 514–517)",
+        title: "Super Genkidama de l'humanité entière",
+        detail:
+          "Grâce à Vegeta et Mr. Satan, tous les Terriens lèvent les mains pour fournir l'énergie qui désintègre Majin Boo Pur.",
+        sourceLabel: "Daizenshuu 7, p. 136 · DBZ ép. 286",
+      },
+    ],
+    knownCounters: [
+      {
+        counterName: "Renvoi par un cœur pur",
+        howItWorks:
+          "Toute personne dépourvue de ki maléfique (comme Son Gohan face à Vegeta) peut dévier ou renvoyer le Genkidama sans subir de dégâts.",
+        sourceLabel: "Super Exciting Guide — Character Volume, p. 80",
+        sourceHref: "/wiki/databooks/6#planche-80",
+      },
+      {
+        counterName: "Interruption durant la phase de collecte",
+        howItWorks:
+          "L'utilisateur reste totalement vulnérable bras levés jusqu'au lancement ; sans diversion d'un allié, un ennemi rapide peut rompre la concentration.",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 135",
+        sourceHref: "/wiki/databooks/4#planche-135",
+      },
     ],
     citations: [
       {
@@ -355,6 +508,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["界王拳", "Kaioken", "Kaiō-ken", "Kaio-ken"],
     school: "Enseignement divin de Kaïō du Nord (北の界王)",
     segClassification: "Technique de ki — Type soutien offensif (気功技 7 攻撃サポート型)",
+    segCategory: "ki-support",
     mechanics:
       "Technique imaginée par Kaïō du Nord mais que seul Son Goku est parvenu à maîtriser. Elle amplifie instantanément le ki interne durant un battement de cœur pour multiplier simultanément force, vitesse, défense et puissance des vagues d'énergie (×2, ×3, ×4, ×10, ×20).",
     execution:
@@ -366,6 +520,46 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "Kaiō-ken ×10 / ×20 (Saga Namek)",
       "Super Kaiō-ken (Anime DBZ, Tournoi de l'Autre Monde)",
       "Super Saiyan Blue Kaiō-ken ×10 / ×20 (Anime Dragon Ball Super)",
+    ],
+    evolutionTimeline: [
+      {
+        era: "Saga Saiyan (ch. 226–231)",
+        title: "Kaiō-ken ×2, ×3 et ×4 contre Nappa et Vegeta",
+        detail:
+          "Goku maîtrise d'abord le ×2 (limite sûre à 8 000 unités selon Daizenshuu 7) avant de forcer son corps jusqu'au ×4 pour repousser le Canon Garric.",
+        sourceLabel: "Daizenshuu 7, p. 125 · DBZ ép. 30–31",
+      },
+      {
+        era: "Saga Namek (ch. 312–313)",
+        title: "Kaiō-ken ×10 et ×20 contre Freezer",
+        detail:
+          "À 3 millions de puissance de base, Goku tient le ×10 en continu et tente un ×20 fulgurant combiné au Kamehameha face à Freezer 50 %.",
+        sourceLabel: "Daizenshuu 7, p. 125 · DBZ ép. 92",
+      },
+      {
+        era: "Tournoi de l'Autre Monde (DBZ ép. 199) ☆",
+        title: "Super Kaiō-ken face à Paikūhan",
+        detail:
+          "Dans l'animé, Goku combine brièvement le Super Saiyan et le Kaiō-ken dans l'Autre Monde grâce à son corps de défunt moins fragile.",
+        sourceLabel: "Chōzenshū 4, p. 134 · DBZ ép. 199",
+        animeOnly: true,
+      },
+      {
+        era: "Dragon Ball Super (ép. 39 & Tournoi du Pouvoir)",
+        title: "Super Saiyan Blue Kaiō-ken ×10 / ×20",
+        detail:
+          "Le contrôle absolu du ki divin permet à Goku de superposer le Kaiō-ken au Super Saiyan Blue contre Hit puis Jiren.",
+        sourceLabel: "Dragon Ball Super, ép. 39 & 109",
+      },
+    ],
+    knownCounters: [
+      {
+        counterName: "Surcharge physiologique interne",
+        howItWorks:
+          "Dépasser le multiplicateur toléré par le corps provoque une douleur extrême, l'effondrement de l'endurance et un risque de destruction musculaire.",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 125",
+        sourceHref: "/wiki/databooks/4#planche-125",
+      },
     ],
     citations: [
       {
@@ -431,6 +625,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["瞬間移動", "Téléportation", "Shunkan Idō", "Shunkan Ido"],
     school: "Arts de la planète Yardrat (ヤードラット星)",
     segClassification: "Technique de ki — Type déplacement (気功技 8 移動型)",
+    segCategory: "ki-movement",
     mechanics:
       "Technique apprise par Son Goku sur la planète Yardrat après l'explosion de Namek. En verrouillant la signature de ki d'une personne connue, l'utilisateur convertit instantanément son corps en flux énergétique pour réapparaître à côté d'elle, quelle que soit la distance (y compris entre le monde des vivants et l'Autre Monde).",
     execution:
@@ -491,6 +686,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["魔貫光殺砲", "Makankosappo", "Makankōsappō"],
     school: "Clan Démon / Guerriers Nameks (Piccolo)",
     segClassification: "Technique de ki — Type concentré (気功技 5 集中型)",
+    segCategory: "ki-focused",
     mechanics:
       "Technique développée par Piccolo durant cinq ans après sa défaite au 23e Tenkaichi Budokai dans le but initial de tuer Son Goku. Elle concentre l'intégralité du ki en un point minuscule au bout de deux doigts afin de projeter un rayon central entouré d'un anneau spiralé à la force de pénétration comparable à une foreuse.",
     execution:
@@ -547,6 +743,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["魔閃光", "Masenko", "Masenkō"],
     school: "Clan Démon / Piccolo (enseignée à Son Gohan)",
     segClassification: "Technique de ki — Type basique (気功技 1 基本型)",
+    segCategory: "ki-basic",
     mechanics:
       "Technique offensive de l'école démoniaque transmise par Piccolo à Son Gohan lors de l'entraînement préparant l'arrivée des Saiyans. Elle projette une décharge rapide de ki doré concentré devant le front.",
     execution:
@@ -589,6 +786,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["気円斬", "Kienzan"],
     school: "Création originale de Krilin (クリリン)",
     segClassification: "Technique de ki — Type métamorphose (気功技 3 変化型)",
+    segCategory: "ki-morph",
     mechanics:
       "Technique mise au point par Krilin qui, au lieu de faire exploser son ki, le façonne en un disque plat tournant à très haute vitesse. Cette rotation transforme le ki en lame circulaire comparable à une scie électrique capable de trancher presque n'importe quelle matière.",
     execution:
@@ -643,6 +841,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["気功砲", "Kikoho", "Kikōhō", "Shin Kikōhō"],
     school: "École de la Grue (Tsuru-sen-ryū · 鶴仙流)",
     segClassification: "Technique de ki — Type kiai (気功技 2 気合い型)",
+    segCategory: "ki-kiai",
     mechanics:
       "Arcane suprême de l'École de la Grue. Contrairement aux vagues de ki visibles comme le Kamehameha, le Kikōhō focalise un « kiai » massif d'énergie vitale à travers un cadre formé par les mains et le libère sous forme d'une onde de pression invisible d'une puissance destructrice démesurée.",
     execution:
@@ -700,6 +899,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["どどん波", "Dodompa", "Dodonpa"],
     school: "École de la Grue (Tsuru-sen-ryū · 鶴仙流)",
     segClassification: "Technique de ki — Type concentré (気功技 5 集中型)",
+    segCategory: "ki-focused",
     mechanics:
       "Technique d'assassinat secrète inventée par Maître des Grues (Tsuru Sennin) et pratiquée par Tao Pai Pai, Tenshinhan et Chaozu. Elle concentre le ki au bout de l'index pour tirer un rayon brûlant et rapide à courte ou moyenne portée.",
     execution:
@@ -741,12 +941,28 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["太陽拳", "Morsure du soleil", "Taiyōken", "Taiyoken"],
     school: "École de la Grue (Tsuru-sen-ryū · 鶴仙流)",
     segClassification: "Technique de ki — Type soutien offensif (気功技 7 攻撃サポート型)",
+    segCategory: "ki-support",
     mechanics:
       "Technique tactique de l'École de la Grue convertissant le ki rassemblé dans le haut du corps en un flash lumineux intense émis devant le visage. L'intensité de l'éblouissement croît directement avec la quantité de ki engagée.",
     execution:
       "Les mains sont portées près des tempes ou du visage, doigts écartés, et le pratiquant libère un éclair aveuglant tout en fermant les yeux.",
     strengthsAndLimits:
       "Ne cause aucun dégât direct mais neutralise temporairement des adversaires immensément plus puissants (Vegeta Oozaru, Dodoria, Freezer, Piccolo/Trunks face à Cell). Elle peut être contrée par des lunettes de soleil (Goku au 22e Tenkaichi Budokai) ou par un adversaire combattant uniquement à la détection du ki.",
+    knownCounters: [
+      {
+        counterName: "Lunettes de soleil (22e Tenkaichi Budokai)",
+        howItWorks:
+          "Son Goku emprunte les lunettes de soleil de Tortue Géniale en plein match pour annuler totalement l'éblouissement de Tenshinhan et contre-attaquer.",
+        sourceLabel: "Manga Tome 11 · DB ép. 97",
+      },
+      {
+        counterName: "Combat à la perception du ki",
+        howItWorks:
+          "Un adversaire entraîné à lire le ki plutôt qu'à se fier à sa vue peut localiser l'utilisateur même aveuglé.",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 159",
+        sourceHref: "/wiki/databooks/19#planche-159",
+      },
+    ],
     citations: [
       {
         key: "taiyo-c4-159",
@@ -782,6 +998,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["ギャリック砲", "Canon Garric", "Galick Gun", "Garrick"],
     school: "Lignée Royale Saiyan (Vegeta)",
     segClassification: "Technique de ki — Type basique (気功技 1 基本型)",
+    segCategory: "ki-basic",
     mechanics:
       "Attaque signature de Vegeta lors de son arrivée sur Terre, décrite par Chōzenshū 4 comme sa propre version du Kamehameha. Le ki émis depuis les deux paumes orientées vers la cible fusionne en un torrent violet capable de réduire la Terre en poussière.",
     execution:
@@ -823,6 +1040,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["ファイナルフラッシュ", "Final Flash", "Final flash"],
     school: "Lignée Royale Saiyan (Super Vegeta)",
     segClassification: "Technique de ki — Type basique à charge maximale (気功技)",
+    segCategory: "ki-basic",
     mechanics:
       "Super technique ultime développée par Vegeta après son entraînement dans la Salle de l'Esprit et du Temps. Il concentre la totalité du ki de son corps dans ses deux mains écartées puis réunies, générant des décharges électriques qui distordent l'atmosphère et attirent tout vers lui avant de libérer un rayon doré capable de pulvériser une planète.",
     execution:
@@ -879,6 +1097,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["ビッグバンアタック", "Big Bang Attack", "Big bang"],
     school: "Lignée Royale Saiyan (Super Saiyan Vegeta)",
     segClassification: "Technique de ki — Type basique explosif (気功技)",
+    segCategory: "ki-basic",
     mechanics:
       "Technique créée par Vegeta après son éveil au Super Saiyan. Chōzenshū 4 la décrit comme la version Super Saiyan du Canon Garric : au lieu d'un rayon large, Vegeta condense son ki en une unique sphère explosive concentrant des dégâts colossaux sur un périmètre précis.",
     execution:
@@ -920,6 +1139,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["狼牙風風拳", "Technique du loup", "Rōga Fūfūken", "Roga Fufu Ken"],
     school: "Style personnel de Yamcha (ヤムチャ)",
     segClassification: "Technique martiale — Type enchaînement (体術技 2 複合型)",
+    segCategory: "martial-combo",
     mechanics:
       "Art martial mis au point par Yamcha lorsqu'il était bandit du désert. Imitant la férocité des crocs d'un loup, il privilégie la vitesse et la cadence des coups pour submerger l'adversaire avant une double frappe chargée de ki.",
     execution:
@@ -975,6 +1195,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["残像拳", "Image rémanente", "Zanzōken", "Zanzoken"],
     school: "Arts martiaux de vitesse (Jackie Chun / Tortue Géniale)",
     segClassification: "Technique martiale de vitesse (体術)",
+    segCategory: "martial-combo",
     mechanics:
       "Déplacement à très haute vitesse laissant une persistance rétinienne à l'emplacement exact que vient de quitter le combattant, trompant la perception visuelle de l'adversaire pour esquiver ou frapper dans son angle mort.",
     execution:
@@ -985,6 +1206,15 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
       "Double image rémanente (二重残像拳)",
       "Triple image rémanente (三重残像拳)",
       "Multi-images rémanentes (多重残像拳)",
+    ],
+    knownCounters: [
+      {
+        counterName: "Hyōga Senpūkyaku ☆ (豹牙旋風脚)",
+        howItWorks:
+          "Dans l'animé, Tenron (maître du style du Croc de Panthère) brise l'Image rémanente de Goku en balayant tout l'espace d'un coup de pied tourbillonnant.",
+        sourceLabel: "Daizenshuu 7, p. 153 · Chōzenshū 4, p. 168",
+        sourceHref: "/wiki/databooks/4#planche-153",
+      },
     ],
     citations: [
       {
@@ -1021,6 +1251,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["操気弾", "繰気弾", "Sokidan", "Sōkidan"],
     school: "Création originale de Yamcha (ヤムチャ)",
     segClassification: "Technique de ki — Type guidé manuel (気功技 4 誘導型)",
+    segCategory: "ki-guided",
     mechanics:
       "Technique personnelle la plus aboutie de Yamcha, présentée au 23e Tenkaichi Budokai face à Shen (Kami-sama). Il crée une sphère de ki dense qu'il pilote à distance par gestes des doigts, même après l'avoir fait plonger sous terre pour surprendre la cible par-dessous.",
     execution:
@@ -1067,6 +1298,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     ],
     school: "Création originale de Gotenks (Salle de l'Esprit et du Temps)",
     segClassification: "Technique de ki — Type guidé à volonté propre (気功技 4 誘導型)",
+    segCategory: "ki-guided",
     mechanics:
       "Technique originale imaginée par Gotenks dans la Salle de l'Esprit et du Temps. En soufflant du ki ectoplasmique par la bouche, il engendre des doubles fantomatiques dotés de leur propre personnalité et capables d'exploser violemment au moindre contact physique.",
     execution:
@@ -1111,6 +1343,7 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
     searchTerms: ["ボディチェンジ", "Échange des corps", "Body Change"],
     school: "Commando Ginyū (Capitaine Ginyū)",
     segClassification: "Technique spéciale (特殊)",
+    segCategory: "special",
     mechanics:
       "Capacité unique du Capitaine Ginyū permettant d'échanger définitivement son corps et sa conscience avec ceux d'un adversaire plus puissant. Il se blesse souvent volontairement juste avant afin de léguer à sa victime un corps affaibli.",
     execution:
@@ -1142,6 +1375,436 @@ export const TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[] = [
           "« Je prends ce corps merveilleux !! Change !! » — Ginyū s'empare du corps de Son Goku après s'être transpercé la poitrine.",
         sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 70 · Manga Tome 24, chap. 286",
         sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["mafuba"],
+    jaHeadwords: ["魔封波"],
+    searchTerms: ["魔封波", "Mafuba", "Mafūba"],
+    school: "Art secret de Maître Mutaito (武泰斗)",
+    segClassification: "Technique spéciale de scellement (特殊)",
+    segCategory: "special",
+    mechanics:
+      "Art secret mis au point par Maître Mutaito (le maître de Tortue Géniale et du Maître des Grues) pour sceller le Roi démon Piccolo. En libérant la totalité de son énergie vitale par les deux mains, l'utilisateur crée un violent tourbillon énergétique qui emporte la cible et l'enferme dans un récipient hermétique muni d'un talisman.",
+    execution:
+      "L'utilisateur pose un récipient ouvert (autocuiseur, fiole, jarre) muni de son talisman de scellement, puis projette ses deux mains en spirale pour aspirer l'adversaire dans le vortex et refermer le couvercle.",
+    strengthsAndLimits:
+      "Capable d'enfermer un adversaire immensément supérieur (y compris un immortel ou un démon), mais les databooks soulignent qu'un humain ordinaire y laisse la vie (Mutaito et Tortue Géniale meurent en l'exécutant). De plus, un maître averti peut la retourner contre son lanceur via le Mafūba-gaeshi.",
+    knownCounters: [
+      {
+        counterName: "Mafūba-gaeshi (魔封波返し)",
+        howItWorks:
+          "Piccolo inverse le flux du tourbillon lancé par Kami-sama au 23e Tenkaichi Budokai pour enfermer le Tout-Puissant lui-même dans la fiole.",
+        sourceLabel: "Daizenshuu 7, p. 120 · Manga Tome 16",
+        sourceHref: "/wiki/databooks/4#planche-120",
+      },
+      {
+        counterName: "Oubli du talisman ou bris du récipient",
+        howItWorks:
+          "Sans récipient intact ou sans talisman de scellement, la cible s'échappe immédiatement (comme Zamasu dans Dragon Ball Super ou la tentative ratée de Tortue Géniale).",
+        sourceLabel: "Daizenshuu 7, p. 158 · DBS ép. 62–64",
+        sourceHref: "/wiki/databooks/4#planche-158",
+      },
+    ],
+    citations: [
+      {
+        key: "mafuba-d7-158",
+        title: "Notice officielle — Daizenshuu 7 & Chōzenshū 4",
+        tier: "databook",
+        quoteJa:
+          "悪の権化ピッコロ大魔王を封じ込めるために亀仙人の師匠である武泰斗が繰り出した秘術。全生命エネルギーを両手から放ち、強烈な渦状の風を起こして相手を巻き込み、そのままお札の張られた密閉できる容器に封じ込める。この秘術を使った場合、普通の人間ならば息絶えてしまう。",
+        romaji:
+          "Aku no gonge Pikkoro Daimaō o fūjikomeru tame ni Kame Sennin no shishō de aru Mutaito ga kuridashita hijutsu… Kono hijutsu o tsukatta baai, futsū no ningen naraba ikitaete shimau.",
+        translationFr:
+          "« Art secret exécuté par Mutaito, maître de Tortue Géniale, pour sceller le Roi démon Piccolo. Il libère toute son énergie vitale des deux mains, génère un violent tourbillon qui emporte l'ennemi et l'enferme dans un récipient hermétique muni d'un talisman. Un humain ordinaire en meurt. »",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 158 · Chōzenshū 4, p. 173",
+        sourceHref: "/wiki/databooks/4#planche-158",
+      },
+      {
+        key: "mafuba-anime-db110",
+        title: "Sacrifice de Tortue Géniale face à Piccolo Daimaō",
+        tier: "anime",
+        speaker: "Tortue Géniale — Dragon Ball, épisode 110",
+        quoteJa: "さらばじゃ… わしの命と引き換えに、今度こそ封印してやる！魔封波――っ！！",
+        romaji: "Saraba ja… Washi no inochi to hikikae ni, kondo koso fūin shite yaru! Mafūba!!",
+        translationFr:
+          "« Adieu… Au prix de ma vie, je vais te sceller pour de bon cette fois ! Mafūba !! »",
+        sourceLabel: "Transcription Animé — Dragon Ball, ép. 110 · Manga Tome 12, chap. 146",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["danse-de-l-air", "bukujutsu", "bukuujutsu"],
+    jaHeadwords: ["舞空術"],
+    searchTerms: ["舞空術", "Danse de l'air", "Bukūjutsu", "Bukujutsu"],
+    school: "École de la Grue (Tsuru-sen-ryū · 鶴仙流)",
+    segClassification: "Technique de ki — Type déplacement (気功技 8 移動型)",
+    segCategory: "ki-movement",
+    mechanics:
+      "Arcane originel de l'École de la Grue permettant de léviter et de voler librement dans les airs en émettant du ki depuis l'ensemble du corps comme force de propulsion.",
+    execution:
+      "Le pratiquant libère un flux régulier de ki autour de son corps pour compenser la gravité et se propulser dans la direction souhaitée. Videl l'apprend en quelques jours sous la direction de Son Gohan.",
+    strengthsAndLimits:
+      "Bien qu'initialement secrète et réservée à Tenshinhan et Chaozu, le Super Exciting Guide confirme que quiconque maîtrise le maniement du ki peut l'assimiler. La vitesse de vol et l'endurance en l'air dépendent directement de la réserve de ki.",
+    citations: [
+      {
+        key: "buku-seg-82",
+        title: "Notice officielle — Super Exciting Guide (Type déplacement)",
+        tier: "databook",
+        quoteJa:
+          "全身から気を放出し推進力にして空を飛ぶ。鶴仙流の技だが、気の使い方をマスターした者なら、誰でも使えるぞ!!",
+        romaji:
+          "Zenshin kara ki o hōshutsu shi suishinryoku ni shite sora o tobu. Tsuru-sen-ryū no waza da ga, ki no tsukaikata o masutā shita mono nara, dare demo tsukaeru zo!!",
+        translationFr:
+          "« Émet du ki depuis tout le corps pour s'en servir comme force de propulsion et voler dans le ciel. C'est une technique de l'École de la Grue, mais quiconque maîtrise le maniement du ki peut l'utiliser !! »",
+        sourceLabel: "Super Exciting Guide — Character Volume, p. 82",
+        sourceHref: "/wiki/databooks/6#planche-82",
+      },
+      {
+        key: "buku-anime-dbz206",
+        title: "Enseignement du contrôle du ki à Videl",
+        tier: "anime",
+        speaker: "Son Gohan à Videl — Dragon Ball Z, épisode 206 / DB Kai, ép. 102",
+        quoteJa: "気を体の中から外へ押し出すイメージで… そう、少しずつ浮かんでくるよ！",
+        romaji: "Ki o karada no naka kara soto e oshidasu imēji de… Sō, sukoshizutsu ukande kuru yo!",
+        translationFr:
+          "« Imagine que tu pousses ton ki de l'intérieur de ton corps vers l'extérieur… Voilà, tu commences peu à peu à t'élever ! »",
+        sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 206 · Manga Tome 36, chap. 427",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["explosion-finale", "final-explosion", "ultime-technique-finale"],
+    jaHeadwords: ["最終最後の技"],
+    searchTerms: ["最終最後の技", "Explosion finale", "Final Explosion"],
+    school: "Lignée Royale Saiyan (Majin Vegeta)",
+    segClassification: "Technique de ki — Type kiai / Autodestruction (気功技 2 気合い型)",
+    segCategory: "ki-kiai",
+    mechanics:
+      "Technique suicide ultime déclenchée par Vegeta devenu Prince de la destruction afin d'anéantir Majin Boo jusqu'à la dernière cellule. Il fait exploser la totalité de son ki interne en une déflagration sphérique qui creuse un cratère d'un kilomètre de diamètre.",
+    execution:
+      "Vegeta rassemble tout son ki dans son corps, fait ses adieux à Trunks, Bulma et Kakarot, puis relâche toute son énergie vitale en un dôme de lumière aveuglante qui consume entièrement son propre corps.",
+    strengthsAndLimits:
+      "Dégage une puissance destructrice colossale qui affecte la Terre elle-même et pulvérise le corps de Majin Boo, mais réduit l'utilisateur en cendres pétrifiées (dans *Dragon Ball Super*, Vegeta Super Saiyan Blue Évolué parvient toutefois à y survivre face à Toppo grâce à sa réserve de ki divin).",
+    citations: [
+      {
+        key: "fexp-c4-150",
+        title: "Notice officielle — Chōzenshū 4 (技事典)",
+        tier: "databook",
+        quoteJa:
+          "破壊王子と化したベジータが、命と引き替えに魔人ブウを倒すために出した。体内のすべての気を爆発させて相手を巻き込む究極の自爆技。使用者を中心に、直径1キロにわたりクレーター状のくぼみができるなど、地球そのものに影響を与えるほど恐ろしい破壊力だった。",
+        romaji:
+          "Hakai Ōji to kashita Bejīta ga, inochi to hikikae ni Majin Bū o taosu tame ni dashita. Tainai no subete no ki o bakuhatsu sasete aite o makikomu kyūkyoku no jibaku-waza.",
+        translationFr:
+          "« Technique lancée par Vegeta devenu Prince de la destruction pour vaincre Majin Boo au prix de sa vie. Une attaque suicide ultime faisant exploser tout son ki interne, creusant un cratère d'un kilomètre de diamètre centré sur lui. »",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 150 · Super Exciting Guide, p. 76",
+        sourceHref: "/wiki/databooks/19#planche-150",
+      },
+      {
+        key: "fexp-anime-dbz237",
+        title: "Adieux de Vegeta avant l'Explosion Finale",
+        tier: "anime",
+        speaker: "Vegeta — Dragon Ball Z, épisode 237 / DB Kai, ép. 122",
+        quoteJa: "さらばだ… ブルマ… トランクス… そして… カカロット！",
+        romaji: "Saraba da… Buruma… Torankusu… Soshite… Kakarotto!",
+        translationFr:
+          "« Adieu… Bulma… Trunks… Et toi aussi… Kakarot ! » — Dernières paroles de Vegeta avant de libérer toute son énergie contre Majin Boo.",
+        sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 237 · Manga Tome 39, chap. 467",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["bankoku-bikkuri-sho", "bankoku-bikkuri-shou"],
+    jaHeadwords: ["萬國驚天掌"],
+    searchTerms: ["萬國驚天掌", "Bankoku Bikkuri Sho"],
+    school: "École Tortue (Jackie Chun / Tortue Géniale)",
+    segClassification: "Technique de ki — Type basique électrique (気功技 1 基本型)",
+    segCategory: "ki-basic",
+    mechanics:
+      "Technique secrète de Tortue Géniale (sous l'identité de Jackie Chun) accumulant le courant électrique naturel du corps avec son ki pour piéger l'adversaire dans un champ haute tension qui l'immobilise en lévitation.",
+    execution:
+      "Jackie Chun tend ses deux mains vers sa cible pour projeter des décharges électriques continues qui soulèvent et paralysent l'adversaire jusqu'à l'abandon.",
+    strengthsAndLimits:
+      "Neutralise complètement Goku enfant au 21e Tenkaichi Budokai jusqu'à ce que la pleine lune déclenche sa transformation en Oozaru, brisant l'emprise.",
+    citations: [
+      {
+        key: "bankoku-seg-75",
+        title: "Notice officielle — Super Exciting Guide",
+        tier: "databook",
+        quoteJa:
+          "体に流れる電流を気とともに手に集積し、敵に放つ!! 電気ショックで、敵を身動き不能に。",
+        romaji:
+          "Karada ni nagareru denryū o ki to tomo ni te ni shūseki shi, teki ni hanatsu!! Denki shokku de, teki o miugoki funō ni.",
+        translationFr:
+          "« Il accumule dans ses mains le courant électrique qui parcourt son corps avec son ki et le projette sur l'ennemi !! Le choc électrique rend l'adversaire totalement incapable de bouger. »",
+        sourceLabel: "Super Exciting Guide — Character Volume, p. 75",
+        sourceHref: "/wiki/databooks/6#planche-75",
+      },
+      {
+        key: "bankoku-anime-db27",
+        title: "Déclenchement en finale du 21e Tenkaichi Budokai",
+        tier: "anime",
+        speaker: "Jackie Chun — Dragon Ball, épisode 27",
+        quoteJa: "この萬國驚天掌を受けた者は、降参するまで絶対に逃れられんぞ！",
+        romaji: "Kono Bankoku Bikkuri Shō o uketa mono wa, kōsan suru made zettai ni nogareraren zo!",
+        translationFr:
+          "« Quiconque subit ce Bankoku Bikkuri Shō ne peut absolument pas s'en échapper avant d'avoir déclaré forfait ! »",
+        sourceLabel: "Transcription Animé — Dragon Ball, ép. 27 · Manga Tome 4, chap. 50",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["shiyoken", "technique-des-quatre-bras"],
+    jaHeadwords: ["四妖拳"],
+    searchTerms: ["四妖拳", "Shiyōken", "Shiyoken", "Technique des quatre bras"],
+    school: "École de la Grue (Tenshinhan)",
+    segClassification: "Technique martiale — Type enchaînement (体術技 2 複合型)",
+    segCategory: "martial-combo",
+    mechanics:
+      "Technique corporelle unique de Tenshinhan faisant pousser deux bras supplémentaires dans son dos, lui permettant de bloquer les membres adverses tout en enchaînant les frappes simultanément.",
+    execution:
+      "Tenshinhan concentre son énergie dans ses omoplates pour faire émerger deux bras parfaitement fonctionnels, multipliant sa cadence de coups et sa portée de saisie.",
+    strengthsAndLimits:
+      "Offre un avantage écrasant au corps-à-corps classique (forçant Goku à improviser la Technique des Huit Bras par pure vitesse pour parer ses frappes au 22e Tenkaichi Budokai).",
+    citations: [
+      {
+        key: "shiyoken-seg-84",
+        title: "Notice officielle — Super Exciting Guide",
+        tier: "databook",
+        quoteJa:
+          "背中から新たなる腕を生やし、4本の腕で相手を捕まえたり、乱打したりする!!",
+        romaji:
+          "Senaka kara arata naru ude o hayashi, yonhon no ude de aite o tsukamaetari, randa shitari suru!!",
+        translationFr:
+          "« Fait pousser de nouveaux bras dans son dos afin d'attraper l'adversaire ou de le rouer de coups avec quatre bras !! »",
+        sourceLabel: "Super Exciting Guide — Character Volume, p. 84",
+        sourceHref: "/wiki/databooks/6#planche-84",
+      },
+      {
+        key: "shiyoken-anime-db98",
+        title: "Révélation face à Son Goku en finale",
+        tier: "anime",
+        speaker: "Tenshinhan — Dragon Ball, épisode 98",
+        quoteJa: "見ろ、これが四妖拳だ！腕が4本あればお前の動きなど完全に封じられる！",
+        romaji: "Miro, kore ga Shiyōken da! Ude ga yonhon areba omae no ugoki nado kanzen ni fūjirareru!",
+        translationFr:
+          "« Regarde, voici le Shiyōken ! Avec quatre bras, je peux verrouiller complètement tes mouvements ! »",
+        sourceLabel: "Transcription Animé — Dragon Ball, ép. 98 · Manga Tome 11, chap. 122",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["beignets-galactiques", "galactica-donut", "galactic-donut"],
+    ids: [260],
+    jaHeadwords: ["ギャラクティカドーナツ"],
+    searchTerms: ["ギャラクティカドーナツ", "Beignets galactiques", "Galactica Donut"],
+    school: "Création originale de Gotenks (Fusion)",
+    segClassification: "Technique de ki — Type métamorphose (気功技 3 変化型)",
+    segCategory: "ki-morph",
+    mechanics:
+      "Technique de façonnage du ki mise au point par Gotenks. En traçant un cercle dans les airs avec son doigt, il crée un anneau de ki extensible qui se referme autour de l'adversaire pour l'immobiliser.",
+    execution:
+      "Gotenks dessine un anneau lumineux du bout du doigt, le projette autour de la cible puis resserre le cercle ; en version rafale (*Renzoku Super Donut*), il enferme Majin Boo dans une sphère pour enchaîner sur l'Ultra Boo Boo Volleyball.",
+    strengthsAndLimits:
+      "Très efficace pour entraver temporairement un adversaire puissant ou préparer une attaque combinée, mais un combattant très supérieur peut déchirer l'anneau par la force brute (comme Son Goku face aux anneaux de Boo-Gotenks).",
+    citations: [
+      {
+        key: "donut-seg-77",
+        title: "Notice officielle — Super Exciting Guide (Type métamorphose)",
+        tier: "databook",
+        quoteJa:
+          "空中に指で円を描いて、気のドーナツを作成!!相手を縛る効果がある。",
+        romaji: "Kūchū ni yubi de en o egaite, ki no dōnatsu o sakusei!! Aite o shibaru kōka ga aru.",
+        translationFr:
+          "« Il trace un cercle dans les airs avec son doigt pour créer un anneau de ki !! Il a pour effet d'entraver l'adversaire. »",
+        sourceLabel: "Super Exciting Guide — Character Volume, p. 77 · Daizenshuu 7, p. 160",
+        sourceHref: "/wiki/databooks/6#planche-77",
+      },
+      {
+        key: "donut-anime-dbz259",
+        title: "Piège tendu à Super Boo",
+        tier: "anime",
+        speaker: "Gotenks — Dragon Ball Z, épisode 259 / DB Kai, ép. 136",
+        quoteJa: "ギャラクティカドーナツ！！さあ、これでもう動けないぞ！",
+        romaji: "Gyarakutika Dōnatsu!! Sā, kore de mō ugokenai zo!",
+        translationFr: "« Galactica Donut !! Allez, maintenant tu ne peux plus bouger ! »",
+        sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 259 · Manga Tome 41, chap. 490",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["jan-ken", "janken", "pierre-feuille-ciseaux"],
+    jaHeadwords: ["ジャン拳"],
+    searchTerms: ["ジャン拳", "Jan-Ken", "Janken"],
+    school: "École Tortue / Grand-père Son Gohan",
+    segClassification: "Technique martiale de frappe (打撃)",
+    segCategory: "martial-combo",
+    mechanics:
+      "L'une des toutes premières techniques spéciales de Son Goku enfant, héritée de son grand-père Son Gohan et issue de l'École Tortue. Elle décline les trois gestes du jeu Pierre-Feuille-Ciseaux en trois coups complémentaires : Pierre (poing), Ciseaux (attaque aux yeux), Papier (paume ouverte).",
+    execution:
+      "Goku annonce son coup à voix haute — parfois en feintant volontairement (annoncer Pierre tout en frappant avec Papier) — pour déstabiliser son adversaire au corps-à-corps.",
+    strengthsAndLimits:
+      "Polyvalente et rusée face aux adversaires du début de Dragon Ball (Yamcha, soldats du Ruban Rouge), mais progressivement abandonnée par Goku à mesure que sa maîtrise du Kamehameha et du ki progresse.",
+    citations: [
+      {
+        key: "janken-d7-140",
+        title: "Notice officielle — Daizenshuu 7 (技事典)",
+        tier: "databook",
+        quoteJa:
+          "かめはめ波を身に付ける前の悟空にとって数少ない必殺技。グーはパンチ、チョキは目つぶし、パーは平手打ちで、それぞれを独立して使うことも、連続して使う場合もある。亀仙人、孫悟飯じいちゃんから受け継がれたれっきとした亀仙流の技だが、悟空がかめはめ波を習熟するにつれ、次第に使われなくなった。",
+        romaji:
+          "Kamehameha o mi ni tsukeru mae no Gokū ni totte kazusukunai hissatsuwaza. Gū wa panchi, choki wa metsubushi, pā wa hirateuchi…",
+        translationFr:
+          "« L'une des rares techniques spéciales de Goku avant qu'il ne maîtrise le Kamehameha : Pierre est un coup de poing, Ciseaux une attaque aux yeux et Papier une gifle. Véritable technique de l'École Tortue héritée de son grand-père Son Gohan, il cessa peu à peu de l'utiliser en perfectionnant le Kamehameha. »",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 140",
+        sourceHref: "/wiki/databooks/4#planche-140",
+      },
+      {
+        key: "janken-anime-db3",
+        title: "Première exécution dans Dragon Ball",
+        tier: "anime",
+        speaker: "Son Goku — Dragon Ball, épisode 3",
+        quoteJa: "ジャン・ケン・グー！！",
+        romaji: "Jan-Ken-Gū!!",
+        translationFr: "« Pierre-Feuille-Ciseaux… Pierre !! » — Goku terrasse l'ours bandit d'un coup de poing direct.",
+        sourceLabel: "Transcription Animé — Dragon Ball, ép. 3 · Manga Tome 1, chap. 3",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["kai-kai", "kaikai"],
+    jaHeadwords: ["カイカイ"],
+    searchTerms: ["カイカイ", "Kai Kai", "Kai-Kai"],
+    school: "Divinités Kaïōshin (Kibito & Kaïōshin de l'Est)",
+    segClassification: "Capacité de déplacement divin (能力 · 移動)",
+    segCategory: "ki-movement",
+    mechanics:
+      "Capacité de téléportation instantanée propre à Kibito (puis Kibitoshin), supérieure à la Téléportation de Yardrat : elle permet de se déplacer n'importe où dans l'univers sans avoir besoin de verrouiller le ki d'une personne sur place.",
+    execution:
+      "L'utilisateur prononce « Kai Kai » en touchant éventuellement les personnes qu'il souhaite emmener, et réapparaît instantanément sur la planète ou le plan cosmique visé.",
+    strengthsAndLimits:
+      "Permet d'évacuer Goku, Vegeta, Dende et Mr. Satan de la Terre au moment où Kid Buu la fait exploser (chap. 508), ainsi que de voyager librement entre le Kaiōshinkai et le monde des mortels.",
+    citations: [
+      {
+        key: "kaikai-d7-125",
+        title: "Notice officielle — Daizenshuu 7 (技事典)",
+        tier: "databook",
+        quoteJa:
+          "全宇宙のどこにでも一瞬にして移動することができる能力。使う者だけでなく、他の者を一緒に連れて行くことも可能。界王神は魔人ブウ（純粋）が放った地球崩壊の一撃から悟空達を逃がすために使用、地球と界王神星を行き来した。",
+        romaji:
+          "Zen-uchū no doko ni demo isshun ni shite idō suru koto ga dekiru nōryoku. Tsukau mono dake de naku, hoka no mono o issho ni tsurete iku koto mo kanō.",
+        translationFr:
+          "« Capacité permettant de se déplacer instantanément n'importe où dans l'univers, seul ou accompagné. Kaïōshin s'en servit pour évacuer Son Goku et ses compagnons face à l'attaque destructrice de la Terre lancée par Majin Boo (Pur). »",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 125",
+        sourceHref: "/wiki/databooks/4#planche-125",
+      },
+      {
+        key: "kaikai-anime-dbz278",
+        title: "Sauvetage in extremis avant l'explosion de la Terre",
+        tier: "anime",
+        speaker: "Kibitoshin — Dragon Ball Z, épisode 278 / DB Kai, ép. 152",
+        quoteJa: "間に合った！！カイカイ！！",
+        romaji: "Maniatta!! Kai Kai!!",
+        translationFr:
+          "« Juste à temps !! Kai Kai !! » — Kibitoshin téléporte Goku et Vegeta sur le Kaiōshinkai une fraction de seconde avant la désintégration de la Terre.",
+        sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 278 · Manga Tome 42, chap. 508",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["fusion", "danse-de-la-fusion"],
+    jaHeadwords: ["フュージョン"],
+    searchTerms: ["フュージョン", "Fusion", "Métamol"],
+    school: "Peuple de la planète Métamol (メタモル星人)",
+    segClassification: "Technique spéciale de fusion (特殊)",
+    segCategory: "special",
+    mechanics:
+      "Rituel appris par Son Goku dans l'Autre Monde auprès des habitants de la planète Métamol. Deux combattants de taille et de niveau de ki rigoureusement alignés exécutent une chorégraphie symétrique pour fusionner en un seul guerrier inédit (Gotenks, Gogeta) surpassant largement la somme de leurs forces.",
+    execution:
+      "Les deux partenaires doivent synchroniser parfaitement leur ki, exécuter en miroir exact les pas et inclinaisons de la danse (« Fu… sion… Haa !! ») et faire se toucher leurs index au degré près.",
+    strengthsAndLimits:
+      "La fusion dure 30 minutes (et se réduit fortement en Super Saiyan 3, à environ 5 minutes pour Gotenks SSJ3). Le moindre décalage d'angle ou de ki produit une fusion ratée (obèse ou squelettique) imposant d'attendre 30 minutes avant de recommencer.",
+    citations: [
+      {
+        key: "fusion-d7-154",
+        title: "Conditions de symétrie et puissance — Daizenshuu 7",
+        tier: "databook",
+        quoteJa:
+          "メタモル星人の得意とする技。悟空は、あの世で会ったメタモル星人から、この術を習った。ふたりの人間の力や体の大きさが、ごく近い場合にだけ合体できる術で、ふたりが合体することにより、それぞれの術者をはるかに超えるパワーと技を持つ別の人格が誕生する。",
+        romaji:
+          "Metamoru-seijin no tokui to suru waza… Futari no ningen no chikara ya karada no ōkisa ga, goku chikai baai ni dake gattai dekiru jutsu de, sorezore no jutsusha o haruka ni koeru pawā to waza o motsu betsu no jinkaku ga tanjō suru.",
+        translationFr:
+          "« Technique de prédilection des Métamorans apprise par Son Goku dans L'Autre Monde. Elle ne permet la fusion que si la force et la taille des deux personnes sont très proches, donnant naissance à une nouvelle personnalité dotée d'une puissance et de techniques dépassant de loin celles des deux utilisateurs. »",
+        sourceLabel: "Daizenshuu 7 — 技事典, p. 154 · Chōzenshū 4, p. 168",
+        sourceHref: "/wiki/databooks/4#planche-154",
+      },
+      {
+        key: "fusion-anime-dbz247",
+        title: "Explication des conditions par Son Goku",
+        tier: "anime",
+        speaker: "Son Goku — Dragon Ball Z, épisode 247 / DB Kai, ép. 129",
+        quoteJa:
+          "フュージョンはな、2人の気の大きさをぴったり合わせて、左右対称のポーズを完璧に決めなきゃ失敗すんだ！",
+        romaji:
+          "Fyūjon wa na, futari no ki no ōkisa o pittari awasete, sayū taishō no pōzu o kanpeki ni kimenakya shippai sunda!",
+        translationFr:
+          "« Pour la Fusion, il faut égaliser parfaitement vos deux ki et exécuter la pose symétrique à la perfection, sinon ça rate ! »",
+        sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 247 · Manga Tome 40, chap. 469",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["poing-du-dragon", "ryuken", "dragon-fist"],
+    ids: [620],
+    jaHeadwords: ["龍拳"],
+    searchTerms: ["龍拳", "Poing du dragon", "Ryūken", "Dragon Fist"],
+    school: "Technique originale de film / animé ☆ (Son Goku SSJ3)",
+    segClassification: "Technique de ki — Film / Animé ☆ (気功)",
+    segCategory: "ki-basic",
+    animeOnly: true,
+    mechanics:
+      "Technique spectaculaire propre aux films Toei et à *Dragon Ball GT* (marquée ☆ dans *Daizenshuu 7* et *Chōzenshū 4*). L'aura de combat poussée à son paroxysme explose du poing projeté de Son Goku sous la forme d'un dragon doré étincelant qui transperce puis enlace sa cible jusqu'à la désintégrer.",
+    execution:
+      "Son Goku concentre toute son énergie de combat dans un seul poing, bondit droit sur son ennemi et libère son aura draconique à l'impact.",
+    strengthsAndLimits:
+      "Abat instantanément le monstre fantôme Hirudegarn dans le film *L'Attaque du Dragon* (puis Super C-17 et San Shinron dans *DBGT*). Elle n'apparaît pas dans les 42 tomes du manga original (elle est classée ☆ œuvre dérivée).",
+    citations: [
+      {
+        key: "dragonfist-c4-175",
+        title: "Notice officielle (☆ Film / Animé) — Chōzenshū 4",
+        tier: "databook",
+        animeOnly: true,
+        quoteJa:
+          "劇場版『龍拳爆発!!悟空がやらねば誰がやる』で、超サイヤ人3になった悟空が幻魔人ヒルデガーンを撃破した必殺技。悟空が打ち出した拳から、すさまじいまでに高めた闘気が一気に爆発。その悟空の闘気が光り輝く黄金の龍となって出現、ヒルデガーンの体を貫いた後で絡みつき、その強力なパワーで消滅させた。",
+        romaji:
+          "Gekijōban « Ryūken Bakuhatsu!! » de, Chō Saiya-jin Surī ni natta Gokū ga Hirudegān o gekiha shita hissatsuwaza… Sono Gokū no tōki ga hikarikagayaku ōgon no ryū to natte shutsugen.",
+        translationFr:
+          "« Technique spéciale avec laquelle Son Goku en Super Saiyan 3 abattit Hirudegarn dans le film *L'Attaque du Dragon*. Son aura de combat explose de son poing en un dragon doré étincelant qui transperce l'ennemi, s'enroule autour de lui et le désintègre. »",
+        sourceLabel: "Chōzenshū 4 — 技事典, p. 175 · Daizenshuu 7, p. 159",
+        sourceHref: "/wiki/databooks/19#planche-175",
+      },
+      {
+        key: "dragonfist-movie13",
+        title: "Coup de grâce contre Hirudegarn ☆",
+        tier: "anime",
+        animeOnly: true,
+        speaker: "Son Goku SSJ3 — Film DBZ n° 13 (L'Attaque du Dragon)",
+        quoteJa: "オラがやらなきゃ誰がやる！！龍拳――っ！！",
+        romaji: "Ora ga yaranakya dare ga yaru!! Ryūken!!",
+        translationFr:
+          "« Si ce n'est pas moi qui le fais, qui le fera ?! Poing du Dragon !! »",
+        sourceLabel: "Transcription Film ☆ — DBZ Film 13 (Ryūken Bakuhatsu!!)",
+        sourceHref: "/wiki/movies",
       },
     ],
   },
@@ -1241,6 +1904,7 @@ export function extractDatabookTechniqueExcerpts(params: {
   databookCategory: string | null;
   pageNumber: number;
   verified?: boolean;
+  image?: string | null;
   text?: string | null;
   textFr?: string | null;
   terms: readonly string[];
@@ -1358,6 +2022,7 @@ export function extractDatabookTechniqueExcerpts(params: {
     databookCategory: params.databookCategory,
     pageNumber: params.pageNumber,
     verified: Boolean(params.verified),
+    image: params.image?.trim() || null,
     heading: matchedHeading,
     quoteJa: quoteJa || "—",
     translationFr,
