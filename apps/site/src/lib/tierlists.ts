@@ -13,7 +13,7 @@ import {
   botTransformations,
 } from "@/db/bot-schema";
 import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
-import { normalizeAffiliationLabel, normalizeSeriesLabel } from "@/lib/tierlist-filter";
+import { normalizeSeriesLabel, resolveAffiliationFromCandidates } from "@/lib/tierlist-filter";
 import { computeTierlistConsensus, type TierlistConsensusResult } from "@/lib/tierlist-consensus";
 
 export type { TierlistItem, TierlistTier };
@@ -222,15 +222,15 @@ async function loadEnrichedCharacterPool(opts?: {
       });
     });
 
-    const variantsByChar = new Map<number, { sagaIds: Set<number>; affiliation?: string | null }>();
+    const variantsByChar = new Map<number, { sagaIds: Set<number>; affiliations: string[] }>();
     for (const v of variantRows) {
       let entry = variantsByChar.get(v.characterId);
       if (!entry) {
-        entry = { sagaIds: new Set<number>() };
+        entry = { sagaIds: new Set<number>(), affiliations: [] };
         variantsByChar.set(v.characterId, entry);
       }
       entry.sagaIds.add(v.sagaId);
-      if (!entry.affiliation && v.affiliation) entry.affiliation = v.affiliation;
+      if (v.affiliation) entry.affiliations.push(v.affiliation);
     }
 
     const filtered = charRows
@@ -267,7 +267,10 @@ async function loadEnrichedCharacterPool(opts?: {
         if (s.series) seriesSet.add(s.series);
       }
 
-      const affiliation = normalizeAffiliationLabel(c.affiliation || variantInfo?.affiliation);
+      const affiliation = resolveAffiliationFromCandidates([
+        c.affiliation,
+        ...(variantInfo?.affiliations ?? []),
+      ]);
 
       const primaryImage = c.image || c.portrait || null;
       const fallbackImage = c.image && c.portrait && c.image !== c.portrait ? c.portrait : null;
@@ -351,7 +354,7 @@ async function loadVariantsPool(): Promise<TierlistItem[]> {
           category: categoryOf(c.race),
           sagas: s ? [s.name] : undefined,
           series: series ? [series] : undefined,
-          affiliation: normalizeAffiliationLabel(v.affiliation || c.affiliation),
+          affiliation: resolveAffiliationFromCandidates([v.affiliation, c.affiliation]),
           nameJa: c.nameJa || null,
         };
       });

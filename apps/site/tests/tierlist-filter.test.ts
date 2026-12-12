@@ -18,7 +18,7 @@ const SAMPLE_POOL: TierlistItem[] = [
     category: "Saiyans",
     sagas: ["Saga Saiyan", "Saga Namek", "Saga Majin Buu"],
     series: ["Dragon Ball", "Dragon Ball Z", "Dragon Ball Super"],
-    affiliation: "Z-Fighters",
+    affiliation: "Guerriers Z",
   },
   {
     id: "char:2",
@@ -38,7 +38,7 @@ const SAMPLE_POOL: TierlistItem[] = [
     category: "Nameks",
     sagas: ["Saga Saiyan", "Saga Namek"],
     series: ["Dragon Ball", "Dragon Ball Z"],
-    affiliation: "Z-Fighters",
+    affiliation: "Guerriers Z",
   },
   {
     id: "char:4",
@@ -62,7 +62,7 @@ describe("tierlist-filter", () => {
       "Dragon Ball Super",
     ]);
     expect(facets.sagas.find((s) => s.value === "Saga Namek")?.count).toBe(3);
-    expect(facets.affiliations.find((a) => a.value === "Z-Fighters")?.count).toBe(2);
+    expect(facets.affiliations.find((a) => a.value === "Guerriers Z")?.count).toBe(2);
   });
 
   test("filterAndSortPool filters by saga, race, affiliation, image and accent-insensitive search", () => {
@@ -108,11 +108,22 @@ describe("tierlist-filter", () => {
     expect(onlyImagesAlpha.map((i) => i.label)).toEqual(["C-18", "Freezer", "Son Gokû"]);
   });
 
-  test("normalizers map raw DB labels cleanly", () => {
+  test("normalizers map raw DB labels cleanly without duplicates or garbage", () => {
     expect(normalizeSeriesLabel("dbz")).toBe("Dragon Ball Z");
     expect(normalizeSeriesLabel("daima")).toBe("Dragon Ball Daima");
-    expect(normalizeAffiliationLabel("Z Fighter")).toBe("Z-Fighters");
+    expect(normalizeAffiliationLabel("Z Fighter")).toBe("Guerriers Z");
+    expect(normalizeAffiliationLabel("Guerriers Z / Mr. Satan")).toBe("Guerriers Z");
+    expect(normalizeAffiliationLabel("Dragon Team")).toBe("Guerriers Z");
     expect(normalizeAffiliationLabel("Army of Frieza")).toBe("Armée de Freezer");
+    expect(normalizeAffiliationLabel("Empire de Freezer")).toBe("Armée de Freezer");
+    expect(normalizeAffiliationLabel("Red Ribbon Army")).toBe("Armée du Ruban Rouge");
+    expect(normalizeAffiliationLabel("Assistant of Beerus")).toBe("Hiérarchie Divine & Anges");
+    expect(normalizeAffiliationLabel("Assistant of Vermoud")).toBe("Hiérarchie Divine & Anges");
+    expect(normalizeAffiliationLabel("Pride Troopers")).toBe("Univers 11 (Pride Troopers)");
+    expect(normalizeAffiliationLabel("Other")).toBeNull();
+    expect(normalizeAffiliationLabel("None")).toBeNull();
+    expect(normalizeAffiliationLabel("Aucune")).toBeNull();
+    expect(normalizeAffiliationLabel("Unknown")).toBeNull();
   });
 
   test("computeTierlistConsensus aggregates normalized scores and S-tier shares", () => {

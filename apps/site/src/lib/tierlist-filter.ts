@@ -37,6 +37,54 @@ const SERIES_ORDER = [
   "Films & OAV",
 ];
 
+/**
+ * Taxonomie canonique fermée des affiliations Dragon Ball (ordre d'affichage).
+ * Aucune chaîne brute non normalisée de la base n'est laissée passer : cela
+ * supprime définitivement les doublons FR/EN et les valeurs poubelle (« Other », « None »…).
+ */
+export const CANONICAL_AFFILIATION_ORDER = [
+  "Guerriers Z",
+  "Armée de Freezer",
+  "Armée du Ruban Rouge",
+  "Hiérarchie Divine & Anges",
+  "Clan Majin & Babidi",
+  "Royaume des Démons",
+  "Clan Saiyan",
+  "Terriens & Arts Martiaux",
+  "Peuple Namek",
+  "Patrouille Galactique",
+  "Équipe Univers 7",
+  "Univers 6",
+  "Univers 11 (Pride Troopers)",
+  "Autres Univers",
+  "Bande de Pilaf",
+  "Patrouille du Temps",
+  "Antagonistes & Factions Hostiles",
+] as const;
+
+const IGNORED_AFFILIATIONS = new Set([
+  "",
+  "-",
+  "—",
+  "none",
+  "aucune",
+  "aucun",
+  "other",
+  "autre",
+  "autres",
+  "unknown",
+  "inconnu",
+  "inconnue",
+  "n/a",
+  "na",
+  "independant",
+  "independent",
+  "freelancer",
+  "solo",
+  "neutral",
+  "neutre",
+]);
+
 /** Normalise une chaîne pour une recherche insensible à la casse et aux accents. */
 export function normalizeSearchText(value: string): string {
   return value
@@ -63,67 +111,217 @@ export function normalizeSeriesLabel(raw: string | null | undefined): string | n
   return raw!.trim();
 }
 
-/** Normalise une affiliation brute en groupe lisible pour les filtres. */
+/**
+ * Normalise une affiliation brute (FR/EN/mixte) vers l'une des factions
+ * canoniques fermées de `CANONICAL_AFFILIATION_ORDER`, ou `null` si vide /
+ * non pertinente (ex. « Other », « None », « Unknown »). Garantit zéro doublon.
+ */
 export function normalizeAffiliationLabel(raw: string | null | undefined): string | null {
   const a = (raw ?? "").trim();
   if (!a) return null;
   const low = normalizeSearchText(a);
+  if (IGNORED_AFFILIATIONS.has(low)) return null;
+
   if (
     low.includes("z fighter") ||
     low.includes("z-fighter") ||
     low.includes("guerrier z") ||
+    low.includes("guerriers z") ||
     low.includes("dragon team") ||
-    low.includes("equipe dragon")
+    low.includes("equipe dragon") ||
+    low.includes("resistance de la terre")
   ) {
-    return "Z-Fighters";
+    return "Guerriers Z";
   }
+
   if (
     low.includes("freezer") ||
     low.includes("frieza") ||
+    low.includes("freeza") ||
     low.includes("cold") ||
+    low.includes("cooler") ||
     low.includes("ginyu")
   ) {
     return "Armée de Freezer";
   }
-  if (low.includes("ruban rouge") || low.includes("red ribbon") || low.includes("gero")) {
+
+  if (
+    low.includes("ruban rouge") ||
+    low.includes("red ribbon") ||
+    low.includes("gero") ||
+    low.includes("hedo") ||
+    low.includes("gamma")
+  ) {
     return "Armée du Ruban Rouge";
   }
-  if (low.includes("pride trooper") || low.includes("univers 11") || low.includes("universe 11")) {
-    return "Univers 11";
-  }
-  if (low.includes("univers 6") || low.includes("universe 6")) return "Univers 6";
-  if (low.includes("univers 7") || low.includes("universe 7")) return "Univers 7";
+
   if (
+    low.includes("assistant of") ||
+    low.includes("assistant de") ||
+    low.includes("beerus") ||
+    low.includes("vermoud") ||
+    low.includes("belmod") ||
+    low.includes("champa") ||
+    low.includes("whis") ||
+    low.includes("vados") ||
+    low.includes("zeno") ||
+    low.includes("grand pretre") ||
+    low.includes("grand priest") ||
     low.includes("dieu") ||
     low.includes("god") ||
     low.includes("ange") ||
     low.includes("angel") ||
     low.includes("kaio") ||
-    low.includes("zeno")
+    low.includes("divin") ||
+    low.includes("hierarchie") ||
+    low.includes("palais de dieu") ||
+    low.includes("autre monde") ||
+    low.includes("other world")
   ) {
-    return "Divinités & Anges";
+    return "Hiérarchie Divine & Anges";
   }
+
   if (
     low.includes("babidi") ||
+    low.includes("bibidi") ||
     low.includes("majin") ||
     low.includes("buu") ||
     low.includes("boo")
   ) {
     return "Clan Majin & Babidi";
   }
-  if (low.includes("saiyan") || low.includes("vegeta") || low.includes("bardock")) {
+
+  if (
+    low.includes("demon") ||
+    low.includes("makai") ||
+    low.includes("dabra") ||
+    low.includes("dabura") ||
+    low.includes("gomah") ||
+    low.includes("tamagami") ||
+    low.includes("time breaker") ||
+    low.includes("towa") ||
+    low.includes("mira") ||
+    low.includes("glorio") ||
+    low.includes("arinsu")
+  ) {
+    return "Royaume des Démons";
+  }
+
+  if (low.includes("galactique") || low.includes("galactic patrol") || low.includes("jaco")) {
+    return "Patrouille Galactique";
+  }
+
+  if (
+    low.includes("time patrol") ||
+    low.includes("patrouille du temps") ||
+    low.includes("xenoverse")
+  ) {
+    return "Patrouille du Temps";
+  }
+
+  if (
+    low.includes("pride trooper") ||
+    low.includes("univers 11") ||
+    low.includes("universe 11") ||
+    low.includes("jiren")
+  ) {
+    return "Univers 11 (Pride Troopers)";
+  }
+
+  if (low.includes("univers 6") || low.includes("universe 6")) {
+    return "Univers 6";
+  }
+
+  if (low.includes("univers 7") || low.includes("universe 7")) {
+    return "Équipe Univers 7";
+  }
+
+  if (/univers[e]?\s*(1|2|3|4|5|8|9|10|12)\b/.test(low) || low.includes("trio de dangers")) {
+    return "Autres Univers";
+  }
+
+  if (low.includes("pilaf")) {
+    return "Bande de Pilaf";
+  }
+
+  if (
+    low.includes("saiyan") ||
+    low.includes("planete vegeta") ||
+    low.includes("planet vegeta") ||
+    low.includes("bardock")
+  ) {
     return "Clan Saiyan";
   }
-  if (low.includes("namek")) return "Nameks";
-  if (low.includes("capsule") || low.includes("terre") || low.includes("earth")) {
-    return "Terriens & Capsule Corp";
+
+  if (low.includes("namek")) {
+    return "Peuple Namek";
   }
-  if (low.includes("pilaf")) return "Bande de Pilaf";
-  if (low.includes("time patrol") || low.includes("patrouille")) return "Patrouille du Temps";
-  if (low.includes("villain") || low.includes("antagoniste") || low.includes("mechant")) {
-    return "Antagonistes";
+
+  if (
+    low.includes("capsule") ||
+    low.includes("terre") ||
+    low.includes("terrien") ||
+    low.includes("earth") ||
+    low.includes("satan") ||
+    low.includes("kame") ||
+    low.includes("tortue") ||
+    low.includes("tsuru") ||
+    low.includes("grue") ||
+    low.includes("famille son") ||
+    low.includes("famille brief") ||
+    low.includes("frypan") ||
+    low.includes("tenkaichi") ||
+    low.includes("arts martiaux") ||
+    low.includes("martial") ||
+    low.includes("karin") ||
+    low.includes("korin")
+  ) {
+    return "Terriens & Arts Martiaux";
   }
-  return a.length <= 32 ? a : null;
+
+  if (
+    low.includes("villain") ||
+    low.includes("antagoniste") ||
+    low.includes("mechant") ||
+    low.includes("heeter") ||
+    low.includes("moro") ||
+    low.includes("bojack") ||
+    low.includes("turles") ||
+    low.includes("thales") ||
+    low.includes("slug") ||
+    low.includes("shadow dragon") ||
+    low.includes("dragon malefique") ||
+    low.includes("machine mutant") ||
+    low.includes("baby") ||
+    low.includes("tsufur") ||
+    low.includes("tuffle") ||
+    low.includes("zamasu") ||
+    low.includes("black") ||
+    low.includes("crusher") ||
+    low.includes("garlic") ||
+    low.includes("boujack") ||
+    low.includes("pirate") ||
+    low.includes("mercen")
+  ) {
+    return "Antagonistes & Factions Hostiles";
+  }
+
+  // Ne jamais laisser fuiter une chaîne brute non normalisée dans la liste des filtres.
+  return null;
+}
+
+/**
+ * Résout la meilleure affiliation canonique à partir d'une liste de candidats
+ * (affiliation principale du personnage + affiliations de ses variantes de saga).
+ */
+export function resolveAffiliationFromCandidates(
+  candidates: ReadonlyArray<string | null | undefined>,
+): string | null {
+  for (const raw of candidates) {
+    const norm = normalizeAffiliationLabel(raw);
+    if (norm) return norm;
+  }
+  return null;
 }
 
 /**
@@ -188,9 +386,19 @@ export function extractPoolFacets(pool: TierlistItem[]): TierlistPoolFacets {
     .toSorted((a, b) => (sagaFirstIndex.get(a.value) ?? 0) - (sagaFirstIndex.get(b.value) ?? 0));
 
   const affiliations: FacetOption[] = [...affiliationCounts.entries()]
-    .filter(([, count]) => count >= 2)
     .map(([value, count]) => ({ value, count }))
-    .toSorted((a, b) => b.count - a.count || a.value.localeCompare(b.value, "fr"));
+    .toSorted((a, b) => {
+      const ia = CANONICAL_AFFILIATION_ORDER.indexOf(
+        a.value as (typeof CANONICAL_AFFILIATION_ORDER)[number],
+      );
+      const ib = CANONICAL_AFFILIATION_ORDER.indexOf(
+        b.value as (typeof CANONICAL_AFFILIATION_ORDER)[number],
+      );
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return b.count - a.count || a.value.localeCompare(b.value, "fr");
+    });
 
   return { races, series, sagas, affiliations };
 }

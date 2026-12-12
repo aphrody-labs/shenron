@@ -920,10 +920,10 @@ export function TierlistEditor({
           </div>
         )}
 
-        {/* Barre de filtres multi-critères (Recherche, Tri, Série, Saga, Race, Affiliation) */}
+        {/* Barre de filtres multi-critères (Recherche, Saga, Tri, Série, Race, Affiliation) */}
         {board.pool.length > 0 && (
           <div className="mb-3.5 flex flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {/* Recherche */}
               <div className="relative">
                 <Search
@@ -952,23 +952,6 @@ export function TierlistEditor({
                   {facets.sagas.map((s) => (
                     <option key={s.value} value={s.value}>
                       {s.value} ({s.count})
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              {/* Filtre Affiliation */}
-              {facets.affiliations.length > 0 && (
-                <select
-                  value={activeAffiliation}
-                  onChange={(e) => setActiveAffiliation(e.target.value)}
-                  aria-label={tEditor("filterAffiliation")}
-                  className="rounded-lg border border-white/15 bg-black/70 px-2.5 py-1.5 text-sm text-white outline-none focus:border-dbz-amber"
-                >
-                  <option value={TIERLIST_FILTER_ALL}>{tEditor("allAffiliations")}</option>
-                  {facets.affiliations.map((a) => (
-                    <option key={a.value} value={a.value}>
-                      {a.value} ({a.count})
                     </option>
                   ))}
                 </select>
@@ -1075,6 +1058,40 @@ export function TierlistEditor({
                         ? tEditor("otherCategory")
                         : r.value}{" "}
                     <span className="opacity-65">({r.count})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Pilules Affiliations / Factions canoniques */}
+            {facets.affiliations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                  {tEditor("filterAffiliation")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveAffiliation(TIERLIST_FILTER_ALL)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                    activeAffiliation === TIERLIST_FILTER_ALL
+                      ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
+                      : "border-white/12 text-white/60 hover:border-white/35"
+                  }`}
+                >
+                  {tCommon("filterAll")}
+                </button>
+                {facets.affiliations.map((a) => (
+                  <button
+                    key={a.value}
+                    type="button"
+                    onClick={() => setActiveAffiliation(a.value)}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                      activeAffiliation === a.value
+                        ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
+                        : "border-white/12 text-white/60 hover:border-white/35"
+                    }`}
+                  >
+                    {a.value} <span className="opacity-65">({a.count})</span>
                   </button>
                 ))}
               </div>
