@@ -35,10 +35,16 @@ import { GatedLink } from "@/components/GatedLink";
 import { isPathPublic } from "@aphrody/shenron-config/wiki-launch";
 import { ogMeta } from "@/lib/og";
 import { T } from "@/components/T";
-import { QuoteSourceChip, ToriyamaPortrait } from "./_localized";
+import { QuoteSourceChip } from "./_localized";
 import researchStyles from "@/components/wiki/wiki-research.module.css";
 import { assetUrl } from "@/lib/assets";
 import { ToriyamaEmblem, KintoUnCloud, DragonBallSphere } from "@aphrody/shenron-ui/toriyama";
+import {
+  ToriyamaMemorialGallery,
+  ToriyamaMemorialHero,
+  ToriyamaMemorialTimeline,
+} from "@/components/wiki/ToriyamaMemorialShowcase";
+import "./toriyama-memorial.css";
 
 export const revalidate = 3600;
 
@@ -73,6 +79,7 @@ interface OeuvreItem {
   fallbackRole: string;
   coverUrl: string;
   badge: string;
+  accentClass: string;
   href?: string;
 }
 
@@ -84,7 +91,9 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     fallbackRole: "Manga, 18 tomes. Prix Shōgakukan 1981.",
     coverUrl:
       "https://dosbg3xlm0x1t.cloudfront.net/images/items/9784088511818/1200/9784088511818.jpg",
-    badge: "Manga",
+    badge: "Dr. Slump · Manga",
+    accentClass:
+      "border-pink-400/25 hover:border-pink-400/65 bg-gradient-to-br from-pink-500/[0.07] via-dbz-card/85 to-sky-500/[0.06]",
   },
   {
     key: "dragonBall",
@@ -94,7 +103,9 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
       "Manga, 519 chapitres en 42 tomes, du n°51 de 1984 au n°25 de 1995 du Weekly Shōnen Jump.",
     coverUrl:
       "https://dosbg3xlm0x1t.cloudfront.net/images/items/9784088518312/1200/9784088518312.jpg",
-    badge: "Manga",
+    badge: "Dragon Ball · Manga",
+    accentClass:
+      "border-dbz-orange/35 hover:border-dbz-gold/75 bg-gradient-to-br from-dbz-orange/[0.11] via-dbz-card/85 to-dbz-gold/[0.05]",
     href: "/wiki/manga",
   },
   {
@@ -104,6 +115,8 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     fallbackRole: "Design des personnages et des monstres de la série de jeux.",
     coverUrl: "https://cache-www.dragonquest.jp/img/common/ogp2019.png",
     badge: "Jeux vidéo",
+    accentClass:
+      "border-sky-400/20 hover:border-sky-400/60 bg-gradient-to-br from-sky-500/[0.07] via-dbz-card/85 to-blue-600/[0.05]",
   },
   {
     key: "chronoTrigger",
@@ -112,6 +125,8 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     fallbackRole: "Design des personnages.",
     coverUrl: "https://www.jp.square-enix.com/chronotrigger/twitter_card.jpg",
     badge: "Jeux vidéo",
+    accentClass:
+      "border-emerald-400/20 hover:border-emerald-400/60 bg-gradient-to-br from-emerald-500/[0.07] via-dbz-card/85 to-sky-500/[0.05]",
   },
   {
     key: "sandLand",
@@ -121,6 +136,8 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     coverUrl:
       "https://dosbg3xlm0x1t.cloudfront.net/images/items/9784087926071/1200/9784087926071.jpg",
     badge: "Manga",
+    accentClass:
+      "border-amber-400/25 hover:border-amber-400/65 bg-gradient-to-br from-amber-500/[0.08] via-dbz-card/85 to-orange-500/[0.05]",
   },
   {
     key: "jaco",
@@ -132,6 +149,8 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     coverUrl:
       "https://dosbg3xlm0x1t.cloudfront.net/images/items/9784088708928/1200/9784088708928.jpg",
     badge: "Manga",
+    accentClass:
+      "border-cyan-400/20 hover:border-cyan-400/60 bg-gradient-to-br from-cyan-500/[0.07] via-dbz-card/85 to-indigo-500/[0.05]",
   },
   {
     key: "modernFilms",
@@ -140,6 +159,8 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     fallbackRole: "Scénario et design des films.",
     coverUrl: "./assets/wiki/databooks/2c152758-a95f-4b6a-89c4-493f58f57ae6.jpg",
     badge: "Films",
+    accentClass:
+      "border-dbz-gold/25 hover:border-dbz-gold/65 bg-gradient-to-br from-dbz-gold/[0.08] via-dbz-card/85 to-dbz-orange/[0.05]",
     href: "/wiki/movies",
   },
   {
@@ -149,6 +170,8 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     fallbackRole: "Histoire originale ; manga dessiné par Toyotarō.",
     coverUrl: "./assets/wiki/databooks/52146a88-ad14-4375-8f32-182f3b610ba2.jpg",
     badge: "Manga & Anime",
+    accentClass:
+      "border-blue-400/25 hover:border-blue-400/65 bg-gradient-to-br from-blue-500/[0.08] via-dbz-card/85 to-dbz-gold/[0.05]",
     href: "/wiki/sagas",
   },
   {
@@ -157,7 +180,9 @@ const OEUVRES: ReadonlyArray<OeuvreItem> = [
     fallbackTitle: "Dragon Ball Daima",
     fallbackRole: "Histoire et design des personnages.",
     coverUrl: "https://dragonballdaima.com/assets/img/kv1.png",
-    badge: "Anime",
+    badge: "Ultime œuvre · Anime",
+    accentClass:
+      "border-purple-400/30 hover:border-amber-300/70 bg-gradient-to-br from-purple-500/[0.1] via-dbz-card/85 to-amber-400/[0.08]",
   },
 ];
 
@@ -244,76 +269,12 @@ export default async function ToriyamaPage() {
         </GatedLink>
       </nav>
 
-      {/* ——— Hero Section ——— */}
-      <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-gradient-to-br from-dbz-card via-dbz-card/90 to-dbz-card/50 p-6 sm:p-10">
-        <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
-          <div className="flex-1 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-dbz-orange/40 bg-dbz-orange/10 px-3.5 py-1 text-[0.8125rem] font-medium text-dbz-orange">
-              <span className="inline-block h-2 w-2 rounded-full bg-dbz-orange" />
-              <span>
-                <span lang="ja">鳥山明</span> · 1955-2024
-              </span>
-            </div>
-
-            <h1 className="font-title text-3xl text-white sm:text-5xl">Akira Toriyama</h1>
-
-            <p className="max-w-2xl text-[1.0625rem] leading-relaxed text-[var(--wiki-muted)] sm:text-[1.125rem]">
-              <T k="wiki.toriyama.standfirst" />
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <Link href="/wiki/canon" className="toriyama-btn-secondary !text-[0.8125rem]">
-                <T k="wiki.toriyama.checkClaim" />
-              </Link>
-              <a
-                href="#oeuvres"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-[0.8125rem] font-medium text-[var(--wiki-muted)] transition-colors hover:border-dbz-gold/60 hover:text-white"
-              >
-                <DragonBallSphere stars={4} size={18} className="shrink-0" />
-                <span>
-                  <T k="wiki.toriyama.worksTitle" />
-                </span>
-              </a>
-              <a
-                href="#sujets"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-[0.8125rem] font-medium text-[var(--wiki-muted)] transition-colors hover:border-dbz-gold/60 hover:text-white"
-              >
-                <ToriyamaEmblem name="go" size={18} className="shrink-0" />
-                <span>
-                  <T k="wiki.toriyama.themesTitle" />
-                </span>
-              </a>
-            </div>
-          </div>
-
-          {/* Author portrait card with historic photo */}
-          <div className="relative shrink-0 self-center md:self-auto">
-            <div className="relative overflow-hidden rounded-xl border border-dbz-border bg-dbz-card p-1">
-              <ToriyamaPortrait className="h-56 w-44 rounded-lg object-cover sm:h-64 sm:w-52" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 text-center">
-                <p className="text-[0.6875rem] font-medium text-[var(--wiki-muted)]">
-                  <T k="wiki.toriyama.portraitCaption" />
-                </p>
-                <p className="text-[0.625rem] text-[var(--wiki-muted)]">
-                  <T k="wiki.toriyama.portraitCredit" />
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Signature watermark accent */}
-        <div className="pointer-events-none absolute right-4 bottom-2 select-none opacity-5">
-          <img
-            src="/api/ext-image/upload/wikipedia/commons/5/58/Signature_of_Akira_Toriyama.svg"
-            loading="lazy"
-            decoding="async"
-            alt=""
-            className="h-24 w-auto invert"
-            aria-hidden="true"
-          />
-        </div>
-      </div>
+      {/* ——— Hero Mémorial ——— */}
+      <ToriyamaMemorialHero
+        totalQuotes={total}
+        documentsCount={documents}
+        standfirst={<T k="wiki.toriyama.standfirst" />}
+      />
 
       {total > 0 && (
         <StatTiles
@@ -336,6 +297,12 @@ export default async function ToriyamaPage() {
       )}
 
       <Stack className="mt-12">
+        {/* ——— Galerie Mémoriale ——— */}
+        <ToriyamaMemorialGallery />
+
+        {/* ——— Frise de sa vie (1955–2024) ——— */}
+        <ToriyamaMemorialTimeline />
+
         {/* ——— Repères ——— */}
         <section aria-labelledby="reperes">
           <SectionHeading
@@ -373,11 +340,11 @@ export default async function ToriyamaPage() {
             {OEUVRES.map((o) => (
               <article
                 key={o.key}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/[0.08] bg-dbz-card/70 p-4 transition-all duration-200 hover:border-dbz-gold/60 hover:bg-dbz-card/90"
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(255,180,0,0.3)] ${o.accentClass}`}
               >
                 <div className="flex gap-4">
                   {/* Book / Work visual thumbnail */}
-                  <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-black/40 shadow-md">
+                  <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-white/[0.12] bg-black/40 shadow-md">
                     <img
                       src={assetUrl(o.coverUrl)}
                       alt={o.fallbackTitle}
@@ -392,10 +359,10 @@ export default async function ToriyamaPage() {
                   <div className="flex flex-1 flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[0.8125rem] font-medium text-dbz-orange">
+                        <span className="font-mono text-[0.8125rem] font-semibold text-dbz-gold">
                           {o.years}
                         </span>
-                        <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--wiki-muted)]">
+                        <span className="rounded-full border border-white/10 bg-black/35 px-2 py-0.5 text-[0.65rem] font-semibold text-white/75">
                           {o.badge}
                         </span>
                       </div>
@@ -403,10 +370,10 @@ export default async function ToriyamaPage() {
                       <h3 className="mt-1.5 font-title text-[1.125rem] text-white">
                         {o.href ? (
                           <Link href={o.href} className="underline-offset-4 hover:underline">
-                            <T k={`wiki.toriyama.work.${o.key}Title`} />
+                            <T k={`wiki.toriyama.work.${o.key}.title`} />
                           </Link>
                         ) : (
-                          <T k={`wiki.toriyama.work.${o.key}Title`} />
+                          <T k={`wiki.toriyama.work.${o.key}.title`} />
                         )}
                       </h3>
                     </div>
@@ -416,18 +383,21 @@ export default async function ToriyamaPage() {
                         <KintoUnCloud width={40} height={24} decorative />
                       </div>
                     )}
+                    {o.key === "drSlump" && (
+                      <div className="toriyama-slump-accent mt-1 h-1.5 w-16 rounded-full" />
+                    )}
                   </div>
                 </div>
 
                 <p className="mt-3 text-[0.875rem] leading-relaxed text-[var(--wiki-muted)]">
-                  <T k={`wiki.toriyama.work.${o.key}Role`} />
+                  <T k={`wiki.toriyama.work.${o.key}.role`} />
                 </p>
 
                 {o.href && (
-                  <div className="mt-3 pt-3 border-t border-white/[0.06]">
+                  <div className="mt-3 pt-3 border-t border-white/[0.08]">
                     <Link
                       href={o.href}
-                      className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-dbz-orange underline-offset-4 hover:underline"
+                      className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-dbz-orange underline-offset-4 hover:underline"
                     >
                       <span>
                         <T k="wiki.toriyama.readWork" />
@@ -466,10 +436,10 @@ export default async function ToriyamaPage() {
                       </div>
                       <div>
                         <h3 className="font-title text-[1.25rem] text-white">
-                          <T k={`wiki.toriyama.theme.${theme.id}Title`} />
+                          <T k={`wiki.toriyama.theme.${theme.id}.title`} />
                         </h3>
                         <p className="text-[0.875rem] text-white/55">
-                          <T k={`wiki.toriyama.theme.${theme.id}Lede`} />
+                          <T k={`wiki.toriyama.theme.${theme.id}.lede`} />
                         </p>
                       </div>
                     </div>
@@ -598,6 +568,36 @@ export default async function ToriyamaPage() {
               ))}
             </div>
           )}
+        </section>
+
+        {/* ——— Épilogue Mémoriel ——— */}
+        <section
+          aria-label="Hommage final à Akira Toriyama"
+          className="toriyama-halftone relative overflow-hidden rounded-3xl border border-dbz-gold/30 bg-gradient-to-br from-[#19130a] via-[#121016] to-[#0b0d12] px-6 py-10 text-center sm:px-12"
+        >
+          <div className="toriyama-cloud-drift mx-auto mb-4 flex justify-center">
+            <KintoUnCloud width={92} height={52} decorative />
+          </div>
+          <p className="font-jp text-lg tracking-[0.28em] text-dbz-gold sm:text-xl">
+            ありがとう、鳥山明先生
+          </p>
+          <h2 className="mt-2 font-title text-2xl text-white sm:text-3xl">
+            Merci pour l&apos;aventure, Sensei
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/70">
+            Du Village Pingouin au Mont Paozu, de la planète Namek aux confins du Royaume des
+            Démons, chaque trait d&apos;encre d&apos;Akira Toriyama continue d&apos;inspirer des
+            générations de lecteurs et de créateurs à travers le monde.
+          </p>
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <DragonBallSphere stars={4} size={24} />
+            <img
+              src="/images/toriyama/signature-akira-toriyama.svg"
+              alt="Signature d'Akira Toriyama"
+              className="h-8 w-auto brightness-0 invert opacity-80"
+            />
+            <DragonBallSphere stars={4} size={24} />
+          </div>
         </section>
 
         <ContributeRail quoiKey="kit.contribute.what.interview" contributeHref="/wiki/contribute" />

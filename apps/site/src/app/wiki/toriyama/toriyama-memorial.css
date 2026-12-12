@@ -1,0 +1,110 @@
+/* Mémorial Akira Toriyama (1955–2024) — animations dédiées Dragon Ball & Dr. Slump */
+
+@keyframes toriyama-cloud-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, -7px, 0);
+  }
+}
+
+@keyframes toriyama-orb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes toriyama-aura-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes toriyama-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes toriyama-sparkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18) rotate(18deg);
+  }
+}
+
+.toriyama-cloud-drift {
+  animation: toriyama-cloud-drift 7.5s ease-in-out infinite;
+}
+
+.toriyama-cloud-drift-slow {
+  animation: toriyama-cloud-drift 10.5s ease-in-out infinite reverse;
+}
+
+.toriyama-orb-float {
+  animation: toriyama-orb-float 4.6s ease-in-out infinite;
+}
+
+.toriyama-aura-breathe {
+  animation: toriyama-aura-breathe 6s ease-in-out infinite;
+}
+
+.toriyama-sparkle {
+  animation: toriyama-sparkle 3.4s ease-in-out infinite;
+}
+
+.toriyama-halftone {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(255, 214, 102, 0.11) 1px,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}
+
+.toriyama-slump-accent {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(244, 114, 182, 0.14) 0px,
+    rgba(244, 114, 182, 0.14) 6px,
+    rgba(56, 189, 248, 0.14) 6px,
+    rgba(56, 189, 248, 0.14) 12px
+  );
+}
+
+.toriyama-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 204, 51, 0.12) 25%,
+    rgba(255, 232, 150, 0.35) 50%,
+    rgba(255, 204, 51, 0.12) 75%
+  );
+  background-size: 200% 100%;
+  animation: toriyama-shimmer 5s linear infinite;
+}
+
+.toriyama-manga-panel {
+  box-shadow:
+    0 18px 40px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
