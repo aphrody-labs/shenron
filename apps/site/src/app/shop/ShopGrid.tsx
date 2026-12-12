@@ -33,6 +33,7 @@ import { onTablistKeyDown } from "@/lib/tablist-keys";
 import { VieEmpty } from "@/components/site/VieEmpty";
 import type { CanonPrice, ShopEconomy } from "@/lib/shenron";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
+import { RARITY_META, type CardMediaItem } from "@/lib/profile-card-media";
 
 interface ShopItem {
   key: string;
@@ -112,17 +113,70 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
   /** Le solde n'a pas pu être lu alors qu'on ne sait rien de la session. */
   const [soldeIndisponible, setSoldeIndisponible] = useState(false);
 
+  // Galerie complète des scènes d'épisodes, couvertures de databooks et tomes manga dans la boutique
+  const [mediaItems, setMediaItems] = useState<CardMediaItem[]>([]);
+  const [mediaKind, setMediaKind] = useState<"all" | "episode" | "databook" | "manga">("all");
+  const [mediaSeries, setMediaSeries] = useState<string>("");
+  const [mediaQuery, setMediaQuery] = useState<string>("");
+  const [mediaOffset, setMediaOffset] = useState<number>(0);
+  const [mediaHasMore, setMediaHasMore] = useState<boolean>(false);
+  const [mediaLoading, setMediaLoading] = useState<boolean>(false);
+  const [buyingMediaKey, setBuyingMediaKey] = useState<string | null>(null);
+  const [mediaFlash, setMediaFlash] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const loadShopMedia = useCallback(
+    async (opts: {
+      kind: "all" | "episode" | "databook" | "manga";
+      series: string;
+      q: string;
+      offset: number;
+      append: boolean;
+    }) => {
+      setMediaLoading(true);
+      try {
+        const sp = new URLSearchParams();
+        sp.set("kind", opts.kind);
+        if (opts.series) sp.set("series", opts.series);
+        if (opts.q.trim()) sp.set("q", opts.q.trim());
+        sp.set("limit", "36");
+        sp.set("offset", String(opts.offset));
+        const res = await fetch(`/api/profile-card/media?${sp.toString()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: CardMediaItem[]; hasMore?: boolean };
+        const next = Array.isArray(data.items) ? data.items : [];
+        setMediaItems((prev) => (opts.append ? [...prev, ...next] : next));
+        setMediaHasMore(Boolean(data.hasMore));
+      } catch {
+        // ignore
+      } finally {
+        setMediaLoading(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMediaOffset(0);
+      void loadShopMedia({
+        kind: mediaKind,
+        series: mediaSeries,
+        q: mediaQuery,
+        offset: 0,
+        append: false,
+      });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [mediaKind, mediaSeries, mediaQuery, loadShopMedia]);
+
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/bot-user/economy/balance");
+      const res = await fetch("/api/profile-card/studio?limit=12", { cache: "no-store" });
       if (res.status === 401) {
         setSoldeIndisponible(false);
         setLoggedIn(false);
         return;
       }
-      // Une erreur du proxy (500, bot injoignable) renvoie du JSON sans `owned` :
-      // on refuse la charge utile ET on quitte l'état « chargement » : sans cela la
-      // boutique restait bloquée sur « Chargement de ton solde… » indéfiniment.
       const data = res.ok
         ? ((await res.json().catch(() => null)) as Partial<Balance> | null)
         : null;
@@ -140,8 +194,6 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
         ursaf: data.ursaf ?? [],
       });
     } catch {
-      // Réseau coupé : on ne sait pas si la session est valide, on ne prétend
-      // donc pas que le membre est déconnecté — on dit que le solde manque.
       setSoldeIndisponible(true);
     }
   }, []);
@@ -156,17 +208,23 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
   async function act(
     it: ShopItem,
     path: "purchase" | "equip" | "unequip",
-    body: Record<string, string>,
+    _body: Record<string, string>,
     okMsg: string,
     koMsg: string,
   ) {
     setBusy(it.key);
     setFlash(null);
     try {
-      const res = await fetch(`/api/bot-user/economy/${path}`, {
+      const payload =
+        path === "purchase"
+          ? { action: "buy_shop_item", itemKey: it.key }
+          : path === "equip"
+            ? { action: "equip_slot", type: it.type, key: it.key }
+            : { action: "unequip_slot", type: it.type };
+      const res = await fetch("/api/profile-card/studio", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean;
@@ -188,6 +246,44 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
       setFlash({ key: it.key, ok: false, msg: t("networkError") });
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function buyMediaItem(item: CardMediaItem) {
+    setBuyingMediaKey(item.key);
+    setMediaFlash(null);
+    try {
+      const res = await fetch("/api/profile-card/studio", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "buy_media", mediaKey: item.key }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        balance?: number;
+        error?: string;
+      } | null;
+      if (res.ok && data?.ok) {
+        if (typeof data.balance === "number") {
+          const bal = data.balance;
+          setState((s) =>
+            s
+              ? { ...s, balance: bal, owned: [...s.owned, { type: "card_media", key: item.key }] }
+              : s,
+          );
+        }
+        setMediaItems((prev) => prev.map((m) => (m.key === item.key ? { ...m, owned: true } : m)));
+        setMediaFlash({
+          ok: true,
+          msg: `« ${item.title} » acheté ! Tu peux maintenant le rogner dans le Studio de ton profil.`,
+        });
+      } else {
+        setMediaFlash({ ok: false, msg: data?.error ?? "Achat impossible." });
+      }
+    } catch {
+      setMediaFlash({ ok: false, msg: "Erreur réseau." });
+    } finally {
+      setBuyingMediaKey(null);
     }
   }
 
@@ -685,6 +781,188 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           </div>
         </section>
       ))}
+
+      {/* ── Galerie d'images d'épisodes (GIF), Databooks & Tomes Manga ── */}
+      <section className={`${surface} space-y-5 p-5 md:p-7`}>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
+          <div>
+            <p className="font-scouter text-[11px] uppercase tracking-[.22em] text-cyan-300">
+              Fonds personnalisés rognables · Carte Officielle
+            </p>
+            <h2 className="mt-1 font-saiyan text-3xl text-white">
+              Scènes d&apos;épisodes, Databooks &amp; Tomes Manga
+            </h2>
+            <p className="mt-1 text-xs text-white/55">
+              Achète n&apos;importe quelle scène de l&apos;animé, couverture de databook ou tome du
+              manga avec tes Zénis, puis rogne-la dans le Studio de ta carte de profil.
+            </p>
+          </div>
+          <input
+            type="search"
+            value={mediaQuery}
+            onChange={(e) => setMediaQuery(e.target.value)}
+            placeholder="Rechercher un épisode, Daizenshuu, Chozenshu, Tome…"
+            className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none sm:w-72"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["all", "Tout le catalogue"],
+                ["episode", "Scènes d'épisodes (GIF)"],
+                ["databook", "Couvertures Databooks"],
+                ["manga", "Tomes Manga"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setMediaKind(k)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  mediaKind === k
+                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                    : "border-white/10 bg-black/40 text-white/65 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
+              <button
+                key={ser || "ALL"}
+                type="button"
+                onClick={() => setMediaSeries(ser)}
+                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
+                  mediaSeries === ser
+                    ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
+                    : "border-white/10 bg-black/30 text-white/55 hover:text-white"
+                }`}
+              >
+                {ser === "" ? "Toutes séries" : ser === "DB_DAIMA" ? "Daima" : ser}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {mediaFlash && (
+          <div
+            className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+              mediaFlash.ok
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                : "border-red-500/40 bg-red-500/10 text-red-300"
+            }`}
+          >
+            {mediaFlash.msg}
+          </div>
+        )}
+
+        {mediaLoading && mediaItems.length === 0 ? (
+          <div className="flex items-center justify-center gap-2 py-12 text-xs text-white/50">
+            <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
+            Chargement des scènes d&apos;épisodes et couvertures…
+          </div>
+        ) : mediaItems.length === 0 ? (
+          <p className="py-10 text-center text-xs text-white/45">
+            Aucun visuel trouvé pour ce filtre.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {mediaItems.map((item) => {
+                const rarity = RARITY_META[item.rarity];
+                const isOwned =
+                  item.owned ||
+                  Boolean(state?.owned.some((o) => o.type === "card_media" && o.key === item.key));
+                const isBusy = buyingMediaKey === item.key;
+                const canAfford = state ? state.balance >= item.price : false;
+                return (
+                  <article
+                    key={item.key}
+                    className={`flex flex-col overflow-hidden rounded-xl border bg-black/40 ${rarity.border}`}
+                  >
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                      <span
+                        className={`absolute left-2 top-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${rarity.badge}`}
+                      >
+                        {rarity.label}
+                      </span>
+                      <span className="absolute right-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
+                        {item.kind === "databook_cover"
+                          ? "Databook"
+                          : item.kind === "manga_cover"
+                            ? "Manga"
+                            : "Épisode"}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-3">
+                      <div>
+                        <p className="truncate text-xs font-bold text-white" title={item.title}>
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-white/50">{item.subtitle}</p>
+                      </div>
+                      <div className="mt-3">
+                        {isOwned ? (
+                          <span className="flex w-full items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 py-1.5 text-xs font-semibold text-emerald-300">
+                            <Coche className="h-3.5 w-3.5" /> Possédé
+                          </span>
+                        ) : loggedIn === false ? (
+                          <span className="block text-center text-[11px] text-white/45">
+                            Connecte-toi · {formatZeni(item.price, locale)}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy || !canAfford}
+                            onClick={() => void buyMediaItem(item)}
+                            className="w-full rounded-lg border border-dbz-orange/60 bg-dbz-orange/15 py-1.5 text-xs font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {isBusy ? "Achat…" : `Acheter · ${formatZeni(item.price, locale)}`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {mediaHasMore && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  disabled={mediaLoading}
+                  onClick={() => {
+                    const nextOffset = mediaOffset + 36;
+                    setMediaOffset(nextOffset);
+                    void loadShopMedia({
+                      kind: mediaKind,
+                      series: mediaSeries,
+                      q: mediaQuery,
+                      offset: nextOffset,
+                      append: true,
+                    });
+                  }}
+                  className="rounded-xl border border-white/15 bg-white/5 px-5 py-2 text-xs font-semibold text-white hover:border-cyan-400/60 hover:bg-cyan-500/15 disabled:opacity-50"
+                >
+                  {mediaLoading ? "Chargement…" : "Charger plus d'images ↓"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

@@ -14,9 +14,24 @@ import Link from "next/link";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { nowMs } from "@/lib/clock";
 import {
+  AVATAR_FRAME_OPTIONS,
+  BG_FILTER_OPTIONS,
+  CANON_CARD_QUOTES,
+  CARD_LAYOUT_OPTIONS,
+  CARD_STAT_OPTIONS,
+  CARD_STICKER_OPTIONS,
+  DEFAULT_CARD_STYLE,
+  RARITY_META,
+  XP_GAUGE_OPTIONS,
   clampCropConfig,
+  sanitizeCardStyle,
+  type CardBgFilter,
   type CardMediaItem,
+  type CardStatKey,
+  type CardStickerId,
   type ProfileCardCropConfig,
+  type ProfileCardPreset,
+  type ProfileCardStyleConfig,
 } from "@/lib/profile-card-media";
 
 interface EquippedState {
@@ -44,8 +59,8 @@ interface ShopCatalogItem {
   preview?: string;
 }
 
-type StudioTab = "card" | "media" | "color" | "badge" | "title" | "banner";
-type MediaFilter = "all" | "episode" | "databook" | "owned";
+type StudioTab = "card" | "style" | "media" | "color" | "badge" | "title" | "banner";
+type MediaFilter = "all" | "episode" | "databook" | "manga" | "owned";
 
 const DEFAULT_CARD_THEMES = [
   {
@@ -120,13 +135,9 @@ function sanitizeFilename(raw: string): string {
 
 async function renderCardUrlToPngBlob(url: string): Promise<Blob> {
   const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const ct = (res.headers.get("content-type") ?? "").toLowerCase();
-  if (ct.includes("image/png")) {
-    return await res.blob();
-  }
+  if (ct.includes("image/png")) return await res.blob();
   const svgText = await res.text();
   const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
@@ -154,21 +165,40 @@ async function renderCardUrlToPngBlob(url: string): Promise<Blob> {
   }
 }
 
+function cssFilterForBg(filter: CardBgFilter | undefined): string | undefined {
+  switch (filter) {
+    case "manga":
+      return "grayscale(1) contrast(1.35)";
+    case "retro":
+      return "sepia(0.28) saturate(1.25) contrast(1.08)";
+    case "aura":
+      return "saturate(0.35)";
+    case "blur":
+      return "blur(3px)";
+    default:
+      return undefined;
+  }
+}
+
 export function ProfileCardCustomizer({
   discordId,
   username,
   initialEquipped,
   initialCardUrl,
   isOwner,
+  hasFusion = false,
 }: {
   discordId: string;
   username: string;
   initialEquipped: Partial<EquippedState>;
   initialCardUrl: string;
   isOwner: boolean;
+  hasFusion?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<StudioTab>("card");
+  const [discordPreviewMode, setDiscordPreviewMode] = useState(false);
+  const [fusionView, setFusionView] = useState(false);
 
   const [currentEquipped, setCurrentEquipped] = useState<EquippedState>({
     card: initialEquipped.card ?? null,
@@ -189,11 +219,16 @@ export function ProfileCardCustomizer({
   const [savedBg, setSavedBg] = useState<ProfileCardCropConfig | null>(null);
   const [draftBg, setDraftBg] = useState<ProfileCardCropConfig | null>(null);
 
+  const [savedStyle, setSavedStyle] = useState<ProfileCardStyleConfig>(DEFAULT_CARD_STYLE);
+  const [draftStyle, setDraftStyle] = useState<ProfileCardStyleConfig>(DEFAULT_CARD_STYLE);
+  const [presets, setPresets] = useState<ProfileCardPreset[]>([]);
+
   const [balance, setBalance] = useState<number | null>(null);
   const [ownedItems, setOwnedItems] = useState<InventoryItem[]>([]);
   const [catalog, setCatalog] = useState<ShopCatalogItem[]>([]);
   const [mediaCatalog, setMediaCatalog] = useState<CardMediaItem[]>([]);
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
+  const [mediaSeries, setMediaSeries] = useState<string>("");
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaLoading, setMediaLoading] = useState(false);
 
@@ -203,6 +238,7 @@ export function ProfileCardCustomizer({
   const [quickColorBusy, setQuickColorBusy] = useState(false);
   const [quickColorMsg, setQuickColorMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [downloadingPng, setDownloadingPng] = useState(false);
+  const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const [pngError, setPngError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -217,13 +253,17 @@ export function ProfileCardCustomizer({
     origCropY: number;
   } | null>(null);
 
+  const displayedCardUrl = fusionView ? `/api/profile-card/${discordId}?mode=fusion` : cardUrl;
+
   const loadStudioData = useCallback(
-    async (opts?: { kind?: MediaFilter; q?: string; quiet?: boolean }) => {
+    async (opts?: { kind?: MediaFilter; series?: string; q?: string; quiet?: boolean }) => {
       try {
         if (!opts?.quiet) setLoading(true);
         else setMediaLoading(true);
         const params = new URLSearchParams();
         params.set("kind", opts?.kind ?? mediaFilter);
+        const ser = opts?.series ?? mediaSeries;
+        if (ser) params.set("series", ser);
         if ((opts?.q ?? mediaSearch).trim()) {
           params.set("q", (opts?.q ?? mediaSearch).trim());
         }
@@ -237,6 +277,8 @@ export function ProfileCardCustomizer({
           owned?: InventoryItem[];
           shopItems?: ShopCatalogItem[];
           customBg?: ProfileCardCropConfig | null;
+          style?: Partial<ProfileCardStyleConfig>;
+          presets?: ProfileCardPreset[];
           mediaCatalog?: CardMediaItem[];
         };
         if (typeof data.balance === "number") setBalance(data.balance);
@@ -257,6 +299,12 @@ export function ProfileCardCustomizer({
           setSavedBg(data.customBg ?? null);
           if (!opts?.quiet) setDraftBg(data.customBg ?? null);
         }
+        if (data.style) {
+          const st = sanitizeCardStyle(data.style);
+          setSavedStyle(st);
+          if (!opts?.quiet) setDraftStyle(st);
+        }
+        if (Array.isArray(data.presets)) setPresets(data.presets);
         if (Array.isArray(data.mediaCatalog)) setMediaCatalog(data.mediaCatalog);
       } catch {
         // Network error tolerated
@@ -265,24 +313,22 @@ export function ProfileCardCustomizer({
         setMediaLoading(false);
       }
     },
-    [mediaFilter, mediaSearch],
+    [mediaFilter, mediaSeries, mediaSearch],
   );
 
-  // Load studio state on mount for the owner so the quick Discord color role bar works immediately.
   useEffect(() => {
     if (isOwner) {
       void loadStudioData();
     }
   }, [isOwner]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reload media catalog when filter or search changes inside the modal.
   useEffect(() => {
     if (!isOpen || !isOwner) return;
     const t = setTimeout(() => {
-      void loadStudioData({ kind: mediaFilter, q: mediaSearch, quiet: true });
+      void loadStudioData({ kind: mediaFilter, series: mediaSeries, q: mediaSearch, quiet: true });
     }, 220);
     return () => clearTimeout(t);
-  }, [isOpen, isOwner, mediaFilter, mediaSearch, loadStudioData]);
+  }, [isOpen, isOwner, mediaFilter, mediaSeries, mediaSearch, loadStudioData]);
 
   const isOwned = (type: string, key: string) => {
     if (type === "card" && (key === "card_default" || key === "default")) return true;
@@ -292,21 +338,50 @@ export function ProfileCardCustomizer({
     );
   };
 
-  const handleSelectDraft = (type: keyof EquippedState, key: string | null) => {
-    setDraftEquipped((prev) => ({ ...prev, [type]: key }));
+  const bumpPreview = () => {
     setPreviewLoading(true);
     setPreviewTs(nowMs());
+  };
+
+  const handleSelectDraft = (type: keyof EquippedState, key: string | null) => {
+    setDraftEquipped((prev) => ({ ...prev, [type]: key }));
+    bumpPreview();
+  };
+
+  const updateDraftStyle = (patch: Partial<ProfileCardStyleConfig>) => {
+    setDraftStyle((prev) => sanitizeCardStyle({ ...prev, ...patch }));
+    bumpPreview();
+  };
+
+  const toggleSticker = (sid: CardStickerId) => {
+    setDraftStyle((prev) => {
+      const exists = prev.stickers.includes(sid);
+      const next = exists
+        ? prev.stickers.filter((s) => s !== sid)
+        : [...prev.stickers.slice(-1), sid];
+      return { ...prev, stickers: next };
+    });
+    bumpPreview();
+  };
+
+  const setStatSlot = (index: 0 | 1 | 2 | 3, value: CardStatKey) => {
+    setDraftStyle((prev) => {
+      const next = [...prev.stats] as [CardStatKey, CardStatKey, CardStatKey, CardStatKey];
+      next[index] = value;
+      return { ...prev, stats: next };
+    });
+    bumpPreview();
   };
 
   const handleDownloadPng = async () => {
     setDownloadingPng(true);
     setPngError(null);
     try {
-      const pngBlob = await renderCardUrlToPngBlob(cardUrl);
+      const pngBlob = await renderCardUrlToPngBlob(displayedCardUrl);
       const dlUrl = URL.createObjectURL(pngBlob);
       const a = document.createElement("a");
       a.href = dlUrl;
-      a.download = `carte-dbfr-${sanitizeFilename(username)}.png`;
+      a.download = `${fusionView ? "fusion-dbfr" : "carte-dbfr"}-${sanitizeFilename(username)}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -317,6 +392,30 @@ export function ProfileCardCustomizer({
       );
     } finally {
       setDownloadingPng(false);
+    }
+  };
+
+  const handleCopyPng = async () => {
+    setCopyMsg(null);
+    setPngError(null);
+    try {
+      const pngBlob = await renderCardUrlToPngBlob(displayedCardUrl);
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+        setCopyMsg("Image PNG copiée ! Colle-la directement sur Discord (Ctrl+V).");
+      } else {
+        await navigator.clipboard.writeText(`${window.location.origin}${displayedCardUrl}`);
+        setCopyMsg("Lien de ta carte copié dans le presse-papiers !");
+      }
+      setTimeout(() => setCopyMsg(null), 2800);
+    } catch {
+      try {
+        await navigator.clipboard.writeText(`${window.location.origin}${displayedCardUrl}`);
+        setCopyMsg("Lien de ta carte copié dans le presse-papiers !");
+        setTimeout(() => setCopyMsg(null), 2800);
+      } catch {
+        setPngError("Copie dans le presse-papiers refusée par le navigateur.");
+      }
     }
   };
 
@@ -332,7 +431,6 @@ export function ProfileCardCustomizer({
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
-        discordRoleSynced?: boolean;
       };
       if (!res.ok || !data.ok) {
         setQuickColorMsg({ ok: false, text: data.error || "Impossible de changer la couleur." });
@@ -343,9 +441,7 @@ export function ProfileCardCustomizer({
       setCardUrl(`/api/profile-card/${discordId}?v=${Date.now()}`);
       setQuickColorMsg({
         ok: true,
-        text: data.discordRoleSynced
-          ? "Rôle de couleur Discord mis à jour sur le serveur !"
-          : "Couleur enregistrée sur ton profil (rôle Discord synchronisé dès reconnexion du bot).",
+        text: "Rôle de couleur Discord synchronisé en temps réel (≤ 2 s) !",
       });
     } catch {
       setQuickColorMsg({ ok: false, text: "Erreur réseau." });
@@ -383,9 +479,10 @@ export function ProfileCardCustomizer({
         cropY: 50,
         zoom: 1.15,
         opacity: 0.55,
+        flipX: false,
+        filter: "none",
       });
-      setPreviewLoading(true);
-      setPreviewTs(nowMs());
+      bumpPreview();
       setStatusMsg({
         ok: true,
         text: `Image « ${item.title} » achetée (${fmtZeni(item.price)}) ! Ajuste le rognage puis enregistre.`,
@@ -429,18 +526,68 @@ export function ProfileCardCustomizer({
     }
   };
 
+  const handleSavePreset = async (slot: 1 | 2 | 3) => {
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/profile-card/studio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save_preset",
+          slot,
+          name: `${draftEquipped.card || "DB"} · ${draftStyle.layout}`,
+          equipped: draftEquipped,
+          customBg: draftBg,
+          style: draftStyle,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        presets?: ProfileCardPreset[];
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setStatusMsg({ ok: false, text: data.error || "Impossible de sauvegarder le préset." });
+        return;
+      }
+      if (Array.isArray(data.presets)) setPresets(data.presets);
+      setStatusMsg({ ok: true, text: `Préset #${slot} sauvegardé !` });
+    } catch {
+      setStatusMsg({ ok: false, text: "Erreur réseau." });
+    }
+  };
+
+  const handleLoadPreset = (preset: ProfileCardPreset) => {
+    setDraftEquipped({ ...preset.equipped });
+    setDraftBg(preset.customBg);
+    setDraftStyle(sanitizeCardStyle(preset.style));
+    bumpPreview();
+    setStatusMsg({
+      ok: true,
+      text: `Préset #${preset.slot} (« ${preset.name} ») chargé en aperçu.`,
+    });
+  };
+
   const getLivePreviewUrl = () => {
     const params = new URLSearchParams();
     if (draftEquipped.card) params.set("theme", draftEquipped.card);
     if (draftEquipped.badge) params.set("badge", draftEquipped.badge);
     if (draftEquipped.title) params.set("title", draftEquipped.title);
     if (draftEquipped.color) params.set("color", draftEquipped.color);
+    params.set("layout", draftStyle.layout);
+    params.set("frame", draftStyle.avatarFrame);
+    params.set("gauge", draftStyle.xpGauge);
+    params.set("stickers", draftStyle.stickers.join(","));
+    params.set("stats", draftStyle.stats.join(","));
+    params.set("quote", draftStyle.quoteId ?? "");
     if (draftBg?.mediaKey) {
       params.set("bgKey", draftBg.mediaKey);
       params.set("bgX", String(draftBg.cropX));
       params.set("bgY", String(draftBg.cropY));
       params.set("bgZoom", String(draftBg.zoom));
       params.set("bgOpacity", String(draftBg.opacity));
+      if (draftBg.flipX) params.set("bgFlipX", "1");
+      if (draftBg.filter && draftBg.filter !== "none") params.set("bgFilter", draftBg.filter);
     } else {
       params.set("bgKey", "");
     }
@@ -459,13 +606,14 @@ export function ProfileCardCustomizer({
           action: "save_card",
           equipped: draftEquipped,
           customBg: draftBg,
+          style: draftStyle,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
         customBg?: ProfileCardCropConfig | null;
-        discordRoleSynced?: boolean;
+        style?: ProfileCardStyleConfig;
       };
       if (!res.ok || !data.ok) {
         setStatusMsg({ ok: false, text: data.error || "Échec de la sauvegarde." });
@@ -473,12 +621,11 @@ export function ProfileCardCustomizer({
       }
       setCurrentEquipped({ ...draftEquipped });
       setSavedBg(data.customBg ?? draftBg);
+      if (data.style) setSavedStyle(data.style);
       setCardUrl(`/api/profile-card/${discordId}?v=${Date.now()}`);
       setStatusMsg({
         ok: true,
-        text: data.discordRoleSynced
-          ? "Ta carte officielle et ton rôle Discord ont été mis à jour !"
-          : "Ta carte officielle a été enregistrée !",
+        text: "Ta carte officielle et ton rôle Discord ont été mis à jour en temps réel !",
       });
       setTimeout(() => {
         setIsOpen(false);
@@ -491,7 +638,6 @@ export function ProfileCardCustomizer({
     }
   };
 
-  // Interactive drag-to-crop pointer handlers
   const onCropPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!draftBg) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -513,6 +659,8 @@ export function ProfileCardCustomizer({
       cropY: dragRef.current.origCropY - dy,
       zoom: draftBg.zoom,
       opacity: draftBg.opacity,
+      flipX: draftBg.flipX,
+      filter: draftBg.filter,
     });
     setDraftBg((prev) => (prev ? { ...prev, ...clamped } : prev));
   };
@@ -520,8 +668,7 @@ export function ProfileCardCustomizer({
   const onCropPointerUp = () => {
     if (!dragRef.current) return;
     dragRef.current = null;
-    setPreviewLoading(true);
-    setPreviewTs(nowMs());
+    bumpPreview();
   };
 
   const bgChanged =
@@ -529,7 +676,11 @@ export function ProfileCardCustomizer({
     (draftBg?.cropX ?? 50) !== (savedBg?.cropX ?? 50) ||
     (draftBg?.cropY ?? 50) !== (savedBg?.cropY ?? 50) ||
     (draftBg?.zoom ?? 1.15) !== (savedBg?.zoom ?? 1.15) ||
-    (draftBg?.opacity ?? 0.55) !== (savedBg?.opacity ?? 0.55);
+    (draftBg?.opacity ?? 0.55) !== (savedBg?.opacity ?? 0.55) ||
+    Boolean(draftBg?.flipX) !== Boolean(savedBg?.flipX) ||
+    (draftBg?.filter ?? "none") !== (savedBg?.filter ?? "none");
+
+  const styleChanged = JSON.stringify(draftStyle) !== JSON.stringify(savedStyle);
 
   const hasChanges =
     draftEquipped.card !== currentEquipped.card ||
@@ -537,7 +688,8 @@ export function ProfileCardCustomizer({
     draftEquipped.title !== currentEquipped.title ||
     draftEquipped.color !== currentEquipped.color ||
     draftEquipped.banner !== currentEquipped.banner ||
-    bgChanged;
+    bgChanged ||
+    styleChanged;
 
   const catalogByType = (type: ShopCatalogItem["type"]) => catalog.filter((it) => it.type === type);
   const colorItems = catalogByType("color");
@@ -549,7 +701,7 @@ export function ProfileCardCustomizer({
     <figure className="relative rounded-2xl border border-white/10 bg-black/25 p-3 md:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <figcaption className="font-scouter text-[11px] uppercase tracking-[.18em] text-white/55">
-          Carte officielle
+          {fusionView ? "Carte Duo Fusion" : "Carte officielle"}
         </figcaption>
         <div className="flex flex-wrap items-center gap-2">
           {isOwner && (
@@ -562,7 +714,20 @@ export function ProfileCardCustomizer({
               className="inline-flex items-center gap-1.5 rounded-full border border-dbz-orange/60 bg-dbz-orange/15 px-3 py-1 text-xs font-semibold text-dbz-orange transition hover:border-yellow-300 hover:bg-dbz-orange/25 hover:text-yellow-200"
             >
               <Crayon className="h-3 w-3" />
-              Personnaliser ma carte
+              Studio Carte
+            </button>
+          )}
+          {hasFusion && (
+            <button
+              type="button"
+              onClick={() => setFusionView((v) => !v)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                fusionView
+                  ? "border-fuchsia-400 bg-fuchsia-500/25 text-fuchsia-200"
+                  : "border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20"
+              }`}
+            >
+              {fusionView ? "Carte solo" : "✦ Duo Fusion"}
             </button>
           )}
           <button
@@ -580,8 +745,16 @@ export function ProfileCardCustomizer({
               <>Télécharger PNG ↓</>
             )}
           </button>
+          <button
+            type="button"
+            onClick={handleCopyPng}
+            className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white/80 transition hover:border-cyan-400/60 hover:text-cyan-200"
+            title="Copier l'image PNG pour la coller sur Discord"
+          >
+            Copier
+          </button>
           <a
-            href={cardUrl}
+            href={displayedCardUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-white/50 hover:text-dbz-orange"
@@ -592,6 +765,11 @@ export function ProfileCardCustomizer({
         </div>
       </div>
 
+      {copyMsg && (
+        <p className="mb-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-300">
+          {copyMsg}
+        </p>
+      )}
       {pngError && (
         <p className="mb-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-300">
           {pngError}
@@ -601,7 +779,7 @@ export function ProfileCardCustomizer({
       {/* Carte de profil principale (format officiel 1000x360 identique au bot Discord) */}
       <div className="relative overflow-hidden rounded-xl border border-dbz-orange/20">
         <img
-          src={cardUrl}
+          src={displayedCardUrl}
           alt={`Carte de ${username}`}
           width="1000"
           height="360"
@@ -610,7 +788,7 @@ export function ProfileCardCustomizer({
         />
       </div>
 
-      {/* Sélecteur rapide de rôle de couleur de pseudo Discord (directement sur l'espace profil) */}
+      {/* Sélecteur rapide de rôle de couleur de pseudo Discord */}
       {isOwner && (
         <div className="mt-3 rounded-xl border border-white/10 bg-black/35 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -707,7 +885,7 @@ export function ProfileCardCustomizer({
         Modèle officiel Discord 1000×360 · Export PNG HD 2× (2000×720)
       </p>
 
-      {/* MODAL / ÉDITEUR INTERACTIF COMPLET */}
+      {/* MODAL / STUDIO INTERACTIF COMPLET */}
       {isOpen && isOwner && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/85 p-3 backdrop-blur-md sm:p-6">
           <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-dbz-orange/40 bg-[#14120e] shadow-2xl">
@@ -717,7 +895,18 @@ export function ProfileCardCustomizer({
                 <Etincelle className="h-5 w-5 text-dbz-orange" />
                 <h2 className="font-saiyan text-2xl text-white">Studio Carte Officielle</h2>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDiscordPreviewMode((v) => !v)}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                    discordPreviewMode
+                      ? "border-indigo-400 bg-indigo-500/25 text-indigo-200"
+                      : "border-white/15 bg-white/5 text-white/70 hover:text-white"
+                  }`}
+                >
+                  {discordPreviewMode ? "Vue Studio" : "Aperçu Discord"}
+                </button>
                 {balance !== null && (
                   <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-200">
                     Solde : {fmtZeni(balance)}
@@ -736,12 +925,33 @@ export function ProfileCardCustomizer({
 
             {/* Corps de l'éditeur */}
             <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-              {/* 1. Aperçu Temps Réel (vrai ratio 1200x630) */}
-              <div className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-4">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="font-scouter text-[10px] uppercase tracking-widest text-dbz-orange">
-                    Aperçu officiel 1000×360 (modèle bot Discord)
-                  </span>
+              {/* 1. Aperçu Temps Réel (Studio ou Simulation Discord #313338) */}
+              <div
+                className={`rounded-xl border p-3 sm:p-4 ${
+                  discordPreviewMode
+                    ? "border-indigo-500/35 bg-[#313338]"
+                    : "border-white/10 bg-black/50"
+                }`}
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  {discordPreviewMode ? (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="rounded bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        APP
+                      </span>
+                      <span className="font-bold text-amber-300">Shenron</span>
+                      <span className="text-zinc-400">
+                        a utilisé <code className="text-indigo-300">/profil</code> pour{" "}
+                        <strong style={{ color: draftColorItem?.roleColor || "#ffffff" }}>
+                          @{username}
+                        </strong>
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="font-scouter text-[10px] uppercase tracking-widest text-dbz-orange">
+                      Aperçu officiel 1000×360 (modèle bot Discord)
+                    </span>
+                  )}
                   {previewLoading && (
                     <span className="flex items-center gap-1 text-[11px] text-zinc-400">
                       <Chargement className="h-3 w-3 animate-spin text-dbz-orange" />
@@ -760,25 +970,41 @@ export function ProfileCardCustomizer({
                   />
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-amber-200">
-                    Thème : {draftEquipped.card || "DB Classic"}
+                {/* Barre rapide des 3 Présets (Loadouts) */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+                  <span className="font-scouter text-[10px] uppercase tracking-wider text-white/50">
+                    Présets (Loadouts) :
                   </span>
-                  {draftBg && (
-                    <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-cyan-200">
-                      Fond rogné : {draftBg.title || draftBg.mediaKey} (
-                      {Math.round(draftBg.zoom * 100)}%)
-                    </span>
-                  )}
-                  <span className="rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-1 text-blue-200">
-                    Couleur Discord : {draftColorItem?.name || draftEquipped.color || "Défaut"}
-                  </span>
-                  <span className="rounded-md border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-1 text-fuchsia-200">
-                    Badge : {draftEquipped.badge || "Aucun"}
-                  </span>
-                  <span className="rounded-md border border-purple-500/30 bg-purple-500/10 px-2 py-1 text-purple-200">
-                    Titre : {draftEquipped.title || "Aucun"}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {([1, 2, 3] as const).map((slot) => {
+                      const existing = presets.find((p) => p.slot === slot);
+                      return (
+                        <div
+                          key={slot}
+                          className="inline-flex items-center overflow-hidden rounded-lg border border-white/15 bg-black/40"
+                        >
+                          {existing && (
+                            <button
+                              type="button"
+                              onClick={() => handleLoadPreset(existing)}
+                              className="px-2 py-1 text-[11px] text-cyan-200 hover:bg-cyan-500/20"
+                              title={`Charger : ${existing.name}`}
+                            >
+                              #{slot} {existing.name}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleSavePreset(slot)}
+                            className="border-l border-white/10 px-2 py-1 text-[10px] text-white/65 hover:bg-white/10 hover:text-white"
+                            title={`Sauvegarder la carte actuelle dans le préset #${slot}`}
+                          >
+                            {existing ? "MàJ" : `Sauver #${slot}`}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -806,12 +1032,13 @@ export function ProfileCardCustomizer({
               <div className="flex gap-2 overflow-x-auto border-b border-white/10 pb-2">
                 {(
                   [
-                    ["card", `札 Thèmes (${DEFAULT_CARD_THEMES.length})`, "amber"],
-                    ["media", "🖼 Épisodes & Databooks (Rognage)", "cyan"],
-                    ["color", `色 Couleur Discord (${colorItems.length})`, "blue"],
-                    ["badge", "章 Badges", "fuchsia"],
-                    ["title", "号 Titres", "purple"],
-                    ["banner", "旗 Bannières", "emerald"],
+                    ["card", `札 Thèmes (${DEFAULT_CARD_THEMES.length})`],
+                    ["style", "✨ Style & Mise en page"],
+                    ["media", "🖼 Épisodes, Databooks & Manga"],
+                    ["color", `色 Couleur Discord (${colorItems.length})`],
+                    ["badge", `章 Badges (${catalogByType("badge").length})`],
+                    ["title", `号 Titres (${catalogByType("title").length})`],
+                    ["banner", `旗 Bannières (${catalogByType("banner").length})`],
                   ] as const
                 ).map(([tabKey, label]) => (
                   <button
@@ -829,48 +1056,219 @@ export function ProfileCardCustomizer({
                 ))}
               </div>
 
-              {/* --- ONGLET FOND PERSONNALISÉ (ÉPISODES / GIF & COUVERTURES DATABOOKS + ROGNAGE) --- */}
+              {/* --- ONGLET STYLE & MISE EN PAGE --- */}
+              {activeTab === "style" && (
+                <div className="space-y-5">
+                  {/* Layouts */}
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-200">
+                      1. Modèle de mise en page (Layout)
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:grid-cols-5">
+                      {CARD_LAYOUT_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateDraftStyle({ layout: opt.id })}
+                          className={`rounded-xl border p-2.5 text-left transition ${
+                            draftStyle.layout === opt.id
+                              ? "border-dbz-orange bg-dbz-orange/20 text-white"
+                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                          }`}
+                        >
+                          <p className="text-xs font-bold">{opt.label}</p>
+                          <p className="mt-0.5 text-[10px] text-zinc-400">{opt.description}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Cadres d'avatar */}
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-cyan-200">
+                      2. Cadre d&apos;avatar thématique
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {AVATAR_FRAME_OPTIONS.map((fr) => (
+                        <button
+                          key={fr.id}
+                          type="button"
+                          onClick={() => updateDraftStyle({ avatarFrame: fr.id })}
+                          className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                            draftStyle.avatarFrame === fr.id
+                              ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                          }`}
+                        >
+                          {fr.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Jauge XP Kikoha */}
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-sky-200">
+                      3. Style de jauge d&apos;XP (Kikoha)
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {XP_GAUGE_OPTIONS.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => updateDraftStyle({ xpGauge: g.id })}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                            draftStyle.xpGauge === g.id
+                              ? "border-sky-400 bg-sky-500/20 text-white"
+                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                          }`}
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ background: g.color }}
+                          />
+                          {g.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Stickers / Kanjis (max 2) */}
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fuchsia-200">
+                      4. Emblèmes / Kanjis (jusqu&apos;à 2 sur la carte)
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {CARD_STICKER_OPTIONS.map((st) => {
+                        const active = draftStyle.stickers.includes(st.id);
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => toggleSticker(st.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                              active
+                                ? "border-fuchsia-400 bg-fuchsia-500/20 text-white"
+                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                            }`}
+                          >
+                            <span style={{ color: st.color }}>{st.glyph}</span>
+                            {st.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 4 Statistiques affichées */}
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-200">
+                      5. Choix des 4 statistiques affichées
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {([0, 1, 2, 3] as const).map((idx) => (
+                        <label key={idx} className="space-y-1 text-[11px] text-zinc-400">
+                          <span>Colonne #{idx + 1}</span>
+                          <select
+                            value={draftStyle.stats[idx]}
+                            onChange={(e) => setStatSlot(idx, e.target.value as CardStatKey)}
+                            className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                          >
+                            {CARD_STAT_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Devise canonique du manga */}
+                  <div>
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-200">
+                      6. Réplique canonique du manga (pied de carte)
+                    </p>
+                    <select
+                      value={draftStyle.quoteId ?? ""}
+                      onChange={(e) => updateDraftStyle({ quoteId: e.target.value || null })}
+                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="">Progression XP par défaut</option>
+                      {CANON_CARD_QUOTES.map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {q.text} — {q.source}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* --- ONGLET FOND PERSONNALISÉ (ÉPISODES / DATABOOKS / MANGA + ROGNAGE AVANCÉ) --- */}
               {activeTab === "media" && (
                 <div className="space-y-4">
-                  {/* Outil de rognage interactif si une image est sélectionnée */}
                   {draftBg ? (
-                    <div className="rounded-xl border border-cyan-500/35 bg-black/50 p-4 space-y-3">
+                    <div className="space-y-3 rounded-xl border border-cyan-500/35 bg-black/50 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-xs font-bold text-cyan-200">
                             Rognage interactif — {draftBg.title || draftBg.mediaKey}
                           </p>
                           <p className="text-[11px] text-zinc-400">
-                            Glisse l&apos;image dans le cadre 1000×360 pour choisir le cadrage exact
-                            (le cercle indique la position de ton avatar).
+                            Glisse l&apos;image dans le cadre 1000×360 (le cercle indique la
+                            position de ton avatar).
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraftBg((prev) => (prev ? { ...prev, flipX: !prev.flipX } : prev));
+                              bumpPreview();
+                            }}
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                              draftBg.flipX
+                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                : "border-white/15 text-white/80 hover:bg-white/10"
+                            }`}
+                          >
+                            Miroir ↔
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
                               setDraftBg((prev) =>
-                                prev
-                                  ? { ...prev, cropX: 50, cropY: 50, zoom: 1.15, opacity: 0.55 }
-                                  : prev,
+                                prev ? { ...prev, cropX: 50, cropY: 50, zoom: 1.15 } : prev,
                               );
-                              setPreviewLoading(true);
-                              setPreviewTs(nowMs());
+                              bumpPreview();
                             }}
-                            className="rounded-lg border border-white/15 px-2.5 py-1 text-[11px] text-white/80 hover:bg-white/10"
+                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
                           >
-                            Recentrer
+                            Centré
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraftBg((prev) =>
+                                prev ? { ...prev, cropX: 80, cropY: 35, zoom: 1.45 } : prev,
+                              );
+                              bumpPreview();
+                            }}
+                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
+                          >
+                            Focus Droite
                           </button>
                           <button
                             type="button"
                             onClick={() => {
                               setDraftBg(null);
-                              setPreviewLoading(true);
-                              setPreviewTs(nowMs());
+                              bumpPreview();
                             }}
                             className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-300 hover:bg-red-500/20"
                           >
-                            Retirer l&apos;image
+                            Retirer
                           </button>
                         </div>
                       </div>
@@ -891,12 +1289,12 @@ export function ProfileCardCustomizer({
                             className="pointer-events-none h-full w-full object-cover"
                             style={{
                               objectPosition: `${draftBg.cropX}% ${draftBg.cropY}%`,
-                              transform: `scale(${draftBg.zoom})`,
+                              transform: `scale(${draftBg.zoom}) scaleX(${draftBg.flipX ? -1 : 1})`,
                               transformOrigin: `${draftBg.cropX}% ${draftBg.cropY}%`,
                               opacity: draftBg.opacity,
+                              filter: cssFilterForBg(draftBg.filter),
                             }}
                           />
-                          {/* Guide silhouette avatar + grille des tiers (format 1000x360 du bot) */}
                           <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
                             {Array.from({ length: 9 }).map((_, idx) => (
                               <div key={idx} className="border border-white/10" />
@@ -904,19 +1302,14 @@ export function ProfileCardCustomizer({
                           </div>
                           <div
                             className="pointer-events-none absolute rounded-full border-2 border-dashed border-amber-300/60 bg-black/20"
-                            style={{
-                              left: "4.4%",
-                              top: "16.1%",
-                              width: "16%",
-                              height: "44.4%",
-                            }}
+                            style={{ left: "4.4%", top: "16.1%", width: "16%", height: "44.4%" }}
                           />
                           <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
                             X {draftBg.cropX}% · Y {draftBg.cropY}% · {draftBg.zoom.toFixed(2)}×
                           </span>
                         </div>
 
-                        <div className="flex flex-col justify-center space-y-4">
+                        <div className="flex flex-col justify-center space-y-3">
                           <label className="block space-y-1 text-xs">
                             <div className="flex justify-between text-zinc-300">
                               <span>Zoom</span>
@@ -935,14 +1328,8 @@ export function ProfileCardCustomizer({
                                   prev ? { ...prev, zoom: Number(e.target.value) } : prev,
                                 )
                               }
-                              onMouseUp={() => {
-                                setPreviewLoading(true);
-                                setPreviewTs(nowMs());
-                              }}
-                              onTouchEnd={() => {
-                                setPreviewLoading(true);
-                                setPreviewTs(nowMs());
-                              }}
+                              onMouseUp={bumpPreview}
+                              onTouchEnd={bumpPreview}
                               className="w-full accent-cyan-400"
                             />
                           </label>
@@ -965,36 +1352,44 @@ export function ProfileCardCustomizer({
                                   prev ? { ...prev, opacity: Number(e.target.value) } : prev,
                                 )
                               }
-                              onMouseUp={() => {
-                                setPreviewLoading(true);
-                                setPreviewTs(nowMs());
-                              }}
-                              onTouchEnd={() => {
-                                setPreviewLoading(true);
-                                setPreviewTs(nowMs());
-                              }}
+                              onMouseUp={bumpPreview}
+                              onTouchEnd={bumpPreview}
                               className="w-full accent-cyan-400"
                             />
                           </label>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPreviewLoading(true);
-                              setPreviewTs(nowMs());
-                            }}
-                            className="rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
-                          >
-                            Mettre à jour l&apos;aperçu de la carte
-                          </button>
+                          <div className="space-y-1">
+                            <span className="text-[11px] text-zinc-300">Filtre visuel</span>
+                            <div className="flex flex-wrap gap-1">
+                              {BG_FILTER_OPTIONS.map((fx) => (
+                                <button
+                                  key={fx.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setDraftBg((prev) =>
+                                      prev ? { ...prev, filter: fx.id } : prev,
+                                    );
+                                    bumpPreview();
+                                  }}
+                                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                                    (draftBg.filter ?? "none") === fx.id
+                                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                      : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
+                                  }`}
+                                >
+                                  {fx.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
                   ) : (
                     <p className="rounded-xl border border-white/10 bg-black/30 p-3 text-xs text-zinc-400">
-                      Achète une image d&apos;épisode (scène utilisée pour les GIFs) ou une
-                      couverture de databook ci-dessous avec tes Zénis, puis rogne-la au format
-                      1200×630 sur ta carte officielle.
+                      Achète une image d&apos;épisode, une couverture de databook ou un tome du
+                      manga ci-dessous avec tes Zénis, puis rogne-la et applique des filtres sur ta
+                      carte officielle.
                     </p>
                   )}
 
@@ -1004,8 +1399,9 @@ export function ProfileCardCustomizer({
                       {(
                         [
                           ["all", "Tout"],
-                          ["episode", "Scènes d'épisodes (GIF)"],
-                          ["databook", "Couvertures Databooks"],
+                          ["episode", "Épisodes (GIF)"],
+                          ["databook", "Databooks"],
+                          ["manga", "Tomes Manga"],
                           ["owned", "Mes images"],
                         ] as const
                       ).map(([k, label]) => (
@@ -1027,15 +1423,33 @@ export function ProfileCardCustomizer({
                       type="search"
                       value={mediaSearch}
                       onChange={(e) => setMediaSearch(e.target.value)}
-                      placeholder="Rechercher un épisode, série (DBZ, DBS…), Daizenshuu…"
-                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:w-72"
+                      placeholder="Rechercher un épisode, série, Daizenshuu, Tome…"
+                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:w-64"
                     />
+                  </div>
+
+                  {/* Filtre par série */}
+                  <div className="flex flex-wrap gap-1">
+                    {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
+                      <button
+                        key={ser || "ALL"}
+                        type="button"
+                        onClick={() => setMediaSeries(ser)}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                          mediaSeries === ser
+                            ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
+                            : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        {ser === "" ? "Toutes séries" : ser === "DB_DAIMA" ? "Daima" : ser}
+                      </button>
+                    ))}
                   </div>
 
                   {mediaLoading ? (
                     <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
                       <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
-                      Recherche dans les archives d&apos;épisodes et databooks…
+                      Recherche dans les archives…
                     </div>
                   ) : mediaCatalog.length === 0 ? (
                     <p className="py-8 text-center text-xs text-zinc-500">
@@ -1044,6 +1458,7 @@ export function ProfileCardCustomizer({
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                       {mediaCatalog.map((item) => {
+                        const rarity = RARITY_META[item.rarity ?? "common"];
                         const owned = item.owned || isOwned("card_media", item.key);
                         const selected = draftBg?.mediaKey === item.key;
                         const busy = buyingKey === item.key;
@@ -1053,7 +1468,7 @@ export function ProfileCardCustomizer({
                             className={`flex flex-col overflow-hidden rounded-xl border p-2 transition ${
                               selected
                                 ? "border-cyan-400 bg-cyan-500/10"
-                                : "border-white/10 bg-black/40 hover:border-white/25"
+                                : `${rarity.border} bg-black/40 hover:border-white/30`
                             }`}
                           >
                             <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black">
@@ -1063,8 +1478,17 @@ export function ProfileCardCustomizer({
                                 loading="lazy"
                                 className="h-full w-full object-cover"
                               />
-                              <span className="absolute left-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
-                                {item.kind === "databook_cover" ? "Databook" : "Épisode"}
+                              <span
+                                className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold ${rarity.badge}`}
+                              >
+                                {rarity.label}
+                              </span>
+                              <span className="absolute right-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
+                                {item.kind === "databook_cover"
+                                  ? "Databook"
+                                  : item.kind === "manga_cover"
+                                    ? "Manga"
+                                    : "Épisode"}
                               </span>
                             </div>
                             <p
@@ -1074,7 +1498,7 @@ export function ProfileCardCustomizer({
                               {item.title}
                             </p>
                             <p className="truncate text-[10px] text-zinc-400">{item.subtitle}</p>
-                            <div className="mt-2 flex items-center justify-between gap-2">
+                            <div className="mt-2">
                               {owned ? (
                                 <button
                                   type="button"
@@ -1087,13 +1511,14 @@ export function ProfileCardCustomizer({
                                       cropY: 50,
                                       zoom: 1.15,
                                       opacity: 0.55,
+                                      flipX: false,
+                                      filter: "none",
                                     });
-                                    setPreviewLoading(true);
-                                    setPreviewTs(nowMs());
+                                    bumpPreview();
                                   }}
                                   className={`w-full rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                                     selected
-                                      ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
+                                      ? "border border-cyan-400/50 bg-cyan-500/25 text-cyan-200"
                                       : "bg-white/10 text-white hover:bg-cyan-500/20 hover:text-cyan-200"
                                   }`}
                                 >
@@ -1122,8 +1547,8 @@ export function ProfileCardCustomizer({
               {activeTab === "card" && (
                 <div className="space-y-3">
                   <p className="text-xs text-zinc-400">
-                    Sélectionne le thème visuel de ta carte officielle (cumulable avec un fond
-                    d&apos;épisode ou de databook rogné).
+                    Clique sur n&apos;importe quel thème pour le prévisualiser immédiatement sur ta
+                    carte officielle.
                   </p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
                     {DEFAULT_CARD_THEMES.map((theme) => {
@@ -1139,10 +1564,9 @@ export function ProfileCardCustomizer({
                       return (
                         <div
                           key={theme.id}
-                          onClick={() => {
-                            // Permet de prévisualiser immédiatement le thème et son visuel sur la carte
-                            handleSelectDraft("card", theme.id === "default" ? null : theme.id);
-                          }}
+                          onClick={() =>
+                            handleSelectDraft("card", theme.id === "default" ? null : theme.id)
+                          }
                           className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
                             isSelected
                               ? "border-amber-400 bg-amber-500/10"
@@ -1213,10 +1637,11 @@ export function ProfileCardCustomizer({
                                     cropY: 50,
                                     zoom: 1.05,
                                     opacity: 0.55,
+                                    flipX: false,
+                                    filter: "none",
                                   });
                                   setActiveTab("media");
-                                  setPreviewLoading(true);
-                                  setPreviewTs(nowMs());
+                                  bumpPreview();
                                 }}
                                 className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
                               >
@@ -1246,8 +1671,7 @@ export function ProfileCardCustomizer({
                         </span>
                       </p>
                       <p className="text-[11px] text-zinc-400">
-                        Change ton rôle de couleur Discord et la teinte de l&apos;aura sur ta carte
-                        officielle.
+                        Change ton rôle de couleur Discord en temps réel et la teinte de ta carte.
                       </p>
                     </div>
                     {draftEquipped.color && (
@@ -1373,7 +1797,9 @@ export function ProfileCardCustomizer({
                               className="h-10 w-10 object-contain"
                             />
                           ) : (
-                            <span className="font-saiyan text-2xl text-fuchsia-400">章</span>
+                            <span className="font-saiyan text-2xl text-fuchsia-400">
+                              {Array.from(badge.name)[0] || "章"}
+                            </span>
                           )}
                         </div>
                         <p className="mt-1 truncate text-xs font-semibold text-white">
@@ -1555,6 +1981,7 @@ export function ProfileCardCustomizer({
                   onClick={() => {
                     setDraftEquipped({ ...currentEquipped });
                     setDraftBg(savedBg);
+                    setDraftStyle(savedStyle);
                     setIsOpen(false);
                   }}
                   className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"

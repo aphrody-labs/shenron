@@ -46,11 +46,25 @@ export async function generateMetadata({
   if (!ID_DISCORD.test(id)) return { title: "Profil introuvable", robots: { index: false } };
   const res = await getShenronUserResult(id);
   const username = res.status === "ok" ? res.user.username : null;
+  const cardOgUrl = `https://dragonballfr.com/api/profile-card/${encodeURIComponent(id)}`;
+  const title = username ? `Profil de ${username}` : "Profil de membre";
+  const description = username
+    ? `Niveau, statistiques et carte officielle de ${username} sur Dragon Ball France.`
+    : "Profil d'un membre Dragon Ball France.";
   return {
-    title: username ? `Profil de ${username}` : "Profil de membre",
-    description: username
-      ? `Niveau, statistiques et carte de ${username} sur Dragon Ball France.`
-      : "Profil d'un membre Dragon Ball France.",
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: cardOgUrl, width: 1000, height: 360, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [cardOgUrl],
+    },
     robots: { index: false, follow: true },
   };
 }
@@ -284,6 +298,7 @@ export default async function ProfilePage({
               initialEquipped={equipped}
               initialCardUrl={cardUrl}
               isOwner={isOwner}
+              hasFusion={Boolean(user.fusion)}
             />
           </div>
         </section>

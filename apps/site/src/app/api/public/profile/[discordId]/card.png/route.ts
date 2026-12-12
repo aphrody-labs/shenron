@@ -4,13 +4,24 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { getShenronUserResult } from "@/lib/shenron";
 import {
+  renderFusionDuoCardSvg,
   renderOfficialProfileCardSvg,
   resolveProfileCardTheme,
   type RenderProfileCardCustomBg,
 } from "@/lib/profile-card-svg";
-import { clampCropConfig, parseCardMediaKey } from "@/lib/profile-card-media";
 import {
-  readProfileCardBg,
+  clampCropConfig,
+  parseCardMediaKey,
+  sanitizeCardStyle,
+  type CardBgFilter,
+  type CardLayoutId,
+  type AvatarFrameId,
+  type XpGaugeStyle,
+  type CardStickerId,
+  type CardStatKey,
+} from "@/lib/profile-card-media";
+import {
+  readProfileCardPrefs,
   resolveCardMediaByKey,
   resolveColorHexFromDb,
 } from "@/lib/profile-card-studio-db";
@@ -294,8 +305,70 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
 
   const rawTheme = sp.get("theme") ?? result.user.equipped?.card ?? "default";
   const rawColor = sp.get("color") ?? result.user.equipped?.color ?? null;
-  const resolvedColorHex = await resolveColorHexFromDb(rawColor);
+  const [resolvedColorHex, savedPrefs] = await Promise.all([
+    resolveColorHexFromDb(rawColor),
+    readProfileCardPrefs(discordId),
+  ]);
   const activeTheme = resolveProfileCardTheme(rawTheme, resolvedColorHex ?? rawColor);
+
+  // Duo Fusion Card mode (`?mode=fusion`) when the member has a fusion partner!
+  if (sp.get("mode") === "fusion" && result.user.fusion?.partnerId) {
+    const partnerRes = await getShenronUserResult(result.user.fusion.partnerId);
+    if (partnerRes.status === "ok") {
+      const [avA, avB, bgLoad] = await Promise.all([
+        result.user.avatarUrl && /^https:\/\/cdn\.discordapp\.com\//i.test(result.user.avatarUrl)
+          ? loadImageAsDataUri(result.user.avatarUrl, reqOrigin, 512_000, 2_000)
+          : Promise.resolve({ dataUri: null, reason: "no-avatar" }),
+        partnerRes.user.avatarUrl &&
+        /^https:\/\/cdn\.discordapp\.com\//i.test(partnerRes.user.avatarUrl)
+          ? loadImageAsDataUri(partnerRes.user.avatarUrl, reqOrigin, 512_000, 2_000)
+          : Promise.resolve({ dataUri: null, reason: "no-avatar" }),
+        loadImageAsDataUri(activeTheme.bannerPath, reqOrigin, 2_500_000, 3_500),
+      ]);
+      const fusionSvg = renderFusionDuoCardSvg({
+        user: result.user,
+        partner: partnerRes.user,
+        userAvatarDataUri: avA.dataUri,
+        partnerAvatarDataUri: avB.dataUri,
+        customBg: bgLoad.dataUri
+          ? { imageDataUri: bgLoad.dataUri, cropX: 50, cropY: 50, zoom: 1.05, opacity: 0.4 }
+          : null,
+      });
+      return new NextResponse(fusionSvg, {
+        status: 200,
+        headers: {
+          "content-type": "image/svg+xml; charset=utf-8",
+          "cache-control": "public, max-age=60, stale-while-revalidate=300",
+          "x-content-type-options": "nosniff",
+          "x-card-mode": "fusion",
+        },
+      });
+    }
+  }
+
+  // Merge saved card style with optional live preview query overrides
+  const effectiveStyle = sanitizeCardStyle({
+    ...savedPrefs.style,
+    ...(sp.get("layout") ? { layout: sp.get("layout") as CardLayoutId } : {}),
+    ...(sp.get("frame") ? { avatarFrame: sp.get("frame") as AvatarFrameId } : {}),
+    ...(sp.get("gauge") ? { xpGauge: sp.get("gauge") as XpGaugeStyle } : {}),
+    ...(sp.get("stickers") !== null
+      ? {
+          stickers: (sp.get("stickers") ?? "").split(",").filter(Boolean) as CardStickerId[],
+        }
+      : {}),
+    ...(sp.get("stats")
+      ? {
+          stats: (sp.get("stats") ?? "").split(",").filter(Boolean) as [
+            CardStatKey,
+            CardStatKey,
+            CardStatKey,
+            CardStatKey,
+          ],
+        }
+      : {}),
+    ...(sp.get("quote") !== null ? { quoteId: sp.get("quote") || null } : {}),
+  });
 
   // Resolve custom cropped background (preview query params override saved DB config).
   let targetBg: {
@@ -304,6 +377,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     cropY: number;
     zoom: number;
     opacity: number;
+    flipX: boolean;
+    filter: CardBgFilter;
   } | null = null;
 
   if (hasPreviewBg) {
@@ -315,24 +390,20 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
           cropY: sp.get("bgY") !== null ? Number(sp.get("bgY")) : 50,
           zoom: sp.get("bgZoom") !== null ? Number(sp.get("bgZoom")) : 1.15,
           opacity: sp.get("bgOpacity") !== null ? Number(sp.get("bgOpacity")) : 0.55,
+          flipX: sp.get("bgFlipX") === "1" || sp.get("bgFlipX") === "true",
+          filter: (sp.get("bgFilter") as CardBgFilter) || "none",
         });
         targetBg = { imageUrl: media.imageUrl, ...clamped };
       }
     }
-  } else {
-    const savedBg = await readProfileCardBg(discordId);
-    if (savedBg?.mediaKey) {
-      const media = await resolveCardMediaByKey(savedBg.mediaKey);
-      const imageUrl = media?.imageUrl || savedBg.imageUrl;
-      if (imageUrl) {
-        targetBg = {
-          imageUrl,
-          cropX: savedBg.cropX,
-          cropY: savedBg.cropY,
-          zoom: savedBg.zoom,
-          opacity: savedBg.opacity,
-        };
-      }
+  } else if (savedPrefs.customBg?.mediaKey) {
+    const media = await resolveCardMediaByKey(savedPrefs.customBg.mediaKey);
+    const imageUrl = media?.imageUrl || savedPrefs.customBg.imageUrl;
+    if (imageUrl) {
+      targetBg = {
+        imageUrl,
+        ...clampCropConfig(savedPrefs.customBg),
+      };
     }
   }
 
@@ -344,6 +415,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
       cropY: 50,
       zoom: 1.05,
       opacity: 0.48,
+      flipX: false,
+      filter: "none",
     };
   }
 
@@ -365,6 +438,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
           cropY: targetBg.cropY,
           zoom: targetBg.zoom,
           opacity: targetBg.opacity,
+          flipX: targetBg.flipX,
+          filter: targetBg.filter,
         }
       : null;
 
@@ -378,6 +453,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     messageCount: extraStats.messageCount,
     avatarDataUri: avatarLoad.dataUri,
     customBg,
+    style: effectiveStyle,
   });
 
   return new NextResponse(svg, {

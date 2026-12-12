@@ -832,57 +832,19 @@ function normalizeShopPreview(raw: unknown): string | undefined {
 
 async function readShopCatalogFromDb(): Promise<ShenronShopItem[]> {
   try {
-    const rawRes = (await db.execute(sql`
-      SELECT key, type, name, description, price, role_id, meta
-      FROM bot.shop_items
-      WHERE enabled = 1
-      ORDER BY price ASC, name ASC
-    `)) as unknown;
-    const rows = Array.isArray(rawRes)
-      ? rawRes
-      : rawRes &&
-          typeof rawRes === "object" &&
-          "rows" in rawRes &&
-          Array.isArray((rawRes as { rows?: unknown }).rows)
-        ? ((rawRes as { rows: unknown[] }).rows ?? [])
-        : [];
-    const items: ShenronShopItem[] = [];
-    for (const row of rows as Array<Record<string, unknown>>) {
-      const type = String(row.type ?? "");
-      if (!SHOP_ITEM_TYPES.has(type as ShenronShopItem["type"])) continue;
-      let meta: Record<string, unknown> = {};
-      if (typeof row.meta === "string" && row.meta.trim().startsWith("{")) {
-        try {
-          meta = JSON.parse(row.meta) as Record<string, unknown>;
-        } catch {
-          meta = {};
-        }
-      }
-      const price = Number(row.price ?? 0);
-      const preview =
-        normalizeShopPreview(meta.preview) ??
-        normalizeShopPreview(meta.bannerPath) ??
-        normalizeShopPreview(meta.badgePath) ??
-        normalizeShopPreview(meta.cardPath);
-      const roleColor =
-        typeof meta.roleColor === "string"
-          ? meta.roleColor
-          : typeof meta.color === "string"
-            ? meta.color
-            : undefined;
-      items.push({
-        key: String(row.key ?? ""),
-        type: type as ShenronShopItem["type"],
-        name: String(row.name ?? ""),
-        description: row.description ? String(row.description) : null,
-        price: Number.isFinite(price) ? price : 0,
-        effectivePrice: Number.isFinite(price) ? price : 0,
-        roleId: row.role_id ? String(row.role_id) : null,
-        roleColor,
-        preview,
-      });
-    }
-    return items;
+    const { readMergedShopCatalogFromDb } = await import("@/lib/profile-card-studio-db");
+    const merged = await readMergedShopCatalogFromDb();
+    return merged.map((it) => ({
+      key: it.key,
+      type: it.type,
+      name: it.name,
+      description: it.description,
+      price: it.price,
+      effectivePrice: it.price,
+      roleId: it.roleId,
+      roleColor: it.roleColor ?? undefined,
+      preview: it.preview,
+    }));
   } catch {
     return [];
   }

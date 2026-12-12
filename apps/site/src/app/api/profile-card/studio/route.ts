@@ -3,15 +3,22 @@ import { NextResponse, type NextRequest } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { clampCropConfig, type ProfileCardCropConfig } from "@/lib/profile-card-media";
 import {
+  clampCropConfig,
+  sanitizeCardStyle,
+  type ProfileCardCropConfig,
+  type ProfileCardPreset,
+  type ProfileCardStyleConfig,
+} from "@/lib/profile-card-media";
+import {
+  ensureCuratedShopItemInDb,
   listCardMediaCatalog,
   notifyBotProfileSync,
   purchaseInventoryItemInDb,
   readStudioStateFromDb,
   resolveCardMediaByKey,
   syncDiscordCosmeticRole,
-  writeProfileCardBg,
+  writeProfileCardPrefs,
   type StudioEquippedState,
 } from "@/lib/profile-card-studio-db";
 
@@ -29,6 +36,14 @@ function ownsSlot(
   );
 }
 
+const VALID_SLOTS = new Set<keyof StudioEquippedState>([
+  "card",
+  "badge",
+  "title",
+  "color",
+  "banner",
+]);
+
 export async function GET(req: NextRequest) {
   const me = await getSessionUser();
   if (!me?.discordId) {
@@ -37,10 +52,14 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams;
   const rawKind = sp.get("kind") ?? "all";
-  const kind: "all" | "episode" | "databook" | "owned" =
-    rawKind === "episode" || rawKind === "databook" || rawKind === "owned" ? rawKind : "all";
+  const kind: "all" | "episode" | "databook" | "manga" | "owned" =
+    rawKind === "episode" || rawKind === "databook" || rawKind === "manga" || rawKind === "owned"
+      ? rawKind
+      : "all";
+  const series = (sp.get("series") ?? "").trim().slice(0, 24);
   const query = (sp.get("q") ?? "").trim().slice(0, 80);
-  const limit = Math.min(80, Math.max(12, Number(sp.get("limit") ?? 48) || 48));
+  const limit = Math.min(120, Math.max(12, Number(sp.get("limit") ?? 48) || 48));
+  const offset = Math.max(0, Number(sp.get("offset") ?? 0) || 0);
 
   const state = await readStudioStateFromDb(me.discordId);
   const ownedMediaKeys = new Set(
@@ -49,8 +68,10 @@ export async function GET(req: NextRequest) {
   const mediaCatalog = await listCardMediaCatalog({
     ownedKeys: ownedMediaKeys,
     kind,
+    series,
     query,
     limit,
+    offset,
   });
 
   return NextResponse.json(
@@ -60,6 +81,8 @@ export async function GET(req: NextRequest) {
       owned: state.owned,
       shopItems: state.shopItems,
       customBg: state.customBg,
+      style: state.style,
+      presets: state.presets,
       mediaCatalog,
     },
     { headers: { "cache-control": "no-store" } },
@@ -97,6 +120,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       return NextResponse.json({ error: result.reason }, { status: result.status });
     }
+    await notifyBotProfileSync(me.discordId, "buy_media");
     return NextResponse.json({
       ok: true,
       balance: result.balance,
@@ -115,6 +139,7 @@ export async function POST(req: NextRequest) {
     if (!shopItem) {
       return NextResponse.json({ error: "Article introuvable en boutique" }, { status: 404 });
     }
+    await ensureCuratedShopItemInDb(shopItem);
     const result = await purchaseInventoryItemInDb({
       discordId: me.discordId,
       itemType: shopItem.type,
@@ -125,6 +150,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       return NextResponse.json({ error: result.reason }, { status: result.status });
     }
+    await notifyBotProfileSync(me.discordId, `buy:${shopItem.type}`);
     return NextResponse.json({
       ok: true,
       balance: result.balance,
@@ -133,46 +159,132 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  if (action === "equip_color") {
-    const colorKey =
-      typeof body.colorKey === "string" && body.colorKey.trim() ? body.colorKey.trim() : null;
+  if (action === "equip_color" || action === "equip_slot" || action === "unequip_slot") {
+    const slot: keyof StudioEquippedState =
+      action === "equip_color"
+        ? "color"
+        : typeof body.type === "string" && VALID_SLOTS.has(body.type as keyof StudioEquippedState)
+          ? (body.type as keyof StudioEquippedState)
+          : "color";
+    const newVal =
+      action === "unequip_slot"
+        ? null
+        : action === "equip_color"
+          ? typeof body.colorKey === "string" && body.colorKey.trim()
+            ? body.colorKey.trim()
+            : null
+          : typeof body.key === "string" && body.key.trim()
+            ? body.key.trim()
+            : null;
+
     const state = await readStudioStateFromDb(me.discordId);
-    if (colorKey && !ownsSlot(state.owned, "color", colorKey)) {
+    if (newVal && !ownsSlot(state.owned, slot, newVal)) {
       return NextResponse.json(
-        { error: "Tu dois d'abord acheter cette couleur dans la boutique." },
+        { error: "Tu dois d'abord acheter cet article dans la boutique." },
         { status: 403 },
       );
     }
 
-    const oldColorKey = state.equipped.color;
-    const oldRoleId = oldColorKey
-      ? (state.shopItems.find((it) => it.type === "color" && it.key === oldColorKey)?.roleId ??
-        null)
-      : null;
-    const newRoleId = colorKey
-      ? (state.shopItems.find((it) => it.type === "color" && it.key === colorKey)?.roleId ?? null)
-      : null;
+    const oldVal = state.equipped[slot];
+    const now = Date.now();
+    if (slot === "card") {
+      await db.execute(
+        sql`UPDATE bot.users SET equipped_card = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+      );
+    } else if (slot === "badge") {
+      await db.execute(
+        sql`UPDATE bot.users SET equipped_badge = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+      );
+    } else if (slot === "title") {
+      await db.execute(
+        sql`UPDATE bot.users SET equipped_title = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+      );
+    } else if (slot === "color") {
+      await db.execute(
+        sql`UPDATE bot.users SET equipped_color = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+      );
+    } else if (slot === "banner") {
+      await db.execute(
+        sql`UPDATE bot.users SET equipped_banner = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+      );
+    }
 
-    await db.execute(sql`
-      UPDATE bot.users
-      SET equipped_color = ${colorKey}, updated_at = ${Date.now()}
-      WHERE id = ${me.discordId}
-    `);
-
-    const sync = await syncDiscordCosmeticRole({
-      discordId: me.discordId,
-      slot: "color",
-      newKey: colorKey,
-      oldRoleId,
-      newRoleId,
-    });
+    let discordRoleSynced = true;
+    let syncVia: "bot" | "discord-rest" | "pg-realtime" = "pg-realtime";
+    if (slot === "color" || slot === "title" || slot === "badge") {
+      const oldRoleId = oldVal
+        ? (state.shopItems.find((it) => it.type === slot && it.key === oldVal)?.roleId ?? null)
+        : null;
+      const newRoleId = newVal
+        ? (state.shopItems.find((it) => it.type === slot && it.key === newVal)?.roleId ?? null)
+        : null;
+      const sync = await syncDiscordCosmeticRole({
+        discordId: me.discordId,
+        slot,
+        newKey: newVal,
+        oldRoleId,
+        newRoleId,
+      });
+      discordRoleSynced = sync.synced;
+      syncVia = sync.via;
+    } else {
+      await notifyBotProfileSync(me.discordId, `equip:${slot}`);
+    }
 
     return NextResponse.json({
       ok: true,
-      color: colorKey,
-      discordRoleSynced: sync.synced,
-      syncVia: sync.via,
+      slot,
+      value: newVal,
+      color: slot === "color" ? newVal : state.equipped.color,
+      discordRoleSynced,
+      syncVia,
     });
+  }
+
+  if (action === "save_preset") {
+    const slotNum = Number(body.slot);
+    if (slotNum !== 1 && slotNum !== 2 && slotNum !== 3) {
+      return NextResponse.json({ error: "Emplacement de préset invalide (1-3)." }, { status: 400 });
+    }
+    const state = await readStudioStateFromDb(me.discordId);
+    const name =
+      typeof body.name === "string" && body.name.trim()
+        ? body.name.trim().slice(0, 28)
+        : `Préset ${slotNum}`;
+    const rawEq = (
+      body.equipped && typeof body.equipped === "object" ? body.equipped : state.equipped
+    ) as Partial<StudioEquippedState>;
+    const style = sanitizeCardStyle(
+      body.style && typeof body.style === "object"
+        ? (body.style as Partial<ProfileCardStyleConfig>)
+        : state.style,
+    );
+    const customBg =
+      body.customBg && typeof body.customBg === "object"
+        ? (body.customBg as ProfileCardCropConfig)
+        : null;
+
+    const preset: ProfileCardPreset = {
+      slot: slotNum,
+      name,
+      updatedAt: Date.now(),
+      equipped: {
+        card: rawEq.card ?? null,
+        badge: rawEq.badge ?? null,
+        color: rawEq.color ?? null,
+        title: rawEq.title ?? null,
+        banner: rawEq.banner ?? null,
+      },
+      customBg,
+      style,
+    };
+
+    const nextPresets = [...state.presets.filter((p) => p.slot !== slotNum), preset].sort(
+      (a, b) => a.slot - b.slot,
+    );
+
+    await writeProfileCardPrefs(me.discordId, { presets: nextPresets });
+    return NextResponse.json({ ok: true, presets: nextPresets });
   }
 
   if (action === "save_card") {
@@ -228,6 +340,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const nextStyle =
+      body.style && typeof body.style === "object"
+        ? sanitizeCardStyle(body.style as Partial<ProfileCardStyleConfig>)
+        : undefined;
+
     await db.execute(sql`
       UPDATE bot.users
       SET equipped_card = ${nextEq.card},
@@ -239,8 +356,11 @@ export async function POST(req: NextRequest) {
       WHERE id = ${me.discordId}
     `);
 
-    if ("customBg" in body) {
-      await writeProfileCardBg(me.discordId, nextBg);
+    if ("customBg" in body || nextStyle) {
+      await writeProfileCardPrefs(me.discordId, {
+        ...("customBg" in body ? { customBg: nextBg } : {}),
+        ...(nextStyle ? { style: nextStyle } : {}),
+      });
     }
 
     await notifyBotProfileSync(me.discordId, "save_card");
@@ -273,6 +393,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       equipped: nextEq,
       customBg: "customBg" in body ? nextBg : state.customBg,
+      style: nextStyle ?? state.style,
       discordRoleSynced,
       syncVia,
     });

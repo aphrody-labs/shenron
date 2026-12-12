@@ -7,14 +7,22 @@ import { assetUrl } from "@/lib/assets";
 import { API_URL } from "@/lib/config";
 import { env } from "@/lib/env";
 import {
+  CURATED_SHOP_EXTRAS,
+  DEFAULT_CARD_STYLE,
   clampCropConfig,
   discordColorIntToHex,
   parseCardMediaKey,
   priceForDatabookCover,
   priceForEpisodeCover,
   priceForEpisodeFrame,
+  priceForMangaCover,
+  rarityForPrice,
+  sanitizeCardStyle,
   type CardMediaItem,
+  type CardRarity,
   type ProfileCardCropConfig,
+  type ProfileCardPreset,
+  type ProfileCardStyleConfig,
 } from "@/lib/profile-card-media";
 import { PROFILE_CARD_THEMES } from "@/lib/profile-card-svg";
 
@@ -42,6 +50,7 @@ export interface StudioShopItem {
   name: string;
   description: string | null;
   price: number;
+  rarity: CardRarity;
   roleId: string | null;
   roleName: string | null;
   roleColor: string | null;
@@ -78,6 +87,14 @@ type DatabookMediaRow = {
   cover: string | null;
 };
 
+type MangaVolumeMediaRow = {
+  id: number | string;
+  series: string;
+  volume_number: number | string | null;
+  title: string | null;
+  cover: string | null;
+};
+
 type RawEpisodeFrame = {
   imagePath?: string | null;
   timecodeSec?: number | null;
@@ -106,9 +123,8 @@ function formatTimecode(sec: number | null | undefined): string {
 }
 
 /**
- * Resolves a single `mediaKey` (`ep:<id>:<idx>`, `ep-cover:<id>`, `db:<id>`)
- * directly from PostgreSQL so server-side purchase and SVG embedding never
- * accept arbitrary external URLs.
+ * Resolves a single `mediaKey` (`ep:<id>:<idx>`, `ep-cover:<id>`, `db:<id>`, `manga:<id>`, `theme:<id>`)
+ * directly from PostgreSQL so server-side purchase and SVG embedding never accept arbitrary URLs.
  */
 export async function resolveCardMediaByKey(
   mediaKey: string,
@@ -127,6 +143,7 @@ export async function resolveCardMediaByKey(
       subtitle: "Visuel officiel du thème de carte",
       imageUrl: theme.bannerPath,
       price: 0,
+      rarity: "rare",
       owned: true,
     };
   }
@@ -154,6 +171,7 @@ export async function resolveCardMediaByKey(
       if (!imageUrl) return null;
       const tc = formatTimecode(frame.timecodeSec);
       const isNotable = Boolean(frame.isNotable);
+      const price = priceForEpisodeFrame(isNotable);
       return {
         key: mediaKey,
         kind: "episode_frame",
@@ -162,7 +180,8 @@ export async function resolveCardMediaByKey(
           .filter(Boolean)
           .join(" · "),
         imageUrl,
-        price: priceForEpisodeFrame(isNotable),
+        price,
+        rarity: rarityForPrice(price),
         owned: ownedKeys ? ownedKeys.has(mediaKey) : false,
         series: row.series,
         notable: isNotable,
@@ -172,13 +191,44 @@ export async function resolveCardMediaByKey(
     if (!row.image) return null;
     const imageUrl = assetUrl(row.image);
     if (!imageUrl) return null;
+    const price = priceForEpisodeCover();
     return {
       key: mediaKey,
       kind: "episode_cover",
       title: `${row.series} ${epNum} · ${epTitle}`,
       subtitle: `${row.series} ${epNum} · Visuel d'épisode`,
       imageUrl,
-      price: priceForEpisodeCover(),
+      price,
+      rarity: rarityForPrice(price),
+      owned: ownedKeys ? ownedKeys.has(mediaKey) : false,
+      series: row.series,
+      notable: false,
+    };
+  }
+
+  if (parsed.kind === "manga_cover") {
+    const res = await db
+      .execute(sql`
+        SELECT id, series, volume_number, title, cover
+        FROM bot.db_manga_volumes
+        WHERE id = ${parsed.volumeId} AND visible = true AND cover IS NOT NULL
+        LIMIT 1
+      `)
+      .catch(() => []);
+    const row = toRows<MangaVolumeMediaRow>(res)[0];
+    if (!row?.cover) return null;
+    const imageUrl = assetUrl(row.cover);
+    if (!imageUrl) return null;
+    const volNum = row.volume_number != null ? `Tome ${toNumber(row.volume_number)}` : "Tome";
+    const price = priceForMangaCover();
+    return {
+      key: mediaKey,
+      kind: "manga_cover",
+      title: row.title?.trim() ? `${volNum} · ${row.title.trim()}` : `${row.series} · ${volNum}`,
+      subtitle: `Couverture Manga · ${row.series}`,
+      imageUrl,
+      price,
+      rarity: rarityForPrice(price),
       owned: ownedKeys ? ownedKeys.has(mediaKey) : false,
       series: row.series,
       notable: false,
@@ -198,40 +248,48 @@ export async function resolveCardMediaByKey(
   const imageUrl = assetUrl(row.cover);
   if (!imageUrl) return null;
   const category = row.category?.trim() || row.kind?.trim() || "Databook";
+  const price = priceForDatabookCover(row.category, row.title);
   return {
     key: mediaKey,
     kind: "databook_cover",
     title: row.title,
     subtitle: `Couverture · ${category}`,
     imageUrl,
-    price: priceForDatabookCover(row.category, row.title),
+    price,
+    rarity: rarityForPrice(price),
     owned: ownedKeys ? ownedKeys.has(mediaKey) : false,
     category,
-    notable: priceForDatabookCover(row.category, row.title) >= 3_500,
+    notable: price >= 3_500,
   };
 }
 
 /**
- * Lists purchasable episode frames (used for GIFs/scenes) and databook covers.
+ * Lists purchasable episode frames/stills, databook covers, and manga volume covers
+ * with optional kind, series, search query, and offset pagination.
  */
 export async function listCardMediaCatalog(opts: {
   ownedKeys: ReadonlySet<string>;
-  kind?: "all" | "episode" | "databook" | "owned";
+  kind?: "all" | "episode" | "databook" | "manga" | "owned";
+  series?: string;
   query?: string;
   limit?: number;
+  offset?: number;
 }): Promise<CardMediaItem[]> {
   const kind = opts.kind ?? "all";
   const q = (opts.query ?? "").trim().toLowerCase();
-  const limit = Math.min(80, Math.max(12, opts.limit ?? 48));
+  const series = (opts.series ?? "").trim().toUpperCase();
+  const limit = Math.min(120, Math.max(12, opts.limit ?? 48));
+  const offset = Math.max(0, opts.offset ?? 0);
   const items: CardMediaItem[] = [];
 
   if (kind === "owned") {
-    const ownedList = [...opts.ownedKeys].slice(0, limit);
+    const ownedList = [...opts.ownedKeys].slice(offset, offset + limit);
     const resolved = await Promise.all(
       ownedList.map((k) => resolveCardMediaByKey(k, opts.ownedKeys)),
     );
     for (const item of resolved) {
       if (!item) continue;
+      if (series && (item.series ?? "").toUpperCase() !== series) continue;
       if (q && !`${item.title} ${item.subtitle} ${item.series ?? ""}`.toLowerCase().includes(q)) {
         continue;
       }
@@ -241,47 +299,41 @@ export async function listCardMediaCatalog(opts: {
   }
 
   const wantEpisodes = kind === "all" || kind === "episode";
-  const wantDatabooks = kind === "all" || kind === "databook";
-  const epLimit = wantDatabooks ? Math.ceil(limit / 2) : limit;
-  const dbLimit = wantEpisodes ? Math.ceil(limit / 2) : limit;
+  const wantDatabooks = (kind === "all" || kind === "databook") && !series;
+  const wantManga = kind === "all" || kind === "manga";
+
+  const bucketCount = Number(wantEpisodes) + Number(wantDatabooks) + Number(wantManga);
+  const perBucket = Math.max(12, Math.ceil(limit / Math.max(1, bucketCount)));
   const likePattern = q ? `%${q}%` : null;
 
-  const [epRows, dbRows] = await Promise.all([
+  const [epRows, dbRows, mangaRows] = await Promise.all([
     wantEpisodes
       ? db
           .execute(
-            likePattern
-              ? sql`
-                  SELECT id, series, number_in_series, title, image, frames
-                  FROM bot.db_episodes
-                  WHERE visible = true
-                    AND (
-                      (frames IS NOT NULL AND jsonb_array_length(frames) > 0)
-                      OR (image IS NOT NULL AND image <> '')
-                    )
-                    AND (
-                      LOWER(COALESCE(title, '')) LIKE ${likePattern}
-                      OR LOWER(series) LIKE ${likePattern}
-                      OR CAST(number_in_series AS TEXT) LIKE ${likePattern}
-                    )
-                  ORDER BY
-                    CASE WHEN frames IS NOT NULL AND jsonb_array_length(frames) > 0 THEN 0 ELSE 1 END,
-                    id ASC
-                  LIMIT ${Math.min(40, epLimit)}
-                `
-              : sql`
-                  SELECT id, series, number_in_series, title, image, frames
-                  FROM bot.db_episodes
-                  WHERE visible = true
-                    AND (
-                      (frames IS NOT NULL AND jsonb_array_length(frames) > 0)
-                      OR (image IS NOT NULL AND image <> '')
-                    )
-                  ORDER BY
-                    CASE WHEN frames IS NOT NULL AND jsonb_array_length(frames) > 0 THEN 0 ELSE 1 END,
-                    id ASC
-                  LIMIT ${Math.min(40, epLimit)}
-                `,
+            sql`
+              SELECT id, series, number_in_series, title, image, frames
+              FROM bot.db_episodes
+              WHERE visible = true
+                AND (
+                  (frames IS NOT NULL AND jsonb_array_length(frames) > 0)
+                  OR (image IS NOT NULL AND image <> '')
+                )
+                ${series ? sql`AND UPPER(series) = ${series}` : sql``}
+                ${
+                  likePattern
+                    ? sql`AND (
+                        LOWER(COALESCE(title, '')) LIKE ${likePattern}
+                        OR LOWER(series) LIKE ${likePattern}
+                        OR CAST(number_in_series AS TEXT) LIKE ${likePattern}
+                      )`
+                    : sql``
+                }
+              ORDER BY
+                CASE WHEN frames IS NOT NULL AND jsonb_array_length(frames) > 0 THEN 0 ELSE 1 END,
+                id ASC
+              LIMIT ${perBucket}
+              OFFSET ${kind === "episode" ? offset : 0}
+            `,
           )
           .then((r) => toRows<EpisodeMediaRow>(r))
           .catch(() => [] as EpisodeMediaRow[])
@@ -289,64 +341,81 @@ export async function listCardMediaCatalog(opts: {
     wantDatabooks
       ? db
           .execute(
-            likePattern
-              ? sql`
-                  SELECT id, title, category, kind, cover
-                  FROM bot.db_databooks
-                  WHERE visible = true
-                    AND cover IS NOT NULL
-                    AND cover <> ''
-                    AND (
-                      LOWER(title) LIKE ${likePattern}
-                      OR LOWER(COALESCE(category, '')) LIKE ${likePattern}
-                    )
-                  ORDER BY
-                    CASE
-                      WHEN LOWER(COALESCE(category, '')) IN ('databook', 'art book') THEN 0
-                      ELSE 1
-                    END,
-                    id ASC
-                  LIMIT ${dbLimit}
-                `
-              : sql`
-                  SELECT id, title, category, kind, cover
-                  FROM bot.db_databooks
-                  WHERE visible = true
-                    AND cover IS NOT NULL
-                    AND cover <> ''
-                  ORDER BY
-                    CASE
-                      WHEN LOWER(COALESCE(category, '')) IN ('databook', 'art book') THEN 0
-                      ELSE 1
-                    END,
-                    id ASC
-                  LIMIT ${dbLimit}
-                `,
+            sql`
+              SELECT id, title, category, kind, cover
+              FROM bot.db_databooks
+              WHERE visible = true
+                AND cover IS NOT NULL
+                AND cover <> ''
+                ${
+                  likePattern
+                    ? sql`AND (
+                        LOWER(title) LIKE ${likePattern}
+                        OR LOWER(COALESCE(category, '')) LIKE ${likePattern}
+                      )`
+                    : sql``
+                }
+              ORDER BY
+                CASE
+                  WHEN LOWER(COALESCE(category, '')) IN ('databook', 'art book') THEN 0
+                  ELSE 1
+                END,
+                id ASC
+              LIMIT ${perBucket}
+              OFFSET ${kind === "databook" ? offset : 0}
+            `,
           )
           .then((r) => toRows<DatabookMediaRow>(r))
           .catch(() => [] as DatabookMediaRow[])
       : Promise.resolve([] as DatabookMediaRow[]),
+    wantManga
+      ? db
+          .execute(
+            sql`
+              SELECT id, series, volume_number, title, cover
+              FROM bot.db_manga_volumes
+              WHERE visible = true
+                AND cover IS NOT NULL
+                AND cover <> ''
+                ${series ? sql`AND UPPER(series) LIKE ${`%${series}%`}` : sql``}
+                ${
+                  likePattern
+                    ? sql`AND (
+                        LOWER(COALESCE(title, '')) LIKE ${likePattern}
+                        OR LOWER(series) LIKE ${likePattern}
+                        OR CAST(volume_number AS TEXT) LIKE ${likePattern}
+                      )`
+                    : sql``
+                }
+              ORDER BY volume_number ASC NULLS LAST, id ASC
+              LIMIT ${perBucket}
+              OFFSET ${kind === "manga" ? offset : 0}
+            `,
+          )
+          .then((r) => toRows<MangaVolumeMediaRow>(r))
+          .catch(() => [] as MangaVolumeMediaRow[])
+      : Promise.resolve([] as MangaVolumeMediaRow[]),
   ]);
 
   let epCount = 0;
   for (const row of epRows) {
-    if (epCount >= epLimit) break;
+    if (epCount >= perBucket) break;
     const epId = toNumber(row.id);
     const epNum = row.number_in_series != null ? `#${toNumber(row.number_in_series)}` : "";
     const epTitle = row.title?.trim() || `${row.series} ${epNum}`.trim();
     const frames = parseFrames(row.frames).filter((f) => Boolean(f?.imagePath));
 
     if (frames.length > 0) {
-      // Pick up to 2 best frames per episode (notable first)
       const indexed = frames.map((f, idx) => ({ f, idx }));
       indexed.sort((a, b) => Number(Boolean(b.f.isNotable)) - Number(Boolean(a.f.isNotable)));
       for (const { f, idx } of indexed.slice(0, 2)) {
-        if (epCount >= epLimit) break;
+        if (epCount >= perBucket) break;
         const imageUrl = assetUrl(f.imagePath);
         if (!imageUrl) continue;
         const key = `ep:${epId}:${idx}`;
         const tc = formatTimecode(f.timecodeSec);
         const notable = Boolean(f.isNotable);
+        const price = priceForEpisodeFrame(notable);
         items.push({
           key,
           kind: "episode_frame",
@@ -355,7 +424,8 @@ export async function listCardMediaCatalog(opts: {
             .filter(Boolean)
             .join(" · "),
           imageUrl,
-          price: priceForEpisodeFrame(notable),
+          price,
+          rarity: rarityForPrice(price),
           owned: opts.ownedKeys.has(key),
           series: row.series,
           notable,
@@ -366,13 +436,15 @@ export async function listCardMediaCatalog(opts: {
       const imageUrl = assetUrl(row.image);
       if (!imageUrl) continue;
       const key = `ep-cover:${epId}`;
+      const price = priceForEpisodeCover();
       items.push({
         key,
         kind: "episode_cover",
         title: `${row.series} ${epNum} · ${epTitle}`,
         subtitle: `${row.series} ${epNum} · Visuel d'épisode`,
         imageUrl,
-        price: priceForEpisodeCover(),
+        price,
+        rarity: rarityForPrice(price),
         owned: opts.ownedKeys.has(key),
         series: row.series,
         notable: false,
@@ -395,17 +467,43 @@ export async function listCardMediaCatalog(opts: {
       subtitle: `Couverture · ${category}`,
       imageUrl,
       price,
+      rarity: rarityForPrice(price),
       owned: opts.ownedKeys.has(key),
       category,
       notable: price >= 3_500,
     });
   }
 
+  for (const row of mangaRows) {
+    if (!row.cover) continue;
+    const imageUrl = assetUrl(row.cover);
+    if (!imageUrl) continue;
+    const key = `manga:${toNumber(row.id)}`;
+    const volNum = row.volume_number != null ? `Tome ${toNumber(row.volume_number)}` : "Tome";
+    const price = priceForMangaCover();
+    items.push({
+      key,
+      kind: "manga_cover",
+      title: row.title?.trim() ? `${volNum} · ${row.title.trim()}` : `${row.series} · ${volNum}`,
+      subtitle: `Couverture Manga · ${row.series}`,
+      imageUrl,
+      price,
+      rarity: rarityForPrice(price),
+      owned: opts.ownedKeys.has(key),
+      series: row.series,
+      notable: false,
+    });
+  }
+
   return items;
 }
 
-/** Reads saved custom card background crop config for a Discord member. */
-export async function readProfileCardBg(discordId: string): Promise<ProfileCardCropConfig | null> {
+/** Reads saved profile card prefs (customBg, style, presets) from `user_preferences`. */
+export async function readProfileCardPrefs(discordId: string): Promise<{
+  customBg: ProfileCardCropConfig | null;
+  style: ProfileCardStyleConfig;
+  presets: ProfileCardPreset[];
+}> {
   const identity = `d:${discordId}`;
   const res = await db
     .execute(sql`
@@ -416,25 +514,49 @@ export async function readProfileCardBg(discordId: string): Promise<ProfileCardC
     `)
     .catch(() => []);
   const row = toRows<{ prefs: Record<string, unknown> | null }>(res)[0];
-  const raw = row?.prefs?.profileCardBg;
-  if (!raw || typeof raw !== "object") return null;
-  const bg = raw as Partial<ProfileCardCropConfig>;
-  if (!bg.mediaKey || typeof bg.mediaKey !== "string" || !parseCardMediaKey(bg.mediaKey)) {
-    return null;
+  const prefs = row?.prefs ?? {};
+
+  let customBg: ProfileCardCropConfig | null = null;
+  const rawBg = prefs.profileCardBg;
+  if (rawBg && typeof rawBg === "object") {
+    const bg = rawBg as Partial<ProfileCardCropConfig>;
+    if (bg.mediaKey && typeof bg.mediaKey === "string" && parseCardMediaKey(bg.mediaKey)) {
+      customBg = {
+        mediaKey: bg.mediaKey,
+        imageUrl: typeof bg.imageUrl === "string" ? bg.imageUrl : "",
+        title: typeof bg.title === "string" ? bg.title : null,
+        ...clampCropConfig(bg),
+      };
+    }
   }
-  const clamped = clampCropConfig(bg);
-  return {
-    mediaKey: bg.mediaKey,
-    imageUrl: typeof bg.imageUrl === "string" ? bg.imageUrl : "",
-    title: typeof bg.title === "string" ? bg.title : null,
-    ...clamped,
-  };
+
+  const style = sanitizeCardStyle(
+    prefs.profileCardStyle && typeof prefs.profileCardStyle === "object"
+      ? (prefs.profileCardStyle as Partial<ProfileCardStyleConfig>)
+      : DEFAULT_CARD_STYLE,
+  );
+
+  const presets: ProfileCardPreset[] = Array.isArray(prefs.profileCardPresets)
+    ? (prefs.profileCardPresets as ProfileCardPreset[]).filter(
+        (p) => p && (p.slot === 1 || p.slot === 2 || p.slot === 3),
+      )
+    : [];
+
+  return { customBg, style, presets };
 }
 
-/** Saves (or clears) custom card background crop config in `user_preferences`. */
-export async function writeProfileCardBg(
+export async function readProfileCardBg(discordId: string): Promise<ProfileCardCropConfig | null> {
+  return (await readProfileCardPrefs(discordId)).customBg;
+}
+
+/** Updates one or more profile card preference keys in `user_preferences`. */
+export async function writeProfileCardPrefs(
   discordId: string,
-  config: ProfileCardCropConfig | null,
+  patch: {
+    customBg?: ProfileCardCropConfig | null;
+    style?: ProfileCardStyleConfig;
+    presets?: ProfileCardPreset[];
+  },
 ): Promise<void> {
   const identity = `d:${discordId}`;
   const existingRes = await db
@@ -447,18 +569,27 @@ export async function writeProfileCardBg(
     .catch(() => []);
   const existing = toRows<{ id: string; prefs: Record<string, unknown> | null }>(existingRes)[0];
   const nextPrefs: Record<string, unknown> = { ...(existing?.prefs ?? {}) };
-  if (config) {
-    nextPrefs.profileCardBg = {
-      mediaKey: config.mediaKey,
-      imageUrl: config.imageUrl,
-      title: config.title ?? null,
-      ...clampCropConfig(config),
-    };
-  } else {
-    delete nextPrefs.profileCardBg;
-  }
-  const jsonPayload = JSON.stringify(nextPrefs);
 
+  if ("customBg" in patch) {
+    if (patch.customBg) {
+      nextPrefs.profileCardBg = {
+        mediaKey: patch.customBg.mediaKey,
+        imageUrl: patch.customBg.imageUrl,
+        title: patch.customBg.title ?? null,
+        ...clampCropConfig(patch.customBg),
+      };
+    } else {
+      delete nextPrefs.profileCardBg;
+    }
+  }
+  if (patch.style) {
+    nextPrefs.profileCardStyle = sanitizeCardStyle(patch.style);
+  }
+  if (patch.presets) {
+    nextPrefs.profileCardPresets = patch.presets.slice(0, 3);
+  }
+
+  const jsonPayload = JSON.stringify(nextPrefs);
   if (existing) {
     await db.execute(sql`
       UPDATE public.user_preferences
@@ -476,15 +607,123 @@ export async function writeProfileCardBg(
   }
 }
 
-/** Reads user balance, equipped slots, inventory, and enabled shop catalog with Discord role colors. */
+export async function writeProfileCardBg(
+  discordId: string,
+  config: ProfileCardCropConfig | null,
+): Promise<void> {
+  await writeProfileCardPrefs(discordId, { customBg: config });
+}
+
+/**
+ * Reads the complete shop catalog from PostgreSQL (`bot.shop_items` LEFT JOIN `bot.discord_roles`)
+ * and merges our curated canon Dragon Ball badges & titles so `/shop` and the Studio are always rich.
+ */
+export async function readMergedShopCatalogFromDb(): Promise<StudioShopItem[]> {
+  const shopRes = await db
+    .execute(sql`
+      SELECT s.key, s.type, s.name, s.description, s.price, s.role_id, s.meta,
+             r.name AS role_name, r.color AS role_color_int
+      FROM bot.shop_items s
+      LEFT JOIN bot.discord_roles r ON r.id = s.role_id
+      WHERE COALESCE(s.enabled, 1) <> 0
+      ORDER BY s.type ASC, s.price ASC, s.name ASC
+    `)
+    .then((r) =>
+      toRows<{
+        key: string;
+        type: string;
+        name: string;
+        description: string | null;
+        price: number | string | null;
+        role_id: string | null;
+        meta: string | null;
+        role_name: string | null;
+        role_color_int: number | string | null;
+      }>(r),
+    )
+    .catch(() => []);
+
+  const seenKeys = new Set<string>();
+  const shopItems: StudioShopItem[] = [];
+
+  for (const s of shopRes) {
+    if (!["card", "badge", "color", "title", "banner"].includes(s.type)) continue;
+    seenKeys.add(s.key);
+    let parsedMeta: Record<string, unknown> = {};
+    if (s.meta) {
+      try {
+        parsedMeta = JSON.parse(s.meta) as Record<string, unknown>;
+      } catch {
+        parsedMeta = {};
+      }
+    }
+    const rawMetaColor =
+      typeof parsedMeta.colorHex === "string"
+        ? parsedMeta.colorHex
+        : typeof parsedMeta.roleColor === "string"
+          ? parsedMeta.roleColor
+          : typeof parsedMeta.color === "string"
+            ? parsedMeta.color
+            : null;
+    const metaColor = rawMetaColor && /^#[0-9a-fA-F]{6}$/.test(rawMetaColor) ? rawMetaColor : null;
+    const roleColor = discordColorIntToHex(s.role_color_int) ?? metaColor;
+    const rawPreview =
+      typeof parsedMeta.preview === "string"
+        ? parsedMeta.preview
+        : typeof parsedMeta.bannerPath === "string"
+          ? parsedMeta.bannerPath
+          : typeof parsedMeta.image === "string"
+            ? parsedMeta.image
+            : null;
+    const preview = rawPreview
+      ? rawPreview.startsWith("assets/banners/")
+        ? `/${rawPreview.slice("assets/".length)}`
+        : assetUrl(rawPreview)
+      : undefined;
+    const price = toNumber(s.price, 0);
+    shopItems.push({
+      key: s.key,
+      type: s.type as StudioShopItem["type"],
+      name: s.name,
+      description: s.description ?? null,
+      price,
+      rarity: rarityForPrice(price),
+      roleId: s.role_id ?? null,
+      roleName: s.role_name ?? null,
+      roleColor,
+      preview,
+    });
+  }
+
+  for (const extra of CURATED_SHOP_EXTRAS) {
+    if (seenKeys.has(extra.key)) continue;
+    shopItems.push({
+      key: extra.key,
+      type: extra.type,
+      name: extra.name,
+      description: extra.description,
+      price: extra.price,
+      rarity: rarityForPrice(extra.price),
+      roleId: null,
+      roleName: null,
+      roleColor: null,
+    });
+  }
+
+  return shopItems;
+}
+
+/** Reads user balance, equipped slots, inventory, merged shop catalog, customBg, style, and presets. */
 export async function readStudioStateFromDb(discordId: string): Promise<{
   balance: number;
   equipped: StudioEquippedState;
   owned: StudioInventoryItem[];
   shopItems: StudioShopItem[];
   customBg: ProfileCardCropConfig | null;
+  style: ProfileCardStyleConfig;
+  presets: ProfileCardPreset[];
 }> {
-  const [userRes, invRes, shopRes, customBg] = await Promise.all([
+  const [userRes, invRes, shopItems, cardPrefs] = await Promise.all([
     db
       .execute(sql`
         SELECT zeni, equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner
@@ -512,91 +751,25 @@ export async function readStudioStateFromDb(discordId: string): Promise<{
       `)
       .then((r) => toRows<{ item_type: string; item_key: string }>(r))
       .catch(() => []),
-    db
-      .execute(sql`
-        SELECT s.key, s.type, s.name, s.description, s.price, s.role_id, s.meta,
-               r.name AS role_name, r.color AS role_color_int
-        FROM bot.shop_items s
-        LEFT JOIN bot.discord_roles r ON r.id = s.role_id
-        WHERE COALESCE(s.enabled, 1) <> 0
-        ORDER BY s.type ASC, s.price ASC, s.name ASC
-      `)
-      .then((r) =>
-        toRows<{
-          key: string;
-          type: string;
-          name: string;
-          description: string | null;
-          price: number | string | null;
-          role_id: string | null;
-          meta: string | null;
-          role_name: string | null;
-          role_color_int: number | string | null;
-        }>(r),
-      )
-      .catch(() => []),
-    readProfileCardBg(discordId),
+    readMergedShopCatalogFromDb(),
+    readProfileCardPrefs(discordId),
   ]);
 
   const u = userRes[0];
-  const equipped: StudioEquippedState = {
-    card: u?.equipped_card ?? null,
-    badge: u?.equipped_badge ?? null,
-    color: u?.equipped_color ?? null,
-    title: u?.equipped_title ?? null,
-    banner: u?.equipped_banner ?? null,
-  };
-
-  const owned: StudioInventoryItem[] = invRes.map((it) => ({
-    type: it.item_type,
-    key: it.item_key,
-  }));
-
-  const shopItems: StudioShopItem[] = shopRes
-    .filter((s) => ["card", "badge", "color", "title", "banner"].includes(s.type))
-    .map((s) => {
-      let parsedMeta: Record<string, unknown> = {};
-      if (s.meta) {
-        try {
-          parsedMeta = JSON.parse(s.meta) as Record<string, unknown>;
-        } catch {
-          parsedMeta = {};
-        }
-      }
-      const rawMetaColor =
-        typeof parsedMeta.colorHex === "string"
-          ? parsedMeta.colorHex
-          : typeof parsedMeta.color === "string"
-            ? parsedMeta.color
-            : null;
-      const metaColor =
-        rawMetaColor && /^#[0-9a-fA-F]{6}$/.test(rawMetaColor) ? rawMetaColor : null;
-      const roleColor = discordColorIntToHex(s.role_color_int) ?? metaColor;
-      const preview =
-        typeof parsedMeta.preview === "string"
-          ? assetUrl(parsedMeta.preview)
-          : typeof parsedMeta.image === "string"
-            ? assetUrl(parsedMeta.image)
-            : undefined;
-      return {
-        key: s.key,
-        type: s.type as StudioShopItem["type"],
-        name: s.name,
-        description: s.description ?? null,
-        price: toNumber(s.price, 0),
-        roleId: s.role_id ?? null,
-        roleName: s.role_name ?? null,
-        roleColor,
-        preview,
-      };
-    });
-
   return {
     balance: toNumber(u?.zeni, 0),
-    equipped,
-    owned,
+    equipped: {
+      card: u?.equipped_card ?? null,
+      badge: u?.equipped_badge ?? null,
+      color: u?.equipped_color ?? null,
+      title: u?.equipped_title ?? null,
+      banner: u?.equipped_banner ?? null,
+    },
+    owned: invRes.map((it) => ({ type: it.item_type, key: it.item_key })),
     shopItems,
-    customBg,
+    customBg: cardPrefs.customBg,
+    style: cardPrefs.style,
+    presets: cardPrefs.presets,
   };
 }
 
@@ -633,9 +806,20 @@ export async function resolveColorHexFromDb(
   return null;
 }
 
-/**
- * Atomically debits Zeni from `bot.users` and grants an inventory entry in `bot.inventory`.
- */
+/** Ensures a curated badge/title extra is mirrored in `bot.shop_items` so the Discord bot sees its label too. */
+export async function ensureCuratedShopItemInDb(item: StudioShopItem): Promise<void> {
+  const isCurated = CURATED_SHOP_EXTRAS.some((e) => e.key === item.key);
+  if (!isCurated) return;
+  await db
+    .execute(sql`
+      INSERT INTO bot.shop_items (key, type, name, description, price, role_id, meta, enabled)
+      VALUES (${item.key}, ${item.type}, ${item.name}, ${item.description}, ${item.price}, NULL, NULL, 1)
+      ON CONFLICT (key) DO NOTHING
+    `)
+    .catch(() => undefined);
+}
+
+/** Atomically debits Zeni from `bot.users` and grants an inventory entry in `bot.inventory`. */
 export async function purchaseInventoryItemInDb(opts: {
   discordId: string;
   itemType: string;
@@ -646,7 +830,6 @@ export async function purchaseInventoryItemInDb(opts: {
   const { discordId, itemType, itemKey, price, label } = opts;
   const nowMs = Date.now();
 
-  // Check if already owned
   const existingRes = await db
     .execute(sql`
       SELECT 1 FROM bot.inventory
@@ -658,7 +841,6 @@ export async function purchaseInventoryItemInDb(opts: {
     return { ok: false, reason: "Déjà possédé dans ton inventaire.", status: 409 };
   }
 
-  // Atomic conditional Zeni debit
   const debitRes = await db
     .execute(sql`
       UPDATE bot.users
@@ -676,7 +858,6 @@ export async function purchaseInventoryItemInDb(opts: {
     };
   }
 
-  // Insert into bot.inventory (safe whether `id` has a sequence or not)
   try {
     await db.execute(sql`
       INSERT INTO bot.inventory (id, user_id, item_type, item_key, acquired_at)
@@ -684,7 +865,6 @@ export async function purchaseInventoryItemInDb(opts: {
       FROM bot.inventory
     `);
   } catch {
-    // Refund on insert failure
     await db
       .execute(sql`
         UPDATE bot.users
@@ -695,7 +875,6 @@ export async function purchaseInventoryItemInDb(opts: {
     return { ok: false, reason: "Impossible d'enregistrer l'achat en base.", status: 500 };
   }
 
-  // Best-effort ledger entry
   const metaJson = JSON.stringify({
     item: itemKey,
     type: itemType,
@@ -725,7 +904,7 @@ export async function notifyBotProfileSync(discordId: string, reason: string): P
 /**
  * Syncs a Discord server cosmetic role (especially username color role):
  * 1) Emits a PostgreSQL `NOTIFY` (`shenron_profile_sync`) for the real-time bot listener.
- * 2) Tries the bot's signed HMAC `/api/economy/equip|unequip` endpoint first (2.5s timeout).
+ * 2) Tries the bot's signed HMAC `/api/economy/equip|unequip` endpoint (2.5s timeout).
  * 3) Falls back to direct Discord REST API if `DISCORD_BOT_TOKEN` & `DISCORD_GUILD_ID` are set.
  */
 export async function syncDiscordCosmeticRole(opts: {
@@ -744,18 +923,13 @@ export async function syncDiscordCosmeticRole(opts: {
       const payload = opts.newKey ? { type: opts.slot, key: opts.newKey } : { type: opts.slot };
       const res = await fetch(`${API_URL}${endpoint}`, {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...acting,
-        },
+        headers: { "content-type": "application/json", ...acting },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(2_500),
       });
-      if (res.ok) {
-        return { synced: true, via: "bot" };
-      }
+      if (res.ok) return { synced: true, via: "bot" };
     } catch {
-      // Bot unreachable — try Discord REST fallback below.
+      // Bot HTTP unreachable — real-time PostgreSQL listener handles it within <= 2s.
     }
   }
 

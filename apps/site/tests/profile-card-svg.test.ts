@@ -2,11 +2,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   PROFILE_CARD_THEMES,
+  renderFusionDuoCardSvg,
   renderOfficialProfileCardSvg,
   resolveProfileCardTheme,
 } from "@/lib/profile-card-svg";
 import {
   CARD_MEDIA_PRICES,
+  CURATED_SHOP_EXTRAS,
   clampCropConfig,
   computeCardImageViewport,
   discordColorIntToHex,
@@ -14,6 +16,9 @@ import {
   priceForDatabookCover,
   priceForEpisodeCover,
   priceForEpisodeFrame,
+  priceForMangaCover,
+  rarityForPrice,
+  sanitizeCardStyle,
 } from "@/lib/profile-card-media";
 import type { ShenronUser } from "@/lib/shenron";
 
@@ -143,6 +148,8 @@ describe("profile-card-svg: official 1000x360 bot-matched canvas", () => {
       cropY: 100,
       zoom: 3,
       opacity: 0.2,
+      flipX: false,
+      filter: "none",
     });
     expect(computeCardImageViewport(50, 50, 2, 1000, 360)).toEqual({
       x: -500,
@@ -154,5 +161,65 @@ describe("profile-card-svg: official 1000x360 bot-matched canvas", () => {
     expect(discordColorIntToHex(0xff8800)).toBe("#ff8800");
     expect(discordColorIntToHex(0)).toBeNull();
     expect(discordColorIntToHex(null)).toBeNull();
+
+    expect(parseCardMediaKey("manga:42")).toEqual({ kind: "manga_cover", volumeId: 42 });
+    expect(priceForMangaCover()).toBe(CARD_MEDIA_PRICES.mangaCover);
+    expect(rarityForPrice(1200)).toBe("common");
+    expect(rarityForPrice(1800)).toBe("rare");
+    expect(rarityForPrice(3500)).toBe("epic");
+    expect(rarityForPrice(6500)).toBe("legendary");
+
+    const keys = CURATED_SHOP_EXTRAS.map((e) => e.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(CURATED_SHOP_EXTRAS.filter((e) => e.type === "badge").length).toBe(14);
+    expect(CURATED_SHOP_EXTRAS.filter((e) => e.type === "title").length).toBe(16);
+  });
+
+  test("renders Scouter/Manga/Carddass layouts, frames, flipX, filters, stickers, and Duo Fusion card", () => {
+    const scouterSvg = renderOfficialProfileCardSvg({
+      user: SAMPLE_USER,
+      rank: 3,
+      customBg: {
+        imageDataUri: "data:image/jpeg;base64,CCCC",
+        cropX: 80,
+        cropY: 30,
+        zoom: 1.5,
+        opacity: 0.6,
+        flipX: true,
+        filter: "manga",
+      },
+      style: sanitizeCardStyle({
+        layout: "scouter",
+        avatarFrame: "ssj",
+        xpGauge: "kamehameha",
+        stickers: ["kame", "shenron"],
+        stats: ["level", "zeni", "achievements", "rank"],
+        quoteId: "over8000",
+      }),
+    });
+
+    expect(scouterSvg).toContain("SCOUTER MODEL-IV");
+    expect(scouterSvg).toContain("scale(-1, 1)");
+    expect(scouterSvg).toContain('filter="url(#bgFx)"');
+    expect(scouterSvg).toContain("亀");
+    expect(scouterSvg).toContain("龍");
+    expect(scouterSvg).toContain("Plus de 8 000");
+
+    const fusionSvg = renderFusionDuoCardSvg({
+      user: SAMPLE_USER,
+      partner: {
+        ...SAMPLE_USER,
+        discordId: "999999999999999999",
+        username: "Pangolino",
+        level: 12,
+      },
+      userAvatarDataUri: "data:image/png;base64,AAAA",
+      partnerAvatarDataUri: "data:image/png;base64,BBBB",
+    });
+    expect(fusionSvg).toContain("CARTE DUO FUSION");
+    expect(fusionSvg).toContain("OMAR &lt;DBFR&gt;");
+    expect(fusionSvg).toContain("PANGOLINO");
+    expect(fusionSvg).toContain("NIV. 18");
+    expect(fusionSvg).toContain("NIV. 12");
   });
 });
