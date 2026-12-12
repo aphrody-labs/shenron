@@ -94,5 +94,5 @@ export function hlsMasterUrl(id: string | number, lang?: "vf" | "vostfr"): strin
  */
 export function getProfileCardUrl(discordId: string, theme?: string): string {
   const q = theme ? `?theme=${encodeURIComponent(theme)}` : "";
-  return `${API_URL}/api/public/profile/${encodeURIComponent(discordId)}/card.png${q}`;
+  return `/api/public/profile/${encodeURIComponent(discordId)}/card.png${q}`;
 }
