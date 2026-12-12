@@ -4,6 +4,7 @@ import { getShenronTechniques } from "@/lib/shenron";
 import { WikiPageShell } from "@/components/wiki/WikiPageShell";
 import { TechniqueCatalogueHeading } from "@/components/wiki/TechniqueCatalogueHeading";
 import { resolveTechniqueArtwork } from "@/lib/technique-artwork";
+import { resolveTechniqueDossierProfile } from "@/lib/technique-citations";
 import { TechniqueGrid } from "@/components/wiki/TechniqueGrid";
 import { getLaunchConfig } from "@/lib/wiki-launch-config";
 import { LIBELLES_TYPE } from "@aphrody/shenron-config/techniques-types";
@@ -34,6 +35,7 @@ export default async function TechniquesPage() {
   // visibles. Le reste voyageait pour rien, deux fois (DOM + charge RSC).
   const cartes = techniques.map((t) => {
     const artwork = resolveTechniqueArtwork(t);
+    const profile = resolveTechniqueDossierProfile(t);
     return {
       id: t.id,
       slug: t.slug,
@@ -45,6 +47,8 @@ export default async function TechniquesPage() {
       source: artwork?.source ?? null,
       creatorName: t.creatorName,
       description: t.description ? tronquer(t.description, 160) : null,
+      segCategory: profile?.segCategory ?? null,
+      hasCuratedDossier: Boolean(profile),
     };
   });
 

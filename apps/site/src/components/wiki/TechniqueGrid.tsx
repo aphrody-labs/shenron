@@ -1,6 +1,5 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
-import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Pagination } from "@/components/kit/Pagination";
@@ -17,6 +16,8 @@ import {
   normaliser,
 } from "@/components/wiki/WikiListLayout";
 import { assetUrl } from "@/lib/assets";
+import { SEG_CATEGORY_LABELS, type SegCategoryKey } from "@/lib/technique-citations";
+import { useTechniqueText } from "@/lib/technique-ui-text";
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 
 export type TechniqueCard = {
@@ -31,6 +32,10 @@ export type TechniqueCard = {
   icon?: string | null;
   source?: { label: string; url: string } | null;
   creatorName: string | null;
+  /** Official Super Exciting Guide classification key when documented. */
+  segCategory?: SegCategoryKey | null;
+  /** True when the technique has a full curated databook + anime dossier. */
+  hasCuratedDossier?: boolean;
 };
 
 const PAGE_SIZE = 60;
@@ -44,9 +49,10 @@ export function TechniqueGrid({
   libelles: Record<string, string>;
   access: AccessSnapshot;
 }) {
-  const t = useTranslations("techniques");
+  const t = useTechniqueText();
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<string[]>([]);
+  const [segCategories, setSegCategories] = useState<string[]>([]);
   const [creators, setCreators] = useState<string[]>([]);
   const [sort, setSort] = useState<"documented" | "alpha">("documented");
   const [view, setView] = useState<"cards" | "families">("cards");
@@ -74,6 +80,17 @@ export function TechniqueGrid({
       .toSorted((a, b) => b[1] - a[1])
       .map(([value, count]) => ({ value, label: libelles[value] ?? (value || t("other")), count }));
   }, [techniques, libelles, t]);
+  const segOptions = useMemo(() => {
+    const counts = new Map<SegCategoryKey, number>();
+    for (const technique of techniques) {
+      if (technique.segCategory) {
+        counts.set(technique.segCategory, (counts.get(technique.segCategory) ?? 0) + 1);
+      }
+    }
+    return [...counts]
+      .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([value, count]) => ({ value, label: SEG_CATEGORY_LABELS[value], count }));
+  }, [techniques]);
   const creatorOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const technique of techniques) {
@@ -87,14 +104,17 @@ export function TechniqueGrid({
   const filtered = useMemo(() => {
     const text = normaliser(query);
     const selectedTypes = new Set(types);
+    const selectedSeg = new Set(segCategories);
     const selectedCreators = new Set(creators);
     const richness = (technique: TechniqueCard) =>
+      Number(Boolean(technique.hasCuratedDossier)) * 4 +
       Number(Boolean(technique.image)) * 3 +
       Number(Boolean(technique.description)) +
       Number(Boolean(technique.creatorName));
     return techniques
       .filter((technique) => {
         if (types.length && !selectedTypes.has(technique.type ?? "")) return false;
+        if (segCategories.length && !selectedSeg.has(technique.segCategory ?? "")) return false;
         if (creators.length && !selectedCreators.has(technique.creatorName ?? "")) return false;
         return (
           !text ||
@@ -107,13 +127,14 @@ export function TechniqueGrid({
         (a, b) =>
           (sort === "documented" ? richness(b) - richness(a) : 0) || a.name.localeCompare(b.name),
       );
-  }, [techniques, query, types, creators, sort]);
+  }, [techniques, query, types, segCategories, creators, sort]);
   const resetPage = () => {
     setPage(1);
   };
   const reset = () => {
     setQuery("");
     setTypes([]);
+    setSegCategories([]);
     setCreators([]);
     resetPage();
   };
@@ -144,6 +165,17 @@ export function TechniqueGrid({
               resetPage();
             }}
           />
+          {segOptions.length > 0 && (
+            <WikiFacet
+              title="Classification SEG"
+              options={segOptions}
+              selected={segCategories}
+              onChange={(value) => {
+                setSegCategories(value);
+                resetPage();
+              }}
+            />
+          )}
           <WikiFacet
             title={t("creator")}
             options={creatorOptions}
@@ -155,7 +187,7 @@ export function TechniqueGrid({
           />
         </>
       }
-      activeCount={types.length + creators.length + Number(Boolean(query))}
+      activeCount={types.length + segCategories.length + creators.length + Number(Boolean(query))}
       onReset={reset}
       tools={
         <>
@@ -228,11 +260,18 @@ export function TechniqueGrid({
                       <h2 className="line-clamp-2 font-display text-[13px] font-semibold leading-5 text-white/95 transition-colors group-hover/card:text-dbz-orange group-focus-visible/card:text-dbz-orange">
                         {technique.name}
                       </h2>
-                      <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${palette.badge}`}
-                      >
-                        {libelles[technique.type ?? ""] ?? technique.type ?? t("other")}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${palette.badge}`}
+                        >
+                          {libelles[technique.type ?? ""] ?? technique.type ?? t("other")}
+                        </span>
+                        {technique.hasCuratedDossier && (
+                          <span className="inline-block rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-200">
+                            Dossier sourcé
+                          </span>
+                        )}
+                      </div>
                       {technique.creatorName && (
                         <p className="line-clamp-1 text-xs leading-5 text-white/70">
                           {technique.creatorName}
