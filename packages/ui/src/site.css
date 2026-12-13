@@ -447,15 +447,16 @@ main:focus {
   }
 
   .wiki-infobox-row {
-    @apply flex justify-between items-center py-2.5 px-3.5 border-b border-white/[0.08] text-sm transition-colors hover:bg-white/[0.02];
+    @apply flex justify-between items-start gap-3 py-2.5 px-3.5 border-b border-white/[0.08] text-sm transition-colors hover:bg-white/[0.02];
   }
 
   .wiki-infobox-label {
-    @apply font-bold text-white/60 uppercase tracking-wide text-xs shrink-0 mr-3;
+    @apply font-bold text-white/60 uppercase tracking-wide text-xs shrink-0;
   }
 
   .wiki-infobox-value {
-    @apply font-extrabold text-white text-right break-words;
+    @apply min-w-0 font-extrabold text-white text-right break-words;
+    overflow-wrap: anywhere;
   }
 
   /** Table of contents / Quick Navigation */

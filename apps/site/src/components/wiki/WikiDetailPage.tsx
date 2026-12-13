@@ -17,9 +17,9 @@ import { WikiImg } from "@/components/wiki/WikiImg";
 import styles from "./wiki-editorial.module.css";
 
 const FICHE_GRID_ASIDE_LEFT =
-  "grid items-start gap-8 lg:grid-cols-[minmax(16rem,18rem)_minmax(0,1fr)] lg:gap-10";
-const FICHE_ASIDE_LEFT = "space-y-4 lg:col-start-1 lg:row-start-1 lg:pt-2";
-const FICHE_MAIN_RIGHT = "min-w-0 space-y-10 lg:col-start-2 lg:row-start-1";
+  "grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(16rem,18rem)_minmax(0,1fr)] lg:gap-10";
+const FICHE_ASIDE_LEFT = "min-w-0 space-y-4 lg:col-start-1 lg:row-start-1 lg:pt-2";
+const FICHE_MAIN_RIGHT = "min-w-0 space-y-8 sm:space-y-10 lg:col-start-2 lg:row-start-1";
 
 type EditTarget = {
   table: string;
@@ -201,7 +201,7 @@ export function WikiEntityHeader({
     <header className="mx-auto mb-8 max-w-4xl space-y-4 text-center">
       {chips && <div className="flex flex-wrap items-center justify-center gap-3">{chips}</div>}
       <h1
-        className="break-words text-5xl font-black uppercase leading-none tracking-tight text-white sm:text-6xl md:text-7xl"
+        className="break-words [overflow-wrap:anywhere] text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-5xl sm:leading-none md:text-6xl lg:text-7xl"
         style={{ textShadow: "0 4px 20px rgba(0,0,0,0.9), 0 0 30px rgba(231,130,32,0.3)" }}
       >
         {name}

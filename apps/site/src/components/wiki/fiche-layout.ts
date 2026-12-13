@@ -12,8 +12,8 @@
 export const STICKY_TOP = "top-[var(--shell-header-h,4rem)]";
 
 export const FICHE_GRID =
-  "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:gap-10";
+  "grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:gap-10";
 
-export const FICHE_ASIDE = "space-y-4 lg:col-start-2 lg:row-start-1 lg:pt-2";
+export const FICHE_ASIDE = "min-w-0 space-y-4 lg:col-start-2 lg:row-start-1 lg:pt-2";
 
-export const FICHE_MAIN = "min-w-0 space-y-10 lg:col-start-1 lg:row-start-1";
+export const FICHE_MAIN = "min-w-0 space-y-8 sm:space-y-10 lg:col-start-1 lg:row-start-1";

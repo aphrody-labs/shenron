@@ -135,7 +135,7 @@ input[type="button"] {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Tables larges : empêche tout débordement de page sur téléphone sans casser les tableaux étroits */
+  /* Tables larges : empêche tout débordement de page sur téléphone sans casser les infoboxes wiki */
   #contenu table {
     display: block;
     width: max-content;
@@ -144,11 +144,44 @@ input[type="button"] {
     -webkit-overflow-scrolling: touch;
   }
 
+  #contenu .wiki-infobox table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: visible;
+  }
+
+  /* Protection globale anti-débordement des grilles et fiches wiki sur téléphone */
+  #contenu .grid > * {
+    min-width: 0;
+  }
+
+  .wiki-container {
+    max-width: 100%;
+    padding-inline: 0.875rem !important;
+    padding-block: 1.25rem !important;
+    overflow-x: clip;
+  }
+
+  .wiki-content-card {
+    padding: 1rem !important;
+  }
+
+  #contenu p,
+  #contenu li,
+  #contenu blockquote,
+  #contenu td,
+  #contenu th,
+  #contenu dd,
+  #contenu dt {
+    overflow-wrap: break-word;
+  }
+
   /* Titres longs (noms de techniques / personnages / arcs) : césure propre sans déborder */
   #contenu h1,
   #contenu h2,
   #contenu h3 {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     word-break: break-word;
   }
 
