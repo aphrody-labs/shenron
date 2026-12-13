@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
   CORE_RACE_WAR_KEYS,
@@ -64,6 +64,53 @@ const LAYOUT_FILTERS: ReadonlyArray<[string, string]> = [
 type GallerySort = "ki" | "rank" | "xp";
 type ActivityFilter = "all" | "fusion" | "purchase" | "achievement";
 
+const GALLERY_TOP_LIMIT = 6;
+
+const GALLERY_SORT_OPTIONS: ReadonlyArray<{
+  key: GallerySort;
+  label: string;
+  shortLabel: string;
+  activeClass: string;
+}> = [
+  {
+    key: "ki",
+    label: "⚡ Plus de Ki",
+    shortLabel: "Top 6 · Plus de Ki",
+    activeClass:
+      "border-amber-400 bg-gradient-to-r from-dbz-orange/30 to-amber-400/25 text-amber-100 shadow-[0_0_16px_-4px_rgba(245,158,11,0.6)]",
+  },
+  {
+    key: "rank",
+    label: "🏆 Meilleur Rang",
+    shortLabel: "Top 6 · Meilleur Rang",
+    activeClass:
+      "border-cyan-400 bg-gradient-to-r from-cyan-500/30 to-sky-400/25 text-cyan-100 shadow-[0_0_16px_-4px_rgba(34,211,238,0.6)]",
+  },
+  {
+    key: "xp",
+    label: "🔥 Plus d'XP",
+    shortLabel: "Top 6 · Plus d'XP",
+    activeClass:
+      "border-fuchsia-400 bg-gradient-to-r from-fuchsia-500/30 to-pink-500/25 text-fuchsia-100 shadow-[0_0_16px_-4px_rgba(217,70,239,0.6)]",
+  },
+];
+
+const HERO_SPARKS: ReadonlyArray<{
+  left: string;
+  bottom: string;
+  size: number;
+  color: string;
+  dur: string;
+  delay: string;
+}> = [
+  { left: "8%", bottom: "12%", size: 6, color: "#f97316", dur: "4.8s", delay: "0s" },
+  { left: "22%", bottom: "6%", size: 5, color: "#facc15", dur: "5.6s", delay: "1.1s" },
+  { left: "38%", bottom: "15%", size: 4, color: "#38bdf8", dur: "6.2s", delay: "0.6s" },
+  { left: "54%", bottom: "8%", size: 7, color: "#a855f7", dur: "5.2s", delay: "1.8s" },
+  { left: "70%", bottom: "14%", size: 5, color: "#10b981", dur: "5.9s", delay: "0.4s" },
+  { left: "86%", bottom: "10%", size: 6, color: "#f472b6", dur: "4.9s", delay: "2.2s" },
+];
+
 export function CommunityHubClient({
   initialHub,
   initialMember,
@@ -111,6 +158,16 @@ export function CommunityHubClient({
     }
     return sorted;
   }, [hub.gallery, layoutFilter, raceFilter, galleryQuery, gallerySort]);
+
+  const topSixGallery = useMemo(
+    () => filteredGallery.slice(0, GALLERY_TOP_LIMIT),
+    [filteredGallery],
+  );
+
+  const activeSortMeta = useMemo(
+    () => GALLERY_SORT_OPTIONS.find((opt) => opt.key === gallerySort) ?? GALLERY_SORT_OPTIONS[0]!,
+    [gallerySort],
+  );
 
   const filteredActivity = useMemo(() => {
     if (activityFilter === "all") return hub.activity;
@@ -382,16 +439,37 @@ export function CommunityHubClient({
   return (
     <div className="space-y-8 pb-8">
       {/* 0. HERO CINÉMATIQUE DU SANCTUAIRE */}
-      <section className="sanctuary-hero rounded-3xl border border-amber-500/25 p-6 shadow-2xl sm:p-8">
+      <section className="sanctuary-hero rounded-3xl border border-amber-400/35 p-6 shadow-2xl sm:p-8">
         <div
           aria-hidden="true"
-          className="sanctuary-halftone pointer-events-none absolute inset-0 opacity-60"
+          className="sanctuary-halftone pointer-events-none absolute inset-0 opacity-70"
         />
+        {/* Particules de Ki ascendantes */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {HERO_SPARKS.map((sp, i) => (
+            <span
+              key={i}
+              className="sanctuary-spark"
+              style={
+                {
+                  left: sp.left,
+                  bottom: sp.bottom,
+                  width: `${sp.size}px`,
+                  height: `${sp.size}px`,
+                  backgroundColor: sp.color,
+                  boxShadow: `0 0 14px 3px ${sp.color}`,
+                  "--spark-dur": sp.dur,
+                  "--spark-delay": sp.delay,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-10 opacity-15 sm:opacity-20"
+          className="sanctuary-float-slow pointer-events-none absolute -right-10 -top-10 opacity-20 sm:opacity-25"
         >
-          <ShenronSilhouette size={220} color="#10b981" decorative />
+          <ShenronSilhouette size={240} color="#10b981" decorative />
         </div>
 
         <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
@@ -423,7 +501,7 @@ export function CommunityHubClient({
             </div>
 
             <div>
-              <h1 className="font-saiyan text-4xl tracking-wide text-white drop-shadow-[0_2px_16px_rgba(249,115,22,0.35)] sm:text-5xl">
+              <h1 className="sanctuary-title-gradient font-saiyan text-4xl tracking-wide drop-shadow-[0_4px_22px_rgba(249,115,22,0.45)] sm:text-5xl">
                 Sanctuaire des Guerriers
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-base">
@@ -570,8 +648,8 @@ export function CommunityHubClient({
 
         {/* 4 KPIs Live du Sanctuaire */}
         <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <div className="sanctuary-card-glow rounded-2xl border border-orange-400/25 bg-gradient-to-br from-orange-500/15 via-black/55 to-black/70 p-4 backdrop-blur-sm">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-orange-300">
               Guerriers du Sanctuaire
             </p>
             <p className="mt-1 font-saiyan text-3xl text-white">
@@ -582,20 +660,25 @@ export function CommunityHubClient({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <div className="sanctuary-card-glow rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/15 via-black/55 to-black/70 p-4 backdrop-blur-sm">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
               Puissance Cumulée
             </p>
             <p className="mt-1 font-saiyan text-3xl text-amber-300">
               {fmtCompact(hub.pulse.totalXp)} <span className="text-lg">Ki</span>
             </p>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-cyan-200/80">
               {fmtCompact(hub.pulse.totalZeni)} Ƶ en circulation
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <div
+            className="sanctuary-card-glow rounded-2xl border bg-gradient-to-br from-purple-500/15 via-black/55 to-black/70 p-4 backdrop-blur-sm"
+            style={{
+              borderColor: leadingRace ? `${leadingRace.color}55` : "rgba(255,255,255,0.12)",
+            }}
+          >
+            <p className="text-[10px] font-bold uppercase tracking-widest text-purple-300">
               Faction en Tête
             </p>
             {leadingRace ? (
@@ -608,7 +691,7 @@ export function CommunityHubClient({
                 </p>
                 <a
                   href="#races"
-                  className="mt-0.5 inline-block text-xs text-zinc-400 hover:text-white"
+                  className="mt-0.5 inline-block text-xs text-zinc-300 hover:text-white"
                 >
                   {leadingRace.sharePct}% du Ki · Guerre des Races ↓
                 </a>
@@ -618,8 +701,8 @@ export function CommunityHubClient({
             )}
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-black/45 p-4 backdrop-blur-sm">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+          <div className="sanctuary-card-glow rounded-2xl border border-pink-400/25 bg-gradient-to-br from-pink-500/15 via-black/55 to-black/70 p-4 backdrop-blur-sm">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-pink-300">
               Duos Fusionnés
             </p>
             <p className="mt-1 font-saiyan text-3xl text-pink-400">
@@ -627,7 +710,7 @@ export function CommunityHubClient({
             </p>
             <a
               href="#fusions"
-              className="mt-0.5 inline-block text-xs text-zinc-400 hover:text-white"
+              className="mt-0.5 inline-block text-xs text-zinc-300 hover:text-white"
             >
               Potara &amp; Métamol · Mur des fusions ↓
             </a>
@@ -654,9 +737,7 @@ export function CommunityHubClient({
           features.raceWarEnabled
             ? { href: "#races", label: `⚔️ Guerre des Races (${hub.races.length})` }
             : null,
-          features.galleryEnabled
-            ? { href: "#gallery", label: `🃏 Galerie des Cartes (${hub.gallery.length})` }
-            : null,
+          features.galleryEnabled ? { href: "#gallery", label: "🃏 Top 6 Cartes" } : null,
           features.fusionWallEnabled ? { href: "#fusions", label: "✨ Mur des Fusions" } : null,
           features.activityFeedEnabled ? { href: "#activity", label: "📡 Activité Live" } : null,
         ]
@@ -698,7 +779,7 @@ export function CommunityHubClient({
       {hub.podium.length > 0 && (
         <section
           id="podium"
-          className="sanctuary-section rounded-3xl border border-white/10 bg-dbz-card p-5 sm:p-6"
+          className="sanctuary-section sanctuary-panel-podium rounded-3xl border border-amber-400/25 p-5 shadow-xl sm:p-6"
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -732,7 +813,7 @@ export function CommunityHubClient({
                 <Link
                   key={u.id}
                   href={`/profile/${u.id}`}
-                  className={`sanctuary-card-glow flex items-center gap-3.5 rounded-2xl border p-4 ${ringClass}`}
+                  className={`sanctuary-card-glow sanctuary-shine flex items-center gap-3.5 rounded-2xl border p-4 ${ringClass}`}
                 >
                   <div className="relative shrink-0">
                     <img
@@ -801,7 +882,7 @@ export function CommunityHubClient({
           {features.questsEnabled && (
             <section
               id="quests"
-              className="sanctuary-section flex flex-col justify-between rounded-3xl border border-amber-500/25 bg-dbz-card p-5 sm:p-6"
+              className="sanctuary-section sanctuary-panel-quests flex flex-col justify-between rounded-3xl border border-amber-400/30 p-5 shadow-xl sm:p-6"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1079,11 +1160,13 @@ export function CommunityHubClient({
         </div>
       )}
 
+      <div className="sanctuary-divider" aria-hidden="true" />
+
       {/* 3. GUERRE DES RACES — ARÈNE PLEINE LARGEUR (incluant Démons du Froid !) */}
       {features.raceWarEnabled && (
         <section
           id="races"
-          className="sanctuary-section rounded-3xl border border-purple-500/25 bg-dbz-card p-5 sm:p-7"
+          className="sanctuary-section sanctuary-panel-races rounded-3xl border border-purple-400/35 p-5 shadow-xl sm:p-7"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -1205,7 +1288,7 @@ export function CommunityHubClient({
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                         <div
-                          className="h-full rounded-full transition-all duration-500"
+                          className="sanctuary-energy-bar h-full rounded-full transition-all duration-500"
                           style={{ width: `${pct}%`, backgroundColor: r.color }}
                         />
                       </div>
@@ -1259,58 +1342,69 @@ export function CommunityHubClient({
         </section>
       )}
 
-      {/* 4. GALERIE DES CARTES OFFICIELLES */}
+      <div className="sanctuary-divider" aria-hidden="true" />
+
+      {/* 4. GALERIE DES CARTES OFFICIELLES — TOP 6 PAR TRI */}
       {features.galleryEnabled && (
-        <section id="gallery" className="sanctuary-section space-y-4">
+        <section
+          id="gallery"
+          className="sanctuary-section sanctuary-panel-gallery space-y-5 rounded-3xl border border-cyan-400/30 p-5 shadow-xl sm:p-7"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-cyan-400">
-                Studio Officiel 1000×360
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-cyan-300">
+                  Studio Officiel 1000×360
+                </p>
+                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                  {activeSortMeta.shortLabel}
+                </span>
+              </div>
+              <h2 className="mt-0.5 text-2xl font-bold text-white">
+                Galerie des Cartes des Membres
+              </h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                Les <strong className="text-white">6 profils principaux</strong> pour chaque critère
+                de tri — change d&apos;onglet pour découvrir les meilleurs guerriers !
               </p>
-              <h2 className="text-2xl font-bold text-white">Galerie des Cartes des Membres</h2>
             </div>
             <Link
               href={member ? `/profile/${member.discordId}` : "/signin"}
-              className="rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20"
+              className="rounded-xl border border-cyan-400/45 bg-gradient-to-r from-cyan-500/20 to-sky-500/15 px-4 py-2 text-xs font-extrabold text-cyan-100 transition hover:brightness-115"
             >
               🎨 Personnaliser ma carte →
             </Link>
           </div>
 
-          {/* Barre de Recherche, Filtres Race & Style, Tri */}
-          <div className="space-y-3 rounded-2xl border border-white/10 bg-dbz-card p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Barre de Tri Principal (Top 6), Recherche & Filtres */}
+          <div className="space-y-3 rounded-2xl border border-white/12 bg-black/45 p-4 backdrop-blur-sm">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              {/* Boutons de tri mis en avant */}
+              <div className="flex flex-wrap items-center gap-2">
+                {GALLERY_SORT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setGallerySort(opt.key)}
+                    className={`rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
+                      gallerySort === opt.key
+                        ? opt.activeClass
+                        : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
               <input
                 type="search"
                 value={galleryQuery}
                 onChange={(e) => setGalleryQuery(e.target.value)}
                 placeholder="Rechercher un guerrier…"
                 aria-label="Rechercher un guerrier dans la galerie"
-                className="w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:max-w-xs"
+                className="w-full rounded-xl border border-white/15 bg-black/55 px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none lg:max-w-xs"
               />
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-zinc-400">Trier :</span>
-                {(
-                  [
-                    ["ki", "⚡ Plus de Ki"],
-                    ["rank", "🏆 Meilleur Rang"],
-                    ["xp", "🔥 Plus d'XP"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setGallerySort(key)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                      gallerySort === key
-                        ? "border-amber-400 bg-amber-500/15 text-amber-200"
-                        : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Filtre par Style */}
@@ -1322,8 +1416,8 @@ export function CommunityHubClient({
                   onClick={() => setLayoutFilter(id)}
                   className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
                     layoutFilter === id
-                      ? "border-cyan-400 bg-cyan-500/15 text-cyan-200"
-                      : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
+                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
+                      : "border-white/10 bg-black/35 text-zinc-400 hover:text-white"
                   }`}
                 >
                   {label}
@@ -1338,8 +1432,8 @@ export function CommunityHubClient({
                 onClick={() => setRaceFilter("all")}
                 className={`rounded-full border px-3 py-1 text-[11px] font-bold transition ${
                   raceFilter === "all"
-                    ? "border-white/40 bg-white/15 text-white"
-                    : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
+                    ? "border-white/45 bg-white/15 text-white"
+                    : "border-white/10 bg-black/35 text-zinc-400 hover:text-white"
                 }`}
               >
                 Toutes les races
@@ -1357,12 +1451,13 @@ export function CommunityHubClient({
                       active
                         ? {
                             borderColor: meta.color,
-                            backgroundColor: `${meta.color}25`,
+                            backgroundColor: `${meta.color}30`,
                             color: "#ffffff",
+                            boxShadow: `0 0 12px -3px ${meta.color}`,
                           }
                         : {
                             borderColor: "rgba(255,255,255,0.1)",
-                            backgroundColor: "rgba(0,0,0,0.3)",
+                            backgroundColor: "rgba(0,0,0,0.35)",
                             color: "#a1a1aa",
                           }
                     }
@@ -1374,8 +1469,8 @@ export function CommunityHubClient({
             </div>
           </div>
 
-          {filteredGallery.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-dbz-card p-8 text-center">
+          {topSixGallery.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-black/40 p-8 text-center">
               <p className="text-sm font-semibold text-zinc-300">
                 Aucune carte ne correspond à ces filtres pour le moment.
               </p>
@@ -1393,14 +1488,22 @@ export function CommunityHubClient({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredGallery.map((card) => {
+              {topSixGallery.map((card, idx) => {
                 const given = kiGivenSet.has(card.discordId);
                 const isSelf = member?.discordId === card.discordId;
                 const rMeta = RACE_WAR_META[card.raceKey] ?? RACE_WAR_META.other!;
+                const medalBadge =
+                  idx === 0
+                    ? "border-amber-300/70 bg-amber-500/85 text-black"
+                    : idx === 1
+                      ? "border-zinc-200/70 bg-zinc-200/85 text-black"
+                      : idx === 2
+                        ? "border-orange-300/70 bg-orange-500/85 text-black"
+                        : "border-white/25 bg-black/75 text-white";
                 return (
                   <article
                     key={card.discordId}
-                    className="sanctuary-card-glow group overflow-hidden rounded-2xl border border-white/10 bg-dbz-card hover:border-dbz-orange/50"
+                    className="sanctuary-card-glow sanctuary-shine group overflow-hidden rounded-2xl border border-white/12 bg-black/55 hover:border-dbz-orange/60"
                   >
                     <div className="relative bg-black/60">
                       <Link href={`/profile/${card.discordId}`} className="block">
@@ -1408,9 +1511,14 @@ export function CommunityHubClient({
                           src={`/api/profile-card/${card.discordId}`}
                           alt={`Carte officielle de ${card.username}`}
                           loading="lazy"
-                          className="aspect-[1000/360] w-full object-cover transition duration-300 group-hover:scale-[1.015]"
+                          className="aspect-[1000/360] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                         />
                       </Link>
+                      <span
+                        className={`absolute left-2 top-2 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-black shadow-md backdrop-blur-sm ${medalBadge}`}
+                      >
+                        {idx === 0 ? "👑 #1" : `#${idx + 1}`}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setPreviewCard(card)}
@@ -1432,7 +1540,7 @@ export function CommunityHubClient({
                           <span
                             className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
                             style={{
-                              backgroundColor: `${rMeta.color}20`,
+                              backgroundColor: `${rMeta.color}25`,
                               color: rMeta.color,
                             }}
                             title={rMeta.label}
@@ -1482,7 +1590,7 @@ export function CommunityHubClient({
           {features.fusionWallEnabled && (
             <section
               id="fusions"
-              className="sanctuary-section rounded-3xl border border-pink-500/25 bg-dbz-card p-5 sm:p-6"
+              className="sanctuary-section sanctuary-panel-fusions rounded-3xl border border-pink-400/35 p-5 shadow-xl sm:p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -1574,7 +1682,7 @@ export function CommunityHubClient({
           {features.activityFeedEnabled && (
             <section
               id="activity"
-              className="sanctuary-section rounded-3xl border border-white/10 bg-dbz-card p-5 sm:p-6"
+              className="sanctuary-section sanctuary-panel-activity rounded-3xl border border-emerald-400/30 p-5 shadow-xl sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1666,34 +1774,38 @@ export function CommunityHubClient({
             emoji: "🏪",
             title: "Boutique Capsule Corp",
             desc: "Bannières, fonds d'archives, auras et cadeaux entre membres.",
-            accent: "border-amber-500/25 hover:border-amber-400/60",
+            accent:
+              "border-amber-400/35 bg-gradient-to-br from-amber-500/15 via-dbz-card to-dbz-card hover:border-amber-300",
           },
           {
             href: "/tierlists",
             emoji: "📊",
             title: "Tier Lists des Fans",
             desc: "Classe les personnages par saga, race et publie sur ton profil.",
-            accent: "border-cyan-500/25 hover:border-cyan-400/60",
+            accent:
+              "border-cyan-400/35 bg-gradient-to-br from-cyan-500/15 via-dbz-card to-dbz-card hover:border-cyan-300",
           },
           {
             href: "/games",
             emoji: "🎮",
             title: "Salle des Mini-Jeux",
             desc: "Entraîne-toi et remporte des Zéni bonus (+50 % pour les Majins).",
-            accent: "border-pink-500/25 hover:border-pink-400/60",
+            accent:
+              "border-pink-400/35 bg-gradient-to-br from-pink-500/15 via-dbz-card to-dbz-card hover:border-pink-300",
           },
           {
             href: "/commands",
             emoji: "🤖",
             title: "Commandes Bot Discord",
             desc: "Découvre /race, /fusion, /daily et tout l'arsenal de Shenron.",
-            accent: "border-purple-500/25 hover:border-purple-400/60",
+            accent:
+              "border-purple-400/35 bg-gradient-to-br from-purple-500/15 via-dbz-card to-dbz-card hover:border-purple-300",
           },
         ].map((portal) => (
           <Link
             key={portal.href}
             href={portal.href}
-            className={`sanctuary-card-glow rounded-2xl border bg-dbz-card p-4 ${portal.accent}`}
+            className={`sanctuary-card-glow sanctuary-shine rounded-2xl border p-4 ${portal.accent}`}
           >
             <span className="text-2xl">{portal.emoji}</span>
             <h3 className="mt-2 text-sm font-bold text-white">{portal.title}</h3>

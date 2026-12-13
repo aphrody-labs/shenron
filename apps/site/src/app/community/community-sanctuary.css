@@ -1,86 +1,289 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Sanctuaire des Guerriers — Dragon Ball FR Community Hub */
+/* Sanctuaire des Guerriers — Dragon Ball FR Community Hub (Vibrant Ki & Animations) */
+
+@keyframes sanctuary-aurora {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes sanctuary-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+@keyframes sanctuary-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.03);
+  }
+}
+
+@keyframes sanctuary-spark-rise {
+  0% {
+    transform: translateY(18px) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-120px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes sanctuary-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(250, 204, 21, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+  }
+}
+
+@keyframes sanctuary-bar-flow {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 48px 0%;
+  }
+}
+
+@keyframes sanctuary-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes sanctuary-border-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 28px -8px rgba(249, 115, 22, 0.35),
+      0 0 56px -18px rgba(168, 85, 247, 0.25);
+  }
+  50% {
+    box-shadow:
+      0 0 36px -6px rgba(250, 204, 21, 0.42),
+      0 0 64px -16px rgba(16, 185, 129, 0.3);
+  }
+}
 
 .sanctuary-hero {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(120% 90% at 12% 0%, rgba(249, 115, 22, 0.22), transparent 55%),
-    radial-gradient(90% 80% at 88% 12%, rgba(168, 85, 247, 0.16), transparent 55%),
-    radial-gradient(80% 70% at 50% 100%, rgba(16, 185, 129, 0.12), transparent 60%),
-    linear-gradient(180deg, rgba(16, 18, 26, 0.96), rgba(9, 10, 15, 0.98));
+    radial-gradient(110% 85% at 8% 0%, rgba(249, 115, 22, 0.34), transparent 55%),
+    radial-gradient(95% 80% at 92% 8%, rgba(168, 85, 247, 0.28), transparent 54%),
+    radial-gradient(85% 75% at 52% 100%, rgba(16, 185, 129, 0.22), transparent 58%),
+    radial-gradient(60% 55% at 32% 55%, rgba(56, 189, 248, 0.14), transparent 60%),
+    linear-gradient(135deg, rgba(16, 16, 28, 0.97), rgba(11, 13, 22, 0.98), rgba(18, 12, 26, 0.97));
+  background-size: 160% 160%;
+  animation:
+    sanctuary-aurora 16s ease-in-out infinite,
+    sanctuary-border-glow 6s ease-in-out infinite;
 }
 
 .sanctuary-halftone {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 15px 15px;
+}
+
+.sanctuary-spark {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: sanctuary-spark-rise var(--spark-dur, 5.5s) ease-in infinite;
+  animation-delay: var(--spark-delay, 0s);
 }
 
 .sanctuary-section {
   scroll-margin-top: 5.5rem;
 }
 
-.sanctuary-card-glow {
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    box-shadow 220ms ease;
+.sanctuary-title-gradient {
+  background: linear-gradient(95deg, #ffffff 0%, #fde047 36%, #fb923c 68%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.sanctuary-card-glow:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px -12px rgba(249, 115, 22, 0.28);
+.sanctuary-divider {
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(249, 115, 22, 0.6) 22%,
+    rgba(250, 204, 21, 0.75) 50%,
+    rgba(168, 85, 247, 0.65) 78%,
+    transparent 100%
+  );
+  opacity: 0.75;
+}
+
+/* Vibrant themed panels */
+.sanctuary-panel-podium {
+  background:
+    radial-gradient(90% 80% at 50% 0%, rgba(250, 204, 21, 0.14), transparent 62%),
+    radial-gradient(60% 60% at 95% 100%, rgba(249, 115, 22, 0.12), transparent 60%),
+    rgba(15, 17, 25, 0.94);
+}
+
+.sanctuary-panel-quests {
+  background:
+    radial-gradient(90% 75% at 0% 0%, rgba(245, 158, 11, 0.16), transparent 58%),
+    radial-gradient(70% 65% at 100% 100%, rgba(56, 189, 248, 0.12), transparent 60%),
+    rgba(15, 17, 25, 0.94);
 }
 
 .sanctuary-radar-panel {
   background:
-    radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.14), transparent 52%),
-    radial-gradient(circle at 10% 90%, rgba(249, 115, 22, 0.14), transparent 50%),
-    rgba(13, 15, 22, 0.92);
+    radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.22), transparent 50%),
+    radial-gradient(circle at 12% 88%, rgba(249, 115, 22, 0.2), transparent 52%),
+    rgba(12, 16, 22, 0.95);
+}
+
+.sanctuary-panel-races {
+  background:
+    radial-gradient(75% 70% at 10% 0%, rgba(168, 85, 247, 0.2), transparent 55%),
+    radial-gradient(75% 70% at 90% 10%, rgba(245, 158, 11, 0.16), transparent 55%),
+    radial-gradient(70% 65% at 50% 100%, rgba(20, 184, 166, 0.12), transparent 60%),
+    rgba(14, 15, 24, 0.95);
+}
+
+.sanctuary-panel-gallery {
+  background:
+    radial-gradient(85% 70% at 15% 0%, rgba(34, 211, 238, 0.15), transparent 55%),
+    radial-gradient(75% 65% at 88% 100%, rgba(249, 115, 22, 0.14), transparent 55%),
+    rgba(14, 16, 24, 0.94);
+}
+
+.sanctuary-panel-fusions {
+  background:
+    radial-gradient(80% 75% at 90% 0%, rgba(236, 72, 153, 0.22), transparent 55%),
+    radial-gradient(70% 65% at 10% 100%, rgba(250, 204, 21, 0.14), transparent 55%),
+    rgba(16, 14, 24, 0.95);
+}
+
+.sanctuary-panel-activity {
+  background:
+    radial-gradient(80% 75% at 85% 0%, rgba(16, 185, 129, 0.18), transparent 55%),
+    radial-gradient(70% 65% at 10% 100%, rgba(56, 189, 248, 0.12), transparent 55%),
+    rgba(13, 17, 23, 0.95);
 }
 
 .sanctuary-shenron-altar {
   background:
-    radial-gradient(90% 100% at 50% 0%, rgba(16, 185, 129, 0.26), transparent 68%),
-    linear-gradient(135deg, rgba(6, 78, 59, 0.55), rgba(15, 23, 42, 0.85));
+    radial-gradient(90% 100% at 50% 0%, rgba(16, 185, 129, 0.34), transparent 68%),
+    linear-gradient(135deg, rgba(6, 78, 59, 0.65), rgba(15, 23, 42, 0.9));
 }
 
-@keyframes sanctuary-float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
+.sanctuary-card-glow {
+  position: relative;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
 }
 
-@keyframes sanctuary-pulse-ring {
-  0% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
-  }
+.sanctuary-card-glow:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 36px -14px rgba(249, 115, 22, 0.36),
+    0 0 0 1px rgba(250, 204, 21, 0.18);
+}
+
+/* Holographic diagonal shine sweep on hover */
+.sanctuary-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.sanctuary-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.14),
+    rgba(250, 204, 21, 0.12),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.sanctuary-shine:hover::after {
+  animation: sanctuary-shimmer 780ms ease-out forwards;
+}
+
+/* Animated energy bar stripes */
+.sanctuary-energy-bar {
+  background-image: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.22) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.22) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 24px 24px;
+  animation: sanctuary-bar-flow 1.8s linear infinite;
 }
 
 .sanctuary-float {
-  animation: sanctuary-float 5.2s ease-in-out infinite;
+  animation: sanctuary-float 4.8s ease-in-out infinite;
+}
+
+.sanctuary-float-slow {
+  animation: sanctuary-float-slow 6.4s ease-in-out infinite;
 }
 
 .sanctuary-orb-collected {
-  animation: sanctuary-pulse-ring 2.8s ease-out infinite;
+  animation: sanctuary-pulse-ring 2.6s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sanctuary-hero,
+  .sanctuary-spark,
   .sanctuary-float,
-  .sanctuary-orb-collected {
+  .sanctuary-float-slow,
+  .sanctuary-orb-collected,
+  .sanctuary-energy-bar {
     animation: none;
   }
   .sanctuary-card-glow:hover {
     transform: none;
+  }
+  .sanctuary-shine:hover::after {
+    animation: none;
   }
 }
