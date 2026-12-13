@@ -293,18 +293,61 @@ export class LevelCommands {
       );
       const siteBase = isLoopback ? DEFAULT_PUBLIC_ORIGINS.site : rawSiteBase;
 
+      // Repli automatique sur l'API JSON publique du site si la RPC locale ne renvoie pas
+      // les préférences Studio (ex. transport HTTP vers le backend Rust ou prefs vides).
+      let effectiveCardPrefs = cardPrefs;
+      if (!effectiveCardPrefs || (!effectiveCardPrefs.customBg && !effectiveCardPrefs.style)) {
+        try {
+          const prefRes = await fetch(
+            `${siteBase}/api/profile-card/${encodeURIComponent(user.id)}?format=json&ts=${Date.now()}`,
+            {
+              headers: {
+                accept: "application/json",
+                "user-agent": "ShenronBot/1.0 (+https://dragonballfr.com)",
+              },
+              signal: AbortSignal.timeout(3_500),
+            },
+          );
+          if (prefRes.ok) {
+            const json = (await prefRes.json()) as {
+              customBg?: NonNullable<typeof cardPrefs>["customBg"];
+              style?: NonNullable<typeof cardPrefs>["style"];
+              colorHex?: string | null;
+              achievementsCount?: number;
+              inventoryCount?: number;
+            };
+            effectiveCardPrefs = {
+              customBg: json.customBg ?? effectiveCardPrefs?.customBg ?? null,
+              style: json.style ?? effectiveCardPrefs?.style ?? null,
+              achievementsCount:
+                json.achievementsCount ?? effectiveCardPrefs?.achievementsCount ?? 0,
+              inventoryCount: json.inventoryCount ?? effectiveCardPrefs?.inventoryCount ?? 0,
+            };
+            if (!colorHex && json.colorHex) {
+              colorHex = json.colorHex;
+            }
+          }
+        } catch (err) {
+          logger.warn({ err, userId: user.id }, "[profil] site Studio JSON fallback failed");
+        }
+      }
+
       const resolveMediaRef = (rawUrl: string): string => {
         const trimmed = rawUrl.trim();
         if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) return trimmed;
+        if (trimmed.startsWith("/banners/")) return `assets${trimmed}`;
         if (trimmed.startsWith("/assets/banners/")) return trimmed.slice(1);
+        if (trimmed.startsWith("/api/wiki-assets/")) {
+          return `https://cdn.dragonballfr.com/assets/wiki/${trimmed.slice("/api/wiki-assets/".length)}`;
+        }
         if (trimmed.startsWith("/")) return `${siteBase}${trimmed}`;
         return trimmed;
       };
 
-      const customBg = cardPrefs?.customBg?.imageUrl
+      const customBg = effectiveCardPrefs?.customBg?.imageUrl
         ? {
-            ...cardPrefs.customBg,
-            imageUrl: resolveMediaRef(cardPrefs.customBg.imageUrl),
+            ...effectiveCardPrefs.customBg,
+            imageUrl: resolveMediaRef(effectiveCardPrefs.customBg.imageUrl),
           }
         : null;
 
@@ -330,9 +373,9 @@ export class LevelCommands {
         bannerPath,
         bannerKey: data?.equippedBanner ?? null,
         customBg,
-        style: cardPrefs?.style ?? null,
-        achievementsCount: cardPrefs?.achievementsCount ?? 0,
-        inventoryCount: cardPrefs?.inventoryCount ?? 0,
+        style: effectiveCardPrefs?.style ?? null,
+        achievementsCount: effectiveCardPrefs?.achievementsCount ?? 0,
+        inventoryCount: effectiveCardPrefs?.inventoryCount ?? 0,
         badge: badgeText,
         title: titleText,
         color: colorHex,

@@ -420,6 +420,40 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     };
   }
 
+  // Machine-readable Studio state for the Discord bot (`?format=json`) so `/profil`
+  // renders 100% natively in Skia with exact parity even when HTTP transport is used.
+  if (sp.get("format") === "json") {
+    const normalizePublicMediaUrl = (url: string): string => {
+      const m = url.match(/^(?:https?:\/\/(?:www\.)?dragonballfr\.com)?\/api\/wiki-assets\/(.+)$/i);
+      if (m) return `https://cdn.dragonballfr.com/assets/wiki/${m[1]}`;
+      return url;
+    };
+    return NextResponse.json(
+      {
+        discordId,
+        equipped: result.user.equipped ?? {},
+        colorHex: resolvedColorHex ?? (rawColor?.startsWith("#") ? rawColor : null),
+        customBg: savedPrefs.customBg?.imageUrl
+          ? {
+              ...clampCropConfig(savedPrefs.customBg),
+              mediaKey: savedPrefs.customBg.mediaKey,
+              imageUrl: normalizePublicMediaUrl(targetBg?.imageUrl || savedPrefs.customBg.imageUrl),
+              title: savedPrefs.customBg.title ?? null,
+            }
+          : null,
+        style: effectiveStyle,
+        achievementsCount: result.user.achievements?.length ?? 0,
+        inventoryCount: result.user.inventory?.length ?? 0,
+      },
+      {
+        status: 200,
+        headers: {
+          "cache-control": "no-store",
+        },
+      },
+    );
+  }
+
   const [avatarLoad, bgLoad, wordmarkLoad, extraStats] = await Promise.all([
     result.user.avatarUrl && /^https:\/\/cdn\.discordapp\.com\//i.test(result.user.avatarUrl)
       ? loadImageAsDataUri(result.user.avatarUrl, reqOrigin, 512_000, 2_000)

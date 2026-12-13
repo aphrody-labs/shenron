@@ -1014,8 +1014,18 @@ export class BotPgRpcStore {
               SELECT prefs FROM public.user_preferences
               WHERE identity = ${identity}
               LIMIT 1
-            `) as Array<{ prefs?: Record<string, unknown> | null }>;
-            const raw = row?.prefs?.profileCardBg;
+            `) as Array<{ prefs?: Record<string, unknown> | string | null }>;
+            let prefsObj: Record<string, unknown> | null = null;
+            if (typeof row?.prefs === "string") {
+              try {
+                const parsed = JSON.parse(row.prefs);
+                if (parsed && typeof parsed === "object")
+                  prefsObj = parsed as Record<string, unknown>;
+              } catch {}
+            } else if (row?.prefs && typeof row.prefs === "object") {
+              prefsObj = row.prefs;
+            }
+            const raw = prefsObj?.profileCardBg;
             if (!raw || typeof raw !== "object") return null;
             const bg = raw as Record<string, unknown>;
             const mediaKey = typeof bg.mediaKey === "string" ? bg.mediaKey.trim() : "";
@@ -1058,7 +1068,16 @@ export class BotPgRpcStore {
                 WHERE user_id = ${userId}
               `.catch(() => [{ c: 0 }]) as Promise<Array<{ c?: number }>>,
             ]);
-            const prefs = prefRows[0]?.prefs ?? null;
+            const rawPrefs = prefRows[0]?.prefs ?? null;
+            let prefs: Record<string, unknown> | null = null;
+            if (typeof rawPrefs === "string") {
+              try {
+                const parsed = JSON.parse(rawPrefs);
+                if (parsed && typeof parsed === "object") prefs = parsed as Record<string, unknown>;
+              } catch {}
+            } else if (rawPrefs && typeof rawPrefs === "object") {
+              prefs = rawPrefs;
+            }
             const rawBg =
               prefs?.profileCardBg && typeof prefs.profileCardBg === "object"
                 ? (prefs.profileCardBg as Record<string, unknown>)

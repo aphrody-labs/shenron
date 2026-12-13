@@ -481,15 +481,16 @@ function drawAvatarFrameOverlay(
   } else if (frame === "hakai") {
     ctx.beginPath();
     ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
-    ctx.strokeStyle = "#9333EA";
-    ctx.lineWidth = 5.5;
+    ctx.strokeStyle = "#A855F7";
+    ctx.lineWidth = 5;
     ctx.shadowColor = "#A855F7";
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = 18;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(cx, cy, r + 13, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba(accent, 0.75);
-    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = "#C084FC";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
   }
   ctx.restore();
