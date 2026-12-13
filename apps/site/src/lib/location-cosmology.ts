@@ -225,6 +225,8 @@ export interface LocationScaleBlueprint {
   focusZones: readonly ScaleFocusZone[];
   legendItems: readonly ScaleLegendItem[];
   visual?: Location3dVisualOverride;
+  geometryMode?: Location3dGeometryMode;
+  customShapes?: readonly Location3dShape[];
 }
 
 type Values = Record<string, string | number>;
@@ -939,6 +941,47 @@ export interface Location3dVisualOverride {
   scaleMultiplier?: number;
 }
 
+export type Location3dShapeType =
+  | "sphere"
+  | "plane"
+  | "cube"
+  | "ring"
+  | "pyramid"
+  | "beam"
+  | "beacon";
+
+export type Location3dGeometryMode = "preset" | "overlay" | "custom";
+
+export interface Location3dShape {
+  id: string;
+  type: Location3dShapeType;
+  label?: string;
+  x: number;
+  y: number;
+  z: number;
+  /** Rayon pour sphere, ring, pyramid. */
+  radius?: number;
+  /** Dimensions pour plane, cube, pyramid. */
+  width?: number;
+  height?: number;
+  depth?: number;
+  /** Point d'arrivée pour beam. */
+  x2?: number;
+  y2?: number;
+  z2?: number;
+  /** Inclinaison (radians) pour ring. */
+  tiltX?: number;
+  /** Style pointillé pour beam. */
+  dashed?: boolean;
+  /** Nombre de lignes de grille pour plane. */
+  gridLines?: number;
+  /** Couleur hexadécimale principale. */
+  color: string;
+  /** Opacité du remplissage (0 à 0.65). */
+  fillOpacity?: number;
+  visible?: boolean;
+}
+
 export interface Location3dOverride {
   sceneKind?: LocationSceneKind;
   stratumId?: DimensionalStratumId;
@@ -951,9 +994,383 @@ export interface Location3dOverride {
   terrainTag?: string;
   camera?: Location3dCameraOverride;
   visual?: Location3dVisualOverride;
+  geometryMode?: Location3dGeometryMode;
+  customShapes?: Location3dShape[];
   scaleModes?: LocationScaleMode[];
   focusZones?: ScaleFocusZone[];
 }
+
+export const COSMOLOGY_3D_SHAPE_TEMPLATES: ReadonlyArray<{
+  id: string;
+  label: string;
+  description: string;
+  shapes: readonly Location3dShape[];
+}> = [
+  {
+    id: "macrocosm-u7",
+    label: "Macrocosme Univers 7",
+    description: "Sphère cosmique + Autre Monde + Monde des Vivants + Enfer + Kaiōshinkai",
+    shapes: [
+      {
+        id: "u7-outer",
+        type: "sphere",
+        label: "Macrocosme (Univers 7)",
+        x: 0,
+        y: 0,
+        z: 0,
+        radius: 135,
+        color: "#818cf8",
+        fillOpacity: 0.16,
+        visible: true,
+      },
+      {
+        id: "u7-afterlife",
+        type: "plane",
+        label: "Autre Monde (Ano Yo)",
+        x: 0,
+        y: 55,
+        z: 0,
+        width: 170,
+        depth: 170,
+        gridLines: 6,
+        color: "#38bdf8",
+        fillOpacity: 0.18,
+        visible: true,
+      },
+      {
+        id: "u7-living",
+        type: "plane",
+        label: "Monde des Vivants",
+        x: 0,
+        y: -45,
+        z: 0,
+        width: 175,
+        depth: 175,
+        gridLines: 6,
+        color: "#10b981",
+        fillOpacity: 0.18,
+        visible: true,
+      },
+      {
+        id: "u7-kaioshin",
+        type: "sphere",
+        label: "Domaine des Kaiōshin",
+        x: 155,
+        y: 85,
+        z: -30,
+        radius: 36,
+        color: "#f59e0b",
+        fillOpacity: 0.25,
+        visible: true,
+      },
+      {
+        id: "u7-ring",
+        type: "ring",
+        label: "Orbite Kaiōshinkai",
+        x: 0,
+        y: 45,
+        z: 0,
+        radius: 168,
+        tiltX: 0.25,
+        color: "#fbbf24",
+        fillOpacity: 0.2,
+        visible: true,
+      },
+      {
+        id: "u7-axis",
+        type: "beam",
+        label: "Axe dimensionnel",
+        x: 0,
+        y: -110,
+        z: 0,
+        x2: 0,
+        y2: 115,
+        z2: 0,
+        dashed: true,
+        color: "#f97316",
+        visible: true,
+      },
+      {
+        id: "u7-beacon",
+        type: "beacon",
+        label: "Terre / Repère",
+        x: -35,
+        y: -45,
+        z: 20,
+        color: "#fb923c",
+        visible: true,
+      },
+    ],
+  },
+  {
+    id: "dimensional-stack",
+    label: "Hiérarchie (5 Plans)",
+    description: "5 plans empilés de D3 à D∞ reliés par un axe vertical",
+    shapes: [
+      {
+        id: "st-1",
+        type: "plane",
+        label: "Plan 3-D (Monde des Vivants)",
+        x: 0,
+        y: -100,
+        z: 0,
+        width: 190,
+        depth: 190,
+        gridLines: 6,
+        color: "#10b981",
+        fillOpacity: 0.2,
+        visible: true,
+      },
+      {
+        id: "st-2",
+        type: "plane",
+        label: "Plan 4-D (Dimensions parallèles)",
+        x: 0,
+        y: -50,
+        z: 0,
+        width: 175,
+        depth: 175,
+        gridLines: 6,
+        color: "#38bdf8",
+        fillOpacity: 0.18,
+        visible: true,
+      },
+      {
+        id: "st-3",
+        type: "plane",
+        label: "Plan 5-D (Autre Monde)",
+        x: 0,
+        y: 0,
+        z: 0,
+        width: 165,
+        depth: 165,
+        gridLines: 6,
+        color: "#818cf8",
+        fillOpacity: 0.18,
+        visible: true,
+      },
+      {
+        id: "st-4",
+        type: "plane",
+        label: "Plan 6-D (Domaine Divin)",
+        x: 0,
+        y: 50,
+        z: 0,
+        width: 155,
+        depth: 155,
+        gridLines: 5,
+        color: "#f59e0b",
+        fillOpacity: 0.18,
+        visible: true,
+      },
+      {
+        id: "st-5",
+        type: "plane",
+        label: "Sommet Multiversel",
+        x: 0,
+        y: 100,
+        z: 0,
+        width: 145,
+        depth: 145,
+        gridLines: 5,
+        color: "#c084fc",
+        fillOpacity: 0.22,
+        visible: true,
+      },
+      {
+        id: "st-beam",
+        type: "beam",
+        label: "Transcendance",
+        x: 0,
+        y: -100,
+        z: 0,
+        x2: 0,
+        y2: 115,
+        z2: 0,
+        dashed: false,
+        color: "#fbbf24",
+        visible: true,
+      },
+    ],
+  },
+  {
+    id: "multiverse-12",
+    label: "Multivers & Palais Zeno",
+    description: "Anneau des 12 Univers, Palais au sommet et faisceaux cosmiques",
+    shapes: [
+      {
+        id: "mv-palace",
+        type: "pyramid",
+        label: "Palais du Roi Zeno",
+        x: 0,
+        y: 95,
+        z: 0,
+        radius: 52,
+        height: 65,
+        color: "#c084fc",
+        fillOpacity: 0.24,
+        visible: true,
+      },
+      {
+        id: "mv-ring",
+        type: "ring",
+        label: "Couronne des 12 Univers",
+        x: 0,
+        y: -25,
+        z: 0,
+        radius: 135,
+        tiltX: 0,
+        color: "#a855f7",
+        fillOpacity: 0.2,
+        visible: true,
+      },
+      {
+        id: "mv-u7",
+        type: "sphere",
+        label: "Univers 7",
+        x: 135,
+        y: -25,
+        z: 0,
+        radius: 26,
+        color: "#fb923c",
+        fillOpacity: 0.3,
+        visible: true,
+      },
+      {
+        id: "mv-u6",
+        type: "sphere",
+        label: "Univers 6",
+        x: -135,
+        y: -25,
+        z: 0,
+        radius: 26,
+        color: "#38bdf8",
+        fillOpacity: 0.3,
+        visible: true,
+      },
+      {
+        id: "mv-u11",
+        type: "sphere",
+        label: "Univers 11",
+        x: 0,
+        y: -25,
+        z: 135,
+        radius: 24,
+        color: "#f43f5e",
+        fillOpacity: 0.25,
+        visible: true,
+      },
+      {
+        id: "mv-u1",
+        type: "sphere",
+        label: "Univers 1",
+        x: 0,
+        y: -25,
+        z: -135,
+        radius: 24,
+        color: "#10b981",
+        fillOpacity: 0.25,
+        visible: true,
+      },
+      {
+        id: "mv-beam",
+        type: "beam",
+        label: "Souveraineté",
+        x: 0,
+        y: -25,
+        z: 0,
+        x2: 0,
+        y2: 95,
+        z2: 0,
+        dashed: true,
+        color: "#e879f9",
+        visible: true,
+      },
+    ],
+  },
+  {
+    id: "planet-orbit",
+    label: "Planète & Orbites",
+    description: "Sphère planétaire centrale + 2 anneaux orbitaux + satellite + balise",
+    shapes: [
+      {
+        id: "pl-main",
+        type: "sphere",
+        label: "Planète centrale",
+        x: 0,
+        y: 0,
+        z: 0,
+        radius: 75,
+        color: "#10b981",
+        fillOpacity: 0.25,
+        visible: true,
+      },
+      {
+        id: "pl-ring1",
+        type: "ring",
+        label: "Orbite intérieure",
+        x: 0,
+        y: 0,
+        z: 0,
+        radius: 120,
+        tiltX: 0.35,
+        color: "#38bdf8",
+        visible: true,
+      },
+      {
+        id: "pl-ring2",
+        type: "ring",
+        label: "Orbite extérieure",
+        x: 0,
+        y: 0,
+        z: 0,
+        radius: 160,
+        tiltX: -0.25,
+        color: "#f59e0b",
+        visible: true,
+      },
+      {
+        id: "pl-sat",
+        type: "sphere",
+        label: "Satellite / Lune",
+        x: 120,
+        y: 25,
+        z: -20,
+        radius: 20,
+        color: "#e2e8f0",
+        fillOpacity: 0.28,
+        visible: true,
+      },
+      {
+        id: "pl-beacon",
+        type: "beacon",
+        label: "Point d'intérêt",
+        x: 0,
+        y: 78,
+        z: 0,
+        color: "#fb923c",
+        visible: true,
+      },
+    ],
+  },
+  {
+    id: "blank",
+    label: "Feuille blanche",
+    description: "Repartir de zéro avec une seule balise au centre",
+    shapes: [
+      {
+        id: "blank-beacon",
+        type: "beacon",
+        label: "Centre 3D",
+        x: 0,
+        y: 0,
+        z: 0,
+        color: "#fb923c",
+        visible: true,
+      },
+    ],
+  },
+];
 
 /**
  * Fusionne une configuration 3D personnalisée (enregistrée par l'admin)
@@ -981,6 +1398,8 @@ export function applyLocation3dOverride(
     sectorCode: override.sectorCode?.trim() ? override.sectorCode : base.sectorCode,
     terrainTag: override.terrainTag?.trim() ? override.terrainTag : base.terrainTag,
     visual: override.visual ? { ...override.visual } : undefined,
+    geometryMode: override.geometryMode ?? "preset",
+    customShapes: Array.isArray(override.customShapes) ? override.customShapes : undefined,
     scaleModes:
       Array.isArray(override.scaleModes) && override.scaleModes.length > 0
         ? override.scaleModes

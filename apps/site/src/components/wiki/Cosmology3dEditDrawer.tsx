@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CocheCercle, Croix, Enregistrer, Plus, Corbeille } from "@aphrody/shenron-ui/icones";
-import { Camera, Eye, Layers, Palette, RotateCw, Sliders, Sparkles } from "lucide-react";
+import { Box, Camera, Eye, Layers, Palette, RotateCw, Sliders, Sparkles } from "lucide-react";
 import { apiAt, ApiError } from "@/lib/admin-api";
 import {
   applyLocation3dOverride,
@@ -17,8 +17,9 @@ import {
   type LocationSceneKind,
 } from "@/lib/location-cosmology";
 import { Hologram3dCanvas, type HologramCameraState } from "@/components/wiki/Hologram3dCanvas";
+import { Cosmology3dShapesEditor } from "@/components/wiki/Cosmology3dShapesEditor";
 
-type EditorTab = "scene" | "visual" | "physics" | "scales" | "zones";
+type EditorTab = "scene" | "shapes" | "visual" | "physics" | "scales" | "zones";
 
 const VISUAL_STYLES: ReadonlyArray<{ value: LocationScaleMode["visualStyle"]; label: string }> = [
   { value: "local", label: "Local (Terrestre)" },
@@ -121,7 +122,14 @@ export function Cosmology3dEditDrawer({
 }) {
   const router = useRouter();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
-  const [tab, setTab] = useState<EditorTab>("scene");
+  const [tab, setTab] = useState<EditorTab>(
+    currentOverride?.geometryMode === "custom" || currentOverride?.geometryMode === "overlay"
+      ? "shapes"
+      : "scene",
+  );
+  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(
+    currentOverride?.customShapes?.[0]?.id ?? null,
+  );
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -156,6 +164,11 @@ export function Cosmology3dEditDrawer({
       showGrid: currentOverride?.visual?.showGrid ?? true,
       scaleMultiplier: currentOverride?.visual?.scaleMultiplier ?? 1,
     },
+    geometryMode: currentOverride?.geometryMode ?? "preset",
+    customShapes:
+      currentOverride?.customShapes && currentOverride.customShapes.length > 0
+        ? structuredClone(currentOverride.customShapes)
+        : [],
     scaleModes:
       currentOverride?.scaleModes && currentOverride.scaleModes.length > 0
         ? structuredClone(currentOverride.scaleModes)
@@ -294,6 +307,11 @@ export function Cosmology3dEditDrawer({
 
   const tabs: ReadonlyArray<{ id: EditorTab; label: string; icon: React.ReactNode }> = [
     { id: "scene", label: "Scène & Caméra", icon: <Camera className="h-3.5 w-3.5" /> },
+    {
+      id: "shapes",
+      label: `Formes 3D (${draft.customShapes?.length ?? 0})`,
+      icon: <Box className="h-3.5 w-3.5" />,
+    },
     { id: "visual", label: "Apparence 3D", icon: <Palette className="h-3.5 w-3.5" /> },
     { id: "physics", label: "Données", icon: <Sliders className="h-3.5 w-3.5" /> },
     {
@@ -372,6 +390,7 @@ export function Cosmology3dEditDrawer({
                 onCameraChange={(patch) => setPreviewCamera((prev) => ({ ...prev, ...patch }))}
                 enableWheelZoom
                 liveCameraRef={liveCameraRef}
+                selectedShapeId={tab === "shapes" ? selectedShapeId : null}
                 className="h-full min-h-[260px] w-full cursor-grab select-none touch-none active:cursor-grabbing"
               />
 
@@ -676,7 +695,19 @@ export function Cosmology3dEditDrawer({
                 </div>
               )}
 
-              {/* ONGLET 2 : APPARENCE & EFFETS 3D */}
+              {/* ONGLET 2 : FORMES GÉOMÉTRIQUES 3D */}
+              {tab === "shapes" && (
+                <Cosmology3dShapesEditor
+                  geometryMode={draft.geometryMode ?? "preset"}
+                  shapes={draft.customShapes ?? []}
+                  selectedShapeId={selectedShapeId}
+                  onSelectShape={setSelectedShapeId}
+                  onChangeMode={(mode) => updateDraft((p) => ({ ...p, geometryMode: mode }))}
+                  onChangeShapes={(next) => updateDraft((p) => ({ ...p, customShapes: next }))}
+                />
+              )}
+
+              {/* ONGLET 3 : APPARENCE & EFFETS 3D */}
               {tab === "visual" && (
                 <div className="space-y-5">
                   <div>

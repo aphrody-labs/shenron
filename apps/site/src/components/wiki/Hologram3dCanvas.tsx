@@ -51,6 +51,7 @@ export function Hologram3dCanvas({
   enableWheelZoom = false,
   className,
   liveCameraRef,
+  selectedShapeId = null,
 }: {
   blueprint: LocationScaleBlueprint;
   activeScaleMode: LocationScaleMode;
@@ -61,6 +62,7 @@ export function Hologram3dCanvas({
   enableWheelZoom?: boolean;
   className?: string;
   liveCameraRef?: MutableRefObject<{ yaw: number; pitch: number; zoom: number }>;
+  selectedShapeId?: string | null;
 }) {
   const tGps = useTranslations("wiki.locationDetail.gps");
   const tHolo = useTranslations("wiki.locationDetail.gps.hologram");
@@ -75,8 +77,16 @@ export function Hologram3dCanvas({
     currentName,
     currentSlug,
     tHolo,
+    selectedShapeId,
   });
-  renderStateRef.current = { blueprint, activeScaleMode, currentName, currentSlug, tHolo };
+  renderStateRef.current = {
+    blueprint,
+    activeScaleMode,
+    currentName,
+    currentSlug,
+    tHolo,
+    selectedShapeId,
+  };
   const liveCameraOutRef = useRef(liveCameraRef);
   liveCameraOutRef.current = liveCameraRef;
 
@@ -500,9 +510,171 @@ export function Hologram3dCanvas({
       });
     };
 
+    const hexToRgba = (hex: string, alpha: number): string => {
+      const clean = hex.replace("#", "").trim();
+      const full =
+        clean.length === 3
+          ? clean
+              .split("")
+              .map((c) => c + c)
+              .join("")
+          : clean;
+      if (!/^[0-9a-fA-F]{6}$/.test(full)) return `rgba(56, 189, 248, ${alpha})`;
+      const r = parseInt(full.slice(0, 2), 16);
+      const g = parseInt(full.slice(2, 4), 16);
+      const b = parseInt(full.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    const addRing3D = (
+      cmds: RenderCmd[],
+      center: Vec3,
+      radius: number,
+      tiltX: number,
+      stroke: string,
+      yaw: number,
+      pitch: number,
+      zoom: number,
+      cw: number,
+      ch: number,
+      label?: string,
+    ) => {
+      const segs = 40;
+      const pts: ProjectedPoint[] = [];
+      let avgDepth = 0;
+      const ct = Math.cos(tiltX);
+      const st = Math.sin(tiltX);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const lx = Math.cos(a) * radius;
+        const lz = Math.sin(a) * radius;
+        const ry = -lz * st;
+        const rz = lz * ct;
+        const pr = project(
+          { x: center.x + lx, y: center.y + ry, z: center.z + rz },
+          cw,
+          ch,
+          yaw,
+          pitch,
+          zoom,
+        );
+        pts.push(pr);
+        avgDepth += pr.depth;
+      }
+      avgDepth /= pts.length;
+      cmds.push({
+        depth: avgDepth,
+        draw: () => {
+          ctx.save();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.sx, pt.sy);
+            else ctx.lineTo(pt.sx, pt.sy);
+          });
+          ctx.stroke();
+          ctx.restore();
+          if (label) {
+            const top = pts[Math.floor(segs / 4)] ?? pts[0]!;
+            drawPill(top.sx, top.sy - 14, label, "#fef08a", "rgba(10, 14, 24, 0.9)", stroke);
+          }
+        },
+      });
+    };
+
+    const addPyramid3D = (
+      cmds: RenderCmd[],
+      center: Vec3,
+      radius: number,
+      height: number,
+      stroke: string,
+      fill: string,
+      yaw: number,
+      pitch: number,
+      zoom: number,
+      cw: number,
+      ch: number,
+      label?: string,
+    ) => {
+      const apex = project(
+        { x: center.x, y: center.y + height / 2, z: center.z },
+        cw,
+        ch,
+        yaw,
+        pitch,
+        zoom,
+      );
+      const baseY = center.y - height / 2;
+      const base = [
+        { x: center.x - radius, y: baseY, z: center.z - radius },
+        { x: center.x + radius, y: baseY, z: center.z - radius },
+        { x: center.x + radius, y: baseY, z: center.z + radius },
+        { x: center.x - radius, y: baseY, z: center.z + radius },
+      ].map((pt) => project(pt, cw, ch, yaw, pitch, zoom));
+      const pc = project(center, cw, ch, yaw, pitch, zoom);
+      cmds.push({
+        depth: pc.depth,
+        draw: () => {
+          ctx.save();
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(base[0]!.sx, base[0]!.sy);
+          for (let i = 1; i < 4; i++) ctx.lineTo(base[i]!.sx, base[i]!.sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          for (let i = 0; i < 4; i++) {
+            const next = base[(i + 1) % 4]!;
+            ctx.beginPath();
+            ctx.moveTo(apex.sx, apex.sy);
+            ctx.lineTo(base[i]!.sx, base[i]!.sy);
+            ctx.lineTo(next.sx, next.sy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+          if (label) {
+            drawPill(apex.sx, apex.sy - 16, label, "#fde68a", "rgba(18, 12, 28, 0.92)", stroke);
+          }
+        },
+      });
+    };
+
+    const addSelectionMarker = (
+      cmds: RenderCmd[],
+      pos: Vec3,
+      yaw: number,
+      pitch: number,
+      zoom: number,
+      cw: number,
+      ch: number,
+      t: number,
+    ) => {
+      const p = project(pos, cw, ch, yaw, pitch, zoom);
+      cmds.push({
+        depth: p.depth - 20,
+        draw: () => {
+          const pulse = 18 + Math.sin(t * 5) * 4;
+          ctx.save();
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        },
+      });
+    };
+
     const renderFrame = () => {
       time += 0.016;
-      const { blueprint, activeScaleMode, currentName, currentSlug, tHolo } =
+      const { blueprint, activeScaleMode, currentName, currentSlug, tHolo, selectedShapeId } =
         renderStateRef.current;
       const visual = blueprint.visual;
       const targetCam = camRef.current;
@@ -592,532 +764,975 @@ export function Hologram3dCanvas({
       const cmds: RenderCmd[] = [];
       const kind = blueprint.sceneKind;
       const modeId = activeScaleMode.id;
+      const geometryMode = blueprint.geometryMode ?? "preset";
 
-      // 1) L'AUTRE MONDE & SOUS-ZONES
-      if (kind.startsWith("afterlife-")) {
-        if (modeId === "afterlife-koyama") {
-          const stack = [
-            {
-              y: -125,
-              label: tHolo("afterlifeKoyama.d3Living"),
-              color: "#10b981",
-              fill: "rgba(16,185,129,0.16)",
-            },
-            {
-              y: -90,
-              label: tHolo("afterlifeKoyama.d4Partition"),
-              color: "#38bdf8",
-              fill: "rgba(56,189,248,0.15)",
-            },
-            {
-              y: -55,
-              label: tHolo("afterlifeKoyama.d5Hierarchy"),
-              color: "#60a5fa",
-              fill: "rgba(96,165,250,0.15)",
-            },
-            {
-              y: -20,
-              label: tHolo("afterlifeKoyama.dnStack"),
-              color: "#818cf8",
-              fill: "rgba(129,140,248,0.16)",
-            },
-            {
-              y: 15,
-              label: tHolo("afterlifeKoyama.dInfinityPeak"),
-              color: "#a78bfa",
-              fill: "rgba(167,139,250,0.18)",
-            },
-          ];
-          for (let i = 0; i < stack.length; i++) {
-            const s = stack[i]!;
+      // Scène pré-construite (sautée uniquement si geometryMode === "custom")
+      if (geometryMode !== "custom") {
+        // 1) L'AUTRE MONDE & SOUS-ZONES
+        if (kind.startsWith("afterlife-")) {
+          if (modeId === "afterlife-koyama") {
+            const stack = [
+              {
+                y: -125,
+                label: tHolo("afterlifeKoyama.d3Living"),
+                color: "#10b981",
+                fill: "rgba(16,185,129,0.16)",
+              },
+              {
+                y: -90,
+                label: tHolo("afterlifeKoyama.d4Partition"),
+                color: "#38bdf8",
+                fill: "rgba(56,189,248,0.15)",
+              },
+              {
+                y: -55,
+                label: tHolo("afterlifeKoyama.d5Hierarchy"),
+                color: "#60a5fa",
+                fill: "rgba(96,165,250,0.15)",
+              },
+              {
+                y: -20,
+                label: tHolo("afterlifeKoyama.dnStack"),
+                color: "#818cf8",
+                fill: "rgba(129,140,248,0.16)",
+              },
+              {
+                y: 15,
+                label: tHolo("afterlifeKoyama.dInfinityPeak"),
+                color: "#a78bfa",
+                fill: "rgba(167,139,250,0.18)",
+              },
+            ];
+            for (let i = 0; i < stack.length; i++) {
+              const s = stack[i]!;
+              addPlane3D(
+                cmds,
+                { x: 0, y: s.y, z: 0 },
+                240 - i * 8,
+                175 - i * 6,
+                s.color,
+                s.fill,
+                5,
+                currentYaw,
+                currentPitch,
+                currentZoom,
+                cw,
+                ch,
+                s.label,
+              );
+            }
+            addBeam3D(
+              cmds,
+              { x: 0, y: 18, z: 0 },
+              { x: 0, y: 92, z: 0 },
+              "#f59e0b",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeKoyama.transcends"),
+            );
+            addSphere3D(
+              cmds,
+              { x: 0, y: 118, z: 0 },
+              52,
+              "#c084fc",
+              "rgba(192,132,252,0.45)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("nameOneA", { name: currentName }),
+              tHolo("afterlifeKoyama.beyondInfinity"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 118, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else if (modeId === "afterlife-daizenshuu") {
             addPlane3D(
               cmds,
-              { x: 0, y: s.y, z: 0 },
-              240 - i * 8,
-              175 - i * 6,
-              s.color,
-              s.fill,
+              { x: 0, y: -90, z: 0 },
+              260,
+              195,
+              "#38bdf8",
+              "rgba(56,189,248,0.18)",
+              8,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeDaizenshuu.flatPlane"),
+            );
+            addCube3D(
+              cmds,
+              { x: -85, y: -74, z: 45 },
+              26,
+              "#10b981",
+              "rgba(16,185,129,0.25)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("human3d"),
+            );
+            addBeam3D(
+              cmds,
+              { x: -75, y: -85, z: -40 },
+              { x: -75, y: 45, z: -40 },
+              "#fbbf24",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addBeam3D(
+              cmds,
+              { x: 75, y: -85, z: 40 },
+              { x: 75, y: 45, z: 40 },
+              "#fbbf24",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeDaizenshuu.axis5d"),
+            );
+            addCube3D(
+              cmds,
+              { x: 0, y: 78, z: 0 },
+              118,
+              "#818cf8",
+              "rgba(129,140,248,0.28)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addSphere3D(
+              cmds,
+              { x: 0, y: 78, z: 0 },
+              48,
+              "#a5b4fc",
+              "rgba(129,140,248,0.4)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeDaizenshuu.volume5d"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 78, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else {
+            // Sobre : preuve des infinités Univers ∞ = Paradis ∞ = Enfer ∞ ⊂ Autre Monde ∞
+            addPlane3D(
+              cmds,
+              { x: -135, y: -90, z: 0 },
+              160,
+              140,
+              "#38bdf8",
+              "rgba(56,189,248,0.14)",
               5,
               currentYaw,
               currentPitch,
               currentZoom,
               cw,
               ch,
-              s.label,
+            );
+            addSphere3D(
+              cmds,
+              { x: -135, y: -15, z: 0 },
+              58,
+              "#38bdf8",
+              "rgba(56,189,248,0.35)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeSober.mortalUniverse"),
+              tHolo("afterlifeSober.source"),
+            );
+            addCube3D(
+              cmds,
+              { x: -135, y: -55, z: 48 },
+              22,
+              "#10b981",
+              "rgba(16,185,129,0.25)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeSober.earthHuman"),
+            );
+
+            addBeam3D(
+              cmds,
+              { x: -65, y: -15, z: 0 },
+              { x: 35, y: 10, z: 0 },
+              "#fbbf24",
+              false,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeSober.sizeInfinite"),
+            );
+
+            addSphere3D(
+              cmds,
+              { x: 125, y: 15, z: 0 },
+              102,
+              "#818cf8",
+              "rgba(99,102,241,0.22)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addSphere3D(
+              cmds,
+              { x: 125, y: 60, z: 0 },
+              40,
+              "#a5b4fc",
+              "rgba(129,140,248,0.45)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeSober.heavenInfinite"),
+            );
+            addSphere3D(
+              cmds,
+              { x: 125, y: -32, z: 0 },
+              40,
+              "#f87171",
+              "rgba(239,68,68,0.38)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("afterlifeSober.hellInfinite"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 125, y: 15, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
             );
           }
-          addBeam3D(
-            cmds,
-            { x: 0, y: 18, z: 0 },
-            { x: 0, y: 92, z: 0 },
-            "#f59e0b",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeKoyama.transcends"),
-          );
-          addSphere3D(
-            cmds,
-            { x: 0, y: 118, z: 0 },
-            52,
-            "#c084fc",
-            "rgba(192,132,252,0.45)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("nameOneA", { name: currentName }),
-            tHolo("afterlifeKoyama.beyondInfinity"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 118, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else if (modeId === "afterlife-daizenshuu") {
-          addPlane3D(
-            cmds,
-            { x: 0, y: -90, z: 0 },
-            260,
-            195,
-            "#38bdf8",
-            "rgba(56,189,248,0.18)",
-            8,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeDaizenshuu.flatPlane"),
-          );
-          addCube3D(
-            cmds,
-            { x: -85, y: -74, z: 45 },
-            26,
-            "#10b981",
-            "rgba(16,185,129,0.25)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("human3d"),
-          );
-          addBeam3D(
-            cmds,
-            { x: -75, y: -85, z: -40 },
-            { x: -75, y: 45, z: -40 },
-            "#fbbf24",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addBeam3D(
-            cmds,
-            { x: 75, y: -85, z: 40 },
-            { x: 75, y: 45, z: 40 },
-            "#fbbf24",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeDaizenshuu.axis5d"),
-          );
-          addCube3D(
-            cmds,
-            { x: 0, y: 78, z: 0 },
-            118,
-            "#818cf8",
-            "rgba(129,140,248,0.28)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addSphere3D(
-            cmds,
-            { x: 0, y: 78, z: 0 },
-            48,
-            "#a5b4fc",
-            "rgba(129,140,248,0.4)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeDaizenshuu.volume5d"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 78, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else {
-          // Sobre : preuve des infinités Univers ∞ = Paradis ∞ = Enfer ∞ ⊂ Autre Monde ∞
-          addPlane3D(
-            cmds,
-            { x: -135, y: -90, z: 0 },
-            160,
-            140,
-            "#38bdf8",
-            "rgba(56,189,248,0.14)",
-            5,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addSphere3D(
-            cmds,
-            { x: -135, y: -15, z: 0 },
-            58,
-            "#38bdf8",
-            "rgba(56,189,248,0.35)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeSober.mortalUniverse"),
-            tHolo("afterlifeSober.source"),
-          );
-          addCube3D(
-            cmds,
-            { x: -135, y: -55, z: 48 },
-            22,
-            "#10b981",
-            "rgba(16,185,129,0.25)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeSober.earthHuman"),
-          );
-
-          addBeam3D(
-            cmds,
-            { x: -65, y: -15, z: 0 },
-            { x: 35, y: 10, z: 0 },
-            "#fbbf24",
-            false,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeSober.sizeInfinite"),
-          );
-
-          addSphere3D(
-            cmds,
-            { x: 125, y: 15, z: 0 },
-            102,
-            "#818cf8",
-            "rgba(99,102,241,0.22)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addSphere3D(
-            cmds,
-            { x: 125, y: 60, z: 0 },
-            40,
-            "#a5b4fc",
-            "rgba(129,140,248,0.45)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeSober.heavenInfinite"),
-          );
-          addSphere3D(
-            cmds,
-            { x: 125, y: -32, z: 0 },
-            40,
-            "#f87171",
-            "rgba(239,68,68,0.38)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("afterlifeSober.hellInfinite"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 125, y: 15, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        }
-      } else if (kind.startsWith("divine-")) {
-        const isKaioshin = kind === "divine-kaioshin";
-        if (modeId === "divine-koyama") {
-          const stack = [
-            { y: -120, label: tHolo("divineKoyama.d3Living"), color: "#10b981" },
-            { y: -78, label: tHolo("divineKoyama.dnHierarchy"), color: "#38bdf8" },
-            { y: -36, label: tHolo("divineKoyama.dInfinityPeak"), color: "#818cf8" },
-          ];
-          for (const s of stack)
+        } else if (kind.startsWith("divine-")) {
+          const isKaioshin = kind === "divine-kaioshin";
+          if (modeId === "divine-koyama") {
+            const stack = [
+              { y: -120, label: tHolo("divineKoyama.d3Living"), color: "#10b981" },
+              { y: -78, label: tHolo("divineKoyama.dnHierarchy"), color: "#38bdf8" },
+              { y: -36, label: tHolo("divineKoyama.dInfinityPeak"), color: "#818cf8" },
+            ];
+            for (const s of stack)
+              addPlane3D(
+                cmds,
+                { x: 0, y: s.y, z: 0 },
+                220,
+                165,
+                s.color,
+                "rgba(56,189,248,0.12)",
+                4,
+                currentYaw,
+                currentPitch,
+                currentZoom,
+                cw,
+                ch,
+                s.label,
+              );
+            addBeam3D(
+              cmds,
+              { x: 0, y: -32, z: 0 },
+              { x: 0, y: 42, z: 0 },
+              "#f59e0b",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("divineKoyama.jump"),
+            );
+            addSphere3D(
+              cmds,
+              { x: -20, y: 78, z: 0 },
+              54,
+              "#c084fc",
+              "rgba(192,132,252,0.35)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("divineKoyama.otherWorld"),
+            );
+            addSphere3D(
+              cmds,
+              { x: 115, y: 112, z: 25 },
+              34,
+              "#fbbf24",
+              "rgba(245,158,11,0.48)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              "Kaiōshinkai (1-A+)",
+            );
+            addDragonBallBeacon(
+              cmds,
+              isKaioshin ? { x: 115, y: 112, z: 25 } : { x: -20, y: 78, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else if (modeId === "divine-5d-6d") {
             addPlane3D(
               cmds,
-              { x: 0, y: s.y, z: 0 },
-              220,
+              { x: 0, y: -110, z: 0 },
+              250,
+              185,
+              "#10b981",
+              "rgba(16,185,129,0.14)",
+              5,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("divineStrata.stratum1"),
+            );
+            addPlane3D(
+              cmds,
+              { x: 0, y: -35, z: 0 },
+              225,
               165,
-              s.color,
-              "rgba(56,189,248,0.12)",
+              "#818cf8",
+              "rgba(129,140,248,0.18)",
+              5,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("divineStrata.stratum2"),
+            );
+            addPlane3D(
+              cmds,
+              { x: 0, y: 40, z: 0 },
+              195,
+              145,
+              "#f59e0b",
+              "rgba(245,158,11,0.18)",
               4,
               currentYaw,
               currentPitch,
               currentZoom,
               cw,
               ch,
-              s.label,
+              tHolo("divineStrata.stratum3"),
             );
-          addBeam3D(
-            cmds,
-            { x: 0, y: -32, z: 0 },
-            { x: 0, y: 42, z: 0 },
-            "#f59e0b",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineKoyama.jump"),
-          );
+            addSphere3D(
+              cmds,
+              { x: 0, y: 112, z: 0 },
+              38,
+              "#fb923c",
+              "rgba(249,115,22,0.48)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("divineStrata.stratum4"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 112, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else {
+            addSphere3D(
+              cmds,
+              { x: -40, y: 0, z: 0 },
+              105,
+              "#818cf8",
+              "rgba(99,102,241,0.3)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("divineMacrocosm.macrocosm"),
+              tHolo("divineMacrocosm.halves"),
+              true,
+            );
+            addBeam3D(
+              cmds,
+              { x: 55, y: 35, z: 0 },
+              { x: 125, y: 72, z: 20 },
+              "#f59e0b",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addSphere3D(
+              cmds,
+              { x: 145, y: 80, z: 25 },
+              38,
+              "#fbbf24",
+              "rgba(245,158,11,0.45)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              "Kaiōshinkai",
+              tHolo("divineMacrocosm.outerOrbit"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              isKaioshin
+                ? { x: 145, y: 80, z: 25 }
+                : kind === "divine-beerus"
+                  ? { x: 120, y: -30, z: 45 }
+                  : { x: -40, y: 0, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          }
+        } else if (kind === "living-planet" || kind === "living-galaxies") {
+          if (modeId === "high-3a-infinite") {
+            addPlane3D(
+              cmds,
+              { x: 0, y: -70, z: 0 },
+              320,
+              260,
+              "#fb923c",
+              "rgba(249,115,22,0.1)",
+              10,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addSphere3D(
+              cmds,
+              { x: 0, y: 10, z: 0 },
+              95,
+              "#fb923c",
+              "rgba(249,115,22,0.22)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingInfinite.infiniteSpace"),
+              tHolo("livingInfinite.infiniteGalaxies"),
+            );
+            addCube3D(
+              cmds,
+              { x: -115, y: -52, z: 75 },
+              20,
+              "#10b981",
+              "rgba(16,185,129,0.3)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingInfinite.finiteEarth"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 10, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else if (modeId === "low-2c-spacetime") {
+            addPlane3D(
+              cmds,
+              { x: 0, y: -85, z: 0 },
+              240,
+              180,
+              "#38bdf8",
+              "rgba(56,189,248,0.16)",
+              6,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingSpacetime.space3d"),
+            );
+            addBeam3D(
+              cmds,
+              { x: 0, y: -85, z: 0 },
+              { x: 0, y: 85, z: 0 },
+              "#fbbf24",
+              false,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingSpacetime.timeAxis"),
+            );
+            addPlane3D(
+              cmds,
+              { x: 0, y: 85, z: 0 },
+              240,
+              180,
+              "#818cf8",
+              "rgba(129,140,248,0.16)",
+              6,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingSpacetime.otherWorldVeil"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 65, y: 0, z: 30 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else {
+            addSphere3D(
+              cmds,
+              { x: -125, y: -25, z: 20 },
+              38,
+              "#10b981",
+              "rgba(16,185,129,0.4)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingPlanet.earth1g"),
+              tHolo("livingPlanet.humans3d"),
+            );
+            addBeam3D(
+              cmds,
+              { x: -85, y: -20, z: 15 },
+              { x: 75, y: 20, z: -15 },
+              "#38bdf8",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("livingPlanet.lightYears"),
+            );
+            addSphere3D(
+              cmds,
+              { x: 115, y: 25, z: -20 },
+              56,
+              "#38bdf8",
+              "rgba(56,189,248,0.38)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              currentName,
+              blueprint.gravityLabel,
+            );
+            if (currentSlug === "planete-namek") {
+              addSphere3D(
+                cmds,
+                { x: 165, y: 85, z: -45 },
+                12,
+                "#fef08a",
+                "rgba(254,240,138,0.85)",
+                currentYaw,
+                currentPitch,
+                currentZoom,
+                cw,
+                ch,
+              );
+              addSphere3D(
+                cmds,
+                { x: 70, y: 90, z: -30 },
+                10,
+                "#fef08a",
+                "rgba(254,240,138,0.85)",
+                currentYaw,
+                currentPitch,
+                currentZoom,
+                cw,
+                ch,
+              );
+              addSphere3D(
+                cmds,
+                { x: 150, y: 65, z: 35 },
+                11,
+                "#fef08a",
+                "rgba(254,240,138,0.85)",
+                currentYaw,
+                currentPitch,
+                currentZoom,
+                cw,
+                ch,
+              );
+            }
+            addDragonBallBeacon(
+              cmds,
+              { x: 115, y: 25, z: -20 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          }
+        } else if (kind === "multiverse-zeno" || kind === "multiverse-void") {
+          if (modeId === "void-koyama") {
+            addPlane3D(
+              cmds,
+              { x: 0, y: -115, z: 0 },
+              240,
+              180,
+              "#38bdf8",
+              "rgba(56,189,248,0.14)",
+              5,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("multiverseKoyama.infiniteHierarchies"),
+            );
+            addBeam3D(
+              cmds,
+              { x: 0, y: -105, z: 0 },
+              { x: 0, y: 40, z: 0 },
+              "#c084fc",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("multiverseKoyama.outsideRealities", { universes: UNIVERSE_COUNT }),
+            );
+            addSphere3D(
+              cmds,
+              { x: 0, y: 78, z: 0 },
+              58,
+              "#e879f9",
+              "rgba(232,121,249,0.45)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              currentName,
+              tHolo("multiverseKoyama.peakVoid"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 78, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else if (kind === "multiverse-zeno") {
+            addSphere3D(
+              cmds,
+              { x: 0, y: 98, z: 0 },
+              48,
+              "#e9d5ff",
+              "rgba(168,85,247,0.5)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("multiverse.zenoPalace"),
+            );
+            for (let i = 0; i < UNIVERSE_COUNT; i++) {
+              const ang = (i / UNIVERSE_COUNT) * Math.PI * 2 + time * 0.25;
+              const r = 135;
+              const px = Math.cos(ang) * r;
+              const pz = Math.sin(ang) * r;
+              const isU7 = i === 6;
+              addSphere3D(
+                cmds,
+                { x: px, y: -45, z: pz },
+                isU7 ? 20 : 15,
+                isU7 ? "#10b981" : "#c084fc",
+                isU7 ? "rgba(16,185,129,0.45)" : "rgba(192,132,252,0.3)",
+                currentYaw,
+                currentPitch,
+                currentZoom,
+                cw,
+                ch,
+                isU7 ? tHolo("multiverse.u7Earth") : `U${i + 1}`,
+              );
+            }
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 98, z: 0 },
+              tHolo("multiverse.zenoPalace"),
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else {
+            addSphere3D(
+              cmds,
+              { x: -135, y: -30, z: 20 },
+              48,
+              "#818cf8",
+              "rgba(129,140,248,0.28)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("multiverse.twelveUniverses"),
+              tHolo("multiverse.timeSpace"),
+            );
+            addPlane3D(
+              cmds,
+              { x: 75, y: -25, z: 0 },
+              175,
+              175,
+              "#e879f9",
+              "rgba(168,85,247,0.2)",
+              6,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("multiverse.arena"),
+            );
+            addBeam3D(
+              cmds,
+              { x: 75, y: -25, z: 0 },
+              { x: 75, y: 55, z: 0 },
+              "#c084fc",
+              false,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("multiverse.timePillar"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 75, y: 35, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          }
+        } else if (
+          kind === "pocket-makai" ||
+          kind === "pocket-time-chamber" ||
+          kind.startsWith("pocket-")
+        ) {
+          if (modeId === "rymus-koyama") {
+            addPlane3D(
+              cmds,
+              { x: 0, y: -110, z: 0 },
+              240,
+              175,
+              "#818cf8",
+              "rgba(129,140,248,0.16)",
+              5,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("pocket.outerMacrocosms", { universes: UNIVERSE_COUNT }),
+            );
+            addSphere3D(
+              cmds,
+              { x: 0, y: 65, z: 0 },
+              64,
+              "#f43f5e",
+              "rgba(244,63,94,0.42)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("pocket.primordialMakai"),
+              tHolo("pocket.rymusOrigin"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 0, y: 65, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else {
+            addCube3D(
+              cmds,
+              { x: -120, y: -20, z: 0 },
+              68,
+              "#10b981",
+              "rgba(16,185,129,0.22)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("pocket.plane3d"),
+            );
+            addBeam3D(
+              cmds,
+              { x: -70, y: -10, z: 0 },
+              { x: 35, y: 10, z: 0 },
+              "#f43f5e",
+              true,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              kind === "pocket-time-chamber" ? tHolo("pocket.door365") : tHolo("pocket.sealRift"),
+            );
+            addPlane3D(
+              cmds,
+              { x: 110, y: -40, z: 0 },
+              170,
+              150,
+              "#f43f5e",
+              "rgba(244,63,94,0.18)",
+              6,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addSphere3D(
+              cmds,
+              { x: 110, y: 25, z: 0 },
+              62,
+              "#fb7185",
+              "rgba(244,63,94,0.34)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              currentName,
+              blueprint.gravityLabel,
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 110, y: 25, z: 0 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          }
+        } else if (kind === "other-universe") {
           addSphere3D(
             cmds,
-            { x: -20, y: 78, z: 0 },
-            54,
-            "#c084fc",
-            "rgba(192,132,252,0.35)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineKoyama.otherWorld"),
-          );
-          addSphere3D(
-            cmds,
-            { x: 115, y: 112, z: 25 },
-            34,
-            "#fbbf24",
-            "rgba(245,158,11,0.48)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            "Kaiōshinkai (1-A+)",
-          );
-          addDragonBallBeacon(
-            cmds,
-            isKaioshin ? { x: 115, y: 112, z: 25 } : { x: -20, y: 78, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else if (modeId === "divine-5d-6d") {
-          addPlane3D(
-            cmds,
-            { x: 0, y: -110, z: 0 },
-            250,
-            185,
-            "#10b981",
-            "rgba(16,185,129,0.14)",
-            5,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineStrata.stratum1"),
-          );
-          addPlane3D(
-            cmds,
-            { x: 0, y: -35, z: 0 },
-            225,
-            165,
-            "#818cf8",
-            "rgba(129,140,248,0.18)",
-            5,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineStrata.stratum2"),
-          );
-          addPlane3D(
-            cmds,
-            { x: 0, y: 40, z: 0 },
-            195,
-            145,
-            "#f59e0b",
-            "rgba(245,158,11,0.18)",
-            4,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineStrata.stratum3"),
-          );
-          addSphere3D(
-            cmds,
-            { x: 0, y: 112, z: 0 },
-            38,
-            "#fb923c",
-            "rgba(249,115,22,0.48)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineStrata.stratum4"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 112, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else {
-          addSphere3D(
-            cmds,
-            { x: -40, y: 0, z: 0 },
-            105,
-            "#818cf8",
-            "rgba(99,102,241,0.3)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("divineMacrocosm.macrocosm"),
-            tHolo("divineMacrocosm.halves"),
-            true,
-          );
-          addBeam3D(
-            cmds,
-            { x: 55, y: 35, z: 0 },
-            { x: 125, y: 72, z: 20 },
-            "#f59e0b",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addSphere3D(
-            cmds,
-            { x: 145, y: 80, z: 25 },
-            38,
-            "#fbbf24",
-            "rgba(245,158,11,0.45)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            "Kaiōshinkai",
-            tHolo("divineMacrocosm.outerOrbit"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            isKaioshin
-              ? { x: 145, y: 80, z: 25 }
-              : kind === "divine-beerus"
-                ? { x: 120, y: -30, z: 45 }
-                : { x: -40, y: 0, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        }
-      } else if (kind === "living-planet" || kind === "living-galaxies") {
-        if (modeId === "high-3a-infinite") {
-          addPlane3D(
-            cmds,
-            { x: 0, y: -70, z: 0 },
-            320,
-            260,
-            "#fb923c",
-            "rgba(249,115,22,0.1)",
-            10,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addSphere3D(
-            cmds,
-            { x: 0, y: 10, z: 0 },
-            95,
-            "#fb923c",
-            "rgba(249,115,22,0.22)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("livingInfinite.infiniteSpace"),
-            tHolo("livingInfinite.infiniteGalaxies"),
-          );
-          addCube3D(
-            cmds,
-            { x: -115, y: -52, z: 75 },
-            20,
+            { x: -125, y: 0, z: 0 },
+            76,
             "#10b981",
             "rgba(16,185,129,0.3)",
             currentYaw,
@@ -1125,66 +1740,41 @@ export function Hologram3dCanvas({
             currentZoom,
             cw,
             ch,
-            tHolo("livingInfinite.finiteEarth"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 10, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else if (modeId === "low-2c-spacetime") {
-          addPlane3D(
-            cmds,
-            { x: 0, y: -85, z: 0 },
-            240,
-            180,
-            "#38bdf8",
-            "rgba(56,189,248,0.16)",
-            6,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("livingSpacetime.space3d"),
-          );
-          addBeam3D(
-            cmds,
-            { x: 0, y: -85, z: 0 },
-            { x: 0, y: 85, z: 0 },
-            "#fbbf24",
-            false,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("livingSpacetime.timeAxis"),
+            tHolo("otherUniverse.universe7"),
+            tHolo("otherUniverse.earth3d"),
           );
           addPlane3D(
             cmds,
-            { x: 0, y: 85, z: 0 },
-            240,
-            180,
-            "#818cf8",
-            "rgba(129,140,248,0.16)",
-            6,
+            { x: 0, y: 0, z: 0 },
+            12,
+            185,
+            "#06b6d4",
+            "rgba(6,182,212,0.45)",
+            0,
             currentYaw,
             currentPitch,
             currentZoom,
             cw,
             ch,
-            tHolo("livingSpacetime.otherWorldVeil"),
+            tHolo("otherUniverse.wall"),
+          );
+          addSphere3D(
+            cmds,
+            { x: 125, y: 0, z: 0 },
+            76,
+            "#06b6d4",
+            "rgba(6,182,212,0.35)",
+            currentYaw,
+            currentPitch,
+            currentZoom,
+            cw,
+            ch,
+            tHolo("otherUniverse.universe6"),
+            currentName,
           );
           addDragonBallBeacon(
             cmds,
-            { x: 65, y: 0, z: 30 },
+            { x: 125, y: 0, z: 0 },
             currentName,
             currentYaw,
             currentPitch,
@@ -1193,521 +1783,78 @@ export function Hologram3dCanvas({
             ch,
             time,
           );
-        } else {
-          addSphere3D(
-            cmds,
-            { x: -125, y: -25, z: 20 },
-            38,
-            "#10b981",
-            "rgba(16,185,129,0.4)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("livingPlanet.earth1g"),
-            tHolo("livingPlanet.humans3d"),
-          );
-          addBeam3D(
-            cmds,
-            { x: -85, y: -20, z: 15 },
-            { x: 75, y: 20, z: -15 },
-            "#38bdf8",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("livingPlanet.lightYears"),
-          );
-          addSphere3D(
-            cmds,
-            { x: 115, y: 25, z: -20 },
-            56,
-            "#38bdf8",
-            "rgba(56,189,248,0.38)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            currentName,
-            blueprint.gravityLabel,
-          );
-          if (currentSlug === "planete-namek") {
-            addSphere3D(
-              cmds,
-              { x: 165, y: 85, z: -45 },
-              12,
-              "#fef08a",
-              "rgba(254,240,138,0.85)",
-              currentYaw,
-              currentPitch,
-              currentZoom,
-              cw,
-              ch,
-            );
-            addSphere3D(
-              cmds,
-              { x: 70, y: 90, z: -30 },
-              10,
-              "#fef08a",
-              "rgba(254,240,138,0.85)",
-              currentYaw,
-              currentPitch,
-              currentZoom,
-              cw,
-              ch,
-            );
-            addSphere3D(
-              cmds,
-              { x: 150, y: 65, z: 35 },
-              11,
-              "#fef08a",
-              "rgba(254,240,138,0.85)",
-              currentYaw,
-              currentPitch,
-              currentZoom,
-              cw,
-              ch,
-            );
-          }
-          addDragonBallBeacon(
-            cmds,
-            { x: 115, y: 25, z: -20 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        }
-      } else if (kind === "multiverse-zeno" || kind === "multiverse-void") {
-        if (modeId === "void-koyama") {
+        } else if (kind === "terrestrial-vertical") {
           addPlane3D(
             cmds,
             { x: 0, y: -115, z: 0 },
-            240,
-            180,
-            "#38bdf8",
-            "rgba(56,189,248,0.14)",
+            210,
+            165,
+            "#10b981",
+            "rgba(16,185,129,0.2)",
             5,
             currentYaw,
             currentPitch,
             currentZoom,
             cw,
             ch,
-            tHolo("multiverseKoyama.infiniteHierarchies"),
+            tHolo("vertical.ground"),
           );
           addBeam3D(
             cmds,
-            { x: 0, y: -105, z: 0 },
-            { x: 0, y: 40, z: 0 },
-            "#c084fc",
-            true,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("multiverseKoyama.outsideRealities", { universes: UNIVERSE_COUNT }),
-          );
-          addSphere3D(
-            cmds,
-            { x: 0, y: 78, z: 0 },
-            58,
-            "#e879f9",
-            "rgba(232,121,249,0.45)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            currentName,
-            tHolo("multiverseKoyama.peakVoid"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 78, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else if (kind === "multiverse-zeno") {
-          addSphere3D(
-            cmds,
-            { x: 0, y: 98, z: 0 },
-            48,
-            "#e9d5ff",
-            "rgba(168,85,247,0.5)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("multiverse.zenoPalace"),
-          );
-          for (let i = 0; i < UNIVERSE_COUNT; i++) {
-            const ang = (i / UNIVERSE_COUNT) * Math.PI * 2 + time * 0.25;
-            const r = 135;
-            const px = Math.cos(ang) * r;
-            const pz = Math.sin(ang) * r;
-            const isU7 = i === 6;
-            addSphere3D(
-              cmds,
-              { x: px, y: -45, z: pz },
-              isU7 ? 20 : 15,
-              isU7 ? "#10b981" : "#c084fc",
-              isU7 ? "rgba(16,185,129,0.45)" : "rgba(192,132,252,0.3)",
-              currentYaw,
-              currentPitch,
-              currentZoom,
-              cw,
-              ch,
-              isU7 ? tHolo("multiverse.u7Earth") : `U${i + 1}`,
-            );
-          }
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 98, z: 0 },
-            tHolo("multiverse.zenoPalace"),
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else {
-          addSphere3D(
-            cmds,
-            { x: -135, y: -30, z: 20 },
-            48,
-            "#818cf8",
-            "rgba(129,140,248,0.28)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("multiverse.twelveUniverses"),
-            tHolo("multiverse.timeSpace"),
-          );
-          addPlane3D(
-            cmds,
-            { x: 75, y: -25, z: 0 },
-            175,
-            175,
-            "#e879f9",
-            "rgba(168,85,247,0.2)",
-            6,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("multiverse.arena"),
-          );
-          addBeam3D(
-            cmds,
-            { x: 75, y: -25, z: 0 },
-            { x: 75, y: 55, z: 0 },
-            "#c084fc",
+            { x: 0, y: -115, z: 0 },
+            { x: 0, y: 5, z: 0 },
+            "#34d399",
             false,
             currentYaw,
             currentPitch,
             currentZoom,
             cw,
             ch,
-            tHolo("multiverse.timePillar"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 75, y: 35, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        }
-      } else if (
-        kind === "pocket-makai" ||
-        kind === "pocket-time-chamber" ||
-        kind.startsWith("pocket-")
-      ) {
-        if (modeId === "rymus-koyama") {
-          addPlane3D(
-            cmds,
-            { x: 0, y: -110, z: 0 },
-            240,
-            175,
-            "#818cf8",
-            "rgba(129,140,248,0.16)",
-            5,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("pocket.outerMacrocosms", { universes: UNIVERSE_COUNT }),
           );
           addSphere3D(
             cmds,
-            { x: 0, y: 65, z: 0 },
-            64,
-            "#f43f5e",
-            "rgba(244,63,94,0.42)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("pocket.primordialMakai"),
-            tHolo("pocket.rymusOrigin"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 0, y: 65, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        } else {
-          addCube3D(
-            cmds,
-            { x: -120, y: -20, z: 0 },
-            68,
+            { x: 0, y: 5, z: 0 },
+            24,
             "#10b981",
-            "rgba(16,185,129,0.22)",
+            "rgba(16,185,129,0.45)",
             currentYaw,
             currentPitch,
             currentZoom,
             cw,
             ch,
-            tHolo("pocket.plane3d"),
+            tHolo("vertical.karinTower"),
           );
           addBeam3D(
             cmds,
-            { x: -70, y: -10, z: 0 },
-            { x: 35, y: 10, z: 0 },
-            "#f43f5e",
-            true,
+            { x: 0, y: 28, z: 0 },
+            { x: 0, y: 95, z: 0 },
+            "#ef4444",
+            false,
             currentYaw,
             currentPitch,
             currentZoom,
             cw,
             ch,
-            kind === "pocket-time-chamber" ? tHolo("pocket.door365") : tHolo("pocket.sealRift"),
+            "Nyoibō",
           );
           addPlane3D(
             cmds,
-            { x: 110, y: -40, z: 0 },
-            170,
-            150,
-            "#f43f5e",
-            "rgba(244,63,94,0.18)",
-            6,
+            { x: 0, y: 100, z: 0 },
+            135,
+            110,
+            "#5eead4",
+            "rgba(20,184,166,0.28)",
+            4,
             currentYaw,
             currentPitch,
             currentZoom,
             cw,
             ch,
-          );
-          addSphere3D(
-            cmds,
-            { x: 110, y: 25, z: 0 },
-            62,
-            "#fb7185",
-            "rgba(244,63,94,0.34)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            currentName,
-            blueprint.gravityLabel,
+            tHolo("vertical.lookout"),
           );
           addDragonBallBeacon(
             cmds,
-            { x: 110, y: 25, z: 0 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
-        }
-      } else if (kind === "other-universe") {
-        addSphere3D(
-          cmds,
-          { x: -125, y: 0, z: 0 },
-          76,
-          "#10b981",
-          "rgba(16,185,129,0.3)",
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          tHolo("otherUniverse.universe7"),
-          tHolo("otherUniverse.earth3d"),
-        );
-        addPlane3D(
-          cmds,
-          { x: 0, y: 0, z: 0 },
-          12,
-          185,
-          "#06b6d4",
-          "rgba(6,182,212,0.45)",
-          0,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          tHolo("otherUniverse.wall"),
-        );
-        addSphere3D(
-          cmds,
-          { x: 125, y: 0, z: 0 },
-          76,
-          "#06b6d4",
-          "rgba(6,182,212,0.35)",
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          tHolo("otherUniverse.universe6"),
-          currentName,
-        );
-        addDragonBallBeacon(
-          cmds,
-          { x: 125, y: 0, z: 0 },
-          currentName,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          time,
-        );
-      } else if (kind === "terrestrial-vertical") {
-        addPlane3D(
-          cmds,
-          { x: 0, y: -115, z: 0 },
-          210,
-          165,
-          "#10b981",
-          "rgba(16,185,129,0.2)",
-          5,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          tHolo("vertical.ground"),
-        );
-        addBeam3D(
-          cmds,
-          { x: 0, y: -115, z: 0 },
-          { x: 0, y: 5, z: 0 },
-          "#34d399",
-          false,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-        );
-        addSphere3D(
-          cmds,
-          { x: 0, y: 5, z: 0 },
-          24,
-          "#10b981",
-          "rgba(16,185,129,0.45)",
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          tHolo("vertical.karinTower"),
-        );
-        addBeam3D(
-          cmds,
-          { x: 0, y: 28, z: 0 },
-          { x: 0, y: 95, z: 0 },
-          "#ef4444",
-          false,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          "Nyoibō",
-        );
-        addPlane3D(
-          cmds,
-          { x: 0, y: 100, z: 0 },
-          135,
-          110,
-          "#5eead4",
-          "rgba(20,184,166,0.28)",
-          4,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          tHolo("vertical.lookout"),
-        );
-        addDragonBallBeacon(
-          cmds,
-          currentSlug === "sanctuaire-de-dieu" ? { x: 0, y: 100, z: 0 } : { x: 0, y: 5, z: 0 },
-          currentName,
-          currentYaw,
-          currentPitch,
-          currentZoom,
-          cw,
-          ch,
-          time,
-        );
-      } else {
-        // Terrestre local (1:1 Humain vs Terrain vs Globe)
-        if (modeId === "planet-anchor") {
-          addSphere3D(
-            cmds,
-            { x: 0, y: 0, z: 0 },
-            95,
-            "#38bdf8",
-            "rgba(14,165,233,0.35)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("terrestrial.planetEarth"),
-            tHolo("terrestrial.northGalaxy"),
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 25, y: 35, z: 80 },
+            currentSlug === "sanctuaire-de-dieu" ? { x: 0, y: 100, z: 0 } : { x: 0, y: 5, z: 0 },
             currentName,
             currentYaw,
             currentPitch,
@@ -1717,56 +1864,206 @@ export function Hologram3dCanvas({
             time,
           );
         } else {
-          addPlane3D(
-            cmds,
-            { x: 0, y: -55, z: 0 },
-            260,
-            200,
-            "#10b981",
-            "rgba(16,185,129,0.16)",
-            6,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addCube3D(
-            cmds,
-            { x: -95, y: -32, z: 35 },
-            38,
-            "#10b981",
-            "rgba(16,185,129,0.28)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            tHolo("terrestrial.humanScale"),
-          );
-          addCube3D(
-            cmds,
-            { x: 65, y: -10, z: -20 },
-            74,
-            activeScaleMode.colorHex,
-            "rgba(249,115,22,0.25)",
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-          );
-          addDragonBallBeacon(
-            cmds,
-            { x: 65, y: 20, z: -20 },
-            currentName,
-            currentYaw,
-            currentPitch,
-            currentZoom,
-            cw,
-            ch,
-            time,
-          );
+          // Terrestre local (1:1 Humain vs Terrain vs Globe)
+          if (modeId === "planet-anchor") {
+            addSphere3D(
+              cmds,
+              { x: 0, y: 0, z: 0 },
+              95,
+              "#38bdf8",
+              "rgba(14,165,233,0.35)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("terrestrial.planetEarth"),
+              tHolo("terrestrial.northGalaxy"),
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 25, y: 35, z: 80 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          } else {
+            addPlane3D(
+              cmds,
+              { x: 0, y: -55, z: 0 },
+              260,
+              200,
+              "#10b981",
+              "rgba(16,185,129,0.16)",
+              6,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addCube3D(
+              cmds,
+              { x: -95, y: -32, z: 35 },
+              38,
+              "#10b981",
+              "rgba(16,185,129,0.28)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              tHolo("terrestrial.humanScale"),
+            );
+            addCube3D(
+              cmds,
+              { x: 65, y: -10, z: -20 },
+              74,
+              activeScaleMode.colorHex,
+              "rgba(249,115,22,0.25)",
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+            );
+            addDragonBallBeacon(
+              cmds,
+              { x: 65, y: 20, z: -20 },
+              currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          }
+        }
+      } // fin geometryMode !== "custom"
+
+      // Formes géométriques 3D personnalisées (mode "overlay" ou "custom")
+      if (
+        (geometryMode === "custom" || geometryMode === "overlay") &&
+        blueprint.customShapes &&
+        blueprint.customShapes.length > 0
+      ) {
+        for (const shape of blueprint.customShapes) {
+          if (shape.visible === false) continue;
+          const isSelected = Boolean(selectedShapeId && shape.id === selectedShapeId);
+          const stroke = isSelected ? "#facc15" : shape.color || "#38bdf8";
+          const alpha = Math.max(0.02, Math.min(0.65, shape.fillOpacity ?? 0.2));
+          const fill = hexToRgba(shape.color || "#38bdf8", alpha);
+          const center: Vec3 = { x: shape.x, y: shape.y, z: shape.z };
+
+          if (shape.type === "sphere") {
+            addSphere3D(
+              cmds,
+              center,
+              shape.radius ?? 55,
+              stroke,
+              fill,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              shape.label || undefined,
+            );
+          } else if (shape.type === "plane") {
+            addPlane3D(
+              cmds,
+              center,
+              shape.width ?? 160,
+              shape.depth ?? 160,
+              stroke,
+              fill,
+              shape.gridLines ?? 6,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              shape.label || undefined,
+            );
+          } else if (shape.type === "cube") {
+            addCube3D(
+              cmds,
+              center,
+              shape.width ?? 70,
+              stroke,
+              fill,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              shape.label || undefined,
+            );
+          } else if (shape.type === "ring") {
+            addRing3D(
+              cmds,
+              center,
+              shape.radius ?? 110,
+              shape.tiltX ?? 0.2,
+              stroke,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              shape.label || undefined,
+            );
+          } else if (shape.type === "pyramid") {
+            addPyramid3D(
+              cmds,
+              center,
+              shape.radius ?? 50,
+              shape.height ?? 75,
+              stroke,
+              fill,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              shape.label || undefined,
+            );
+          } else if (shape.type === "beam") {
+            addBeam3D(
+              cmds,
+              center,
+              { x: shape.x2 ?? shape.x, y: shape.y2 ?? shape.y + 90, z: shape.z2 ?? shape.z },
+              stroke,
+              Boolean(shape.dashed),
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              shape.label || undefined,
+            );
+          } else if (shape.type === "beacon") {
+            addDragonBallBeacon(
+              cmds,
+              center,
+              shape.label || currentName,
+              currentYaw,
+              currentPitch,
+              currentZoom,
+              cw,
+              ch,
+              time,
+            );
+          }
+
+          if (isSelected) {
+            addSelectionMarker(cmds, center, currentYaw, currentPitch, currentZoom, cw, ch, time);
+          }
         }
       }
 
