@@ -41,13 +41,17 @@ export function HomeCanonArbitre({
       moreLabel={<T k="home.canon.readDoctrine" />}
       className={className}
     >
-      <div className="rounded-xl border border-white/[0.08] bg-dbz-card/80 p-4 sm:p-5">
+      <div className="relative overflow-hidden rounded-2xl border border-amber-300/20 bg-gradient-to-br from-dbz-card/90 via-dbz-bg/90 to-dbz-card/80 p-4 shadow-[0_12px_36px_-16px_rgba(0,0,0,0.75)] sm:p-6">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(ellipse_60%_70%_at_50%_0%,rgba(254,134,72,0.14),transparent_72%)]"
+        />
         <form
           action="/wiki/canon"
           method="get"
           role="search"
           aria-labelledby="home-canon-form-label"
-          className="flex flex-col gap-2 sm:flex-row"
+          className="relative z-10 flex flex-col gap-2.5 sm:flex-row"
         >
           {/* Un composant serveur ne sait pas remplir un `aria-label` depuis le
 					    dictionnaire — il n'a pas de contexte de langue. L'étiquette est
@@ -68,11 +72,11 @@ export function HomeCanonArbitre({
             placeholder={placeholder}
             autoComplete="off"
             enterKeyHint="search"
-            className="min-h-12 min-w-0 flex-1 rounded-lg border border-white/15 bg-dbz-bg/80 px-4 text-base text-white placeholder:text-white/45 focus:border-dbz-orange focus:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange/60"
+            className="min-h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-4 text-base text-white placeholder:text-white/45 transition-[border-color,box-shadow] duration-150 focus:border-amber-300/80 focus:shadow-[0_0_24px_-4px_rgba(254,134,72,0.45)] focus:outline-none"
           />
           <button
             type="submit"
-            className="cursor-pointer min-h-12 rounded-lg bg-dbz-orange px-5 font-display text-sm font-bold text-dbz-bg transition-[background-color,scale,translate] duration-150 ease-out hover:-translate-y-0.5 hover:bg-dbz-gold active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
+            className="cursor-pointer min-h-12 rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-6 font-display text-sm font-extrabold text-black shadow-[0_6px_20px_-6px_rgba(254,134,72,0.55)] transition-[transform,filter] duration-150 ease-out hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.96] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
           >
             <T k="home.canon.submit" />
           </button>
@@ -81,18 +85,20 @@ export function HomeCanonArbitre({
         <p id="home-canon-rangs" className="sr-only">
           <T k="home.canon.tiersLabel" />
         </p>
-        <ul className="mt-4 flex flex-wrap gap-1.5" aria-labelledby="home-canon-rangs">
+        <ul className="relative z-10 mt-4 flex flex-wrap gap-2" aria-labelledby="home-canon-rangs">
           {rangs.map((rang) => (
-            <li
-              key={rang.id}
-              className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-white/80"
-            >
-              <span
-                aria-hidden
-                className="inline-block size-2.5 rounded-full"
-                style={{ backgroundColor: rang.couleur }}
-              />
-              {rang.court}
+            <li key={rang.id}>
+              <Link
+                href={`/wiki/canon?tier=${encodeURIComponent(rang.id)}`}
+                className="flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-white/85 transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white"
+              >
+                <span
+                  aria-hidden
+                  className="inline-block size-2.5 rounded-full shadow-[0_0_8px_currentColor]"
+                  style={{ backgroundColor: rang.couleur, color: rang.couleur }}
+                />
+                {rang.court}
+              </Link>
             </li>
           ))}
         </ul>

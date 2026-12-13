@@ -8645,6 +8645,25 @@
           "action": "Explorer"
         }
       }
+    },
+    "dailyQuote": {
+      "title": "Perle & citation du jour",
+      "another": "Autre perle",
+      "copy": "Copier",
+      "copied": "Copié !",
+      "readSource": "Lire la source complète",
+      "kinds": {
+        "interview": "Interview",
+        "databook": "Databook",
+        "behindTheScenes": "Coulisses"
+      }
+    },
+    "aura": {
+      "label": "Ambiance Ki",
+      "ssj": "Super Saiyan",
+      "ui": "Ultra Instinct",
+      "beerus": "Beerus",
+      "shenron": "Shenron"
     }
   },
   "library": {

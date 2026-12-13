@@ -10,7 +10,14 @@
  * placés librement dans la page serveur — lisent son contexte. Sans
  * fournisseur (test, aperçu), chaque bloc retombe sur un état vide.
  */
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useFormatter } from "next-intl";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
@@ -90,6 +97,44 @@ function Pastille({ on }: { on: boolean }) {
   );
 }
 
+type HomeAuraId = "ssj" | "ui" | "beerus" | "shenron";
+
+const HOME_AURAS: ReadonlyArray<{ id: HomeAuraId; dot: string; ring: string }> = [
+  { id: "ssj", dot: "bg-amber-400", ring: "ring-amber-300" },
+  { id: "ui", dot: "bg-sky-400", ring: "ring-sky-300" },
+  { id: "beerus", dot: "bg-purple-500", ring: "ring-purple-300" },
+  { id: "shenron", dot: "bg-emerald-400", ring: "ring-emerald-300" },
+];
+
+const AURA_STORAGE_KEY = "dbfr:home-aura";
+const auraListeners = new Set<() => void>();
+
+function readStoredAura(): HomeAuraId | null {
+  try {
+    const saved = window.localStorage.getItem(AURA_STORAGE_KEY) as HomeAuraId | null;
+    return saved && HOME_AURAS.some((a) => a.id === saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function subscribeAura(callback: () => void): () => void {
+  auraListeners.add(callback);
+  return () => {
+    auraListeners.delete(callback);
+  };
+}
+
+function setStoredAura(next: HomeAuraId | null): void {
+  try {
+    if (next) window.localStorage.setItem(AURA_STORAGE_KEY, next);
+    else window.localStorage.removeItem(AURA_STORAGE_KEY);
+  } catch {
+    // Storage unavailable.
+  }
+  for (const listener of auraListeners) listener();
+}
+
 /**
  * Dock latéral condensé du serveur Discord :
  * - sur grand écran (`xl:`), fixé discrètement sur le côté droit avec ouverture à la demande ;
@@ -100,6 +145,47 @@ export function HomeLiveDock({ showCommunity = true }: { showCommunity?: boolean
   const format = useFormatter();
   const live = useContext(LiveContext);
   const [open, setOpen] = useState(false);
+  const aura = useSyncExternalStore(subscribeAura, readStoredAura, () => null);
+
+  useEffect(() => {
+    if (aura) document.documentElement.dataset.homeAura = aura;
+    else delete document.documentElement.dataset.homeAura;
+    return () => {
+      delete document.documentElement.dataset.homeAura;
+    };
+  }, [aura]);
+
+  const pickAura = (next: HomeAuraId) => {
+    setStoredAura(aura === next ? null : next);
+  };
+
+  const auraBar = (
+    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+      <span className="text-[0.6875rem] font-semibold text-white/60">
+        {t("accueil.aura.label")}
+      </span>
+      <div className="flex items-center gap-1.5">
+        {HOME_AURAS.map((item) => {
+          const active = aura === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={active}
+              title={t(`accueil.aura.${item.id}`)}
+              aria-label={t(`accueil.aura.${item.id}`)}
+              onClick={() => pickAura(item.id)}
+              className={`size-5 cursor-pointer rounded-full transition-transform duration-150 hover:scale-115 active:scale-95 motion-reduce:transition-none ${item.dot} ${
+                active
+                  ? `ring-2 ring-offset-2 ring-offset-dbz-bg ${item.ring}`
+                  : "opacity-75 hover:opacity-100"
+              } ${focusRing}`}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
   const enLigne = live.onlineCount > 0;
   const membres = live.presence.members.slice(0, 5);
   const chiffres = [
@@ -227,6 +313,7 @@ export function HomeLiveDock({ showCommunity = true }: { showCommunity?: boolean
             </button>
           </div>
           {open && expandedBody}
+          {auraBar}
         </div>
       </aside>
 
@@ -262,6 +349,7 @@ export function HomeLiveDock({ showCommunity = true }: { showCommunity?: boolean
             )}
           </div>
           {open && expandedBody}
+          {auraBar}
         </div>
       </div>
     </>

@@ -186,6 +186,52 @@
   animation: home-sheen-sweep 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* 3D Collector Card tilt + holographic glare */
+.home-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.home-tilt-card[data-tilting="true"] {
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+}
+
+.home-tilt-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgb(255 230 160 / 0.22) 0%,
+    transparent 55%
+  );
+}
+
+.home-tilt-card[data-tilting="true"]::before {
+  opacity: 1;
+}
+
+/* Interactive Ki Aura overrides (Super Saiyan / Ultra Instinct / Beerus / Shenron) */
+:root[data-home-aura="ssj"] .home-screen .home-section-scene {
+  --scene-tone: #f59e0b;
+}
+:root[data-home-aura="ui"] .home-screen .home-section-scene {
+  --scene-tone: #38bdf8;
+}
+:root[data-home-aura="beerus"] .home-screen .home-section-scene {
+  --scene-tone: #a855f7;
+}
+:root[data-home-aura="shenron"] .home-screen .home-section-scene {
+  --scene-tone: #22c55e;
+}
+
 .home-screen .home-section-scene > div:last-child {
   position: relative;
   z-index: 1;

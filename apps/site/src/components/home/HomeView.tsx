@@ -28,12 +28,14 @@ import {
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { publicShellJourneys } from "@/lib/shell-nav";
 import { HomeCanonArbitre } from "./HomeCanonArbitre";
+import { HomeDailyQuote } from "./HomeDailyQuote";
 import { HOME_GAMES, HomeGames } from "./HomeGames";
 import { HomeHero } from "./HomeHero";
 import type { BeerusFeature } from "./HomeBeerusFeature";
 import { HomeGuardians, HomeLiveDock, HomeLiveProvider, HomePantheon } from "./HomeLive";
 import { HomeMenuJourney, type HomeLiveHub } from "./HomeMenuJourney";
 import { HomeSection } from "./HomeSection";
+import { HomeTiltCard } from "./HomeTiltCard";
 import { SectionScene } from "./SectionScene";
 import { HomeScreenDeck } from "./HomeScreenDeck";
 import { SagaBestOf } from "./SagaBestOf";
@@ -59,6 +61,7 @@ export interface HomeViewProps {
   feed: FeedEntry[];
   catalog: MediaCatalog | null;
   canon: { doctrine: CanonConfig; references: number };
+  dailyQuoteIndex?: number;
 }
 
 /**
@@ -211,6 +214,10 @@ export function HomeView(rawProps: HomeViewProps) {
       <HomeScreenDeck>
         <HomeHero hero={config.hero} heroFrame={props.heroFrame} beerus={props.beerus} />
 
+        <SectionScene scene={SECTION_SCENE.guardians}>
+          <HomeDailyQuote initialIndex={props.dailyQuoteIndex ?? 0} />
+        </SectionScene>
+
         {blocks}
 
         {showPantheon && pantheon && (
@@ -331,28 +338,30 @@ function EditorialBlock({
           <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
             {characters.map((c) => (
               <li key={c.id}>
-                <ClientGatedWrap
-                  access={access}
-                  href={`/wiki/characters/${c.id}`}
-                  className={`group relative block aspect-[3/4] overflow-hidden ${card}`}
-                >
-                  <WikiImg
-                    src={c.image}
-                    alt=""
-                    sizes="(min-width: 1024px) 15vw, (min-width: 640px) 23vw, 31vw"
-                    className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.07] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                  />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-2.5 pb-2.5 pt-10">
-                    <span className="block truncate font-display text-[0.8125rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
-                      {c.name}
-                    </span>
-                    {c.race && (
-                      <span className="mt-1 inline-block max-w-full truncate rounded-full border border-dbz-orange/35 bg-dbz-orange/15 px-2 py-0.5 text-[0.625rem] font-semibold text-amber-200">
-                        {c.race}
+                <HomeTiltCard className="rounded-xl">
+                  <ClientGatedWrap
+                    access={access}
+                    href={`/wiki/characters/${c.id}`}
+                    className={`group relative block aspect-[3/4] overflow-hidden ${card}`}
+                  >
+                    <WikiImg
+                      src={c.image}
+                      alt=""
+                      sizes="(min-width: 1024px) 15vw, (min-width: 640px) 23vw, 31vw"
+                      className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.07] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-2.5 pb-2.5 pt-10">
+                      <span className="block truncate font-display text-[0.8125rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
+                        {c.name}
                       </span>
-                    )}
-                  </span>
-                </ClientGatedWrap>
+                      {c.race && (
+                        <span className="mt-1 inline-block max-w-full truncate rounded-full border border-dbz-orange/35 bg-dbz-orange/15 px-2 py-0.5 text-[0.625rem] font-semibold text-amber-200">
+                          {c.race}
+                        </span>
+                      )}
+                    </span>
+                  </ClientGatedWrap>
+                </HomeTiltCard>
               </li>
             ))}
           </ul>
@@ -368,35 +377,58 @@ function EditorialBlock({
           moreLabel={<T k="home.sagas.all" />}
           className={className}
         >
-          <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4">
-            {sagas.map((s) => {
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {sagas.map((s, idx) => {
               const accent = sagaSeriesAccent(s.series);
+              const stepNum = String(idx + 1).padStart(2, "0");
               return (
                 <li key={s.id}>
                   <ClientGatedWrap
                     access={access}
                     href={s.slug ? `/wiki/sagas/${s.slug}` : "/wiki/sagas"}
-                    className={`group relative flex h-full flex-col gap-1.5 overflow-hidden p-4 ${card}`}
+                    className={`group relative flex min-h-40 h-full flex-col justify-end gap-1.5 overflow-hidden p-4 ${card}`}
                   >
+                    {s.image ? (
+                      <>
+                        <WikiImg
+                          src={s.image}
+                          alt=""
+                          sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 96vw"
+                          className="absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-500 ease-out group-hover:scale-105 group-hover:opacity-55 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                        />
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/35"
+                        />
+                      </>
+                    ) : null}
                     <span
                       aria-hidden
-                      className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`}
+                      className={`absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r ${accent}`}
                     />
-                    {s.series && (
-                      <span
-                        className={`inline-flex w-fit rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold ${accent}`}
-                      >
-                        {s.series}
-                      </span>
-                    )}
-                    <span className="font-display text-[0.95rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
-                      {s.name}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute right-3 top-2 z-10 select-none font-display text-3xl font-black tabular-nums text-white/[0.12] transition-colors group-hover:text-amber-300/30"
+                    >
+                      {stepNum}
                     </span>
-                    {s.description && (
-                      <span className="line-clamp-3 text-sm leading-snug text-white/65">
-                        {s.description}
+                    <span className="relative z-10 flex flex-col gap-1.5">
+                      {s.series && (
+                        <span
+                          className={`inline-flex w-fit rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold backdrop-blur-sm ${accent}`}
+                        >
+                          {s.series}
+                        </span>
+                      )}
+                      <span className="font-display text-[0.95rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
+                        {s.name}
                       </span>
-                    )}
+                      {s.description && (
+                        <span className="line-clamp-2 text-xs leading-relaxed text-white/75">
+                          {s.description}
+                        </span>
+                      )}
+                    </span>
                   </ClientGatedWrap>
                 </li>
               );

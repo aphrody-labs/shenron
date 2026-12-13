@@ -8645,6 +8645,25 @@
           "action": "見てみる"
         }
       }
+    },
+    "dailyQuote": {
+      "title": "今日の一言・トリビア",
+      "another": "別の言葉",
+      "copy": "コピー",
+      "copied": "コピー済み",
+      "readSource": "出典を読む",
+      "kinds": {
+        "interview": "インタビュー",
+        "databook": "データブック",
+        "behindTheScenes": "制作秘話"
+      }
+    },
+    "aura": {
+      "label": "気のオーラ",
+      "ssj": "超サイヤ人",
+      "ui": "身勝手の極意",
+      "beerus": "ビルス",
+      "shenron": "神龍"
     }
   },
   "library": {

@@ -27,6 +27,7 @@ import { markdownToPlainText } from "@/lib/markdown-plain";
 import { queryPublicGallery } from "@/lib/gallery-catalog";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 import { tvCanonicalUrl } from "@/lib/tv";
+import { dailyQuoteIndex } from "@/data/home-daily-quotes";
 
 /** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
 export const revalidate = 60;
@@ -256,7 +257,9 @@ export default async function Home() {
         name: s.name,
         series: s.series,
         description: s.description,
+        image: s.image,
       }))}
+      dailyQuoteIndex={dailyQuoteIndex()}
       bestof={bestof}
       communityTops={communityTops}
       feed={feed}

@@ -15,4 +15,5 @@ export interface SagaTeaser {
   name: string;
   series: string | null;
   description: string | null;
+  image?: string | null;
 }

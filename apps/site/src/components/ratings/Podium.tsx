@@ -19,6 +19,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { T } from "@/components/T";
+import { HomeTiltCard } from "@/components/home/HomeTiltCard";
 
 export type PodiumRank = 1 | 2 | 3;
 
@@ -172,7 +173,7 @@ export function PodiumCard({
   className?: string;
 }) {
   const meta = RANK_META[rank];
-  return (
+  const cardNode = (
     <Link
       href={href}
       className={`vie-glow home-card-sheen group relative flex w-full flex-col overflow-hidden rounded-xl border-2 bg-dbz-card/95 transition-[border-color,transform,box-shadow] duration-200 ease-out hover:-translate-y-1.5 hover:border-dbz-gold motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinto-lumiere ${meta.border} ${meta.glow} ${WIDTH[rank]} ${className}`}
@@ -180,6 +181,13 @@ export function PodiumCard({
       <RankBadge rank={rank} className="absolute left-2 top-2 z-20" />
       {children}
     </Link>
+  );
+  return rank === 1 ? (
+    <HomeTiltCard maxTilt={5} className={`w-full rounded-xl ${WIDTH[rank]}`}>
+      {cardNode}
+    </HomeTiltCard>
+  ) : (
+    cardNode
   );
 }
 

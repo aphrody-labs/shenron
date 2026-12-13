@@ -8645,6 +8645,25 @@
           "action": "Explore"
         }
       }
+    },
+    "dailyQuote": {
+      "title": "Daily Quote & Trivia",
+      "another": "Another gem",
+      "copy": "Copy",
+      "copied": "Copied!",
+      "readSource": "Read full source",
+      "kinds": {
+        "interview": "Interview",
+        "databook": "Databook",
+        "behindTheScenes": "Behind the scenes"
+      }
+    },
+    "aura": {
+      "label": "Ki Aura",
+      "ssj": "Super Saiyan",
+      "ui": "Ultra Instinct",
+      "beerus": "Beerus",
+      "shenron": "Shenron"
     }
   },
   "library": {
