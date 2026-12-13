@@ -8664,6 +8664,30 @@
       "ui": "Ultra Instinct",
       "beerus": "Beerus",
       "shenron": "Shenron"
+    },
+    "dailyQuiz": {
+      "title": "Daily Challenge",
+      "badge": "Verified Canon",
+      "next": "Next challenge",
+      "correct": "Correct answer!",
+      "wrong": "Missed! Here is the canonical answer:",
+      "explore": "View source"
+    },
+    "techniqueSpotlight": {
+      "title": "Featured Technique",
+      "another": "Another technique",
+      "openDossier": "Open dossier",
+      "allTechniques": "All techniques"
+    },
+    "dragonRadar": {
+      "title": "Dragon Radar",
+      "subtitle": "7 Dragon Balls Hunt & Daily Quests",
+      "description": "Track down the 7 scattered Dragon Balls, complete daily quests and join community events.",
+      "huntCta": "Start the hunt",
+      "tierlistsCta": "Tierlists"
+    },
+    "news": {
+      "featured": "Featured"
     }
   },
   "library": {

@@ -11,7 +11,7 @@ import { getCanonConfig, getCanonReferences } from "@/lib/canon-config";
 import { getHomeConfig } from "@/lib/home-config";
 import { getSagaBestOf } from "@/lib/home-bestof-data";
 import { getHomeCommunityTops } from "@/lib/community-tops-data";
-import { botSagas, botCharacters } from "@/db/bot-schema";
+import { botSagas, botCharacters, botTechniques } from "@/db/bot-schema";
 import { and, asc, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { listFeed } from "@/lib/feed";
 import { ogMeta } from "@/lib/og";
@@ -28,6 +28,7 @@ import { queryPublicGallery } from "@/lib/gallery-catalog";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 import { tvCanonicalUrl } from "@/lib/tv";
 import { dailyQuoteIndex } from "@/data/home-daily-quotes";
+import { dailyQuizIndex } from "@/data/home-daily-quiz";
 
 /** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
 export const revalidate = 60;
@@ -136,6 +137,37 @@ async function getSagas() {
   }
 }
 
+async function getFeaturedTechniques() {
+  try {
+    return await db
+      .select({
+        id: botTechniques.id,
+        slug: botTechniques.slug,
+        name: botTechniques.name,
+        nameJa: botTechniques.nameJa,
+        nameRomaji: botTechniques.nameRomaji,
+        type: botTechniques.type,
+        description: botTechniques.description,
+        image: botTechniques.image,
+      })
+      .from(botTechniques)
+      .where(
+        and(
+          eq(botTechniques.visible, true),
+          isNotNull(botTechniques.nameJa),
+          ne(botTechniques.nameJa, ""),
+          isNotNull(botTechniques.description),
+          ne(botTechniques.description, ""),
+        ),
+      )
+      .orderBy(desc(sql`length(coalesce(${botTechniques.description}, ''))`), asc(botTechniques.id))
+      .limit(12);
+  } catch (e) {
+    console.error("Failed to fetch featured techniques:", e);
+    return [];
+  }
+}
+
 /** Newest Beerus episode and the aired count, for the hero; null when the series cannot be read. */
 async function getBeerusFeature(): Promise<BeerusFeature | null> {
   try {
@@ -186,6 +218,7 @@ export default async function Home() {
   const feed = await getHomeFeed();
   const characters = await getFeaturedCharacters();
   const sagas = await getSagas();
+  const featuredTechniques = await getFeaturedTechniques();
   const bestof = await getSagaBestOf();
   const communityTops = await getHomeCommunityTops();
   const config = await getHomeConfig();
@@ -260,6 +293,17 @@ export default async function Home() {
         image: s.image,
       }))}
       dailyQuoteIndex={dailyQuoteIndex()}
+      dailyQuizIndex={dailyQuizIndex()}
+      featuredTechniques={featuredTechniques.map((t: any) => ({
+        id: t.id,
+        slug: t.slug,
+        name: t.name,
+        nameJa: t.nameJa,
+        nameRomaji: t.nameRomaji,
+        type: t.type,
+        description: t.description ? markdownToPlainText(t.description) : null,
+        image: t.image,
+      }))}
       bestof={bestof}
       communityTops={communityTops}
       feed={feed}

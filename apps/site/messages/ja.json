@@ -8664,6 +8664,30 @@
       "ui": "身勝手の極意",
       "beerus": "ビルス",
       "shenron": "神龍"
+    },
+    "dailyQuiz": {
+      "title": "今日の挑戦クイズ",
+      "badge": "公式出典あり",
+      "next": "別の問題",
+      "correct": "正解！",
+      "wrong": "残念！公式の答えはこちら：",
+      "explore": "出典を見る"
+    },
+    "techniqueSpotlight": {
+      "title": "注目の必殺技",
+      "another": "別の技",
+      "openDossier": "詳細を見る",
+      "allTechniques": "技一覧"
+    },
+    "dragonRadar": {
+      "title": "ドラゴンレーダー",
+      "subtitle": "7つのドラゴンボール探索＆クエスト",
+      "description": "散らばった7つのドラゴンボールを探し、デイリークエストやコミュニティイベントに参加しよう。",
+      "huntCta": "探索へ出発",
+      "tierlistsCta": "ティア表"
+    },
+    "news": {
+      "featured": "注目記事"
     }
   },
   "library": {

@@ -26,12 +26,36 @@ interface ClickBurst {
 /** Document scrolling preserves compact sections, tactile click feedback, and accessible panel navigation. */
 export function HomeScreenDeck({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
+  const progressBarRef = useRef<HTMLSpanElement>(null);
   const burstSeq = useRef(0);
   const [active, setActive] = useState(0);
   const [motion, setMotion] = useState(true);
   const [bursts, setBursts] = useState<ClickBurst[]>([]);
   const t = useT();
   const screens = Children.toArray(children);
+
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, window.scrollY / max));
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     const deck = ref.current;
@@ -103,6 +127,9 @@ export function HomeScreenDeck({ children }: { children: ReactNode }) {
         data-home-motion={motion ? "running" : "paused"}
         onPointerDown={handlePointerDown}
       >
+        <div className="home-ki-progress" aria-hidden="true">
+          <span ref={progressBarRef} className="home-ki-progress-bar" />
+        </div>
         <section ref={ref} className="home-screen-deck" aria-label={t("accueil.hero.title")}>
           {screens.map((screen, index) => (
             <div

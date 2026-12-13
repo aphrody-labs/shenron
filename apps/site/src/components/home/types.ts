@@ -17,3 +17,14 @@ export interface SagaTeaser {
   description: string | null;
   image?: string | null;
 }
+
+export interface FeaturedTechnique {
+  id: number;
+  slug: string;
+  name: string;
+  nameJa: string | null;
+  nameRomaji: string | null;
+  type: string | null;
+  description: string | null;
+  image: string | null;
+}

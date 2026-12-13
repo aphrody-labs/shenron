@@ -28,6 +28,7 @@ import {
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { publicShellJourneys } from "@/lib/shell-nav";
 import { HomeCanonArbitre } from "./HomeCanonArbitre";
+import { HomeDailyQuiz } from "./HomeDailyQuiz";
 import { HomeDailyQuote } from "./HomeDailyQuote";
 import { HOME_GAMES, HomeGames } from "./HomeGames";
 import { HomeHero } from "./HomeHero";
@@ -35,11 +36,12 @@ import type { BeerusFeature } from "./HomeBeerusFeature";
 import { HomeGuardians, HomeLiveDock, HomeLiveProvider, HomePantheon } from "./HomeLive";
 import { HomeMenuJourney, type HomeLiveHub } from "./HomeMenuJourney";
 import { HomeSection } from "./HomeSection";
+import { HomeSpotlightHub } from "./HomeSpotlightHub";
 import { HomeTiltCard } from "./HomeTiltCard";
 import { SectionScene } from "./SectionScene";
 import { HomeScreenDeck } from "./HomeScreenDeck";
 import { SagaBestOf } from "./SagaBestOf";
-import type { FeaturedCharacter, SagaTeaser } from "./types";
+import type { FeaturedCharacter, FeaturedTechnique, SagaTeaser } from "./types";
 import type { BotStats, PersonaLive, PresenceState, TopMember } from "./useLiveBotState";
 
 export interface HomeViewProps {
@@ -62,6 +64,8 @@ export interface HomeViewProps {
   catalog: MediaCatalog | null;
   canon: { doctrine: CanonConfig; references: number };
   dailyQuoteIndex?: number;
+  dailyQuizIndex?: number;
+  featuredTechniques?: FeaturedTechnique[];
 }
 
 /**
@@ -215,10 +219,20 @@ export function HomeView(rawProps: HomeViewProps) {
         <HomeHero hero={config.hero} heroFrame={props.heroFrame} beerus={props.beerus} />
 
         <SectionScene scene={SECTION_SCENE.guardians}>
-          <HomeDailyQuote initialIndex={props.dailyQuoteIndex ?? 0} />
+          <div className="space-y-4">
+            <HomeDailyQuote initialIndex={props.dailyQuoteIndex ?? 0} />
+            <HomeSpotlightHub
+              techniques={props.featuredTechniques ?? []}
+              initialTechniqueIndex={props.dailyQuoteIndex ?? 0}
+            />
+          </div>
         </SectionScene>
 
         {blocks}
+
+        <SectionScene scene={SECTION_SCENE.universe}>
+          <HomeDailyQuiz initialIndex={props.dailyQuizIndex ?? 0} />
+        </SectionScene>
 
         {showPantheon && pantheon && (
           <SectionScene scene={pantheon.scene ?? SECTION_SCENE.community}>
@@ -262,15 +276,26 @@ export function HomeView(rawProps: HomeViewProps) {
   );
 }
 
-/** Une manchette avec image, puis le fil en lignes. */
+/** Une manchette façon Une Shōnen Jump, puis le fil en cartes lumineuses. */
 function HomeNews({ entries }: { entries: FeedEntry[] }) {
   const lead = entries.find((e) => e.kind === "article" && e.image) ?? null;
   const rest = entries.filter((e) => e !== lead).slice(0, lead ? 4 : 6);
   return (
-    <div className="grid gap-3 md:grid-cols-2">
-      {lead && <FeedLead entry={lead} />}
+    <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      {lead && (
+        <div className="home-card-sheen relative overflow-hidden rounded-2xl border border-amber-300/30 bg-gradient-to-b from-amber-500/[0.08] via-dbz-card/90 to-dbz-bg/95 p-1.5 shadow-[0_14px_38px_-14px_rgba(0,0,0,0.75)]">
+          <span className="pointer-events-none absolute left-4 top-4 z-20 inline-flex items-center rounded-full bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-3 py-0.5 text-[0.6875rem] font-black uppercase tracking-wider text-black shadow-md">
+            <T k="accueil.news.featured" />
+          </span>
+          <FeedLead entry={lead} />
+        </div>
+      )}
       {rest.length > 0 && (
-        <div className={lead ? "" : "md:col-span-2"}>
+        <div
+          className={`rounded-2xl border border-white/12 bg-dbz-card/75 p-3.5 backdrop-blur-sm sm:p-4 ${
+            lead ? "" : "md:col-span-2"
+          }`}
+        >
           <FeedStream entries={rest} compact />
         </div>
       )}

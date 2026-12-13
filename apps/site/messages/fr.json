@@ -8664,6 +8664,30 @@
       "ui": "Ultra Instinct",
       "beerus": "Beerus",
       "shenron": "Shenron"
+    },
+    "dailyQuiz": {
+      "title": "Le Défi du jour",
+      "badge": "Canon vérifié",
+      "next": "Autre défi",
+      "correct": "Bonne réponse !",
+      "wrong": "Raté ! Voici la réponse canonique :",
+      "explore": "Voir la source"
+    },
+    "techniqueSpotlight": {
+      "title": "Technique en vedette",
+      "another": "Autre technique",
+      "openDossier": "Ouvrir le dossier",
+      "allTechniques": "Toutes les techniques"
+    },
+    "dragonRadar": {
+      "title": "Dragon Radar",
+      "subtitle": "Chasse aux 7 Dragon Balls & Quêtes",
+      "description": "Repère les 7 boules dispersées, accomplis tes quêtes du jour et participe aux événements communautaires.",
+      "huntCta": "Lancer la chasse",
+      "tierlistsCta": "Tierlists"
+    },
+    "news": {
+      "featured": "À la une"
     }
   },
   "library": {

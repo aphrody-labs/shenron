@@ -232,6 +232,91 @@
   --scene-tone: #22c55e;
 }
 
+/* Top Ki scroll progress bar */
+.home-ki-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  height: 3px;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.home-ki-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    var(--brand-orange, #fe8648) 0%,
+    var(--brand-gold, #f5c451) 60%,
+    #fff4c2 100%
+  );
+  box-shadow: 0 0 12px color-mix(in oklab, var(--brand-orange, #fe8648) 80%, transparent);
+}
+
+:root[data-home-aura="ui"] .home-ki-progress-bar {
+  background: linear-gradient(90deg, #0ea5e9 0%, #7dd3fc 65%, #ffffff 100%);
+  box-shadow: 0 0 12px rgb(56 189 248 / 0.8);
+}
+:root[data-home-aura="beerus"] .home-ki-progress-bar {
+  background: linear-gradient(90deg, #9333ea 0%, #e879f9 65%, #f5d0fe 100%);
+  box-shadow: 0 0 12px rgb(168 85 247 / 0.8);
+}
+:root[data-home-aura="shenron"] .home-ki-progress-bar {
+  background: linear-gradient(90deg, #16a34a 0%, #34d399 65%, #fde047 100%);
+  box-shadow: 0 0 12px rgb(34 197 94 / 0.8);
+}
+
+/* Dragon Radar sweep & 7 Dragon Ball blips */
+@keyframes home-radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes home-radar-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+
+.home-radar-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    rgb(52 211 153 / 0.45) 0deg,
+    rgb(52 211 153 / 0.12) 48deg,
+    transparent 85deg
+  );
+  animation: home-radar-sweep 3.8s linear infinite;
+}
+
+.home-radar-blip {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #fde047;
+  box-shadow: 0 0 8px #facc15;
+  transform: translate(-50%, -50%);
+  animation: home-radar-pulse 2.4s ease-in-out infinite;
+}
+
 .home-screen .home-section-scene > div:last-child {
   position: relative;
   z-index: 1;
@@ -365,7 +450,9 @@
 [data-home-motion="paused"] .kt-volant *,
 [data-home-motion="paused"] .home-click-fx,
 [data-home-motion="paused"] .home-section-backdrop,
-[data-home-motion="paused"] .home-podium-crown {
+[data-home-motion="paused"] .home-podium-crown,
+[data-home-motion="paused"] .home-radar-beam,
+[data-home-motion="paused"] .home-radar-blip {
   animation-play-state: paused;
 }
 
@@ -375,7 +462,9 @@
     display: none;
   }
   .home-section-backdrop,
-  .home-podium-crown {
+  .home-podium-crown,
+  .home-radar-beam,
+  .home-radar-blip {
     animation: none;
   }
   .home-screen-controls button {
