@@ -61,6 +61,9 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(catalogSource).toContain("CARD_CATALOG_PAGE_SIZE = 49");
   // Postgres rejects SELECT DISTINCT when ORDER BY uses expressions outside the select list.
   expect(catalogSource).not.toMatch(/selectDistinct\([\s\S]*?orderBy\([\s\S]*?substring\(/);
+  // releaseDate is a Postgres DATE column: never COALESCE it with empty string '' or raw v.card_id.
+  expect(catalogSource).not.toContain("releaseDate}, '')");
+  expect(catalogSource).not.toContain("v.card_id");
 });
 
 test("extractReleaseYear and buildMarketLinks build valid collector market URLs", () => {

@@ -79,7 +79,7 @@ export async function getPublicCardCatalog(
   const cleanYear = filters.year?.trim();
   if (cleanYear && /^\d{4}$/.test(cleanYear)) {
     conditions.push(
-      sql`substr(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, ''), 1, 4) = ${cleanYear}`,
+      sql`to_char(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}), 'YYYY') = ${cleanYear}`,
     );
   }
   if (filters.hasImage) {
@@ -87,7 +87,7 @@ export async function getPublicCardCatalog(
   }
   if (filters.hasPrice) {
     conditions.push(
-      sql`EXISTS (SELECT 1 FROM ${schema.cardCatalogValuations} v WHERE v.card_id = ${schema.cardCatalogCards.id})`,
+      sql`EXISTS (SELECT 1 FROM ${schema.cardCatalogValuations} WHERE ${schema.cardCatalogValuations.cardId} = ${schema.cardCatalogCards.id})`,
     );
   }
   const term = filters.search?.trim().slice(0, 80);
@@ -148,7 +148,7 @@ export async function getPublicCardCatalog(
     filters.sort === "newest"
       ? [
           desc(
-            sql`COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, '')`,
+            sql`COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, DATE '0001-01-01')`,
           ),
           asc(schema.cardCatalogSeries.name),
           asc(numberIsNumeric),
@@ -286,7 +286,9 @@ export async function getPublicCardCatalog(
       .orderBy(asc(schema.cardCatalogCards.region)),
     db
       .selectDistinct({
-        value: sql<string>`substr(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, ''), 1, 4)`,
+        value: sql<
+          string | null
+        >`to_char(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}), 'YYYY')`,
       })
       .from(schema.cardCatalogCards)
       .innerJoin(
