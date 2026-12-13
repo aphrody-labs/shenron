@@ -30,6 +30,7 @@ import { api } from "@/lib/admin-api";
 import { useBotFormat } from "@/components/admin/bot/useBotFormat";
 import { RoleBadge, RoleSelect } from "@/components/admin/RoleSelect";
 import { RolePicker } from "@/components/admin/RolePicker";
+import { XpExponentialBalancerCard } from "@/components/admin/XpExponentialBalancerCard";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
 interface Threshold {
@@ -172,6 +173,7 @@ export default function LevelsPage() {
       )}
 
       <XpTuningCard config={config.data} loading={config.isLoading} />
+      <XpExponentialBalancerCard onApplied={() => void config.refetch()} />
       <ThresholdCurveCard />
       <ThresholdsCard
         config={config.data}

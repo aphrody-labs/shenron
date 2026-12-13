@@ -394,7 +394,7 @@ export async function loadVoiceBaseGain(
 // ── Hard limits ─────────────────────────────────────────────────────────────
 
 /** Largest multiplier a boosted role can carry, whatever `xp.multiplier.max` says. */
-export const XP_BOOST_ROLE_CAP = 100_000;
+export const XP_BOOST_ROLE_CAP = 100_000_000;
 
 /**
  * Largest multiplier we accept on a role: the cumulative cap `xp.multiplier.max` (a higher
