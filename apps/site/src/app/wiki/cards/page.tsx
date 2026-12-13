@@ -1,9 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CardCatalogGridClient, type CardGridItem } from "@/components/wiki/CardCatalogGridClient";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
-import { getPublicCardCatalog, getPublishedCardCount } from "@/lib/card-catalog";
+import {
+  type CardCatalogSort,
+  getPublicCardCatalog,
+  getPublishedCardCount,
+} from "@/lib/card-catalog";
 
 export const revalidate = 3600;
 
@@ -11,9 +16,43 @@ type Params = Promise<{
   page?: string;
   search?: string;
   series?: string;
+  set?: string;
+  rarity?: string;
   language?: string;
   region?: string;
+  images?: string;
+  sort?: string;
 }>;
+
+function parseSort(value: string | undefined): CardCatalogSort {
+  if (value === "newest" || value === "number" || value === "name") return value;
+  return "default";
+}
+
+function pageNumber(value: string | undefined): number {
+  const page = Number.parseInt(value ?? "1", 10);
+  return Number.isFinite(page) && page > 0 && page < 10_000 ? page : 1;
+}
+
+function pageHref(params: Awaited<Params>, page: number): string {
+  const query = new URLSearchParams();
+  for (const key of [
+    "search",
+    "series",
+    "set",
+    "rarity",
+    "language",
+    "region",
+    "images",
+    "sort",
+  ] as const) {
+    const value = params[key];
+    if (value) query.set(key, value);
+  }
+  if (page > 1) query.set("page", String(page));
+  const text = query.toString();
+  return text ? `/wiki/cards?${text}` : "/wiki/cards";
+}
 
 export async function generateMetadata({
   searchParams,
@@ -25,7 +64,16 @@ export async function generateMetadata({
     getPublishedCardCount().catch(() => 0),
     searchParams,
   ]);
-  const filtered = Boolean(params.search || params.series || params.language || params.region);
+  const filtered = Boolean(
+    params.search ||
+    params.series ||
+    params.set ||
+    params.rarity ||
+    params.language ||
+    params.region ||
+    params.images === "1" ||
+    (params.sort && params.sort !== "default"),
+  );
   const page = pageNumber(params.page);
   const description = t("description");
   return {
@@ -39,27 +87,11 @@ export async function generateMetadata({
   };
 }
 
-function pageNumber(value: string | undefined): number {
-  const page = Number.parseInt(value ?? "1", 10);
-  return Number.isFinite(page) && page > 0 && page < 10_000 ? page : 1;
-}
-
-function pageHref(params: Awaited<Params>, page: number): string {
-  const query = new URLSearchParams();
-  for (const key of ["search", "series", "language", "region"] as const) {
-    const value = params[key];
-    if (value) query.set(key, value);
-  }
-  if (page > 1) query.set("page", String(page));
-  const text = query.toString();
-  return text ? `/wiki/cards?${text}` : "/wiki/cards";
-}
-
 function currency(value: string, code: string, locale: string) {
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: code,
-    maximumFractionDigits: 4,
+    maximumFractionDigits: 2,
   }).format(Number(value));
 }
 
@@ -82,14 +114,75 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     getLocale(),
     searchParams,
   ]);
+  const sort = parseSort(params.sort);
+  const hasImage = params.images === "1";
   const data = await getPublicCardCatalog({
     page: pageNumber(params.page),
     search: params.search,
     seriesId: params.series,
+    setId: params.set,
+    rarity: params.rarity,
     language: params.language,
     region: params.region,
+    hasImage,
+    sort,
   }).catch(() => null);
-  const activeFilters = Boolean(params.search || params.series || params.language || params.region);
+  const activeFilters = Boolean(
+    params.search ||
+    params.series ||
+    params.set ||
+    params.rarity ||
+    params.language ||
+    params.region ||
+    hasImage ||
+    sort !== "default",
+  );
+
+  const gridItems: CardGridItem[] =
+    data?.rows.map(({ card, set, series }) => {
+      const valuation = data.latestValuations.get(card.id);
+      const frenchName = card.nameFr ?? (card.language === "fr" ? card.name : null);
+      const japaneseName = card.nameJa ?? (card.language === "ja" ? card.name : null);
+      const editionLabel =
+        card.language === "ja" && card.region === "JP"
+          ? t("japaneseEdition")
+          : card.language === "fr" && card.region === "FR"
+            ? t("frenchEdition")
+            : `${card.language} · ${card.region}`;
+      const editionShort =
+        card.region?.trim().toUpperCase() || card.language?.trim().toUpperCase() || "DB";
+      const displayName =
+        locale === "ja"
+          ? (japaneseName ?? frenchName ?? card.name)
+          : (frenchName ?? japaneseName ?? card.name);
+      const secondaryName =
+        frenchName && japaneseName ? (locale === "ja" ? frenchName : japaneseName) : null;
+      const releaseDate = dateLabel(
+        card.releaseDate ?? set.releaseDate,
+        locale,
+        set.releaseDatePrecision,
+      );
+      const priceLabel = valuation
+        ? `${currency(valuation.valueMin, valuation.currency, locale)} – ${currency(valuation.valueMax, valuation.currency, locale)}`
+        : null;
+      return {
+        id: card.id,
+        slug: card.slug,
+        cardNumber: card.cardNumber,
+        displayName,
+        secondaryName,
+        seriesName: series.name,
+        setName: set.name,
+        rarity: card.rarity,
+        editionShort,
+        editionLabel,
+        releaseDate,
+        frontImageUrl: card.frontImageUrl ? assetUrl(card.frontImageUrl) : null,
+        frontImageWidth: card.frontImageWidth,
+        frontImageHeight: card.frontImageHeight,
+        priceLabel,
+      };
+    }) ?? [];
 
   return (
     <WikiIndexPage
@@ -97,34 +190,62 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
       title={t("title")}
       lead={t("description")}
       crumbs={[{ label: t("title") }]}
+      width="wide"
     >
+      {/* Vibrant Dragon Ball Ki Aura Stats Strip */}
       {data && data.total > 0 && (
-        <p className="mb-5 text-sm text-muted-foreground">
-          {t("results", { count: data.total.toLocaleString(locale) })}
-        </p>
+        <section className="relative mb-5 overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-orange-500/15 via-amber-400/10 to-sky-500/15 p-4 shadow-sm">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-orange-500 via-amber-300 to-sky-400"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 animate-pulse rounded-full bg-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.9)]"
+              />
+              <p className="text-sm font-bold text-foreground">
+                {t("results", { count: data.total.toLocaleString(locale) })}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-amber-200">
+                {t("statIllustrated", { count: data.illustratedTotal.toLocaleString(locale) })}
+              </span>
+              <span className="rounded-full border border-orange-400/40 bg-orange-500/15 px-3 py-1 text-orange-200">
+                {t("statSeries", { count: data.series.length.toLocaleString(locale) })}
+              </span>
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-3 py-1 text-sky-200">
+                {t("statSets", { count: data.sets.length.toLocaleString(locale) })}
+              </span>
+            </div>
+          </div>
+        </section>
       )}
 
+      {/* Enhanced Filter Bar */}
       {data && (data.total > 0 || activeFilters) && (
         <form
           method="get"
-          className="mb-7 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5"
+          className="mb-6 grid gap-3 rounded-2xl border border-amber-500/25 bg-gradient-to-br from-card via-card to-orange-500/[0.06] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8"
         >
-          <label className="grid gap-1 text-sm text-muted-foreground">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground xl:col-span-2">
             <span>{t("search")}</span>
             <input
               name="search"
               type="search"
               defaultValue={params.search}
               autoComplete="off"
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-10 rounded-lg border border-border bg-background/90 px-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
             />
           </label>
-          <label className="grid gap-1 text-sm text-muted-foreground">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
             <span>{t("series")}</span>
             <select
               name="series"
               defaultValue={params.series ?? ""}
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
             >
               <option value="">{t("allSeries")}</option>
               {data.series.map((item) => (
@@ -134,12 +255,42 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm text-muted-foreground">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            <span>{t("set")}</span>
+            <select
+              name="set"
+              defaultValue={params.set ?? ""}
+              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
+            >
+              <option value="">{t("allSets")}</option>
+              {data.sets.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            <span>{t("rarity")}</span>
+            <select
+              name="rarity"
+              defaultValue={params.rarity ?? ""}
+              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
+            >
+              <option value="">{t("allRarities")}</option>
+              {data.rarities.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
             <span>{t("language")}</span>
             <select
               name="language"
               defaultValue={params.language ?? ""}
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
             >
               <option value="">{t("allLanguages")}</option>
               {data.languages.map((item) => (
@@ -149,34 +300,63 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm text-muted-foreground">
-            <span>{t("region")}</span>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            <span>{t("sortLabel")}</span>
             <select
-              name="region"
-              defaultValue={params.region ?? ""}
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50"
+              name="sort"
+              defaultValue={sort}
+              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
             >
-              <option value="">{t("allRegions")}</option>
-              {data.regions.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
+              <option value="default">{t("sortDefault")}</option>
+              <option value="newest">{t("sortNewest")}</option>
+              <option value="number">{t("sortNumber")}</option>
+              <option value="name">{t("sortName")}</option>
             </select>
           </label>
           <div className="flex items-end gap-2">
             <button
-              className="min-h-11 flex-1 rounded-md bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="min-h-10 flex-1 rounded-lg bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 px-3.5 text-sm font-extrabold text-slate-950 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.75)] transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98]"
               type="submit"
             >
               {t("searchAction")}
             </button>
-            <Link
-              className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              href="/wiki/cards"
-            >
-              {t("reset")}
-            </Link>
+            {activeFilters && (
+              <Link
+                className="inline-flex min-h-10 items-center rounded-lg border border-border px-2.5 text-xs font-semibold transition-colors hover:border-amber-400/50 hover:bg-muted"
+                href="/wiki/cards"
+              >
+                {t("reset")}
+              </Link>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-4 pt-1 sm:col-span-2 lg:col-span-4 xl:col-span-8">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground/90">
+              <input
+                type="checkbox"
+                name="images"
+                value="1"
+                defaultChecked={hasImage}
+                className="h-4 w-4 rounded border-border accent-amber-400"
+              />
+              <span>{t("onlyWithImages")}</span>
+            </label>
+            {data.regions.length > 0 && (
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <span>{t("region")}</span>
+                <select
+                  name="region"
+                  defaultValue={params.region ?? ""}
+                  className="rounded-md border border-border bg-background/90 px-2 py-1 text-xs text-foreground"
+                >
+                  <option value="">{t("allRegions")}</option>
+                  {data.regions.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         </form>
       )}
@@ -196,145 +376,55 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             </h2>
             <p className="mt-3 max-w-prose leading-7 text-muted-foreground">{t("empty")}</p>
           </div>
-          <div
-            aria-hidden="true"
-            className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-xl border border-border/70 bg-background"
-          >
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,var(--muted),transparent_68%)]" />
-            <div className="absolute left-[18%] top-[21%] h-[62%] w-[40%] -rotate-12 rounded-xl border border-border bg-card shadow-xl" />
-            <div className="absolute left-[43%] top-[14%] h-[68%] w-[42%] rotate-[8deg] rounded-xl border border-primary/30 bg-card shadow-2xl">
-              <div className="absolute inset-2 rounded-lg border border-border/80" />
-              <div className="absolute inset-x-4 top-4 h-[58%] rounded-md border border-border/70 bg-muted/50" />
-              <div className="absolute inset-x-4 bottom-4 h-2 rounded-full bg-muted" />
-              <div className="absolute inset-x-4 bottom-8 h-1.5 w-1/2 rounded-full bg-muted/70" />
-            </div>
-          </div>
         </section>
-      ) : data.rows.length === 0 ? (
+      ) : gridItems.length === 0 ? (
         <p className="rounded-xl border border-border p-6 text-muted-foreground">
           {t("noResults")}
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {data.rows.map(({ card, set, series }, index) => {
-              const valuation = data.latestValuations.get(card.id);
-              const frenchName = card.nameFr ?? (card.language === "fr" ? card.name : null);
-              const japaneseName = card.nameJa ?? (card.language === "ja" ? card.name : null);
-              const editionLabel =
-                card.language === "ja" && card.region === "JP"
-                  ? t("japaneseEdition")
-                  : card.language === "fr" && card.region === "FR"
-                    ? t("frenchEdition")
-                    : `${card.language} · ${card.region}`;
-              const displayName =
-                locale === "ja"
-                  ? (japaneseName ?? frenchName ?? card.name)
-                  : (frenchName ?? japaneseName ?? card.name);
-              const releaseDate = dateLabel(
-                card.releaseDate ?? set.releaseDate,
-                locale,
-                set.releaseDatePrecision,
-              );
-              return (
-                <article
-                  key={card.id}
-                  className="group overflow-hidden rounded-xl border border-border bg-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none"
-                >
-                  <div className="h-full">
-                    {card.frontImageUrl ? (
-                      <div
-                        className="relative w-full overflow-hidden border-b border-border/70 bg-background"
-                        style={{
-                          aspectRatio:
-                            card.frontImageWidth && card.frontImageHeight
-                              ? `${card.frontImageWidth} / ${card.frontImageHeight}`
-                              : "3 / 4",
-                        }}
-                      >
-                        <img
-                          src={assetUrl(card.frontImageUrl)}
-                          alt={`${displayName} — ${t("front")}`}
-                          width={card.frontImageWidth ?? undefined}
-                          height={card.frontImageHeight ?? undefined}
-                          loading={index < 20 ? "eager" : "lazy"}
-                          decoding="async"
-                          className="absolute inset-0 h-full w-full object-contain"
-                        />
-                      </div>
-                    ) : (
-                      <div className="grid aspect-[3/4] place-items-center border-b border-border/70 bg-muted/30 p-6 text-center">
-                        <span className="rounded-lg border border-border bg-card px-4 py-3 font-mono text-sm font-semibold tracking-wide text-muted-foreground shadow-sm">
-                          {card.cardNumber}
-                        </span>
-                      </div>
-                    )}
-                    <div className="space-y-2 p-4">
-                      <p className="line-clamp-1 text-xs uppercase tracking-wide text-muted-foreground">
-                        {series.name} · {set.name}
-                      </p>
-                      <h2 className="line-clamp-2 min-h-14 text-lg font-semibold text-foreground">
-                        {displayName}
-                      </h2>
-                      {frenchName && japaneseName && (
-                        <p className="space-y-1 text-xs text-muted-foreground">
-                          <span className="block">
-                            {t("nameJa")}: {japaneseName}
-                          </span>
-                          <span className="block">
-                            {t("nameFr")}: {frenchName}
-                          </span>
-                        </p>
-                      )}
-                      <p className="text-sm text-muted-foreground">
-                        {t("number")}: {card.cardNumber}
-                        {card.rarity ? ` · ${card.rarity}` : ""}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {editionLabel}
-                        {releaseDate ? ` · ${releaseDate}` : ""}
-                      </p>
-                      {valuation && (
-                        <p className="text-sm text-primary">
-                          {t("estimateRange", {
-                            min: currency(valuation.valueMin, valuation.currency, locale),
-                            max: currency(valuation.valueMax, valuation.currency, locale),
-                          })}{" "}
-                          <span className="text-xs text-muted-foreground">
-                            {valuation.observedAt}
-                          </span>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <CardCatalogGridClient
+            items={gridItems}
+            labels={{
+              viewGrid: t("viewGrid"),
+              viewBinder: t("viewBinder"),
+              collectionAll: t("collectionAll"),
+              collectionOwned: t("collectionOwned"),
+              collectionDuplicate: t("collectionDuplicate"),
+              collectionWishlist: t("collectionWishlist"),
+              collectionProgress: t("collectionProgress"),
+              collectionToggleAria: t("collectionToggleAria"),
+              collectionEmptyFilter: t("collectionEmptyFilter"),
+              front: t("front"),
+              rotatedBadge: t("rotatedBadge"),
+              binderPage: t("binderPage"),
+            }}
+          />
+
           {data.pageCount > 1 && (
             <nav
               aria-label={t("pagination")}
-              className="mt-8 flex items-center justify-center gap-4 text-sm"
+              className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm"
             >
               {data.page > 1 ? (
                 <Link
                   rel="prev"
                   href={pageHref(params, data.page - 1)}
-                  className="inline-flex min-h-11 items-center rounded-md border border-border px-4 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3.5 font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
                 >
-                  {t("pagePrevious")}
+                  ← {t("pagePrevious")}
                 </Link>
               ) : null}
-              <span className="text-muted-foreground">
+              <span className="rounded-lg border border-border bg-card/80 px-3.5 py-2 text-xs font-semibold text-muted-foreground">
                 {t("pageStatus", { page: data.page, count: data.pageCount })}
               </span>
               {data.page < data.pageCount ? (
                 <Link
                   rel="next"
                   href={pageHref(params, data.page + 1)}
-                  className="inline-flex min-h-11 items-center rounded-md border border-border px-4 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3.5 font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
                 >
-                  {t("pageNext")}
+                  {t("pageNext")} →
                 </Link>
               ) : null}
             </nav>

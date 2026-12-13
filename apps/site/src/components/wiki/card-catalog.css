@@ -1,0 +1,195 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+@keyframes dbfr-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dbfr-holo-drift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes dbfr-ki-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.dbfr-card-tile {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  animation: dbfr-card-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  perspective: 900px;
+}
+
+.dbfr-card-inner {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease,
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.dbfr-card-tile:hover .dbfr-card-inner {
+  transform: translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.025);
+}
+
+/* Rotate landscape scans 90deg so they fill the uniform 59:86 portrait frame edge-to-edge. */
+.dbfr-card-img-rotated {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 145.76%;
+  height: 68.61%;
+  max-width: none;
+  object-fit: cover;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease;
+}
+
+.dbfr-card-tile:hover .dbfr-card-img-rotated {
+  transform: translate(-50%, -50%) rotate(90deg) scale(1.05);
+}
+
+.dbfr-card-holo {
+  background:
+    radial-gradient(
+      circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(255, 215, 64, 0.22) 22%,
+      rgba(56, 189, 248, 0.16) 44%,
+      rgba(168, 85, 247, 0.14) 64%,
+      transparent 82%
+    ),
+    linear-gradient(
+      118deg,
+      rgba(255, 196, 0, 0.12) 0%,
+      rgba(255, 102, 0, 0.14) 24%,
+      rgba(56, 189, 248, 0.18) 50%,
+      rgba(192, 132, 252, 0.16) 76%,
+      rgba(255, 215, 64, 0.12) 100%
+    );
+  background-size: 200% 200%;
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.dbfr-card-tile:hover .dbfr-card-holo,
+.dbfr-card-stage:hover .dbfr-card-holo {
+  opacity: 0.92;
+  animation: dbfr-holo-drift 3.8s ease infinite;
+}
+
+.dbfr-card-holo-prism {
+  opacity: 0.28;
+}
+
+.dbfr-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.04) 35%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.04) 65%,
+    transparent 100%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.dbfr-card-tile:hover .dbfr-card-sheen::after,
+.dbfr-card-stage:hover .dbfr-card-sheen::after {
+  animation: dbfr-ki-shimmer 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 3D Flip for /wiki/cards/[slug] detail showcase */
+.dbfr-card-stage {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  perspective: 1400px;
+}
+
+.dbfr-card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+}
+
+.dbfr-card-flip-inner[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+
+.dbfr-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.dbfr-card-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Collector Binder 3x3 spread */
+.dbfr-binder-page {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(249, 115, 22, 0.14), transparent 45%),
+    radial-gradient(circle at 80% 100%, rgba(56, 189, 248, 0.12), transparent 45%),
+    linear-gradient(145deg, rgba(16, 18, 28, 0.96), rgba(10, 12, 20, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 50px -20px rgba(0, 0, 0, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dbfr-card-tile {
+    animation: none;
+  }
+  .dbfr-card-tile:hover .dbfr-card-inner,
+  .dbfr-card-inner,
+  .dbfr-card-img-rotated,
+  .dbfr-card-tile:hover .dbfr-card-img-rotated {
+    transition: none;
+  }
+  .dbfr-card-tile:hover .dbfr-card-inner {
+    transform: none;
+  }
+  .dbfr-card-tile:hover .dbfr-card-holo,
+  .dbfr-card-stage:hover .dbfr-card-holo,
+  .dbfr-card-tile:hover .dbfr-card-sheen::after,
+  .dbfr-card-stage:hover .dbfr-card-sheen::after {
+    animation: none;
+  }
+}
