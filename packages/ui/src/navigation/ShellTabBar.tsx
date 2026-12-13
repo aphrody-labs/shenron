@@ -122,8 +122,14 @@ export function ShellTabBar({
       </MobileNavFrame>
 
       <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 z-[70] min-h-dvh bg-black/70 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none lg:hidden" />
-        <Drawer.Viewport className="fixed inset-0 z-[71] flex items-end justify-center lg:hidden">
+        <Drawer.Backdrop
+          style={{ zIndex: 70 }}
+          className="fixed inset-0 min-h-dvh bg-black/70 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none lg:hidden"
+        />
+        <Drawer.Viewport
+          style={{ zIndex: 71 }}
+          className="fixed inset-0 flex items-end justify-center lg:hidden"
+        >
           <Drawer.Popup className="flex max-h-[85dvh] w-full max-w-[42rem] flex-col overflow-hidden rounded-t-2xl border-t border-os/15 bg-dbz-card text-os outline-hidden [transform:translateY(var(--drawer-swipe-movement-y,0px))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none motion-reduce:transition-none">
             <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3 pb-1">
               <span

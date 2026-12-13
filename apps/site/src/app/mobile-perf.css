@@ -6,18 +6,21 @@
  * 1. Zéro lag sur téléphone (iOS Safari / Android Chrome) : suppression des repaints
  *    hors-compositor (`background-position`, `box-shadow`, `filter: blur`, `backdrop-filter`
  *    sur cartes défilantes) et des `will-change` permanents qui saturent la VRAM mobile.
- * 2. Zéro débordement horizontal sur 360px–430px (`overflow-x: clip`, médias bornés,
- *    gouttière fluide adaptée).
+ * 2. Barre de navigation basse toujours fixe au viewport (`overflow-x: clip` posé sur `html`
+ *    et `[data-shell-content]`, jamais sur `body` qui perturbe `position: fixed` sur WebKit).
  * 3. Ergonomie tactile native (`touch-action: manipulation`, tap-highlight propre,
- *    modales `dvh` scrollables, zones sûres safe-area).
+ *    modales `dvh` scrollables, zones sûres safe-area, zéro saut de scroll).
  */
 
 /* ── 1. Socle tactile & fluidité globale (tous appareils) ─────────────────── */
-html,
-body {
+html {
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+[data-shell-content] {
+  overflow-x: clip;
 }
 
 a,
@@ -62,7 +65,8 @@ input[type="button"] {
   .grain-shift,
   .ken-burns,
   .scene-ken,
-  .wordmark-glow {
+  .wordmark-glow,
+  .scroll-progress {
     animation: none !important;
     will-change: auto !important;
   }
@@ -76,17 +80,21 @@ input[type="button"] {
   /* Header & barre basse : fond opaque lisible sans readback backdrop-blur-xl à 60Hz */
   [data-shell-header="site"],
   [data-shell-header="app"],
-  .barre-nav {
+  .barre-nav,
+  [data-shell-mobile-nav] {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background-color: color-mix(in srgb, var(--color-dbz-bg, #090b10) 97%, transparent) !important;
   }
 
-  /* `content-visibility: auto` sur les grandes sections hors écran pour un scroll instantané */
-  footer,
+  [data-shell-header="site"],
+  [data-shell-header="app"] {
+    z-index: 45;
+  }
+
+  /* Isolation de layout sans saut de hauteur de scroll sur iOS Safari */
   .sanctuary-section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 520px;
+    contain: layout style;
   }
 }
 
@@ -96,6 +104,12 @@ input[type="button"] {
   .dark {
     /* Gouttière optimisée pour 360px–430px : plus d'espace utile pour les cartes */
     --shell-pad: 0.875rem;
+  }
+
+  /* Retire la couche starfield plein-écran (10 radial-gradients fixes) sur téléphone :
+     libère une texture GPU complète sur chaque page sans altérer la lisibilité */
+  .starfield {
+    display: none !important;
   }
 
   /* Désactive les `backdrop-blur` sur les cartes qui défilent (cause n°1 de saccades mobiles) */
@@ -121,9 +135,10 @@ input[type="button"] {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Tables non-wrappées : empêche tout débordement de page sur téléphone */
+  /* Tables larges : empêche tout débordement de page sur téléphone sans casser les tableaux étroits */
   #contenu table {
     display: block;
+    width: max-content;
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;

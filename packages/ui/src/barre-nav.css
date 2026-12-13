@@ -31,6 +31,21 @@
 /* Au-dessus de 1024 px la barre n'est pas rendue (`lg:hidden`) : elle ne prend
    aucune place, et rien ne doit se décaler. */
 @media (max-width: 1023px) {
+  /* Ancrage permanent en bas du viewport mobile : explicite en CSS (indépendant
+     des utilitaires arbitraires z-[55]) pour garantir que la barre passe toujours
+     AU-DESSUS de `<main>` (z-10) dès le chargement, sans avoir à scroller en bas. */
+  .barre-nav,
+  [data-shell-mobile-nav] {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 60 !important;
+    width: 100% !important;
+    transform: translate3d(0, 0, 0);
+    -webkit-transform: translate3d(0, 0, 0);
+  }
+
   /* Le pied de page et la fin de chaque page passeraient sous la barre. Le
 	   padding est posé sur `body` et non sur `main` : le pied de page est un
 	   frère de `main`, il serait resté dessous. */
