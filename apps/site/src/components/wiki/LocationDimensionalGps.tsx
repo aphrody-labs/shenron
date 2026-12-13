@@ -71,6 +71,7 @@ export function LocationDimensionalGps({
 }) {
   const t = useTranslations("wiki.locationDetail.gps");
   const tCommon = useTranslations("common");
+  const tw = useTranslations("wikiAdminUi");
   const baseBlueprint = useMemo(() => buildLocationScaleBlueprint(current, t), [current, t]);
   const [savedOverride, setSavedOverride] = useState<Location3dOverride | null>(initialOverride);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -160,7 +161,7 @@ export function LocationDimensionalGps({
         <AdminEditModeOnly>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/50 bg-dbz-orange/15 px-3.5 py-2">
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-              Modèle graphique 3D éditable · Scène, caméra, échelles &amp; zones
+              {tw("editable3dHeader")}
             </span>
             <button
               type="button"
@@ -168,7 +169,7 @@ export function LocationDimensionalGps({
               className="inline-flex items-center gap-1.5 rounded-lg bg-dbz-orange px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow hover:brightness-110"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Ouvrir le Studio 3D</span>
+              <span>{tw("open3dStudio")}</span>
             </button>
           </div>
         </AdminEditModeOnly>
@@ -251,7 +252,7 @@ export function LocationDimensionalGps({
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dbz-orange bg-dbz-orange px-3 py-1 text-xs font-bold uppercase tracking-wider text-black shadow-md transition-all hover:brightness-110"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Modifier le modèle 3D</span>
+                <span>{tw("edit3dModel")}</span>
               </button>
             </AdminEditModeOnly>
           )}

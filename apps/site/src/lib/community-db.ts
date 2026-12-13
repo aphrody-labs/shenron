@@ -78,6 +78,7 @@ export interface CommunityPulse {
   totalXp: number;
   nightBoostActive: boolean;
   currentSeason: string;
+  generatedAt: number;
 }
 
 export interface CommunityCardGalleryItem {
@@ -269,12 +270,8 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
       ? parisHour >= startH || parisHour < endH
       : parisHour >= startH && parisHour < endH;
   const now = new Date();
-  const defaultSeason = new Intl.DateTimeFormat("fr-FR", {
-    month: "long",
-    year: "numeric",
-  }).format(now);
-  const currentSeason =
-    config.seasonLabel || defaultSeason.charAt(0).toUpperCase() + defaultSeason.slice(1);
+  const rawSeason = config.seasonLabel.trim();
+  const currentSeason = rawSeason ? rawSeason.charAt(0).toUpperCase() + rawSeason.slice(1) : "";
 
   // Run sequential queries on the shared Hyperdrive pg.Client (no concurrent Promise.all).
   const pulseRes = await db
@@ -392,7 +389,8 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
     totalZeni: num(pr?.total_zeni, 0),
     totalXp: num(pr?.total_xp, 0),
     nightBoostActive,
-    currentSeason: currentSeason.charAt(0).toUpperCase() + currentSeason.slice(1),
+    currentSeason,
+    generatedAt: now.getTime(),
   };
 
   const podium: CommunityMemberSummary[] = toRows<{

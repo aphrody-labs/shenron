@@ -171,7 +171,7 @@ export default async function TechniqueDetailPage({
             <blockquote className="rounded-xl border border-amber-400/30 bg-amber-950/[0.18] p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-amber-300">
-                  Texte original japonais de référence
+                  <T k="wiki.techniqueDetail.leadOriginalJa" />
                 </p>
                 {leadGuideCitation.sourceHref ? (
                   <Link
@@ -199,7 +199,7 @@ export default async function TechniqueDetailPage({
             <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
               <div className="space-y-2">
                 <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-cyan-300">
-                  Principe &amp; mécanique du ki
+                  <T k="wiki.techniqueDetail.mechanicsHeading" />
                 </p>
                 <p className="text-xs sm:text-sm leading-relaxed text-white/85">
                   {profile.mechanics}
@@ -207,7 +207,7 @@ export default async function TechniqueDetailPage({
               </div>
               {uniqueSources[0] && (
                 <p className="border-t border-white/10 pt-2 font-mono text-[10px] text-white/55">
-                  Source :{" "}
+                  <T k="wiki.techniqueDetail.sourcePrefix" />{" "}
                   {uniqueSources[0].href ? (
                     <Link
                       href={uniqueSources[0].href}
@@ -224,7 +224,7 @@ export default async function TechniqueDetailPage({
             <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
               <div className="space-y-2">
                 <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-orange">
-                  Posture &amp; exécution
+                  <T k="wiki.techniqueDetail.postureHeading" />
                 </p>
                 <p className="text-xs sm:text-sm leading-relaxed text-white/85">
                   {profile.execution}
@@ -232,7 +232,7 @@ export default async function TechniqueDetailPage({
               </div>
               {(uniqueSources[1] ?? uniqueSources[0]) && (
                 <p className="border-t border-white/10 pt-2 font-mono text-[10px] text-white/55">
-                  Source :{" "}
+                  <T k="wiki.techniqueDetail.sourcePrefix" />{" "}
                   {(uniqueSources[1] ?? uniqueSources[0])!.href ? (
                     <Link
                       href={(uniqueSources[1] ?? uniqueSources[0])!.href!}
@@ -249,7 +249,7 @@ export default async function TechniqueDetailPage({
             <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
               <div className="space-y-2">
                 <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-amber-300">
-                  Forces, limites &amp; contreparties
+                  <T k="wiki.techniqueDetail.strengthsLimitsHeading" />
                 </p>
                 <p className="text-xs sm:text-sm leading-relaxed text-white/85">
                   {profile.strengthsAndLimits}
@@ -257,7 +257,7 @@ export default async function TechniqueDetailPage({
               </div>
               {(uniqueSources[2] ?? uniqueSources[0]) && (
                 <p className="border-t border-white/10 pt-2 font-mono text-[10px] text-white/55">
-                  Source :{" "}
+                  <T k="wiki.techniqueDetail.sourcePrefix" />{" "}
                   {(uniqueSources[2] ?? uniqueSources[0])!.href ? (
                     <Link
                       href={(uniqueSources[2] ?? uniqueSources[0])!.href!}
@@ -276,7 +276,10 @@ export default async function TechniqueDetailPage({
           {profile.evolutionTimeline && profile.evolutionTimeline.length > 0 && (
             <div className="rounded-xl border border-dbz-blue/25 bg-black/35 p-4 sm:p-5 space-y-3.5">
               <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
-                Frise chronologique d’évolution ({profile.evolutionTimeline.length} jalons)
+                <T
+                  k="wiki.techniqueDetail.evolutionTimelineHeading"
+                  values={{ count: profile.evolutionTimeline.length }}
+                />
               </p>
               <ol className="relative space-y-3 border-l border-dbz-blue/35 pl-4">
                 {profile.evolutionTimeline.map((step) => (
@@ -291,7 +294,7 @@ export default async function TechniqueDetailPage({
                       </span>
                       {step.animeOnly && (
                         <span className="rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">
-                          ☆ Animé / Film
+                          <T k="wiki.techniqueDetail.animeOnlyBadge" />
                         </span>
                       )}
                     </div>
@@ -307,7 +310,10 @@ export default async function TechniqueDetailPage({
           {profile.knownCounters && profile.knownCounters.length > 0 && (
             <div className="rounded-xl border border-rose-500/25 bg-rose-950/[0.12] p-4 sm:p-5 space-y-3">
               <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-rose-300">
-                Contres &amp; parades documentés ({profile.knownCounters.length})
+                <T
+                  k="wiki.techniqueDetail.knownCountersHeading"
+                  values={{ count: profile.knownCounters.length }}
+                />
               </p>
               <div className="grid gap-3 md:grid-cols-2">
                 {profile.knownCounters.map((counter) => (
@@ -355,7 +361,12 @@ export default async function TechniqueDetailPage({
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-cyan-300">{ep.series}</span>
                 {ep.numberInSeries != null && (
-                  <span className="font-mono text-white/55">Ép. {ep.numberInSeries}</span>
+                  <span className="font-mono text-white/55">
+                    <T
+                      k="wiki.techniqueDetail.episodeShort"
+                      values={{ number: ep.numberInSeries }}
+                    />
+                  </span>
                 )}
               </div>
               <p className="text-sm font-semibold text-white group-hover:text-cyan-200">
@@ -479,7 +490,10 @@ export default async function TechniqueDetailPage({
           {variantUses.length > 0 && (
             <div className="space-y-2.5 border-t border-white/10 pt-4">
               <p className="font-scouter text-[10px] uppercase tracking-[0.16em] text-dbz-blue-light">
-                Utilisations sourcées par saga ({variantUses.length})
+                <T
+                  k="wiki.techniqueDetail.variantUsesHeading"
+                  values={{ count: variantUses.length }}
+                />
               </p>
               {variantUses.map((u) => (
                 <div
@@ -634,12 +648,19 @@ export default async function TechniqueDetailPage({
               </span>
               {totalCitationsCount > 0 && (
                 <span className="font-scouter text-xs uppercase tracking-widest px-3 py-1 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200 shadow-[2px_2px_0px_#000]">
-                  {totalCitationsCount} citation{totalCitationsCount > 1 ? "s" : ""} sourcées
+                  <T
+                    k={
+                      totalCitationsCount > 1
+                        ? "wiki.techniqueDetail.citationsBadgePlural"
+                        : "wiki.techniqueDetail.citationsBadgeSingular"
+                    }
+                    values={{ count: totalCitationsCount }}
+                  />
                 </span>
               )}
               {profile?.animeOnly && (
                 <span className="font-scouter text-xs uppercase tracking-widest px-3 py-1 rounded bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 shadow-[2px_2px_0px_#000]">
-                  ☆ Animé / Film
+                  <T k="wiki.techniqueDetail.animeOnlyBadge" />
                 </span>
               )}
             </>
@@ -666,7 +687,7 @@ export default async function TechniqueDetailPage({
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 p-2.5">
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Identité & Noms"
+                labelKey="wikiAdminUi.identityAndNames"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -676,7 +697,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Type & Créateur"
+                labelKey="wikiAdminUi.typeAndCreator"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -686,7 +707,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Description"
+                labelKey="wikiAdminUi.description"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -696,7 +717,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Rubriques & Sections"
+                labelKey="wikiAdminUi.sectionsAndBlocks"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -706,7 +727,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Article complet"
+                labelKey="wikiAdminUi.fullArticle"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -727,7 +748,7 @@ export default async function TechniqueDetailPage({
               </span>
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Données"
+                labelKey="wikiAdminUi.data"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -756,7 +777,7 @@ export default async function TechniqueDetailPage({
                 <div className="absolute right-2 top-2 z-20">
                   <AdminInlineEditButton
                     href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                    label="Image / Rognage"
+                    labelKey="wikiAdminUi.imageAndCrop"
                     drawer={{
                       table: "db_techniques",
                       id: tech.id,
@@ -785,13 +806,17 @@ export default async function TechniqueDetailPage({
                 </tr>
                 {profile?.school && (
                   <tr className="wiki-infobox-row">
-                    <th className="wiki-infobox-label">École</th>
+                    <th className="wiki-infobox-label">
+                      <T k="wiki.techniqueDetail.fieldSchool" />
+                    </th>
                     <td className="wiki-infobox-value text-white/85">{profile.school}</td>
                   </tr>
                 )}
                 {profile?.segClassification && (
                   <tr className="wiki-infobox-row">
-                    <th className="wiki-infobox-label">Catégorie SEG</th>
+                    <th className="wiki-infobox-label">
+                      <T k="wiki.techniqueDetail.fieldSegCategory" />
+                    </th>
                     <td className="wiki-infobox-value text-amber-200/90">
                       {profile.segClassification}
                     </td>
@@ -799,9 +824,18 @@ export default async function TechniqueDetailPage({
                 )}
                 {totalCitationsCount > 0 && (
                   <tr className="wiki-infobox-row">
-                    <th className="wiki-infobox-label">Citations</th>
+                    <th className="wiki-infobox-label">
+                      <T k="wiki.techniqueDetail.fieldCitations" />
+                    </th>
                     <td className="wiki-infobox-value text-amber-300 font-medium">
-                      {totalCitationsCount} source{totalCitationsCount > 1 ? "s" : ""}
+                      <T
+                        k={
+                          totalCitationsCount > 1
+                            ? "wiki.techniqueDetail.sourceCountPlural"
+                            : "wiki.techniqueDetail.sourceCountSingular"
+                        }
+                        values={{ count: totalCitationsCount }}
+                      />
                     </td>
                   </tr>
                 )}
@@ -887,12 +921,12 @@ export default async function TechniqueDetailPage({
         <AdminEditModeOnly>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/30 bg-black/40 px-4 py-2.5">
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-              Édition du contenu technique
+              <T k="wiki.techniqueDetail.adminEditingHeading" />
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Apparitions (Chapitre & Épisode)"
+                labelKey="wikiAdminUi.appearancesChapterEpisode"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -902,7 +936,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Sections & Blocs"
+                labelKey="wikiAdminUi.sectionsAndBlocks"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -912,7 +946,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Tous les champs"
+                labelKey="wikiAdminUi.allFields"
                 drawer={{
                   table: "db_techniques",
                   id: tech.id,
@@ -934,7 +968,7 @@ export default async function TechniqueDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                label="Ouvrir le Studio"
+                labelKey="wikiAdminUi.openStudio"
               />
             </div>
           </div>
@@ -963,7 +997,7 @@ export default async function TechniqueDetailPage({
                       <div className="absolute right-2 top-2 z-20">
                         <AdminInlineEditButton
                           href={`/admin/wiki/studio/db_techniques/${peer.id}`}
-                          label="Éditer"
+                          labelKey="wikiAdminUi.editShort"
                           drawer={{
                             table: "db_techniques",
                             id: peer.id,

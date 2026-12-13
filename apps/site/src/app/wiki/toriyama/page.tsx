@@ -572,28 +572,30 @@ export default async function ToriyamaPage() {
 
         {/* ——— Épilogue Mémoriel ——— */}
         <section
-          aria-label="Hommage final à Akira Toriyama"
+          aria-labelledby="toriyama-epilogue-title"
           className="toriyama-halftone relative overflow-hidden rounded-3xl border border-dbz-gold/30 bg-gradient-to-br from-[#19130a] via-[#121016] to-[#0b0d12] px-6 py-10 text-center sm:px-12"
         >
           <div className="toriyama-cloud-drift mx-auto mb-4 flex justify-center">
             <KintoUnCloud width={92} height={52} decorative />
           </div>
           <p className="font-jp text-lg tracking-[0.28em] text-dbz-gold sm:text-xl">
-            ありがとう、鳥山明先生
+            <T k="wiki.toriyama.epilogueArigato" />
           </p>
-          <h2 className="mt-2 font-title text-2xl text-white sm:text-3xl">
-            Merci pour l&apos;aventure, Sensei
+          <h2
+            id="toriyama-epilogue-title"
+            className="mt-2 font-title text-2xl text-white sm:text-3xl"
+          >
+            <T k="wiki.toriyama.epilogueTitle" />
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/70">
-            Du Village Pingouin au Mont Paozu, de la planète Namek aux confins du Royaume des
-            Démons, chaque trait d&apos;encre d&apos;Akira Toriyama continue d&apos;inspirer des
-            générations de lecteurs et de créateurs à travers le monde.
+            <T k="wiki.toriyama.epilogueBody" />
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <DragonBallSphere stars={4} size={24} />
             <img
               src="/images/toriyama/signature-akira-toriyama.svg"
-              alt="Signature d'Akira Toriyama"
+              alt=""
+              aria-hidden="true"
               className="h-8 w-auto brightness-0 invert opacity-80"
             />
             <DragonBallSphere stars={4} size={24} />

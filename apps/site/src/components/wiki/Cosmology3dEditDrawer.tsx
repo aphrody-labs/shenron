@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { CocheCercle, Croix, Enregistrer, Plus, Corbeille } from "@aphrody/shenron-ui/icones";
 import { Box, Camera, Eye, Layers, Palette, RotateCw, Sliders, Sparkles } from "lucide-react";
@@ -305,23 +306,24 @@ export function Cosmology3dEditDrawer({
     }
   };
 
+  const t = useTranslations("wikiAdminUi.cosmology3d");
   const tabs: ReadonlyArray<{ id: EditorTab; label: string; icon: React.ReactNode }> = [
-    { id: "scene", label: "Scène & Caméra", icon: <Camera className="h-3.5 w-3.5" /> },
+    { id: "scene", label: t("tabScene"), icon: <Camera className="h-3.5 w-3.5" /> },
     {
       id: "shapes",
-      label: `Formes 3D (${draft.customShapes?.length ?? 0})`,
+      label: t("tabShapes", { count: draft.customShapes?.length ?? 0 }),
       icon: <Box className="h-3.5 w-3.5" />,
     },
-    { id: "visual", label: "Apparence 3D", icon: <Palette className="h-3.5 w-3.5" /> },
-    { id: "physics", label: "Données", icon: <Sliders className="h-3.5 w-3.5" /> },
+    { id: "visual", label: t("tabVisual"), icon: <Palette className="h-3.5 w-3.5" /> },
+    { id: "physics", label: t("tabPhysics"), icon: <Sliders className="h-3.5 w-3.5" /> },
     {
       id: "scales",
-      label: `Échelles (${draft.scaleModes?.length ?? 0})`,
+      label: t("tabScales", { count: draft.scaleModes?.length ?? 0 }),
       icon: <Layers className="h-3.5 w-3.5" />,
     },
     {
       id: "zones",
-      label: `Zones (${draft.focusZones?.length ?? 0})`,
+      label: t("tabZones", { count: draft.focusZones?.length ?? 0 }),
       icon: <Eye className="h-3.5 w-3.5" />,
     },
   ];
@@ -331,7 +333,7 @@ export function Cosmology3dEditDrawer({
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black/85 p-2 backdrop-blur-md sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`Studio Modèle 3D · ${locationName}`}
+      aria-label={t("dialogAria", { name: locationName })}
     >
       <div className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-dbz-orange/50 bg-[#0b0e14] shadow-[0_25px_80px_rgba(0,0,0,0.9)]">
         {/* En-tête Studio */}
@@ -343,11 +345,11 @@ export function Cosmology3dEditDrawer({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
-                  Studio Modèle 3D Cosmologique · Temps Réel
+                  {t("eyebrow")}
                 </p>
                 {dirty && (
                   <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
-                    Non enregistré
+                    {t("unsaved")}
                   </span>
                 )}
               </div>
@@ -363,12 +365,12 @@ export function Cosmology3dEditDrawer({
               className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-3 py-1.5 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange hover:text-black disabled:opacity-40"
             >
               <Enregistrer className="h-3.5 w-3.5" />
-              {saving ? "Enregistrement…" : "Enregistrer"}
+              {saving ? t("saving") : t("save")}
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fermer le Studio 3D"
+              aria-label={t("closeAria")}
               className="rounded-lg border border-white/15 bg-white/[0.04] p-2 text-white/75 transition-colors hover:border-white/40 hover:text-white"
             >
               <Croix className="h-4 w-4" />
@@ -400,7 +402,7 @@ export function Cosmology3dEditDrawer({
                   {previewBlueprint.scaleBadge}
                 </span>
                 <span className="rounded-full border border-white/15 bg-black/75 px-2.5 py-0.5 font-mono text-[10px] text-white/75 backdrop-blur-sm">
-                  Glisser = orbite · Molette = zoom
+                  {t("controlsHint")}
                 </span>
               </div>
 
@@ -415,7 +417,7 @@ export function Cosmology3dEditDrawer({
                   }`}
                 >
                   <RotateCw className="h-3 w-3" />
-                  <span>{previewCamera.autoRotate ? "Orbite ON" : "Orbite OFF"}</span>
+                  <span>{previewCamera.autoRotate ? t("orbitOn") : t("orbitOff")}</span>
                 </button>
                 <button
                   type="button"
@@ -423,7 +425,7 @@ export function Cosmology3dEditDrawer({
                   className="inline-flex items-center gap-1 rounded-lg border border-dbz-orange bg-dbz-orange px-2.5 py-1 text-[11px] font-bold text-black shadow hover:brightness-110"
                 >
                   <Camera className="h-3 w-3" />
-                  <span>Capturer cette vue</span>
+                  <span>{t("captureView")}</span>
                 </button>
               </div>
             </div>
@@ -432,7 +434,7 @@ export function Cosmology3dEditDrawer({
             <div className="space-y-2.5 border-t border-white/10 bg-black/50 p-3.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white/45">
-                  Vues rapides :
+                  {t("quickViews")}
                 </span>
                 {CAMERA_PRESETS.map((preset) => (
                   <button
@@ -456,7 +458,7 @@ export function Cosmology3dEditDrawer({
               {previewBlueprint.scaleModes.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white/45">
-                    Mode affiché :
+                    {t("displayedMode")}
                   </span>
                   {previewBlueprint.scaleModes.map((m) => {
                     const active = m.id === activePreviewScaleMode.id;
@@ -528,7 +530,7 @@ export function Cosmology3dEditDrawer({
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                        Titre affiché sur le graphique
+                        {t("graphTitleLabel")}
                       </label>
                       <input
                         type="text"
@@ -539,7 +541,7 @@ export function Cosmology3dEditDrawer({
                     </div>
                     <div>
                       <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                        Badge d&apos;échelle
+                        {t("scaleBadgeLabel")}
                       </label>
                       <input
                         type="text"
@@ -553,7 +555,7 @@ export function Cosmology3dEditDrawer({
                   {/* Sélecteur visuel de scène 3D groupé par catégorie */}
                   <div className="space-y-2.5">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                      Modèle de géométrie 3D (clic = aperçu immédiat)
+                      {t("geometryTitle")}
                     </p>
                     <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/35 p-3">
                       {SCENE_CATEGORIES.map((cat) => {
@@ -597,7 +599,7 @@ export function Cosmology3dEditDrawer({
                   {/* Strate dimensionnelle */}
                   <div>
                     <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                      Strate cosmologique (Niveau 0 → 6)
+                      {t("stratumLabel")}
                     </label>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       {DIMENSIONAL_STRATA.map((s) => {
@@ -619,7 +621,7 @@ export function Cosmology3dEditDrawer({
                             }`}
                           >
                             <span className="block font-mono text-[10px] text-dbz-orange">
-                              LVL {s.level}
+                              {t("levelPrefix", { level: s.level })}
                             </span>
                             <span className="truncate block">{s.id}</span>
                           </button>
@@ -631,11 +633,11 @@ export function Cosmology3dEditDrawer({
                   {/* Sliders Caméra 3D */}
                   <div className="rounded-xl border border-white/10 bg-black/35 p-3.5 space-y-3">
                     <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-                      Réglages fins de la caméra 3D
+                      {t("cameraSettings")}
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="block text-xs text-white/75">
-                        Angle horizontal (Yaw : {(draft.camera?.yaw ?? 0.42).toFixed(2)})
+                        {t("yawLabel", { value: (draft.camera?.yaw ?? 0.42).toFixed(2) })}
                         <input
                           type="range"
                           min={-3.14}
@@ -652,7 +654,7 @@ export function Cosmology3dEditDrawer({
                         />
                       </label>
                       <label className="block text-xs text-white/75">
-                        Inclinaison (Pitch : {(draft.camera?.pitch ?? 0.36).toFixed(2)})
+                        {t("pitchLabel", { value: (draft.camera?.pitch ?? 0.36).toFixed(2) })}
                         <input
                           type="range"
                           min={-1.15}
@@ -664,7 +666,7 @@ export function Cosmology3dEditDrawer({
                         />
                       </label>
                       <label className="block text-xs text-white/75">
-                        Zoom ({(draft.camera?.zoom ?? 1).toFixed(2)}x)
+                        {t("zoomLabel", { value: (draft.camera?.zoom ?? 1).toFixed(2) })}
                         <input
                           type="range"
                           min={0.55}
@@ -676,8 +678,9 @@ export function Cosmology3dEditDrawer({
                         />
                       </label>
                       <label className="block text-xs text-white/75">
-                        Vitesse d&apos;orbite (
-                        {((draft.camera?.rotationSpeed ?? 0.0032) * 1000).toFixed(1)})
+                        {t("orbitSpeedLabel", {
+                          value: ((draft.camera?.rotationSpeed ?? 0.0032) * 1000).toFixed(1),
+                        })}
                         <input
                           type="range"
                           min={0}
@@ -712,7 +715,7 @@ export function Cosmology3dEditDrawer({
                 <div className="space-y-5">
                   <div>
                     <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-                      Thèmes 3D en 1 clic
+                      {t("themesHeading")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {THEME_PRESETS.map((preset) => (
@@ -745,7 +748,7 @@ export function Cosmology3dEditDrawer({
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white/85">
-                      <span>Couleur de fond 3D</span>
+                      <span>{t("bgColorLabel")}</span>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -764,7 +767,7 @@ export function Cosmology3dEditDrawer({
                       </div>
                     </label>
                     <label className="flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white/85">
-                      <span>Couleur halo &amp; particules</span>
+                      <span>{t("accentColorLabel")}</span>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -786,8 +789,9 @@ export function Cosmology3dEditDrawer({
 
                   <div className="space-y-3 rounded-xl border border-white/10 bg-black/35 p-4">
                     <label className="block text-xs text-white/80">
-                      Échelle du modèle 3D ({Math.round((draft.visual?.scaleMultiplier ?? 1) * 100)}
-                      %)
+                      {t("scaleMultiplierLabel", {
+                        pct: Math.round((draft.visual?.scaleMultiplier ?? 1) * 100),
+                      })}
                       <input
                         type="range"
                         min={0.65}
@@ -804,8 +808,9 @@ export function Cosmology3dEditDrawer({
                       />
                     </label>
                     <label className="block text-xs text-white/80">
-                      Intensité du halo lumineux (
-                      {Math.round((draft.visual?.glowIntensity ?? 0.28) * 100)}%)
+                      {t("glowIntensityLabel", {
+                        pct: Math.round((draft.visual?.glowIntensity ?? 0.28) * 100),
+                      })}
                       <input
                         type="range"
                         min={0}
@@ -822,7 +827,7 @@ export function Cosmology3dEditDrawer({
                       />
                     </label>
                     <label className="block text-xs text-white/80">
-                      Particules d&apos;ambiance ({draft.visual?.particleCount ?? 24})
+                      {t("particlesLabel", { count: draft.visual?.particleCount ?? 24 })}
                       <input
                         type="range"
                         min={0}
@@ -852,7 +857,7 @@ export function Cosmology3dEditDrawer({
                           }
                           className="h-4 w-4 accent-dbz-orange"
                         />
-                        <span>Afficher les étiquettes 3D</span>
+                        <span>{t("showLabels")}</span>
                       </label>
                       <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-white/85">
                         <input
@@ -866,7 +871,7 @@ export function Cosmology3dEditDrawer({
                           }
                           className="h-4 w-4 accent-dbz-orange"
                         />
-                        <span>Afficher les grilles filaires</span>
+                        <span>{t("showGrid")}</span>
                       </label>
                     </div>
                   </div>
@@ -918,7 +923,7 @@ export function Cosmology3dEditDrawer({
                             className="h-2.5 w-2.5 rounded-full"
                             style={{ backgroundColor: mode.colorHex }}
                           />
-                          <span>Mode #{idx + 1} · Prévisualiser</span>
+                          <span>{t("modePreview", { index: idx + 1 })}</span>
                         </button>
                         {(draft.scaleModes?.length ?? 0) > 1 && (
                           <button
@@ -932,14 +937,14 @@ export function Cosmology3dEditDrawer({
                             className="inline-flex items-center gap-1 rounded border border-dbz-red/40 px-2 py-0.5 text-[11px] text-dbz-red hover:bg-dbz-red/15"
                           >
                             <Corbeille className="h-3 w-3" />
-                            Supprimer
+                            {t("delete")}
                           </button>
                         )}
                       </div>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <input
                           type="text"
-                          placeholder="Libellé"
+                          placeholder={t("labelPlaceholder")}
                           value={mode.label}
                           onChange={(e) =>
                             updateDraft((p) => ({
@@ -953,7 +958,7 @@ export function Cosmology3dEditDrawer({
                         />
                         <input
                           type="text"
-                          placeholder="Tier Tag (ex. 5-D / ∞)"
+                          placeholder={t("tierTagPlaceholder")}
                           value={mode.tierTag}
                           onChange={(e) =>
                             updateDraft((p) => ({
@@ -966,7 +971,7 @@ export function Cosmology3dEditDrawer({
                           className="rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white"
                         />
                         <label className="flex items-center gap-2 rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white/80">
-                          <span>Couleur</span>
+                          <span>{t("colorLabel")}</span>
                           <input
                             type="color"
                             value={mode.colorHex}
@@ -1009,7 +1014,7 @@ export function Cosmology3dEditDrawer({
                       </div>
                       <textarea
                         rows={2}
-                        placeholder="Résumé cosmologique"
+                        placeholder={t("summaryPlaceholder")}
                         value={mode.summary}
                         onChange={(e) =>
                           updateDraft((p) => ({
@@ -1023,7 +1028,7 @@ export function Cosmology3dEditDrawer({
                       />
                       <input
                         type="text"
-                        placeholder="Repère visuel affiché sur l'hologramme"
+                        placeholder={t("visualCuePlaceholder")}
                         value={mode.visualCue}
                         onChange={(e) =>
                           updateDraft((p) => ({
@@ -1061,7 +1066,7 @@ export function Cosmology3dEditDrawer({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-3 py-1.5 text-xs font-bold text-dbz-orange hover:bg-dbz-orange hover:text-black"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Ajouter un mode d&apos;échelle 3D
+                    {t("addScaleMode")}
                   </button>
                 </div>
               )}
@@ -1076,7 +1081,7 @@ export function Cosmology3dEditDrawer({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-bold text-dbz-orange">
-                          Zone #{idx + 1}
+                          {t("zoneIndex", { index: idx + 1 })}
                         </span>
                         {(draft.focusZones?.length ?? 0) > 1 && (
                           <button
@@ -1090,14 +1095,14 @@ export function Cosmology3dEditDrawer({
                             className="inline-flex items-center gap-1 rounded border border-dbz-red/40 px-2 py-0.5 text-[11px] text-dbz-red hover:bg-dbz-red/15"
                           >
                             <Corbeille className="h-3 w-3" />
-                            Supprimer
+                            {t("delete")}
                           </button>
                         )}
                       </div>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <input
                           type="text"
-                          placeholder="Étape (ex. ÉTAPE 1)"
+                          placeholder={t("stepPlaceholder")}
                           value={z.stepLabel}
                           onChange={(e) =>
                             updateDraft((p) => ({
@@ -1111,7 +1116,7 @@ export function Cosmology3dEditDrawer({
                         />
                         <input
                           type="text"
-                          placeholder="Titre de la zone"
+                          placeholder={t("zoneTitlePlaceholder")}
                           value={z.title}
                           onChange={(e) =>
                             updateDraft((p) => ({
@@ -1126,7 +1131,7 @@ export function Cosmology3dEditDrawer({
                       </div>
                       <input
                         type="text"
-                        placeholder="Comparaison humaine"
+                        placeholder={t("humanComparisonPlaceholder")}
                         value={z.humanComparison}
                         onChange={(e) =>
                           updateDraft((p) => ({
@@ -1140,7 +1145,7 @@ export function Cosmology3dEditDrawer({
                       />
                       <textarea
                         rows={2}
-                        placeholder="Détail cosmologique"
+                        placeholder={t("detailPlaceholder")}
                         value={z.detail}
                         onChange={(e) =>
                           updateDraft((p) => ({
@@ -1175,7 +1180,7 @@ export function Cosmology3dEditDrawer({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-3 py-1.5 text-xs font-bold text-dbz-orange hover:bg-dbz-orange hover:text-black"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Ajouter une zone 3D
+                    {t("addZone")}
                   </button>
                 </div>
               )}
@@ -1191,11 +1196,11 @@ export function Cosmology3dEditDrawer({
             disabled={resetting || saving}
             className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/70 transition-colors hover:border-dbz-red/50 hover:text-dbz-red disabled:opacity-40"
           >
-            {resetting ? "Réinitialisation…" : "Réinitialiser par défaut"}
+            {resetting ? t("resetting") : t("resetDefault")}
           </button>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className="btn btn-ghost text-xs">
-              Fermer
+              {t("close")}
             </button>
             <button
               type="button"
@@ -1204,7 +1209,7 @@ export function Cosmology3dEditDrawer({
               className="btn btn-primary text-xs"
             >
               <Enregistrer className="h-3.5 w-3.5" />
-              {saving ? "Enregistrement…" : "Enregistrer & Fermer"}
+              {saving ? t("saving") : t("saveAndClose")}
             </button>
           </div>
         </footer>

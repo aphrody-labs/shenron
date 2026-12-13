@@ -356,12 +356,12 @@ export function WikiSectionsReader({
               <AdminEditModeOnly>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dbz-orange/25 pb-2">
                   <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-                    Rubrique · {p.label}
+                    {t("wikiAdminUi.sectionPrefix")} {p.label}
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <AdminInlineEditButton
                       href={`/admin/wiki/studio/${editContext.table}/${editContext.id}`}
-                      label="Modifier rubriques"
+                      labelKey="wikiAdminUi.editSections"
                       drawer={{
                         table: editContext.table,
                         id: editContext.id,
@@ -371,7 +371,7 @@ export function WikiSectionsReader({
                     />
                     <AdminInlineEditButton
                       href={`/admin/wiki/studio/${editContext.table}/${editContext.id}`}
-                      label="Modifier l'article"
+                      labelKey="wikiAdminUi.editArticle"
                       drawer={{
                         table: editContext.table,
                         id: editContext.id,

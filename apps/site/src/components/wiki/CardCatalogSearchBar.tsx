@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -130,6 +131,7 @@ export function CardCatalogSearchBar({
   current,
   labels,
 }: CardSearchBarProps) {
+  const tCard = useTranslations("cardCatalog");
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -702,7 +704,8 @@ export function CardCatalogSearchBar({
         {hasAnyFilter && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
             <span className="text-[11px] font-semibold text-muted-foreground">
-              {filteredTotal.toLocaleString(locale)} · {illustratedTotal.toLocaleString(locale)} img
+              {filteredTotal.toLocaleString(locale)} · {illustratedTotal.toLocaleString(locale)}{" "}
+              {tCard("illustratedShort")}
             </span>
             {activeChips.map((chip) => (
               <button

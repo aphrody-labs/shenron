@@ -2,45 +2,59 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { CommunityConfig } from "@/lib/community";
 
-const FEATURE_LABELS: ReadonlyArray<{
+const FEATURE_META: ReadonlyArray<{
   key: keyof CommunityConfig["features"];
-  label: string;
-  desc: string;
+  labelKey: string;
+  descKey: string;
 }> = [
-  { key: "questsEnabled", label: "Quêtes quotidiennes", desc: "Quêtes Site ↔ Discord + streak" },
+  {
+    key: "questsEnabled",
+    labelKey: "features.questsEnabledLabel",
+    descKey: "features.questsEnabledDesc",
+  },
   {
     key: "dragonBallsEnabled",
-    label: "Chasse aux 7 Dragon Balls",
-    desc: "Dragon Radar & vœu de Shenron",
+    labelKey: "features.dragonBallsEnabledLabel",
+    descKey: "features.dragonBallsEnabledDesc",
   },
-  { key: "galleryEnabled", label: "Galerie des cartes", desc: "Cartes 1000×360 + bouton ⚡ Ki" },
-  { key: "raceWarEnabled", label: "Guerre des Races", desc: "Classement des factions du serveur" },
+  {
+    key: "galleryEnabled",
+    labelKey: "features.galleryEnabledLabel",
+    descKey: "features.galleryEnabledDesc",
+  },
+  {
+    key: "raceWarEnabled",
+    labelKey: "features.raceWarEnabledLabel",
+    descKey: "features.raceWarEnabledDesc",
+  },
   {
     key: "fusionWallEnabled",
-    label: "Mur des Duos Fusionnés",
-    desc: "Cartes Duo Fusion & classement",
+    labelKey: "features.fusionWallEnabledLabel",
+    descKey: "features.fusionWallEnabledDesc",
   },
   {
     key: "activityFeedEnabled",
-    label: "Fil d'activité live",
-    desc: "Fusions, achats et succès récents",
+    labelKey: "features.activityFeedEnabledLabel",
+    descKey: "features.activityFeedEnabledDesc",
   },
   {
     key: "giftingEnabled",
-    label: "Cadeaux boutique",
-    desc: "Bouton 🎁 Offrir à un membre dans /shop",
+    labelKey: "features.giftingEnabledLabel",
+    descKey: "features.giftingEnabledDesc",
   },
   {
     key: "profileCompareEnabled",
-    label: "Comparateur de profils",
-    desc: "Duel côte à côte sur /profile/[id]",
+    labelKey: "features.profileCompareEnabledLabel",
+    descKey: "features.profileCompareEnabledDesc",
   },
 ];
 
 export function AdminCommunityClient({ initialConfig }: { initialConfig: CommunityConfig }) {
+  const t = useTranslations("adminCommunity");
   const [cfg, setCfg] = useState<CommunityConfig>(initialConfig);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -60,13 +74,13 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
         error?: string;
       };
       if (!res.ok || !data.ok) {
-        setStatus({ ok: false, text: data.error || "Erreur lors de l'enregistrement." });
+        setStatus({ ok: false, text: data.error || t("saveError") });
         return;
       }
       if (data.config) setCfg(data.config);
       setStatus({
         ok: true,
-        text: "Configuration communautaire enregistrée et active immédiatement sur dragonballfr.com !",
+        text: t("saveSuccess"),
       });
     } finally {
       setSaving(false);
@@ -88,7 +102,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
       };
       if (res.ok && data.ok && data.config) {
         setCfg(data.config);
-        setStatus({ ok: true, text: "Paramètres réinitialisés aux valeurs par défaut." });
+        setStatus({ ok: true, text: t("resetSuccess") });
       }
     } finally {
       setSaving(false);
@@ -100,13 +114,10 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-            Administration · Communauté
+            {t("eyebrow")}
           </p>
-          <h1 className="text-2xl font-bold text-white">Pilotage du Hub Communauté</h1>
-          <p className="mt-1 text-xs text-zinc-400">
-            Modifie en direct les quêtes, récompenses Zéni/XP, paliers de série, chasse aux 7 Dragon
-            Balls, vœux de Shenron et modules actifs.
-          </p>
+          <h1 className="text-2xl font-bold text-white">{t("title")}</h1>
+          <p className="mt-1 text-xs text-zinc-400">{t("lead")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -114,7 +125,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             target="_blank"
             className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:border-white/40 hover:text-white"
           >
-            Ouvrir /community ↗
+            {t("openCommunity")}
           </Link>
           <button
             type="button"
@@ -122,7 +133,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             onClick={() => void handleReset()}
             className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 disabled:opacity-50"
           >
-            Réinitialiser
+            {t("reset")}
           </button>
           <button
             type="button"
@@ -130,7 +141,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             onClick={() => void handleSave()}
             className="rounded-lg bg-dbz-orange px-4 py-2 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
           >
-            {saving ? "Enregistrement…" : "Enregistrer en direct"}
+            {saving ? t("saving") : t("saveLive")}
           </button>
         </div>
       </div>
@@ -150,38 +161,34 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
 
       {/* 1. Général & Saison */}
       <section className="rounded-2xl border border-white/10 bg-dbz-card p-5 space-y-4">
-        <h2 className="text-base font-bold text-white">1. Bandeau, Saison &amp; Boost de Nuit</h2>
+        <h2 className="text-base font-bold text-white">{t("sec1Title")}</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-zinc-300">
-              Annonce en haut de /community (optionnel)
-            </label>
+            <label className="block text-xs font-semibold text-zinc-300">{t("bannerLabel")}</label>
             <input
               type="text"
               maxLength={280}
               value={cfg.bannerAnnouncement}
               onChange={(e) => setCfg({ ...cfg, bannerAnnouncement: e.target.value })}
-              placeholder="Ex. Tournoi Tenkaichi ce samedi 21h sur Discord — double XP !"
+              placeholder={t("bannerPlaceholder")}
               className="mt-1 w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-zinc-300">
-              Nom de la saison (vide = mois/année auto)
-            </label>
+            <label className="block text-xs font-semibold text-zinc-300">{t("seasonLabel")}</label>
             <input
               type="text"
               maxLength={60}
               value={cfg.seasonLabel}
               onChange={(e) => setCfg({ ...cfg, seasonLabel: e.target.value })}
-              placeholder="Ex. Saison 4 — Arc Cell"
+              placeholder={t("seasonPlaceholder")}
               className="mt-1 w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
             />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
               <label className="block text-xs font-semibold text-zinc-300">
-                Début Boost de nuit (h Paris)
+                {t("nightStartLabel")}
               </label>
               <input
                 type="number"
@@ -196,7 +203,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             </div>
             <div className="flex-1">
               <label className="block text-xs font-semibold text-zinc-300">
-                Fin Boost de nuit (h Paris)
+                {t("nightEndLabel")}
               </label>
               <input
                 type="number"
@@ -213,9 +220,9 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
 
       {/* 2. Modules actifs */}
       <section className="rounded-2xl border border-white/10 bg-dbz-card p-5 space-y-3">
-        <h2 className="text-base font-bold text-white">2. Modules actifs</h2>
+        <h2 className="text-base font-bold text-white">{t("sec2Title")}</h2>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURE_LABELS.map((f) => {
+          {FEATURE_META.map((f) => {
             const on = cfg.features[f.key];
             return (
               <label
@@ -238,8 +245,8 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                   className="mt-0.5 accent-amber-400"
                 />
                 <div>
-                  <p className="text-xs font-bold text-white">{f.label}</p>
-                  <p className="text-[11px] text-zinc-400">{f.desc}</p>
+                  <p className="text-xs font-bold text-white">{t(f.labelKey)}</p>
+                  <p className="text-[11px] text-zinc-400">{t(f.descKey)}</p>
                 </div>
               </label>
             );
@@ -249,7 +256,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
 
       {/* 3. Quêtes Quotidiennes & Paliers Streak */}
       <section className="rounded-2xl border border-white/10 bg-dbz-card p-5 space-y-4">
-        <h2 className="text-base font-bold text-white">3. Quêtes Quotidiennes &amp; Récompenses</h2>
+        <h2 className="text-base font-bold text-white">{t("sec3Title")}</h2>
         <div className="space-y-3">
           {cfg.quests.map((q, idx) => (
             <div
@@ -291,7 +298,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[10px] text-zinc-400">Zéni</label>
+                <label className="block text-[10px] text-zinc-400">{t("zeniLabel")}</label>
                 <input
                   type="number"
                   min={0}
@@ -305,7 +312,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[10px] text-zinc-400">XP</label>
+                <label className="block text-[10px] text-zinc-400">{t("xpLabel")}</label>
                 <input
                   type="number"
                   min={0}
@@ -323,9 +330,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-bold text-amber-300">
-            Paliers de série (Streak bonus Zéni)
-          </p>
+          <p className="mb-2 text-xs font-bold text-amber-300">{t("streakTitle")}</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {cfg.streakMilestones.map((m, idx) => (
               <div
@@ -353,7 +358,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                       setCfg({ ...cfg, streakMilestones: next });
                     }}
                     className="w-1/2 rounded border border-white/15 bg-black/50 px-2 py-1 text-xs text-zinc-200"
-                    title="Jours"
+                    title={t("daysTitle")}
                   />
                   <input
                     type="number"
@@ -365,7 +370,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                       setCfg({ ...cfg, streakMilestones: next });
                     }}
                     className="w-1/2 rounded border border-white/15 bg-black/50 px-2 py-1 text-xs text-amber-300"
-                    title="Bonus Zéni"
+                    title={t("bonusZeniTitle")}
                   />
                 </div>
               </div>
@@ -377,9 +382,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
       {/* 4. Chasse aux 7 Dragon Balls & Vœux de Shenron */}
       <section className="rounded-2xl border border-white/10 bg-dbz-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-white">
-            4. Chasse aux 7 Dragon Balls &amp; Vœux de Shenron
-          </h2>
+          <h2 className="text-base font-bold text-white">{t("sec4Title")}</h2>
           <label className="flex cursor-pointer items-center gap-2 text-xs text-amber-200">
             <input
               type="checkbox"
@@ -392,13 +395,13 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
               }
               className="accent-amber-400"
             />
-            Forcer des emplacements personnalisés (sinon rotation auto chaque semaine)
+            {t("useCustomSpots")}
           </label>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="block text-xs text-zinc-400">Vœu Fortune (Zéni)</label>
+            <label className="block text-xs text-zinc-400">{t("wishFortune")}</label>
             <input
               type="number"
               min={0}
@@ -416,7 +419,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             />
           </div>
           <div>
-            <label className="block text-xs text-zinc-400">Vœu Éveil (XP)</label>
+            <label className="block text-xs text-zinc-400">{t("wishAwakening")}</label>
             <input
               type="number"
               min={0}
@@ -431,7 +434,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             />
           </div>
           <div>
-            <label className="block text-xs text-zinc-400">Vœu Badge · Bonus Zéni</label>
+            <label className="block text-xs text-zinc-400">{t("wishBadgeBonus")}</label>
             <input
               type="number"
               min={0}
@@ -449,7 +452,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
             />
           </div>
           <div>
-            <label className="block text-xs text-zinc-400">Clé du Badge exclusif</label>
+            <label className="block text-xs text-zinc-400">{t("wishBadgeKey")}</label>
             <input
               type="text"
               value={cfg.dragonBalls.wishBadgeKey}
@@ -482,7 +485,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                     next[idx] = { ...spot, href: e.target.value };
                     setCfg({ ...cfg, dragonBalls: { ...cfg.dragonBalls, customSpots: next } });
                   }}
-                  placeholder="/wiki/techniques"
+                  placeholder={t("spotHrefPlaceholder")}
                   className="rounded border border-white/15 bg-black/50 px-2 py-1 text-xs font-mono text-cyan-200 md:col-span-3"
                 />
                 <input
@@ -493,7 +496,7 @@ export function AdminCommunityClient({ initialConfig }: { initialConfig: Communi
                     next[idx] = { ...spot, clue: e.target.value };
                     setCfg({ ...cfg, dragonBalls: { ...cfg.dragonBalls, customSpots: next } });
                   }}
-                  placeholder="Indice affiché sur /community"
+                  placeholder={t("spotCluePlaceholder")}
                   className="rounded border border-white/15 bg-black/50 px-2 py-1 text-xs text-white md:col-span-8"
                 />
               </div>

@@ -2,15 +2,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
+import { Swords, Zap } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
 import type { CommunityMemberSummary } from "@/lib/community-db";
-
-function fmtCompact(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    notation: Math.abs(n) >= 10_000 ? "compact" : "standard",
-    maximumFractionDigits: 1,
-  }).format(n);
-}
 
 export function ProfileSocialBar({
   target,
@@ -23,6 +19,13 @@ export function ProfileSocialBar({
   initialCompareId?: string | null;
   viewerDiscordId?: string | null;
 }) {
+  const t = useTranslations("community.profileSocial");
+  const format = useFormatter();
+  const fmtCompact = (n: number) =>
+    format.number(n, {
+      notation: Math.abs(n) >= 10_000 ? "compact" : "standard",
+      maximumFractionDigits: 1,
+    });
   const [kiCount, setKiCount] = useState(initialKiCount);
   const [kiSent, setKiSent] = useState(false);
   const [kiBusy, setKiBusy] = useState(false);
@@ -79,16 +82,14 @@ export function ProfileSocialBar({
         alreadyGiven?: boolean;
       };
       if (!res.ok || !data.ok) {
-        setFlash({ ok: false, text: data.error || "Connecte-toi avec Discord pour donner du Ki." });
+        setFlash({ ok: false, text: data.error || t("signInForKi") });
         return;
       }
       if (typeof data.kiCount === "number") setKiCount(data.kiCount);
       setKiSent(true);
       setFlash({
         ok: true,
-        text: data.alreadyGiven
-          ? "Tu as déjà envoyé ton Ki à ce guerrier aujourd'hui."
-          : "⚡ Ki envoyé ! +1 Respect sur sa carte officielle.",
+        text: data.alreadyGiven ? t("alreadyGiven") : t("kiSentSuccess"),
       });
     } finally {
       setKiBusy(false);
@@ -103,32 +104,35 @@ export function ProfileSocialBar({
             type="button"
             disabled={kiBusy || kiSent}
             onClick={() => void handleGiveKi()}
-            className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
               kiSent
                 ? "border-amber-400/50 bg-amber-500/20 text-amber-200"
                 : "border-dbz-orange/60 bg-dbz-orange/15 text-dbz-orange hover:bg-dbz-orange hover:text-black"
             } disabled:opacity-60`}
           >
-            ⚡ Donner du Ki ({kiCount})
+            <Zap className="h-3.5 w-3.5" aria-hidden />
+            <span>{t("giveKiButton", { count: kiCount })}</span>
           </button>
         )}
         {isSelf && (
-          <span className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-200">
-            ⚡ {kiCount} Ki reçu{kiCount > 1 ? "s" : ""} par la communauté
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-200">
+            <Zap className="h-3.5 w-3.5" aria-hidden />
+            <span>{t("kiReceived", { count: kiCount })}</span>
           </span>
         )}
         <button
           type="button"
           onClick={() => setCompareOpen((v) => !v)}
-          className="rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20"
         >
-          {compareOpen ? "Fermer le comparateur" : "⚔️ Comparer ce profil"}
+          <Swords className="h-3.5 w-3.5" aria-hidden />
+          <span>{compareOpen ? t("closeCompare") : t("compareProfile")}</span>
         </button>
         <Link
           href="/community"
           className="rounded-xl border border-white/15 bg-black/35 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:border-white/40 hover:text-white"
         >
-          Hub Communauté →
+          {t("communityHubLink")}
         </Link>
       </div>
 
@@ -147,14 +151,15 @@ export function ProfileSocialBar({
       {compareOpen && (
         <div className="rounded-2xl border border-cyan-400/30 bg-dbz-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-white">
-              ⚔️ Comparateur de Guerriers — {target.username} vs …
+            <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+              <Swords className="h-4 w-4 text-cyan-300" aria-hidden />
+              <span>{t("comparatorTitle", { name: target.username })}</span>
             </h3>
             <input
               type="search"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="Rechercher un membre par pseudo…"
+              placeholder={t("searchPlaceholder")}
               className="w-full max-w-xs rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none"
             />
           </div>
@@ -168,14 +173,18 @@ export function ProfileSocialBar({
                   onClick={() => setOpponent(m)}
                   className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/35 p-2 text-left transition hover:border-cyan-400/60"
                 >
-                  <img
+                  <Avatar
                     src={m.avatarUrl}
+                    userId={m.id}
                     alt={m.username}
-                    className="h-8 w-8 rounded-full border border-white/15 object-cover"
+                    size={32}
+                    className="border border-white/15"
                   />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-white">{m.username}</p>
-                    <p className="text-[10px] text-zinc-400">{fmtCompact(m.xp)} Ki</p>
+                    <p className="text-[10px] text-zinc-400">
+                      {t("kiValue", { xp: fmtCompact(m.xp) })}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -206,7 +215,7 @@ export function ProfileSocialBar({
                       onClick={() => setOpponent(null)}
                       className="text-[11px] text-zinc-400 hover:text-white"
                     >
-                      Changer d&apos;adversaire
+                      {t("changeOpponent")}
                     </button>
                   </div>
                   <img
@@ -219,9 +228,9 @@ export function ProfileSocialBar({
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 {[
-                  { label: "Niveau de Ki (XP)", a: target.xp, b: opponent.xp },
-                  { label: "Fortune (Zéni)", a: target.zeni, b: opponent.zeni },
-                  { label: "Messages Discord", a: target.messages, b: opponent.messages },
+                  { label: t("statKi"), a: target.xp, b: opponent.xp },
+                  { label: t("statZeni"), a: target.zeni, b: opponent.zeni },
+                  { label: t("statMessages"), a: target.messages, b: opponent.messages },
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -234,7 +243,7 @@ export function ProfileSocialBar({
                       <span className={row.a >= row.b ? "text-emerald-300" : "text-zinc-300"}>
                         {fmtCompact(row.a)}
                       </span>
-                      <span className="text-zinc-600">vs</span>
+                      <span className="text-zinc-600">{t("vs")}</span>
                       <span className={row.b >= row.a ? "text-emerald-300" : "text-zinc-300"}>
                         {fmtCompact(row.b)}
                       </span>

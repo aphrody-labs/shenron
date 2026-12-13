@@ -472,7 +472,7 @@ export function CharacterVisualStudio({
                           })
                         }
                       >
-                        <Crayon className="h-3 w-3" /> Combats
+                        <Crayon className="h-3 w-3" /> {tw("battles")}
                       </button>
                       <button
                         type="button"
@@ -487,7 +487,7 @@ export function CharacterVisualStudio({
                           })
                         }
                       >
-                        <Crayon className="h-3 w-3" /> Techniques
+                        <Crayon className="h-3 w-3" /> {tw("techniques")}
                       </button>
                       <button
                         type="button"
@@ -502,7 +502,7 @@ export function CharacterVisualStudio({
                           })
                         }
                       >
-                        <Crayon className="h-3 w-3" /> Voix &amp; Staff
+                        <Crayon className="h-3 w-3" /> {tw("voiceAndStaff")}
                       </button>
                     </>
                   )}

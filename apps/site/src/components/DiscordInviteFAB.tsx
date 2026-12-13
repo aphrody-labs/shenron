@@ -37,7 +37,9 @@ export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
     pathname === "/games" ||
     pathname.startsWith("/games/") ||
     pathname === "/tierlists" ||
-    pathname.startsWith("/tierlists/");
+    pathname.startsWith("/tierlists/") ||
+    pathname === "/community" ||
+    pathname.startsWith("/community/");
   const inFlow = inline || editorialOrMediaPage;
   const [isVisible, setIsVisible] = useState(false);
   const [folded, setFolded] = useState(false);

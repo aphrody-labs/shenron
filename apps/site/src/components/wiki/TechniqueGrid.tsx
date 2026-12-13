@@ -49,6 +49,7 @@ export function TechniqueGrid({
   access: AccessSnapshot;
 }) {
   const t = useTranslations("techniques");
+  const tw = useTranslations("wikiAdminUi");
   const [query, setQuery] = useState("");
   const [types, setTypes] = useState<string[]>([]);
   const [segCategories, setSegCategories] = useState<string[]>([]);
@@ -166,7 +167,7 @@ export function TechniqueGrid({
           />
           {segOptions.length > 0 && (
             <WikiFacet
-              title="Classification SEG"
+              title={tw("segClassification")}
               options={segOptions}
               selected={segCategories}
               onChange={(value) => {
@@ -219,11 +220,11 @@ export function TechniqueGrid({
       <AdminEditModeOnly>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 px-4 py-2.5">
           <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-            Mode édition · Catalogue Techniques ({techniques.length})
+            {tw("editionTechniques", { count: techniques.length })}
           </span>
           <AdminInlineEditButton
             href="/admin/wiki/studio/db_techniques/new"
-            label="+ Nouvelle technique"
+            labelKey="wikiAdminUi.newTechnique"
           />
         </div>
       </AdminEditModeOnly>
@@ -240,7 +241,7 @@ export function TechniqueGrid({
                     <div className="absolute right-2 top-2 z-30 flex items-center gap-1">
                       <AdminInlineEditButton
                         href={`/admin/wiki/studio/db_techniques/${technique.id}`}
-                        label="Éditer"
+                        labelKey="wikiAdminUi.editShort"
                         drawer={{
                           table: "db_techniques",
                           id: technique.id,
@@ -301,7 +302,7 @@ export function TechniqueGrid({
                         </span>
                         {technique.hasCuratedDossier && (
                           <span className="inline-block rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-200">
-                            Dossier sourcé
+                            {tw("curatedDossier")}
                           </span>
                         )}
                       </div>

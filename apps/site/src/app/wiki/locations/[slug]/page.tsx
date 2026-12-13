@@ -253,7 +253,7 @@ export default async function LocationDetailPage({
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 p-2.5">
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Identité & Noms"
+                labelKey="wikiAdminUi.identityAndNames"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -263,7 +263,7 @@ export default async function LocationDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Strate & Planète"
+                labelKey="wikiAdminUi.stratumAndPlanet"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -273,7 +273,7 @@ export default async function LocationDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Illustration"
+                labelKey="wikiAdminUi.illustration"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -283,7 +283,7 @@ export default async function LocationDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Description"
+                labelKey="wikiAdminUi.description"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -293,7 +293,7 @@ export default async function LocationDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Rubriques & Sections"
+                labelKey="wikiAdminUi.sectionsAndBlocks"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -303,7 +303,7 @@ export default async function LocationDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Article complet"
+                labelKey="wikiAdminUi.fullArticle"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -313,7 +313,7 @@ export default async function LocationDetailPage({
               />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Tous les champs"
+                labelKey="wikiAdminUi.allFields"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,
@@ -334,10 +334,10 @@ export default async function LocationDetailPage({
                   ],
                 }}
               />
-              <AdminOpen3dEditorButton label="Modèle graphique 3D" />
+              <AdminOpen3dEditorButton labelKey="wikiAdminUi.open3dModel" />
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Ouvrir le Studio"
+                labelKey="wikiAdminUi.openStudio"
               />
             </div>
           </AdminEditModeOnly>
@@ -352,7 +352,7 @@ export default async function LocationDetailPage({
               </span>
               <AdminInlineEditButton
                 href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                label="Données"
+                labelKey="wikiAdminUi.data"
                 drawer={{
                   table: "db_locations",
                   id: loc.id,

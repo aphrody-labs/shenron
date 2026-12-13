@@ -1,6 +1,7 @@
 import { DomainBar, PageShell } from "@/components/kit";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Flame, Sparkles, Trophy } from "lucide-react";
 import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { TierlistView } from "@/components/tierlist/TierlistView";
@@ -48,6 +49,7 @@ export default async function TierlistsPage({
   searchParams: Promise<{ sort?: string; template?: string; q?: string; view?: string }>;
 }) {
   const sp = await searchParams;
+  const tTier = await getTranslations("tierlists");
   const sort: TierlistGallerySort =
     sp.sort === "likes" || sp.sort === "recent" ? sp.sort : "featured";
   const template = sp.template?.trim() || "all";
@@ -151,10 +153,10 @@ export default async function TierlistsPage({
                 <T k="tierlists.consensus.title" />
               </h2>
               <p className="mt-1 text-xs text-white/55">
-                <T
-                  k="tierlists.consensus.subtitle"
-                  values={{ lists: consensus.totalLists, votes: consensus.totalVotes }}
-                />
+                {tTier("consensus.subtitle", {
+                  lists: consensus.totalLists,
+                  votes: consensus.totalVotes,
+                })}
               </p>
             </div>
             {consensus.topFavorites.length > 0 && (
@@ -164,7 +166,12 @@ export default async function TierlistsPage({
                     key={fav.id}
                     className="inline-flex items-center gap-1 rounded-full border border-dbz-amber/30 bg-dbz-amber/10 px-2.5 py-1 text-[11px] font-semibold text-dbz-amber"
                   >
-                    <Sparkles size={11} aria-hidden />#{idx + 1} {fav.label} ({fav.sPercent}% S)
+                    <Sparkles size={11} aria-hidden />
+                    {tTier("consensusRank", {
+                      rank: idx + 1,
+                      label: fav.label,
+                      sPercent: fav.sPercent,
+                    })}
                   </span>
                 ))}
               </div>
@@ -198,14 +205,14 @@ export default async function TierlistsPage({
             <input
               name="q"
               defaultValue={q}
-              placeholder="Rechercher une tierlist…"
+              placeholder={tTier("searchPlaceholder")}
               className="w-48 rounded-lg border border-white/15 bg-black/55 px-3 py-1.5 text-xs text-white outline-none focus:border-dbz-amber sm:w-56"
             />
             <button
               type="submit"
               className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-white/80 hover:border-dbz-amber/50 hover:text-dbz-amber"
             >
-              OK
+              {tTier("searchGo")}
             </button>
           </form>
         </div>
@@ -260,7 +267,7 @@ export default async function TierlistsPage({
                         </span>
                       )}
                       <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-white/60">
-                        <T k="tierlists.cardCount" values={{ count: totalItems }} />
+                        {tTier("cardCount", { count: totalItems })}
                       </span>
                     </div>
                     <h2 className="truncate text-lg font-bold text-white">

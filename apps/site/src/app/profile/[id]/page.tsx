@@ -326,7 +326,10 @@ export default async function ProfilePage({
             {communityState && communityState.receivedGifts.length > 0 && (
               <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-500/5 p-3">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  🎁 Cadeaux reçus de la communauté ({communityState.receivedGifts.length})
+                  <T
+                    k="profile.receivedGiftsTitle"
+                    values={{ count: communityState.receivedGifts.length }}
+                  />
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {communityState.receivedGifts.slice(0, 4).map((g, idx) => (
@@ -334,8 +337,14 @@ export default async function ProfilePage({
                       key={`${g.itemKey}-${idx}`}
                       className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 text-xs text-zinc-200"
                     >
-                      <strong className="text-amber-200">{g.itemName}</strong> par {g.fromName}
-                      {g.message ? ` — « ${g.message} »` : ""}
+                      <T
+                        k="profile.receivedGiftItem"
+                        values={{
+                          item: <strong className="text-amber-200">{g.itemName}</strong>,
+                          from: g.fromName,
+                          message: g.message ? ` — « ${g.message} »` : "",
+                        }}
+                      />
                     </span>
                   ))}
                 </div>

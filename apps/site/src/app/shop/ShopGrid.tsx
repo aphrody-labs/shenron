@@ -28,6 +28,7 @@ import {
   type ReactNode,
 } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { Gift } from "lucide-react";
 import { Cadenas, Chargement, Coche, Piece, Sac } from "@aphrody/shenron-ui/icones";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
 import { VieEmpty } from "@/components/site/VieEmpty";
@@ -771,9 +772,10 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                         <button
                           type="button"
                           onClick={() => setGiftItem(it)}
-                          className="mt-1.5 w-full rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                          className="mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
                         >
-                          🎁 Offrir à un membre
+                          <Gift className="h-3 w-3 shrink-0" aria-hidden />
+                          <span>{t("giftToMember")}</span>
                         </button>
                       )}
                       {f && (
@@ -798,21 +800,16 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
           <div>
             <p className="font-scouter text-[11px] uppercase tracking-[.22em] text-cyan-300">
-              Fonds personnalisés rognables · Carte Officielle
+              {t("mediaEyebrow")}
             </p>
-            <h2 className="mt-1 font-saiyan text-3xl text-white">
-              Scènes d&apos;épisodes, Databooks &amp; Tomes Manga
-            </h2>
-            <p className="mt-1 text-xs text-white/55">
-              Achète n&apos;importe quelle scène de l&apos;animé, couverture de databook ou tome du
-              manga avec tes Zénis, puis rogne-la dans le Studio de ta carte de profil.
-            </p>
+            <h2 className="mt-1 font-saiyan text-3xl text-white">{t("mediaTitle")}</h2>
+            <p className="mt-1 text-xs text-white/55">{t("mediaLead")}</p>
           </div>
           <input
             type="search"
             value={mediaQuery}
             onChange={(e) => setMediaQuery(e.target.value)}
-            placeholder="Rechercher un épisode, Daizenshuu, Chozenshu, Tome…"
+            placeholder={t("mediaSearchPlaceholder")}
             className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none sm:w-72"
           />
         </div>
@@ -821,10 +818,10 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ["all", "Tout le catalogue"],
-                ["episode", "Scènes d'épisodes (GIF)"],
-                ["databook", "Couvertures Databooks"],
-                ["manga", "Tomes Manga"],
+                ["all", t("mediaFilterAll")],
+                ["episode", t("mediaFilterEpisode")],
+                ["databook", t("mediaFilterDatabook")],
+                ["manga", t("mediaFilterManga")],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -854,7 +851,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                     : "border-white/10 bg-black/30 text-white/55 hover:text-white"
                 }`}
               >
-                {ser === "" ? "Toutes séries" : ser === "DB_DAIMA" ? "Daima" : ser}
+                {ser === "" ? t("allSeries") : ser === "DB_DAIMA" ? t("seriesDaima") : ser}
               </button>
             ))}
           </div>
@@ -875,12 +872,10 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
         {mediaLoading && mediaItems.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-12 text-xs text-white/50">
             <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
-            Chargement des scènes d&apos;épisodes et couvertures…
+            {t("mediaLoading")}
           </div>
         ) : mediaItems.length === 0 ? (
-          <p className="py-10 text-center text-xs text-white/45">
-            Aucun visuel trouvé pour ce filtre.
-          </p>
+          <p className="py-10 text-center text-xs text-white/45">{t("mediaEmpty")}</p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -910,10 +905,10 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                       </span>
                       <span className="absolute right-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
                         {item.kind === "databook_cover"
-                          ? "Databook"
+                          ? t("kindDatabook")
                           : item.kind === "manga_cover"
-                            ? "Manga"
-                            : "Épisode"}
+                            ? t("kindManga")
+                            : t("kindEpisode")}
                       </span>
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-3">
@@ -926,11 +921,11 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                       <div className="mt-3">
                         {isOwned ? (
                           <span className="flex w-full items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 py-1.5 text-xs font-semibold text-emerald-300">
-                            <Coche className="h-3.5 w-3.5" /> Possédé
+                            <Coche className="h-3.5 w-3.5" /> {t("owned")}
                           </span>
                         ) : loggedIn === false ? (
                           <span className="block text-center text-[11px] text-white/45">
-                            Connecte-toi · {formatZeni(item.price, locale)}
+                            {t("signInToBuyShort", { price: formatZeni(item.price, locale) })}
                           </span>
                         ) : (
                           <button
@@ -939,7 +934,9 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                             onClick={() => void buyMediaItem(item)}
                             className="w-full rounded-lg border border-dbz-orange/60 bg-dbz-orange/15 py-1.5 text-xs font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            {isBusy ? "Achat…" : `Acheter · ${formatZeni(item.price, locale)}`}
+                            {isBusy
+                              ? t("buying")
+                              : t("buyWithPrice", { price: formatZeni(item.price, locale) })}
                           </button>
                         )}
                       </div>
@@ -967,7 +964,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                   }}
                   className="rounded-xl border border-white/15 bg-white/5 px-5 py-2 text-xs font-semibold text-white hover:border-cyan-400/60 hover:bg-cyan-500/15 disabled:opacity-50"
                 >
-                  {mediaLoading ? "Chargement…" : "Charger plus d'images ↓"}
+                  {mediaLoading ? t("mediaLoadingBtn") : t("loadMoreMedia")}
                 </button>
               </div>
             )}

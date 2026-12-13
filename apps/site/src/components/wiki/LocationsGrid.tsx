@@ -161,11 +161,11 @@ export function LocationsGrid({ locations }: { locations: Location[] }) {
       <AdminEditModeOnly>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-orange/35 bg-dbz-orange/10 px-4 py-2.5">
           <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-            Mode édition · Cosmologie &amp; Lieux ({locations.length})
+            {tr("wikiAdminUi.editionLocations", { count: locations.length })}
           </span>
           <AdminInlineEditButton
             href="/admin/wiki/studio/db_locations/new"
-            label="+ Nouveau lieu"
+            labelKey="wikiAdminUi.newLocation"
           />
         </div>
       </AdminEditModeOnly>
@@ -178,7 +178,7 @@ export function LocationsGrid({ locations }: { locations: Location[] }) {
                 <div className="absolute right-2 top-2 z-30">
                   <AdminInlineEditButton
                     href={`/admin/wiki/studio/db_locations/${location.id}`}
-                    label="Éditer"
+                    labelKey="wikiAdminUi.editShort"
                     drawer={{
                       table: "db_locations",
                       id: location.id,

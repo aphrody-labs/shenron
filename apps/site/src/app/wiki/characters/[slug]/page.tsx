@@ -2431,7 +2431,7 @@ export default async function CharacterPage({
                       />
                       <AdminInlineEditButton
                         href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                        label="Combats"
+                        labelKey="wikiAdminUi.battles"
                         drawer={{
                           table: "db_character_variants",
                           id: activeVariant.id,
@@ -2442,7 +2442,7 @@ export default async function CharacterPage({
                       />
                       <AdminInlineEditButton
                         href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                        label="Techniques"
+                        labelKey="wikiAdminUi.techniques"
                         drawer={{
                           table: "db_character_variants",
                           id: activeVariant.id,
@@ -2453,7 +2453,7 @@ export default async function CharacterPage({
                       />
                       <AdminInlineEditButton
                         href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                        label="Voix & Staff"
+                        labelKey="wikiAdminUi.voiceAndStaff"
                         drawer={{
                           table: "db_character_variants",
                           id: activeVariant.id,
@@ -2941,7 +2941,7 @@ export default async function CharacterPage({
               className="rounded-md px-2 py-0.5 text-xs font-black text-black"
               style={{ background: tierlistStanding.tierColor }}
             >
-              Tier {tierlistStanding.tierLabel}
+              {t("tierBadge", { label: tierlistStanding.tierLabel })}
             </span>
           )}
         </div>

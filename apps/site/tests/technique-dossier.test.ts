@@ -276,7 +276,8 @@ describe("technique-citations: databook plate excerpt extractor", () => {
           verified: true,
           image: null,
           heading: "親子かめはめ波",
-          quoteJa: "ブロリーとの最終決戦では、悟空・悟飯・悟天の親子3人による合体かめはめ波が炸裂した。",
+          quoteJa:
+            "ブロリーとの最終決戦では、悟空・悟飯・悟天の親子3人による合体かめはめ波が炸裂した。",
           translationFr: "Kamehameha familial contre Broly.",
           href: "/wiki/databooks/12#planche-124",
           isDictionary: false,

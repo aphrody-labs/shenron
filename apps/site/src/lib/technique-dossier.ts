@@ -51,11 +51,7 @@ type RawEpisodeMentionRow = {
   synopsis: string | null;
 };
 
-function makeCharacterSlug(char: {
-  id: number;
-  name: string;
-  nameRomaji: string | null;
-}): string {
+function makeCharacterSlug(char: { id: number; name: string; nameRomaji: string | null }): string {
   const base = foldText(char.nameRomaji || char.name)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -188,7 +184,10 @@ async function fetchVariantUses(techniqueId: number): Promise<TechniqueVariantUs
           eq(botCharacters.visible, true),
         ),
       )
-      .orderBy(asc(botCharacterVariantTechniqueUses.sortOrder), asc(botCharacterVariantTechniqueUses.id))
+      .orderBy(
+        asc(botCharacterVariantTechniqueUses.sortOrder),
+        asc(botCharacterVariantTechniqueUses.id),
+      )
       .limit(24);
 
     return rows.map((r) => ({

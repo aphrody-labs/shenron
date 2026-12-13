@@ -151,7 +151,7 @@ export function TechniqueFamiliesView({
                             <div className="absolute right-2 top-2 z-20">
                               <AdminInlineEditButton
                                 href={`/admin/wiki/studio/db_techniques/${tech.id}`}
-                                label="Éditer"
+                                labelKey="wikiAdminUi.editShort"
                                 drawer={{
                                   table: "db_techniques",
                                   id: tech.id,

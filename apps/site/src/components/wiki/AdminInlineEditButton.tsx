@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Eye, Pencil } from "lucide-react";
 import { Crayon } from "@aphrody/shenron-ui/icones";
+import { useT } from "@/components/T";
 import { useMe } from "@/lib/use-me";
 import {
   AdminQuickEditDrawer,
@@ -69,10 +70,18 @@ export function useAdminEditMode(): boolean {
 }
 
 /** Bouton qui scrolle vers l'hologramme 3D de la fiche et ouvre son Studio d'édition. */
-export function AdminOpen3dEditorButton({ label = "Modèle graphique 3D" }: { label?: string }) {
+export function AdminOpen3dEditorButton({
+  label,
+  labelKey = "wikiAdminUi.open3dModel",
+}: {
+  label?: string;
+  labelKey?: string;
+}) {
   const me = useMe();
   const editMode = useAdminEditMode();
+  const t = useT();
   if (!me?.isAdmin || !editMode) return null;
+  const resolvedLabel = label ?? t(labelKey);
   return (
     <button
       type="button"
@@ -84,7 +93,7 @@ export function AdminOpen3dEditorButton({ label = "Modèle graphique 3D" }: { la
       className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange bg-dbz-orange px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-sm transition-all hover:brightness-110"
     >
       <Crayon className="h-3 w-3 shrink-0" />
-      <span>{label}</span>
+      <span>{resolvedLabel}</span>
     </button>
   );
 }
@@ -98,6 +107,7 @@ export function AdminEditModeToggle() {
   const me = useMe();
   const pathname = usePathname();
   const editMode = useAdminEditMode();
+  const t = useT();
 
   // Revenir en vision normale à chaque changement de fiche.
   useEffect(() => {
@@ -112,7 +122,7 @@ export function AdminEditModeToggle() {
         type="button"
         onClick={() => setAdminEditMode(!editMode)}
         aria-pressed={editMode}
-        title={editMode ? "Revenir à la vue publique normale" : "Passer en mode modification"}
+        title={editMode ? t("wikiAdminUi.publicViewTitle") : t("wikiAdminUi.editModeTitle")}
         className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold tracking-wide shadow-lg backdrop-blur-md transition-all ${
           editMode
             ? "border-dbz-orange bg-dbz-orange text-black shadow-[0_6px_24px_rgba(243,132,24,.4)] hover:brightness-110"
@@ -122,12 +132,12 @@ export function AdminEditModeToggle() {
         {editMode ? (
           <>
             <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>Vue publique</span>
+            <span>{t("wikiAdminUi.publicView")}</span>
           </>
         ) : (
           <>
             <Pencil className="h-3 w-3 shrink-0" aria-hidden />
-            <span>Modifier</span>
+            <span>{t("wikiAdminUi.edit")}</span>
           </>
         )}
       </button>
@@ -150,22 +160,26 @@ export function AdminEditModeOnly({ children }: { children: ReactNode }) {
  */
 export function AdminInlineEditButton({
   href,
-  label = "Modifier",
+  label,
+  labelKey = "wikiAdminUi.edit",
   className = "",
   drawer,
   onSaved,
 }: {
   href: string;
   label?: string;
+  labelKey?: string;
   className?: string;
   drawer?: AdminDrawerTarget;
   onSaved?: (row: Record<string, unknown>) => void;
 }) {
   const me = useMe();
   const editMode = useAdminEditMode();
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   if (!me?.isAdmin || !editMode) return null;
+  const resolvedLabel = label ?? t(labelKey);
 
   const btnClass = `inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange shadow-sm backdrop-blur-sm transition-all hover:bg-dbz-orange hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange ${className}`;
 
@@ -174,7 +188,7 @@ export function AdminInlineEditButton({
       <>
         <button type="button" onClick={() => setOpen(true)} className={btnClass}>
           <Crayon className="h-3 w-3 shrink-0" />
-          <span>{label}</span>
+          <span>{resolvedLabel}</span>
         </button>
         {open && (
           <AdminQuickEditDrawer
@@ -195,7 +209,7 @@ export function AdminInlineEditButton({
   return (
     <Link href={href} className={btnClass}>
       <Crayon className="h-3 w-3 shrink-0" />
-      <span>{label}</span>
+      <span>{resolvedLabel}</span>
     </Link>
   );
 }

@@ -2,6 +2,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Gift } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
 import type { CommunityMemberSummary } from "@/lib/community-db";
 
 export function ShopGiftModal({
@@ -17,6 +20,7 @@ export function ShopGiftModal({
   onClose: () => void;
   onGifted: (newBalance: number, recipientName: string) => void;
 }) {
+  const t = useTranslations("community.giftModal");
   const [q, setQ] = useState("");
   const [members, setMembers] = useState<CommunityMemberSummary[]>([]);
   const [selected, setSelected] = useState<CommunityMemberSummary | null>(null);
@@ -56,7 +60,7 @@ export function ShopGiftModal({
         balance?: number;
       };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Impossible d'envoyer ce cadeau.");
+        setError(data.error || t("sendFailed"));
         return;
       }
       onGifted(data.balance ?? 0, selected.username);
@@ -78,30 +82,32 @@ export function ShopGiftModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-              Cadeau Capsule Corp
+              {t("eyebrow")}
             </p>
-            <h3 className="mt-0.5 text-lg font-bold text-white">Offrir « {itemName} »</h3>
-            <p className="text-xs text-zinc-400">Coût : {priceLabel}</p>
+            <h3 className="mt-0.5 text-lg font-bold text-white">
+              {t("offerTitle", { name: itemName })}
+            </h3>
+            <p className="text-xs text-zinc-400">{t("cost", { price: priceLabel })}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg border border-white/15 px-2.5 py-1 text-xs text-zinc-300 hover:text-white"
           >
-            Fermer
+            {t("close")}
           </button>
         </div>
 
         <div className="mt-4 space-y-3">
           <div>
             <label className="block text-xs font-semibold text-zinc-300">
-              Choisir un destinataire
+              {t("chooseRecipient")}
             </label>
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Pseudo ou ID Discord…"
+              placeholder={t("searchPlaceholder")}
               className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
             />
           </div>
@@ -120,10 +126,12 @@ export function ShopGiftModal({
                       : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
                   }`}
                 >
-                  <img
+                  <Avatar
                     src={m.avatarUrl}
+                    userId={m.id}
                     alt={m.username}
-                    className="h-7 w-7 rounded-full border border-white/15 object-cover"
+                    size={28}
+                    className="border border-white/15"
                   />
                   <span className="truncate font-semibold">{m.username}</span>
                 </button>
@@ -132,15 +140,13 @@ export function ShopGiftModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-300">
-              Message personnalisé (optionnel)
-            </label>
+            <label className="block text-xs font-semibold text-zinc-300">{t("messageLabel")}</label>
             <input
               type="text"
               maxLength={140}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ex. Bien joué pour ton niveau !"
+              placeholder={t("messagePlaceholder")}
               className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
             />
           </div>
@@ -157,19 +163,22 @@ export function ShopGiftModal({
               onClick={onClose}
               className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:text-white"
             >
-              Annuler
+              {t("cancel")}
             </button>
             <button
               type="button"
               disabled={!selected || busy}
               onClick={() => void handleSend()}
-              className="rounded-lg bg-dbz-orange px-4 py-2 text-xs font-bold text-black transition hover:bg-amber-400 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-dbz-orange px-4 py-2 text-xs font-bold text-black transition hover:bg-amber-400 disabled:opacity-50"
             >
-              {busy
-                ? "Envoi…"
-                : selected
-                  ? `🎁 Offrir à ${selected.username}`
-                  : "Sélectionne un membre"}
+              <Gift className="h-3.5 w-3.5" aria-hidden />
+              <span>
+                {busy
+                  ? t("sending")
+                  : selected
+                    ? t("offerTo", { name: selected.username })
+                    : t("selectMember")}
+              </span>
             </button>
           </div>
         </div>

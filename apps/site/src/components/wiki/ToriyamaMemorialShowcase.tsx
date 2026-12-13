@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { Calendar, Camera, Mic, Sparkles } from "lucide-react";
 import {
   DragonBallSphere,
   KintoUnCloud,
@@ -205,6 +207,7 @@ const UNIVERSE_STYLES: Record<
 };
 
 function AraleCapBadge() {
+  const t = useTranslations("wiki.toriyama");
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/40 bg-gradient-to-r from-pink-500/20 via-fuchsia-500/15 to-sky-500/20 px-3 py-1 text-[0.72rem] font-semibold tracking-wide text-pink-100">
       <svg viewBox="0 0 28 20" className="h-3.5 w-5 shrink-0" fill="none" aria-hidden="true">
@@ -222,12 +225,13 @@ function AraleCapBadge() {
           strokeLinecap="round"
         />
       </svg>
-      <span>Dr. Slump · Penguin Village</span>
+      <span>{t("araleBadge")}</span>
     </span>
   );
 }
 
 function ToriBotBadge() {
+  const t = useTranslations("wiki.toriyama");
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-dbz-gold/40 bg-dbz-gold/10 px-3 py-1 text-[0.72rem] font-semibold tracking-wide text-dbz-gold">
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" aria-hidden="true">
@@ -237,7 +241,7 @@ function ToriBotBadge() {
         <path d="M9.5 14.5H14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <path d="M12 2V4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      <span>Bird Studio · Tori-Bot</span>
+      <span>{t("toriBotBadge")}</span>
     </span>
   );
 }
@@ -251,6 +255,7 @@ export function ToriyamaMemorialHero({
   documentsCount: number;
   standfirst: React.ReactNode;
 }) {
+  const t = useTranslations("wiki.toriyama");
   const [litBalls, setLitBalls] = useState<number[]>([4]);
   const [tributeLit, setTributeLit] = useState(false);
 
@@ -269,7 +274,7 @@ export function ToriyamaMemorialHero({
 
   return (
     <section
-      aria-label="Mémorial Akira Toriyama"
+      aria-label={t("memorialAria")}
       className={`toriyama-manga-panel relative overflow-hidden rounded-3xl border transition-all duration-700 ${
         tributeLit
           ? "border-dbz-gold/65 shadow-[0_0_70px_-20px_rgba(255,196,38,0.45)]"
@@ -318,7 +323,7 @@ export function ToriyamaMemorialHero({
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-2 rounded-full border border-dbz-gold/45 bg-dbz-gold/12 px-3.5 py-1 text-[0.78rem] font-semibold tracking-wider text-dbz-gold">
               <span className="inline-block h-2 w-2 rounded-full bg-dbz-gold animate-pulse" />
-              <span>IN MEMORIAM · 鳥山 明 · 1955 – 2024</span>
+              <span>{t("inMemoriamBadge")}</span>
             </span>
             <AraleCapBadge />
             <ToriBotBadge />
@@ -332,7 +337,7 @@ export function ToriyamaMemorialHero({
               </span>
             </h1>
             <p className="font-jp text-sm tracking-[0.25em] text-dbz-gold/80 sm:text-base">
-              鳥山 明 · 1955年4月5日 — 2024年3月1日
+              {t("lifeDatesJp")}
             </p>
           </div>
 
@@ -346,14 +351,12 @@ export function ToriyamaMemorialHero({
             <div className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-black/35 px-4 py-2.5 backdrop-blur-sm">
               <img
                 src="/images/toriyama/signature-akira-toriyama.svg"
-                alt="Signature manuscrite d'Akira Toriyama"
+                alt={t("signatureHandwrittenAlt")}
                 className="h-9 w-auto brightness-0 invert opacity-90"
               />
               <div className="border-l border-white/15 pl-3 text-[0.72rem] leading-tight text-white/60">
-                <p className="font-semibold text-white/85">Nagoya · Bird Studio</p>
-                <p>
-                  {totalQuotes} citations sourcées · {documentsCount} ouvrages
-                </p>
+                <p className="font-semibold text-white/85">{t("nagoyaBirdStudio")}</p>
+                <p>{t("quotesStats", { quotes: totalQuotes, docs: documentsCount })}</p>
               </div>
             </div>
           </div>
@@ -363,14 +366,12 @@ export function ToriyamaMemorialHero({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[0.72rem] font-bold uppercase tracking-[0.18em] text-dbz-gold/90">
-                  {tributeLit
-                    ? "✦ Les 7 Boules de Cristal brillent en ton honneur, Sensei ✦"
-                    : "Allume les 7 Boules de Cristal en hommage à Toriyama-sensei"}
+                  {tributeLit ? t("tributeLitTitle") : t("tributePromptTitle")}
                 </p>
                 <p className="mt-0.5 text-xs text-white/60">
                   {tributeLit
-                    ? "ありがとう、鳥山先生 — Merci d'avoir illuminé nos enfances et nos imaginaires."
-                    : `${litBalls.length}/7 illuminées · Clique sur chaque sphère ou allume-les toutes ensemble`}
+                    ? t("tributeLitSubtitle")
+                    : t("tributePromptSubtitle", { lit: litBalls.length })}
                 </p>
               </div>
               <button
@@ -378,8 +379,8 @@ export function ToriyamaMemorialHero({
                 onClick={lightAllBalls}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-dbz-gold/50 bg-gradient-to-r from-dbz-orange/25 to-dbz-gold/25 px-3.5 py-1.5 text-xs font-bold text-amber-100 transition-all hover:scale-[1.03] hover:border-dbz-gold hover:shadow-[0_0_20px_rgba(255,196,38,0.45)]"
               >
-                <span>✨</span>
-                <span>{tributeLit ? "ありがとう、鳥山先生" : "Rendre hommage"}</span>
+                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{tributeLit ? t("tributeButtonLit") : t("tributeButtonPrompt")}</span>
               </button>
             </div>
 
@@ -391,7 +392,7 @@ export function ToriyamaMemorialHero({
                     key={stars}
                     type="button"
                     onClick={() => toggleBall(stars)}
-                    aria-label={`Boule de Cristal à ${stars} étoile${stars > 1 ? "s" : ""}`}
+                    aria-label={t("dragonBallAria", { stars })}
                     aria-pressed={isLit}
                     style={{ animationDelay: `${idx * 0.35}s` }}
                     className={`toriyama-orb-float group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-all duration-300 ${
@@ -413,36 +414,36 @@ export function ToriyamaMemorialHero({
               href="#galerie-memorial"
               className="inline-flex items-center gap-2 rounded-xl border border-dbz-gold/45 bg-dbz-gold/15 px-4 py-2 text-[0.8125rem] font-semibold text-amber-100 transition-all hover:border-dbz-gold hover:bg-dbz-gold/25"
             >
-              <span>📷</span>
-              <span>Galerie d&apos;archives</span>
+              <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{t("navGallery")}</span>
             </a>
             <a
               href="#frise-vie"
               className="inline-flex items-center gap-2 rounded-xl border border-pink-400/35 bg-pink-500/10 px-4 py-2 text-[0.8125rem] font-semibold text-pink-100 transition-all hover:border-pink-400/70 hover:bg-pink-500/20"
             >
-              <span>🗓️</span>
-              <span>Parcours 1955–2024</span>
+              <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{t("navTimeline")}</span>
             </a>
             <a
               href="#oeuvres"
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-[0.8125rem] font-medium text-white/85 transition-colors hover:border-dbz-gold/60 hover:text-white"
             >
               <DragonBallSphere stars={4} size={16} className="shrink-0" />
-              <span>Ses œuvres</span>
+              <span>{t("navWorks")}</span>
             </a>
             <a
               href="#sujets"
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-[0.8125rem] font-medium text-white/85 transition-colors hover:border-dbz-gold/60 hover:text-white"
             >
               <ToriyamaEmblem name="go" size={16} className="shrink-0" />
-              <span>Dans ses mots</span>
+              <span>{t("navWords")}</span>
             </a>
             <Link
               href="/wiki/interviews"
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-[0.8125rem] font-medium text-white/85 transition-colors hover:border-dbz-orange/60 hover:text-white"
             >
-              <span>🎙️</span>
-              <span>Interviews</span>
+              <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{t("navInterviews")}</span>
             </Link>
           </div>
         </div>
@@ -459,13 +460,13 @@ export function ToriyamaMemorialHero({
           <figure className="relative z-10 overflow-hidden rounded-2xl border-2 border-dbz-gold/55 bg-black/60 p-1.5 shadow-2xl shadow-black/80 transition-transform duration-500 hover:scale-[1.02]">
             <img
               src="/images/toriyama/akira-toriyama-portrait.jpg"
-              alt="Portrait d'Akira Toriyama"
+              alt={t("portraitPhotoAlt")}
               loading="eager"
               className="h-72 w-56 rounded-xl object-cover object-top sm:h-80 sm:w-64"
             />
             <figcaption className="absolute inset-x-1.5 bottom-1.5 rounded-b-xl bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3.5 pt-8 pb-3 text-center">
               <p className="font-title text-sm font-bold text-white">Akira Toriyama</p>
-              <p className="text-[0.68rem] text-dbz-gold/90">1955 – 2024 · Bird Studio</p>
+              <p className="text-[0.68rem] text-dbz-gold/90">{t("portraitDates")}</p>
             </figcaption>
           </figure>
 
@@ -473,12 +474,12 @@ export function ToriyamaMemorialHero({
           <figure className="relative z-20 -ml-10 -mb-3 hidden w-36 rotate-3 overflow-hidden rounded-xl border-2 border-white/25 bg-[#181410] p-1 shadow-2xl shadow-black/90 transition-transform duration-300 hover:rotate-0 hover:scale-105 sm:block">
             <img
               src="/images/toriyama/akira-toriyama-1982.jpg"
-              alt="Akira Toriyama à son bureau en 1982"
+              alt={t("atelier1982Alt")}
               loading="eager"
               className="h-36 w-full rounded-lg object-cover object-top"
             />
             <figcaption className="px-1.5 py-1.5 text-center text-[0.64rem] font-medium text-white/80">
-              À son atelier · 1982
+              {t("atelier1982Caption")}
             </figcaption>
           </figure>
         </div>
@@ -488,6 +489,7 @@ export function ToriyamaMemorialHero({
 }
 
 export function ToriyamaMemorialGallery() {
+  const t = useTranslations("wiki.toriyama");
   const [selected, setSelected] = useState<GalleryItem | null>(null);
 
   return (
@@ -499,22 +501,19 @@ export function ToriyamaMemorialGallery() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[0.72rem] font-bold uppercase tracking-[0.2em] text-dbz-gold">
-            Archives photographiques &amp; Atelier
+            {t("galleryEyebrow")}
           </p>
           <h2
             id="galerie-memorial-title"
             className="mt-1 font-title text-2xl text-white sm:text-3xl"
           >
-            Visages, atelier &amp; pièces de mémoire
+            {t("galleryTitle")}
           </h2>
-          <p className="mt-1.5 max-w-2xl text-sm text-white/65">
-            Photographies d&apos;archives, Bird Studio à Kiyosu, esprit Dr. Slump, croquis originaux
-            et signature manuscrite. Clique sur une image pour l&apos;agrandir.
-          </p>
+          <p className="mt-1.5 max-w-2xl text-sm text-white/65">{t("galleryLead")}</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-white/50">
           <KintoUnCloud width={44} height={26} decorative />
-          <span>6 archives sourcées</span>
+          <span>{t("galleryCount")}</span>
         </div>
       </div>
 
@@ -549,7 +548,7 @@ export function ToriyamaMemorialGallery() {
                   {item.era}
                 </span>
                 <span className="absolute right-3 bottom-3 rounded-full border border-white/15 bg-black/75 px-2 py-0.5 text-[0.65rem] font-medium text-white/75 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                  Agrandir ↗
+                  {t("zoomAction")}
                 </span>
               </div>
 
@@ -561,7 +560,7 @@ export function ToriyamaMemorialGallery() {
                   <p className="mt-1 text-xs leading-relaxed text-white/65">{item.subtitle}</p>
                 </div>
                 <p className="mt-3 border-t border-white/[0.06] pt-2 text-[0.68rem] text-white/45">
-                  Source : {item.source}
+                  {t("sourcePrefix")} {item.source}
                 </p>
               </div>
             </button>
@@ -587,7 +586,7 @@ export function ToriyamaMemorialGallery() {
               onClick={() => setSelected(null)}
               className="absolute top-3 right-3 z-10 cursor-pointer rounded-full border border-white/20 bg-black/75 px-3 py-1 text-xs font-semibold text-white hover:border-dbz-gold hover:text-dbz-gold"
             >
-              Fermer ✕
+              {t("closeButton")}
             </button>
             <div
               className={`flex max-h-[68vh] items-center justify-center overflow-hidden ${
@@ -614,7 +613,9 @@ export function ToriyamaMemorialGallery() {
                 </span>
               </div>
               <p className="mt-1.5 text-sm text-white/75">{selected.subtitle}</p>
-              <p className="mt-2 text-xs text-white/45">Source : {selected.source}</p>
+              <p className="mt-2 text-xs text-white/45">
+                {t("sourcePrefix")} {selected.source}
+              </p>
             </div>
           </div>
         </div>
@@ -624,16 +625,17 @@ export function ToriyamaMemorialGallery() {
 }
 
 export function ToriyamaMemorialTimeline() {
+  const t = useTranslations("wiki.toriyama");
   const [filter, setFilter] = useState<"all" | TimelineMilestone["universe"]>("all");
 
   const visible = filter === "all" ? MILESTONES : MILESTONES.filter((m) => m.universe === filter);
 
   const tabs: ReadonlyArray<{ id: "all" | TimelineMilestone["universe"]; label: string }> = [
-    { id: "all", label: "Tout le parcours" },
-    { id: "dr-slump", label: "Dr. Slump & Débuts" },
-    { id: "dragon-ball", label: "Dragon Ball (1984–1995)" },
-    { id: "games", label: "Jeux vidéo & One-shots" },
-    { id: "modern", label: "Ère moderne & Héritage" },
+    { id: "all", label: t("tabAll") },
+    { id: "dr-slump", label: t("tabDrSlump") },
+    { id: "dragon-ball", label: t("tabDragonBall") },
+    { id: "games", label: t("tabGames") },
+    { id: "modern", label: t("tabModern") },
   ];
 
   return (
@@ -641,10 +643,10 @@ export function ToriyamaMemorialTimeline() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[0.72rem] font-bold uppercase tracking-[0.2em] text-pink-300">
-            1955 — 2024 · Quatre décennies de génie
+            {t("timelineEyebrow")}
           </p>
           <h2 id="frise-vie-title" className="mt-1 font-title text-2xl text-white sm:text-3xl">
-            Du Village Pingouin aux confins des 12 Univers
+            {t("timelineTitle")}
           </h2>
         </div>
 

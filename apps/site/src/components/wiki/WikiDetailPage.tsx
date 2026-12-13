@@ -128,7 +128,7 @@ export function WikiDetailPage({
                         <div className="absolute right-2 top-2 z-20">
                           <AdminInlineEditButton
                             href={`/admin/wiki/studio/${edit.table}/${edit.id}`}
-                            label="Modifier l'image"
+                            labelKey="wikiAdminUi.editImage"
                             drawer={{
                               table: edit.table,
                               id: edit.id,

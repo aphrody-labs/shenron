@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, Film, ScrollText, Sparkles } from "lucide-react";
 import { assetUrl } from "@/lib/assets";
@@ -69,6 +70,13 @@ export function TechniqueCitationsSection({
   variantQuotes?: readonly TechniqueVariantGuideQuote[];
   databookExcerpts: readonly DatabookTechniqueExcerpt[];
 }) {
+  const t = useTranslations("wiki.techniqueDetail");
+  const tierLabels: Record<TechniqueCitationTier, string> = {
+    databook: t("tierDatabook"),
+    anime: t("tierAnime"),
+    canon: t("tierCanon"),
+    supervised: t("tierSupervised"),
+  };
   const [filter, setFilter] = useState<CitationFilter>("all");
 
   const counts = useMemo(() => {
@@ -123,7 +131,7 @@ export function TechniqueCitationsSection({
       {filterButtons.length > 2 && (
         <div
           role="tablist"
-          aria-label="Filtrer les citations par source"
+          aria-label={t("citationsTabAria")}
           className="flex flex-wrap items-center gap-2"
         >
           {filterButtons.map((btn) => {
@@ -164,33 +172,33 @@ export function TechniqueCitationsSection({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
                 <BookOpen className="size-3" aria-hidden="true" />
-                Citations vérifiées · VO Japonaise &amp; Traduction
+                {t("citationsVerifiedEyebrow")}
               </span>
               {counts.databook > 0 && (
                 <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">
-                  {counts.databook} databook{counts.databook > 1 ? "s" : ""}
+                  {t("databooksCount", { count: counts.databook })}
                 </span>
               )}
               {counts.anime > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
                   <Film className="size-2.5" aria-hidden="true" />
-                  {counts.anime} transcription{counts.anime > 1 ? "s" : ""} animé
+                  {t("animeTranscriptsCount", { count: counts.anime })}
                 </span>
               )}
               {counts.canon > 0 && (
                 <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-200">
-                  {counts.canon} manga
+                  {t("mangaCount", { count: counts.canon })}
                 </span>
               )}
             </div>
             <h3 className="font-saiyan text-xl uppercase tracking-wide text-white sm:text-2xl">
-              Ce que disent les Databooks &amp; l’Animé sur {techniqueName}
+              {t("whatGuidesSayTitle", { name: techniqueName })}
             </h3>
             <p className="max-w-3xl text-xs leading-relaxed text-white/75 sm:text-sm">
-              Extraits exacts issus des encyclopédies officielles japonaises (<em>Daizenshuu 7</em>,{" "}
-              <em>Chōzenshū 4</em>, <em>Super Exciting Guide</em>), des transcriptions de l’animé et
-              du manga original. La marque <strong>☆</strong> reprend la convention de{" "}
-              <em>Daizenshuu 7</em> pour les éléments propres à l’animé ou aux films.
+              {t.rich("whatGuidesSayDesc", {
+                em: (chunks) => <em>{chunks}</em>,
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
           </header>
 
@@ -208,16 +216,17 @@ export function TechniqueCitationsSection({
                       <div className="flex flex-wrap items-center gap-1.5">
                         {item.animeOnly && (
                           <span
-                            title="Élément propre à l'animé ou aux films (convention ☆ Daizenshuu 7)"
+                            title={t("animeOnlyTitle")}
                             className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fuchsia-200"
                           >
-                            <Sparkles className="size-2.5" aria-hidden="true" />☆ Animé / Film
+                            <Sparkles className="size-2.5" aria-hidden="true" />
+                            {t("animeOnlyBadge")}
                           </span>
                         )}
                         <span
                           className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${style.badge}`}
                         >
-                          {style.label}
+                          {tierLabels[item.tier]}
                         </span>
                       </div>
                     </div>
@@ -265,16 +274,13 @@ export function TechniqueCitationsSection({
           <header className="space-y-1.5 border-b border-white/10 pb-3.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-purple-200">
               <BookOpen className="size-3" aria-hidden="true" />
-              Textes exacts des guides · {variantQuotes.length} variante
-              {variantQuotes.length > 1 ? "s" : ""}
+              {t("variantsEyebrow", { count: variantQuotes.length })}
             </span>
             <h3 className="font-saiyan text-lg uppercase tracking-wide text-white sm:text-xl">
-              Citations officielles des variantes de {techniqueName}
+              {t("variantsTitle", { name: techniqueName })}
             </h3>
             <p className="text-xs text-white/70">
-              Notices japonaises et traductions exactes issues des dictionnaires des techniques (
-              <em>Daizenshuu 7</em>, <em>Chōzenshū 4</em>, <em>Super Exciting Guide</em>) pour
-              chaque variante dérivée.
+              {t.rich("variantsDesc", { em: (chunks) => <em>{chunks}</em> })}
             </p>
           </header>
 
@@ -294,7 +300,8 @@ export function TechniqueCitationsSection({
                     </div>
                     {v.animeOnly && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-fuchsia-200">
-                        <Sparkles className="size-2.5" aria-hidden="true" />☆ Animé / Film
+                        <Sparkles className="size-2.5" aria-hidden="true" />
+                        {t("animeOnlyBadge")}
                       </span>
                     )}
                   </div>
@@ -335,16 +342,16 @@ export function TechniqueCitationsSection({
           <header className="space-y-1.5 border-b border-white/10 pb-3.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-dbz-blue/35 bg-dbz-blue/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-blue-light">
               <ScrollText className="size-3" aria-hidden="true" />
-              Indexation directe du corpus · {databookExcerpts.length} planche
-              {databookExcerpts.length > 1 ? "s" : ""}
+              {t("corpusEyebrow", { count: databookExcerpts.length })}
             </span>
             <h3 className="font-saiyan text-lg uppercase tracking-wide text-white sm:text-xl">
-              Passages relevés dans les Databooks de Dragon Ball FR
+              {t("corpusTitle")}
             </h3>
             <p className="text-xs text-white/70">
-              Extraits automatiquement relevés dans les transcriptions, traductions et planches
-              numérisées du site qui mentionnent{" "}
-              <strong className="text-white">{techniqueName}</strong>.
+              {t.rich("corpusDesc", {
+                name: techniqueName,
+                strong: (chunks) => <strong className="text-white">{chunks}</strong>,
+              })}
             </p>
           </header>
 
@@ -360,17 +367,17 @@ export function TechniqueCitationsSection({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-white">{ex.databookTitle}</span>
                       <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/80">
-                        Planche {ex.pageNumber}
+                        {t("plateNumber", { number: ex.pageNumber })}
                       </span>
                       {ex.isDictionary && (
                         <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300">
-                          Dictionnaire 技事典
+                          {t("dictionaryBadge")}
                         </span>
                       )}
                       {ex.verified && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">
                           <CheckCircle2 className="size-2.5" aria-hidden="true" />
-                          Vérifiée
+                          {t("verifiedBadge")}
                         </span>
                       )}
                     </div>
@@ -378,7 +385,7 @@ export function TechniqueCitationsSection({
                       href={ex.href}
                       className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline"
                     >
-                      <span>Lire la planche</span>
+                      <span>{t("readPlate")}</span>
                       <span aria-hidden="true">→</span>
                     </Link>
                   </div>
@@ -392,16 +399,22 @@ export function TechniqueCitationsSection({
                       <Link
                         href={ex.href}
                         className="group relative block h-36 w-28 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-black/60 transition-colors hover:border-dbz-orange/70"
-                        title={`Ouvrir la planche ${ex.pageNumber} de ${ex.databookTitle}`}
+                        title={t("openPlateTitle", {
+                          page: ex.pageNumber,
+                          title: ex.databookTitle,
+                        })}
                       >
                         <img
                           src={plateThumb}
-                          alt={`${ex.databookTitle} — Planche ${ex.pageNumber}`}
+                          alt={t("plateAlt", {
+                            title: ex.databookTitle,
+                            page: ex.pageNumber,
+                          })}
                           loading="lazy"
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         <span className="absolute inset-x-0 bottom-0 bg-black/75 px-1.5 py-0.5 text-center font-mono text-[9px] text-white/90">
-                          p. {ex.pageNumber}
+                          {t("pageShort", { page: ex.pageNumber })}
                         </span>
                       </Link>
                     )}
@@ -409,7 +422,7 @@ export function TechniqueCitationsSection({
                     <div className="grid flex-1 gap-3 md:grid-cols-2">
                       <div className="rounded-lg border border-white/10 bg-black/45 p-3">
                         <p className="mb-1 font-scouter text-[9px] uppercase tracking-[0.16em] text-white/45">
-                          Texte japonais (Transcription)
+                          {t("textJaLabel")}
                         </p>
                         <p lang="ja" className="font-jp text-xs leading-relaxed text-amber-100/90">
                           {ex.quoteJa}
@@ -417,11 +430,10 @@ export function TechniqueCitationsSection({
                       </div>
                       <div className="rounded-lg border border-white/10 bg-black/30 p-3">
                         <p className="mb-1 font-scouter text-[9px] uppercase tracking-[0.16em] text-white/45">
-                          Traduction française
+                          {t("translationFrLabel")}
                         </p>
                         <p className="text-xs leading-relaxed text-white/85">
-                          {ex.translationFr ??
-                            "Traduction française en cours de relecture — consultez la planche originale ci-dessus."}
+                          {ex.translationFr ?? t("translationPending")}
                         </p>
                       </div>
                     </div>

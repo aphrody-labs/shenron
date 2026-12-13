@@ -25,7 +25,10 @@ export const revalidate = 60;
 /** Size of the board. */
 const LIMIT = 100;
 
-/** Rich-text tags of `communaute.classements.leaderboard.crossLinks`. */
+/** Rich-text tags of `communaute.classements.leaderboard.crossLinks` & banner. */
+const sanctuaryHighlight = (chunks: ReactNode) => (
+  <strong className="text-amber-300">{chunks}</strong>
+);
 const ratersLink = (chunks: ReactNode) => (
   <Link href="/rankings#noteurs" className="font-semibold text-dbz-orange hover:underline">
     {chunks}
@@ -62,14 +65,13 @@ export default async function LeaderboardPage({
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs">
         <p className="text-amber-100">
-          <strong className="text-amber-300">Sanctuaire Communauté :</strong> accomplis tes quêtes
-          quotidiennes Site &amp; Discord, chasse les 7 Dragon Balls et défends ta race !
+          {t.rich("leaderboard.sanctuaryBanner", { strongHighlight: sanctuaryHighlight })}
         </p>
         <Link
           href="/community"
           className="shrink-0 rounded-lg bg-dbz-orange px-3.5 py-1.5 font-bold text-black transition hover:bg-amber-400"
         >
-          Ouvrir le Hub /community →
+          {t("leaderboard.openCommunityHub")}
         </Link>
       </div>
 

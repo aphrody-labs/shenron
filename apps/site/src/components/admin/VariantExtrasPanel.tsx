@@ -1,6 +1,7 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CocheCercle, Enregistrer, OeilBarre, Plus } from "@aphrody/shenron-ui/icones";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ function StatusBanner({ status }: { status: { ok: boolean; msg: string } | null 
 }
 
 function VariantBattlesSection({ variantId }: { variantId: string }) {
+  const t = useTranslations("admin.variantExtras");
   const router = useRouter();
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
@@ -79,13 +81,13 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
         visible: true,
       });
       setBattleId("");
-      setStatus({ ok: true, msg: "Combat lié à cette version / saga." });
+      setStatus({ ok: true, msg: t("battleLinked") });
       await qc.invalidateQueries({ queryKey: ["wiki-studio-variant-battles", variantId] });
       router.refresh();
     } catch (err) {
       setStatus({
         ok: false,
-        msg: err instanceof ApiError ? `${err.status}: ${err.message}` : "Échec ajout",
+        msg: err instanceof ApiError ? `${err.status}: ${err.message}` : t("addFailed"),
       });
     } finally {
       setSaving(false);
@@ -98,13 +100,13 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
     setStatus(null);
     try {
       await client.put(`/db_character_variant_battles/${id}`, { visible: false });
-      setStatus({ ok: true, msg: "Combat masqué pour cette variante." });
+      setStatus({ ok: true, msg: t("battleHidden") });
       await qc.invalidateQueries({ queryKey: ["wiki-studio-variant-battles", variantId] });
       router.refresh();
     } catch (err) {
       setStatus({
         ok: false,
-        msg: err instanceof ApiError ? `${err.status}: ${err.message}` : "Échec suppression",
+        msg: err instanceof ApiError ? `${err.status}: ${err.message}` : t("deleteFailed"),
       });
     } finally {
       setSaving(false);
@@ -114,12 +116,12 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
   return (
     <div className="space-y-4">
       <p className="text-xs text-white/65">
-        Combats associés à cette version / saga ({rows.filter((r) => r.visible !== false).length}).
+        {t("battlesCount", { count: rows.filter((r) => r.visible !== false).length })}
       </p>
       <StatusBanner status={status} />
       <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/40 p-4">
         <label className="block text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-          Lier un combat
+          {t("linkBattle")}
         </label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_90px_auto]">
           <select
@@ -127,7 +129,7 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
             value={battleId}
             onChange={(e) => setBattleId(e.target.value)}
           >
-            <option value="">Choisir un combat…</option>
+            <option value="">{t("chooseBattle")}</option>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -139,7 +141,7 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
             className="input text-xs"
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
-            placeholder="Ordre"
+            placeholder={t("orderPlaceholder")}
           />
           <button
             type="button"
@@ -147,7 +149,7 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
             onClick={() => void addBattle()}
             className="btn btn-primary text-xs"
           >
-            <Plus className="h-3.5 w-3.5" /> Ajouter
+            <Plus className="h-3.5 w-3.5" /> {t("add")}
           </button>
         </div>
       </div>
@@ -165,9 +167,11 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-white">
-                    {labelMap.get(bid) ?? `Combat #${bid}`}
+                    {labelMap.get(bid) ?? t("battleFallback", { id: bid })}
                   </p>
-                  <p className="text-[10px] text-white/45">Ordre : {String(row.sortOrder ?? 0)}</p>
+                  <p className="text-[10px] text-white/45">
+                    {t("orderLine", { order: String(row.sortOrder ?? 0) })}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -175,7 +179,7 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
                   onClick={() => void hideRow(rid)}
                   className="btn btn-ghost h-7 px-2 text-[11px] text-red-400"
                 >
-                  <OeilBarre className="h-3 w-3" /> Retirer
+                  <OeilBarre className="h-3 w-3" /> {t("remove")}
                 </button>
               </div>
             );
@@ -186,6 +190,7 @@ function VariantBattlesSection({ variantId }: { variantId: string }) {
 }
 
 function VariantTechniquesSection({ variantId }: { variantId: string }) {
+  const t = useTranslations("admin.variantExtras");
   const router = useRouter();
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
@@ -264,13 +269,12 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
   return (
     <div className="space-y-4">
       <p className="text-xs text-white/65">
-        Techniques employées dans cette version / saga (
-        {rows.filter((r) => r.visible !== false).length}).
+        {t("techniquesCount", { count: rows.filter((r) => r.visible !== false).length })}
       </p>
       <StatusBanner status={status} />
       <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/40 p-4">
         <label className="block text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-          Ajouter une technique utilisée
+          {t("addUsedTechnique")}
         </label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <select
@@ -278,7 +282,7 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
             value={techniqueId}
             onChange={(e) => setTechniqueId(e.target.value)}
           >
-            <option value="">Choisir une technique…</option>
+            <option value="">{t("chooseTechnique")}</option>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -290,23 +294,23 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
             value={sourceType}
             onChange={(e) => setSourceType(e.target.value)}
           >
-            <option value="manga">Manga</option>
-            <option value="anime">Anime</option>
-            <option value="movie">Film</option>
-            <option value="game">Jeu vidéo</option>
+            <option value="manga">{t("sourceManga")}</option>
+            <option value="anime">{t("sourceAnime")}</option>
+            <option value="movie">{t("sourceMovie")}</option>
+            <option value="game">{t("sourceGame")}</option>
           </select>
         </div>
         <input
           className="input text-xs"
           value={sourceLabel}
           onChange={(e) => setSourceLabel(e.target.value)}
-          placeholder="Source (ex: Tome 26 · Chap. 312)"
+          placeholder={t("sourcePlaceholder")}
         />
         <input
           className="input text-xs"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Contexte d'utilisation (optionnel)…"
+          placeholder={t("notePlaceholder")}
         />
         <div className="flex justify-end">
           <button
@@ -315,7 +319,7 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
             onClick={() => void addTech()}
             className="btn btn-primary text-xs"
           >
-            <Plus className="h-3.5 w-3.5" /> Ajouter
+            <Plus className="h-3.5 w-3.5" /> {t("add")}
           </button>
         </div>
       </div>
@@ -333,7 +337,7 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-white">
-                    {labelMap.get(tid) ?? `Technique #${tid}`}
+                    {labelMap.get(tid) ?? t("techniqueFallback", { id: tid })}
                   </p>
                   <p className="text-[11px] text-white/55">
                     {[row.sourceType, row.sourceLabel, row.note].filter(Boolean).join(" · ")}
@@ -345,7 +349,7 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
                   onClick={() => void hideRow(rid)}
                   className="btn btn-ghost h-7 px-2 text-[11px] text-red-400"
                 >
-                  <OeilBarre className="h-3 w-3" /> Retirer
+                  <OeilBarre className="h-3 w-3" /> {t("remove")}
                 </button>
               </div>
             );
@@ -356,6 +360,7 @@ function VariantTechniquesSection({ variantId }: { variantId: string }) {
 }
 
 function VariantCreditsSection({ variantId }: { variantId: string }) {
+  const t = useTranslations("admin.variantExtras");
   const router = useRouter();
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
@@ -455,7 +460,7 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
 
       <div className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-4">
         <h4 className="font-saiyan text-sm uppercase text-dbz-orange">
-          Doubleurs (Seiyū / VF) · {vaRows.filter((r) => r.visible !== false).length}
+          {t("voicesHeading", { count: vaRows.filter((r) => r.visible !== false).length })}
         </h4>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <select
@@ -463,7 +468,7 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
             value={voiceActorId}
             onChange={(e) => setVoiceActorId(e.target.value)}
           >
-            <option value="">Choisir un doubleur…</option>
+            <option value="">{t("chooseVoiceActor")}</option>
             {vaOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -474,7 +479,7 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
             className="input text-xs"
             value={roleNotes}
             onChange={(e) => setRoleNotes(e.target.value)}
-            placeholder="Note (ex: VO enfant, VF DBZ…)"
+            placeholder={t("voiceNotePlaceholder")}
           />
         </div>
         <div className="flex justify-end">
@@ -484,7 +489,7 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
             onClick={() => void addVoice()}
             className="btn btn-primary text-xs"
           >
-            <Enregistrer className="h-3.5 w-3.5" /> Ajouter doubleur
+            <Enregistrer className="h-3.5 w-3.5" /> {t("addVoiceActor")}
           </button>
         </div>
         <div className="space-y-1.5">
@@ -508,28 +513,28 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
 
       <div className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-4">
         <h4 className="font-saiyan text-sm uppercase text-dbz-orange">
-          Crédits d&apos;animation · {staffRows.filter((r) => r.visible !== false).length}
+          {t("creditsHeading", { count: staffRows.filter((r) => r.visible !== false).length })}
         </h4>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <input
             className="input text-xs sm:col-span-2"
             value={sceneTitle}
             onChange={(e) => setSceneTitle(e.target.value)}
-            placeholder="Scène / plan clé…"
+            placeholder={t("scenePlaceholder")}
           />
           <input
             type="number"
             className="input text-xs"
             value={episodeNumber}
             onChange={(e) => setEpisodeNumber(e.target.value)}
-            placeholder="Ép. #"
+            placeholder={t("episodePlaceholder")}
           />
         </div>
         <input
           className="input text-xs"
           value={animationSupervisor}
           onChange={(e) => setAnimationSupervisor(e.target.value)}
-          placeholder="Superviseur d'animation (ex: Tadayoshi Yamamuro…)"
+          placeholder={t("supervisorPlaceholder")}
         />
         <ImageField
           value={staffImage}
@@ -545,7 +550,7 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
             onClick={() => void addStaff()}
             className="btn btn-primary text-xs"
           >
-            <Enregistrer className="h-3.5 w-3.5" /> Ajouter crédit
+            <Enregistrer className="h-3.5 w-3.5" /> {t("addCredit")}
           </button>
         </div>
         <div className="space-y-1.5">
@@ -560,7 +565,10 @@ function VariantCreditsSection({ variantId }: { variantId: string }) {
                   {String(r.sceneTitle ?? `#${r.id}`)}
                 </span>
                 <span className="shrink-0 text-white/55">
-                  {[r.episodeNumber ? `Ép. ${r.episodeNumber}` : null, r.animationSupervisor]
+                  {[
+                    r.episodeNumber ? t("episodeShort", { number: Number(r.episodeNumber) }) : null,
+                    r.animationSupervisor,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

@@ -254,7 +254,7 @@ export function CosmologyAtlas({ locations }: { locations: readonly Location[] }
                         </GatedLink>
                         <AdminInlineEditButton
                           href={`/admin/wiki/studio/db_locations/${loc.id}`}
-                          label="Éditer"
+                          labelKey="wikiAdminUi.editShort"
                           drawer={{
                             table: "db_locations",
                             id: loc.id,

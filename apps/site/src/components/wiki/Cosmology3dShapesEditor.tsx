@@ -1,5 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
+import { useTranslations } from "next-intl";
 import { Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import {
   COSMOLOGY_3D_SHAPE_TEMPLATES,
@@ -70,12 +71,12 @@ const QUICK_COLORS = [
 
 const MODE_OPTIONS: ReadonlyArray<{
   id: Location3dGeometryMode;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
 }> = [
-  { id: "preset", label: "Scène par défaut", hint: "Modèle de base uniquement" },
-  { id: "overlay", label: "Enrichir (+ formes)", hint: "Scène de base + tes formes" },
-  { id: "custom", label: "100 % sur mesure", hint: "Refaire tout le graphique" },
+  { id: "preset", labelKey: "modes.preset.label", hintKey: "modes.preset.hint" },
+  { id: "overlay", labelKey: "modes.overlay.label", hintKey: "modes.overlay.hint" },
+  { id: "custom", labelKey: "modes.custom.label", hintKey: "modes.custom.hint" },
 ];
 
 export function Cosmology3dShapesEditor({
@@ -93,6 +94,12 @@ export function Cosmology3dShapesEditor({
   onChangeMode: (mode: Location3dGeometryMode) => void;
   onChangeShapes: (next: Location3dShape[]) => void;
 }) {
+  const t = useTranslations("wikiAdminUi.cosmology3d");
+  const modeLabelMap: Record<Location3dGeometryMode, { label: string; hint: string }> = {
+    preset: { label: t("modePresetLabel"), hint: t("modePresetHint") },
+    overlay: { label: t("modeOverlayLabel"), hint: t("modeOverlayHint") },
+    custom: { label: t("modeCustomLabel"), hint: t("modeCustomHint") },
+  };
   const selected = shapes.find((s) => s.id === selectedShapeId) ?? shapes[0] ?? null;
 
   const patchShape = (id: string, patch: Partial<Location3dShape>) => {
@@ -155,11 +162,12 @@ export function Cosmology3dShapesEditor({
       {/* 1. Mode de géométrie */}
       <div className="space-y-1.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-          Mode du graphique 3D
+          {t("modeSectionTitle")}
         </p>
         <div className="grid grid-cols-3 gap-1.5">
           {MODE_OPTIONS.map((opt) => {
             const active = geometryMode === opt.id;
+            const meta = modeLabelMap[opt.id];
             return (
               <button
                 key={opt.id}
@@ -171,8 +179,8 @@ export function Cosmology3dShapesEditor({
                     : "border-white/10 bg-black/40 text-white/70 hover:border-white/30 hover:text-white"
                 }`}
               >
-                <span className="block text-[11px] font-bold">{opt.label}</span>
-                <span className="block text-[10px] text-white/50">{opt.hint}</span>
+                <span className="block text-[11px] font-bold">{meta.label}</span>
+                <span className="block text-[10px] text-white/50">{meta.hint}</span>
               </button>
             );
           })}
@@ -182,7 +190,7 @@ export function Cosmology3dShapesEditor({
       {/* 2. Templates modifiables pièce par pièce */}
       <div className="space-y-1.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-          Importer un graphique éditable (1 clic)
+          {t("importTemplateTitle")}
         </p>
         <div className="flex flex-wrap gap-1.5">
           {COSMOLOGY_3D_SHAPE_TEMPLATES.map((tpl) => (
@@ -202,7 +210,7 @@ export function Cosmology3dShapesEditor({
       {/* 3. Ajouter une forme géométrique */}
       <div className="space-y-1.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-          Ajouter une forme 3D
+          {t("addShapeTitle")}
         </p>
         <div className="flex flex-wrap gap-1.5">
           {SHAPE_PALETTE.map((item) => (
@@ -222,12 +230,11 @@ export function Cosmology3dShapesEditor({
       {/* 4. Liste des formes présentes */}
       <div className="space-y-1.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-dbz-blue-light">
-          Calques / Formes ({shapes.length})
+          {t("shapesListTitle", { count: shapes.length })}
         </p>
         {shapes.length === 0 ? (
           <p className="rounded-xl border border-dashed border-white/15 bg-black/30 p-4 text-center text-xs text-white/55">
-            Aucune forme personnalisée. Importe un graphique éditable ou clique sur « + Sphère /
-            Plan / Cube… » ci-dessus.
+            {t("shapesEmpty")}
           </p>
         ) : (
           <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/35 p-2">
@@ -261,7 +268,7 @@ export function Cosmology3dShapesEditor({
                   <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
-                      title={s.visible === false ? "Afficher" : "Masquer"}
+                      title={s.visible === false ? t("showShapeTitle") : t("hideShapeTitle")}
                       onClick={() => patchShape(s.id, { visible: s.visible === false })}
                       className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
                     >
@@ -273,7 +280,7 @@ export function Cosmology3dShapesEditor({
                     </button>
                     <button
                       type="button"
-                      title="Dupliquer"
+                      title={t("duplicateTitle")}
                       onClick={() => duplicateShape(s)}
                       className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
                     >
@@ -281,7 +288,7 @@ export function Cosmology3dShapesEditor({
                     </button>
                     <button
                       type="button"
-                      title="Supprimer"
+                      title={t("deleteShapeTitle")}
                       onClick={() => deleteShape(s.id)}
                       className="rounded p-1 text-white/60 hover:bg-dbz-red/20 hover:text-dbz-red"
                     >
@@ -300,7 +307,7 @@ export function Cosmology3dShapesEditor({
         <div className="space-y-3 rounded-xl border border-dbz-orange/35 bg-black/45 p-3.5">
           <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
-              Inspecteur · {selected.label || selected.type}
+              {t("inspectorTitle", { label: selected.label || selected.type })}
             </span>
             <select
               value={selected.type}
@@ -320,19 +327,19 @@ export function Cosmology3dShapesEditor({
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[10px] font-bold uppercase text-white/60">
-                Étiquette 3D
+                {t("shapeLabel")}
               </label>
               <input
                 type="text"
                 value={selected.label ?? ""}
-                placeholder="Nom affiché sur la forme"
+                placeholder={t("shapeLabelPlaceholder")}
                 onChange={(e) => patchShape(selected.id, { label: e.target.value })}
                 className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs text-white"
               />
             </div>
             <div>
               <label className="mb-1 block text-[10px] font-bold uppercase text-white/60">
-                Couleur
+                {t("colorLabel")}
               </label>
               <div className="flex items-center gap-1.5">
                 <input
@@ -351,7 +358,7 @@ export function Cosmology3dShapesEditor({
                         selected.color === hex ? "border-white scale-110" : "border-white/25"
                       }`}
                       style={{ backgroundColor: hex }}
-                      aria-label={`Couleur ${hex}`}
+                      aria-label={t("colorHexAria", { hex })}
                     />
                   ))}
                 </div>
@@ -363,7 +370,8 @@ export function Cosmology3dShapesEditor({
           <div className="grid grid-cols-3 gap-2">
             {(["x", "y", "z"] as const).map((axis) => (
               <label key={axis} className="block text-[11px] text-white/75">
-                Pos {axis.toUpperCase()} : <span className="font-mono">{selected[axis]}</span>
+                {t("posAxis", { axis: axis.toUpperCase() })}{" "}
+                <span className="font-mono">{selected[axis]}</span>
                 <input
                   type="range"
                   min={-220}
@@ -382,7 +390,7 @@ export function Cosmology3dShapesEditor({
             selected.type === "ring" ||
             selected.type === "pyramid") && (
             <label className="block text-[11px] text-white/75">
-              Rayon : <span className="font-mono">{selected.radius ?? 60}</span>
+              {t("radiusAxis")} <span className="font-mono">{selected.radius ?? 60}</span>
               <input
                 type="range"
                 min={10}
@@ -397,7 +405,7 @@ export function Cosmology3dShapesEditor({
 
           {selected.type === "pyramid" && (
             <label className="block text-[11px] text-white/75">
-              Hauteur : <span className="font-mono">{selected.height ?? 75}</span>
+              {t("heightAxis")} <span className="font-mono">{selected.height ?? 75}</span>
               <input
                 type="range"
                 min={20}
@@ -412,7 +420,8 @@ export function Cosmology3dShapesEditor({
 
           {selected.type === "ring" && (
             <label className="block text-[11px] text-white/75">
-              Inclinaison : <span className="font-mono">{(selected.tiltX ?? 0.2).toFixed(2)}</span>
+              {t("tiltAxis")}{" "}
+              <span className="font-mono">{(selected.tiltX ?? 0.2).toFixed(2)}</span>
               <input
                 type="range"
                 min={-1.57}
@@ -428,7 +437,7 @@ export function Cosmology3dShapesEditor({
           {(selected.type === "plane" || selected.type === "cube") && (
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-[11px] text-white/75">
-                Largeur : <span className="font-mono">{selected.width ?? 150}</span>
+                {t("widthAxis")} <span className="font-mono">{selected.width ?? 150}</span>
                 <input
                   type="range"
                   min={20}
@@ -441,7 +450,7 @@ export function Cosmology3dShapesEditor({
               </label>
               {selected.type === "plane" && (
                 <label className="block text-[11px] text-white/75">
-                  Profondeur : <span className="font-mono">{selected.depth ?? 150}</span>
+                  {t("depthAxis")} <span className="font-mono">{selected.depth ?? 150}</span>
                   <input
                     type="range"
                     min={20}
@@ -458,7 +467,7 @@ export function Cosmology3dShapesEditor({
 
           {selected.type === "plane" && (
             <label className="block text-[11px] text-white/75">
-              Lignes de grille : <span className="font-mono">{selected.gridLines ?? 6}</span>
+              {t("gridLinesAxis")} <span className="font-mono">{selected.gridLines ?? 6}</span>
               <input
                 type="range"
                 min={0}
@@ -476,7 +485,7 @@ export function Cosmology3dShapesEditor({
               <div className="grid grid-cols-3 gap-2">
                 {(["x2", "y2", "z2"] as const).map((axis) => (
                   <label key={axis} className="block text-[11px] text-white/75">
-                    Fin {axis.toUpperCase()} :{" "}
+                    {t("endAxis", { axis: axis.toUpperCase() })}{" "}
                     <span className="font-mono">{selected[axis] ?? 0}</span>
                     <input
                       type="range"
@@ -497,14 +506,14 @@ export function Cosmology3dShapesEditor({
                   onChange={(e) => patchShape(selected.id, { dashed: e.target.checked })}
                   className="h-4 w-4 accent-dbz-orange"
                 />
-                <span>Ligne pointillée</span>
+                <span>{t("dashedLine")}</span>
               </label>
             </>
           )}
 
           {selected.type !== "beam" && selected.type !== "beacon" && selected.type !== "ring" && (
             <label className="block text-[11px] text-white/75">
-              Opacité remplissage :{" "}
+              {t("fillOpacity")}{" "}
               <span className="font-mono">{Math.round((selected.fillOpacity ?? 0.2) * 100)}%</span>
               <input
                 type="range"

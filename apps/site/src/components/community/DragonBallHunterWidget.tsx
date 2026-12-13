@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { utcWeekKey, weeklyDragonBallSpots } from "@/lib/community";
@@ -11,6 +12,7 @@ import { utcWeekKey, weeklyDragonBallSpots } from "@/lib/community";
  * hunt routes so members exploring the site can collect each Dragon Ball in 1 click.
  */
 export function DragonBallHunterWidget() {
+  const t = useTranslations("community.hunter");
   const pathname = usePathname();
   const weekKey = useMemo(() => utcWeekKey(), []);
   const activeSpot = useMemo(() => {
@@ -50,11 +52,11 @@ export function DragonBallHunterWidget() {
         allSeven?: boolean;
       };
       if (res.status === 401) {
-        setMessage("Connecte-toi avec Discord pour ramasser cette Dragon Ball !");
+        setMessage(t("signInRequired"));
         return;
       }
       if (!res.ok || !data.ok) {
-        setMessage(data.error || "Impossible de ramasser la Dragon Ball.");
+        setMessage(data.error || t("collectFailed"));
         return;
       }
       setCollected(true);
@@ -63,8 +65,8 @@ export function DragonBallHunterWidget() {
       } catch {}
       setMessage(
         data.allSeven
-          ? "🐉 7/7 réunies ! Rends-toi sur /community pour invoquer Shenron !"
-          : `Dragon Ball ${activeSpot.star}★ récupérée (${data.collected?.length ?? 1}/7) !`,
+          ? t("allSevenCollected")
+          : t("collectedOne", { star: activeSpot.star, count: data.collected?.length ?? 1 }),
       );
     } finally {
       setBusy(false);
@@ -81,14 +83,14 @@ export function DragonBallHunterWidget() {
               href="/community#dragon-balls"
               className="font-semibold text-emerald-300 hover:underline"
             >
-              Voir mon Dragon Radar →
+              {t("seeRadar")}
             </Link>
             <button
               type="button"
               onClick={() => setMessage(null)}
               className="text-zinc-400 hover:text-white"
             >
-              Fermer
+              {t("close")}
             </button>
           </div>
         </div>
@@ -103,9 +105,9 @@ export function DragonBallHunterWidget() {
             {activeSpot.star}★
           </span>
           <div>
-            <p className="text-xs font-bold text-amber-200">Dragon Ball détectée !</p>
+            <p className="text-xs font-bold text-amber-200">{t("detected")}</p>
             <p className="text-[11px] text-zinc-300">
-              {busy ? "Capture en cours…" : `Clique pour ramasser la ${activeSpot.star}★`}
+              {busy ? t("collecting") : t("clickToCollect", { star: activeSpot.star })}
             </p>
           </div>
         </button>
