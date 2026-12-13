@@ -575,6 +575,7 @@ export function ProfileCardCustomizer({
   const getLivePreviewUrl = () => {
     const params = new URLSearchParams();
     if (draftEquipped.card) params.set("theme", draftEquipped.card);
+    if (draftEquipped.banner) params.set("banner", draftEquipped.banner);
     if (draftEquipped.badge) params.set("badge", draftEquipped.badge);
     if (draftEquipped.title) params.set("title", draftEquipped.title);
     if (draftEquipped.color) params.set("color", draftEquipped.color);
@@ -616,6 +617,7 @@ export function ProfileCardCustomizer({
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        equipped?: EquippedState;
         customBg?: ProfileCardCropConfig | null;
         style?: ProfileCardStyleConfig;
       };
@@ -623,7 +625,9 @@ export function ProfileCardCustomizer({
         setStatusMsg({ ok: false, text: data.error || "Échec de la sauvegarde." });
         return;
       }
-      setCurrentEquipped({ ...draftEquipped });
+      const nextEq = data.equipped ?? draftEquipped;
+      setCurrentEquipped({ ...nextEq });
+      setDraftEquipped({ ...nextEq });
       setSavedBg(data.customBg ?? draftBg);
       if (data.style) setSavedStyle(data.style);
       setCardUrl(`/api/profile-card/${discordId}?v=${Date.now()}`);
@@ -1474,19 +1478,28 @@ export function ProfileCardCustomizer({
                           const shopEntry = catalog.find(
                             (c) => c.type === "card" && (c.key === theme.key || c.key === theme.id),
                           );
+                          const hasNonThemeBg =
+                            Boolean(draftBg && !draftBg.mediaKey.startsWith("theme:")) ||
+                            Boolean(draftEquipped.banner);
                           const isSelected =
-                            draftEquipped.card === theme.id ||
-                            draftEquipped.card === theme.key ||
-                            (!draftEquipped.card && theme.id === "default");
+                            draftBg?.mediaKey === `theme:${theme.id}` ||
+                            (!hasNonThemeBg &&
+                              (draftEquipped.card === theme.id ||
+                                draftEquipped.card === theme.key ||
+                                (!draftEquipped.card && theme.id === "default")));
 
                           return (
                             <div
                               key={theme.id}
                               onClick={() => {
-                                handleSelectDraft("card", theme.id === "default" ? null : theme.id);
-                                if (draftBg?.mediaKey.startsWith("theme:")) {
-                                  setDraftBg(null);
-                                }
+                                // Un seul fond actif par carte : choisir un thème officiel retire toute bannière ou image personnalisée.
+                                setDraftEquipped((prev) => ({
+                                  ...prev,
+                                  card: theme.id === "default" ? null : theme.id,
+                                  banner: null,
+                                }));
+                                setDraftBg(null);
+                                bumpPreview();
                               }}
                               className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
                                 isSelected
@@ -1537,10 +1550,11 @@ export function ProfileCardCustomizer({
                                     type="button"
                                     onClick={(e: MouseEvent) => {
                                       e.stopPropagation();
-                                      handleSelectDraft(
-                                        "card",
-                                        theme.id === "default" ? null : theme.id,
-                                      );
+                                      setDraftEquipped((prev) => ({
+                                        ...prev,
+                                        card: theme.id === "default" ? null : theme.id,
+                                        banner: null,
+                                      }));
                                       setDraftBg({
                                         mediaKey: `theme:${theme.id}`,
                                         imageUrl: theme.preview,
@@ -1590,14 +1604,18 @@ export function ProfileCardCustomizer({
                             .map((ban) => {
                               const owned = isOwned("banner", ban.key);
                               const isSelected =
-                                draftEquipped.banner === ban.key ||
-                                draftBg?.mediaKey === `banner:${ban.key}`;
+                                draftBg?.mediaKey === `banner:${ban.key}` ||
+                                (!draftBg && draftEquipped.banner === ban.key);
                               return (
                                 <div
                                   key={ban.key}
                                   onClick={() => {
-                                    if (!owned) return;
-                                    handleSelectDraft("banner", ban.key);
+                                    // Un seul fond actif par carte : choisir une bannière remplace le thème officiel et tout autre fond.
+                                    setDraftEquipped((prev) => ({
+                                      ...prev,
+                                      card: null,
+                                      banner: ban.key,
+                                    }));
                                     if (ban.preview) {
                                       setDraftBg({
                                         mediaKey: `banner:${ban.key}`,
@@ -1610,15 +1628,17 @@ export function ProfileCardCustomizer({
                                         flipX: false,
                                         filter: "none",
                                       });
-                                      bumpPreview();
+                                    } else {
+                                      setDraftBg(null);
                                     }
+                                    bumpPreview();
                                   }}
-                                  className={`rounded-xl border p-2 transition ${
+                                  className={`cursor-pointer rounded-xl border p-2 transition ${
                                     isSelected
                                       ? "border-emerald-400 bg-emerald-500/15"
                                       : owned
-                                        ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
-                                        : "border-dashed border-zinc-700 bg-black/25"
+                                        ? "border-white/10 bg-black/40 hover:border-white/30"
+                                        : "border-dashed border-zinc-700 bg-black/25 hover:border-emerald-400/50"
                                   }`}
                                 >
                                   <div className="aspect-[16/9] overflow-hidden rounded-lg bg-black/60">
@@ -1730,6 +1750,12 @@ export function ProfileCardCustomizer({
                                     <button
                                       type="button"
                                       onClick={() => {
+                                        // Un seul fond actif par carte : choisir un épisode/databook/manga retire thème et bannière.
+                                        setDraftEquipped((prev) => ({
+                                          ...prev,
+                                          card: null,
+                                          banner: null,
+                                        }));
                                         setDraftBg({
                                           mediaKey: item.key,
                                           imageUrl: item.imageUrl,

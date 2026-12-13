@@ -304,6 +304,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
   }
 
   const rawTheme = sp.get("theme") ?? result.user.equipped?.card ?? "default";
+  const rawBanner =
+    sp.get("banner") ?? (sp.has("theme") ? null : (result.user.equipped?.banner ?? null));
   const rawColor = sp.get("color") ?? result.user.equipped?.color ?? null;
   const [resolvedColorHex, savedPrefs] = await Promise.all([
     resolveColorHexFromDb(rawColor),
@@ -407,6 +409,22 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     }
   }
 
+  // Resolve equipped shop banner when no explicit customBg is active (so banners are NEVER blocked by themes).
+  if (!targetBg && rawBanner) {
+    const bannerMedia = await resolveCardMediaByKey(`banner:${rawBanner}`);
+    if (bannerMedia?.imageUrl) {
+      targetBg = {
+        imageUrl: bannerMedia.imageUrl,
+        cropX: 50,
+        cropY: 50,
+        zoom: 1.05,
+        opacity: 0.55,
+        flipX: false,
+        filter: "none",
+      };
+    }
+  }
+
   // Fallback to the active theme's official banner image so themes ALWAYS show their artwork!
   if (!targetBg && activeTheme.bannerPath) {
     targetBg = {
@@ -428,19 +446,32 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
       if (m) return `https://cdn.dragonballfr.com/assets/wiki/${m[1]}`;
       return url;
     };
+    const effectiveCustomBg = savedPrefs.customBg?.imageUrl
+      ? {
+          ...clampCropConfig(savedPrefs.customBg),
+          mediaKey: savedPrefs.customBg.mediaKey,
+          imageUrl: normalizePublicMediaUrl(targetBg?.imageUrl || savedPrefs.customBg.imageUrl),
+          title: savedPrefs.customBg.title ?? null,
+        }
+      : rawBanner && targetBg?.imageUrl
+        ? {
+            mediaKey: `banner:${rawBanner}`,
+            imageUrl: normalizePublicMediaUrl(targetBg.imageUrl),
+            title: rawBanner,
+            cropX: targetBg.cropX,
+            cropY: targetBg.cropY,
+            zoom: targetBg.zoom,
+            opacity: targetBg.opacity,
+            flipX: targetBg.flipX,
+            filter: targetBg.filter,
+          }
+        : null;
     return NextResponse.json(
       {
         discordId,
         equipped: result.user.equipped ?? {},
         colorHex: resolvedColorHex ?? (rawColor?.startsWith("#") ? rawColor : null),
-        customBg: savedPrefs.customBg?.imageUrl
-          ? {
-              ...clampCropConfig(savedPrefs.customBg),
-              mediaKey: savedPrefs.customBg.mediaKey,
-              imageUrl: normalizePublicMediaUrl(targetBg?.imageUrl || savedPrefs.customBg.imageUrl),
-              title: savedPrefs.customBg.title ?? null,
-            }
-          : null,
+        customBg: effectiveCustomBg,
         style: effectiveStyle,
         achievementsCount: result.user.achievements?.length ?? 0,
         inventoryCount: result.user.inventory?.length ?? 0,

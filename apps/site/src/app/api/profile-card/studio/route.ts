@@ -188,8 +188,9 @@ export async function POST(req: NextRequest) {
     const oldVal = state.equipped[slot];
     if (slot === "card") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_card = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_card = ${newVal}, equipped_banner = ${newVal ? null : state.equipped.banner}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
+      if (newVal) await writeProfileCardPrefs(me.discordId, { customBg: null });
     } else if (slot === "badge") {
       await db.execute(
         sql`UPDATE bot.users SET equipped_badge = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
@@ -204,8 +205,9 @@ export async function POST(req: NextRequest) {
       );
     } else if (slot === "banner") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_banner = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_banner = ${newVal}, equipped_card = ${newVal ? null : state.equipped.card}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
+      if (newVal) await writeProfileCardPrefs(me.discordId, { customBg: null });
     }
 
     let discordRoleSynced = true;
@@ -340,6 +342,23 @@ export async function POST(req: NextRequest) {
           ...clamped,
         };
       }
+    }
+
+    // Règle d'unicité du fond de carte : un seul fond actif par carte (thème OU bannière OU épisode/databook/manga).
+    if (nextBg) {
+      if (nextBg.mediaKey.startsWith("theme:")) {
+        const tid = nextBg.mediaKey.slice("theme:".length);
+        nextEq.card = tid === "default" ? null : tid;
+        nextEq.banner = null;
+      } else if (nextBg.mediaKey.startsWith("banner:")) {
+        nextEq.banner = nextBg.mediaKey.slice("banner:".length);
+        nextEq.card = null;
+      } else {
+        nextEq.card = null;
+        nextEq.banner = null;
+      }
+    } else if (nextEq.banner) {
+      nextEq.card = null;
     }
 
     const nextStyle =

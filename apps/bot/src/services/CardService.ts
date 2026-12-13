@@ -389,6 +389,8 @@ export class CardService {
 
   async resolveBannerPath(bannerKey: string): Promise<string | null> {
     if (!bannerKey) return null;
+    if (bannerKey.startsWith("/banners/")) return `assets${bannerKey}`;
+    if (bannerKey.startsWith("/assets/banners/")) return bannerKey.slice(1);
     if (bannerKey.startsWith("assets/banners/")) return bannerKey;
     if (bannerKey.startsWith("banner-")) return `assets/banners/${bannerKey}`;
     try {
@@ -399,8 +401,13 @@ export class CardService {
         null,
       );
       if (item?.meta) {
-        const parsed = JSON.parse(item.meta) as { bannerPath?: string };
-        if (parsed.bannerPath) return parsed.bannerPath;
+        const parsed = JSON.parse(item.meta) as { bannerPath?: string; preview?: string };
+        const raw = parsed.bannerPath ?? parsed.preview ?? null;
+        if (raw) {
+          if (raw.startsWith("/banners/")) return `assets${raw}`;
+          if (raw.startsWith("/assets/banners/")) return raw.slice(1);
+          return raw;
+        }
       }
     } catch {}
     return null;

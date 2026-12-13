@@ -355,7 +355,10 @@ export class LevelCommands {
       if (bannerItem?.meta) {
         try {
           const parsed = JSON.parse(bannerItem.meta);
-          if (parsed.bannerPath) bannerPath = parsed.bannerPath;
+          const rawBan = parsed.bannerPath || parsed.preview || null;
+          if (typeof rawBan === "string" && rawBan.trim()) {
+            bannerPath = resolveMediaRef(rawBan);
+          }
         } catch {}
       }
 
