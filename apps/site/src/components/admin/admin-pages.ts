@@ -71,6 +71,7 @@ export const ADMIN_PAGES = {
   wikiTodo: { family: "encyclopedie", route: "/admin/wiki/todo" },
   wikiStudio: { family: "encyclopedie", route: "/admin/wiki/studio/[table]/[id]" },
 
+  community: { family: "communaute", route: "/admin/community" },
   discord: { family: "communaute", route: "/admin/discord" },
   profile: { family: "communaute", route: "/admin/profile" },
   canvas: { family: "communaute", route: "/admin/canvas" },

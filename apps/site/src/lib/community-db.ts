@@ -3,15 +3,15 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { discordDefaultAvatarUrl } from "@aphrody/shenron-config/public-urls";
 import {
-  DAILY_QUESTS,
   RACE_WAR_META,
   SHENRON_WISHES,
-  STREAK_MILESTONES,
   normalizeRaceKey,
   prevUtcDayKey,
+  sanitizeCommunityConfig,
   utcDayKey,
   utcWeekKey,
   weeklyDragonBallSpots,
+  type CommunityConfig,
   type DailyQuestId,
   type DragonBallSpot,
   type ShenronWishId,
@@ -170,12 +170,40 @@ export interface MemberCommunityState {
 }
 
 export interface CommunityHubData {
+  config: CommunityConfig;
   pulse: CommunityPulse;
   gallery: CommunityCardGalleryItem[];
   fusions: CommunityFusionPair[];
   races: CommunityRaceStanding[];
   activity: CommunityActivityItem[];
   podium: CommunityMemberSummary[];
+}
+
+const COMMUNITY_CONFIG_IDENTITY = "sys:community_config";
+
+export async function readCommunityConfig(): Promise<CommunityConfig> {
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(
+        sql`SELECT prefs FROM public.user_preferences WHERE identity = ${COMMUNITY_CONFIG_IDENTITY} LIMIT 1`,
+      )
+      .catch(() => []),
+  );
+  if (rows.length === 0) return sanitizeCommunityConfig(null);
+  const prefs = parsePrefs(rows[0]?.prefs);
+  return sanitizeCommunityConfig(prefs.communityConfig ?? prefs);
+}
+
+export async function writeCommunityConfig(config: CommunityConfig): Promise<CommunityConfig> {
+  const clean = sanitizeCommunityConfig(config);
+  const payload = JSON.stringify({ communityConfig: clean });
+  await db.execute(sql`
+    INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
+    VALUES ('sys_community_config', ${COMMUNITY_CONFIG_IDENTITY}, 'system', ${payload}::jsonb, 0, CURRENT_TIMESTAMP)
+    ON CONFLICT (identity) DO UPDATE
+    SET prefs = ${payload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
+  `);
+  return clean;
 }
 
 async function readUserPrefsRow(discordId: string): Promise<{
@@ -223,14 +251,22 @@ function getParisHour(): number {
 }
 
 export async function readCommunityHubData(): Promise<CommunityHubData> {
+  const config = await readCommunityConfig();
   const sevenDaysAgo = Date.now() - 7 * 86_400_000;
   const parisHour = getParisHour();
-  const nightBoostActive = parisHour >= 22 || parisHour < 6;
+  const startH = config.nightBoostStartHour;
+  const endH = config.nightBoostEndHour;
+  const nightBoostActive =
+    startH > endH
+      ? parisHour >= startH || parisHour < endH
+      : parisHour >= startH && parisHour < endH;
   const now = new Date();
-  const currentSeason = new Intl.DateTimeFormat("fr-FR", {
+  const defaultSeason = new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
   }).format(now);
+  const currentSeason =
+    config.seasonLabel || defaultSeason.charAt(0).toUpperCase() + defaultSeason.slice(1);
 
   const [
     pulseRes,
@@ -590,6 +626,7 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
   activity.sort((a, b) => b.at - a.at);
 
   return {
+    config,
     pulse,
     gallery,
     fusions,
@@ -602,7 +639,8 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
 export async function readMemberCommunityState(discordId: string): Promise<MemberCommunityState> {
   const dayKey = utcDayKey();
   const weekKey = utcWeekKey();
-  const [{ prefs }, userRows] = await Promise.all([
+  const [config, { prefs }, userRows] = await Promise.all([
+    readCommunityConfig(),
     readUserPrefsRow(discordId),
     db
       .execute(sql`
@@ -658,22 +696,28 @@ export async function readMemberCommunityState(discordId: string): Promise<Membe
     ? (prefs.receivedGifts as MemberCommunityState["receivedGifts"]).slice(0, 12)
     : [];
 
+  const activeSpots = config.dragonBalls.useCustomSpots
+    ? config.dragonBalls.customSpots
+    : weeklyDragonBallSpots(weekKey);
+
   return {
     discordId,
     dayKey,
     weekKey,
     streak: Math.max(num(comm.streak, 0), num(u?.daily_streak, 0)),
-    quests: DAILY_QUESTS.map((q) => ({
-      ...q,
-      completed: completedSet.has(q.id),
-      claimed: claimedSet.has(q.id),
-    })),
+    quests: config.quests
+      .filter((q) => q.enabled)
+      .map((q) => ({
+        ...q,
+        completed: completedSet.has(q.id),
+        claimed: claimedSet.has(q.id),
+      })),
     dragonBalls: {
       weekKey,
       collected,
       wishedThisWeek: Boolean(weekDb.wished),
       wishesTotal: num(comm.wishesTotal, 0),
-      spots: weeklyDragonBallSpots(weekKey),
+      spots: activeSpots,
     },
     kiGivenToday,
     kiReceived: num(prefs.communityKiCount, 0),
@@ -780,8 +824,12 @@ export async function claimDailyQuestReward(
   streakBonusZeni?: number;
   streak?: number;
 }> {
-  const quest = DAILY_QUESTS.find((q) => q.id === questId);
-  if (!quest) return { ok: false, error: "Quête inconnue." };
+  const config = await readCommunityConfig();
+  if (!config.features.questsEnabled) {
+    return { ok: false, error: "Les quêtes quotidiennes sont temporairement désactivées." };
+  }
+  const quest = config.quests.find((q) => q.id === questId && q.enabled);
+  if (!quest) return { ok: false, error: "Quête inconnue ou désactivée." };
 
   const state = await readMemberCommunityState(discordId);
   const qState = state.quests.find((q) => q.id === questId);
@@ -824,7 +872,7 @@ export async function claimDailyQuestReward(
     streak = comm.lastClaimDay === prevKey ? streak + 1 : 1;
     comm.streak = streak;
     comm.lastClaimDay = dayKey;
-    const milestone = STREAK_MILESTONES.find((m) => m.days === streak);
+    const milestone = config.streakMilestones.find((m) => m.days === streak);
     if (milestone) streakBonusZeni = milestone.bonusZeni;
   }
 
@@ -883,6 +931,10 @@ export async function invokeShenronWish(
   discordId: string,
   wishId: ShenronWishId,
 ): Promise<{ ok: boolean; error?: string; summary?: string }> {
+  const config = await readCommunityConfig();
+  if (!config.features.dragonBallsEnabled) {
+    return { ok: false, error: "La chasse aux Dragon Balls est temporairement désactivée." };
+  }
   const wish = SHENRON_WISHES.find((w) => w.id === wishId);
   if (!wish) return { ok: false, error: "Vœu inconnu." };
 
@@ -916,8 +968,14 @@ export async function invokeShenronWish(
     };
   }
 
-  const addZeni = wishId === "zeni" ? 2_500 : wishId === "badge" ? 500 : 0;
-  const addXp = wishId === "xp" ? 5_000 : 0;
+  const addZeni =
+    wishId === "zeni"
+      ? config.dragonBalls.wishZeniAmount
+      : wishId === "badge"
+        ? config.dragonBalls.wishBadgeBonusZeni
+        : 0;
+  const addXp = wishId === "xp" ? config.dragonBalls.wishXpAmount : 0;
+  const badgeKey = config.dragonBalls.wishBadgeKey || "badge_shenron_invoker";
 
   await db.execute(sql`
     UPDATE bot.users
@@ -932,11 +990,11 @@ export async function invokeShenronWish(
     await db
       .execute(sql`
         INSERT INTO bot.inventory (id, user_id, item_type, item_key, acquired_at)
-        SELECT GREATEST(COALESCE(MAX(id), 0), 0) + 1, ${discordId}, 'badge', 'badge_shenron_invoker', ${nowMs}
+        SELECT GREATEST(COALESCE(MAX(id), 0), 0) + 1, ${discordId}, 'badge', ${badgeKey}, ${nowMs}
         FROM bot.inventory
         WHERE NOT EXISTS (
           SELECT 1 FROM bot.inventory
-          WHERE user_id = ${discordId} AND item_type = 'badge' AND item_key = 'badge_shenron_invoker'
+          WHERE user_id = ${discordId} AND item_type = 'badge' AND item_key = ${badgeKey}
         )
       `)
       .catch(() => {});
@@ -948,7 +1006,13 @@ export async function invokeShenronWish(
   await writeUserPrefsRow(discordId, { ...row.prefs, community: comm });
   await notifyBotProfileSync(discordId, `shenron_wish:${wishId}`);
 
-  return { ok: true, summary: wish.rewardSummary };
+  const summary =
+    wishId === "zeni"
+      ? `+${addZeni} Ƶ`
+      : wishId === "xp"
+        ? `+${addXp} XP`
+        : `Badge ${badgeKey} + ${addZeni} Ƶ`;
+  return { ok: true, summary };
 }
 
 export async function searchCommunityMembers(
@@ -1029,6 +1093,10 @@ export async function giftShopItemToMember(opts: {
   itemKey: string;
   message?: string | null;
 }): Promise<{ ok: boolean; error?: string; balance?: number; itemName?: string }> {
+  const config = await readCommunityConfig();
+  if (!config.features.giftingEnabled) {
+    return { ok: false, error: "Les cadeaux entre membres sont temporairement désactivés." };
+  }
   if (opts.senderDiscordId === opts.recipientDiscordId) {
     return { ok: false, error: "Tu ne peux pas t'offrir un cadeau à toi-même." };
   }

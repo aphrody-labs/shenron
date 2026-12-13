@@ -478,6 +478,13 @@ const ADMIN_LINKS: AdminLink[] = [
     section: "communaute",
   },
   {
+    href: "/admin/community",
+    label: "Hub Communauté",
+    description: "Quêtes, 7 Dragon Balls, vœux de Shenron, saisons & modules",
+    icon: <Trophy className="h-4 w-4" />,
+    section: "communaute",
+  },
+  {
     href: "/admin/tierlists",
     label: "Tier lists",
     description: "Modérer, mettre en avant et créer des tier lists officielles",

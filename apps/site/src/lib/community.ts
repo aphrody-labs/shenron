@@ -270,3 +270,173 @@ export function normalizeRaceKey(raw: string | null | undefined): string {
     return "god";
   return "other";
 }
+
+export interface CommunityQuestConfig extends DailyQuestDef {
+  enabled: boolean;
+}
+
+export interface CommunityConfig {
+  bannerAnnouncement: string;
+  seasonLabel: string;
+  nightBoostStartHour: number;
+  nightBoostEndHour: number;
+  features: {
+    questsEnabled: boolean;
+    dragonBallsEnabled: boolean;
+    galleryEnabled: boolean;
+    raceWarEnabled: boolean;
+    fusionWallEnabled: boolean;
+    activityFeedEnabled: boolean;
+    giftingEnabled: boolean;
+    profileCompareEnabled: boolean;
+  };
+  quests: CommunityQuestConfig[];
+  streakMilestones: Array<{ days: number; bonusZeni: number; label: string }>;
+  dragonBalls: {
+    useCustomSpots: boolean;
+    customSpots: DragonBallSpot[];
+    wishZeniAmount: number;
+    wishXpAmount: number;
+    wishBadgeBonusZeni: number;
+    wishBadgeKey: string;
+  };
+}
+
+export const DEFAULT_COMMUNITY_CONFIG: CommunityConfig = {
+  bannerAnnouncement: "",
+  seasonLabel: "",
+  nightBoostStartHour: 22,
+  nightBoostEndHour: 6,
+  features: {
+    questsEnabled: true,
+    dragonBallsEnabled: true,
+    galleryEnabled: true,
+    raceWarEnabled: true,
+    fusionWallEnabled: true,
+    activityFeedEnabled: true,
+    giftingEnabled: true,
+    profileCompareEnabled: true,
+  },
+  quests: DAILY_QUESTS.map((q) => ({ ...q, enabled: true })),
+  streakMilestones: STREAK_MILESTONES.map((m) => ({ ...m })),
+  dragonBalls: {
+    useCustomSpots: false,
+    customSpots: weeklyDragonBallSpots("default"),
+    wishZeniAmount: 2_500,
+    wishXpAmount: 5_000,
+    wishBadgeBonusZeni: 500,
+    wishBadgeKey: "badge_shenron_invoker",
+  },
+};
+
+function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+export function sanitizeCommunityConfig(raw: unknown): CommunityConfig {
+  const r = raw && typeof raw === "object" ? (raw as Partial<CommunityConfig>) : {};
+  const rf: Partial<CommunityConfig["features"]> =
+    r.features && typeof r.features === "object" ? r.features : {};
+  const rd: Partial<CommunityConfig["dragonBalls"]> =
+    r.dragonBalls && typeof r.dragonBalls === "object" ? r.dragonBalls : {};
+
+  const quests: CommunityQuestConfig[] = DAILY_QUESTS.map((def) => {
+    const found = Array.isArray(r.quests) ? r.quests.find((q) => q && q.id === def.id) : undefined;
+    return {
+      ...def,
+      enabled: typeof found?.enabled === "boolean" ? found.enabled : true,
+      title:
+        typeof found?.title === "string" && found.title.trim()
+          ? found.title.trim().slice(0, 80)
+          : def.title,
+      description:
+        typeof found?.description === "string" && found.description.trim()
+          ? found.description.trim().slice(0, 200)
+          : def.description,
+      rewardZeni: clampInt(found?.rewardZeni, 0, 50_000, def.rewardZeni),
+      rewardXp: clampInt(found?.rewardXp, 0, 100_000, def.rewardXp),
+      actionHref:
+        typeof found?.actionHref === "string" && found.actionHref.startsWith("/")
+          ? found.actionHref.trim().slice(0, 120)
+          : def.actionHref,
+      actionLabel:
+        typeof found?.actionLabel === "string" && found.actionLabel.trim()
+          ? found.actionLabel.trim().slice(0, 40)
+          : def.actionLabel,
+    };
+  });
+
+  const streakMilestones =
+    Array.isArray(r.streakMilestones) && r.streakMilestones.length > 0
+      ? r.streakMilestones.slice(0, 8).map((m, idx) => ({
+          days: clampInt(m?.days, 1, 365, STREAK_MILESTONES[idx]?.days ?? (idx + 1) * 7),
+          bonusZeni: clampInt(m?.bonusZeni, 0, 100_000, STREAK_MILESTONES[idx]?.bonusZeni ?? 500),
+          label:
+            typeof m?.label === "string" && m.label.trim()
+              ? m.label.trim().slice(0, 60)
+              : (STREAK_MILESTONES[idx]?.label ?? `Palier ${idx + 1}`),
+        }))
+      : DEFAULT_COMMUNITY_CONFIG.streakMilestones.map((m) => ({ ...m }));
+
+  const defaultSpots = DEFAULT_COMMUNITY_CONFIG.dragonBalls.customSpots;
+  const customSpots: DragonBallSpot[] = ([1, 2, 3, 4, 5, 6, 7] as const).map((star, idx) => {
+    const found = Array.isArray(rd.customSpots)
+      ? rd.customSpots.find((s) => s && Number(s.star) === star)
+      : undefined;
+    const def = defaultSpots[idx]!;
+    return {
+      star,
+      name:
+        typeof found?.name === "string" && found.name.trim()
+          ? found.name.trim().slice(0, 80)
+          : def.name,
+      href:
+        typeof found?.href === "string" && found.href.startsWith("/")
+          ? found.href.trim().slice(0, 120)
+          : def.href,
+      clue:
+        typeof found?.clue === "string" && found.clue.trim()
+          ? found.clue.trim().slice(0, 220)
+          : def.clue,
+      zone:
+        typeof found?.zone === "string" && found.zone.trim()
+          ? found.zone.trim().slice(0, 80)
+          : def.zone,
+    };
+  });
+
+  return {
+    bannerAnnouncement:
+      typeof r.bannerAnnouncement === "string" ? r.bannerAnnouncement.trim().slice(0, 280) : "",
+    seasonLabel: typeof r.seasonLabel === "string" ? r.seasonLabel.trim().slice(0, 60) : "",
+    nightBoostStartHour: clampInt(r.nightBoostStartHour, 0, 23, 22),
+    nightBoostEndHour: clampInt(r.nightBoostEndHour, 0, 23, 6),
+    features: {
+      questsEnabled: typeof rf.questsEnabled === "boolean" ? rf.questsEnabled : true,
+      dragonBallsEnabled: typeof rf.dragonBallsEnabled === "boolean" ? rf.dragonBallsEnabled : true,
+      galleryEnabled: typeof rf.galleryEnabled === "boolean" ? rf.galleryEnabled : true,
+      raceWarEnabled: typeof rf.raceWarEnabled === "boolean" ? rf.raceWarEnabled : true,
+      fusionWallEnabled: typeof rf.fusionWallEnabled === "boolean" ? rf.fusionWallEnabled : true,
+      activityFeedEnabled:
+        typeof rf.activityFeedEnabled === "boolean" ? rf.activityFeedEnabled : true,
+      giftingEnabled: typeof rf.giftingEnabled === "boolean" ? rf.giftingEnabled : true,
+      profileCompareEnabled:
+        typeof rf.profileCompareEnabled === "boolean" ? rf.profileCompareEnabled : true,
+    },
+    quests,
+    streakMilestones,
+    dragonBalls: {
+      useCustomSpots: Boolean(rd.useCustomSpots),
+      customSpots,
+      wishZeniAmount: clampInt(rd.wishZeniAmount, 0, 100_000, 2_500),
+      wishXpAmount: clampInt(rd.wishXpAmount, 0, 250_000, 5_000),
+      wishBadgeBonusZeni: clampInt(rd.wishBadgeBonusZeni, 0, 50_000, 500),
+      wishBadgeKey:
+        typeof rd.wishBadgeKey === "string" && /^[a-z0-9_-]{3,60}$/i.test(rd.wishBadgeKey.trim())
+          ? rd.wishBadgeKey.trim()
+          : "badge_shenron_invoker",
+    },
+  };
+}
