@@ -72,11 +72,16 @@ export function computeCosmeticRolePlan(opts: {
   return { add: [...add], remove: [...remove] };
 }
 
+const BOOT_LOOKBACK_MS = 15 * 60_000;
+const CLOCK_SKEW_OVERLAP_MS = 10_000;
+const MAX_SIG_CACHE = 2_000;
+
 @singleton()
 export class SiteProfileSyncService {
-  private lastSeenUpdatedAt = Date.now() - 60_000;
+  private lastSeenUpdatedAt = Date.now() - BOOT_LOOKBACK_MS;
   private shopCache: ShopItemRow[] = [];
   private shopCacheAt = 0;
+  private lastAppliedSig = new Map<string, string>();
 
   constructor(@inject(BackendClient) private backend: BackendClient) {}
 
@@ -130,9 +135,10 @@ export class SiteProfileSyncService {
 
   /** Polls PostgreSQL for profile changes newer than the watermark and reconciles Discord roles. */
   async pollOnce(guild: Guild): Promise<{ checked: number; updated: number }> {
+    const querySinceMs = Math.max(0, this.lastSeenUpdatedAt - CLOCK_SKEW_OVERLAP_MS);
     const rows = await this.backend.rpcOr<ProfileSyncSnapshot[]>(
       "profileSync.listUpdatedUsers",
-      { sinceMs: this.lastSeenUpdatedAt, limit: 50 },
+      { sinceMs: querySinceMs, limit: 50 },
       [],
     );
     if (rows.length === 0) return { checked: 0, updated: 0 };
@@ -142,6 +148,10 @@ export class SiteProfileSyncService {
 
     for (const row of rows) {
       if (row.updatedAt > maxSeen) maxSeen = row.updatedAt;
+      const sig = `${row.equippedColor ?? ""}|${row.equippedTitle ?? ""}|${row.equippedBadge ?? ""}`;
+      if (this.lastAppliedSig.get(row.userId) === sig) {
+        continue;
+      }
       const member =
         guild.members.cache.get(row.userId) ??
         (await guild.members.fetch(row.userId).catch(() => null));
@@ -151,6 +161,10 @@ export class SiteProfileSyncService {
         title: row.equippedTitle,
         badge: row.equippedBadge,
       });
+      if (this.lastAppliedSig.size >= MAX_SIG_CACHE) {
+        this.lastAppliedSig.clear();
+      }
+      this.lastAppliedSig.set(row.userId, sig);
       if (res.added > 0 || res.removed > 0) {
         updated += 1;
         logger.info(

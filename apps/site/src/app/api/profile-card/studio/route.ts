@@ -186,26 +186,25 @@ export async function POST(req: NextRequest) {
     }
 
     const oldVal = state.equipped[slot];
-    const now = Date.now();
     if (slot === "card") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_card = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_card = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
     } else if (slot === "badge") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_badge = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_badge = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
     } else if (slot === "title") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_title = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_title = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
     } else if (slot === "color") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_color = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_color = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
     } else if (slot === "banner") {
       await db.execute(
-        sql`UPDATE bot.users SET equipped_banner = ${newVal}, updated_at = ${now} WHERE id = ${me.discordId}`,
+        sql`UPDATE bot.users SET equipped_banner = ${newVal}, updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint) WHERE id = ${me.discordId}`,
       );
     }
 
@@ -355,7 +354,7 @@ export async function POST(req: NextRequest) {
           equipped_title = ${nextEq.title},
           equipped_color = ${nextEq.color},
           equipped_banner = ${nextEq.banner},
-          updated_at = ${Date.now()}
+          updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint)
       WHERE id = ${me.discordId}
     `);
 

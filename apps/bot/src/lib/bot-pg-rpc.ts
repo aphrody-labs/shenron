@@ -1644,8 +1644,8 @@ export class BotPgRpcStore {
           async (sql) => {
             const rows = (
               typeFilter
-                ? await sql`SELECT * FROM bot.shop_items WHERE enabled = 1 AND type = ${typeFilter} ORDER BY price ASC, key ASC`
-                : await sql`SELECT * FROM bot.shop_items WHERE enabled = 1 ORDER BY price ASC, key ASC`
+                ? await sql`SELECT * FROM bot.shop_items WHERE COALESCE(enabled, 1) <> 0 AND type = ${typeFilter} ORDER BY price ASC, key ASC`
+                : await sql`SELECT * FROM bot.shop_items WHERE COALESCE(enabled, 1) <> 0 ORDER BY price ASC, key ASC`
             ) as Record<string, unknown>[];
             return rows.map((r): ShopItemRow => ({
               key: str(r.key),

@@ -1,4 +1,8 @@
-import { discordEmbedAvatar } from "@aphrody/shenron-config/public-urls";
+import {
+  DEFAULT_PUBLIC_ORIGINS,
+  discordEmbedAvatar,
+  resolveSiteUrl,
+} from "@aphrody/shenron-config/public-urls";
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Guard, Slash, SlashOption } from "discordx";
 import { userTransformer } from "~/lib/slash-user";
@@ -46,7 +50,6 @@ import {
   type XpBoost,
 } from "~/lib/xp-boosts";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import { BackendClient } from "~/lib/backend-client";
 import { SiteProfileSyncService } from "~/services/SiteProfileSyncService";
 
@@ -284,14 +287,18 @@ export class LevelCommands {
       // cadres d'avatar, stickers, stats, citation, logo du site) en PNG 2x (2000x720).
       let buffer: Buffer | null = null;
       try {
-        const siteBase = resolveSiteUrl(process.env).replace(/\/+$/, "");
-        const cardRes = await fetch(
-          `${siteBase}/api/profile-card/${encodeURIComponent(user.id)}?ts=${Date.now()}`,
-          {
-            headers: { accept: "image/svg+xml,image/png;q=0.9" },
-            signal: AbortSignal.timeout(4_500),
+        const rawSiteBase = resolveSiteUrl(process.env).replace(/\/+$/, "");
+        const isLoopback =
+          /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?$/i.test(rawSiteBase);
+        const siteBase = isLoopback ? DEFAULT_PUBLIC_ORIGINS.site : rawSiteBase;
+        const cardUrl = `${siteBase}/api/profile-card/${encodeURIComponent(user.id)}?ts=${Date.now()}`;
+        const cardRes = await fetch(cardUrl, {
+          headers: {
+            accept: "image/svg+xml,image/png;q=0.9",
+            "user-agent": "ShenronBot/1.0 (+https://dragonballfr.com)",
           },
-        );
+          signal: AbortSignal.timeout(8_000),
+        });
         if (cardRes.ok) {
           const ct = (cardRes.headers.get("content-type") ?? "").toLowerCase();
           const rawBuf = Buffer.from(await cardRes.arrayBuffer());
@@ -303,10 +310,28 @@ export class LevelCommands {
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, 2000, 720);
             buffer = canvas.toBuffer("image/png");
+          } else {
+            logger.warn(
+              {
+                userId: user.id,
+                status: cardRes.status,
+                contentType: ct,
+                bytes: rawBuf.byteLength,
+              },
+              "[profil] unexpected content-type from site profile-card endpoint",
+            );
           }
+        } else {
+          logger.warn(
+            { userId: user.id, status: cardRes.status, siteBase },
+            "[profil] site profile-card endpoint returned non-OK, falling back to local renderer",
+          );
         }
-      } catch {
-        // Repli silencieux sur le moteur Skia local ci-dessous
+      } catch (err) {
+        logger.warn(
+          { err, userId: user.id },
+          "[profil] site profile-card fetch/rasterize failed, falling back to local renderer",
+        );
       }
 
       if (!buffer) {
