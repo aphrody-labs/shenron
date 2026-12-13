@@ -777,5 +777,40 @@ describe("CDN manifest and import", () => {
 
     const fluxdownMissing = await handleCdn(request("/assets/fluxdown/cards/missing.jpg"), env);
     expect(fluxdownMissing.status).toBe(404);
+
+    // Content-addressed fluxdown cards stored in R2 under _objects/<sha256>.
+    const casBytes = new TextEncoder().encode("fluxdown-cas-webp");
+    const casSha = "25afacf0af3af0753b9daecaf0d763f76aa328d8ffe563c1b97e9af2b272f9ca";
+    bucket.objects.set(`_objects/${casSha}`, casBytes);
+    bucket.metaByKey.set(`_objects/${casSha}`, {
+      etag: "etag-cas-1",
+      httpMetadata: {
+        contentType: "image/webp",
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+      customMetadata: { sha256: casSha },
+    });
+
+    const casGet = await handleCdn(request(`/assets/fluxdown/cards/${casSha}.webp`), env);
+    expect(casGet.status).toBe(200);
+    expect(casGet.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(casGet.headers.get("Content-Type")).toBe("image/webp");
+    expect(casGet.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(casGet.headers.get("ETag")).toBe(`"${casSha}"`);
+    expect(casGet.headers.get("X-Content-SHA256")).toBe(casSha);
+    expect(await casGet.text()).toBe("fluxdown-cas-webp");
+
+    const casHead = await handleCdn(request(`/assets/fluxdown/cards/${casSha}.webp`, "HEAD"), env);
+    expect(casHead.status).toBe(200);
+    expect(casHead.headers.get("Content-Length")).toBe(String(casBytes.length));
+
+    // Reject _objects/<sha256> when customMetadata.sha256 does not match the requested hash.
+    const badSha = "a".repeat(64);
+    bucket.objects.set(`_objects/${badSha}`, casBytes);
+    bucket.metaByKey.set(`_objects/${badSha}`, {
+      customMetadata: { sha256: "b".repeat(64) },
+    });
+    const casBad = await handleCdn(request(`/assets/fluxdown/cards/${badSha}.webp`), env);
+    expect(casBad.status).toBe(404);
   });
 });

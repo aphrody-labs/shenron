@@ -195,12 +195,16 @@ function matchesIfNoneMatch(request: Request, etag: string | null): boolean {
   return Boolean(etags?.includes("*") || etags?.includes(normalized));
 }
 
+const FLUXDOWN_CARD_SHA_RE =
+  /^\/assets\/fluxdown\/cards\/([a-f0-9]{64})\.(?:webp|jpe?g|png|gif|avif)$/i;
+
 function directObjectHeaders(
   path: string,
   obj: StoredObject,
   defaultCacheControl: string,
+  expectedSha256?: string,
 ): Headers {
-  const etag = formatObjectEtag(obj);
+  const etag = expectedSha256 ? `"${expectedSha256}"` : formatObjectEtag(obj);
   const headers = new Headers({
     "Content-Type": resolveDirectObjectContentType(path, obj.httpMetadata?.contentType),
     "Cache-Control": resolveCacheControl(
@@ -215,6 +219,10 @@ function directObjectHeaders(
       "Content-Length, Content-Range, ETag, X-Content-SHA256, X-Content-Size",
   });
   if (etag) headers.set("ETag", etag);
+  if (expectedSha256) {
+    headers.set("X-Content-SHA256", expectedSha256);
+    headers.set("X-Content-Size", String(obj.size));
+  }
   return applyZeroTrustHeaders(headers);
 }
 
@@ -223,12 +231,16 @@ async function serveDirectR2Object(
   env: CdnEnvironment,
   path: string,
   defaultCacheControl = DIRECT_UPLOAD_DEFAULT_CACHE,
+  r2KeyOverride?: string,
+  expectedSha256?: string,
 ): Promise<Response | undefined> {
-  const r2Key = path.slice(1);
+  const r2Key = r2KeyOverride ?? path.slice(1);
+  const shaMatches = (obj: StoredObject | null): obj is StoredObject =>
+    Boolean(obj && (!expectedSha256 || obj.customMetadata?.sha256 === expectedSha256));
   if (request.method === "HEAD") {
     const meta = await env.CDN.head(r2Key);
-    if (!meta) return undefined;
-    const headers = directObjectHeaders(path, meta, defaultCacheControl);
+    if (!shaMatches(meta)) return undefined;
+    const headers = directObjectHeaders(path, meta, defaultCacheControl, expectedSha256);
     if (matchesIfNoneMatch(request, headers.get("ETag"))) {
       headers.delete("Content-Length");
       return new Response(null, { status: 304, headers });
@@ -238,8 +250,8 @@ async function serveDirectR2Object(
   const rangeHeader = request.headers.get("Range");
   if (rangeHeader || request.headers.has("If-None-Match")) {
     const meta = await env.CDN.head(r2Key);
-    if (!meta) return undefined;
-    const headers = directObjectHeaders(path, meta, defaultCacheControl);
+    if (!shaMatches(meta)) return undefined;
+    const headers = directObjectHeaders(path, meta, defaultCacheControl, expectedSha256);
     if (matchesIfNoneMatch(request, headers.get("ETag"))) {
       headers.delete("Content-Length");
       return new Response(null, { status: 304, headers });
@@ -253,7 +265,7 @@ async function serveDirectR2Object(
       return new Response(null, { status: 416, headers });
     }
     const obj = await env.CDN.get(r2Key, range ? { range } : undefined);
-    if (!obj || !obj.body) return undefined;
+    if (!shaMatches(obj) || !obj.body) return undefined;
     if (range) {
       headers.set("Content-Length", String(range.length));
       headers.set(
@@ -265,8 +277,8 @@ async function serveDirectR2Object(
     return new Response(obj.body, { status: 200, headers });
   }
   const obj = await env.CDN.get(r2Key);
-  if (!obj || !obj.body) return undefined;
-  const headers = directObjectHeaders(path, obj, defaultCacheControl);
+  if (!shaMatches(obj) || !obj.body) return undefined;
+  const headers = directObjectHeaders(path, obj, defaultCacheControl, expectedSha256);
   return new Response(obj.body, { status: 200, headers });
 }
 
@@ -717,6 +729,19 @@ export async function handleCdn(
       if (path.startsWith("/assets/wiki/") || path.startsWith("/assets/fluxdown/")) {
         const direct = await serveDirectR2Object(request, env, path);
         if (direct) return direct;
+        const shaMatch = FLUXDOWN_CARD_SHA_RE.exec(path);
+        if (shaMatch) {
+          const sha256 = shaMatch[1]!.toLowerCase();
+          const cas = await serveDirectR2Object(
+            request,
+            env,
+            path,
+            "public, max-age=31536000, immutable",
+            `_objects/${sha256}`,
+            sha256,
+          );
+          if (cas) return cas;
+        }
       }
       const dynamicOrigin = env.DYNAMIC_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
       if (isDynamicFallbackAssetPath(path) && ALLOWED_DYNAMIC_ORIGINS.has(dynamicOrigin)) {
