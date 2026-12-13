@@ -5,7 +5,7 @@
 import type { SKRSContext2D } from "@napi-rs/canvas";
 import { rgba } from "~/lib/canvas-kit";
 import { xpProgress, type XpProgress } from "~/lib/xp";
-import { drawAvatar, drawChip, drawCoin, drawGauge, drawPanel, hashSeed } from "../draw";
+import { drawAvatar, drawChip, drawCoin, drawGauge, drawPanel, hashSeed, rrect } from "../draw";
 import type { ShadeZone } from "../backdrop";
 import type { FrameBackdrop } from "~/frames/types";
 import { avatarImage, loadWordmark } from "../images";
@@ -23,6 +23,7 @@ import { drawText, fitSize, formatCompact, formatInt, graphemes, num, shout, ui 
 import type { RenderOptions, RenderedCard } from "../types";
 import type { RaceId } from "@aphrody/shenron-config/races";
 import {
+  CARD_RADIUS,
   drawWordmark,
   finishShell,
   frameOptions,
@@ -65,6 +66,58 @@ export interface ProfileCardTheme {
   label?: string;
 }
 
+export type ProfileCardLayoutId = "classic" | "scouter" | "manga" | "carddass" | "cinema";
+export type ProfileAvatarFrameId =
+  | "none"
+  | "dragonball"
+  | "ssj"
+  | "ultra"
+  | "scouter"
+  | "majin"
+  | "hakai";
+export type ProfileCardBgFilter = "none" | "manga" | "retro" | "aura" | "blur";
+export type ProfileXpGaugeStyle = "classic" | "kamehameha" | "finalflash" | "galick" | "kaioken";
+
+export interface ProfileCardCustomBgInput {
+  imageUrl: string;
+  cropX?: number;
+  cropY?: number;
+  zoom?: number;
+  opacity?: number;
+  flipX?: boolean;
+  filter?: ProfileCardBgFilter | string | null;
+}
+
+export interface ProfileCardStatCell {
+  label: string;
+  value: string;
+  color?: string | null;
+  coin?: boolean;
+}
+
+export interface ProfileCardStickerChip {
+  label: string;
+  color: string;
+}
+
+export interface ProfileCardStyleInput {
+  layout?: ProfileCardLayoutId | string | null;
+  layoutHeader?: string | null;
+  avatarFrame?: ProfileAvatarFrameId | string | null;
+  xpGauge?: ProfileXpGaugeStyle | string | null;
+  stickerChips?: ReadonlyArray<ProfileCardStickerChip> | null;
+  statCells?: ReadonlyArray<ProfileCardStatCell> | null;
+  quoteText?: string | null;
+}
+
+const XP_GAUGE_COLORS: Record<ProfileXpGaugeStyle, readonly [string, string, string] | null> = {
+  classic: null,
+  kamehameha: ["#0284C7", "#38BDF8", "#E0F2FE"],
+  finalflash: ["#CA8A04", "#FACC15", "#FEF9C3"],
+  galick: ["#7E22CE", "#C084FC", "#F3E8FF"],
+  kaioken: ["#991B1B", "#F43F5E", "#FFE4E6"],
+};
+
 export interface ProfileCardInput {
   name: string;
   /** Equipped title ("Guerrier du Futur"). */
@@ -74,6 +127,8 @@ export interface ProfileCardInput {
   zeni: number;
   messages?: number | null;
   rank?: number | null;
+  achievementsCount?: number | null;
+  inventoryCount?: number | null;
   race?: { id?: RaceId; label: string; emoji?: string; accent?: string } | null;
   /** Current transformation role. */
   tier?: { label: string; accent?: string } | null;
@@ -85,6 +140,10 @@ export interface ProfileCardInput {
   theme?: Partial<ProfileCardTheme>;
   /** Background candidates in order of preference (banner, theme file, shop card). */
   backgrounds?: ReadonlyArray<string | null | undefined>;
+  /** Custom cropped background saved in the site Profile Card Studio. */
+  customBg?: ProfileCardCustomBgInput | null;
+  /** Studio v3 visual customization (layout, avatar frame, XP gauge, stickers, stats, quote). */
+  style?: ProfileCardStyleInput | null;
   /** Episode frame chosen for the card: used first when it loads (see `pickFrameBackdrop`). */
   frame?: FrameBackdrop | null;
   /** "1 200 XP to level 13", localized by the caller. */
@@ -146,6 +205,340 @@ function drawStat(
   }
 }
 
+function clampNum(v: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+/** Draws a user-cropped Studio background image with zoom, focal point, mirror, opacity and filter. */
+function drawCustomCroppedBackground(
+  ctx: SKRSContext2D,
+  image: import("@napi-rs/canvas").Image,
+  W: number,
+  H: number,
+  cfg: ProfileCardCustomBgInput,
+  auraColor: string,
+  forceMangaFilter: boolean,
+): void {
+  const cropX = clampNum(cfg.cropX, 0, 100, 50);
+  const cropY = clampNum(cfg.cropY, 0, 100, 50);
+  const zoom = clampNum(cfg.zoom, 1, 3, 1.15);
+  const opacity = clampNum(cfg.opacity, 0.2, 0.85, 0.55);
+  const activeFilter = (
+    cfg.filter && cfg.filter !== "none" ? cfg.filter : forceMangaFilter ? "manga" : "none"
+  ) as ProfileCardBgFilter;
+
+  // Match cover + zoom geometry from profile-card-media.ts
+  const imgRatio = image.width / Math.max(1, image.height);
+  const cardRatio = W / H;
+  let baseW: number;
+  let baseH: number;
+  if (imgRatio > cardRatio) {
+    baseH = H;
+    baseW = H * imgRatio;
+  } else {
+    baseW = W;
+    baseH = W / imgRatio;
+  }
+  const drawW = baseW * zoom;
+  const drawH = baseH * zoom;
+  const dx = -((drawW - W) * (cropX / 100));
+  const dy = -((drawH - H) * (cropY / 100));
+
+  ctx.save();
+  rrect(ctx, 0, 0, W, H, CARD_RADIUS);
+  ctx.clip();
+
+  if (activeFilter === "manga") {
+    ctx.filter = "grayscale(1) contrast(1.35)";
+  } else if (activeFilter === "retro") {
+    ctx.filter = "sepia(0.32) saturate(1.22) contrast(1.06)";
+  } else if (activeFilter === "blur") {
+    ctx.filter = "blur(3.5px)";
+  } else if (activeFilter === "aura") {
+    ctx.filter = "saturate(0.45)";
+  }
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  if (cfg.flipX) {
+    ctx.translate(W, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(image, dx, dy, drawW, drawH);
+  ctx.restore();
+  ctx.filter = "none";
+
+  if (activeFilter === "aura") {
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = auraColor;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Bottom & left readability vignette so text/logo stay crisp over any artwork
+  ctx.globalAlpha = 1;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "rgba(9, 8, 7, 0.35)");
+  grad.addColorStop(0.55, "rgba(9, 8, 7, 0.22)");
+  grad.addColorStop(1, "rgba(9, 8, 7, 0.78)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/** Draws Studio v3 layout overlays (Scouter HUD, Manga ink, Carddass gold, Cinema). */
+function drawLayoutOverlay(
+  ctx: SKRSContext2D,
+  W: number,
+  H: number,
+  layout: ProfileCardLayoutId,
+  layoutHeader?: string | null,
+): void {
+  if (layout === "classic" || layout === "cinema") return;
+  ctx.save();
+  rrect(ctx, 0, 0, W, H, CARD_RADIUS);
+  ctx.clip();
+
+  if (layout === "scouter") {
+    ctx.fillStyle = "rgba(16, 185, 129, 0.09)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.16)";
+    ctx.lineWidth = 1;
+    for (let x = 40; x < W; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 40; y < H; y += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.72)";
+    ctx.lineWidth = 2.5;
+    // Corner HUD brackets
+    const b = 26;
+    const m = 16;
+    for (const [cx, cy, sx, sy] of [
+      [m, m, 1, 1],
+      [W - m, m, -1, 1],
+      [m, H - m, 1, -1],
+      [W - m, H - m, -1, -1],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + sy * b);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + sx * b, cy);
+      ctx.stroke();
+    }
+    if (layoutHeader) {
+      drawText(ctx, layoutHeader, W - 26, 20, {
+        font: ui(700, 10),
+        fill: "#34D399",
+        align: "right",
+        spacing: "2px",
+      });
+    }
+  } else if (layout === "manga") {
+    ctx.strokeStyle = "#090807";
+    ctx.lineWidth = 10;
+    rrect(ctx, 5, 5, W - 10, H - 10, 16);
+    ctx.stroke();
+    ctx.strokeStyle = "#F5F2EB";
+    ctx.lineWidth = 2.5;
+    rrect(ctx, 12, 12, W - 24, H - 24, 12);
+    ctx.stroke();
+  } else if (layout === "carddass") {
+    const gold = ctx.createLinearGradient(0, 0, W, H);
+    gold.addColorStop(0, "#FEF08A");
+    gold.addColorStop(0.5, "#F59E0B");
+    gold.addColorStop(1, "#FDE047");
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 6;
+    rrect(ctx, 6, 6, W - 12, H - 12, 18);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.5)";
+    ctx.lineWidth = 1.5;
+    rrect(ctx, 14, 14, W - 28, H - 28, 14);
+    ctx.stroke();
+    if (layoutHeader) {
+      drawText(ctx, layoutHeader, W / 2, 22, {
+        font: ui(700, 10),
+        fill: "#FEF08A",
+        align: "center",
+        spacing: "2.4px",
+        stroke: { color: "#090807", width: 3 },
+      });
+    }
+  }
+  ctx.restore();
+}
+
+/** Draws Studio v3 avatar frame decoration around the circular avatar. */
+function drawAvatarFrameOverlay(
+  ctx: SKRSContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  frame: ProfileAvatarFrameId,
+  accent: string,
+): void {
+  if (frame === "none") return;
+  ctx.save();
+  if (frame === "dragonball") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.strokeStyle = "#F59E0B";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    // 4 small red stars at top of the ring
+    for (const angle of [
+      -Math.PI / 2 - 0.34,
+      -Math.PI / 2 - 0.11,
+      -Math.PI / 2 + 0.11,
+      -Math.PI / 2 + 0.34,
+    ]) {
+      const sx = cx + Math.cos(angle) * (r + 6);
+      const sy = cy + Math.sin(angle) * (r + 6);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#DC2626";
+      ctx.fill();
+    }
+  } else if (frame === "ssj") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 7, 0, Math.PI * 2);
+    ctx.strokeStyle = "#FACC15";
+    ctx.lineWidth = 5;
+    ctx.shadowColor = "#FACC15";
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 13, 0, Math.PI * 2);
+    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = "#FEF08A";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else if (frame === "ultra") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 7, 0, Math.PI * 2);
+    ctx.strokeStyle = "#C084FC";
+    ctx.lineWidth = 4.5;
+    ctx.shadowColor = "#A855F7";
+    ctx.shadowBlur = 18;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 13, 0, Math.PI * 2);
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = "#E9D5FF";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else if (frame === "scouter") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = "#34D399";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([18, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 4 targeting ticks
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * (r + 2), cy + dy * (r + 2));
+      ctx.lineTo(cx + dx * (r + 15), cy + dy * (r + 15));
+      ctx.strokeStyle = "#10B981";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  } else if (frame === "majin") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.strokeStyle = "#EC4899";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    // Top Majin crest pill
+    ctx.beginPath();
+    ctx.arc(cx, cy - r - 4, 14, 0, Math.PI * 2);
+    ctx.fillStyle = "#18181B";
+    ctx.fill();
+    ctx.strokeStyle = "#EC4899";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    drawText(ctx, "M", cx, cy - r - 3, {
+      font: num(18),
+      fill: "#F472B6",
+      align: "center",
+      baseline: "middle",
+    });
+  } else if (frame === "hakai") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.strokeStyle = "#9333EA";
+    ctx.lineWidth = 5.5;
+    ctx.shadowColor = "#A855F7";
+    ctx.shadowBlur = 20;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 13, 0, Math.PI * 2);
+    ctx.strokeStyle = rgba(accent, 0.75);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Draws a custom Kikoha gradient XP gauge with glowing tip. */
+function drawKikohaGauge(
+  ctx: SKRSContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ratio: number,
+  stops: readonly [string, string, string],
+  ink: string,
+): void {
+  const r = h / 2;
+  ctx.save();
+  rrect(ctx, x, y, w, h, r);
+  ctx.fillStyle = "rgba(12, 10, 9, 0.85)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+
+  const fillW = Math.max(h, Math.round(w * Math.max(0, Math.min(1, ratio))));
+  ctx.save();
+  rrect(ctx, x + 2, y + 2, w - 4, h - 4, r - 2);
+  ctx.clip();
+  const grad = ctx.createLinearGradient(x, y, x + fillW, y);
+  grad.addColorStop(0, stops[0]);
+  grad.addColorStop(0.75, stops[1]);
+  grad.addColorStop(1, stops[2]);
+  ctx.fillStyle = grad;
+  rrect(ctx, x + 2, y + 2, fillW - 4, h - 4, r - 2);
+  ctx.fill();
+
+  // Glowing energy orb at tip
+  const tipX = x + Math.min(w - r, Math.max(r, fillW - r / 2));
+  ctx.beginPath();
+  ctx.arc(tipX, y + r, r - 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.shadowColor = stops[1];
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
 export async function renderProfileCard(
   input: ProfileCardInput,
   options: RenderOptions = {},
@@ -164,27 +557,92 @@ export async function renderProfileCard(
   const progress = input.progress ?? xpProgress(input.xp);
   const { labels } = input;
 
+  const rawStyle = input.style ?? {};
+  const layout: ProfileCardLayoutId =
+    rawStyle.layout === "scouter" ||
+    rawStyle.layout === "manga" ||
+    rawStyle.layout === "carddass" ||
+    rawStyle.layout === "cinema"
+      ? rawStyle.layout
+      : "classic";
+  const avatarFrame: ProfileAvatarFrameId =
+    rawStyle.avatarFrame === "dragonball" ||
+    rawStyle.avatarFrame === "ssj" ||
+    rawStyle.avatarFrame === "ultra" ||
+    rawStyle.avatarFrame === "scouter" ||
+    rawStyle.avatarFrame === "majin" ||
+    rawStyle.avatarFrame === "hakai"
+      ? rawStyle.avatarFrame
+      : "none";
+  const xpGauge: ProfileXpGaugeStyle =
+    rawStyle.xpGauge === "kamehameha" ||
+    rawStyle.xpGauge === "finalflash" ||
+    rawStyle.xpGauge === "galick" ||
+    rawStyle.xpGauge === "kaioken"
+      ? rawStyle.xpGauge
+      : "classic";
+  const stickerChips = Array.isArray(rawStyle.stickerChips)
+    ? rawStyle.stickerChips.slice(0, 2)
+    : [];
+  const customStatCells =
+    Array.isArray(rawStyle.statCells) && rawStyle.statCells.length === 4
+      ? rawStyle.statCells
+      : null;
+  const quoteText =
+    typeof rawStyle.quoteText === "string" && rawStyle.quoteText.trim()
+      ? rawStyle.quoteText.trim()
+      : null;
+
   return renderCard(W, H, options, async ({ ctx }) => {
-    const [avatar, backdrop, wordmark] = await Promise.all([
+    const [avatar, customBgImage, backdrop, wordmark] = await Promise.all([
       avatarImage(images, input.avatarUrl),
+      input.customBg?.imageUrl
+        ? images.asset(input.customBg.imageUrl).catch(() => null)
+        : Promise.resolve(null),
       loadBackdrop(images, input.frame, input.backgrounds ?? []),
       loadWordmark(images),
     ]);
     const seed = hashSeed(`${input.name}|${input.xp}`);
     const AV = { x: 124, y: 138, r: 80 } as const;
 
-    paintShell(ctx, palette, {
-      width: W,
-      height: H,
-      image: backdrop.image,
-      gradient: theme.gradient,
-      angle: theme.gradientAngle,
-      ...frameOptions(backdrop, PROFILE_SHADE, theme.overlayOpacity),
-      tint: { color: theme.aura, strength: theme.tintStrength ?? 0.08 },
-      focal: { x: AV.x, y: AV.y },
-      accent,
-      seed,
-    });
+    if (customBgImage && input.customBg) {
+      paintShell(ctx, palette, {
+        width: W,
+        height: H,
+        image: null,
+        gradient: theme.gradient,
+        angle: theme.gradientAngle,
+        tint: { color: theme.aura, strength: 0.06 },
+        focal: { x: AV.x, y: AV.y },
+        accent,
+        seed,
+        speedLines: layout === "manga",
+      });
+      drawCustomCroppedBackground(
+        ctx,
+        customBgImage,
+        W,
+        H,
+        input.customBg,
+        theme.aura,
+        layout === "manga",
+      );
+    } else {
+      paintShell(ctx, palette, {
+        width: W,
+        height: H,
+        image: backdrop.image,
+        gradient: theme.gradient,
+        angle: theme.gradientAngle,
+        ...frameOptions(backdrop, PROFILE_SHADE, theme.overlayOpacity),
+        tint: { color: theme.aura, strength: theme.tintStrength ?? 0.08 },
+        focal: { x: AV.x, y: AV.y },
+        accent,
+        seed,
+      });
+    }
+
+    drawLayoutOverlay(ctx, W, H, layout, rawStyle.layoutHeader);
 
     drawAvatar(ctx, palette, AV.x, AV.y, AV.r, avatar, {
       ring: accent,
@@ -192,6 +650,7 @@ export async function renderProfileCard(
       seed,
       name: input.name,
     });
+    drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
     const badge = input.badge ? graphemes(input.badge)[0] : null;
     if (badge) {
       const bx = AV.x + AV.r * 0.72;
@@ -282,8 +741,11 @@ export async function renderProfileCard(
     if (input.tier)
       chip(shout(input.tier.label), normalizeHex(input.tier.accent) ?? palette.purple);
     if (input.fused) chip(`\u{1F49E} ${shout(labels.fused)}`, palette.pink);
+    for (const sc of stickerChips) {
+      chip(sc.label, sc.color);
+    }
 
-    // Stats panel.
+    // Stats panel (4 customizable stats from Studio v3 or default 4 cells).
     const panelY = 166;
     const panelW = XR - X0;
     const cell = panelW / 4;
@@ -292,49 +754,65 @@ export async function renderProfileCard(
     ctx.fillStyle = rgba(palette.os, 0.16);
     for (let i = 1; i < 4; i++) ctx.fillRect(X0 + cell * i - 1, panelY + 14, 2, 52);
     ctx.restore();
-    drawStat(
-      ctx,
-      palette,
-      labels.level,
-      formatInt(progress.level, locale),
-      X0,
-      panelY,
-      cell,
-      palette.title,
-    );
-    drawStat(
-      ctx,
-      palette,
-      labels.zeni,
-      formatCompact(input.zeni, locale),
-      X0 + cell,
-      panelY,
-      cell,
-      palette.amber,
-      true,
-    );
-    drawStat(
-      ctx,
-      palette,
-      labels.messages,
-      formatCompact(input.messages ?? 0, locale),
-      X0 + cell * 2,
-      panelY,
-      cell,
-      palette.text,
-    );
-    drawStat(
-      ctx,
-      palette,
-      labels.power,
-      formatCompact(input.xp, locale),
-      X0 + cell * 3,
-      panelY,
-      cell,
-      palette.ki,
-    );
+    if (customStatCells) {
+      customStatCells.forEach((st, idx) => {
+        drawStat(
+          ctx,
+          palette,
+          st.label,
+          st.value,
+          X0 + cell * idx,
+          panelY,
+          cell,
+          st.color || palette.text,
+          Boolean(st.coin),
+        );
+      });
+    } else {
+      drawStat(
+        ctx,
+        palette,
+        labels.level,
+        formatInt(progress.level, locale),
+        X0,
+        panelY,
+        cell,
+        palette.title,
+      );
+      drawStat(
+        ctx,
+        palette,
+        labels.zeni,
+        formatCompact(input.zeni, locale),
+        X0 + cell,
+        panelY,
+        cell,
+        palette.amber,
+        true,
+      );
+      drawStat(
+        ctx,
+        palette,
+        labels.messages,
+        formatCompact(input.messages ?? 0, locale),
+        X0 + cell * 2,
+        panelY,
+        cell,
+        palette.text,
+      );
+      drawStat(
+        ctx,
+        palette,
+        labels.power,
+        formatCompact(input.xp, locale),
+        X0 + cell * 3,
+        panelY,
+        cell,
+        palette.ki,
+      );
+    }
 
-    // XP gauge.
+    // XP gauge (5 Kikoha styles from Studio v3).
     const gaugeY = 282;
     drawText(ctx, shout(labels.experience), X0, gaugeY - 10, {
       font: ui(700, 12),
@@ -348,12 +826,17 @@ export async function renderProfileCard(
       align: "right",
       stroke: { color: palette.ink, width: 4 },
     });
-    drawGauge(ctx, X0, gaugeY, panelW, 28, progress.ratio, {
-      fill: accent,
-      track: darken(mix(palette.card, accent, 0.2), 0.4),
-      ink: palette.ink,
-      paper: palette.os,
-    });
+    const kikohaStops = XP_GAUGE_COLORS[xpGauge];
+    if (kikohaStops) {
+      drawKikohaGauge(ctx, X0, gaugeY, panelW, 28, progress.ratio, kikohaStops, palette.ink);
+    } else {
+      drawGauge(ctx, X0, gaugeY, panelW, 28, progress.ratio, {
+        fill: accent,
+        track: darken(mix(palette.card, accent, 0.2), 0.4),
+        ink: palette.ink,
+        paper: palette.os,
+      });
+    }
     if (progress.ratio > 0.12) {
       drawText(ctx, `${Math.round(progress.ratio * 100)}%`, X0 + 16, gaugeY + 15, {
         font: num(22),
@@ -363,12 +846,14 @@ export async function renderProfileCard(
       });
     }
 
-    // Footer.
-    if (input.progressLabel) {
-      drawText(ctx, input.progressLabel, X0, 340, {
-        font: ui(600, 13),
-        fill: palette.muted,
-        maxWidth: 420,
+    // Footer (canonical Studio quote takes priority over XP progress line).
+    const footerLeft = quoteText ?? input.progressLabel;
+    if (footerLeft) {
+      drawText(ctx, footerLeft, X0, 340, {
+        font: quoteText ? `italic ${ui(600, 13)}` : ui(600, 13),
+        fill: quoteText ? palette.text : palette.muted,
+        maxWidth: 460,
+        ...(quoteText ? { stroke: { color: rgba(palette.ink, 0.8), width: 3 } } : {}),
       });
     }
     if (theme.label) {

@@ -1029,6 +1029,65 @@ export class BotPgRpcStore {
               cropY: num(bg.cropY, 50),
               zoom: num(bg.zoom, 1.15),
               opacity: num(bg.opacity, 0.55),
+              flipX: Boolean(bg.flipX),
+              filter: typeof bg.filter === "string" ? bg.filter : "none",
+            };
+          },
+          () => null,
+        );
+      }
+
+      case "profileSync.getCardPrefs": {
+        const userId = str(params.userId);
+        if (!userId) return null;
+        const identity = `d:${userId}`;
+        return this.tryQuery(
+          async (sql) => {
+            const [prefRows, achRows, invRows] = await Promise.all([
+              sql`
+                SELECT prefs FROM public.user_preferences
+                WHERE identity = ${identity}
+                LIMIT 1
+              ` as Promise<Array<{ prefs?: Record<string, unknown> | null }>>,
+              sql`
+                SELECT COUNT(*)::int AS c FROM bot.achievements
+                WHERE user_id = ${userId}
+              `.catch(() => [{ c: 0 }]) as Promise<Array<{ c?: number }>>,
+              sql`
+                SELECT COUNT(*)::int AS c FROM bot.inventory
+                WHERE user_id = ${userId}
+              `.catch(() => [{ c: 0 }]) as Promise<Array<{ c?: number }>>,
+            ]);
+            const prefs = prefRows[0]?.prefs ?? null;
+            const rawBg =
+              prefs?.profileCardBg && typeof prefs.profileCardBg === "object"
+                ? (prefs.profileCardBg as Record<string, unknown>)
+                : null;
+            const mediaKey = typeof rawBg?.mediaKey === "string" ? rawBg.mediaKey.trim() : "";
+            const imageUrl = typeof rawBg?.imageUrl === "string" ? rawBg.imageUrl.trim() : "";
+            const customBg =
+              mediaKey && imageUrl
+                ? {
+                    mediaKey,
+                    imageUrl,
+                    title: typeof rawBg?.title === "string" ? rawBg.title : null,
+                    cropX: num(rawBg?.cropX, 50),
+                    cropY: num(rawBg?.cropY, 50),
+                    zoom: num(rawBg?.zoom, 1.15),
+                    opacity: num(rawBg?.opacity, 0.55),
+                    flipX: Boolean(rawBg?.flipX),
+                    filter: typeof rawBg?.filter === "string" ? rawBg.filter : "none",
+                  }
+                : null;
+            const rawStyle =
+              prefs?.profileCardStyle && typeof prefs.profileCardStyle === "object"
+                ? (prefs.profileCardStyle as Record<string, unknown>)
+                : null;
+            return {
+              customBg,
+              style: rawStyle,
+              achievementsCount: num(achRows[0]?.c, 0),
+              inventoryCount: num(invRows[0]?.c, 0),
             };
           },
           () => null,

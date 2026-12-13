@@ -49,7 +49,6 @@ import {
   voicePresencesByChannel,
   type XpBoost,
 } from "~/lib/xp-boosts";
-import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { BackendClient } from "~/lib/backend-client";
 import { SiteProfileSyncService } from "~/services/SiteProfileSyncService";
 
@@ -216,17 +215,33 @@ export class LevelCommands {
 
       const partnerId = fusion?.userA === user.id ? fusion.userB : fusion?.userA;
 
-      // Résolution exhaustive des parures équipées (titre, badge, couleur, bannière, fond personnalisé site)
-      const [titleItem, badgeItem, colorItem, bannerItem, customBg] = await Promise.all([
+      // Résolution exhaustive des parures équipées (titre, badge, couleur, bannière, préférences Studio site)
+      const [titleItem, badgeItem, colorItem, bannerItem, cardPrefs] = await Promise.all([
         data?.equippedTitle ? this.eco.getShopItem(data.equippedTitle) : Promise.resolve(null),
         data?.equippedBadge ? this.eco.getShopItem(data.equippedBadge) : Promise.resolve(null),
         data?.equippedColor ? this.eco.getShopItem(data.equippedColor) : Promise.resolve(null),
         data?.equippedBanner ? this.eco.getShopItem(data.equippedBanner) : Promise.resolve(null),
-        this.backend.rpcOr<{ imageUrl?: string | null } | null>(
-          "profileSync.getCustomCardBg",
-          { userId: user.id },
-          null,
-        ),
+        this.backend.rpcOr<{
+          customBg?: {
+            imageUrl: string;
+            cropX?: number;
+            cropY?: number;
+            zoom?: number;
+            opacity?: number;
+            flipX?: boolean;
+            filter?: string | null;
+          } | null;
+          style?: {
+            layout?: string | null;
+            avatarFrame?: string | null;
+            xpGauge?: string | null;
+            stickers?: string[] | null;
+            stats?: string[] | null;
+            quoteId?: string | null;
+          } | null;
+          achievementsCount?: number;
+          inventoryCount?: number;
+        } | null>("profileSync.getCardPrefs", { userId: user.id }, null),
       ]);
 
       // Réconciliation opportuniste des rôles cosmétiques Discord si le profil a été modifié sur le site
@@ -271,9 +286,30 @@ export class LevelCommands {
         colorHex = data.equippedColor.trim();
       }
 
-      // Résolution du visuel de bannière équipé (priorité au fond personnalisé rogné sur le site)
-      let bannerPath: string | null = customBg?.imageUrl?.trim() || null;
-      if (!bannerPath && bannerItem?.meta) {
+      // Résolution du visuel de bannière équipé + fond personnalisé rogné sur le Studio du site
+      const rawSiteBase = resolveSiteUrl(process.env).replace(/\/+$/, "");
+      const isLoopback = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?$/i.test(
+        rawSiteBase,
+      );
+      const siteBase = isLoopback ? DEFAULT_PUBLIC_ORIGINS.site : rawSiteBase;
+
+      const resolveMediaRef = (rawUrl: string): string => {
+        const trimmed = rawUrl.trim();
+        if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) return trimmed;
+        if (trimmed.startsWith("/assets/banners/")) return trimmed.slice(1);
+        if (trimmed.startsWith("/")) return `${siteBase}${trimmed}`;
+        return trimmed;
+      };
+
+      const customBg = cardPrefs?.customBg?.imageUrl
+        ? {
+            ...cardPrefs.customBg,
+            imageUrl: resolveMediaRef(cardPrefs.customBg.imageUrl),
+          }
+        : null;
+
+      let bannerPath: string | null = null;
+      if (bannerItem?.meta) {
         try {
           const parsed = JSON.parse(bannerItem.meta);
           if (parsed.bannerPath) bannerPath = parsed.bannerPath;
@@ -282,74 +318,27 @@ export class LevelCommands {
 
       const cardTheme = await this.cards.resolveTheme(data?.equippedCard);
 
-      // Parité 100% avec le Studio du site : tente de rasteriser la carte officielle
-      // sauvegardée sur dragonballfr.com (thème, bannière, fond rogné, filtres, layout,
-      // cadres d'avatar, stickers, stats, citation, logo du site) en PNG 2x (2000x720).
-      let buffer: Buffer | null = null;
-      try {
-        const rawSiteBase = resolveSiteUrl(process.env).replace(/\/+$/, "");
-        const isLoopback =
-          /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?$/i.test(rawSiteBase);
-        const siteBase = isLoopback ? DEFAULT_PUBLIC_ORIGINS.site : rawSiteBase;
-        const cardUrl = `${siteBase}/api/profile-card/${encodeURIComponent(user.id)}?ts=${Date.now()}`;
-        const cardRes = await fetch(cardUrl, {
-          headers: {
-            accept: "image/svg+xml,image/png;q=0.9",
-            "user-agent": "ShenronBot/1.0 (+https://dragonballfr.com)",
-          },
-          signal: AbortSignal.timeout(8_000),
-        });
-        if (cardRes.ok) {
-          const ct = (cardRes.headers.get("content-type") ?? "").toLowerCase();
-          const rawBuf = Buffer.from(await cardRes.arrayBuffer());
-          if (ct.includes("image/png") && rawBuf.byteLength > 0) {
-            buffer = rawBuf;
-          } else if (ct.includes("image/svg+xml") && rawBuf.byteLength > 0) {
-            const img = await loadImage(rawBuf);
-            const canvas = createCanvas(2000, 720);
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, 2000, 720);
-            buffer = canvas.toBuffer("image/png");
-          } else {
-            logger.warn(
-              {
-                userId: user.id,
-                status: cardRes.status,
-                contentType: ct,
-                bytes: rawBuf.byteLength,
-              },
-              "[profil] unexpected content-type from site profile-card endpoint",
-            );
-          }
-        } else {
-          logger.warn(
-            { userId: user.id, status: cardRes.status, siteBase },
-            "[profil] site profile-card endpoint returned non-OK, falling back to local renderer",
-          );
-        }
-      } catch (err) {
-        logger.warn(
-          { err, userId: user.id },
-          "[profil] site profile-card fetch/rasterize failed, falling back to local renderer",
-        );
-      }
-
-      if (!buffer) {
-        buffer = await this.cards.render({
-          discordUser: user,
-          xp,
-          zeni,
-          messageCount,
-          cardKey: data?.equippedCard ?? null,
-          bannerPath,
-          bannerKey: data?.equippedBanner ?? null,
-          badge: badgeText,
-          title: titleText,
-          color: colorHex,
-          fused: !!fusion,
-          rank,
-        });
-      }
+      // Rendu natif 2x (2000x720) dans le moteur Skia du bot avec parité complète Studio v3
+      // (fond rogné + zoom/miroir/filtre, 5 layouts, 7 cadres avatar, 5 jauges Kikoha,
+      // 4 stats personnalisées, stickers, citation canonique et logo dragonballfr.com).
+      const buffer = await this.cards.render({
+        discordUser: user,
+        xp,
+        zeni,
+        messageCount,
+        cardKey: data?.equippedCard ?? null,
+        bannerPath,
+        bannerKey: data?.equippedBanner ?? null,
+        customBg,
+        style: cardPrefs?.style ?? null,
+        achievementsCount: cardPrefs?.achievementsCount ?? 0,
+        inventoryCount: cardPrefs?.inventoryCount ?? 0,
+        badge: badgeText,
+        title: titleText,
+        color: colorHex,
+        fused: !!fusion,
+        rank,
+      });
       const file = new AttachmentBuilder(buffer, { name: `profil-${user.id}.png` });
 
       const embed = new EmbedBuilder()

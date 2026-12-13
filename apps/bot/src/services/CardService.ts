@@ -100,6 +100,157 @@ const CARDS: Record<string, CardTheme> = {
   },
 };
 
+export interface StudioRawStyleInput {
+  layout?: string | null;
+  avatarFrame?: string | null;
+  xpGauge?: string | null;
+  stickers?: ReadonlyArray<string> | null;
+  stats?: ReadonlyArray<string> | null;
+  quoteId?: string | null;
+}
+
+const STUDIO_CANON_QUOTES: Record<string, string> = {
+  kamehameha: "« Ka… Mé… Ha… Mé… HAAA !! »",
+  over8000: "« Plus de 8 000… C'est impossible ! »",
+  ssj: "« Je suis le Super Saiyan, Son Goku ! »",
+  prince: "« Je suis le prince de tous les Saiyans ! »",
+  gohan: "« Libère toute ta colère, Gohan ! »",
+  majin: "« Adieu Bulma, Trunks… et toi aussi Kakarot. »",
+  fusion: "« Fu… sion… HA !! »",
+  genkidama: "« Partagez votre énergie avec moi ! »",
+  shenron: "« Énonce ton vœu. Je l'exaucerai. »",
+  turtle: "« Bien travailler, bien étudier, bien jouer ! »",
+};
+
+const STUDIO_STICKER_CHIPS: Record<string, { label: string; color: string }> = {
+  kame: { label: "TORTUE", color: "#F97316" },
+  go: { label: "GOKU", color: "#FB923C" },
+  kaio: { label: "KAIO", color: "#EF4444" },
+  majin: { label: "MAJIN", color: "#EC4899" },
+  dragon4: { label: "4★", color: "#FACC15" },
+  capsule: { label: "CAPSULE", color: "#38BDF8" },
+  shenron: { label: "SHENRON", color: "#22C55E" },
+  god: { label: "DIVIN", color: "#A855F7" },
+};
+
+function formatCompactFr(n: number, locale = "fr"): string {
+  return new Intl.NumberFormat(locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "fr-FR", {
+    notation: Math.abs(n) >= 10_000 ? "compact" : "standard",
+    maximumFractionDigits: 1,
+  }).format(n);
+}
+
+function formatIntFr(n: number, locale = "fr"): string {
+  return new Intl.NumberFormat(
+    locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "fr-FR",
+  ).format(Math.round(n));
+}
+
+function resolveStudioStyle(
+  raw: StudioRawStyleInput | null | undefined,
+  ctx: {
+    level: number;
+    zeni: number;
+    messages: number;
+    xp: number;
+    rank?: number | null;
+    achievementsCount?: number | null;
+    inventoryCount?: number | null;
+    labels: ProfileCardLabels;
+    locale?: string;
+  },
+): ProfileCardInput["style"] {
+  if (!raw) return null;
+  const locale = ctx.locale ?? "fr";
+  const layout = raw.layout ?? "classic";
+  const layoutHeader =
+    layout === "scouter"
+      ? "SCOUTER MK-IV // LOCKED"
+      : layout === "carddass"
+        ? "★ DRAGON BALL FR COLLECTOR ★"
+        : null;
+  const stickerChips = Array.isArray(raw.stickers)
+    ? raw.stickers
+        .map((id) => STUDIO_STICKER_CHIPS[id])
+        .filter((x): x is { label: string; color: string } => Boolean(x))
+        .slice(0, 2)
+    : [];
+  const quoteText =
+    typeof raw.quoteId === "string" && raw.quoteId in STUDIO_CANON_QUOTES
+      ? STUDIO_CANON_QUOTES[raw.quoteId]!
+      : null;
+
+  const statCells =
+    Array.isArray(raw.stats) && raw.stats.length === 4
+      ? raw.stats.map((key) => {
+          switch (key) {
+            case "level":
+              return {
+                label: ctx.labels.level,
+                value: formatIntFr(ctx.level, locale),
+                color: "#FACC15",
+              };
+            case "zeni":
+              return {
+                label: ctx.labels.zeni,
+                value: formatCompactFr(ctx.zeni, locale),
+                color: "#F59E0B",
+                coin: true,
+              };
+            case "messages":
+              return {
+                label: ctx.labels.messages,
+                value: formatCompactFr(ctx.messages, locale),
+                color: "#F5F2EB",
+              };
+            case "ki":
+              return {
+                label: ctx.labels.power,
+                value: formatCompactFr(ctx.xp, locale),
+                color: "#38BDF8",
+              };
+            case "achievements":
+              return {
+                label: "Succès",
+                value: formatIntFr(ctx.achievementsCount ?? 0, locale),
+                color: "#FACC15",
+              };
+            case "inventory":
+              return {
+                label: "Collection",
+                value: formatIntFr(ctx.inventoryCount ?? 0, locale),
+                color: "#C084FC",
+              };
+            case "rank":
+              return {
+                label: ctx.labels.rank,
+                value:
+                  typeof ctx.rank === "number" && ctx.rank > 0
+                    ? `#${formatIntFr(ctx.rank, locale)}`
+                    : "—",
+                color: "#FACC15",
+              };
+            default:
+              return {
+                label: ctx.labels.level,
+                value: formatIntFr(ctx.level, locale),
+                color: "#FACC15",
+              };
+          }
+        })
+      : null;
+
+  return {
+    layout,
+    layoutHeader,
+    avatarFrame: raw.avatarFrame ?? "none",
+    xpGauge: raw.xpGauge ?? "classic",
+    stickerChips,
+    statCells,
+    quoteText,
+  };
+}
+
 export interface CardInput {
   discordUser: User;
   xp: number;
@@ -108,6 +259,10 @@ export interface CardInput {
   cardKey?: string | null;
   bannerKey?: string | null;
   bannerPath?: string | null;
+  customBg?: ProfileCardInput["customBg"];
+  style?: StudioRawStyleInput | null;
+  achievementsCount?: number | null;
+  inventoryCount?: number | null;
   badge?: string | null;
   title?: string | null;
   color?: string | null;
@@ -295,7 +450,10 @@ export class CardService {
     // A member who bought a theme or equipped a banner keeps it; the default card shows a frame
     // of the series, chosen by race and tier or by the day.
     const frame =
-      input.episodeFrame === false || bannerFile || cardKey !== "default"
+      input.episodeFrame === false ||
+      input.customBg?.imageUrl ||
+      bannerFile ||
+      cardKey !== "default"
         ? null
         : pickFrameBackdrop({
             purpose: "profile",
@@ -303,6 +461,8 @@ export class CardService {
             race: input.race?.id ?? null,
             label: input.tier?.label ?? null,
           });
+    const progress = xpProgress(input.xp);
+    const mergedLabels = { ...LEGACY_PROFILE_LABELS, ...input.labels };
     return renderCardOnPool(
       "profile",
       {
@@ -317,10 +477,12 @@ export class CardService {
         // Computed here, never in the render worker: the server's level curve
         // (`setLevelThresholds`, read from the settings at startup) lives on the main thread only,
         // and a worker would fall back to the default curve (level 10 shown as "MAX").
-        progress: xpProgress(input.xp),
+        progress,
         zeni: input.zeni,
         messages: input.messageCount,
         rank: input.rank,
+        achievementsCount: input.achievementsCount,
+        inventoryCount: input.inventoryCount,
         race: input.race,
         tier: input.tier,
         badge: input.badge,
@@ -336,10 +498,22 @@ export class CardService {
           label: theme.name,
         },
         backgrounds: this.backgroundCandidates(cardKey, theme, bannerFile),
+        customBg: input.customBg ?? null,
+        style: resolveStudioStyle(input.style, {
+          level: progress.level,
+          zeni: input.zeni,
+          messages: input.messageCount,
+          xp: input.xp,
+          rank: input.rank,
+          achievementsCount: input.achievementsCount,
+          inventoryCount: input.inventoryCount,
+          labels: mergedLabels,
+          locale: input.locale,
+        }),
         frame,
         progressLabel:
           input.progressLabel === undefined ? legacyProgressLabel(input.xp) : input.progressLabel,
-        labels: { ...LEGACY_PROFILE_LABELS, ...input.labels },
+        labels: mergedLabels,
       },
       { locale: input.locale },
       { images: imageSourceFrom(this.bgs) },

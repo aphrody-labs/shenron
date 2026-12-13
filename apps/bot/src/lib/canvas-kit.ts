@@ -446,7 +446,7 @@ const frames = createRemoteImageCache({
   max: 24,
   ttlMs: 6 * 60 * 60_000,
   timeoutMs: 8_000,
-  maxBytes: 1024 * 1024,
+  maxBytes: 6 * 1024 * 1024,
   failureTtlMs: 60_000,
   diskDir: () => process.env.SHENRON_FRAME_CACHE_DIR || `${tmpdir()}/shenron-frames`,
 });
