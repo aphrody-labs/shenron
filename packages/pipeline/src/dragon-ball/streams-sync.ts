@@ -256,7 +256,7 @@ export async function runDragonBallWebCrawl(
   const maxDepth = options.maxDepth ?? 3;
   const workers = options.workers ?? 12;
   const discover = options.discover?.length ? options.discover : ["Dragon Ball Super Beerus"];
-  const env = options.env ?? process.env;
+  const env = options.env ?? {};
   const databaseUrl = options.databaseUrl ?? env.DATABASE_URL;
   const hasCloudflareR2 =
     hasNonEmptyEnv(env, "CLOUDFLARE_API_TOKEN") && hasNonEmptyEnv(env, "CLOUDFLARE_ACCOUNT_ID");
