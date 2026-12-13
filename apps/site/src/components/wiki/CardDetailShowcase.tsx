@@ -143,7 +143,7 @@ export function CardDetailShowcase({
                 className={
                   rotated
                     ? "dbfr-card-img-rotated"
-                    : "absolute inset-0 h-full w-full object-contain p-1.5"
+                    : "absolute inset-0 h-full w-full object-fill object-center"
                 }
               />
             ) : (
@@ -173,7 +173,7 @@ export function CardDetailShowcase({
                 src={backSrc}
                 alt={`${displayName} — ${labels.back}`}
                 onError={() => setBackError(true)}
-                className="absolute inset-0 h-full w-full object-contain p-1.5"
+                className="absolute inset-0 h-full w-full object-fill object-center"
               />
             ) : (
               <div className="relative flex h-full w-full flex-col items-center justify-between bg-gradient-to-br from-slate-950 via-orange-950/50 to-slate-950 p-6 text-center">

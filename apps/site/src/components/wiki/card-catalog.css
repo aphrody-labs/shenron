@@ -55,15 +55,16 @@
   transform: translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.025);
 }
 
-/* Rotate landscape scans 90deg while keeping 100% of the card visible (never cropped). */
+/* Rotate landscape scans 90deg to fit the exact 59:86 card frame edge-to-edge without cropping or zooming out. */
 .dbfr-card-img-rotated {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 140%;
-  height: 66%;
+  width: 145.76%;
+  height: 68.61%;
   max-width: none;
-  object-fit: contain;
+  object-fit: fill;
+  object-position: center;
   transform: translate(-50%, -50%) rotate(90deg);
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -71,7 +72,7 @@
 }
 
 .dbfr-card-tile:hover .dbfr-card-img-rotated {
-  transform: translate(-50%, -50%) rotate(90deg) scale(1.03);
+  transform: translate(-50%, -50%) rotate(90deg) scale(1.02);
 }
 
 .dbfr-card-holo {

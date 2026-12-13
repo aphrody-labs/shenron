@@ -452,7 +452,7 @@ export default async function OfficialCardDetailPage({
                       src={assetUrl(neighbor.frontImageUrl)}
                       alt={nName}
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                      className="absolute inset-0 h-full w-full object-fill object-center transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center bg-slate-900 font-mono text-xs font-bold text-amber-200">

@@ -199,7 +199,7 @@ function CardThumbnailArtwork({
         className={
           rotated
             ? `dbfr-card-img-rotated ${status === "loaded" ? "opacity-100" : "opacity-0"}`
-            : `absolute inset-0 h-full w-full object-contain p-1 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] ${
+            : `absolute inset-0 h-full w-full object-fill object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
                 status === "loaded" ? "opacity-100" : "opacity-0"
               }`
         }
@@ -438,7 +438,7 @@ function CardQuickViewModal({
                 className={
                   rotated
                     ? "dbfr-card-img-rotated"
-                    : "absolute inset-0 h-full w-full object-contain p-1.5"
+                    : "absolute inset-0 h-full w-full object-fill object-center"
                 }
               />
             ) : (
@@ -989,7 +989,7 @@ export function CardCatalogGridClient({
                               className={
                                 rotated
                                   ? "dbfr-card-img-rotated"
-                                  : "h-full w-full object-contain p-0.5"
+                                  : "h-full w-full object-fill object-center"
                               }
                             />
                           ) : (
