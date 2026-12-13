@@ -361,6 +361,22 @@ export class LevelCommands {
 
       const cardTheme = await this.cards.resolveTheme(data?.equippedCard);
 
+      // Résolution du nom du partenaire de fusion pour parité avec le badge du site
+      let fusedLabel: string | undefined;
+      if (fusion && partnerId) {
+        const partnerMember = interaction.guild?.members.cache.get(partnerId);
+        const partnerUser =
+          partnerMember?.displayName ??
+          (await interaction.client.users
+            .fetch(partnerId)
+            .then((u) => u.displayName || u.username)
+            .catch(() => null));
+        if (partnerUser) {
+          const shortName = partnerUser.length > 16 ? `${partnerUser.slice(0, 15)}…` : partnerUser;
+          fusedLabel = `Fusion · ${shortName}`;
+        }
+      }
+
       // Rendu natif 2x (2000x720) dans le moteur Skia du bot avec parité complète Studio v3
       // (fond rogné + zoom/miroir/filtre, 5 layouts, 7 cadres avatar, 5 jauges Kikoha,
       // 4 stats personnalisées, stickers, citation canonique et logo dragonballfr.com).
@@ -381,6 +397,8 @@ export class LevelCommands {
         color: colorHex,
         fused: !!fusion,
         rank,
+        episodeFrame: false,
+        ...(fusedLabel ? { labels: { fused: fusedLabel } } : {}),
       });
       const file = new AttachmentBuilder(buffer, { name: `profil-${user.id}.png` });
 

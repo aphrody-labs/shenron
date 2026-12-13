@@ -220,11 +220,13 @@ function drawCustomCroppedBackground(
   cfg: ProfileCardCustomBgInput,
   auraColor: string,
   forceMangaFilter: boolean,
+  isCinema = false,
 ): void {
   const cropX = clampNum(cfg.cropX, 0, 100, 50);
   const cropY = clampNum(cfg.cropY, 0, 100, 50);
   const zoom = clampNum(cfg.zoom, 1, 3, 1.15);
-  const opacity = clampNum(cfg.opacity, 0.2, 0.85, 0.55);
+  const rawOpacity = clampNum(cfg.opacity, 0.2, 0.85, 0.55);
+  const opacity = isCinema ? Math.min(0.88, rawOpacity + 0.18) : rawOpacity;
   const activeFilter = (
     cfg.filter && cfg.filter !== "none" ? cfg.filter : forceMangaFilter ? "manga" : "none"
   ) as ProfileCardBgFilter;
@@ -554,7 +556,6 @@ export async function renderProfileCard(
     aura: normalizeHex(input.theme?.aura) ?? base.aura,
   };
   const userColor = toHexColor(input.color);
-  const accent = userColor ?? theme.accent;
   const progress = input.progress ?? xpProgress(input.xp);
   const { labels } = input;
 
@@ -566,6 +567,15 @@ export async function renderProfileCard(
     rawStyle.layout === "cinema"
       ? rawStyle.layout
       : "classic";
+  const isCinema = layout === "cinema";
+  const accent =
+    layout === "scouter"
+      ? "#22C55E"
+      : layout === "carddass"
+        ? "#FACC15"
+        : layout === "manga"
+          ? "#F4F4F5"
+          : (userColor ?? theme.accent);
   const avatarFrame: ProfileAvatarFrameId =
     rawStyle.avatarFrame === "dragonball" ||
     rawStyle.avatarFrame === "ssj" ||
@@ -627,6 +637,7 @@ export async function renderProfileCard(
         input.customBg,
         theme.aura,
         layout === "manga",
+        isCinema,
       );
     } else {
       paintShell(ctx, palette, {
@@ -635,7 +646,11 @@ export async function renderProfileCard(
         image: backdrop.image,
         gradient: theme.gradient,
         angle: theme.gradientAngle,
-        ...frameOptions(backdrop, PROFILE_SHADE, theme.overlayOpacity),
+        ...frameOptions(
+          backdrop,
+          PROFILE_SHADE,
+          isCinema ? Math.min(0.42, theme.overlayOpacity ?? 0.42) : theme.overlayOpacity,
+        ),
         tint: { color: theme.aura, strength: theme.tintStrength ?? 0.08 },
         focal: { x: AV.x, y: AV.y },
         accent,
@@ -643,15 +658,34 @@ export async function renderProfileCard(
       });
     }
 
+    if (isCinema) {
+      ctx.save();
+      rrect(ctx, 0, 0, W, H, CARD_RADIUS);
+      ctx.clip();
+      ctx.fillStyle = "rgba(9, 8, 7, 0.54)";
+      ctx.fillRect(0, 248, W, H - 248);
+      ctx.restore();
+    }
+
     drawLayoutOverlay(ctx, W, H, layout, rawStyle.layoutHeader);
 
-    drawAvatar(ctx, palette, AV.x, AV.y, AV.r, avatar, {
-      ring: accent,
-      aura: theme.aura,
-      seed,
-      name: input.name,
-    });
-    drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
+    if (avatarFrame !== "none" && avatar) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(AV.x, AV.y, AV.r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(avatar, AV.x - AV.r, AV.y - AV.r, AV.r * 2, AV.r * 2);
+      ctx.restore();
+      drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
+    } else {
+      drawAvatar(ctx, palette, AV.x, AV.y, AV.r, avatar, {
+        ring: accent,
+        aura: theme.aura,
+        seed,
+        name: input.name,
+      });
+      drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
+    }
     const badge = input.badge ? graphemes(input.badge)[0] : null;
     if (badge) {
       const bx = AV.x + AV.r * 0.72;
@@ -712,7 +746,7 @@ export async function renderProfileCard(
     const nameSize = fitSize(ctx, name, nameMax, num, 68, 34);
     drawText(ctx, name, X0, 110, {
       font: num(nameSize),
-      fill: lighten(accent, 0.18),
+      fill: input.style ? palette.os : lighten(accent, 0.18),
       maxWidth: nameMax,
       stroke: { color: palette.ink, width: 8 },
       shadow: { color: rgba(palette.ink, 0.7), dx: 3, dy: 4 },
@@ -750,7 +784,18 @@ export async function renderProfileCard(
     const panelY = 166;
     const panelW = XR - X0;
     const cell = panelW / 4;
-    drawPanel(ctx, palette, X0, panelY, panelW, 80, { accent });
+    if (isCinema) {
+      ctx.save();
+      rrect(ctx, X0, panelY, panelW, 80, 14);
+      ctx.fillStyle = "rgba(15, 13, 11, 0.68)";
+      ctx.fill();
+      ctx.strokeStyle = rgba(accent, 0.55);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      drawPanel(ctx, palette, X0, panelY, panelW, 80, { accent });
+    }
     ctx.save();
     ctx.fillStyle = rgba(palette.os, 0.16);
     for (let i = 1; i < 4; i++) ctx.fillRect(X0 + cell * i - 1, panelY + 14, 2, 52);
