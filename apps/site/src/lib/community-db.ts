@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { discordDefaultAvatarUrl } from "@aphrody/shenron-config/public-urls";
 import {
+  CORE_RACE_WAR_KEYS,
   RACE_WAR_META,
   SHENRON_WISHES,
   normalizeRaceKey,
@@ -87,6 +88,7 @@ export interface CommunityCardGalleryItem {
   zeni: number;
   rank: number;
   race: string | null;
+  raceKey: string;
   layout: string;
   theme: string;
   kiCount: number;
@@ -106,8 +108,13 @@ export interface CommunityRaceStanding {
   label: string;
   color: string;
   motto: string;
+  emoji: string;
+  perk: string;
+  wikiHref: string;
   members: number;
   totalXp: number;
+  avgXp: number;
+  sharePct: number;
   totalMessages: number;
   leaderName: string | null;
   leaderId: string | null;
@@ -323,7 +330,7 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
           COALESCE((p.prefs->>'communityKiCount')::int, 0) DESC,
           CASE WHEN (p.prefs ? 'profileCardStyle' OR p.prefs ? 'profileCardBg') THEN 1 ELSE 0 END DESC,
           COALESCE(u.xp, 0) DESC
-        LIMIT 18
+        LIMIT 24
       `)
       .catch(() => []),
     db
@@ -442,6 +449,7 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
       zeni: num(r.zeni, 0),
       rank: num(r.server_rank, 0),
       race: r.race ?? null,
+      raceKey: normalizeRaceKey(r.race),
       layout: typeof style.layout === "string" ? style.layout : "classic",
       theme: r.equipped_card || "default",
       kiCount: num(prefs.communityKiCount, 0),
@@ -496,7 +504,7 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
     };
   });
 
-  // Aggregate Race War standings
+  // Aggregate Race War standings (always include all 6 core playable factions, including Démons du Froid)
   const raceMap = new Map<
     string,
     {
@@ -508,6 +516,16 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
       leaderId: string | null;
     }
   >();
+  for (const coreKey of CORE_RACE_WAR_KEYS) {
+    raceMap.set(coreKey, {
+      members: 0,
+      totalXp: 0,
+      totalMessages: 0,
+      bestXp: -1,
+      leaderName: null,
+      leaderId: null,
+    });
+  }
   for (const r of toRows<{
     id: string;
     race?: string | null;
@@ -538,6 +556,11 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
     raceMap.set(key, cur);
   }
 
+  const grandTotalRaceXp = Math.max(
+    1,
+    [...raceMap.values()].reduce((acc, agg) => acc + agg.totalXp, 0),
+  );
+
   const races: CommunityRaceStanding[] = [...raceMap.entries()]
     .map(([key, agg]) => {
       const meta = RACE_WAR_META[key] ?? RACE_WAR_META.other!;
@@ -546,14 +569,19 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
         label: meta.label,
         color: meta.color,
         motto: meta.motto,
+        emoji: meta.emoji,
+        perk: meta.perk,
+        wikiHref: meta.wikiHref,
         members: agg.members,
         totalXp: agg.totalXp,
+        avgXp: agg.members > 0 ? Math.round(agg.totalXp / agg.members) : 0,
+        sharePct: Math.round((agg.totalXp / grandTotalRaceXp) * 1000) / 10,
         totalMessages: agg.totalMessages,
         leaderName: agg.leaderName,
         leaderId: agg.leaderId,
       };
     })
-    .sort((a, b) => b.totalXp - a.totalXp);
+    .sort((a, b) => b.totalXp - a.totalXp || b.members - a.members);
 
   // Merge real live activity items
   const activity: CommunityActivityItem[] = [];

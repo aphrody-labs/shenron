@@ -172,46 +172,89 @@ export const SHENRON_WISHES: readonly ShenronWishDef[] = [
   },
 ] as const;
 
-export const RACE_WAR_META: Record<string, { label: string; color: string; motto: string }> = {
+export interface RaceWarMeta {
+  label: string;
+  color: string;
+  motto: string;
+  emoji: string;
+  perk: string;
+  wikiHref: string;
+}
+
+/** Les 6 factions jouables officielles du serveur (alignées sur `packages/config/src/races.ts`). */
+export const CORE_RACE_WAR_KEYS = [
+  "saiyan",
+  "frost_demon",
+  "namek",
+  "human",
+  "android",
+  "majin",
+] as const;
+
+export const RACE_WAR_META: Record<string, RaceWarMeta> = {
   saiyan: {
     label: "Saiyans",
     color: "#F59E0B",
     motto: "Plus forts après chaque combat.",
+    emoji: "⚡",
+    perk: "×1,25 XP + Zenkai (+50 % XP après palier)",
+    wikiHref: "/wiki/races/saiyan",
+  },
+  frost_demon: {
+    label: "Démons du Froid",
+    color: "#A855F7",
+    motto: "Puissance impériale absolue du Clan Cold.",
+    emoji: "❄️",
+    perk: "×1,4 XP écrit · Puissance brute impériale",
+    wikiHref: "/wiki/races/demon-du-froid",
   },
   namek: {
     label: "Nameks",
     color: "#22C55E",
     motto: "Gardiens des Dragon Balls.",
+    emoji: "🟢",
+    perk: "×1,1 XP + Régén passive quotidienne",
+    wikiHref: "/wiki/races/namekien",
   },
   human: {
     label: "Terriens",
     color: "#38BDF8",
     motto: "Courage et maîtrise martiale.",
+    emoji: "🌍",
+    perk: "+25 % Zéni sur tous les gains",
+    wikiHref: "/wiki/races/terrien",
   },
-  frost_demon: {
-    label: "Démons du Froid",
-    color: "#A855F7",
-    motto: "Puissance impériale absolue.",
+  android: {
+    label: "Cyborgs",
+    color: "#14B8A6",
+    motto: "Endurance et énergie sans limite.",
+    emoji: "🤖",
+    perk: "×1,4 XP en vocal · Présence infatigable",
+    wikiHref: "/wiki/races/cyborg",
   },
   majin: {
     label: "Majins",
     color: "#EC4899",
     motto: "Énergie chaotique infinie.",
-  },
-  android: {
-    label: "Cyborgs",
-    color: "#14B8A6",
-    motto: "Endurance sans limite.",
+    emoji: "👹",
+    perk: "+50 % Zéni aux mini-jeux",
+    wikiHref: "/wiki/races/majin",
   },
   god: {
     label: "Divinités",
     color: "#EAB308",
     motto: "Au-delà des mortels.",
+    emoji: "✨",
+    perk: "Aura divine du Panthéon",
+    wikiHref: "/wiki/races",
   },
   other: {
     label: "Guerriers Libres",
     color: "#94A3B8",
-    motto: "L'union fait la force.",
+    motto: "Sans faction — choisis ta race via /race sur Discord.",
+    emoji: "🥋",
+    perk: "Aucune faction choisie",
+    wikiHref: "/wiki/races",
   },
 };
 
@@ -257,14 +300,28 @@ export function weeklyDragonBallSpots(weekKey = utcWeekKey()): DragonBallSpot[] 
 }
 
 export function normalizeRaceKey(raw: string | null | undefined): string {
-  const s = (raw ?? "").trim().toLowerCase();
+  const s = (raw ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
   if (!s) return "other";
   if (s.includes("saiyan")) return "saiyan";
   if (s.includes("namek")) return "namek";
   if (s.includes("humain") || s.includes("human") || s.includes("terrien")) return "human";
-  if (s.includes("froid") || s.includes("frost") || s.includes("freezer") || s.includes("frieza"))
+  if (
+    s.includes("froid") ||
+    s.includes("frost") ||
+    s.includes("freezer") ||
+    s.includes("frieza") ||
+    s.includes("mutant") ||
+    s.includes("cold") ||
+    s.includes("cooler") ||
+    s.includes("arcosian") ||
+    s.includes("changeling")
+  )
     return "frost_demon";
-  if (s.includes("majin") || s.includes("buu")) return "majin";
+  if (s.includes("majin") || s.includes("buu") || s.includes("boo")) return "majin";
   if (s.includes("cyborg") || s.includes("android")) return "android";
   if (s.includes("dieu") || s.includes("god") || s.includes("kai") || s.includes("divin"))
     return "god";

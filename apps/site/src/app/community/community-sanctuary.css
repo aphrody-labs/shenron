@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Sanctuaire des Guerriers — Dragon Ball FR Community Hub */
+
+.sanctuary-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(249, 115, 22, 0.22), transparent 55%),
+    radial-gradient(90% 80% at 88% 12%, rgba(168, 85, 247, 0.16), transparent 55%),
+    radial-gradient(80% 70% at 50% 100%, rgba(16, 185, 129, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(16, 18, 26, 0.96), rgba(9, 10, 15, 0.98));
+}
+
+.sanctuary-halftone {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.sanctuary-section {
+  scroll-margin-top: 5.5rem;
+}
+
+.sanctuary-card-glow {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.sanctuary-card-glow:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px -12px rgba(249, 115, 22, 0.28);
+}
+
+.sanctuary-radar-panel {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.14), transparent 52%),
+    radial-gradient(circle at 10% 90%, rgba(249, 115, 22, 0.14), transparent 50%),
+    rgba(13, 15, 22, 0.92);
+}
+
+.sanctuary-shenron-altar {
+  background:
+    radial-gradient(90% 100% at 50% 0%, rgba(16, 185, 129, 0.26), transparent 68%),
+    linear-gradient(135deg, rgba(6, 78, 59, 0.55), rgba(15, 23, 42, 0.85));
+}
+
+@keyframes sanctuary-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes sanctuary-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+.sanctuary-float {
+  animation: sanctuary-float 5.2s ease-in-out infinite;
+}
+
+.sanctuary-orb-collected {
+  animation: sanctuary-pulse-ring 2.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sanctuary-float,
+  .sanctuary-orb-collected {
+    animation: none;
+  }
+  .sanctuary-card-glow:hover {
+    transform: none;
+  }
+}
