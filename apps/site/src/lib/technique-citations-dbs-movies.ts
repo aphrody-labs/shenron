@@ -15,7 +15,12 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
   {
     slugs: ["soul-punisher", "stardust-breaker", "brise-etoiles"],
     jaHeadwords: ["ソウルパニッシャー", "スターダストブレイカー"],
-    searchTerms: ["ソウルパニッシャー", "スターダストブレイカー", "Soul Punisher", "Stardust Breaker"],
+    searchTerms: [
+      "ソウルパニッシャー",
+      "スターダストブレイカー",
+      "Soul Punisher",
+      "Stardust Breaker",
+    ],
     school: "Fusion Métamol (Gogeta — Film DBZ n° 12 & DBS: Broly)",
     segClassification: "Technique de ki prismatique ☆ (Films & Supervisé)",
     segCategory: "ki-basic",
@@ -240,8 +245,7 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
         speaker: "Piccolo — Dragon Ball Z, épisode 150 / DB Kai, ép. 73",
         quoteJa: "これで終わりだ、セル！！くらえ、激烈光弾！！",
         romaji: "Kore de owari da, Seru!! Kurae, Gekiretsu Kōdan!!",
-        translationFr:
-          "« C'est fini pour toi, Cell !! Prends ça, Gekiretsu Kōdan !! »",
+        translationFr: "« C'est fini pour toi, Cell !! Prends ça, Gekiretsu Kōdan !! »",
         sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 150 · Manga Tome 31, chap. 370",
         sourceHref: "/wiki/episodes",
       },
@@ -291,7 +295,8 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
         title: "Mention dans V-Jump (Beerus & Toppo — Pouvoir de Destruction)",
         tier: "databook",
         quoteJa: "ビルスと同じく破壊神の力を持つトッポも、「破壊の刻印」の付与が可能。",
-        romaji: "Birusu to onajiku Hakaishin no chikara o motsu Toppo mo, « Hakai no kokuin » no fuyo ga kanō.",
+        romaji:
+          "Birusu to onajiku Hakaishin no chikara o motsu Toppo mo, « Hakai no kokuin » no fuyo ga kanō.",
         translationFr:
           "Les publications officielles *V-Jump* (2026) confirment le partage du pouvoir de Destruction entre Beerus et le candidat Dieu de la Destruction Toppo.",
         sourceLabel: "V-Jump Septembre 2026, p. 13 (pl. 091)",
@@ -319,7 +324,8 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
         tier: "supervised",
         speaker: "Jaco / Roi Galactique & Hit — Dragon Ball Super, épisode 38–39",
         quoteJa: "時を0.1秒だけとばしているんだ！ — 今は0.2秒… いや、0.5秒まで成長したぞ。",
-        romaji: "Toki o reiten-ichibyō dake tobashite irun da! — Ima wa reiten-nibyō… Iya, reiten-gobyō made seichō shita zo.",
+        romaji:
+          "Toki o reiten-ichibyō dake tobashite irun da! — Ima wa reiten-nibyō… Iya, reiten-gobyō made seichō shita zo.",
         translationFr:
           "« Il saute 0,1 seconde dans le temps ! — Je suis passé à 0,2 seconde… puis 0,5 seconde en plein combat. » — Hit améliore sa technique face à Son Goku Super Saiyan Blue Kaiō-ken.",
         sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 38–39",
@@ -331,7 +337,8 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
         tier: "supervised",
         speaker: "Whis — Manga Dragon Ball Super, Tome 2, chap. 13",
         quoteJa: "ヒットの時とばしは、自分と同等かそれ以下の相手にしか完全には効かないのです。",
-        romaji: "Hitto no Tokitobashi wa, jibun to dōtō ka sore ika no aite ni shika kanzen ni wa kikanai no desu.",
+        romaji:
+          "Hitto no Tokitobashi wa, jibun to dōtō ka sore ika no aite ni shika kanzen ni wa kikanai no desu.",
         translationFr:
           "« Le Saut temporel de Hit ne fonctionne pleinement que contre un adversaire de niveau équivalent ou inférieur au sien. »",
         sourceLabel: "Manga Dragon Ball Super, Tome 2, chap. 13",
@@ -522,6 +529,455 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
           "« Contemple cette lame magnifique ! Je vais te transpercer avec le ki d'un dieu ! » — Goku Black transperce Vegeta Super Saiyan Blue d'un seul coup.",
         sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 56 · Manga DBS, chap. 20",
         sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["ultra-ego", "wagamama-no-gokui"],
+    jaHeadwords: ["我儘の極意"],
+    searchTerms: ["我儘の極意", "Ultra Ego", "Wagamama no Gokui", "Doctrine de la Destruction"],
+    school: "Voie des Dieux de la Destruction (Beerus → Vegeta)",
+    segClassification: "Technique divine — État de Destruction (破壊神の技)",
+    segCategory: "ki-support",
+    mechanics:
+      "État martial et technique divine élaborée par Vegeta à partir de l'enseignement de Beerus. Contrairement à l'Ultra Instinct qui exige l'absence de pensée, l'Ultra Ego alimente le ki destructeur par la soif de combat et chaque dégât encaissé.",
+    execution:
+      "Vegeta libère une aura violette de Destruction tout en renonçant à la prudence défensive : plus son esprit s'embrase dans l'affrontement, plus sa puissance brute et ses projectiles de *Hakai* s'intensifient.",
+    strengthsAndLimits:
+      "Permet une escalade de puissance fulgurante face à Granola puis Gas, mais ne soigne pas les blessures physiques : un excès de dégâts accumulés finit par épuiser le corps avant la victoire.",
+    citations: [
+      {
+        key: "ultra-ego-dbs-ch74",
+        title: "Vegeta baptise l'Ultra Ego face à Granola",
+        tier: "supervised",
+        speaker: "Vegeta — Manga Dragon Ball Super, chapitre 74",
+        quoteJa: "我儘の極意… とでも呼んでおこうか。",
+        romaji: "Wagamama no Gokui… to demo yonde okō ka.",
+        translationFr:
+          "« Appelons cela… l'Ultra Ego (la Doctrine de la Volonté Propre). » — Vegeta dévoile la voie enseignée par Beerus, symétrique opposé de l'Ultra Instinct de Goku.",
+        sourceLabel: "Manga Dragon Ball Super, Tome 17, chap. 74",
+        sourceHref: "/wiki/manga",
+      },
+    ],
+  },
+  {
+    slugs: ["cage-temporelle", "time-cage", "toki-no-rogoku"],
+    jaHeadwords: ["時の牢獄"],
+    searchTerms: ["時の牢獄", "Cage Temporelle", "Time Cage", "Toki no Rōgoku"],
+    school: "Arts d'assassinat temporel — Hit (Univers 6)",
+    segClassification: "Technique temporelle — Confinement (時空操作)",
+    segCategory: "special",
+    mechanics:
+      "Évolution défensive et immobilisatrice du *Saut Temporel* : Hit enferme la cible dans une boucle continue de temps figé qui suspend tout mouvement tant qu'il maintient sa concentration.",
+    execution:
+      "Hit absorbe d'abord le rythme de son adversaire puis délivre une frappe précise au torse projetant un champ violet concentrique autour de la cible.",
+    strengthsAndLimits:
+      "Immobilise même Jiren pendant plusieurs instants au Tournoi du Pouvoir, mais demande à Hit de rester statique ; un adversaire dont la force brute transcende le temps finit par briser la cage.",
+    citations: [
+      {
+        key: "timecage-dbs-ep111",
+        title: "Vados commente la Cage Temporelle brisée par Jiren",
+        tier: "supervised",
+        speaker: "Vados — Dragon Ball Super, épisode 111",
+        quoteJa: "ジレンの力は、時さえも超越しているのです。",
+        romaji: "Jiren no chikara wa, toki sae mo chōetsu shite iru no desu.",
+        translationFr:
+          "« La puissance de Jiren transcende le temps lui-même. » — Verdict de Vados lorsque Jiren brise la Cage Temporelle de Hit.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 111",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["faux-de-ki-rose", "faux-du-chagrin", "sickle-of-sorrow"],
+    jaHeadwords: ["神裂斬・鎌"],
+    searchTerms: ["神裂斬・鎌", "Faux de Ki", "Faux du Chagrin", "Sickle of Sorrow"],
+    school: "Goku Black (Super Saiyan Rosé)",
+    segClassification: "Technique divine — Arme de ki & Faille dimensionnelle",
+    segCategory: "ki-morph",
+    mechanics:
+      "Extension de la Lame de Ki Divine en une faux incandescente nourrie par la colère de Goku Black. Un seul arc dans le vide déchire l'espace-temps et génère des clones de ki autonomes.",
+    execution:
+      "Goku Black traverse sa propre paume de ki rose pour matérialiser la hampe et la lame courbée de la faux, puis fend l'air pour ouvrir une brèche pourpre.",
+    strengthsAndLimits:
+      "Submerge Goku et Vegeta par une nuée de clones qui se reforment dès qu'ils sont frappés ; Goku Black lui-même admet ignorer jusqu'où mène la faille qu'il vient d'ouvrir.",
+    citations: [
+      {
+        key: "sickle-dbs-ep63",
+        title: "Ouverture de la faille dimensionnelle",
+        tier: "supervised",
+        speaker: "Goku Black — Dragon Ball Super, épisode 63",
+        quoteJa: "この怒りが、私にさらなる力を与えてくれた！",
+        romaji: "Kono ikari ga, watashi ni saranaru chikara o ataete kureta!",
+        translationFr:
+          "« Cette colère m'a conféré un pouvoir encore supérieur ! » — Goku Black forge sa faux rose et fend le ciel en deux.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 63",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["epee-de-l-espoir", "genkidama-sword", "kibo-no-tsurugi"],
+    jaHeadwords: ["希望の剣"],
+    searchTerms: ["希望の剣", "Épée de l'Espoir", "Genkidama Sword", "Kibō no Tsurugi"],
+    school: "Trunks du Futur (Énergie collective de la Terre)",
+    segClassification: "Technique spirituelle — Lame de Genki",
+    segCategory: "ki-morph",
+    mechanics:
+      "Collecte inconsciente du *genki* de tous les survivants de la Terre, de Goku et de Vegeta, condensé autour de la lame brisée de Trunks du Futur en une épée de lumière colossale.",
+    execution:
+      "L'énergie se rassemble en sphère au-dessus de Trunks avant de s'absorber dans son corps puis de jaillir le long de sa garde brisée pour porter une estocade décisive.",
+    strengthsAndLimits:
+      "Parvient à trancher en deux le corps corrompu de Zamasu Fusionné, mais ne peut détruire son esprit immortel qui finit par contaminer le ciel de l'univers.",
+    citations: [
+      {
+        key: "hopesword-dbs-ep66",
+        title: "Trunks concentre l'espoir des mortels",
+        tier: "supervised",
+        speaker: "Trunks du Futur — Dragon Ball Super, épisode 66",
+        quoteJa: "みんなの力が… オレの剣に集まってくる！！",
+        romaji: "Minna no chikara ga… ore no ken ni atsumatte kuru!!",
+        translationFr:
+          "« La force de tout le monde… se rassemble dans mon épée !! » — Trunks tranche Zamasu Fusionné d'un coup ascendant.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 66",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["foudre-d-absolution", "lightning-of-absolution", "zettai-no-ikazuchi"],
+    jaHeadwords: ["絶対の雷"],
+    searchTerms: ["絶対の雷", "Foudre d'Absolution", "Lightning of Absolution"],
+    school: "Zamasu Fusionné (Halo de Lumière)",
+    segClassification: "Technique divine — Décharge de ki",
+    segCategory: "ki-basic",
+    mechanics:
+      "Attaque de zone invoquée depuis le Halo de Lumière blanche derrière le dos de Zamasu Fusionné, libérant une pluie d'éclairs divins violets.",
+    execution:
+      "Zamasu écarte les bras tandis que son halo incandescent pivote et projette des arcs électriques massifs sur tout le champ de bataille.",
+    strengthsAndLimits:
+      "Sature le terrain et met en difficulté Goku, Vegeta et Trunks ; la destruction du Halo par le *Kamehameha* à pleine puissance de Goku prive Zamasu de cette offensive.",
+    citations: [
+      {
+        key: "absolution-dbs-ep65",
+        title: "Invocation de la Foudre d'Absolution",
+        tier: "supervised",
+        speaker: "Zamasu Fusionné — Dragon Ball Super, épisode 65",
+        quoteJa: "絶対の雷よ、罪深き人間どもを滅ぼせ！",
+        romaji: "Zettai no ikazuchi yo, tsumibukaki ningen-domo o horobose!",
+        translationFr:
+          "« Foudre d'Absolution, anéantis ces humains pécheurs ! » — Déchaînement du Halo de Lumière sur la capitale en ruines.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 65",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["colere-divine", "holy-wrath", "seinaru-gekirin"],
+    jaHeadwords: ["聖なる逆鱗"],
+    searchTerms: ["聖なる逆鱗", "Colère Divine", "Holy Wrath", "Seinaru Gekirin"],
+    school: "Zamasu Fusionné",
+    segClassification: "Technique divine — Sphère d'énergie massive",
+    segCategory: "ki-basic",
+    mechanics:
+      "Condensation d'une sphère de ki divin orangé semblable à un soleil miniature, lancée par Zamasu Fusionné pour purifier le monde des mortels.",
+    execution:
+      "Formée du bout d'un seul doigt levé puis projetée d'un geste descendant de la paume.",
+    strengthsAndLimits:
+      "Exige un *Canon Garric Père-Fils* de Vegeta et Trunks pour être contenue (ép. 65), puis est aisément dissipée par Vegetto Super Saiyan Blue (ép. 66).",
+    citations: [
+      {
+        key: "holywrath-dbs-ep65",
+        title: "Lancement de la Colère Divine",
+        tier: "supervised",
+        speaker: "Zamasu Fusionné — Dragon Ball Super, épisode 65",
+        quoteJa: "聖なる逆鱗！神の裁きを受けるがいい！",
+        romaji: "Seinaru Gekirin! Kami no sabaki o ukeru ga ii!",
+        translationFr:
+          "« Colère Divine ! Recevez le jugement d'un dieu ! » — Zamasu projette son soleil ardent sur Vegeta et Trunks.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 65–66",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["rembobinage-temporel", "temporal-do-over", "jikan-modoshi"],
+    jaHeadwords: ["時間戻し"],
+    searchTerms: ["時間戻し", "Rembobinage Temporel", "Temporal Do-Over", "3 minutes"],
+    school: "Art des Anges guides (Whis)",
+    segClassification: "Technique temporelle — Inversion limitée (天使の技)",
+    segCategory: "special",
+    mechanics:
+      "Pouvoir angélique inversant le flux temporel de l'univers jusqu'à trois minutes en arrière afin d'empêcher un événement irréversible.",
+    execution:
+      "Whis frappe le sol de son sceptre ou décrit un arc lumineux, ramenant l'ensemble des êtres (sauf ceux protégés par sa bulle) trois minutes dans le passé.",
+    strengthsAndLimits:
+      "Plafonnée strictement à trois minutes et inutilisable deux fois d'affilée : Whis avertit que manipuler le temps à la légère brise l'équilibre cosmique.",
+    citations: [
+      {
+        key: "rewind-dbs-ep27",
+        title: "Whis explique la limite des trois minutes",
+        tier: "supervised",
+        speaker: "Whis — Dragon Ball Super, épisode 27 / Film La Résurrection de 'F'",
+        quoteJa: "戻せるのは、せいぜい三分前までですよ。",
+        romaji: "Modoseru no wa, seizei sanpun-mae made desu yo.",
+        translationFr:
+          "« Je ne peux remonter le temps que de trois minutes au maximum. » — Whis offre une seconde chance à Goku pour éliminer Freezer avant la destruction de la Terre.",
+        sourceLabel: "Film supervisé La Résurrection de 'F' · Animé DBS, ép. 27 & 59",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["absorption-planetaire-moro", "planet-energy-absorption", "magie-de-moro"],
+    jaHeadwords: ["星のエネルギー吸収"],
+    searchTerms: ["星のエネルギー吸収", "Absorption Planétaire", "Magie de Moro"],
+    school: "Sorcellerie ancienne — Moro (Dévoreur de Planètes)",
+    segClassification: "Magie & Absorption — Drain de ki à distance",
+    segCategory: "special",
+    mechanics:
+      "Sortilège permettant à Moro de drainer à distance le ki des combattants et la vitalité de planètes entières pour la condenser en sphère comestible.",
+    execution:
+      "Moro lève les mains pour aspirer la force vitale environnante en flux lumineux, vidant ses ennemis de leur transformation avant d'ingérer l'énergie accumulée.",
+    strengthsAndLimits:
+      "Rend inutilisables les transformations gourmandes en ki (SSJ Blue) sur Nouvelle Namek ; intégralement contrée par la *Scission Forcée de l'Esprit* de Vegeta.",
+    citations: [
+      {
+        key: "moro-absorb-ch46",
+        title: "Moro dévore l'énergie de Nouvelle Namek",
+        tier: "supervised",
+        speaker: "Moro — Manga Dragon Ball Super, chapitre 46",
+        quoteJa: "この星の命も、貴様らの気も、すべて我が糧となる！",
+        romaji: "Kono hoshi no inochi mo, kisama-ra no ki mo, subete waga kate to naru!",
+        translationFr:
+          "« La vie de cette planète comme votre ki deviendront tous ma nourriture ! » — Moro draine Goku et Vegeta jusqu'à les ramener à leur forme de base.",
+        sourceLabel: "Manga Dragon Ball Super, Tome 10, chap. 45–46",
+        sourceHref: "/wiki/manga",
+      },
+    ],
+  },
+  {
+    slugs: ["copie-de-capacites-seven-three", "copy-ability", "seven-three-copy"],
+    jaHeadwords: ["能力コピー"],
+    searchTerms: ["能力コピー", "Seven-Three", "OG73-i", "Copie de capacités"],
+    school: "Technologie biomécanique — OG73-i (Seven-Three) & Moro",
+    segClassification: "Capacité spéciale — Mimétisme intégral",
+    segCategory: "special",
+    mechanics:
+      "En saisissant la nuque d'un adversaire, Seven-Three enregistre ses techniques, sa race et son niveau de puissance dans l'un de ses trois emplacements mémoire pendant 30 minutes.",
+    execution:
+      "Une saisie rapide de l'arrière du cou déclenche l'illumination des gemmes frontales de l'androïde ; un seul profil copié peut être activé à la fois.",
+    strengthsAndLimits:
+      "Moro supprime la limite des 30 minutes sur sa propre sauvegarde après avoir absorbé Seven-Three, mais copier le pouvoir divin de l'Ange Merus dépasse la résistance de son propre corps (ch. 65).",
+    citations: [
+      {
+        key: "73copy-dbs-ch53",
+        title: "Règle des 30 minutes expliquée contre Piccolo",
+        tier: "supervised",
+        speaker: "Shimorekka — Manga Dragon Ball Super, chapitre 53",
+        quoteJa: "首の後ろを掴めば、三十分間その相手の能力を完全にコピーできる。",
+        romaji:
+          "Kubi no ushiro o tsukameba, sanjippunkan sono aite no nōryoku o kanzen ni kopī dekiru.",
+        translationFr:
+          "« S'il saisit la nuque, il peut copier intégralement les capacités de sa cible pendant trente minutes. » — Présentation du système de copie d'OG73-i.",
+        sourceLabel: "Manga Dragon Ball Super, Tome 12, chap. 53–54 · Tome 14, chap. 62",
+        sourceHref: "/wiki/manga",
+      },
+    ],
+  },
+  {
+    slugs: ["avatar-de-ki-geant", "giant-ki-avatar", "susanoo-goku"],
+    jaHeadwords: ["巨大気アバター"],
+    searchTerms: ["巨大気アバター", "Avatar de Ki Géant", "Giant Ki Avatar"],
+    school: "Ultra Instinct — Maîtrise avancée du ki divin (Son Goku)",
+    segClassification: "Technique divine — Projection astrale de ki",
+    segCategory: "ki-morph",
+    mechanics:
+      "Projection d'un corps de ki translucide gigantesque à l'effigie de Son Goku, lui permettant de rivaliser physiquement avec un ennemi à l'échelle planétaire ou de saisir un adversaire à distance.",
+    execution:
+      "En concentrant un afflux massif de ki divin en Ultra Instinct, Goku déploie autour de lui une silhouette colossale qui reproduit fidèlement chacun de ses gestes.",
+    strengthsAndLimits:
+      "Neutralise Moro fusionné à la Terre (ch. 66) puis projette Gas dans l'espace (ch. 86) ; exige une concentration et une réserve de ki divin exceptionnelles.",
+    citations: [
+      {
+        key: "kiavatar-dbs-ch66",
+        title: "Goku déploie son avatar géant contre Moro-Terre",
+        tier: "supervised",
+        speaker: "Manga Dragon Ball Super, chapitre 66",
+        quoteJa: "悟空の気が巨大な姿となってモロを受け止めた！",
+        romaji: "Gokū no ki ga kyodai na sugata to natte Moro o uketometa!",
+        translationFr:
+          "Le ki divin de Son Goku prend la forme d'un géant lumineux pour bloquer l'assaut de Moro fusionné à la Terre et exposer son cristal frontal.",
+        sourceLabel: "Manga Dragon Ball Super, Tome 15, chap. 66 · Tome 20, chap. 86",
+        sourceHref: "/wiki/manga",
+      },
+    ],
+  },
+  {
+    slugs: ["impact-de-puissance", "power-impact"],
+    jaHeadwords: ["パワーインパクト"],
+    searchTerms: ["パワーインパクト", "Power Impact", "Impact de Puissance"],
+    school: "Pride Troopers — Jiren (Univers 11)",
+    segClassification: "Technique de ki — Sphère explosive retardée",
+    segCategory: "ki-basic",
+    mechanics:
+      "Sphère de ki incandescent écarlate lancée par Jiren qui entraîne l'adversaire avant d'exploser en une déflagration colossale au signal de son poing refermé.",
+    execution:
+      "Jiren projette l'orbe d'une main puis referme lentement le poing pour déclencher la détonation finale.",
+    strengthsAndLimits:
+      "Assomme Kale Berserker en un coup (ép. 100) et repousse Goku Super Saiyan Blue ; finit par être contrée par Goku Ultra Instinct maîtrisé (ép. 130).",
+    citations: [
+      {
+        key: "powerimpact-dbs-ep100",
+        title: "Sentence de Jiren après l'Impact de Puissance",
+        tier: "supervised",
+        speaker: "Jiren — Dragon Ball Super, épisode 100 & 110",
+        quoteJa: "終わりだ。",
+        romaji: "Owari da.",
+        translationFr:
+          "« C'est terminé. » — Réplique glaciale de Jiren au moment où il referme le poing pour faire exploser son Impact de Puissance.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 100, 109–110, 129–130",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["frappe-oculaire-invisible", "invisible-eye-blast", "jiren-glare"],
+    jaHeadwords: ["不可視の眼撃"],
+    searchTerms: ["不可視の眼撃", "Frappe Oculaire Invisible", "Glare", "Regard de Jiren"],
+    school: "Jiren (Univers 11)",
+    segClassification: "Technique de ki — Onde cinétique oculaire",
+    segCategory: "ki-focused",
+    mechanics:
+      "Projection d'une onde de choc cinétique invisible par le simple regard de Jiren, sans mouvement des bras ni incantation.",
+    execution:
+      "Un bref éclair rougeâtre dans les yeux de Jiren libère une pression invisible capable de repousser des attaques titanesques ou de frapper à répétition.",
+    strengthsAndLimits:
+      "Repousse le *Genkidama* de l'Univers 7 (ép. 109–110) et neutralise Hit ; perd son effet de surprise face à l'esquive instinctive de l'Ultra Instinct.",
+    citations: [
+      {
+        key: "jirenglare-dbs-ep109",
+        title: "Jiren repousse le Genkidama d'un seul regard",
+        tier: "supervised",
+        speaker: "Krillin & Ten Shin Han — Dragon Ball Super, épisode 109–110",
+        quoteJa: "目だけで元気玉を押し返しているだと！？",
+        romaji: "Me dake de Genkidama o oshikaeshite iru da to!?",
+        translationFr:
+          "« Il repousse le Genkidama rien qu'avec son regard !? » — Stupéfaction des gradins de l'Univers 7 devant la pression oculaire de Jiren.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 109–111",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["vitesse-de-la-lumiere-dyspo", "super-maximum-light-speed-mode", "cho-saikosoku-mode"],
+    jaHeadwords: ["超最高速モード"],
+    searchTerms: ["超最高速モード", "Vitesse Lumière Ultime", "Light Speed Mode", "Dyspo"],
+    school: "Pride Troopers — Dyspo (Univers 11)",
+    segClassification: "Technique de déplacement — Accélération extrême",
+    segCategory: "ki-movement",
+    mechanics:
+      "Technique d'accélération fulgurante enveloppant Dyspo d'une aura violette qui dépasse la vitesse de la lumière et échappe au suivi optique du GodPad de Zeno.",
+    execution:
+      "Dyspo concentre son ki dans ses jambes et son aura pour enchaîner des accélérations linéaires quasi instantanées.",
+    strengthsAndLimits:
+      "Prend de vitesse Golden Freezer et Hit ; sa trajectoire linéaire le rend vulnérable au confinement dans une cage laser (Freezer & Gohan, ép. 124).",
+    citations: [
+      {
+        key: "dyspospeed-dbs-ep124",
+        title: "Déclenchement du Mode Vitesse Lumière Ultime",
+        tier: "supervised",
+        speaker: "Dyspo — Dragon Ball Super, épisode 124",
+        quoteJa: "見せてやるぜ！オレの超最高速モードをな！！",
+        romaji: "Misete yaru ze! Ore no Chō Saikōsoku Mōdo o na!!",
+        translationFr:
+          "« Je vais te montrer mon Mode Vitesse Lumière Ultime !! » — Dyspo surpasse Golden Freezer en vitesse pure avant le piège combiné avec Gohan.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 104 & 124",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["rayon-gigantesque-kefla", "gigantic-burst", "kefla-ray"],
+    jaHeadwords: ["ギガンティックバースト"],
+    searchTerms: ["ギガンティックバースト", "Gigantic Burst", "Rayon Gigantesque", "Kefla"],
+    school: "Fusion Potalas — Kefla (Univers 6)",
+    segClassification: "Technique de ki — Barrage omnidirectionnel & Rayon final",
+    segCategory: "ki-basic",
+    mechanics:
+      "Déferlement simultané de lasers rouge et émeraude couvrant tout le champ de bataille, culminant en un faisceau massif à pleine puissance en Super Saiyan 2.",
+    execution:
+      "Kefla libère une spirale de rayons autour d'elle puis concentre son énergie résiduelle en un tir frontal direct.",
+    strengthsAndLimits:
+      "Dotée d'une puissance capable de pulvériser une large portion de l'arène, mais contournée par l'esquive acrobatique et le *Kamehameha* glissé de Goku Ultra Instinct Signe (ép. 116).",
+    citations: [
+      {
+        key: "keflaburst-dbs-ep116",
+        title: "Assaut final de Kefla face à l'Ultra Instinct Signe",
+        tier: "supervised",
+        speaker: "Kefla — Dragon Ball Super, épisode 116",
+        quoteJa: "これでも避けられるもんなら避けてみな！！",
+        romaji: "Kore demo yokerareru mon nara yokete mina!!",
+        translationFr:
+          "« Essaie donc d'esquiver ça si tu le peux !! » — Kefla déchaîne ses rayons avant d'être éliminée par le Kamehameha glissé de Goku.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 116",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
+  },
+  {
+    slugs: ["sniping-des-points-vitaux", "vital-point-sniping", "cereal-eye-sniping"],
+    jaHeadwords: ["急所狙撃"],
+    searchTerms: ["急所狙撃", "Points Vitaux", "Vital Point Sniping", "Granola"],
+    school: "Peuple Céréalien — Granola",
+    segClassification: "Technique de ki — Tir chirurgical de précision",
+    segCategory: "ki-focused",
+    mechanics:
+      "Exploitation de l'œil droit évolué des Céréaliens pour visualiser le flux sanguin et les points vitaux adverses, puis frapper exactement ces failles à distance par un rayon fin.",
+    execution:
+      "Granola verrouille visuellement le point faible de la garde ennemie et décoche une impulsion de ki ultrarapide du bout des doigts.",
+    strengthsAndLimits:
+      "Neutralise Goku Ultra Instinct dès qu'une infime baisse de précision survient (ch. 73) ; perd son efficacité lorsque l'adversaire déplace ses organes ou esquive de façon totalement imprévisible.",
+    citations: [
+      {
+        key: "granolasnipe-dbs-ch73",
+        title: "Granola repère la faille de l'Ultra Instinct",
+        tier: "supervised",
+        speaker: "Granola — Manga Dragon Ball Super, chapitre 73",
+        quoteJa: "見えたぞ… わずかな隙と急所が！",
+        romaji: "Mieta zo… wazuka na suki to kyūsho ga!",
+        translationFr:
+          "« Je l'ai vu… cette infime ouverture et ton point vital ! » — Granola met hors combat Goku d'un seul tir chirurgical.",
+        sourceLabel: "Manga Dragon Ball Super, Tome 17, chap. 72–76",
+        sourceHref: "/wiki/manga",
+      },
+    ],
+  },
+  {
+    slugs: ["creation-d-armes-de-ki-gas", "ki-weapon-creation", "gas-weapons"],
+    jaHeadwords: ["気の武器具現化"],
+    searchTerms: ["気の武器具現化", "Armes de Ki", "Ki Weapon Creation", "Gas"],
+    school: "Famille Heeter — Gas",
+    segClassification: "Technique de ki — Matérialisation d'arsenal",
+    segCategory: "ki-morph",
+    mechanics:
+      "Solidification instantanée du ki en armes variées (boucliers, lances, chaînes, fléau, marteau géant) adaptées en temps réel à la distance et au style de l'adversaire.",
+    execution:
+      "Gas façonne son ki dans ses mains ou dans l'air autour de sa cible, alternant instantanément entre entrave (chaînes) et impact lourd (marteau/lances).",
+    strengthsAndLimits:
+      "Offre une polyvalence redoutable contre Granola, Goku et Vegeta tout au long de l'arc Granola, mais reste tributaire de l'endurance vitale décroissante de Gas.",
+    citations: [
+      {
+        key: "gasweapons-dbs-ch78",
+        title: "Arsenal de ki matérialisé par Gas",
+        tier: "supervised",
+        speaker: "Elec & Gas — Manga Dragon Ball Super, chapitre 78–79",
+        quoteJa: "ガスは昔から気の武器を自在に作り出す達人だ。",
+        romaji: "Gasu wa mukashi kara ki no buki o jizai ni tsukuridasu tatsujin da.",
+        translationFr:
+          "« Depuis toujours, Gas est un maître dans l'art de matérialiser librement des armes de ki. » — Démonstration de l'arsenal solide de Gas face à Granola.",
+        sourceLabel: "Manga Dragon Ball Super, Tome 18–20, chap. 78–86",
+        sourceHref: "/wiki/manga",
       },
     ],
   },

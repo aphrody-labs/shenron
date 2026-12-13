@@ -8,6 +8,7 @@ import {
   sortCharacterTransformations,
   stripCharacterVersionSuffix,
 } from "@/lib/character-page-helpers";
+import { DBS_CANONICAL_TECHNIQUES, findDbsCanonicalTechnique } from "@/lib/technique-dbs-catalog";
 import { db } from "@/lib/db";
 import {
   botCharacters,
@@ -1684,7 +1685,7 @@ export async function getShenronTechniques(): Promise<DBTechnique[]> {
       .from(botTechniques)
       .leftJoin(botCharacters, eq(botTechniques.creatorId, botCharacters.id))
       .where(eq(botTechniques.visible, true));
-    return rows.map((r) => ({
+    const dbItems: DBTechnique[] = rows.map((r) => ({
       id: r.t.id,
       slug: r.t.slug,
       name: r.t.name,
@@ -1700,6 +1701,39 @@ export async function getShenronTechniques(): Promise<DBTechnique[]> {
       article: r.t.article ?? null,
       articleSources: r.t.articleSources ?? null,
     }));
+
+    const existingSlugs = new Set(dbItems.map((t) => t.slug.toLowerCase()));
+    const creatorImageByName = new Map<string, string>();
+    for (const item of dbItems) {
+      if (item.creatorName && item.creatorImage) {
+        creatorImageByName.set(item.creatorName.toLowerCase(), item.creatorImage);
+      }
+    }
+
+    const dbsAdditions: DBTechnique[] = [];
+    for (const entry of DBS_CANONICAL_TECHNIQUES) {
+      const taken =
+        existingSlugs.has(entry.slug.toLowerCase()) ||
+        (entry.aliases ?? []).some((a) => existingSlugs.has(a.toLowerCase()));
+      if (taken) continue;
+      dbsAdditions.push({
+        id: entry.id,
+        slug: entry.slug,
+        name: entry.name,
+        nameJa: entry.nameJa,
+        nameRomaji: entry.nameRomaji,
+        description: entry.description,
+        type: entry.type,
+        creatorId: null,
+        creatorName: entry.creatorName,
+        creatorImage: creatorImageByName.get(entry.creatorName.toLowerCase()) ?? null,
+        image: null,
+        article: entry.article,
+        articleSources: [...entry.articleSources],
+      });
+    }
+
+    return [...dbItems, ...dbsAdditions];
   } catch (e) {
     console.error("[shenron] getShenronTechniques a échoué:", e);
     return [];
@@ -1722,7 +1756,77 @@ export async function getShenronTechnique(slug: string): Promise<DBTechnique | n
       .leftJoin(botCharacters, eq(botTechniques.creatorId, botCharacters.id))
       .where(and(eq(botTechniques.slug, slug), eq(botTechniques.visible, true)))
       .limit(1);
-    if (!r || !r.t) return null;
+    if (!r || !r.t) {
+      const dbsEntry = findDbsCanonicalTechnique(slug);
+      if (!dbsEntry) return null;
+
+      let creatorId: number | null = null;
+      let creatorSlug: string | null = null;
+      let creatorImage: string | null = null;
+      const practitioners: RelatedCharacter[] = [];
+      try {
+        const wantedNames = new Set(
+          [dbsEntry.creatorName, ...dbsEntry.practitionerNames].map((n) => n.toLowerCase()),
+        );
+        const chars = await db
+          .select({
+            id: botCharacters.id,
+            name: botCharacters.name,
+            nameJa: botCharacters.nameJa,
+            nameRomaji: botCharacters.nameRomaji,
+            image: botCharacters.image,
+            race: botCharacters.race,
+          })
+          .from(botCharacters)
+          .where(eq(botCharacters.visible, true));
+
+        const seenIds = new Set<number>();
+        for (const c of chars) {
+          const lower = c.name.toLowerCase();
+          if (!wantedNames.has(lower)) continue;
+          const cSlug = formatCharacterSlug(c);
+          if (lower === dbsEntry.creatorName.toLowerCase() && creatorId == null) {
+            creatorId = c.id;
+            creatorSlug = cSlug;
+            creatorImage = c.image;
+          }
+          if (!seenIds.has(c.id)) {
+            seenIds.add(c.id);
+            practitioners.push({
+              id: c.id,
+              slug: cSlug,
+              name: c.name,
+              image: c.image,
+              race: c.race,
+            });
+          }
+        }
+      } catch {
+        // Fallback gracieux sans pratiquants liés
+      }
+
+      return {
+        id: dbsEntry.id,
+        slug: dbsEntry.slug,
+        name: dbsEntry.name,
+        nameJa: dbsEntry.nameJa,
+        nameRomaji: dbsEntry.nameRomaji,
+        description: dbsEntry.description,
+        type: dbsEntry.type,
+        creatorId,
+        creatorSlug,
+        creatorName: dbsEntry.creatorName,
+        creatorImage,
+        image: null,
+        article: dbsEntry.article,
+        articleSources: [...dbsEntry.articleSources],
+        practitioners,
+        battles: [],
+        debutEpisode: null,
+        debutChapter: null,
+        relatedTransformations: [],
+      };
+    }
 
     let creatorId = r.t.creatorId;
     let creatorName = r.charName ?? null;
