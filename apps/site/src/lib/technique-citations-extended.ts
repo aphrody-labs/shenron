@@ -436,6 +436,22 @@ export const EXTENDED_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[] = [
       "Sans geste des mains, le combattant fixe sa cible et projette deux rayons instantanés depuis ses yeux.",
     strengthsAndLimits:
       "Extrêmement rapide et difficile à anticiper car elle ne requiert aucune posture préalable.",
+    notableVariants: [
+      "Kōsengan classique (Piccolo Daimaō, Piccolo, Tenshinhan, Freezer)",
+      "Frappe Oculaire Invisible / Glare (不可視の眼撃, Jiren — DBS ép. 109–111)",
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-kosengan-jiren-glare",
+        variantName: "Frappe Oculaire Invisible (Jiren — DBS)",
+        variantNameJa: "不可視の眼撃",
+        quoteJa: "目だけで元気玉を押し返しているだと！？",
+        translationFr:
+          "« Il repousse le Genkidama rien qu'avec son regard !? » — Évolution cinétique invisible du rayon oculaire déployée par Jiren au Tournoi du Pouvoir pour repousser le Genkidama de l'Univers 7 et parer des assauts sans bouger un muscle.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 109–111",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
     citations: [
       {
         key: "kosengan-d7-136",

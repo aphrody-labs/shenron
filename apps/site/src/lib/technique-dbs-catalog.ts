@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Catalogue éditorial canonique des techniques de *Dragon Ball Super* (Animé,
- * Manga & Films supervisés par Akira Toriyama) absentes des guides historiques
- * publiés avant 2013 (Daizenshuu, Super Exciting Guide, Chōzenshū).
+ * Catalogue éditorial canonique des techniques distinctes de *Dragon Ball Super*
+ * (Animé, Manga & Films supervisés par Akira Toriyama) absentes des guides
+ * historiques publiés avant 2013 (Daizenshuu, Super Exciting Guide, Chōzenshū).
  *
- * Chaque entrée est sourcée directement sur les épisodes de l'animé DBS,
- * les chapitres du manga DBS et les films supervisés. Lorsqu'une fiche est
- * créée en base (`bot.db_techniques`) avec le même `slug`, la ligne PostgreSQL
- * prime automatiquement.
+ * Les techniques qui sont des variantes d'une technique déjà existante
+ * (Final Kamehameha → Kamehameha, Épée de l'Espoir → Genkidama, Frappe Oculaire
+ * Invisible → Rayon Oculaire, Cage Temporelle → Saut Temporel, Faux de Ki Rosé →
+ * Lame de Ki Divine, Avatar de Ki Géant → Ultra Instinct) sont regroupées sur
+ * leur fiche mère sans doublon dans le catalogue.
  */
 import type { WikiSource } from "@/lib/shenron";
 
@@ -88,7 +89,13 @@ Selon l'enseignement de Beerus à Vegeta dans le manga *Dragon Ball Super* (chap
   {
     id: 90002,
     slug: "ultra-instinct-technique",
-    aliases: ["migatte-no-gokui-technique", "ultra-instinct"],
+    aliases: [
+      "migatte-no-gokui-technique",
+      "ultra-instinct",
+      "avatar-de-ki-geant",
+      "giant-ki-avatar",
+      "susanoo-goku",
+    ],
     name: "Ultra Instinct (Technique divine)",
     nameJa: "身勝手の極意",
     nameRomaji: "Migatte no Gokui",
@@ -96,7 +103,7 @@ Selon l'enseignement de Beerus à Vegeta dans le manga *Dragon Ball Super* (chap
     creatorName: "Whis",
     practitionerNames: ["Whis", "Son Goku", "Merus", "Grand Prêtre"],
     description:
-      "Discipline martiale divine des Anges permettant au corps de réagir, d'esquiver et de contre-attaquer de manière autonome sans passer par la pensée consciente.",
+      "Discipline martiale divine des Anges permettant au corps de réagir, d'esquiver et de contre-attaquer de manière autonome sans passer par la pensée consciente, incluant sa manifestation avancée en Avatar de Ki Géant.",
     article: `## Présentation
 
 L'**Ultra Instinct** (身勝手の極意, *Migatte no Gokui*) est avant tout une **technique et un état d'esprit martial** propres aux Anges, bien avant d'être la transformation aux cheveux argentés que Son Goku utilise comme levier. Whis l'introduit dès le début de *Dragon Ball Super* (épisode 18 / film *La Résurrection de 'F'*).
@@ -105,11 +112,12 @@ L'**Ultra Instinct** (身勝手の極意, *Migatte no Gokui*) est avant tout une
 
 Dans un combat ordinaire, l'information sensorielle doit voyager jusqu'au cerveau avant qu'un ordre moteur ne soit envoyé aux membres — un délai infinitésimal mais décisif à très haut niveau. L'Ultra Instinct supprime ce goulot d'étranglement : chaque partie du corps perçoit le danger et réagit par elle-même avec une précision optimale, tout en gardant un cœur parfaitement calme.
 
-## Évolution dans l'animé et le manga DBS
+## Variantes et évolutions (Animé & Manga DBS)
 
 - **Signe / Prémices (兆, *Kizashi*)** : atteint par Goku lors du Tournoi du Pouvoir (ép. 110, 116 ; manga ch. 39), où l'esquive est déjà instinctive mais l'attaque reste encore parasitée par la réflexion.
 - **Maîtrise complète** : éveillée face à Jiren (ép. 129–130 ; manga ch. 41), unifiant défense et offensive réflexes.
-- **Application en formes de base et Super Saiyan** : dans l'arc Granola (manga ch. 71–73), Whis enseigne à Goku à dissocier la technique Ultra Instinct de la transformation argentée afin de la pratiquer en permanence, puis Goku développe son propre *Vrai Ultra Instinct* (ch. 85) compatible avec ses émotions saiyennes.`,
+- **Avatar de Ki Géant (巨大気アバター)** : manifestation avancée du ki divin en Ultra Instinct (manga ch. 66 contre Moro fusionné à la Terre, puis ch. 86 pour projeter Gas hors de la planète Cereal).
+- **Application en formes de base et Vrai Ultra Instinct** : dans l'arc Granola (manga ch. 71–85), Whis enseigne à Goku à dissocier la technique de la transformation argentée, puis Goku développe son *Vrai Ultra Instinct* compatible avec ses émotions saiyennes.`,
     articleSources: [
       {
         n: 1,
@@ -121,7 +129,7 @@ Dans un combat ordinaire, l'information sensorielle doit voyager jusqu'au cervea
         n: 2,
         kind: "manga",
         url: "/wiki/manga",
-        label: "Manga Dragon Ball Super — Chapitres 39, 41, 64–66, 71–85",
+        label: "Manga Dragon Ball Super — Chapitres 39, 41, 64–66, 71–86",
       },
     ],
   },
@@ -167,7 +175,7 @@ Là où l'Ultra Instinct exige la sérénité absolue et l'esquive sans pensée,
   {
     id: 90004,
     slug: "saut-temporel",
-    aliases: ["tokitobashi", "time-skip"],
+    aliases: ["tokitobashi", "time-skip", "cage-temporelle", "time-cage", "toki-no-rogoku"],
     name: "Saut Temporel (Tokitobashi)",
     nameJa: "時とばし",
     nameRomaji: "Tokitobashi",
@@ -175,16 +183,17 @@ Là où l'Ultra Instinct exige la sérénité absolue et l'esquive sans pensée,
     creatorName: "Hit",
     practitionerNames: ["Hit"],
     description:
-      "Technique signature de l'assassin Hit de l'Univers 6 lui permettant de sauter une fraction de seconde dans le temps (0,1 s à plus de 0,5 s) pour frapper ses adversaires avant qu'ils ne puissent percevoir le mouvement.",
+      "Technique signature de l'assassin Hit de l'Univers 6 lui permettant de sauter une fraction de seconde dans le temps (0,1 s à plus de 0,5 s) et d'enfermer un adversaire dans une Cage Temporelle continue.",
     article: `## Présentation
 
 Le **Saut Temporel** (時とばし, *Tokitobashi*) est la technique signature de Hit, le tueur à gages légendaire de l'Univers 6. Introduite lors du tournoi Univers 6 contre Univers 7 (animé DBS ép. 38–40 ; manga DBS ch. 12–13), elle neutralise Vegeta Super Saiyan Blue avant même qu'il ne comprenne la nature de l'attaque.
 
-## Mécanique et évolution
+## Mécanique et variantes
 
 - **Durée initiale** : 0,1 seconde, largement suffisante pour frapper les points vitaux d'un adversaire de niveau divin.
-- **Progression en combat (Animé)** : face à Goku Super Saiyan Blue Kaïōken ×10 (ép. 39–40), Hit pousse son saut à 0,2 s, puis 0,5 s et au-delà, tout en développant le stockage du temps sauté pour créer une poche dimensionnelle parallèle (ép. 71–72).
-- **Contre-mesure dans le manga** : Whis explique (ch. 13) que la durée et l'efficacité du *Tokitobashi* diminuent lorsque l'adversaire possède une puissance nettement supérieure à celle de Hit — ce que confirment Goku Blue puis Jiren (ép. 111 / ch. 35).`,
+- **Progression en combat & Poche dimensionnelle (Animé)** : face à Goku Super Saiyan Blue Kaïōken ×10 (ép. 39–40), Hit pousse son saut à 0,2 s, puis 0,5 s et au-delà, tout en développant le stockage du temps sauté pour créer une poche dimensionnelle parallèle (ép. 71–72).
+- **Cage Temporelle (時の牢獄, *Time Cage*)** : évolution ultime dévoilée face à Jiren au Tournoi du Pouvoir (ép. 111) : Hit frappe le torse de sa cible pour la figer dans une boucle continue de temps suspendu, que seul Jiren parvient à briser par sa puissance brute.
+- **Contre-mesure dans le manga** : Whis explique (ch. 13) que la durée et l'efficacité du *Tokitobashi* diminuent lorsque l'adversaire possède une puissance nettement supérieure à celle de Hit.`,
     articleSources: [
       {
         n: 1,
@@ -197,38 +206,6 @@ Le **Saut Temporel** (時とばし, *Tokitobashi*) est la technique signature de
         kind: "manga",
         url: "/wiki/manga",
         label: "Manga Dragon Ball Super — Chapitres 12–13, 35",
-      },
-    ],
-  },
-  {
-    id: 90005,
-    slug: "cage-temporelle",
-    aliases: ["time-cage", "toki-no-rogoku"],
-    name: "Cage Temporelle (Time Cage)",
-    nameJa: "時の牢獄",
-    nameRomaji: "Toki no Rōgoku",
-    type: "Technique temporelle",
-    creatorName: "Hit",
-    practitionerNames: ["Hit"],
-    description:
-      "Technique ultime de confinement temporel utilisée par Hit lors du Tournoi du Pouvoir pour figer Jiren dans une boucle de temps suspendu continue.",
-    article: `## Présentation
-
-La **Cage Temporelle** (時の牢獄, *Toki no Rōgoku*) est l'atout ultime révélé par Hit face à Jiren lors du Tournoi du Pouvoir (animé *Dragon Ball Super*, épisode 111).
-
-## Exécution et effet
-
-Après avoir encaissé volontairement plusieurs assauts pour analyser le rythme de Jiren, Hit place une frappe directe sur son torse qui projette une onde temporelle continue autour de la cible. Tant que Hit maintient sa concentration, le temps de l'adversaire est suspendu, l'immobilisant totalement pour permettre aux alliés de l'Univers 6 de l'éjecter de l'arène.
-
-## Limite face à Jiren
-
-Vados et les dieux soulignent l'exploit, mais Jiren brise la Cage Temporelle par sa seule puissance brute : comme le commente Vados dans la transcription de l'épisode 111, *« la puissance de Jiren transcende le temps lui-même »*.`,
-    articleSources: [
-      {
-        n: 1,
-        kind: "anime",
-        url: "/wiki/episodes",
-        label: "Dragon Ball Super — Épisode 111 (Hit vs Jiren)",
       },
     ],
   },
@@ -309,34 +286,6 @@ Vegeta joint ses deux mains côte à côte paumes vers l'avant (dans une posture
     ],
   },
   {
-    id: 90008,
-    slug: "final-kamehameha",
-    name: "Final Kamehameha",
-    nameJa: "ファイナルかめはめ波",
-    nameRomaji: "Fainaru Kamehameha",
-    type: "Technique de Ki",
-    creatorName: "Vegetto",
-    practitionerNames: ["Vegetto"],
-    description:
-      "Fusion des attaques signatures de Vegeta (Final Flash) et Son Goku (Kamehameha) exécutée par Vegetto Super Saiyan Blue contre Zamasu Fusionné.",
-    article: `## Présentation
-
-Le **Final Kamehameha** (ファイナルかめはめ波) combine la concentration énergétique du *Final Flash* de Vegeta et la projection concentrée du *Kamehameha* de Son Goku. D'abord apparue dans les jeux vidéo, la technique devient pleinement canonique dans *Dragon Ball Super* lors du combat de Vegetto Super Saiyan Blue contre Zamasu Fusionné.
-
-## Exécution et contrepartie
-
-Vegetto ouvre grand les bras comme pour un *Final Flash*, rassemble la sphère dorée et bleue au creux de ses poignets joints comme pour un *Kamehameha*, puis projette un faisceau spiralé titanesque (animé DBS ép. 66 ; manga DBS ch. 23). La dépense de ki divin est telle qu'elle accélère brutalement la fin de la fusion Potalas des mortels, séparant Goku et Vegeta bien avant l'heure prévue.`,
-    articleSources: [
-      {
-        n: 1,
-        kind: "anime",
-        url: "/wiki/episodes",
-        label: "Dragon Ball Super — Épisode 66 (Vegetto Blue vs Zamasu)",
-      },
-      { n: 2, kind: "manga", url: "/wiki/manga", label: "Manga Dragon Ball Super — Chapitre 23" },
-    ],
-  },
-  {
     id: 90009,
     slug: "god-bind",
     aliases: ["lien-divin"],
@@ -367,7 +316,13 @@ Goku entoure ses mains d'un halo rouge-orangé ardent puis projette une cage d'�
   {
     id: 90010,
     slug: "lame-de-ki-divine",
-    aliases: ["kamiretsuzan", "azure-dragon-sword"],
+    aliases: [
+      "kamiretsuzan",
+      "azure-dragon-sword",
+      "faux-de-ki-rose",
+      "faux-du-chagrin",
+      "sickle-of-sorrow",
+    ],
     name: "Lame de Ki Divine (Kamiretsuzan)",
     nameJa: "神裂斬",
     nameRomaji: "Kamiretsuzan",
@@ -375,7 +330,7 @@ Goku entoure ses mains d'un halo rouge-orangé ardent puis projette une cage d'�
     creatorName: "Goku Black",
     practitionerNames: ["Goku Black", "Zamasu", "Zamasu Fusionné"],
     description:
-      "Lame d'énergie tranchante matérialisée autour de la main par Zamasu et Goku Black, déclinée en lasso d'aiguilles explosives (Divine Lasso) et en épée longue en Super Saiyan Rosé.",
+      "Lame d'énergie tranchante matérialisée autour de la main par Zamasu et Goku Black, déclinée en Lasso Divin explosif et en Faux de Ki Rosé capable de déchirer l'espace-temps.",
     article: `## Présentation
 
 La **Lame de Ki Divine** (神裂斬, *Kamiretsuzan*) est la technique de combat rapproché emblématique de Zamasu et de Goku Black. En concentrant leur ki divin autour de leur avant-bras, ils forment une lame violette ou rose vif capable de transpercer la garde d'un Super Saiyan Blue.
@@ -383,75 +338,20 @@ La **Lame de Ki Divine** (神裂斬, *Kamiretsuzan*) est la technique de combat 
 ## Variantes dans l'animé et le manga DBS
 
 - **Lame simple** : employée par Zamasu (ép. 53) et Goku Black Super Saiyan Rosé (ép. 56, ch. 19) pour transpercer Vegeta.
-- **Lasso Divin (Divine Lasso)** : Goku Black projette une salve d'aiguilles de ki rose qui se plantent dans le corps de l'adversaire avant d'exploser simultanément (ép. 56, 61).`,
+- **Lasso Divin (Divine Lasso)** : Goku Black projette une salve d'aiguilles de ki rose qui se plantent dans le corps de l'adversaire avant d'exploser simultanément (ép. 56, 61).
+- **Faux de Ki Rosé / Faux du Chagrin (神裂斬・鎌)** : dans l'épisode 63, Goku Black fait évoluer sa lame en une faux gigantesque capable de déchirer l'espace-temps et de générer une armée de clones de ki rose.`,
     articleSources: [
       {
         n: 1,
         kind: "anime",
         url: "/wiki/episodes",
-        label: "Dragon Ball Super — Épisodes 53, 56, 61",
+        label: "Dragon Ball Super — Épisodes 53, 56, 61, 63–64",
       },
       {
         n: 2,
         kind: "manga",
         url: "/wiki/manga",
         label: "Manga Dragon Ball Super — Chapitres 19–22",
-      },
-    ],
-  },
-  {
-    id: 90011,
-    slug: "faux-de-ki-rose",
-    aliases: ["faux-du-chagrin", "sickle-of-sorrow"],
-    name: "Faux de Ki Rosé (Faux du Chagrin)",
-    nameJa: "神裂斬・鎌",
-    nameRomaji: "Kamiretsuzan · Kama",
-    type: "Technique divine",
-    creatorName: "Goku Black",
-    practitionerNames: ["Goku Black"],
-    description:
-      "Évolution de la Lame de Ki Divine en une gigantesque faux d'énergie rose capable de déchirer l'espace-temps et de générer une armée de clones de ki.",
-    article: `## Présentation
-
-Dans l'épisode 63 de l'animé *Dragon Ball Super*, Goku Black canalise sa colère en Super Saiyan Rosé pour transformer sa lame de ki en une **faux gigantesque** d'énergie rose incandescente.
-
-## Faille dimensionnelle et clones
-
-D'un seul coup de faux dans le vide, Goku Black fend littéralement le tissu de l'espace-temps, ouvrant une déchirure pourpre dans le ciel d'où émergent des clones de lui-même qui se reforment en fumée rose dès qu'ils sont frappés, submergeant Goku et Vegeta jusqu'à la fusion de Black et Zamasu.`,
-    articleSources: [
-      {
-        n: 1,
-        kind: "anime",
-        url: "/wiki/episodes",
-        label: "Dragon Ball Super — Épisodes 63–64 (Faille dimensionnelle)",
-      },
-    ],
-  },
-  {
-    id: 90012,
-    slug: "epee-de-l-espoir",
-    aliases: ["genkidama-sword", "kibo-no-tsurugi"],
-    name: "Épée de l'Espoir",
-    nameJa: "希望の剣",
-    nameRomaji: "Kibō no Tsurugi",
-    type: "Technique spirituelle",
-    creatorName: "Trunks du Futur",
-    practitionerNames: ["Trunks du Futur"],
-    description:
-      "Lame d'énergie gigantesque forgée inconsciemment par Trunks du Futur à la manière d'un Genkidama, concentrant le ki de tous les survivants de la Terre, de Goku et de Vegeta autour de son épée brisée.",
-    article: `## Présentation
-
-L'**Épée de l'Espoir** (希望の剣, *Kibō no Tsurugi*) apparaît au climax de l'arc Trunks du Futur dans l'animé *Dragon Ball Super* (épisode 66).
-
-## Mécanique
-
-Alors que son épée physique est brisée face à Zamasu Fusionné, Trunks rassemble inconsciemment l'énergie vitale de tous les survivants de la Terre, de la faune restante, ainsi que le ki résiduel de Goku et Vegeta. Une sphère lumineuse semblable à un *Genkidama* se forme au-dessus de lui avant de s'absorber directement dans la garde de son épée, formant une lame de lumière colossale capable de trancher en deux le corps corrompu de Zamasu Fusionné.`,
-    articleSources: [
-      {
-        n: 1,
-        kind: "anime",
-        url: "/wiki/episodes",
-        label: "Dragon Ball Super — Épisode 66 (Climax de l'arc Zamasu)",
       },
     ],
   },
@@ -600,41 +500,6 @@ La **Copie de Capacités** est la fonction centrale d'OG73-i (surnommé *Seven-T
     ],
   },
   {
-    id: 90018,
-    slug: "avatar-de-ki-geant",
-    aliases: ["giant-ki-avatar", "susanoo-goku"],
-    name: "Avatar de Ki Géant (Ultra Instinct)",
-    nameJa: "巨大気アバター",
-    nameRomaji: "Kyodai Ki Abatā",
-    type: "Technique divine",
-    creatorName: "Son Goku",
-    practitionerNames: ["Son Goku"],
-    description:
-      "Projection colossale d'un avatar de ki divin à l'image de Son Goku, déployée en Ultra Instinct pour immobiliser Moro fusionné à la Terre puis projeter Gas hors de la planète Cereal.",
-    article: `## Présentation
-
-L'**Avatar de Ki Géant** est une manifestation spectaculaire du contrôle du ki divin développée par Son Goku en Ultra Instinct dans le manga *Dragon Ball Super* (chapitres 66 et 86).
-
-## Apparitions majeures
-
-- **Chapitre 66 (Arc Moro)** : alors que Moro fusionne avec la planète Terre, Goku matérialise un géant de ki translucide à son effigie pour soulever et immobiliser le corps titanesque de Moro, ouvrant la brèche qui lui permet de détruire le cristal frontal du sorcier.
-- **Chapitre 86 (Arc Granola)** : Goku réinvoque l'Avatar de Ki Géant face à Gas, saisissant le guerrier Heeter pour le projeter jusque dans l'espace.`,
-    articleSources: [
-      {
-        n: 1,
-        kind: "manga",
-        url: "/wiki/manga",
-        label: "Manga Dragon Ball Super — Chapitre 66 (Goku vs Moro-Terre)",
-      },
-      {
-        n: 2,
-        kind: "manga",
-        url: "/wiki/manga",
-        label: "Manga Dragon Ball Super — Chapitre 86 (Goku vs Gas)",
-      },
-    ],
-  },
-  {
     id: 90019,
     slug: "impact-de-puissance",
     aliases: ["power-impact"],
@@ -665,37 +530,6 @@ Jiren rassemble un orbe de feu écarlate dense et compact, puis le projette d'un
         kind: "manga",
         url: "/wiki/manga",
         label: "Manga Dragon Ball Super — Chapitres 35, 41",
-      },
-    ],
-  },
-  {
-    id: 90020,
-    slug: "frappe-oculaire-invisible",
-    aliases: ["invisible-eye-blast", "jiren-glare"],
-    name: "Frappe Oculaire Invisible",
-    nameJa: "不可視の眼撃",
-    nameRomaji: "Fukashi no Gangeki",
-    type: "Technique de Ki",
-    creatorName: "Jiren",
-    practitionerNames: ["Jiren"],
-    description:
-      "Onde de choc invisible déclenchée par le simple regard de Jiren, capable de repousser le Genkidama de l'Univers 7 et de parer des attaques simultanées sans bouger un muscle.",
-    article: `## Présentation
-
-La **Frappe Oculaire Invisible** est la démonstration la plus saisissante de la supériorité brute de Jiren dans le Tournoi du Pouvoir (animé *Dragon Ball Super*, épisodes 109–110).
-
-## Effet observé
-
-D'un simple éclair dans ses yeux — sans même lever les bras — Jiren projette une vague de pression cinétique invisible qui :
-- repousse le *Genkidama* de Son Goku alimenté par l'équipe de l'Univers 7 (ép. 109–110) ;
-- stoppe net les assauts de Goku Super Saiyan Blue et de Hit (ép. 111) ;
-- inflige des rafales d'impacts invisibles à distance sans aucun temps de préparation.`,
-    articleSources: [
-      {
-        n: 1,
-        kind: "anime",
-        url: "/wiki/episodes",
-        label: "Dragon Ball Super — Épisodes 109–111 (Tournoi du Pouvoir)",
       },
     ],
   },

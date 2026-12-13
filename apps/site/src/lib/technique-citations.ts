@@ -327,13 +327,22 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         key: "var-kame-x10",
         variantName: "Kamehameha x10 ☆",
         variantNameJa: "10倍かめはめ波☆",
-        quoteJa:
-          "かめはめ波 派生技。超サイヤ人4の悟空が『DBGT』で放つ強化版かめはめ波。",
+        quoteJa: "かめはめ波 派生技。超サイヤ人4の悟空が『DBGT』で放つ強化版かめはめ波。",
         translationFr:
           "« Technique dérivée du Kamehameha exécutée par Son Goku Super Saiyan 4 dans *Dragon Ball GT*. »",
         sourceLabel: "Chōzenshū 4 — 技事典, p. 142",
         sourceHref: "/wiki/databooks/19#planche-142",
         animeOnly: true,
+      },
+      {
+        key: "var-kame-final",
+        variantName: "Final Kamehameha (DBS)",
+        variantNameJa: "ファイナルかめはめ波",
+        quoteJa: "ファイナルかめはめ波ーーーっ！！",
+        translationFr:
+          "« Final Kamehameha !! » — Fusion du Final Flash de Vegeta et du Kamehameha de Son Goku, exécutée par Vegetto Super Saiyan Blue contre Zamasu Fusionné (DBS ép. 66 / Manga DBS ch. 23). Sa consommation de ki divin accélère brutalement la fin de la fusion Potalas.",
+        sourceLabel: "Dragon Ball Super, ép. 66 · Manga DBS, chap. 23",
+        sourceHref: "/wiki/episodes",
       },
     ],
     citations: [
@@ -463,6 +472,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
       "Genkidama de la Terre (contre Vegeta)",
       "Grand Genkidama de Namek et des planètes voisines (contre Freezer)",
       "Super Genkidama (超元気玉, contre Majin Boo Pur)",
+      "Épée de l'Espoir / Genkidama Sword (希望の剣, Trunks du Futur — DBS ép. 66)",
+      "Genkidama de l'Univers 7 (Tournoi du Pouvoir — DBS ép. 109–110)",
     ],
     evolutionTimeline: [
       {
@@ -492,6 +503,32 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         detail:
           "Grâce à Vegeta et Mr. Satan, tous les Terriens lèvent les mains pour fournir l'énergie qui désintègre Majin Boo Pur.",
         sourceLabel: "Daizenshuu 7, p. 136 · DBZ ép. 286",
+      },
+      {
+        era: "Dragon Ball Super — Arc Trunks du Futur (ép. 66)",
+        title: "Épée de l'Espoir (Genkidama Sword) de Trunks du Futur",
+        detail:
+          "Trunks rassemble inconsciemment le genki des survivants de la Terre, de Goku et de Vegeta autour de son épée brisée pour trancher le corps de Zamasu Fusionné.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 66",
+      },
+      {
+        era: "Dragon Ball Super — Tournoi du Pouvoir (ép. 109–110)",
+        title: "Genkidama de l'Univers 7 contre Jiren",
+        detail:
+          "Goku rassemble le ki des combattants de l'Univers 7 ; repoussé par Jiren, l'implosion du Genkidama déclenche l'éveil de l'Ultra Instinct Signe.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 109–110",
+      },
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-genki-hopesword",
+        variantName: "Épée de l'Espoir (Genkidama Sword)",
+        variantNameJa: "希望の剣",
+        quoteJa: "みんなの力が… オレの剣に集まってくる！！",
+        translationFr:
+          "« La force de tout le monde… se rassemble dans mon épée !! » — Variante du Genkidama condensée inconsciemment par Trunks du Futur dans la garde de son épée brisée pour trancher Zamasu Fusionné.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 66",
+        sourceHref: "/wiki/episodes",
       },
     ],
     knownCounters: [
@@ -556,9 +593,9 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         title: "Renvoi du Genkidama par Son Gohan",
         tier: "anime",
         speaker: "Son Goku à Son Gohan — Dragon Ball Z, épisode 34 / DB Kai, ép. 15",
-        quoteJa:
-          "はね返せ悟飯！！お前に悪の心がなければ、元気玉ははね返せるんだ！！",
-        romaji: "Hanekaese Gohan!! Omae ni aku no kokoro ga nakereba, Genkidama wa hanekaeserun da!!",
+        quoteJa: "はね返せ悟飯！！お前に悪の心がなければ、元気玉ははね返せるんだ！！",
+        romaji:
+          "Hanekaese Gohan!! Omae ni aku no kokoro ga nakereba, Genkidama wa hanekaeserun da!!",
         translationFr:
           "« Renvoie-le, Gohan !! Si tu n'as pas le mal dans le cœur, tu peux renvoyer le Genkidama !! » — Preuve directe dans le combat contre Vegeta que la sphère ne blesse pas un être au cœur pur.",
         sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 34 · DB Kai, ép. 15",
@@ -598,10 +635,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         title: "Final du Super Genkidama contre Majin Boo Pur",
         tier: "anime",
         speaker: "Son Goku — Dragon Ball Z, épisode 286 / DB Kai, ép. 158",
-        quoteJa:
-          "おめえはすげえよ… よくがんばったな… 今度はいいヤツに生まれ変われよ… またな！",
-        romaji:
-          "Omē wa sugē yo… Yoku ganbatta na… Kondo wa ii yatsu ni umarekaware yo… Mata na!",
+        quoteJa: "おめえはすげえよ… よくがんばったな… 今度はいいヤツに生まれ変われよ… またな！",
+        romaji: "Omē wa sugē yo… Yoku ganbatta na… Kondo wa ii yatsu ni umarekaware yo… Mata na!",
         translationFr:
           "« Tu es incroyable… Tu t'es bien battu… La prochaine fois, réincarne-toi en quelqu'un de bien… À plus tard ! » — Derniers mots de Goku avant de pousser le Super Genkidama en Super Saiyan et d'effacer Kid Buu.",
         sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 286 · Manga Tome 42, chap. 516–517",
@@ -626,6 +661,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
     notableVariants: [
       "Kaiō-ken ×2 / ×3 / ×4 (Saga Saiyan)",
       "Kaiō-ken ×10 / ×20 (Saga Namek)",
+      "Kaiō-ken ×100 ☆ (Film DBZ n° 4 : La Menace de Namek / Lord Slug — Brochure officielle 1991)",
       "Super Kaiō-ken (Anime DBZ, Tournoi de l'Autre Monde)",
       "Super Saiyan Blue Kaiō-ken ×10 / ×20 (Anime Dragon Ball Super)",
     ],
@@ -643,6 +679,14 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         detail:
           "À 3 millions de puissance de base, Goku tient le ×10 en continu et tente un ×20 fulgurant combiné au Kamehameha face à Freezer 50 %.",
         sourceLabel: "Daizenshuu 7, p. 125 · DBZ ép. 92",
+      },
+      {
+        era: "Film DBZ n° 4 — La Menace de Namek (mars 1991) ☆",
+        title: "Kaiō-ken ×100 contre Lord Slug",
+        detail:
+          "Après avoir reçu l'énergie transférée par Piccolo, Son Goku déploie un Kaiō-ken poussé à ×100 pour transpercer Lord Slug géant. Le multiplicateur ×100 n'est pas prononcé à l'écran mais explicitement documenté dans la brochure officielle du film (Toei Anime Fair '91 Spring).",
+        sourceLabel: "Brochure officielle DBZ Film 4 (Toei Anime Fair '91 Spring, mars 1991)",
+        animeOnly: true,
       },
       {
         era: "Tournoi de l'Autre Monde (DBZ ép. 199) ☆",
@@ -682,6 +726,18 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         sourceHref: "/wiki/databooks/19#planche-139",
         animeOnly: true,
       },
+      {
+        key: "var-kaio-x100",
+        variantName: "Kaiō-ken ×100 ☆ (Film Lord Slug)",
+        variantNameJa: "界王拳100倍☆",
+        quoteJa:
+          "ピッコロの気を受け継いだ悟空が、巨大化したスラッグを打ち破るために発動した界王拳100倍。",
+        translationFr:
+          "« Kaiō-ken ×100 déclenché par Son Goku après avoir reçu le ki de Piccolo pour transpercer Lord Slug géant dans le film DBZ n° 4 (*La Menace de Namek*). Non nommé à voix haute dans le film, ce multiplicateur figure dans la brochure officielle du film (Toei Anime Fair '91 Spring). »",
+        sourceLabel: "Brochure officielle — DBZ Film 4 (Toei Anime Fair '91 Spring, mars 1991)",
+        sourceHref: "/wiki/movies",
+        animeOnly: true,
+      },
     ],
     citations: [
       {
@@ -715,8 +771,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         title: "Avertissement de Kaïō lors du Kaiō-ken ×3 contre Vegeta",
         tier: "anime",
         speaker: "Kaïō du Nord — Dragon Ball Z, épisode 30 / DB Kai, ép. 14",
-        quoteJa:
-          "やめろ悟空！3倍の界王拳はお前の体がもたん！体がバラバラに砕け散ってしまうぞ！！",
+        quoteJa: "やめろ悟空！3倍の界王拳はお前の体がもたん！体がバラバラに砕け散ってしまうぞ！！",
         romaji:
           "Yamero Gokū! Sanbai no Kaiōken wa omae no karada ga motan! Karada ga barabara ni kudakechitte shimau zo!!",
         translationFr:
@@ -847,8 +902,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         title: "Lecture du scouter de Raditz face à la montée du ki",
         tier: "anime",
         speaker: "Raditz & Piccolo — Dragon Ball Z, épisode 4 / DB Kai, ép. 3",
-        quoteJa:
-          "なっ…戦闘力が1330！？しかも一点に集中してやがる！！ — くらえっ！魔貫光殺砲！！",
+        quoteJa: "なっ…戦闘力が1330！？しかも一点に集中してやがる！！ — くらえっ！魔貫光殺砲！！",
         romaji:
           "Na… sentōryoku ga sen-sanbyaku-sanjū!? Shikamo itten ni shūchū shite yagaru!! — Kurae! Makankōsappō!!",
         translationFr:
@@ -891,8 +945,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         title: "Explosion de colère de Gohan après le sacrifice de Piccolo",
         tier: "anime",
         speaker: "Son Gohan & Nappa — Dragon Ball Z, épisode 28 / DB Kai, ép. 12",
-        quoteJa:
-          "ピッコロさ――ん！！魔閃光――っ！！ — なっ…戦闘力2800だと！？",
+        quoteJa: "ピッコロさ――ん！！魔閃光――っ！！ — なっ…戦闘力2800だと！？",
         romaji: "Pikkoro-sān!! Masenkō!! — Na… sentōryoku nisen-happyaku da to!?",
         translationFr:
           "« Piccolo-san !! Masenkō !! — Quoi… une force de combat de 2 800 ?! » — Déchaîné par la mort de son mentor, Gohan libère un Masenkō qui surprend Nappa et lui engourdit le bras.",
@@ -1459,7 +1512,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         tier: "anime",
         speaker: "Jackie Chun — Dragon Ball, épisode 26",
         quoteJa: "残像拳じゃ！わしの動きが速すぎて、お前の目に残像だけが残っておるんじゃ！",
-        romaji: "Zanzōken ja! Washi no ugoki ga hayasugite, omae no me ni zanzō dake ga nokotte orun ja!",
+        romaji:
+          "Zanzōken ja! Washi no ugoki ga hayasugite, omae no me ni zanzō dake ga nokotte orun ja!",
         translationFr:
           "« C'est l'Image rémanente ! Mes mouvements sont si rapides que seule mon image persistante reste imprimée dans tes yeux ! »",
         sourceLabel: "Transcription Animé — Dragon Ball, ép. 26 · Manga Tome 4, chap. 43–48",
@@ -1717,7 +1771,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         tier: "anime",
         speaker: "Son Gohan à Videl — Dragon Ball Z, épisode 206 / DB Kai, ép. 102",
         quoteJa: "気を体の中から外へ押し出すイメージで… そう、少しずつ浮かんでくるよ！",
-        romaji: "Ki o karada no naka kara soto e oshidasu imēji de… Sō, sukoshizutsu ukande kuru yo!",
+        romaji:
+          "Ki o karada no naka kara soto e oshidasu imēji de… Sō, sukoshizutsu ukande kuru yo!",
         translationFr:
           "« Imagine que tu pousses ton ki de l'intérieur de ton corps vers l'extérieur… Voilà, tu commences peu à peu à t'élever ! »",
         sourceLabel: "Transcription Animé — Dragon Ball Z, ép. 206 · Manga Tome 36, chap. 427",
@@ -1799,7 +1854,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         tier: "anime",
         speaker: "Jackie Chun — Dragon Ball, épisode 27",
         quoteJa: "この萬國驚天掌を受けた者は、降参するまで絶対に逃れられんぞ！",
-        romaji: "Kono Bankoku Bikkuri Shō o uketa mono wa, kōsan suru made zettai ni nogareraren zo!",
+        romaji:
+          "Kono Bankoku Bikkuri Shō o uketa mono wa, kōsan suru made zettai ni nogareraren zo!",
         translationFr:
           "« Quiconque subit ce Bankoku Bikkuri Shō ne peut absolument pas s'en échapper avant d'avoir déclaré forfait ! »",
         sourceLabel: "Transcription Animé — Dragon Ball, ép. 27 · Manga Tome 4, chap. 50",
@@ -1825,8 +1881,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         key: "shiyoken-seg-84",
         title: "Notice officielle — Super Exciting Guide",
         tier: "databook",
-        quoteJa:
-          "背中から新たなる腕を生やし、4本の腕で相手を捕まえたり、乱打したりする!!",
+        quoteJa: "背中から新たなる腕を生やし、4本の腕で相手を捕まえたり、乱打したりする!!",
         romaji:
           "Senaka kara arata naru ude o hayashi, yonhon no ude de aite o tsukamaetari, randa shitari suru!!",
         translationFr:
@@ -1840,7 +1895,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         tier: "anime",
         speaker: "Tenshinhan — Dragon Ball, épisode 98",
         quoteJa: "見ろ、これが四妖拳だ！腕が4本あればお前の動きなど完全に封じられる！",
-        romaji: "Miro, kore ga Shiyōken da! Ude ga yonhon areba omae no ugoki nado kanzen ni fūjirareru!",
+        romaji:
+          "Miro, kore ga Shiyōken da! Ude ga yonhon areba omae no ugoki nado kanzen ni fūjirareru!",
         translationFr:
           "« Regarde, voici le Shiyōken ! Avec quatre bras, je peux verrouiller complètement tes mouvements ! »",
         sourceLabel: "Transcription Animé — Dragon Ball, ép. 98 · Manga Tome 11, chap. 122",
@@ -1880,9 +1936,9 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         key: "donut-seg-77",
         title: "Notice officielle — Super Exciting Guide (Type métamorphose)",
         tier: "databook",
-        quoteJa:
-          "空中に指で円を描いて、気のドーナツを作成!!相手を縛る効果がある。",
-        romaji: "Kūchū ni yubi de en o egaite, ki no dōnatsu o sakusei!! Aite o shibaru kōka ga aru.",
+        quoteJa: "空中に指で円を描いて、気のドーナツを作成!!相手を縛る効果がある。",
+        romaji:
+          "Kūchū ni yubi de en o egaite, ki no dōnatsu o sakusei!! Aite o shibaru kōka ga aru.",
         translationFr:
           "« Il trace un cercle dans les airs avec son doigt pour créer un anneau de ki !! Il a pour effet d'entraver l'adversaire. »",
         sourceLabel: "Super Exciting Guide — Character Volume, p. 77 · Daizenshuu 7, p. 160",
@@ -1935,7 +1991,8 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         speaker: "Son Goku — Dragon Ball, épisode 3",
         quoteJa: "ジャン・ケン・グー！！",
         romaji: "Jan-Ken-Gū!!",
-        translationFr: "« Pierre-Feuille-Ciseaux… Pierre !! » — Goku terrasse l'ours bandit d'un coup de poing direct.",
+        translationFr:
+          "« Pierre-Feuille-Ciseaux… Pierre !! » — Goku terrasse l'ours bandit d'un coup de poing direct.",
         sourceLabel: "Transcription Animé — Dragon Ball, ép. 3 · Manga Tome 1, chap. 3",
         sourceHref: "/wiki/episodes",
       },
@@ -2063,8 +2120,7 @@ export const CORE_TECHNIQUE_DOSSIER_PROFILES: readonly TechniqueDossierProfile[]
         speaker: "Son Goku SSJ3 — Film DBZ n° 13 (L'Attaque du Dragon)",
         quoteJa: "オラがやらなきゃ誰がやる！！龍拳――っ！！",
         romaji: "Ora ga yaranakya dare ga yaru!! Ryūken!!",
-        translationFr:
-          "« Si ce n'est pas moi qui le fais, qui le fera ?! Poing du Dragon !! »",
+        translationFr: "« Si ce n'est pas moi qui le fais, qui le fera ?! Poing du Dragon !! »",
         sourceLabel: "Transcription Film ☆ — DBZ Film 13 (Ryūken Bakuhatsu!!)",
         sourceHref: "/wiki/movies",
       },
@@ -2168,10 +2224,7 @@ export function resolveTechniqueDossierProfile(tech: {
     if (profile.ids?.includes(tech.id)) return profile;
     if (profile.slugs.some((s) => s === slugLower)) return profile;
     if (jaTrim && profile.jaHeadwords.some((ja) => ja === jaTrim)) return profile;
-    if (
-      foldedName &&
-      profile.slugs.some((s) => foldForMatch(s) === foldedName)
-    ) {
+    if (foldedName && profile.slugs.some((s) => foldForMatch(s) === foldedName)) {
       return profile;
     }
   }
@@ -2260,7 +2313,11 @@ export function extractDatabookTechniqueExcerpts(params: {
     if (/^#{1,4}\s+/.test(trimmed)) {
       const headingText = cleanMarkdownCell(trimmed.replace(/^#{1,4}\s+/, ""));
       // If we already collected a dedicated section for this technique, stop at the next heading.
-      if (matchedJaParts.length > 0 && headingMatches && !containsAnyTerm(headingText, params.terms)) {
+      if (
+        matchedJaParts.length > 0 &&
+        headingMatches &&
+        !containsAnyTerm(headingText, params.terms)
+      ) {
         break;
       }
       currentHeading = headingText;

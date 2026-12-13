@@ -317,6 +317,23 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
       "Hit déclenche le saut temporel sans geste apparent pour frapper les points vitaux de sa cible avant qu'elle ne perçoive le moindre mouvement.",
     strengthsAndLimits:
       "Dans le manga *Dragon Ball Super* (chap. 13), Whis révèle une limite capitale : le Saut temporel ne fonctionne pleinement que sur des adversaires de niveau inférieur ou égal à Hit — un guerrier beaucoup plus puissant (comme Goku Super Saiyan Blue ou Jiren) peut briser ou anticiper le décalage temporel.",
+    notableVariants: [
+      "Saut Temporel 0,1 s → 0,5 s (Tournoi Univers 6 vs 7)",
+      "Poche de Temps Stocké (DBS ép. 71–72)",
+      "Cage Temporelle / Time Cage (時の牢獄, Tournoi du Pouvoir — DBS ép. 111)",
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-tokitobashi-timecage",
+        variantName: "Cage Temporelle (Time Cage)",
+        variantNameJa: "時の牢獄",
+        quoteJa: "ジレンの力は、時さえも超越しているのです。",
+        translationFr:
+          "« La puissance de Jiren transcende le temps lui-même. » — Évolution ultime du Saut Temporel par laquelle Hit fige Jiren dans une boucle temporelle continue (DBS ép. 111) avant que Jiren ne la brise par sa force brute.",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 111",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
     citations: [
       {
         key: "tokitobashi-dbs-ep38",
@@ -473,6 +490,24 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
       "Vider l'esprit de toute hésitation, colère ou calcul conscient afin que les réflexes du corps répondent instantanément à chaque menace.",
     strengthsAndLimits:
       "Whis explique dans le manga *Dragon Ball Super* (chap. 71) que Goku doit dissocier la technique (utilisable dans toutes ses formes, même en Super Saiyan ou Blue) de sa transformation aux cheveux argentés qui consomme énormément d'endurance.",
+    notableVariants: [
+      "Ultra Instinct Signe / Prémices (兆, DBS ép. 110 & 116 / Manga ch. 39)",
+      "Ultra Instinct Maîtrisé (DBS ép. 129–130 / Manga ch. 41)",
+      "Avatar de Ki Géant (巨大気アバター, Manga DBS ch. 66 & 86)",
+      "Vrai Ultra Instinct (Manga DBS ch. 85)",
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-ui-giant-avatar",
+        variantName: "Avatar de Ki Géant (Ultra Instinct)",
+        variantNameJa: "巨大気アバター",
+        quoteJa: "悟空の気が巨大な姿となってモロを受け止めた！",
+        translationFr:
+          "Manifestation avancée du ki divin en Ultra Instinct : Son Goku projette un avatar géant translucide à son effigie pour immobiliser Moro fusionné à la Terre (Manga DBS ch. 66) puis projeter Gas dans l'espace (ch. 86).",
+        sourceLabel: "Manga Dragon Ball Super, Tome 15, chap. 66 · Tome 20, chap. 86",
+        sourceHref: "/wiki/manga",
+      },
+    ],
     citations: [
       {
         key: "ui-dbs-ep110",
@@ -517,6 +552,23 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
       "Goku Black enveloppe son avant-bras d'un ki divin acéré pour trancher au corps-à-corps, projeter des lames explosives ou, sous forme de faux, fendre l'espace-temps lui-même.",
     strengthsAndLimits:
       "Transperce Vegeta Super Saiyan Blue dès le premier affrontement ; la variante en faux ouvre une faille dimensionnelle générant des clones de fumée de Black.",
+    notableVariants: [
+      "Lame de Ki Divine simple (DBS ép. 53 & 56 / Manga ch. 19)",
+      "Lasso Divin / Divine Lasso (salve d'aiguilles explosives, DBS ép. 56 & 61)",
+      "Faux de Ki Rosé / Faux du Chagrin (神裂斬・鎌, faille dimensionnelle, DBS ép. 63)",
+    ],
+    variantGuideQuotes: [
+      {
+        key: "var-kamiretsu-sickle",
+        variantName: "Faux de Ki Rosé (Faux du Chagrin)",
+        variantNameJa: "神裂斬・鎌",
+        quoteJa: "この怒りが、私にさらなる力を与えてくれた！",
+        translationFr:
+          "« Cette colère m'a conféré un pouvoir encore supérieur ! » — Variante en faux gigantesque de la Lame de Ki Divine : d'un seul coup, Goku Black déchire l'espace-temps et fait surgir une armée de clones de ki rose (DBS ép. 63–64).",
+        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 63–64",
+        sourceHref: "/wiki/episodes",
+      },
+    ],
     citations: [
       {
         key: "kamiretsu-dbs-ep56",
@@ -557,90 +609,6 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
           "« Appelons cela… l'Ultra Ego (la Doctrine de la Volonté Propre). » — Vegeta dévoile la voie enseignée par Beerus, symétrique opposé de l'Ultra Instinct de Goku.",
         sourceLabel: "Manga Dragon Ball Super, Tome 17, chap. 74",
         sourceHref: "/wiki/manga",
-      },
-    ],
-  },
-  {
-    slugs: ["cage-temporelle", "time-cage", "toki-no-rogoku"],
-    jaHeadwords: ["時の牢獄"],
-    searchTerms: ["時の牢獄", "Cage Temporelle", "Time Cage", "Toki no Rōgoku"],
-    school: "Arts d'assassinat temporel — Hit (Univers 6)",
-    segClassification: "Technique temporelle — Confinement (時空操作)",
-    segCategory: "special",
-    mechanics:
-      "Évolution défensive et immobilisatrice du *Saut Temporel* : Hit enferme la cible dans une boucle continue de temps figé qui suspend tout mouvement tant qu'il maintient sa concentration.",
-    execution:
-      "Hit absorbe d'abord le rythme de son adversaire puis délivre une frappe précise au torse projetant un champ violet concentrique autour de la cible.",
-    strengthsAndLimits:
-      "Immobilise même Jiren pendant plusieurs instants au Tournoi du Pouvoir, mais demande à Hit de rester statique ; un adversaire dont la force brute transcende le temps finit par briser la cage.",
-    citations: [
-      {
-        key: "timecage-dbs-ep111",
-        title: "Vados commente la Cage Temporelle brisée par Jiren",
-        tier: "supervised",
-        speaker: "Vados — Dragon Ball Super, épisode 111",
-        quoteJa: "ジレンの力は、時さえも超越しているのです。",
-        romaji: "Jiren no chikara wa, toki sae mo chōetsu shite iru no desu.",
-        translationFr:
-          "« La puissance de Jiren transcende le temps lui-même. » — Verdict de Vados lorsque Jiren brise la Cage Temporelle de Hit.",
-        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 111",
-        sourceHref: "/wiki/episodes",
-      },
-    ],
-  },
-  {
-    slugs: ["faux-de-ki-rose", "faux-du-chagrin", "sickle-of-sorrow"],
-    jaHeadwords: ["神裂斬・鎌"],
-    searchTerms: ["神裂斬・鎌", "Faux de Ki", "Faux du Chagrin", "Sickle of Sorrow"],
-    school: "Goku Black (Super Saiyan Rosé)",
-    segClassification: "Technique divine — Arme de ki & Faille dimensionnelle",
-    segCategory: "ki-morph",
-    mechanics:
-      "Extension de la Lame de Ki Divine en une faux incandescente nourrie par la colère de Goku Black. Un seul arc dans le vide déchire l'espace-temps et génère des clones de ki autonomes.",
-    execution:
-      "Goku Black traverse sa propre paume de ki rose pour matérialiser la hampe et la lame courbée de la faux, puis fend l'air pour ouvrir une brèche pourpre.",
-    strengthsAndLimits:
-      "Submerge Goku et Vegeta par une nuée de clones qui se reforment dès qu'ils sont frappés ; Goku Black lui-même admet ignorer jusqu'où mène la faille qu'il vient d'ouvrir.",
-    citations: [
-      {
-        key: "sickle-dbs-ep63",
-        title: "Ouverture de la faille dimensionnelle",
-        tier: "supervised",
-        speaker: "Goku Black — Dragon Ball Super, épisode 63",
-        quoteJa: "この怒りが、私にさらなる力を与えてくれた！",
-        romaji: "Kono ikari ga, watashi ni saranaru chikara o ataete kureta!",
-        translationFr:
-          "« Cette colère m'a conféré un pouvoir encore supérieur ! » — Goku Black forge sa faux rose et fend le ciel en deux.",
-        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 63",
-        sourceHref: "/wiki/episodes",
-      },
-    ],
-  },
-  {
-    slugs: ["epee-de-l-espoir", "genkidama-sword", "kibo-no-tsurugi"],
-    jaHeadwords: ["希望の剣"],
-    searchTerms: ["希望の剣", "Épée de l'Espoir", "Genkidama Sword", "Kibō no Tsurugi"],
-    school: "Trunks du Futur (Énergie collective de la Terre)",
-    segClassification: "Technique spirituelle — Lame de Genki",
-    segCategory: "ki-morph",
-    mechanics:
-      "Collecte inconsciente du *genki* de tous les survivants de la Terre, de Goku et de Vegeta, condensé autour de la lame brisée de Trunks du Futur en une épée de lumière colossale.",
-    execution:
-      "L'énergie se rassemble en sphère au-dessus de Trunks avant de s'absorber dans son corps puis de jaillir le long de sa garde brisée pour porter une estocade décisive.",
-    strengthsAndLimits:
-      "Parvient à trancher en deux le corps corrompu de Zamasu Fusionné, mais ne peut détruire son esprit immortel qui finit par contaminer le ciel de l'univers.",
-    citations: [
-      {
-        key: "hopesword-dbs-ep66",
-        title: "Trunks concentre l'espoir des mortels",
-        tier: "supervised",
-        speaker: "Trunks du Futur — Dragon Ball Super, épisode 66",
-        quoteJa: "みんなの力が… オレの剣に集まってくる！！",
-        romaji: "Minna no chikara ga… ore no ken ni atsumatte kuru!!",
-        translationFr:
-          "« La force de tout le monde… se rassemble dans mon épée !! » — Trunks tranche Zamasu Fusionné d'un coup ascendant.",
-        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 66",
-        sourceHref: "/wiki/episodes",
       },
     ],
   },
@@ -786,34 +754,6 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
     ],
   },
   {
-    slugs: ["avatar-de-ki-geant", "giant-ki-avatar", "susanoo-goku"],
-    jaHeadwords: ["巨大気アバター"],
-    searchTerms: ["巨大気アバター", "Avatar de Ki Géant", "Giant Ki Avatar"],
-    school: "Ultra Instinct — Maîtrise avancée du ki divin (Son Goku)",
-    segClassification: "Technique divine — Projection astrale de ki",
-    segCategory: "ki-morph",
-    mechanics:
-      "Projection d'un corps de ki translucide gigantesque à l'effigie de Son Goku, lui permettant de rivaliser physiquement avec un ennemi à l'échelle planétaire ou de saisir un adversaire à distance.",
-    execution:
-      "En concentrant un afflux massif de ki divin en Ultra Instinct, Goku déploie autour de lui une silhouette colossale qui reproduit fidèlement chacun de ses gestes.",
-    strengthsAndLimits:
-      "Neutralise Moro fusionné à la Terre (ch. 66) puis projette Gas dans l'espace (ch. 86) ; exige une concentration et une réserve de ki divin exceptionnelles.",
-    citations: [
-      {
-        key: "kiavatar-dbs-ch66",
-        title: "Goku déploie son avatar géant contre Moro-Terre",
-        tier: "supervised",
-        speaker: "Manga Dragon Ball Super, chapitre 66",
-        quoteJa: "悟空の気が巨大な姿となってモロを受け止めた！",
-        romaji: "Gokū no ki ga kyodai na sugata to natte Moro o uketometa!",
-        translationFr:
-          "Le ki divin de Son Goku prend la forme d'un géant lumineux pour bloquer l'assaut de Moro fusionné à la Terre et exposer son cristal frontal.",
-        sourceLabel: "Manga Dragon Ball Super, Tome 15, chap. 66 · Tome 20, chap. 86",
-        sourceHref: "/wiki/manga",
-      },
-    ],
-  },
-  {
     slugs: ["impact-de-puissance", "power-impact"],
     jaHeadwords: ["パワーインパクト"],
     searchTerms: ["パワーインパクト", "Power Impact", "Impact de Puissance"],
@@ -837,34 +777,6 @@ export const DBS_AND_MOVIE_TECHNIQUE_PROFILES: readonly TechniqueDossierProfile[
         translationFr:
           "« C'est terminé. » — Réplique glaciale de Jiren au moment où il referme le poing pour faire exploser son Impact de Puissance.",
         sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 100, 109–110, 129–130",
-        sourceHref: "/wiki/episodes",
-      },
-    ],
-  },
-  {
-    slugs: ["frappe-oculaire-invisible", "invisible-eye-blast", "jiren-glare"],
-    jaHeadwords: ["不可視の眼撃"],
-    searchTerms: ["不可視の眼撃", "Frappe Oculaire Invisible", "Glare", "Regard de Jiren"],
-    school: "Jiren (Univers 11)",
-    segClassification: "Technique de ki — Onde cinétique oculaire",
-    segCategory: "ki-focused",
-    mechanics:
-      "Projection d'une onde de choc cinétique invisible par le simple regard de Jiren, sans mouvement des bras ni incantation.",
-    execution:
-      "Un bref éclair rougeâtre dans les yeux de Jiren libère une pression invisible capable de repousser des attaques titanesques ou de frapper à répétition.",
-    strengthsAndLimits:
-      "Repousse le *Genkidama* de l'Univers 7 (ép. 109–110) et neutralise Hit ; perd son effet de surprise face à l'esquive instinctive de l'Ultra Instinct.",
-    citations: [
-      {
-        key: "jirenglare-dbs-ep109",
-        title: "Jiren repousse le Genkidama d'un seul regard",
-        tier: "supervised",
-        speaker: "Krillin & Ten Shin Han — Dragon Ball Super, épisode 109–110",
-        quoteJa: "目だけで元気玉を押し返しているだと！？",
-        romaji: "Me dake de Genkidama o oshikaeshite iru da to!?",
-        translationFr:
-          "« Il repousse le Genkidama rien qu'avec son regard !? » — Stupéfaction des gradins de l'Univers 7 devant la pression oculaire de Jiren.",
-        sourceLabel: "Transcription Animé — Dragon Ball Super, ép. 109–111",
         sourceHref: "/wiki/episodes",
       },
     ],
