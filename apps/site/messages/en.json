@@ -109,7 +109,13 @@
     "noEstimateShort": "Unpriced",
     "jumpToPage": "Jump to page",
     "go": "Go",
-    "illustratedShort": "img"
+    "illustratedShort": "img",
+    "sortSetOrder": "Exact binder order",
+    "viewBook": "Book",
+    "bookSpreadStatus": "Spread {current} / {total}",
+    "bookTurnPrev": "Previous page",
+    "bookTurnNext": "Turn page",
+    "bookEmptySlot": "Empty sleeve"
   },
   "adminCardCatalog": {
     "title": "Card catalog",

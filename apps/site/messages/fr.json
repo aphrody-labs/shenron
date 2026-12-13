@@ -109,7 +109,13 @@
     "noEstimateShort": "Non cotée",
     "jumpToPage": "Aller à la page",
     "go": "OK",
-    "illustratedShort": "img"
+    "illustratedShort": "img",
+    "sortSetOrder": "Ordre exact du classeur",
+    "viewBook": "Livre",
+    "bookSpreadStatus": "Double-page {current} / {total}",
+    "bookTurnPrev": "Page précédente",
+    "bookTurnNext": "Tourner la page",
+    "bookEmptySlot": "Emplacement libre"
   },
   "adminCardCatalog": {
     "title": "Catalogue de cartes",

@@ -33,7 +33,8 @@ type Params = Promise<{
 }>;
 
 function parseSort(value: string | undefined): CardCatalogSort {
-  if (value === "newest" || value === "number" || value === "name") return value;
+  if (value === "setOrder" || value === "newest" || value === "number" || value === "name")
+    return value;
   return "default";
 }
 
@@ -281,6 +282,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             allLanguages: t("allLanguages"),
             allRegions: t("allRegions"),
             sortDefault: t("sortDefault"),
+            sortSetOrder: t("sortSetOrder"),
             sortNewest: t("sortNewest"),
             sortNumber: t("sortNumber"),
             sortName: t("sortName"),
@@ -335,8 +337,8 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
           <CardCatalogGridClient
             items={gridItems}
             labels={{
+              viewBook: t("viewBook"),
               viewGrid: t("viewGrid"),
-              viewBinder: t("viewBinder"),
               viewTable: t("viewTable"),
               collectionAll: t("collectionAll"),
               collectionOwned: t("collectionOwned"),
@@ -348,6 +350,10 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               front: t("front"),
               rotatedBadge: t("rotatedBadge"),
               binderPage: t("binderPage"),
+              bookSpreadStatus: t("bookSpreadStatus"),
+              bookTurnPrev: t("bookTurnPrev"),
+              bookTurnNext: t("bookTurnNext"),
+              bookEmptySlot: t("bookEmptySlot"),
               quickView: t("quickView"),
               openFullSheet: t("openFullSheet"),
               closeQuickView: t("closeQuickView"),

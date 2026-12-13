@@ -37,8 +37,8 @@ export type CardGridItem = {
 };
 
 export type CardGridLabels = {
+  viewBook: string;
   viewGrid: string;
-  viewBinder: string;
   viewTable: string;
   collectionAll: string;
   collectionOwned: string;
@@ -50,6 +50,10 @@ export type CardGridLabels = {
   front: string;
   rotatedBadge: string;
   binderPage: string;
+  bookSpreadStatus: string;
+  bookTurnPrev: string;
+  bookTurnNext: string;
+  bookEmptySlot: string;
   quickView: string;
   openFullSheet: string;
   closeQuickView: string;
@@ -115,9 +119,9 @@ function CardThumbnailArtwork({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-2 rounded-lg border border-amber-400/25 bg-[radial-gradient(circle_at_50%_38%,rgba(249,115,22,0.22),transparent_70%)]"
+          className="pointer-events-none absolute inset-2 rounded-lg border border-amber-400/25 bg-[radial-gradient(circle_at_50%_40%,rgba(249,115,22,0.22),transparent_70%)]"
         />
-        <div className="relative z-[1] flex flex-col items-center gap-2 pb-10">
+        <div className="relative z-[1] flex flex-col items-center gap-2">
           <svg
             aria-hidden="true"
             viewBox="0 0 64 64"
@@ -195,7 +199,7 @@ function CardThumbnailArtwork({
         className={
           rotated
             ? `dbfr-card-img-rotated ${status === "loaded" ? "opacity-100" : "opacity-0"}`
-            : `absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.05] ${
+            : `absolute inset-0 h-full w-full object-contain p-1 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] ${
                 status === "loaded" ? "opacity-100" : "opacity-0"
               }`
         }
@@ -204,7 +208,7 @@ function CardThumbnailArtwork({
         <span
           aria-hidden="true"
           title={rotatedBadge}
-          className="pointer-events-none absolute right-1.5 bottom-[4.6rem] z-10 rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-amber-200/90 backdrop-blur-xs"
+          className="pointer-events-none absolute right-1.5 bottom-1.5 z-10 rounded bg-black/70 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-amber-200/90 backdrop-blur-xs"
         >
           90°
         </span>
@@ -238,8 +242,8 @@ function CardCatalogTile({
     if (rect.width <= 0 || rect.height <= 0) return;
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
-    el.style.setProperty("--rx", `${((0.5 - py) * 12).toFixed(2)}deg`);
-    el.style.setProperty("--ry", `${((px - 0.5) * 14).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${((0.5 - py) * 10).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((px - 0.5) * 12).toFixed(2)}deg`);
     el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
   }, []);
@@ -262,7 +266,7 @@ function CardCatalogTile({
         ? "border-sky-300/80 bg-sky-500/90 text-slate-950 shadow-[0_0_10px_rgba(56,189,248,0.55)]"
         : status === "wishlist"
           ? "border-amber-300/80 bg-amber-400/95 text-slate-950 shadow-[0_0_10px_rgba(250,204,21,0.55)]"
-          : "border-white/25 bg-black/65 text-white/80 opacity-0 group-hover:opacity-100 focus-visible:opacity-100";
+          : "border-white/25 bg-black/75 text-white/85 opacity-0 group-hover:opacity-100 focus-visible:opacity-100";
 
   return (
     <article
@@ -273,63 +277,68 @@ function CardCatalogTile({
       className="dbfr-card-tile group relative min-w-0"
     >
       <div
-        className={`dbfr-card-inner dbfr-card-sheen relative aspect-[59/86] w-full overflow-hidden rounded-xl border bg-slate-950 ${theme.border} ${theme.glow}`}
+        className={`dbfr-card-inner dbfr-card-sheen dbfr-album-sleeve relative flex flex-col overflow-hidden rounded-xl border bg-slate-950 ${theme.border} ${theme.glow}`}
       >
         <Link
           href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
-          className="absolute inset-0 z-0 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
+          className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
           aria-label={`${item.displayName} (${item.cardNumber})`}
         >
-          <CardThumbnailArtwork
-            item={item}
-            priority={index < 21}
-            frontLabel={labels.front}
-            rotatedBadge={labels.rotatedBadge}
-          />
-          <div
-            aria-hidden="true"
-            className={`dbfr-card-holo pointer-events-none absolute inset-0 z-[2] ${
-              theme.isPrism ? "dbfr-card-holo-prism" : ""
-            }`}
-          />
+          {/* Full uncropped card artwork frame (uniform 59:86 sleeve, object-contain) */}
+          <div className="relative aspect-[59/86] w-full overflow-hidden bg-slate-950">
+            <CardThumbnailArtwork
+              item={item}
+              priority={index < 21}
+              frontLabel={labels.front}
+              rotatedBadge={labels.rotatedBadge}
+            />
+            <div
+              aria-hidden="true"
+              className={`dbfr-card-holo pointer-events-none absolute inset-0 z-[2] ${
+                theme.isPrism ? "dbfr-card-holo-prism" : ""
+              }`}
+            />
 
-          {/* Top condensed badges: number + rarity + edition */}
-          <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1">
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="rounded-md border border-white/20 bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white backdrop-blur-xs">
-                {item.cardNumber}
-              </span>
-              {item.rarity && (
-                <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-none tracking-wider ${theme.badge}`}
-                >
-                  {item.rarity}
+            {/* Minimal top corner pills so artwork stays 100% unobstructed */}
+            <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white backdrop-blur-xs">
+                  {item.cardNumber}
                 </span>
-              )}
+                {item.rarity && (
+                  <span
+                    className={`rounded border px-1 py-0.5 text-[9px] font-extrabold uppercase leading-none tracking-wider ${theme.badge}`}
+                  >
+                    {item.rarity}
+                  </span>
+                )}
+              </div>
+              <span className="mr-6 rounded bg-black/75 px-1 py-0.5 text-[9px] font-bold uppercase leading-none text-amber-200/95 backdrop-blur-xs">
+                {item.editionShort}
+              </span>
             </div>
-            <span className="mr-6 rounded-md border border-white/20 bg-black/75 px-1 py-0.5 text-[9px] font-bold uppercase leading-none text-amber-200/95 backdrop-blur-xs">
-              {item.editionShort}
-            </span>
           </div>
 
-          {/* Bottom condensed overlay: title + year + set + price */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/80 to-transparent px-2 pt-9 pb-2">
-            <h2 className="line-clamp-2 text-[12px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] transition-colors duration-200 group-hover:text-amber-300">
-              {item.displayName}
-            </h2>
-            <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-white/75">
-              <span className="truncate font-medium">{item.setName}</span>
+          {/* Uniform fixed-height caption bar below the artwork (never covers the card) */}
+          <div className="flex h-[46px] flex-col justify-center border-t border-white/10 bg-slate-950/98 px-2 py-1">
+            <div className="flex items-center justify-between gap-1">
+              <h2 className="truncate text-[11px] font-bold leading-tight text-white transition-colors duration-200 group-hover:text-amber-300">
+                {item.displayName}
+              </h2>
               {item.releaseYear && (
-                <span className="shrink-0 rounded bg-white/15 px-1 py-0.2 font-mono text-[9px] font-bold text-white/95">
+                <span className="shrink-0 font-mono text-[9px] font-bold text-amber-300/90">
                   {item.releaseYear}
                 </span>
               )}
             </div>
-            {item.priceLabel && (
-              <p className="mt-1 inline-block rounded bg-amber-400/25 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-200 backdrop-blur-xs">
-                {item.priceLabel}
-              </p>
-            )}
+            <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-white/65">
+              <span className="truncate">{item.setName}</span>
+              {item.priceLabel && (
+                <span className="shrink-0 rounded bg-amber-400/20 px-1 py-0.2 text-[9px] font-bold text-amber-300">
+                  {item.priceLabel}
+                </span>
+              )}
+            </div>
           </div>
         </Link>
 
@@ -357,7 +366,7 @@ function CardCatalogTile({
           }}
           aria-label={`${labels.quickView} — ${item.displayName}`}
           title={labels.quickView}
-          className="absolute top-8 right-1.5 z-20 grid h-5 w-5 place-items-center rounded-md border border-white/25 bg-black/75 text-[10px] text-white/90 opacity-0 backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:border-amber-400 hover:text-amber-300 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="absolute top-8 right-1.5 z-20 grid h-5 w-5 place-items-center rounded-md border border-white/25 bg-black/80 text-[10px] text-white/90 opacity-0 backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:border-amber-400 hover:text-amber-300 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           👁
         </button>
@@ -418,17 +427,18 @@ function CardQuickViewModal({
         onClick={(event) => event.stopPropagation()}
         className="relative grid w-full max-w-3xl gap-5 overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950/98 p-4 shadow-2xl sm:grid-cols-[240px_minmax(0,1fr)] sm:p-6"
       >
-        {/* Left: Large uniform card preview */}
         <div className="space-y-2.5">
           <div
-            className={`relative mx-auto aspect-[59/86] w-full max-w-[240px] overflow-hidden rounded-xl border-2 bg-slate-900 ${theme.border}`}
+            className={`relative mx-auto aspect-[59/86] w-full max-w-[240px] overflow-hidden rounded-xl border-2 bg-slate-950 ${theme.border}`}
           >
             {item.frontImageUrl ? (
               <img
                 src={item.frontImageUrl}
                 alt={`${item.displayName} — ${labels.front}`}
                 className={
-                  rotated ? "dbfr-card-img-rotated" : "absolute inset-0 h-full w-full object-cover"
+                  rotated
+                    ? "dbfr-card-img-rotated"
+                    : "absolute inset-0 h-full w-full object-contain p-1.5"
                 }
               />
             ) : (
@@ -461,7 +471,6 @@ function CardQuickViewModal({
           </div>
         </div>
 
-        {/* Right: Express info & market links */}
         <div className="flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-2">
@@ -484,7 +493,6 @@ function CardQuickViewModal({
               </button>
             </div>
 
-            {/* 4 Express Info Tiles */}
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-2.5">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/80">
@@ -519,7 +527,6 @@ function CardQuickViewModal({
               </div>
             </div>
 
-            {/* Native DBFR Auctions teaser (no external third-party purchase links) */}
             <div className="rounded-xl border border-amber-400/25 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-transparent px-3 py-2">
               <p className="text-[11px] font-bold text-amber-300">
                 {labels.auctionsComingSoonTitle}
@@ -563,6 +570,84 @@ function CardQuickViewModal({
   );
 }
 
+function AlbumLeaf({
+  pageItems,
+  pageNumber,
+  startGlobalIndex,
+  side,
+  collection,
+  onCycleStatus,
+  onOpenQuickView,
+  labels,
+}: {
+  pageItems: CardGridItem[];
+  pageNumber: number;
+  startGlobalIndex: number;
+  side: "left" | "right";
+  collection: CardCollectionMap;
+  onCycleStatus: (id: string) => void;
+  onOpenQuickView: (index: number) => void;
+  labels: CardGridLabels;
+}) {
+  const first = pageItems[0];
+  const chapterHeading = first ? `${first.seriesName} — ${first.setName}` : "";
+  const emptyCount = Math.max(0, 9 - pageItems.length);
+
+  return (
+    <div
+      className={`flex flex-col justify-between rounded-xl border border-amber-400/20 p-3 sm:p-4 ${
+        side === "left" ? "dbfr-album-leaf-left" : "dbfr-album-leaf-right"
+      }`}
+    >
+      {/* Book page chapter header */}
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-amber-400/20 pb-2">
+        <p className="truncate text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
+          {chapterHeading || labels.binderPage.replace("{page}", String(pageNumber))}
+        </p>
+        <span className="shrink-0 font-mono text-[10px] font-semibold text-white/55">
+          {pageItems.length} / 9
+        </span>
+      </div>
+
+      {/* 3x3 translucent collector sleeves */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {pageItems.map((item, idx) => (
+          <CardCatalogTile
+            key={item.id}
+            item={item}
+            index={startGlobalIndex + idx}
+            status={collection[item.id]}
+            onCycleStatus={onCycleStatus}
+            onOpenQuickView={onOpenQuickView}
+            labels={labels}
+          />
+        ))}
+        {Array.from({ length: emptyCount }, (_, idx) => (
+          <div
+            key={`empty-${idx}`}
+            aria-hidden="true"
+            className="hidden flex-col overflow-hidden rounded-xl border border-dashed border-white/10 bg-white/[0.02] sm:flex"
+          >
+            <div className="grid aspect-[59/86] place-items-center text-[10px] font-semibold uppercase tracking-widest text-white/20">
+              {labels.bookEmptySlot}
+            </div>
+            <div className="h-[46px] border-t border-white/5" />
+          </div>
+        ))}
+      </div>
+
+      {/* Book page footer number */}
+      <div
+        className={`mt-3 flex items-center border-t border-white/10 pt-2 text-[11px] font-mono text-amber-200/70 ${
+          side === "left" ? "justify-start" : "justify-end"
+        }`}
+      >
+        <span>{labels.binderPage.replace("{page}", String(pageNumber))}</span>
+      </div>
+    </div>
+  );
+}
+
 export function CardCatalogGridClient({
   items,
   labels,
@@ -570,10 +655,12 @@ export function CardCatalogGridClient({
   items: CardGridItem[];
   labels: CardGridLabels;
 }) {
-  const [viewMode, setViewMode] = useState<"grid" | "binder" | "table">("grid");
+  const [viewMode, setViewMode] = useState<"book" | "grid" | "table">("book");
   const [collectionFilter, setCollectionFilter] = useState<"all" | CardCollectionStatus>("all");
   const [collection, setCollection] = useState<CardCollectionMap>({});
   const [quickViewIndex, setQuickViewIndex] = useState<number | null>(null);
+  const [spreadIndex, setSpreadIndex] = useState(0);
+  const [turnDirection, setTurnDirection] = useState<"next" | "prev">("next");
 
   useEffect(() => {
     setCollection(readCardCollection());
@@ -613,18 +700,59 @@ export function CardCatalogGridClient({
 
   const progressPct = items.length > 0 ? Math.round((counts.collected / items.length) * 100) : 0;
 
-  const binderPages = useMemo(() => {
-    if (viewMode !== "binder") return [];
-    const chunks: CardGridItem[][] = [];
-    for (let i = 0; i < visibleItems.length; i += 9) {
-      chunks.push(visibleItems.slice(i, i + 9));
+  // Group into 18-card double-page spreads (9 left + 9 right).
+  const spreads = useMemo(() => {
+    const chunks: Array<{ left: CardGridItem[]; right: CardGridItem[]; startIdx: number }> = [];
+    for (let i = 0; i < visibleItems.length; i += 18) {
+      chunks.push({
+        left: visibleItems.slice(i, i + 9),
+        right: visibleItems.slice(i + 9, i + 18),
+        startIdx: i,
+      });
     }
     return chunks;
-  }, [viewMode, visibleItems]);
+  }, [visibleItems]);
+
+  useEffect(() => {
+    if (spreadIndex >= spreads.length) setSpreadIndex(0);
+  }, [spreads.length, spreadIndex]);
+
+  const goSpread = useCallback(
+    (next: number) => {
+      if (next < 0 || next >= spreads.length || next === spreadIndex) return;
+      setTurnDirection(next > spreadIndex ? "next" : "prev");
+      setSpreadIndex(next);
+    },
+    [spreadIndex, spreads.length],
+  );
+
+  // Keyboard left/right turns album pages when Book mode is open and Quick View is closed.
+  useEffect(() => {
+    if (viewMode !== "book" || quickViewIndex !== null || spreads.length <= 1) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft" && spreadIndex > 0) goSpread(spreadIndex - 1);
+      else if (event.key === "ArrowRight" && spreadIndex < spreads.length - 1)
+        goSpread(spreadIndex + 1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [viewMode, quickViewIndex, spreadIndex, spreads.length, goSpread]);
+
+  const currentSpread = spreads[spreadIndex] ?? spreads[0];
 
   return (
     <div className="space-y-4">
-      {/* Collector Toolbar: collection tabs + progress + 3 view modes */}
+      {/* Collector Toolbar: collection tabs + progress + 3 view modes (Book, Grid x7, Table) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-slate-950/90 via-card to-orange-950/30 px-3.5 py-2.5 shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
@@ -665,7 +793,6 @@ export function CardCatalogGridClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Animated completion bar */}
           <div className="flex items-center gap-2 text-xs">
             <span className="font-medium text-muted-foreground">
               {labels.collectionProgress
@@ -680,12 +807,15 @@ export function CardCatalogGridClient({
             </div>
           </div>
 
-          {/* Grid 7 vs Binder 3x3 vs Dense Table toggle */}
           <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5">
             {(
               [
+                {
+                  key: "book",
+                  label: `📖 ${labels.viewBook}`,
+                  activeBg: "from-amber-400 to-yellow-300",
+                },
                 { key: "grid", label: labels.viewGrid, activeBg: "from-orange-500 to-amber-400" },
-                { key: "binder", label: labels.viewBinder, activeBg: "from-sky-500 to-cyan-400" },
                 {
                   key: "table",
                   label: labels.viewTable,
@@ -715,6 +845,98 @@ export function CardCatalogGridClient({
         <p className="rounded-xl border border-border bg-card/60 p-6 text-center text-sm text-muted-foreground">
           {labels.collectionEmptyFilter}
         </p>
+      ) : viewMode === "book" && currentSpread ? (
+        /* Open Collector Book — Double-Page Binder Spread */
+        <section className="dbfr-album-cover rounded-3xl border border-amber-400/35 p-3 sm:p-5">
+          {/* Book top navigation bar */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
+            <button
+              type="button"
+              disabled={spreadIndex <= 0}
+              onClick={() => goSpread(spreadIndex - 1)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+            >
+              ← {labels.bookTurnPrev}
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-amber-200/90">
+                {labels.bookSpreadStatus
+                  .replace("{current}", String(spreadIndex + 1))
+                  .replace("{total}", String(spreads.length))}
+              </span>
+              {spreads.length > 1 && (
+                <div className="ml-2 hidden items-center gap-1 sm:flex">
+                  {spreads.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => goSpread(i)}
+                      aria-label={`${i + 1}`}
+                      className={`h-2.5 rounded-full transition-all ${
+                        i === spreadIndex
+                          ? "w-6 bg-amber-400"
+                          : "w-2.5 bg-white/20 hover:bg-amber-300/60"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={spreadIndex >= spreads.length - 1}
+              onClick={() => goSpread(spreadIndex + 1)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+            >
+              {labels.bookTurnNext} →
+            </button>
+          </div>
+
+          {/* Open Book Double-Page Spread + Center Metal Rings Spine */}
+          <div
+            key={`${spreadIndex}-${turnDirection}`}
+            className={`grid gap-3 lg:grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] lg:gap-0 ${
+              turnDirection === "next" ? "dbfr-album-spread-next" : "dbfr-album-spread-prev"
+            }`}
+          >
+            <AlbumLeaf
+              pageItems={currentSpread.left}
+              pageNumber={spreadIndex * 2 + 1}
+              startGlobalIndex={currentSpread.startIdx}
+              side="left"
+              collection={collection}
+              onCycleStatus={handleCycleStatus}
+              onOpenQuickView={setQuickViewIndex}
+              labels={labels}
+            />
+
+            {/* Center Binder Spine with 4 Metallic Gold Rings */}
+            <div
+              aria-hidden="true"
+              className="dbfr-album-spine hidden flex-col items-center justify-around rounded-sm py-12 lg:flex"
+            >
+              {[0, 1, 2, 3].map((ring) => (
+                <span
+                  key={ring}
+                  className="dbfr-album-ring h-3.5 w-7 rounded-full border border-amber-950/60"
+                />
+              ))}
+            </div>
+
+            <AlbumLeaf
+              pageItems={currentSpread.right}
+              pageNumber={spreadIndex * 2 + 2}
+              startGlobalIndex={currentSpread.startIdx + 9}
+              side="right"
+              collection={collection}
+              onCycleStatus={handleCycleStatus}
+              onOpenQuickView={setQuickViewIndex}
+              labels={labels}
+            />
+          </div>
+        </section>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
           {visibleItems.map((item, index) => (
@@ -729,35 +951,7 @@ export function CardCatalogGridClient({
             />
           ))}
         </div>
-      ) : viewMode === "binder" ? (
-        <div className="space-y-6">
-          {binderPages.map((pageItems, pageIndex) => (
-            <section
-              key={pageIndex}
-              className="dbfr-binder-page rounded-2xl border border-amber-400/25 p-4 sm:p-6"
-            >
-              <div className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-amber-300/80">
-                <span>{labels.binderPage.replace("{page}", String(pageIndex + 1))}</span>
-                <span>{pageItems.length} / 9</span>
-              </div>
-              <div className="mx-auto grid max-w-4xl grid-cols-2 gap-3.5 sm:grid-cols-3">
-                {pageItems.map((item, idx) => (
-                  <CardCatalogTile
-                    key={item.id}
-                    item={item}
-                    index={pageIndex * 9 + idx}
-                    status={collection[item.id]}
-                    onCycleStatus={handleCycleStatus}
-                    onOpenQuickView={setQuickViewIndex}
-                    labels={labels}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
       ) : (
-        /* Ultra-Dense Scannable Collector Table View */
         <div className="overflow-x-auto rounded-2xl border border-amber-500/25 bg-card/90 shadow-sm">
           <table className="w-full min-w-[740px] border-collapse text-left text-xs">
             <thead>
@@ -786,14 +980,16 @@ export function CardCatalogGridClient({
                         href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
                         className="flex items-center gap-2.5 font-bold text-foreground hover:text-amber-300"
                       >
-                        <div className="relative h-10 w-7 shrink-0 overflow-hidden rounded border border-white/15 bg-slate-900">
+                        <div className="relative h-11 w-8 shrink-0 overflow-hidden rounded border border-white/15 bg-slate-950">
                           {item.frontImageUrl ? (
                             <img
                               src={item.frontImageUrl}
                               alt={item.displayName}
                               loading="lazy"
                               className={
-                                rotated ? "dbfr-card-img-rotated" : "h-full w-full object-cover"
+                                rotated
+                                  ? "dbfr-card-img-rotated"
+                                  : "h-full w-full object-contain p-0.5"
                               }
                             />
                           ) : (

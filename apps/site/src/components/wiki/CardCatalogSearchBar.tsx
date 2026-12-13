@@ -62,6 +62,7 @@ export type CardSearchBarProps = {
     allLanguages: string;
     allRegions: string;
     sortDefault: string;
+    sortSetOrder: string;
     sortNewest: string;
     sortNumber: string;
     sortName: string;
@@ -564,6 +565,7 @@ export function CardCatalogSearchBar({
             className="h-10 rounded-xl border border-border bg-background/90 px-2.5 text-xs font-semibold text-foreground"
           >
             <option value="default">{labels.sortDefault}</option>
+            <option value="setOrder">{labels.sortSetOrder}</option>
             <option value="newest">{labels.sortNewest}</option>
             <option value="number">{labels.sortNumber}</option>
             <option value="name">{labels.sortName}</option>

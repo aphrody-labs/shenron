@@ -55,15 +55,15 @@
   transform: translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.025);
 }
 
-/* Rotate landscape scans 90deg so they fill the uniform 59:86 portrait frame edge-to-edge. */
+/* Rotate landscape scans 90deg while keeping 100% of the card visible (never cropped). */
 .dbfr-card-img-rotated {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 145.76%;
-  height: 68.61%;
+  width: 140%;
+  height: 66%;
   max-width: none;
-  object-fit: cover;
+  object-fit: contain;
   transform: translate(-50%, -50%) rotate(90deg);
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -71,7 +71,7 @@
 }
 
 .dbfr-card-tile:hover .dbfr-card-img-rotated {
-  transform: translate(-50%, -50%) rotate(90deg) scale(1.05);
+  transform: translate(-50%, -50%) rotate(90deg) scale(1.03);
 }
 
 .dbfr-card-holo {
@@ -162,15 +162,101 @@
   transform: rotateY(180deg);
 }
 
-/* Collector Binder 3x3 spread */
-.dbfr-binder-page {
+/* Open Collector Book / Double-Page Binder */
+@keyframes dbfr-page-turn-next {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-8deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes dbfr-page-turn-prev {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(8deg) translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0);
+  }
+}
+
+.dbfr-album-cover {
   background:
-    radial-gradient(circle at 20% 0%, rgba(249, 115, 22, 0.14), transparent 45%),
-    radial-gradient(circle at 80% 100%, rgba(56, 189, 248, 0.12), transparent 45%),
-    linear-gradient(145deg, rgba(16, 18, 28, 0.96), rgba(10, 12, 20, 0.98));
+    radial-gradient(circle at 12% 0%, rgba(249, 115, 22, 0.18), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(250, 204, 21, 0.14), transparent 42%),
+    linear-gradient(160deg, #12101a 0%, #0b0d16 50%, #14111c 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 20px 50px -20px rgba(0, 0, 0, 0.7);
+    inset 0 1px 0 rgba(255, 215, 100, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 28px 65px -20px rgba(0, 0, 0, 0.82);
+}
+
+.dbfr-album-spread-next {
+  animation: dbfr-page-turn-next 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dbfr-album-spread-prev {
+  animation: dbfr-page-turn-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dbfr-album-leaf-left {
+  background: linear-gradient(
+    90deg,
+    rgba(16, 18, 28, 0.96) 0%,
+    rgba(20, 22, 34, 0.98) 90%,
+    rgba(0, 0, 0, 0.65) 100%
+  );
+  box-shadow: inset -14px 0 22px -12px rgba(0, 0, 0, 0.85);
+}
+
+.dbfr-album-leaf-right {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.65) 0%,
+    rgba(20, 22, 34, 0.98) 10%,
+    rgba(16, 18, 28, 0.96) 100%
+  );
+  box-shadow: inset 14px 0 22px -12px rgba(0, 0, 0, 0.85);
+}
+
+.dbfr-album-spine {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(40, 34, 28, 0.95) 35%,
+    rgba(74, 58, 38, 0.9) 50%,
+    rgba(40, 34, 28, 0.95) 65%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+
+.dbfr-album-ring {
+  background: linear-gradient(180deg, #fef08a 0%, #d97706 42%, #78350f 65%, #fde047 100%);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.75),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+.dbfr-album-sleeve {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.01) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dbfr-album-spread-next,
+  .dbfr-album-spread-prev {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

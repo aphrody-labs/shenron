@@ -109,7 +109,13 @@
     "noEstimateShort": "相場なし",
     "jumpToPage": "ページへ移動",
     "go": "移動",
-    "illustratedShort": "画像"
+    "illustratedShort": "画像",
+    "sortSetOrder": "バインダー収録順",
+    "viewBook": "アルバム本",
+    "bookSpreadStatus": "見開き {current} / {total}",
+    "bookTurnPrev": "前のページ",
+    "bookTurnNext": "ページをめくる",
+    "bookEmptySlot": "空きポケット"
   },
   "adminCardCatalog": {
     "title": "カードカタログ",

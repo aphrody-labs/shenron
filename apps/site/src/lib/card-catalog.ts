@@ -53,7 +53,7 @@ export const getPublishedCardArtwork = cache(async () => {
 /** Cards per page: multiple of 7 so the 7-column desktop grid has complete rows. */
 export const CARD_CATALOG_PAGE_SIZE = 49;
 
-export type CardCatalogSort = "default" | "newest" | "number" | "name";
+export type CardCatalogSort = "default" | "setOrder" | "newest" | "number" | "name";
 export type CardCatalogEra = "vintage" | "2000s" | "arcade" | "modern";
 export type CardCatalogRarityGroup = "prism" | "ultra" | "super" | "rare" | "promo";
 
@@ -178,17 +178,20 @@ export async function getPublicCardCatalog(
   const pageCount = Math.max(1, Math.ceil(total / CARD_CATALOG_PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.trunc(filters.page ?? 1) || 1), pageCount);
 
-  const numberIsNumeric = sql`CASE WHEN ${schema.cardCatalogCards.cardNumber} ~ '^[0-9]+$' THEN 0 ELSE 1 END`;
-  const numberPadded = sql`CASE WHEN ${schema.cardCatalogCards.cardNumber} ~ '^[0-9]+$' THEN lpad(${schema.cardCatalogCards.cardNumber}, 12, '0') ELSE ${schema.cardCatalogCards.cardNumber} END`;
+  const hasArtworkRank = sql`CASE WHEN nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null THEN 0 ELSE 1 END`;
+  const numberPrefix = sql`regexp_replace(${schema.cardCatalogCards.cardNumber}, '[0-9]+.*$', '')`;
+  const numberNumeric = sql`COALESCE(substring(${schema.cardCatalogCards.cardNumber} from '([0-9]+)')::integer, 999999)`;
+  const setNumberNumeric = sql`COALESCE(substring(${schema.cardCatalogSets.name} from '([0-9]{1,6})')::integer, 999999)`;
   const orderByClauses =
     filters.sort === "newest"
       ? [
           desc(
             sql`COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, DATE '0001-01-01')`,
           ),
+          asc(hasArtworkRank),
           asc(schema.cardCatalogSeries.name),
-          asc(numberIsNumeric),
-          asc(numberPadded),
+          asc(numberPrefix),
+          asc(numberNumeric),
           asc(schema.cardCatalogCards.slug),
         ]
       : filters.sort === "name"
@@ -200,23 +203,32 @@ export async function getPublicCardCatalog(
           ]
         : filters.sort === "number"
           ? [
-              asc(numberIsNumeric),
-              asc(numberPadded),
+              asc(numberPrefix),
+              asc(numberNumeric),
+              asc(schema.cardCatalogCards.cardNumber),
               asc(schema.cardCatalogSeries.name),
               asc(schema.cardCatalogCards.slug),
             ]
-          : [
-              asc(schema.cardCatalogSeries.name),
-              asc(sql`substring(${schema.cardCatalogSets.name} from '[0-9]{1,6}')::integer`),
-              asc(schema.cardCatalogSets.name),
-              asc(schema.cardCatalogSets.language),
-              asc(schema.cardCatalogSets.region),
-              asc(schema.cardCatalogCards.language),
-              asc(schema.cardCatalogCards.region),
-              asc(numberIsNumeric),
-              asc(numberPadded),
-              asc(schema.cardCatalogCards.slug),
-            ];
+          : filters.sort === "setOrder" || Boolean(filters.setId)
+            ? [
+                asc(schema.cardCatalogSeries.name),
+                asc(setNumberNumeric),
+                asc(schema.cardCatalogSets.name),
+                asc(numberPrefix),
+                asc(numberNumeric),
+                asc(schema.cardCatalogCards.cardNumber),
+                asc(schema.cardCatalogCards.slug),
+              ]
+            : [
+                asc(hasArtworkRank),
+                asc(schema.cardCatalogSeries.name),
+                asc(setNumberNumeric),
+                asc(schema.cardCatalogSets.name),
+                asc(numberPrefix),
+                asc(numberNumeric),
+                asc(schema.cardCatalogCards.cardNumber),
+                asc(schema.cardCatalogCards.slug),
+              ];
 
   const rows = await db
     .select({
