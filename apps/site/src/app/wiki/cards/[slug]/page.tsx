@@ -3,11 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardDetailShowcase } from "@/components/wiki/CardDetailShowcase";
-import {
-  buildMarketLinks,
-  extractReleaseYear,
-  getRarityTheme,
-} from "@/components/wiki/card-catalog-theme";
+import { extractReleaseYear, getRarityTheme } from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
 import { getPublishedCardBySlug } from "@/lib/card-catalog";
@@ -98,12 +94,6 @@ export default async function OfficialCardDetailPage({
   const releaseYear = extractReleaseYear(rawDate);
   const latestValuation = valuations[0] ?? null;
   const theme = getRarityTheme(card.rarity);
-  const marketLinks = buildMarketLinks({
-    seriesName: series.name,
-    cardNumber: card.cardNumber,
-    displayName,
-    japaneseName,
-  });
 
   return (
     <WikiIndexPage
@@ -228,23 +218,20 @@ export default async function OfficialCardDetailPage({
             </div>
           </section>
 
-          {/* Direct Real-Market Price Check */}
-          <section className="rounded-2xl border border-sky-400/25 bg-gradient-to-r from-sky-500/10 via-card to-amber-500/10 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-bold text-foreground">{t("marketCheck")}</p>
-              <div className="flex flex-wrap gap-2">
-                {marketLinks.map((link) => (
-                  <a
-                    key={link.id}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-8 items-center rounded-lg border border-sky-400/35 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 transition-colors hover:bg-sky-500/25"
-                  >
-                    {link.label} ↗
-                  </a>
-                ))}
+          {/* Native DBFR Auctions & Exchange Teaser (zero external purchase links) */}
+          <section className="rounded-2xl border border-amber-400/30 bg-gradient-to-r from-orange-500/12 via-amber-500/10 to-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                  {t("auctionsComingSoonTitle")}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {t("auctionsComingSoonNote")}
+                </p>
               </div>
+              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-200">
+                {t("comingSoonBadge")}
+              </span>
             </div>
           </section>
 

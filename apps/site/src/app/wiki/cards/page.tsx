@@ -7,6 +7,8 @@ import { extractReleaseYear } from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
 import {
+  type CardCatalogEra,
+  type CardCatalogRarityGroup,
   type CardCatalogSort,
   getPublicCardCatalog,
   getPublishedCardCount,
@@ -20,9 +22,11 @@ type Params = Promise<{
   series?: string;
   set?: string;
   rarity?: string;
+  rarityGroup?: string;
   language?: string;
   region?: string;
   year?: string;
+  era?: string;
   images?: string;
   priced?: string;
   sort?: string;
@@ -31,6 +35,26 @@ type Params = Promise<{
 function parseSort(value: string | undefined): CardCatalogSort {
   if (value === "newest" || value === "number" || value === "name") return value;
   return "default";
+}
+
+function parseEra(value: string | undefined): CardCatalogEra | undefined {
+  if (value === "vintage" || value === "2000s" || value === "arcade" || value === "modern") {
+    return value;
+  }
+  return undefined;
+}
+
+function parseRarityGroup(value: string | undefined): CardCatalogRarityGroup | undefined {
+  if (
+    value === "prism" ||
+    value === "ultra" ||
+    value === "super" ||
+    value === "rare" ||
+    value === "promo"
+  ) {
+    return value;
+  }
+  return undefined;
 }
 
 function pageNumber(value: string | undefined): number {
@@ -45,9 +69,11 @@ function pageHref(params: Awaited<Params>, page: number): string {
     "series",
     "set",
     "rarity",
+    "rarityGroup",
     "language",
     "region",
     "year",
+    "era",
     "images",
     "priced",
     "sort",
@@ -87,9 +113,11 @@ export async function generateMetadata({
     params.series ||
     params.set ||
     params.rarity ||
+    params.rarityGroup ||
     params.language ||
     params.region ||
     params.year ||
+    params.era ||
     params.images === "1" ||
     params.priced === "1" ||
     (params.sort && params.sort !== "default"),
@@ -135,6 +163,8 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     searchParams,
   ]);
   const sort = parseSort(params.sort);
+  const era = parseEra(params.era);
+  const rarityGroup = parseRarityGroup(params.rarityGroup);
   const hasImage = params.images === "1";
   const hasPrice = params.priced === "1";
   const data = await getPublicCardCatalog({
@@ -143,9 +173,11 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     seriesId: params.series,
     setId: params.set,
     rarity: params.rarity,
+    rarityGroup,
     language: params.language,
     region: params.region,
     year: params.year,
+    era,
     hasImage,
     hasPrice,
     sort,
@@ -158,9 +190,11 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     params.series ||
     params.set ||
     params.rarity ||
+    rarityGroup ||
     params.language ||
     params.region ||
     params.year ||
+    era ||
     hasImage ||
     hasPrice ||
     sort !== "default",
@@ -260,6 +294,18 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             statIllustrated: t("statIllustrated", {
               count: data.illustratedTotal.toLocaleString(locale),
             }),
+            officialLinesToggle: t("officialLinesToggle"),
+            officialLinesPublished: t("officialLinesPublished"),
+            officialLinesPlanned: t("officialLinesPlanned"),
+            eraVintage: t("eraVintage"),
+            era2000s: t("era2000s"),
+            eraArcade: t("eraArcade"),
+            eraModern: t("eraModern"),
+            rarityPrism: t("rarityPrism"),
+            rarityUltra: t("rarityUltra"),
+            raritySuper: t("raritySuper"),
+            rarityRare: t("rarityRare"),
+            rarityPromo: t("rarityPromo"),
           }}
         />
       )}
@@ -305,7 +351,8 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               quickView: t("quickView"),
               openFullSheet: t("openFullSheet"),
               closeQuickView: t("closeQuickView"),
-              marketCheck: t("marketCheck"),
+              auctionsComingSoonTitle: t("auctionsComingSoonTitle"),
+              auctionsComingSoonNote: t("auctionsComingSoonNote"),
               noEstimateShort: t("noEstimateShort"),
               colNumber: t("number"),
               colCard: t("details"),
@@ -379,9 +426,11 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                     "series",
                     "set",
                     "rarity",
+                    "rarityGroup",
                     "language",
                     "region",
                     "year",
+                    "era",
                     "images",
                     "priced",
                     "sort",

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./card-catalog.css";
 import {
-  buildMarketLinks,
   type CardCollectionMap,
   type CardCollectionStatus,
   cycleCollectionStatus,
@@ -54,7 +53,8 @@ export type CardGridLabels = {
   quickView: string;
   openFullSheet: string;
   closeQuickView: string;
-  marketCheck: string;
+  auctionsComingSoonTitle: string;
+  auctionsComingSoonNote: string;
   noEstimateShort: string;
   colNumber: string;
   colCard: string;
@@ -405,12 +405,6 @@ function CardQuickViewModal({
   if (!item) return null;
   const theme = getRarityTheme(item.rarity);
   const status = collection[item.id];
-  const marketLinks = buildMarketLinks({
-    seriesName: item.seriesName,
-    cardNumber: item.cardNumber,
-    displayName: item.displayName,
-    japaneseName: item.japaneseName,
-  });
 
   return (
     <div
@@ -525,22 +519,12 @@ function CardQuickViewModal({
               </div>
             </div>
 
-            {/* Real market price links */}
-            <div>
-              <p className="mb-1.5 text-[11px] font-semibold text-white/70">{labels.marketCheck}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {marketLinks.map((link) => (
-                  <a
-                    key={link.id}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition-colors hover:bg-sky-500/25"
-                  >
-                    {link.label} ↗
-                  </a>
-                ))}
-              </div>
+            {/* Native DBFR Auctions teaser (no external third-party purchase links) */}
+            <div className="rounded-xl border border-amber-400/25 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-transparent px-3 py-2">
+              <p className="text-[11px] font-bold text-amber-300">
+                {labels.auctionsComingSoonTitle}
+              </p>
+              <p className="mt-0.5 text-[11px] text-white/65">{labels.auctionsComingSoonNote}</p>
             </div>
           </div>
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import {
-  buildMarketLinks,
   cycleCollectionStatus,
   extractReleaseYear,
   getRarityTheme,
   isLandscapeDimensions,
   normalizeCardImageSrc,
+  OFFICIAL_DRAGON_BALL_CARD_LINES,
 } from "../src/components/wiki/card-catalog-theme";
 
 test("isLandscapeDimensions flags horizontal card scans for 90-degree rotation", () => {
@@ -66,18 +66,26 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(catalogSource).not.toContain("v.card_id");
 });
 
-test("extractReleaseYear and buildMarketLinks build valid collector market URLs", () => {
+test("extractReleaseYear and official card lines directory cover all eras with no external buy links", async () => {
   expect(extractReleaseYear("1988-11-01")).toBe("1988");
   expect(extractReleaseYear("1995")).toBe("1995");
   expect(extractReleaseYear(null)).toBeNull();
 
-  const links = buildMarketLinks({
-    seriesName: "Dragon Ball Carddass",
-    cardNumber: "1",
-    displayName: "Son Goku",
-    japaneseName: "孫悟空",
-  });
-  expect(links.map((l) => l.id)).toEqual(["ebay", "mercari", "yahoo", "cardmarket"]);
-  expect(links[0]!.href).toContain("LH_Sold=1");
-  expect(links[1]!.href).toContain("jp.mercari.com");
+  const ids = OFFICIAL_DRAGON_BALL_CARD_LINES.map((line) => line.id);
+  expect(ids).toContain("carddass-hondan");
+  expect(ids).toContain("carddass-fr");
+  expect(ids).toContain("super-battle");
+  expect(ids).toContain("visual-adventure");
+  expect(ids).toContain("pp-cards");
+  expect(ids).toContain("db-heroes");
+  expect(ids).toContain("dbs-masters");
+  expect(ids).toContain("dbs-fusion-world");
+  expect(ids).toContain("super-divers");
+
+  const detailSource = await Bun.file(
+    new URL("../src/app/wiki/cards/[slug]/page.tsx", import.meta.url),
+  ).text();
+  expect(detailSource).not.toContain("ebay.com");
+  expect(detailSource).not.toContain("mercari.com");
+  expect(detailSource).not.toContain("cardmarket.com");
 });

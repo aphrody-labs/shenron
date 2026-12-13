@@ -54,6 +54,8 @@ export const getPublishedCardArtwork = cache(async () => {
 export const CARD_CATALOG_PAGE_SIZE = 49;
 
 export type CardCatalogSort = "default" | "newest" | "number" | "name";
+export type CardCatalogEra = "vintage" | "2000s" | "arcade" | "modern";
+export type CardCatalogRarityGroup = "prism" | "ultra" | "super" | "rare" | "promo";
 
 export async function getPublicCardCatalog(
   filters: {
@@ -62,9 +64,11 @@ export async function getPublicCardCatalog(
     seriesId?: string;
     setId?: string;
     rarity?: string;
+    rarityGroup?: CardCatalogRarityGroup;
     language?: string;
     region?: string;
     year?: string;
+    era?: CardCatalogEra;
     hasImage?: boolean;
     hasPrice?: boolean;
     sort?: CardCatalogSort;
@@ -74,12 +78,44 @@ export async function getPublicCardCatalog(
   if (filters.seriesId) conditions.push(eq(schema.cardCatalogSeries.id, filters.seriesId));
   if (filters.setId) conditions.push(eq(schema.cardCatalogSets.id, filters.setId));
   if (filters.rarity) conditions.push(eq(schema.cardCatalogCards.rarity, filters.rarity));
+  if (filters.rarityGroup === "prism") {
+    conditions.push(
+      sql`upper(coalesce(${schema.cardCatalogCards.rarity}, '')) ~ '^(LR|SEC|SCR|GDR|PRISM|HOLO|GOLD|L$)'`,
+    );
+  } else if (filters.rarityGroup === "ultra") {
+    conditions.push(
+      sql`upper(coalesce(${schema.cardCatalogCards.rarity}, '')) ~ '^(UR|GOD|MR|DR|M$)'`,
+    );
+  } else if (filters.rarityGroup === "super") {
+    conditions.push(sql`upper(coalesce(${schema.cardCatalogCards.rarity}, '')) ~ '^(SR|SP|CP)'`);
+  } else if (filters.rarityGroup === "rare") {
+    conditions.push(sql`upper(coalesce(${schema.cardCatalogCards.rarity}, '')) ~ '^(R|UC|RARE)'`);
+  } else if (filters.rarityGroup === "promo") {
+    conditions.push(sql`upper(coalesce(${schema.cardCatalogCards.rarity}, '')) ~ '^(PR|PROMO|P$)'`);
+  }
   if (filters.language) conditions.push(eq(schema.cardCatalogCards.language, filters.language));
   if (filters.region) conditions.push(eq(schema.cardCatalogCards.region, filters.region));
   const cleanYear = filters.year?.trim();
   if (cleanYear && /^\d{4}$/.test(cleanYear)) {
     conditions.push(
       sql`to_char(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}), 'YYYY') = ${cleanYear}`,
+    );
+  }
+  if (filters.era === "vintage") {
+    conditions.push(
+      sql`EXTRACT(YEAR FROM COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate})) BETWEEN 1988 AND 1999`,
+    );
+  } else if (filters.era === "2000s") {
+    conditions.push(
+      sql`EXTRACT(YEAR FROM COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate})) BETWEEN 2000 AND 2009`,
+    );
+  } else if (filters.era === "arcade") {
+    conditions.push(
+      sql`EXTRACT(YEAR FROM COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate})) BETWEEN 2010 AND 2023`,
+    );
+  } else if (filters.era === "modern") {
+    conditions.push(
+      sql`EXTRACT(YEAR FROM COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate})) >= 2024`,
     );
   }
   if (filters.hasImage) {

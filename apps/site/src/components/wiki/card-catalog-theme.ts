@@ -132,46 +132,145 @@ export function extractReleaseYear(value: string | null | undefined): string | n
   return match ? match[1]! : null;
 }
 
-export type MarketSearchLink = {
-  id: "ebay" | "mercari" | "yahoo" | "cardmarket";
-  label: string;
-  href: string;
+export type OfficialCardLine = {
+  id: string;
+  name: string;
+  publisher: string;
+  years: string;
+  regions: string;
+  category: "vintage" | "arcade" | "tcg" | "candy";
+  matchKeywords: string[];
 };
 
 /**
- * Builds pre-filled marketplace search URLs so collectors can check real sold
- * and active prices even before a valuation is recorded in the database.
+ * Exhaustive directory of official Dragon Ball card lines so no official
+ * collection is forgotten in the catalog navigation.
  */
-export function buildMarketLinks(card: {
-  seriesName: string;
-  cardNumber: string;
-  displayName: string;
-  japaneseName?: string | null;
-}): MarketSearchLink[] {
-  const globalQuery = `${card.seriesName} ${card.cardNumber} ${card.displayName}`.trim();
-  const jpQuery =
-    `ドラゴンボール ${card.cardNumber} ${card.japaneseName || card.displayName}`.trim();
-  const cmQuery = `${card.cardNumber} ${card.displayName}`.trim();
-  return [
-    {
-      id: "ebay",
-      label: "eBay",
-      href: `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(globalQuery)}&LH_Sold=1&LH_Complete=1`,
-    },
-    {
-      id: "mercari",
-      label: "Mercari JP",
-      href: `https://jp.mercari.com/search?keyword=${encodeURIComponent(jpQuery)}`,
-    },
-    {
-      id: "yahoo",
-      label: "Yahoo Auctions JP",
-      href: `https://auctions.yahoo.co.jp/search/search?p=${encodeURIComponent(jpQuery)}`,
-    },
-    {
-      id: "cardmarket",
-      label: "Cardmarket",
-      href: `https://www.cardmarket.com/en/DragonBallSuper/Products/Search?searchString=${encodeURIComponent(cmQuery)}`,
-    },
-  ];
-}
+export const OFFICIAL_DRAGON_BALL_CARD_LINES: readonly OfficialCardLine[] = [
+  {
+    id: "carddass-hondan",
+    name: "Carddass Hondan",
+    publisher: "Bandai",
+    years: "1988–1997",
+    regions: "JP",
+    category: "vintage",
+    matchKeywords: ["dragon ball carddass"],
+  },
+  {
+    id: "carddass-fr",
+    name: "Carddass Français (Le Grand Combat)",
+    publisher: "Bandai France",
+    years: "1994–1997",
+    regions: "FR",
+    category: "vintage",
+    matchKeywords: ["carddass francais", "grand combat"],
+  },
+  {
+    id: "super-battle",
+    name: "Carddass Super Battle",
+    publisher: "Bandai",
+    years: "1991–1997",
+    regions: "JP · FR",
+    category: "vintage",
+    matchKeywords: ["super battle"],
+  },
+  {
+    id: "visual-adventure",
+    name: "Visual Adventure",
+    publisher: "Bandai",
+    years: "1991–1995",
+    regions: "JP",
+    category: "vintage",
+    matchKeywords: ["visual adventure"],
+  },
+  {
+    id: "pp-cards",
+    name: "PP Cards",
+    publisher: "Amada",
+    years: "1988–1996",
+    regions: "JP",
+    category: "vintage",
+    matchKeywords: ["pp card", "amada"],
+  },
+  {
+    id: "barcode-character",
+    name: "Super Barcode Wars & Character Collection",
+    publisher: "Bandai",
+    years: "1992–1995",
+    regions: "JP",
+    category: "vintage",
+    matchKeywords: ["barcode", "character collection"],
+  },
+  {
+    id: "data-carddass",
+    name: "Data Carddass & Dragon Battlers",
+    publisher: "Bandai",
+    years: "2005–2010",
+    regions: "JP",
+    category: "arcade",
+    matchKeywords: ["data carddass", "dragon battlers"],
+  },
+  {
+    id: "miracle-battle",
+    name: "Miracle Battle Carddass",
+    publisher: "Bandai",
+    years: "2009–2014",
+    regions: "JP",
+    category: "tcg",
+    matchKeywords: ["miracle battle"],
+  },
+  {
+    id: "db-heroes",
+    name: "Dragon Ball Heroes & SDBH",
+    publisher: "Bandai",
+    years: "2010–2024",
+    regions: "JP",
+    category: "arcade",
+    matchKeywords: ["dragon ball heroes", "sdbh"],
+  },
+  {
+    id: "ic-carddass",
+    name: "IC Carddass Dragon Ball",
+    publisher: "Bandai",
+    years: "2015–2017",
+    regions: "JP · EN",
+    category: "tcg",
+    matchKeywords: ["ic carddass"],
+  },
+  {
+    id: "dbs-masters",
+    name: "DBS Card Game — Masters",
+    publisher: "Bandai",
+    years: "2017–",
+    regions: "EN · FR",
+    category: "tcg",
+    matchKeywords: ["masters", "dbs card game"],
+  },
+  {
+    id: "dbs-fusion-world",
+    name: "DBS Card Game — Fusion World",
+    publisher: "Bandai",
+    years: "2024–",
+    regions: "JP · EN · FR",
+    category: "tcg",
+    matchKeywords: ["fusion world"],
+  },
+  {
+    id: "super-divers",
+    name: "Dragon Ball Super Divers",
+    publisher: "Bandai",
+    years: "2024–",
+    regions: "JP",
+    category: "arcade",
+    matchKeywords: ["super divers"],
+  },
+  {
+    id: "itajaga-wafer",
+    name: "Itajaga & Wafer Cards / Stickers",
+    publisher: "Bandai Candy",
+    years: "2016–",
+    regions: "JP",
+    category: "candy",
+    matchKeywords: ["itajaga", "wafer"],
+  },
+];

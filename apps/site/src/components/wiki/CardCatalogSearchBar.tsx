@@ -4,7 +4,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getRarityTheme, isLandscapeDimensions } from "./card-catalog-theme";
+import {
+  getRarityTheme,
+  isLandscapeDimensions,
+  OFFICIAL_DRAGON_BALL_CARD_LINES,
+} from "./card-catalog-theme";
 
 type QuickSearchItem = {
   id: string;
@@ -38,9 +42,11 @@ export type CardSearchBarProps = {
     series?: string;
     set?: string;
     rarity?: string;
+    rarityGroup?: string;
     language?: string;
     region?: string;
     year?: string;
+    era?: string;
     images?: string;
     priced?: string;
     sort?: string;
@@ -66,6 +72,18 @@ export type CardSearchBarProps = {
     quickSearchHint: string;
     results: string;
     statIllustrated: string;
+    officialLinesToggle: string;
+    officialLinesPublished: string;
+    officialLinesPlanned: string;
+    eraVintage: string;
+    era2000s: string;
+    eraArcade: string;
+    eraModern: string;
+    rarityPrism: string;
+    rarityUltra: string;
+    raritySuper: string;
+    rarityRare: string;
+    rarityPromo: string;
   };
 };
 
@@ -80,9 +98,11 @@ function buildUrl(
     "series",
     "set",
     "rarity",
+    "rarityGroup",
     "language",
     "region",
     "year",
+    "era",
     "images",
     "priced",
     "sort",
@@ -115,6 +135,7 @@ export function CardCatalogSearchBar({
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [queryText, setQueryText] = useState(current.search ?? "");
   const [open, setOpen] = useState(false);
+  const [showOfficialLines, setShowOfficialLines] = useState(false);
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<QuickSearchItem[]>([]);
 
@@ -201,7 +222,10 @@ export function CardCatalogSearchBar({
     activeChips.push({ label: match?.name ?? current.set, clear: { set: "" } });
   }
   if (current.rarity) activeChips.push({ label: current.rarity, clear: { rarity: "" } });
+  if (current.rarityGroup)
+    activeChips.push({ label: current.rarityGroup.toUpperCase(), clear: { rarityGroup: "" } });
   if (current.year) activeChips.push({ label: current.year, clear: { year: "" } });
+  if (current.era) activeChips.push({ label: current.era, clear: { era: "" } });
   if (current.language)
     activeChips.push({ label: current.language.toUpperCase(), clear: { language: "" } });
   if (current.region) activeChips.push({ label: current.region, clear: { region: "" } });
@@ -258,6 +282,21 @@ export function CardCatalogSearchBar({
             </Link>
           );
         })}
+        <button
+          type="button"
+          aria-expanded={showOfficialLines}
+          onClick={() => setShowOfficialLines((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+            showOfficialLines
+              ? "border-sky-400 bg-sky-500/20 text-sky-200"
+              : "border-sky-400/35 bg-sky-500/10 text-sky-200/90 hover:border-sky-400 hover:bg-sky-500/20"
+          }`}
+        >
+          <span>{labels.officialLinesToggle}</span>
+          <span className="rounded-full bg-black/30 px-1.5 py-0.5 text-[10px]">
+            {OFFICIAL_DRAGON_BALL_CARD_LINES.length}
+          </span>
+        </button>
         <div className="ml-auto hidden items-center gap-2 text-xs font-semibold text-muted-foreground xl:flex">
           <span className="inline-block h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]" />
           <span>{labels.results}</span>
@@ -265,6 +304,58 @@ export function CardCatalogSearchBar({
           <span className="text-amber-300/90">{labels.statIllustrated}</span>
         </div>
       </div>
+
+      {/* Complete Directory of Official Dragon Ball Card Lines */}
+      {showOfficialLines && (
+        <section className="grid gap-2 rounded-2xl border border-sky-400/30 bg-slate-950/90 p-3.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          {OFFICIAL_DRAGON_BALL_CARD_LINES.map((line) => {
+            const matchedSeries = series.find((s) =>
+              line.matchKeywords.some((kw) => s.name.toLowerCase().includes(kw)),
+            );
+            const content = (
+              <>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono text-[10px] font-bold text-amber-300/90">
+                    {line.years}
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                      matchedSeries
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-white/10 text-white/60"
+                    }`}
+                  >
+                    {matchedSeries
+                      ? `${matchedSeries.count.toLocaleString(locale)}`
+                      : labels.officialLinesPlanned}
+                  </span>
+                </div>
+                <p className="mt-1 line-clamp-2 text-xs font-bold text-white">{line.name}</p>
+                <p className="mt-0.5 text-[10px] text-white/60">
+                  {line.publisher} · {line.regions}
+                </p>
+              </>
+            );
+            return matchedSeries ? (
+              <Link
+                key={line.id}
+                href={buildUrl(current, { series: matchedSeries.id, set: "" })}
+                onClick={() => setShowOfficialLines(false)}
+                className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-2.5 transition-colors hover:border-amber-300 hover:bg-amber-500/20"
+              >
+                {content}
+              </Link>
+            ) : (
+              <div
+                key={line.id}
+                className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5 opacity-80"
+              >
+                {content}
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {/* Sticky Condensed Search + 1-Line Filters */}
       <div className="sticky top-14 z-30 rounded-2xl border border-amber-500/30 bg-card/92 p-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md">
@@ -501,6 +592,110 @@ export function CardCatalogSearchBar({
           >
             {labels.onlyWithPrice}
           </button>
+        </div>
+
+        {/* One-Click Quick Filter Buttons: Rarity Tiers, Regions & Eras */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-2">
+          {(
+            [
+              {
+                key: "prism",
+                label: labels.rarityPrism,
+                activeCls: "border-amber-300 bg-amber-400/25 text-amber-200",
+              },
+              {
+                key: "ultra",
+                label: labels.rarityUltra,
+                activeCls: "border-fuchsia-400 bg-fuchsia-500/25 text-fuchsia-200",
+              },
+              {
+                key: "super",
+                label: labels.raritySuper,
+                activeCls: "border-sky-400 bg-sky-500/25 text-sky-200",
+              },
+              {
+                key: "rare",
+                label: labels.rarityRare,
+                activeCls: "border-orange-400 bg-orange-500/25 text-orange-200",
+              },
+              {
+                key: "promo",
+                label: labels.rarityPromo,
+                activeCls: "border-emerald-400 bg-emerald-500/25 text-emerald-200",
+              },
+            ] as const
+          ).map((btn) => {
+            const active = current.rarityGroup === btn.key;
+            return (
+              <button
+                key={btn.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => navigateWith({ rarityGroup: active ? "" : btn.key, rarity: "" })}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  active
+                    ? btn.activeCls
+                    : "border-border/70 bg-background/60 text-muted-foreground hover:border-amber-400/50 hover:text-foreground"
+                }`}
+              >
+                {btn.label}
+              </button>
+            );
+          })}
+
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/80" />
+
+          {(
+            [
+              { key: "JP", label: "JP" },
+              { key: "FR", label: "FR" },
+            ] as const
+          ).map((reg) => {
+            const active = current.region === reg.key;
+            return (
+              <button
+                key={reg.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => navigateWith({ region: active ? "" : reg.key })}
+                className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-extrabold transition-colors ${
+                  active
+                    ? "border-amber-400 bg-amber-400/25 text-amber-200"
+                    : "border-border/70 bg-background/60 text-muted-foreground hover:border-amber-400/50 hover:text-foreground"
+                }`}
+              >
+                {reg.label}
+              </button>
+            );
+          })}
+
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border/80" />
+
+          {(
+            [
+              { key: "vintage", label: labels.eraVintage },
+              { key: "2000s", label: labels.era2000s },
+              { key: "arcade", label: labels.eraArcade },
+              { key: "modern", label: labels.eraModern },
+            ] as const
+          ).map((eraBtn) => {
+            const active = current.era === eraBtn.key;
+            return (
+              <button
+                key={eraBtn.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => navigateWith({ era: active ? "" : eraBtn.key, year: "" })}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "border-sky-400 bg-sky-500/25 text-sky-200"
+                    : "border-border/70 bg-background/60 text-muted-foreground hover:border-sky-400/50 hover:text-foreground"
+                }`}
+              >
+                {eraBtn.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Active filter removable chips */}
