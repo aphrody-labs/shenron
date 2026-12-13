@@ -45,6 +45,8 @@ import {
   voicePresencesByChannel,
   type XpBoost,
 } from "~/lib/xp-boosts";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import { BackendClient } from "~/lib/backend-client";
 import { SiteProfileSyncService } from "~/services/SiteProfileSyncService";
 
@@ -276,20 +278,53 @@ export class LevelCommands {
       }
 
       const cardTheme = await this.cards.resolveTheme(data?.equippedCard);
-      const buffer = await this.cards.render({
-        discordUser: user,
-        xp,
-        zeni,
-        messageCount,
-        cardKey: data?.equippedCard ?? null,
-        bannerPath,
-        bannerKey: data?.equippedBanner ?? null,
-        badge: badgeText,
-        title: titleText,
-        color: colorHex,
-        fused: !!fusion,
-        rank,
-      });
+
+      // Parité 100% avec le Studio du site : tente de rasteriser la carte officielle
+      // sauvegardée sur dragonballfr.com (thème, bannière, fond rogné, filtres, layout,
+      // cadres d'avatar, stickers, stats, citation, logo du site) en PNG 2x (2000x720).
+      let buffer: Buffer | null = null;
+      try {
+        const siteBase = resolveSiteUrl(process.env).replace(/\/+$/, "");
+        const cardRes = await fetch(
+          `${siteBase}/api/profile-card/${encodeURIComponent(user.id)}?ts=${Date.now()}`,
+          {
+            headers: { accept: "image/svg+xml,image/png;q=0.9" },
+            signal: AbortSignal.timeout(4_500),
+          },
+        );
+        if (cardRes.ok) {
+          const ct = (cardRes.headers.get("content-type") ?? "").toLowerCase();
+          const rawBuf = Buffer.from(await cardRes.arrayBuffer());
+          if (ct.includes("image/png") && rawBuf.byteLength > 0) {
+            buffer = rawBuf;
+          } else if (ct.includes("image/svg+xml") && rawBuf.byteLength > 0) {
+            const img = await loadImage(rawBuf);
+            const canvas = createCanvas(2000, 720);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, 2000, 720);
+            buffer = canvas.toBuffer("image/png");
+          }
+        }
+      } catch {
+        // Repli silencieux sur le moteur Skia local ci-dessous
+      }
+
+      if (!buffer) {
+        buffer = await this.cards.render({
+          discordUser: user,
+          xp,
+          zeni,
+          messageCount,
+          cardKey: data?.equippedCard ?? null,
+          bannerPath,
+          bannerKey: data?.equippedBanner ?? null,
+          badge: badgeText,
+          title: titleText,
+          color: colorHex,
+          fused: !!fusion,
+          rank,
+        });
+      }
       const file = new AttachmentBuilder(buffer, { name: `profil-${user.id}.png` });
 
       const embed = new EmbedBuilder()

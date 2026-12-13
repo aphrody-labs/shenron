@@ -59,8 +59,8 @@ interface ShopCatalogItem {
   preview?: string;
 }
 
-type StudioTab = "card" | "style" | "media" | "color" | "badge" | "title" | "banner";
-type MediaFilter = "all" | "episode" | "databook" | "manga" | "owned";
+type StudioTab = "background" | "style" | "color" | "badge" | "title";
+type BackgroundFilter = "all" | "theme" | "banner" | "episode" | "databook" | "manga" | "owned";
 
 const DEFAULT_CARD_THEMES = [
   {
@@ -196,7 +196,7 @@ export function ProfileCardCustomizer({
   hasFusion?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<StudioTab>("card");
+  const [activeTab, setActiveTab] = useState<StudioTab>("background");
   const [discordPreviewMode, setDiscordPreviewMode] = useState(false);
   const [fusionView, setFusionView] = useState(false);
 
@@ -227,7 +227,7 @@ export function ProfileCardCustomizer({
   const [ownedItems, setOwnedItems] = useState<InventoryItem[]>([]);
   const [catalog, setCatalog] = useState<ShopCatalogItem[]>([]);
   const [mediaCatalog, setMediaCatalog] = useState<CardMediaItem[]>([]);
-  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
+  const [bgFilter, setBgFilter] = useState<BackgroundFilter>("all");
   const [mediaSeries, setMediaSeries] = useState<string>("");
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaLoading, setMediaLoading] = useState(false);
@@ -256,12 +256,15 @@ export function ProfileCardCustomizer({
   const displayedCardUrl = fusionView ? `/api/profile-card/${discordId}?mode=fusion` : cardUrl;
 
   const loadStudioData = useCallback(
-    async (opts?: { kind?: MediaFilter; series?: string; q?: string; quiet?: boolean }) => {
+    async (opts?: { kind?: BackgroundFilter; series?: string; q?: string; quiet?: boolean }) => {
       try {
         if (!opts?.quiet) setLoading(true);
         else setMediaLoading(true);
         const params = new URLSearchParams();
-        params.set("kind", opts?.kind ?? mediaFilter);
+        const k = opts?.kind ?? bgFilter;
+        const apiKind =
+          k === "episode" || k === "databook" || k === "manga" || k === "owned" ? k : "all";
+        params.set("kind", apiKind);
         const ser = opts?.series ?? mediaSeries;
         if (ser) params.set("series", ser);
         if ((opts?.q ?? mediaSearch).trim()) {
@@ -313,7 +316,7 @@ export function ProfileCardCustomizer({
         setMediaLoading(false);
       }
     },
-    [mediaFilter, mediaSeries, mediaSearch],
+    [bgFilter, mediaSeries, mediaSearch],
   );
 
   useEffect(() => {
@@ -324,11 +327,12 @@ export function ProfileCardCustomizer({
 
   useEffect(() => {
     if (!isOpen || !isOwner) return;
+    if (bgFilter === "theme" || bgFilter === "banner") return;
     const t = setTimeout(() => {
-      void loadStudioData({ kind: mediaFilter, series: mediaSeries, q: mediaSearch, quiet: true });
+      void loadStudioData({ kind: bgFilter, series: mediaSeries, q: mediaSearch, quiet: true });
     }, 220);
     return () => clearTimeout(t);
-  }, [isOpen, isOwner, mediaFilter, mediaSeries, mediaSearch, loadStudioData]);
+  }, [isOpen, isOwner, bgFilter, mediaSeries, mediaSearch, loadStudioData]);
 
   const isOwned = (type: string, key: string) => {
     if (type === "card" && (key === "card_default" || key === "default")) return true;
@@ -708,7 +712,7 @@ export function ProfileCardCustomizer({
             <button
               type="button"
               onClick={() => {
-                setActiveTab("card");
+                setActiveTab("background");
                 setIsOpen(true);
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-dbz-orange/60 bg-dbz-orange/15 px-3 py-1 text-xs font-semibold text-dbz-orange transition hover:border-yellow-300 hover:bg-dbz-orange/25 hover:text-yellow-200"
@@ -1028,17 +1032,15 @@ export function ProfileCardCustomizer({
                 </div>
               )}
 
-              {/* 2. Onglets */}
+              {/* 2. Onglets (Fond de carte unifié : Thèmes + Bannières + Épisodes + Databooks + Manga) */}
               <div className="flex gap-2 overflow-x-auto border-b border-white/10 pb-2">
                 {(
                   [
-                    ["card", `札 Thèmes (${DEFAULT_CARD_THEMES.length})`],
+                    ["background", "🖼 Fond de Carte (Thèmes, Bannières, Épisodes, Databooks)"],
                     ["style", "✨ Style & Mise en page"],
-                    ["media", "🖼 Épisodes, Databooks & Manga"],
                     ["color", `色 Couleur Discord (${colorItems.length})`],
                     ["badge", `章 Badges (${catalogByType("badge").length})`],
                     ["title", `号 Titres (${catalogByType("title").length})`],
-                    ["banner", `旗 Bannières (${catalogByType("banner").length})`],
                   ] as const
                 ).map(([tabKey, label]) => (
                   <button
@@ -1206,8 +1208,8 @@ export function ProfileCardCustomizer({
                 </div>
               )}
 
-              {/* --- ONGLET FOND PERSONNALISÉ (ÉPISODES / DATABOOKS / MANGA + ROGNAGE AVANCÉ) --- */}
-              {activeTab === "media" && (
+              {/* --- ONGLET UNIFIÉ : FOND DE CARTE (THÈMES + BANNIÈRES + ÉPISODES + DATABOOKS + MANGA + ROGNAGE) --- */}
+              {activeTab === "background" && (
                 <div className="space-y-4">
                   {draftBg ? (
                     <div className="space-y-3 rounded-xl border border-cyan-500/35 bg-black/50 p-4">
@@ -1393,24 +1395,26 @@ export function ProfileCardCustomizer({
                     </p>
                   )}
 
-                  {/* Filtres & recherche catalogue */}
+                  {/* Filtres unifiés & recherche catalogue */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap gap-1.5">
                       {(
                         [
                           ["all", "Tout"],
+                          ["theme", "Thèmes officiels"],
+                          ["banner", "Bannières boutique"],
                           ["episode", "Épisodes (GIF)"],
                           ["databook", "Databooks"],
                           ["manga", "Tomes Manga"],
-                          ["owned", "Mes images"],
+                          ["owned", "Mes fonds"],
                         ] as const
                       ).map(([k, label]) => (
                         <button
                           key={k}
                           type="button"
-                          onClick={() => setMediaFilter(k)}
+                          onClick={() => setBgFilter(k)}
                           className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                            mediaFilter === k
+                            bgFilter === k
                               ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
                               : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
                           }`}
@@ -1423,236 +1427,348 @@ export function ProfileCardCustomizer({
                       type="search"
                       value={mediaSearch}
                       onChange={(e) => setMediaSearch(e.target.value)}
-                      placeholder="Rechercher un épisode, série, Daizenshuu, Tome…"
-                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:w-64"
+                      placeholder="Rechercher un thème, bannière, épisode, Daizenshuu, Tome…"
+                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:w-72"
                     />
                   </div>
 
-                  {/* Filtre par série */}
-                  <div className="flex flex-wrap gap-1">
-                    {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
-                      <button
-                        key={ser || "ALL"}
-                        type="button"
-                        onClick={() => setMediaSeries(ser)}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
-                          mediaSeries === ser
-                            ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
-                            : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
-                        }`}
-                      >
-                        {ser === "" ? "Toutes séries" : ser === "DB_DAIMA" ? "Daima" : ser}
-                      </button>
-                    ))}
-                  </div>
-
-                  {mediaLoading ? (
-                    <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
-                      <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
-                      Recherche dans les archives…
-                    </div>
-                  ) : mediaCatalog.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-zinc-500">
-                      Aucune image trouvée pour ce filtre.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-                      {mediaCatalog.map((item) => {
-                        const rarity = RARITY_META[item.rarity ?? "common"];
-                        const owned = item.owned || isOwned("card_media", item.key);
-                        const selected = draftBg?.mediaKey === item.key;
-                        const busy = buyingKey === item.key;
-                        return (
-                          <div
-                            key={item.key}
-                            className={`flex flex-col overflow-hidden rounded-xl border p-2 transition ${
-                              selected
-                                ? "border-cyan-400 bg-cyan-500/10"
-                                : `${rarity.border} bg-black/40 hover:border-white/30`
-                            }`}
-                          >
-                            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black">
-                              <img
-                                src={item.imageUrl}
-                                alt={item.title}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                              <span
-                                className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold ${rarity.badge}`}
-                              >
-                                {rarity.label}
-                              </span>
-                              <span className="absolute right-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
-                                {item.kind === "databook_cover"
-                                  ? "Databook"
-                                  : item.kind === "manga_cover"
-                                    ? "Manga"
-                                    : "Épisode"}
-                              </span>
-                            </div>
-                            <p
-                              className="mt-2 truncate text-xs font-semibold text-white"
-                              title={item.title}
-                            >
-                              {item.title}
-                            </p>
-                            <p className="truncate text-[10px] text-zinc-400">{item.subtitle}</p>
-                            <div className="mt-2">
-                              {owned ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setDraftBg({
-                                      mediaKey: item.key,
-                                      imageUrl: item.imageUrl,
-                                      title: item.title,
-                                      cropX: 50,
-                                      cropY: 50,
-                                      zoom: 1.15,
-                                      opacity: 0.55,
-                                      flipX: false,
-                                      filter: "none",
-                                    });
-                                    bumpPreview();
-                                  }}
-                                  className={`w-full rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                                    selected
-                                      ? "border border-cyan-400/50 bg-cyan-500/25 text-cyan-200"
-                                      : "bg-white/10 text-white hover:bg-cyan-500/20 hover:text-cyan-200"
-                                  }`}
-                                >
-                                  {selected ? "Sélectionnée · Rogner ↑" : "Utiliser & Rogner"}
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={busy || (balance !== null && balance < item.price)}
-                                  onClick={() => void handleBuyMedia(item)}
-                                  className="w-full rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-2.5 py-1 text-[11px] font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:opacity-40"
-                                >
-                                  {busy ? "Achat…" : `Acheter · ${fmtZeni(item.price)}`}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* --- THÈMES DE CARTE --- */}
-              {activeTab === "card" && (
-                <div className="space-y-3">
-                  <p className="text-xs text-zinc-400">
-                    Clique sur n&apos;importe quel thème pour le prévisualiser immédiatement sur ta
-                    carte officielle.
-                  </p>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
-                    {DEFAULT_CARD_THEMES.map((theme) => {
-                      const owned = isOwned("card", theme.key) || isOwned("card", theme.id);
-                      const shopEntry = catalog.find(
-                        (c) => c.type === "card" && (c.key === theme.key || c.key === theme.id),
-                      );
-                      const isSelected =
-                        draftEquipped.card === theme.id ||
-                        draftEquipped.card === theme.key ||
-                        (!draftEquipped.card && theme.id === "default");
-
-                      return (
-                        <div
-                          key={theme.id}
-                          onClick={() =>
-                            handleSelectDraft("card", theme.id === "default" ? null : theme.id)
-                          }
-                          className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
-                            isSelected
-                              ? "border-amber-400 bg-amber-500/10"
-                              : owned
-                                ? "border-white/10 bg-black/40 hover:border-white/30"
-                                : "border-dashed border-zinc-700 bg-black/25 hover:border-amber-400/50"
+                  {/* Filtre par série (épisodes & manga) */}
+                  {(bgFilter === "all" || bgFilter === "episode" || bgFilter === "manga") && (
+                    <div className="flex flex-wrap gap-1">
+                      {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
+                        <button
+                          key={ser || "ALL"}
+                          type="button"
+                          onClick={() => setMediaSeries(ser)}
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                            mediaSeries === ser
+                              ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
+                              : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
                           }`}
                         >
-                          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/60">
-                            <img
-                              src={theme.preview}
-                              alt={theme.name}
-                              className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                            <span
-                              className="absolute bottom-1.5 left-2 text-[10px] font-bold"
-                              style={{ color: theme.accent }}
-                            >
-                              {theme.name}
-                            </span>
-                          </div>
+                          {ser === "" ? "Toutes séries" : ser === "DB_DAIMA" ? "Daima" : ser}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
-                          <div className="mt-2 flex items-center justify-between gap-1 text-xs">
-                            {isSelected ? (
-                              <span className="flex items-center gap-1 text-[11px] font-bold text-amber-400">
-                                <Coche className="h-3 w-3" /> {owned ? "Sélectionné" : "Aperçu"}
-                              </span>
-                            ) : owned ? (
-                              <span className="text-[11px] text-zinc-400">Possédé</span>
-                            ) : shopEntry ? (
-                              <button
-                                type="button"
-                                disabled={buyingKey === shopEntry.key}
-                                onClick={(e: MouseEvent) => {
-                                  e.stopPropagation();
-                                  void handleBuyShopItem(shopEntry);
-                                }}
-                                className="text-[11px] font-semibold text-dbz-orange hover:text-yellow-200"
-                              >
-                                {buyingKey === shopEntry.key
-                                  ? "Achat…"
-                                  : `Acheter · ${fmtZeni(shopEntry.price)}`}
-                              </button>
-                            ) : (
-                              <Link
-                                href="/shop"
-                                onClick={(e: MouseEvent<HTMLAnchorElement>) => e.stopPropagation()}
-                                className="text-[10px] text-dbz-orange hover:underline"
-                              >
-                                Boutique ↗
-                              </Link>
-                            )}
-                            {owned && (
-                              <button
-                                type="button"
-                                onClick={(e: MouseEvent) => {
-                                  e.stopPropagation();
-                                  handleSelectDraft(
-                                    "card",
-                                    theme.id === "default" ? null : theme.id,
-                                  );
-                                  setDraftBg({
-                                    mediaKey: `theme:${theme.id}`,
-                                    imageUrl: theme.preview,
-                                    title: `Thème ${theme.name}`,
-                                    cropX: 50,
-                                    cropY: 50,
-                                    zoom: 1.05,
-                                    opacity: 0.55,
-                                    flipX: false,
-                                    filter: "none",
-                                  });
-                                  setActiveTab("media");
-                                  bumpPreview();
-                                }}
-                                className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
-                              >
-                                Rogner
-                              </button>
-                            )}
-                          </div>
+                  {/* Section 1 : Thèmes officiels (DB Classic, Goku, Vegeta, SSJ, Blue, Rosé, Ultra) */}
+                  {(bgFilter === "all" || bgFilter === "theme" || bgFilter === "owned") && (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
+                        Thèmes officiels ({DEFAULT_CARD_THEMES.length})
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        {DEFAULT_CARD_THEMES.filter((th) => {
+                          const owned = isOwned("card", th.key) || isOwned("card", th.id);
+                          if (bgFilter === "owned" && !owned) return false;
+                          if (
+                            mediaSearch.trim() &&
+                            !th.name.toLowerCase().includes(mediaSearch.trim().toLowerCase())
+                          ) {
+                            return false;
+                          }
+                          return true;
+                        }).map((theme) => {
+                          const owned = isOwned("card", theme.key) || isOwned("card", theme.id);
+                          const shopEntry = catalog.find(
+                            (c) => c.type === "card" && (c.key === theme.key || c.key === theme.id),
+                          );
+                          const isSelected =
+                            draftEquipped.card === theme.id ||
+                            draftEquipped.card === theme.key ||
+                            (!draftEquipped.card && theme.id === "default");
+
+                          return (
+                            <div
+                              key={theme.id}
+                              onClick={() => {
+                                handleSelectDraft("card", theme.id === "default" ? null : theme.id);
+                                if (draftBg?.mediaKey.startsWith("theme:")) {
+                                  setDraftBg(null);
+                                }
+                              }}
+                              className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
+                                isSelected
+                                  ? "border-amber-400 bg-amber-500/10"
+                                  : owned
+                                    ? "border-white/10 bg-black/40 hover:border-white/30"
+                                    : "border-dashed border-zinc-700 bg-black/25 hover:border-amber-400/50"
+                              }`}
+                            >
+                              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/60">
+                                <img
+                                  src={theme.preview}
+                                  alt={theme.name}
+                                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                                <span
+                                  className="absolute bottom-1.5 left-2 text-[10px] font-bold"
+                                  style={{ color: theme.accent }}
+                                >
+                                  {theme.name}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
+                                {isSelected ? (
+                                  <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400">
+                                    <Coche className="h-3 w-3" /> {owned ? "Actif" : "Aperçu"}
+                                  </span>
+                                ) : owned ? (
+                                  <span className="text-[10px] text-zinc-400">Possédé</span>
+                                ) : shopEntry ? (
+                                  <button
+                                    type="button"
+                                    disabled={buyingKey === shopEntry.key}
+                                    onClick={(e: MouseEvent) => {
+                                      e.stopPropagation();
+                                      void handleBuyShopItem(shopEntry);
+                                    }}
+                                    className="text-[10px] font-semibold text-dbz-orange hover:text-yellow-200"
+                                  >
+                                    {buyingKey === shopEntry.key ? "…" : fmtZeni(shopEntry.price)}
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] text-zinc-500">Boutique</span>
+                                )}
+                                {owned && (
+                                  <button
+                                    type="button"
+                                    onClick={(e: MouseEvent) => {
+                                      e.stopPropagation();
+                                      handleSelectDraft(
+                                        "card",
+                                        theme.id === "default" ? null : theme.id,
+                                      );
+                                      setDraftBg({
+                                        mediaKey: `theme:${theme.id}`,
+                                        imageUrl: theme.preview,
+                                        title: `Thème ${theme.name}`,
+                                        cropX: 50,
+                                        cropY: 50,
+                                        zoom: 1.05,
+                                        opacity: 0.55,
+                                        flipX: false,
+                                        filter: "none",
+                                      });
+                                      bumpPreview();
+                                    }}
+                                    className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
+                                  >
+                                    Rogner
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Section 2 : Bannières boutique */}
+                  {(bgFilter === "all" || bgFilter === "banner" || bgFilter === "owned") &&
+                    catalogByType("banner").length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/90">
+                          Bannières boutique ({catalogByType("banner").length})
+                        </p>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                          {catalogByType("banner")
+                            .filter((ban) => {
+                              const owned = isOwned("banner", ban.key);
+                              if (bgFilter === "owned" && !owned) return false;
+                              if (
+                                mediaSearch.trim() &&
+                                !ban.name.toLowerCase().includes(mediaSearch.trim().toLowerCase())
+                              ) {
+                                return false;
+                              }
+                              return true;
+                            })
+                            .map((ban) => {
+                              const owned = isOwned("banner", ban.key);
+                              const isSelected =
+                                draftEquipped.banner === ban.key ||
+                                draftBg?.mediaKey === `banner:${ban.key}`;
+                              return (
+                                <div
+                                  key={ban.key}
+                                  onClick={() => {
+                                    if (!owned) return;
+                                    handleSelectDraft("banner", ban.key);
+                                    if (ban.preview) {
+                                      setDraftBg({
+                                        mediaKey: `banner:${ban.key}`,
+                                        imageUrl: ban.preview,
+                                        title: ban.name,
+                                        cropX: 50,
+                                        cropY: 50,
+                                        zoom: 1.05,
+                                        opacity: 0.55,
+                                        flipX: false,
+                                        filter: "none",
+                                      });
+                                      bumpPreview();
+                                    }
+                                  }}
+                                  className={`rounded-xl border p-2 transition ${
+                                    isSelected
+                                      ? "border-emerald-400 bg-emerald-500/15"
+                                      : owned
+                                        ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
+                                        : "border-dashed border-zinc-700 bg-black/25"
+                                  }`}
+                                >
+                                  <div className="aspect-[16/9] overflow-hidden rounded-lg bg-black/60">
+                                    {ban.preview ? (
+                                      <img
+                                        src={ban.preview}
+                                        alt={ban.name}
+                                        className="h-full w-full object-cover"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full items-center justify-center text-xs text-zinc-600">
+                                        Bannière
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
+                                    <span className="truncate text-[11px] font-medium text-white">
+                                      {ban.name}
+                                    </span>
+                                    {isSelected ? (
+                                      <span className="text-[10px] font-bold text-emerald-400">
+                                        Active
+                                      </span>
+                                    ) : owned ? (
+                                      <span className="text-[10px] text-cyan-200">Rogner ↑</span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={buyingKey === ban.key}
+                                        onClick={(e: MouseEvent) => {
+                                          e.stopPropagation();
+                                          void handleBuyShopItem(ban);
+                                        }}
+                                        className="text-[10px] font-semibold text-dbz-orange hover:underline"
+                                      >
+                                        {buyingKey === ban.key ? "…" : fmtZeni(ban.price)}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    )}
+
+                  {/* Section 3 : Scènes d'épisodes, Couvertures Databooks & Tomes Manga */}
+                  {bgFilter !== "theme" && bgFilter !== "banner" && (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-200/90">
+                        Épisodes (GIF), Databooks &amp; Tomes Manga
+                      </p>
+                      {mediaLoading ? (
+                        <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
+                          <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
+                          Recherche dans les archives…
+                        </div>
+                      ) : mediaCatalog.length === 0 ? (
+                        <p className="py-6 text-center text-xs text-zinc-500">
+                          Aucune image trouvée pour ce filtre.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                          {mediaCatalog.map((item) => {
+                            const rarity = RARITY_META[item.rarity ?? "common"];
+                            const owned = item.owned || isOwned("card_media", item.key);
+                            const selected = draftBg?.mediaKey === item.key;
+                            const busy = buyingKey === item.key;
+                            return (
+                              <div
+                                key={item.key}
+                                className={`flex flex-col overflow-hidden rounded-xl border p-2 transition ${
+                                  selected
+                                    ? "border-cyan-400 bg-cyan-500/10"
+                                    : `${rarity.border} bg-black/40 hover:border-white/30`
+                                }`}
+                              >
+                                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black">
+                                  <img
+                                    src={item.imageUrl}
+                                    alt={item.title}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                  />
+                                  <span
+                                    className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold ${rarity.badge}`}
+                                  >
+                                    {rarity.label}
+                                  </span>
+                                  <span className="absolute right-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
+                                    {item.kind === "databook_cover"
+                                      ? "Databook"
+                                      : item.kind === "manga_cover"
+                                        ? "Manga"
+                                        : "Épisode"}
+                                  </span>
+                                </div>
+                                <p
+                                  className="mt-2 truncate text-xs font-semibold text-white"
+                                  title={item.title}
+                                >
+                                  {item.title}
+                                </p>
+                                <p className="truncate text-[10px] text-zinc-400">
+                                  {item.subtitle}
+                                </p>
+                                <div className="mt-2">
+                                  {owned ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setDraftBg({
+                                          mediaKey: item.key,
+                                          imageUrl: item.imageUrl,
+                                          title: item.title,
+                                          cropX: 50,
+                                          cropY: 50,
+                                          zoom: 1.15,
+                                          opacity: 0.55,
+                                          flipX: false,
+                                          filter: "none",
+                                        });
+                                        bumpPreview();
+                                      }}
+                                      className={`w-full rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                                        selected
+                                          ? "border border-cyan-400/50 bg-cyan-500/25 text-cyan-200"
+                                          : "bg-white/10 text-white hover:bg-cyan-500/20 hover:text-cyan-200"
+                                      }`}
+                                    >
+                                      {selected ? "Sélectionnée · Rogner ↑" : "Utiliser & Rogner"}
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={busy || (balance !== null && balance < item.price)}
+                                      onClick={() => void handleBuyMedia(item)}
+                                      className="w-full rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-2.5 py-1 text-[11px] font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:opacity-40"
+                                    >
+                                      {busy ? "Achat…" : `Acheter · ${fmtZeni(item.price)}`}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1880,81 +1996,6 @@ export function ProfileCardCustomizer({
                               className="font-mono font-semibold text-dbz-orange hover:underline"
                             >
                               {buyingKey === title.key ? "Achat…" : fmtZeni(title.price)}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* --- BANNIÈRES --- */}
-              {activeTab === "banner" && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div
-                    onClick={() => handleSelectDraft("banner", null)}
-                    className={`cursor-pointer rounded-xl border p-3 text-center transition ${
-                      !draftEquipped.banner
-                        ? "border-emerald-400 bg-emerald-500/10"
-                        : "border-white/10 bg-black/40 hover:border-white/25"
-                    }`}
-                  >
-                    <div className="mb-1.5 flex aspect-[3/1] items-center justify-center rounded-lg bg-black/50 text-xs text-zinc-500">
-                      ∅ Aucune bannière
-                    </div>
-                    <span className="text-xs font-semibold text-white">Bannière par défaut</span>
-                  </div>
-
-                  {catalogByType("banner").map((ban) => {
-                    const owned = isOwned("banner", ban.key);
-                    const isSelected = draftEquipped.banner === ban.key;
-                    return (
-                      <div
-                        key={ban.key}
-                        onClick={() => {
-                          if (owned) handleSelectDraft("banner", ban.key);
-                        }}
-                        className={`rounded-xl border p-2 transition ${
-                          isSelected
-                            ? "border-emerald-400 bg-emerald-500/15"
-                            : owned
-                              ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
-                              : "border-dashed border-zinc-700 bg-black/25"
-                        }`}
-                      >
-                        <div className="aspect-[3/1] overflow-hidden rounded-lg bg-black/60">
-                          {ban.preview ? (
-                            <img
-                              src={ban.preview}
-                              alt={ban.name}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-xs text-zinc-600">
-                              Bannière
-                            </div>
-                          )}
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between text-xs">
-                          <span className="truncate text-[11px] font-medium text-white">
-                            {ban.name}
-                          </span>
-                          {isSelected ? (
-                            <span className="text-[10px] font-bold text-emerald-400">Équipée</span>
-                          ) : owned ? (
-                            <span className="text-[10px] text-zinc-400">Possédée</span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={buyingKey === ban.key}
-                              onClick={(e: MouseEvent) => {
-                                e.stopPropagation();
-                                void handleBuyShopItem(ban);
-                              }}
-                              className="text-[10px] font-semibold text-dbz-orange hover:underline"
-                            >
-                              {buyingKey === ban.key ? "…" : fmtZeni(ban.price)}
                             </button>
                           )}
                         </div>

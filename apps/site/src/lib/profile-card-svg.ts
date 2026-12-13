@@ -269,6 +269,8 @@ export interface RenderProfileCardOptions {
   rank?: number | null;
   messageCount?: number | null;
   avatarDataUri?: string | null;
+  /** Optional embedded site wordmark logo (`data:image/png;base64,...`) drawn bottom-left like the bot. */
+  wordmarkDataUri?: string | null;
   customBg?: RenderProfileCardCustomBg | null;
   style?: Partial<ProfileCardStyleConfig> | null;
 }
@@ -538,9 +540,13 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
   ${avatarMarkup}
   ${badgeMarkup}
 
-  <!-- Wordmark Bottom-Left -->
-  <text x="124" y="294" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="900" letter-spacing="2.2">DRAGON BALL</text>
-  <text x="124" y="314" text-anchor="middle" fill="${effectiveAccent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800" letter-spacing="4">FRANCE</text>
+  <!-- Wordmark Logo Bottom-Left (matches bot drawWordmark at x=40, y=280, w=168) -->
+  ${
+    opts.wordmarkDataUri
+      ? `<image href="${escapeXml(opts.wordmarkDataUri)}" x="40" y="268" width="168" height="68" preserveAspectRatio="xMidYMid meet" opacity="0.95" />`
+      : `<text x="124" y="294" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="900" letter-spacing="2.2">DRAGON BALL</text>
+  <text x="124" y="314" text-anchor="middle" fill="${effectiveAccent}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800" letter-spacing="4">FRANCE</text>`
+  }
 
   <!-- Rank Top-Right -->
   ${

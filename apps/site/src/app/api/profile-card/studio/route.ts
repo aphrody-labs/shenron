@@ -318,9 +318,12 @@ export async function POST(req: NextRequest) {
       const mediaKey = typeof rawBg.mediaKey === "string" ? rawBg.mediaKey.trim() : "";
       if (mediaKey) {
         const isThemeBg = mediaKey.startsWith("theme:");
+        const isBannerBg = mediaKey.startsWith("banner:");
         const themeId = isThemeBg ? mediaKey.slice("theme:".length) : "";
+        const bannerKey = isBannerBg ? mediaKey.slice("banner:".length) : "";
         const allowedThemeBg = isThemeBg && ownsSlot(state.owned, "card", themeId);
-        if (!allowedThemeBg && !ownsSlot(state.owned, "card_media", mediaKey)) {
+        const allowedBannerBg = isBannerBg && ownsSlot(state.owned, "banner", bannerKey);
+        if (!allowedThemeBg && !allowedBannerBg && !ownsSlot(state.owned, "card_media", mediaKey)) {
           return NextResponse.json(
             { error: "Tu dois d'abord acheter cette image avant de l'équiper." },
             { status: 403 },

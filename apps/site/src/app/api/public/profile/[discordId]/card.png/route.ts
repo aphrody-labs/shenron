@@ -420,13 +420,14 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     };
   }
 
-  const [avatarLoad, bgLoad, extraStats] = await Promise.all([
+  const [avatarLoad, bgLoad, wordmarkLoad, extraStats] = await Promise.all([
     result.user.avatarUrl && /^https:\/\/cdn\.discordapp\.com\//i.test(result.user.avatarUrl)
       ? loadImageAsDataUri(result.user.avatarUrl, reqOrigin, 512_000, 2_000)
       : Promise.resolve({ dataUri: null, reason: "no-avatar" }),
     targetBg
       ? loadImageAsDataUri(targetBg.imageUrl, reqOrigin, 2_500_000, 5_000)
       : Promise.resolve({ dataUri: null, reason: "no-bg" }),
+    loadImageAsDataUri("/brand/dragonballfr-logo-512.png", reqOrigin, 512_000, 2_000),
     readExtraProfileStats(discordId),
   ]);
 
@@ -452,6 +453,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     rank: extraStats.rank,
     messageCount: extraStats.messageCount,
     avatarDataUri: avatarLoad.dataUri,
+    wordmarkDataUri: wordmarkLoad.dataUri,
     customBg,
     style: effectiveStyle,
   });

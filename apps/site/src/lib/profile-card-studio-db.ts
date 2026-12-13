@@ -148,6 +148,22 @@ export async function resolveCardMediaByKey(
     };
   }
 
+  if (parsed.kind === "shop_banner") {
+    const shopItems = await readMergedShopCatalogFromDb();
+    const ban = shopItems.find((it) => it.type === "banner" && it.key === parsed.bannerKey);
+    if (!ban?.preview) return null;
+    return {
+      key: `banner:${ban.key}`,
+      kind: "shop_banner",
+      title: ban.name,
+      subtitle: "Bannière boutique",
+      imageUrl: ban.preview,
+      price: ban.price,
+      rarity: ban.rarity,
+      owned: ownedKeys ? ownedKeys.has(ban.key) : true,
+    };
+  }
+
   if (parsed.kind === "episode_frame" || parsed.kind === "episode_cover") {
     const res = await db
       .execute(sql`

@@ -12,7 +12,8 @@ export type CardMediaKind =
   | "episode_cover"
   | "databook_cover"
   | "manga_cover"
-  | "theme_banner";
+  | "theme_banner"
+  | "shop_banner";
 
 export type CardRarity = "common" | "rare" | "epic" | "legendary";
 
@@ -519,13 +520,15 @@ export type ParsedCardMediaKey =
   | { kind: "episode_cover"; episodeId: number }
   | { kind: "databook_cover"; databookId: number }
   | { kind: "manga_cover"; volumeId: number }
-  | { kind: "theme_banner"; themeId: string };
+  | { kind: "theme_banner"; themeId: string }
+  | { kind: "shop_banner"; bannerKey: string };
 
 const EP_FRAME_RE = /^ep:(\d{1,7}):(\d{1,4})$/;
 const EP_COVER_RE = /^ep-cover:(\d{1,7})$/;
 const DB_COVER_RE = /^db:(\d{1,7})$/;
 const MANGA_COVER_RE = /^manga:(\d{1,7})$/;
 const THEME_BANNER_RE = /^theme:([a-z0-9_-]{1,32})$/i;
+const SHOP_BANNER_RE = /^banner:([a-z0-9_-]{1,64})$/i;
 
 export function parseCardMediaKey(key: string | null | undefined): ParsedCardMediaKey | null {
   if (!key) return null;
@@ -553,6 +556,10 @@ export function parseCardMediaKey(key: string | null | undefined): ParsedCardMed
   const themeBanner = THEME_BANNER_RE.exec(trimmed);
   if (themeBanner) {
     return { kind: "theme_banner", themeId: themeBanner[1]!.toLowerCase().replace(/^card_/, "") };
+  }
+  const shopBanner = SHOP_BANNER_RE.exec(trimmed);
+  if (shopBanner) {
+    return { kind: "shop_banner", bannerKey: shopBanner[1]! };
   }
   return null;
 }
