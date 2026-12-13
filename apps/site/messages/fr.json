@@ -8619,7 +8619,9 @@
       "title": "Rubriques"
     },
     "live": {
-      "title": "Le serveur en direct"
+      "title": "Le serveur en direct",
+      "openPanel": "Afficher le panneau serveur",
+      "closePanel": "Réduire le panneau serveur"
     },
     "more": "Tout voir",
     "games": {

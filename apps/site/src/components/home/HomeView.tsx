@@ -31,7 +31,7 @@ import { HomeCanonArbitre } from "./HomeCanonArbitre";
 import { HOME_GAMES, HomeGames } from "./HomeGames";
 import { HomeHero } from "./HomeHero";
 import type { BeerusFeature } from "./HomeBeerusFeature";
-import { HomeGuardians, HomeLivePanel, HomeLiveProvider, HomePantheon } from "./HomeLive";
+import { HomeGuardians, HomeLiveDock, HomeLiveProvider, HomePantheon } from "./HomeLive";
 import { HomeMenuJourney, type HomeLiveHub } from "./HomeMenuJourney";
 import { HomeSection } from "./HomeSection";
 import { SectionScene } from "./SectionScene";
@@ -85,7 +85,20 @@ const OMITTED: ReadonlySet<string> = new Set(["universe"]);
 const FIXED: ReadonlySet<string> = new Set(["news", "pantheon", "community"]);
 
 const card =
-  "cursor-pointer rounded-xl border border-white/[0.1] bg-dbz-card/85 transition-[border-color,background-color,color,box-shadow,scale,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-[var(--brand-gold,#d3bf69)] hover:shadow-[3px_3px_0_rgb(0_0_0_/_85%)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange,#fe8648)]";
+  "home-card-sheen cursor-pointer rounded-xl border border-white/[0.12] bg-dbz-card/85 transition-[border-color,background-color,color,box-shadow,scale,translate] duration-200 ease-out hover:-translate-y-1 hover:border-[var(--brand-gold,#d3bf69)] hover:shadow-[0_12px_28px_-10px_rgba(254,134,72,0.35),3px_3px_0_rgb(0_0_0_/_85%)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange,#fe8648)]";
+
+function sagaSeriesAccent(series: string | null | undefined): string {
+  const s = (series ?? "").toUpperCase();
+  if (s.includes("SUPER") || s === "DBS")
+    return "from-violet-500 via-fuchsia-400 to-cyan-400 text-violet-200 border-violet-400/35 bg-violet-500/15";
+  if (s.includes("DAIMA"))
+    return "from-rose-500 via-orange-400 to-amber-300 text-rose-200 border-rose-400/35 bg-rose-500/15";
+  if (s.includes("GT"))
+    return "from-sky-500 via-indigo-400 to-blue-400 text-sky-200 border-sky-400/35 bg-sky-500/15";
+  if (s.includes("Z"))
+    return "from-amber-400 via-dbz-orange to-yellow-300 text-amber-200 border-amber-400/35 bg-amber-500/15";
+  return "from-dbz-orange via-amber-400 to-dbz-gold text-orange-200 border-dbz-orange/35 bg-dbz-orange/15";
+}
 
 const label = (s: HomeSectionConfig, fallback: string) =>
   s.title.trim() || s.navLabel.trim() || fallback;
@@ -194,25 +207,19 @@ export function HomeView(rawProps: HomeViewProps) {
       topMembersAvailable={props.topMembersAvailable}
       presence={props.presence}
     >
+      {showCommunity && <HomeLiveDock showCommunity />}
       <HomeScreenDeck>
         <HomeHero hero={config.hero} heroFrame={props.heroFrame} beerus={props.beerus} />
-        {/* One screen for the live server and its ranking, side by side on wide screens. */}
-        {(showCommunity || showPantheon) && (
-          <SectionScene scene={(community ?? pantheon)?.scene ?? SECTION_SCENE.community}>
-            <div
-              className={
-                showCommunity && showPantheon
-                  ? "grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-                  : "mx-auto max-w-3xl"
-              }
-            >
-              {showCommunity && <HomeLivePanel showCommunity />}
-              {showPantheon && pantheon && <HomePantheon title={label(pantheon, "")} />}
+
+        {blocks}
+
+        {showPantheon && pantheon && (
+          <SectionScene scene={pantheon.scene ?? SECTION_SCENE.community}>
+            <div className="mx-auto max-w-4xl">
+              <HomePantheon title={label(pantheon, "")} />
             </div>
           </SectionScene>
         )}
-
-        {blocks}
 
         {showJourney && (
           <SectionScene scene={SECTION_SCENE.universe}>
@@ -321,7 +328,7 @@ function EditorialBlock({
           moreLabel={<T k="home.characters.all" />}
           className={className}
         >
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+          <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
             {characters.map((c) => (
               <li key={c.id}>
                 <ClientGatedWrap
@@ -333,14 +340,14 @@ function EditorialBlock({
                     src={c.image}
                     alt=""
                     sizes="(min-width: 1024px) 15vw, (min-width: 640px) 23vw, 31vw"
-                    className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.07] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-2.5 pb-2.5 pt-9">
-                    <span className="block truncate font-display text-[0.8125rem] font-bold text-white transition-colors group-hover:text-dbz-gold">
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-2.5 pb-2.5 pt-10">
+                    <span className="block truncate font-display text-[0.8125rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
                       {c.name}
                     </span>
                     {c.race && (
-                      <span className="block truncate text-[0.6875rem] text-white/60">
+                      <span className="mt-1 inline-block max-w-full truncate rounded-full border border-dbz-orange/35 bg-dbz-orange/15 px-2 py-0.5 text-[0.625rem] font-semibold text-amber-200">
                         {c.race}
                       </span>
                     )}
@@ -361,26 +368,39 @@ function EditorialBlock({
           moreLabel={<T k="home.sagas.all" />}
           className={className}
         >
-          <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
-            {sagas.map((s) => (
-              <li key={s.id}>
-                <ClientGatedWrap
-                  access={access}
-                  href={s.slug ? `/wiki/sagas/${s.slug}` : "/wiki/sagas"}
-                  className={`group flex h-full flex-col gap-1 p-4 ${card}`}
-                >
-                  {s.series && <span className="text-xs text-white/55">{s.series}</span>}
-                  <span className="font-display text-[0.9375rem] font-bold text-white transition-colors group-hover:text-dbz-gold">
-                    {s.name}
-                  </span>
-                  {s.description && (
-                    <span className="line-clamp-3 text-sm leading-snug text-white/60">
-                      {s.description}
+          <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4">
+            {sagas.map((s) => {
+              const accent = sagaSeriesAccent(s.series);
+              return (
+                <li key={s.id}>
+                  <ClientGatedWrap
+                    access={access}
+                    href={s.slug ? `/wiki/sagas/${s.slug}` : "/wiki/sagas"}
+                    className={`group relative flex h-full flex-col gap-1.5 overflow-hidden p-4 ${card}`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`}
+                    />
+                    {s.series && (
+                      <span
+                        className={`inline-flex w-fit rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold ${accent}`}
+                      >
+                        {s.series}
+                      </span>
+                    )}
+                    <span className="font-display text-[0.95rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
+                      {s.name}
                     </span>
-                  )}
-                </ClientGatedWrap>
-              </li>
-            ))}
+                    {s.description && (
+                      <span className="line-clamp-3 text-sm leading-snug text-white/65">
+                        {s.description}
+                      </span>
+                    )}
+                  </ClientGatedWrap>
+                </li>
+              );
+            })}
           </ul>
         </HomeSection>
       );

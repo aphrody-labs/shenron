@@ -70,6 +70,8 @@ function TopEntryCard({
   if (!entry) return compact ? null : <PodiumEmpty rank={rank} href={board.def.browseHref} />;
   const text = entryText(entry);
 
+  const scorePct = Math.max(0, Math.min(100, Math.round((entry.average / 5) * 100)));
+
   return (
     <PodiumCard rank={rank} href={entry.href}>
       <div className="relative aspect-[2/3] overflow-hidden bg-dbz-bg">
@@ -78,30 +80,40 @@ function TopEntryCard({
             src={entry.image}
             alt=""
             sizes="(min-width: 1024px) 240px, (min-width: 640px) 32vw, 48vw"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             loading="lazy"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-white/15">
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-dbz-orange/15 via-dbz-card to-dbz-bg text-amber-300/30">
             <Trophee className="h-12 w-12" aria-hidden />
           </div>
         )}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent"
+        />
         {/* La moyenne est écrite, pas suggérée : elle est la raison du rang. */}
-        <span className="absolute right-2 top-2 z-20 inline-flex items-center gap-0.5 rounded-full bg-black/85 px-2 py-0.5 text-[0.75rem] font-bold tabular-nums text-white">
-          <Etoile className="h-3.5 w-3.5 fill-current text-dbz-orange" aria-hidden />
+        <span className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-black/80 px-2.5 py-0.5 text-[0.75rem] font-extrabold tabular-nums text-amber-200 backdrop-blur-md">
+          <Etoile className="h-3.5 w-3.5 fill-current text-amber-400" aria-hidden />
           {entry.average.toFixed(1)}
         </span>
       </div>
-      <div className="space-y-1 p-3">
+      <div className="space-y-1.5 bg-gradient-to-b from-dbz-card to-dbz-bg/95 p-3">
         <p
-          className={`line-clamp-2 font-bold leading-tight text-white group-hover:text-dbz-orange ${
+          className={`line-clamp-2 font-display font-extrabold leading-tight text-white transition-colors group-hover:text-dbz-gold ${
             rank === 1 ? "text-sm sm:text-base" : "text-xs sm:text-sm"
           }`}
         >
           {text.title}
         </p>
-        <p className="line-clamp-1 text-[0.6875rem] text-white/55">{text.subtitle}</p>
-        <p className="border-t border-white/12 pt-1 text-[0.6875rem] tabular-nums text-white/60">
+        <p className="line-clamp-1 text-[0.6875rem] text-white/60">{text.subtitle}</p>
+        <div className="h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden>
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold"
+            style={{ width: `${scorePct}%` }}
+          />
+        </div>
+        <p className="pt-0.5 text-[0.6875rem] font-medium tabular-nums text-white/65">
           <T
             k={
               entry.count > 1
@@ -176,20 +188,24 @@ function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: bo
   const free = Math.max(0, 3 - top3.length);
   return (
     <div className="space-y-6">
-      <div className="border-b border-white/12 pb-3">
-        <h3 className="flex items-center gap-2.5 text-[clamp(1.125rem,1rem+0.6vw,1.375rem)] font-[850] leading-tight tracking-[-0.02em] text-white">
-          <span
-            aria-hidden
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 font-jp text-sm font-bold text-black"
-          >
-            {board.def.kanji}
-          </span>
-          <span>{tb(`${board.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}</span>
-        </h3>
-        <p className="mt-1.5 max-w-xl text-sm text-white/65">{tb(`${board.def.id}.teaser`)}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/12 pb-4">
+        <div className="min-w-0 flex-1">
+          <h3 className="flex items-center gap-3 text-[clamp(1.125rem,1rem+0.6vw,1.45rem)] font-[850] leading-tight tracking-[-0.02em] text-white">
+            <span
+              aria-hidden
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-dbz-orange via-amber-400 to-dbz-gold font-jp text-sm font-black text-black shadow-[0_0_18px_rgba(254,134,72,0.4)]"
+            >
+              {board.def.kanji}
+            </span>
+            <span className="bg-gradient-to-r from-white via-white to-amber-200 bg-clip-text text-transparent">
+              {tb(`${board.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}
+            </span>
+          </h3>
+          <p className="mt-1.5 max-w-xl text-sm text-white/70">{tb(`${board.def.id}.teaser`)}</p>
+        </div>
         {board.ratedCount > 0 ? (
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] tabular-nums text-white/60">
-            <li>
+          <ul className="flex flex-wrap gap-2 text-xs font-semibold tabular-nums">
+            <li className="rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-white/80">
               <T
                 k={
                   board.ratedCount > 1
@@ -199,7 +215,7 @@ function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: bo
                 values={{ count: board.ratedCount }}
               />
             </li>
-            <li>
+            <li className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-amber-200">
               <T
                 k={
                   board.totalVotes > 1
@@ -211,7 +227,7 @@ function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: bo
             </li>
           </ul>
         ) : (
-          <p className="mt-2 text-[0.8125rem] text-white/60">
+          <p className="text-[0.8125rem] text-white/60">
             <T k="communaute.classements.noVotes" />
           </p>
         )}
@@ -239,10 +255,10 @@ function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: bo
         </ol>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 pt-1">
         <Link
           href={board.def.browseHref}
-          className={`inline-flex min-h-11 items-center rounded-full bg-dbz-orange px-5 text-sm font-bold text-black transition-colors hover:bg-white ${FOCUS}`}
+          className={`inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-5 text-sm font-extrabold text-black shadow-[0_6px_20px_-6px_rgba(254,134,72,0.55)] transition-[transform,filter] duration-150 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.97] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS}`}
         >
           <T k="communaute.classements.rateCta" />
         </Link>
@@ -331,18 +347,25 @@ export function CommunityTops({
               aria-controls={`${baseId}-panneau`}
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(b.def.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${FOCUS} ${
+              className={`cursor-pointer inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none ${FOCUS} ${
                 selected
-                  ? "border-dbz-green bg-dbz-green/20 text-white"
-                  : "border-white/15 text-white/70 hover:border-white/40 hover:text-white"
+                  ? "border-amber-300/80 bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold text-black shadow-[0_0_20px_rgba(254,134,72,0.38)]"
+                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white"
               }`}
             >
-              <span aria-hidden className="font-jp text-xs text-white/60">
+              <span
+                aria-hidden
+                className={`font-jp text-xs ${selected ? "font-black text-black/80" : "text-amber-300/80"}`}
+              >
                 {b.def.kanji}
               </span>
               <span>{t(`boards.${b.def.id}.label`)}</span>
               {b.entries.length > 0 && (
-                <span className="text-[0.75rem] font-bold tabular-nums text-white/70">
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[0.6875rem] font-extrabold tabular-nums ${
+                    selected ? "bg-black/15 text-black" : "bg-amber-400/15 text-amber-200"
+                  }`}
+                >
                   ★ {b.entries[0]?.average.toFixed(1)}
                 </span>
               )}
@@ -355,9 +378,15 @@ export function CommunityTops({
         role="tabpanel"
         id={`${baseId}-panneau`}
         aria-labelledby={`${baseId}-tab-${board.def.id}`}
-        className="rounded-lg border border-white/12 p-4 sm:p-6"
+        className="relative overflow-hidden rounded-2xl border border-amber-300/20 bg-gradient-to-b from-amber-500/[0.08] via-dbz-card/90 to-dbz-bg/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:p-6"
       >
-        <BoardPodium board={board} compact={compact} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_65%_75%_at_50%_0%,rgba(251,191,36,0.16),transparent_72%)]"
+        />
+        <div className="relative z-10">
+          <BoardPodium board={board} compact={compact} />
+        </div>
       </div>
     </div>
   );

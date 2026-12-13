@@ -8619,7 +8619,9 @@
       "title": "Sections"
     },
     "live": {
-      "title": "The server, live"
+      "title": "The server, live",
+      "openPanel": "Expand live server panel",
+      "closePanel": "Collapse live server panel"
     },
     "more": "See all",
     "games": {

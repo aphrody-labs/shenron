@@ -10,10 +10,11 @@
  * placés librement dans la page serveur — lisent son contexte. Sans
  * fournisseur (test, aperçu), chaque bloc retombe sur un état vide.
  */
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useFormatter } from "next-intl";
 import { ExternalLink } from "@aphrody/shenron-ui/external";
+import { ChevronBas, ChevronHaut } from "@aphrody/shenron-ui/icones";
 import { Avatar } from "@/components/Avatar";
 import { useT } from "@/components/T";
 import { assetUrl } from "@/lib/assets";
@@ -78,10 +79,192 @@ const STATUS_DOT: Record<string, string> = {
 
 function Pastille({ on }: { on: boolean }) {
   return (
-    <span
-      aria-hidden
-      className={`inline-block size-2.5 shrink-0 rounded-full ${on ? "bg-dbz-green" : "bg-os/35"}`}
-    />
+    <span className="relative inline-flex size-2.5 shrink-0" aria-hidden>
+      {on ? (
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dbz-green opacity-65 motion-reduce:hidden" />
+      ) : null}
+      <span
+        className={`relative inline-flex size-2.5 rounded-full ${on ? "bg-dbz-green shadow-[0_0_8px_rgba(34,197,94,0.8)]" : "bg-os/35"}`}
+      />
+    </span>
+  );
+}
+
+/**
+ * Dock latéral condensé du serveur Discord :
+ * - sur grand écran (`xl:`), fixé discrètement sur le côté droit avec ouverture à la demande ;
+ * - sur mobile/tablette, barre compacte sur une ligne qui n'écrase pas le haut de page.
+ */
+export function HomeLiveDock({ showCommunity = true }: { showCommunity?: boolean }) {
+  const t = useT();
+  const format = useFormatter();
+  const live = useContext(LiveContext);
+  const [open, setOpen] = useState(false);
+  const enLigne = live.onlineCount > 0;
+  const membres = live.presence.members.slice(0, 5);
+  const chiffres = [
+    { v: live.stats.users, label: t("home.community.warriors"), tone: "text-amber-300" },
+    { v: live.stats.totalXp, label: t("home.community.totalXp"), tone: "text-dbz-orange" },
+    { v: live.stats.totalZeni, label: t("home.community.zeni"), tone: "text-dbz-gold" },
+    {
+      v: live.stats.achievementsUnlocked,
+      label: t("home.community.achievements"),
+      tone: "text-dbz-green",
+    },
+  ];
+
+  const expandedBody = (
+    <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
+      <div className="flex items-center justify-between gap-2 text-xs text-os/75">
+        <span className="flex items-center gap-2">
+          <Pastille on={enLigne} />
+          {enLigne ? t("home.botOnline") : t("home.botOffline")}
+        </span>
+        <span className="flex items-center gap-1.5 text-os/60">
+          <Pastille on={live.connected} />
+          {live.connected ? t("home.community.liveFeed") : t("home.community.synced")}
+        </span>
+      </div>
+
+      {membres.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label={t("home.pantheon.onlineNow")}>
+          {live.presence.members.slice(0, 10).map((m) => (
+            <li key={m.id} className="relative" title={m.username}>
+              <Avatar
+                src={m.avatarUrl}
+                userId={m.id}
+                size={28}
+                alt={m.username}
+                className="border border-white/15"
+              />
+              <span
+                aria-hidden
+                className={`absolute -bottom-0.5 -right-0.5 size-2 rounded-full border border-dbz-bg ${STATUS_DOT[m.status] ?? "bg-os/35"}`}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {showCommunity && (
+        <dl className="grid grid-cols-2 gap-2">
+          {chiffres.map((c) => (
+            <div
+              key={c.label}
+              className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2"
+            >
+              <dt className="truncate text-[0.6875rem] text-os/65">{c.label}</dt>
+              <dd className={`mt-0.5 text-sm font-extrabold tabular-nums ${c.tone}`}>
+                {format.number(c.v)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {live.events.length > 0 && (
+        <ul className="space-y-1 border-t border-white/10 pt-2" aria-live="polite">
+          {live.events.slice(0, 2).map((ev) => (
+            <li key={ev.key} className="truncate text-xs text-os/70">
+              {ev.label}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <ExternalLink
+        href={DISCORD_INVITE}
+        className={`inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 text-xs font-extrabold text-black shadow-[0_4px_16px_-4px_rgba(254,134,72,0.5)] transition-[transform,filter] duration-150 hover:brightness-110 active:scale-[0.97] motion-reduce:transition-none ${focusRing}`}
+      >
+        {t("home.joinServer")}
+      </ExternalLink>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop right-side floating dock */}
+      <aside
+        id="community"
+        aria-label={t("accueil.live.title")}
+        className="fixed right-4 top-24 z-30 hidden w-72 flex-col xl:flex"
+      >
+        <div className="rounded-2xl border border-dbz-green/35 bg-dbz-bg/85 p-3 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.75),0_0_24px_-12px_rgba(34,197,94,0.35)] backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={open ? t("accueil.live.closePanel") : t("accueil.live.openPanel")}
+              onClick={() => setOpen((v) => !v)}
+              className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left ${focusRing} rounded-lg`}
+            >
+              <Pastille on={enLigne || live.presence.online > 0} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-extrabold tracking-wide text-white">
+                  {t("accueil.live.title")}
+                </span>
+                <span className="block text-[0.75rem] font-semibold tabular-nums text-dbz-green">
+                  {t("home.pantheon.onlinePill", { count: live.presence.online })}
+                </span>
+              </span>
+              {membres.length > 0 && (
+                <span className="flex -space-x-2" aria-hidden>
+                  {membres.slice(0, 3).map((m) => (
+                    <Avatar
+                      key={m.id}
+                      src={m.avatarUrl}
+                      userId={m.id}
+                      size={24}
+                      alt=""
+                      className="border-2 border-dbz-bg"
+                    />
+                  ))}
+                </span>
+              )}
+              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/80">
+                {open ? <ChevronHaut size={14} /> : <ChevronBas size={14} />}
+              </span>
+            </button>
+          </div>
+          {open && expandedBody}
+        </div>
+      </aside>
+
+      {/* Mobile / tablet compact single-row bar */}
+      <div className="mx-auto w-full max-w-[var(--shell-max,80rem)] px-[var(--shell-pad,1rem)] pt-3 xl:hidden">
+        <div className="rounded-2xl border border-dbz-green/30 bg-dbz-card/85 px-3.5 py-2.5 backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={open ? t("accueil.live.closePanel") : t("accueil.live.openPanel")}
+              onClick={() => setOpen((v) => !v)}
+              className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left ${focusRing} rounded-lg`}
+            >
+              <Pastille on={enLigne || live.presence.online > 0} />
+              <span className="truncate text-sm font-bold text-white">
+                {t("accueil.live.title")}
+              </span>
+              <span className="rounded-full border border-dbz-green/35 bg-dbz-green/15 px-2.5 py-0.5 text-xs font-bold tabular-nums text-dbz-green">
+                {t("home.pantheon.onlinePill", { count: live.presence.online })}
+              </span>
+              <span className="ml-auto grid size-8 shrink-0 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/80">
+                {open ? <ChevronHaut size={15} /> : <ChevronBas size={15} />}
+              </span>
+            </button>
+            {!open && (
+              <ExternalLink
+                href={DISCORD_INVITE}
+                className={`inline-flex min-h-9 items-center rounded-full bg-gradient-to-r from-dbz-orange to-dbz-gold px-3.5 text-xs font-extrabold text-black ${focusRing}`}
+              >
+                {t("home.joinServer")}
+              </ExternalLink>
+            )}
+          </div>
+          {open && expandedBody}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -229,37 +412,52 @@ export function HomePantheon({
       ) : topMembers.length === 0 ? (
         <p className="mt-2 text-sm text-os/65">{t("home.pantheon.empty")}</p>
       ) : (
-        <ol className="mt-1 divide-y divide-os/10">
-          {topMembers.slice(0, limit).map((m) => (
-            <li key={m.discordId} className="flex min-h-12 items-center gap-3 py-1.5">
-              <span
-                className={`grid size-6 shrink-0 place-items-center rounded-md text-xs tabular-nums ${
-                  m.rank <= 3
-                    ? "border border-dbz-orange/35 bg-dbz-orange/15 font-bold text-dbz-orange"
-                    : "text-os/60"
+        <ol className="mt-2 space-y-1.5">
+          {topMembers.slice(0, limit).map((m) => {
+            const rankStyle =
+              m.rank === 1
+                ? "border-amber-300/70 bg-gradient-to-r from-amber-300 to-yellow-400 text-black shadow-[0_0_12px_rgba(251,191,36,0.45)]"
+                : m.rank === 2
+                  ? "border-slate-300/70 bg-gradient-to-r from-slate-200 to-slate-300 text-slate-900"
+                  : m.rank === 3
+                    ? "border-orange-400/70 bg-gradient-to-r from-orange-400 to-amber-500 text-black"
+                    : "border-white/10 bg-white/[0.04] text-os/65";
+            return (
+              <li
+                key={m.discordId}
+                className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 py-1.5 transition-colors ${
+                  m.rank === 1
+                    ? "border-amber-400/35 bg-amber-400/[0.08]"
+                    : m.rank <= 3
+                      ? "border-white/12 bg-white/[0.03]"
+                      : "border-transparent hover:border-white/10 hover:bg-white/[0.03]"
                 }`}
               >
-                {m.rank}
-              </span>
-              <Avatar
-                src={m.avatarUrl}
-                userId={m.discordId}
-                size={32}
-                className="border border-os/12"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-os">
-                  {m.username ?? t("home.pantheon.anonymous")}
+                <span
+                  className={`grid size-7 shrink-0 place-items-center rounded-lg border text-xs font-extrabold tabular-nums ${rankStyle}`}
+                >
+                  {m.rank}
                 </span>
-                <span className="block text-xs text-os/65">
-                  {t("home.pantheon.level", { level: m.level })}
+                <Avatar
+                  src={m.avatarUrl}
+                  userId={m.discordId}
+                  size={34}
+                  className="border border-white/15"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-os">
+                    {m.username ?? t("home.pantheon.anonymous")}
+                  </span>
+                  <span className="block text-xs text-os/65">
+                    {t("home.pantheon.level", { level: m.level })}
+                  </span>
                 </span>
-              </span>
-              <span className="shrink-0 text-sm tabular-nums text-os/80">
-                {t("home.pantheon.xp", { value: format.number(m.xp) })}
-              </span>
-            </li>
-          ))}
+                <span className="shrink-0 rounded-full border border-dbz-orange/25 bg-dbz-orange/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-amber-200">
+                  {t("home.pantheon.xp", { value: format.number(m.xp) })}
+                </span>
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>

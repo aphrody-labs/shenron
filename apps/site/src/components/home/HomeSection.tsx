@@ -35,9 +35,12 @@ export function HomeSection({
           >
             <span
               aria-hidden="true"
-              className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-[var(--brand-orange,#fe8648)] to-[var(--brand-gold,#d3bf69)]"
+              className="h-6 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[var(--scene-accent,var(--brand-orange,#fe8648))] via-[var(--brand-orange,#fe8648)] to-[var(--brand-gold,#d3bf69)] shadow-[0_0_12px_color-mix(in_oklab,var(--scene-accent,var(--brand-orange,#fe8648))_60%,transparent)]"
             />
-            <h2 id={titleId} className={`min-w-0 flex-1 ${blockTitle}`}>
+            <h2
+              id={titleId}
+              className={`min-w-0 flex-1 bg-gradient-to-r from-white via-white to-[var(--brand-gold,#f5c451)] bg-clip-text text-transparent ${blockTitle}`}
+            >
               {title}
             </h2>
           </div>

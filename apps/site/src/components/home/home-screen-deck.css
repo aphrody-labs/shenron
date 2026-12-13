@@ -42,56 +42,148 @@
   max-width: none;
 }
 
-/* Clean architectural surface separation without decorative radial spotlight haze */
+/* Vibrant Dragon Ball Ki atmosphere per editorial era */
 .home-screen .home-section-scene {
   --scene-tone: var(--scene-accent, var(--primary));
   min-height: 0;
   border: 0;
-  border-bottom: 1px solid color-mix(in oklab, var(--scene-tone) 18%, var(--border));
+  border-bottom: 1px solid color-mix(in oklab, var(--scene-tone) 28%, var(--border));
   border-radius: 0;
   display: grid;
   align-items: center;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--card) 55%, var(--background)) 0%,
-    var(--background) 50%,
-    color-mix(in oklab, var(--card) 45%, var(--background)) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 72% 58% at 14% 0%,
+      color-mix(in oklab, var(--scene-tone) 17%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 60% 52% at 88% 100%,
+      color-mix(in oklab, var(--brand-gold, #f5c451) 11%, transparent) 0%,
+      transparent 65%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--card) 62%, var(--background)) 0%,
+      var(--background) 52%,
+      color-mix(in oklab, var(--card) 52%, var(--background)) 100%
+    );
 }
 
 .home-screen:nth-child(even) .home-section-scene {
+  background:
+    radial-gradient(
+      ellipse 70% 58% at 86% 6%,
+      color-mix(in oklab, var(--scene-tone) 18%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 56% 48% at 12% 96%,
+      color-mix(in oklab, var(--brand-orange, #fe8648) 12%, transparent) 0%,
+      transparent 65%
+    ),
+    linear-gradient(
+      180deg,
+      var(--background) 0%,
+      color-mix(in oklab, var(--card) 72%, var(--background)) 50%,
+      var(--background) 100%
+    );
+}
+
+.home-screen .home-section-scene::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  z-index: 2;
+  pointer-events: none;
   background: linear-gradient(
-    180deg,
-    var(--background) 0%,
-    color-mix(in oklab, var(--card) 68%, var(--background)) 50%,
-    var(--background) 100%
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--scene-tone) 65%, var(--brand-gold, #f5c451)) 50%,
+    transparent 100%
   );
+  opacity: 0.72;
 }
 
 .home-section-backdrop {
   position: absolute;
-  inset: 0;
+  inset: -12%;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.65;
   background-image:
-    radial-gradient(color-mix(in oklab, var(--scene-tone) 22%, transparent) 1px, transparent 1px),
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      color-mix(in oklab, var(--scene-tone) 6%, transparent) 50%,
-      transparent 100%
+    radial-gradient(
+      color-mix(in oklab, var(--scene-tone) 30%, transparent) 1.25px,
+      transparent 1.25px
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 50% 30%,
+      color-mix(in oklab, var(--scene-tone) 14%, transparent) 0%,
+      transparent 72%
     );
   background-size:
-    24px 24px,
+    26px 26px,
     100% 100%;
-  mask-image: radial-gradient(ellipse 80% 75% at 50% 50%, black 20%, transparent 90%);
+  mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, black 22%, transparent 92%);
+  animation: home-aura-drift 18s ease-in-out infinite alternate;
+  transition: opacity 400ms ease;
 }
 
 .home-screen[data-active="true"] .home-section-backdrop {
-  opacity: 0.85;
+  opacity: 0.95;
+}
+
+@keyframes home-aura-drift {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(1.5%, 1.2%, 0) scale(1.03);
+  }
+}
+
+@keyframes home-podium-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes home-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+.home-podium-crown {
+  animation: home-podium-float 3.2s ease-in-out infinite;
+}
+
+.home-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  z-index: 15;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.16) 50%, transparent 100%);
+  transform: translateX(-140%) skewX(-22deg);
+  opacity: 0;
+}
+
+.home-card-sheen:hover::after {
+  opacity: 1;
+  animation: home-sheen-sweep 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .home-screen .home-section-scene > div:last-child {
@@ -225,13 +317,20 @@
 
 [data-home-motion="paused"] .kt-volant,
 [data-home-motion="paused"] .kt-volant *,
-[data-home-motion="paused"] .home-click-fx {
+[data-home-motion="paused"] .home-click-fx,
+[data-home-motion="paused"] .home-section-backdrop,
+[data-home-motion="paused"] .home-podium-crown {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-click-fx {
+  .home-click-fx,
+  .home-card-sheen::after {
     display: none;
+  }
+  .home-section-backdrop,
+  .home-podium-crown {
+    animation: none;
   }
   .home-screen-controls button {
     transition: none;
