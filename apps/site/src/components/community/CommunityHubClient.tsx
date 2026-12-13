@@ -720,7 +720,7 @@ export function CommunityHubClient({
 
       {/* Navigation Rapide des Sections */}
       <nav
-        className="flex flex-wrap items-center gap-2"
+        className="mobile-scroll-x flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         aria-label="Navigation des sections du Sanctuaire"
       >
         {[
@@ -746,7 +746,7 @@ export function CommunityHubClient({
             <a
               key={lnk.href}
               href={lnk.href}
-              className="rounded-full border border-white/12 bg-dbz-card px-3.5 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-dbz-orange hover:text-dbz-orange"
+              className="shrink-0 whitespace-nowrap rounded-full border border-white/12 bg-dbz-card px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-dbz-orange hover:text-dbz-orange sm:py-1.5"
             >
               {lnk.label}
             </a>
@@ -1408,13 +1408,13 @@ export function CommunityHubClient({
             </div>
 
             {/* Filtre par Style */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="mobile-scroll-x flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {LAYOUT_FILTERS.map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setLayoutFilter(id)}
-                  className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition sm:py-1 ${
                     layoutFilter === id
                       ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
                       : "border-white/10 bg-black/35 text-zinc-400 hover:text-white"
@@ -1426,11 +1426,11 @@ export function CommunityHubClient({
             </div>
 
             {/* Filtre par Race (avec Démons du Froid !) */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="mobile-scroll-x flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               <button
                 type="button"
                 onClick={() => setRaceFilter("all")}
-                className={`rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition sm:py-1 ${
                   raceFilter === "all"
                     ? "border-white/45 bg-white/15 text-white"
                     : "border-white/10 bg-black/35 text-zinc-400 hover:text-white"
@@ -1446,7 +1446,7 @@ export function CommunityHubClient({
                     key={rk}
                     type="button"
                     onClick={() => setRaceFilter(active ? "all" : rk)}
-                    className="rounded-full border px-3 py-1 text-[11px] font-bold transition"
+                    className="shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition sm:py-1"
                     style={
                       active
                         ? {
@@ -1511,6 +1511,7 @@ export function CommunityHubClient({
                           src={`/api/profile-card/${card.discordId}`}
                           alt={`Carte officielle de ${card.username}`}
                           loading="lazy"
+                          decoding="async"
                           className="aspect-[1000/360] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                         />
                       </Link>

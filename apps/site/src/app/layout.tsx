@@ -134,6 +134,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
+  width: "device-width",
+  initialScale: 1,
   themeColor: pwaPalette.neutral.background,
   colorScheme: "dark light" as const,
   viewportFit: "cover" as const,

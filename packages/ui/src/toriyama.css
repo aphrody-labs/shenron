@@ -322,18 +322,16 @@
    Semantic energy effects follow the host theme; source imagery stays untouched.
    ========================================================================== */
 
-  /* Keyframes d'animation d'énergie */
+  /* Keyframes d'animation d'énergie (GPU-only : transform + opacity, zéro blur animé) */
   @keyframes aura-pulse-divine {
     0%,
     100% {
       transform: scale(1);
-      opacity: 0.85;
-      filter: blur(10px) brightness(1);
+      opacity: 0.82;
     }
     50% {
-      transform: scale(1.05);
+      transform: scale(1.04);
       opacity: 1;
-      filter: blur(14px) brightness(1.25);
     }
   }
 

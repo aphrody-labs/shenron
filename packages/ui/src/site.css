@@ -1133,15 +1133,9 @@ main:focus {
       background-position: 600px 600px;
     }
   }
-  .starfield-anim {
-    animation: star-drift 240s linear infinite;
-  }
-  /* Le champ d'étoiles est rendu sur CHAQUE page (layout.tsx) : c'était la
-	   seule animation perpétuelle du site à échapper à `prefers-reduced-motion`,
-	   sur un site qui la respecte partout ailleurs. */
-  @media (prefers-reduced-motion: reduce) {
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
     .starfield-anim {
-      animation: none;
+      animation: star-drift 240s linear infinite;
     }
   }
 

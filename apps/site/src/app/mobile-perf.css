@@ -1,0 +1,167 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * mobile-perf.css — Adaptation mobile globale & optimisation 60fps de dragonballfr.com.
+ *
+ * Objectifs mesurés :
+ * 1. Zéro lag sur téléphone (iOS Safari / Android Chrome) : suppression des repaints
+ *    hors-compositor (`background-position`, `box-shadow`, `filter: blur`, `backdrop-filter`
+ *    sur cartes défilantes) et des `will-change` permanents qui saturent la VRAM mobile.
+ * 2. Zéro débordement horizontal sur 360px–430px (`overflow-x: clip`, médias bornés,
+ *    gouttière fluide adaptée).
+ * 3. Ergonomie tactile native (`touch-action: manipulation`, tap-highlight propre,
+ *    modales `dvh` scrollables, zones sûres safe-area).
+ */
+
+/* ── 1. Socle tactile & fluidité globale (tous appareils) ─────────────────── */
+html,
+body {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+a,
+button,
+summary,
+[role="button"],
+[role="tab"],
+input[type="submit"],
+input[type="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Médias et blocs de code bornés : aucun débordement horizontal silencieux */
+#contenu img,
+#contenu video,
+#contenu canvas,
+#contenu iframe {
+  max-width: 100%;
+}
+
+#contenu pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Utilitaire barre de filtres scrollable au doigt sur mobile */
+.mobile-scroll-x {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.mobile-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── 2. Optimisations Mobile & Tablette (<= 1023px) ───────────────────────── */
+@media (max-width: 1023px) {
+  /* Coupe les animations plein-écran coûteuses sur CPU/GPU mobile */
+  .starfield-anim,
+  .aurora,
+  .grain-shift,
+  .ken-burns,
+  .scene-ken,
+  .wordmark-glow {
+    animation: none !important;
+    will-change: auto !important;
+  }
+
+  /* Évite un flou gaussien 60px plein écran sur GPU mobile */
+  .aurora {
+    filter: none !important;
+    opacity: 0.45;
+  }
+
+  /* Header & barre basse : fond opaque lisible sans readback backdrop-blur-xl à 60Hz */
+  [data-shell-header="site"],
+  [data-shell-header="app"],
+  .barre-nav {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: color-mix(in srgb, var(--color-dbz-bg, #090b10) 97%, transparent) !important;
+  }
+
+  /* `content-visibility: auto` sur les grandes sections hors écran pour un scroll instantané */
+  footer,
+  .sanctuary-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
+  }
+}
+
+/* ── 3. Adaptation Téléphone (<= 767px) ───────────────────────────────────── */
+@media (max-width: 767px) {
+  :root,
+  .dark {
+    /* Gouttière optimisée pour 360px–430px : plus d'espace utile pour les cartes */
+    --shell-pad: 0.875rem;
+  }
+
+  /* Désactive les `backdrop-blur` sur les cartes qui défilent (cause n°1 de saccades mobiles) */
+  .dbz-panel,
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Compense visuellement la suppression du blur sur `.dbz-panel` par un fond net */
+  .dbz-panel {
+    background-color: color-mix(in srgb, var(--color-dbz-card, #11131b) 96%, transparent);
+    box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Modales & dialogues toujours scrollables et adaptés au clavier / barre d'adresse mobile */
+  [role="dialog"] {
+    overscroll-behavior: contain;
+  }
+  [role="dialog"] > div {
+    max-height: 92dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Tables non-wrappées : empêche tout débordement de page sur téléphone */
+  #contenu table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Titres longs (noms de techniques / personnages / arcs) : césure propre sans déborder */
+  #contenu h1,
+  #contenu h2,
+  #contenu h3 {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* Sanctuaire Communauté : garde les couleurs vibrantes mais coupe les repaints continus */
+  .sanctuary-hero {
+    animation: none !important;
+    background-size: 100% 100% !important;
+    box-shadow: 0 12px 28px -12px rgba(249, 115, 22, 0.3) !important;
+  }
+  .sanctuary-spark,
+  .sanctuary-float,
+  .sanctuary-float-slow,
+  .sanctuary-energy-bar,
+  .sanctuary-orb-collected {
+    animation: none !important;
+  }
+  .sanctuary-spark {
+    display: none !important;
+  }
+}
+
+/* ── 4. Appareils purement tactiles : évite les états :hover collants ─────── */
+@media (hover: none) and (pointer: coarse) {
+  .sanctuary-card-glow:hover,
+  .dbz-panel:hover {
+    transform: none !important;
+  }
+  .sanctuary-shine:hover::after {
+    animation: none !important;
+  }
+}
