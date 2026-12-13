@@ -19,7 +19,7 @@ describe("daily quiz bank (100+ questions & 5/day rotation)", () => {
       for (const c of q.choices) expect(c.trim().length).toBeGreaterThan(0);
       expect(q.correctIndex).toBeGreaterThanOrEqual(0);
       expect(q.correctIndex).toBeLessThanOrEqual(3);
-      expect(q.explanation.trim().length).toBeGreaterThan(10);
+      expect(q.explanation.trim().length).toBeGreaterThanOrEqual(150);
       expect(q.source.trim().length).toBeGreaterThan(3);
       expect(q.href.startsWith("/")).toBe(true);
     }

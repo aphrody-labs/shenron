@@ -55,8 +55,8 @@ export function sanitizeQuizEntry(raw: unknown): DailyQuizEntry | null {
   const o = raw as Record<string, unknown>;
   const id = typeof o.id === "string" ? o.id.trim().slice(0, 80) : "";
   const question = typeof o.question === "string" ? o.question.trim().slice(0, 400) : "";
-  const explanation = typeof o.explanation === "string" ? o.explanation.trim().slice(0, 600) : "";
-  const source = typeof o.source === "string" ? o.source.trim().slice(0, 200) : "";
+  const explanation = typeof o.explanation === "string" ? o.explanation.trim().slice(0, 1400) : "";
+  const source = typeof o.source === "string" ? o.source.trim().slice(0, 300) : "";
   const hrefRaw = typeof o.href === "string" ? o.href.trim() : "/wiki";
   const href =
     hrefRaw.startsWith("/") || hrefRaw.startsWith("https://") ? hrefRaw.slice(0, 260) : "/wiki";
