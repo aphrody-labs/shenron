@@ -358,8 +358,31 @@ describe("resolveDirectChat", () => {
     expect(r.ok && r.value?.model).toBe("m1");
   });
 
-  test("refuses a public address", () => {
+  test("refuses a public address while allowing WireGuard 10.200.77.0/24 and configured HTTPS GPU hosts", () => {
     expect(resolveDirectChat({ SHENRON_AI_CHAT_BASE_URL: "https://google.com/v1" }).ok).toBe(false);
+    expect(resolveDirectChat({ SHENRON_AI_CHAT_BASE_URL: "http://10.200.77.2:11435/v1" }).ok).toBe(
+      true,
+    );
+    expect(resolveDirectChat({ SHENRON_AI_CHAT_BASE_URL: "https://gpu.wg/v1" }).ok).toBe(true);
+    expect(resolveDirectChat({ SHENRON_AI_CHAT_BASE_URL: "https://gpu.aphrody.com/v1" }).ok).toBe(
+      true,
+    );
+    expect(
+      resolveDirectChat({
+        SHENRON_AI_CHAT_BASE_URL: "https://custom-gpu.example.net/v1",
+        SHENRON_AI_ALLOWED_HOSTS: "custom-gpu.example.net",
+      }).ok,
+    ).toBe(true);
+    expect(
+      resolveDirectChat({
+        SHENRON_AI_CHAT_BASE_URL: "http://10.200.78.2:11435/v1",
+      }).ok,
+    ).toBe(false);
+    expect(
+      resolveEmbedBaseUrl({
+        SHENRON_AI_EMBED_BASE_URL: "https://gpu.aphrody.com/v1",
+      }).ok,
+    ).toBe(true);
   });
 
   test("a direct vLLM provider enables chat independently of the compute gateway", () => {

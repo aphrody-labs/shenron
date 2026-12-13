@@ -23,7 +23,13 @@ import type {
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { envString, type EnvIssue, type EnvSource } from "@aphrody/shenron-config/env";
-import { parseLoopbackHttpUrl } from "@aphrody/shenron-config/net";
+import {
+  ipInRanges,
+  isLoopbackHost,
+  parseHttpsOrLoopbackUrl,
+  parseIpRange,
+  parseLoopbackHttpUrl,
+} from "@aphrody/shenron-config/net";
 import { DIRECT_CHAT_MODEL_ID } from "@aphrody/shenron-config/services";
 import type { generateText } from "ai";
 
@@ -245,16 +251,101 @@ function required<T>(result: Resolved<T | null>, setting: AiEnvSetting, purpose:
   return result.value;
 }
 
+const WIREGUARD_SUBNET = parseIpRange("10.200.77.0/24");
+const TRUSTED_HTTPS_GPU_HOSTS: ReadonlySet<string> = new Set([
+  "gpu.aphrody.com",
+  "api.dragonballfr.com",
+]);
+
+function configuredHttpsHosts(env?: EnvSource): ReadonlySet<string> {
+  if (!env) return TRUSTED_HTTPS_GPU_HOSTS;
+  const extra = new Set(TRUSTED_HTTPS_GPU_HOSTS);
+  for (const key of ["SHENRON_AI_ALLOWED_HOSTS", "SHENRON_AI_GPU_HOSTS"] as const) {
+    const raw = env[key];
+    if (!raw) continue;
+    for (const part of raw.split(",")) {
+      const host = part.trim().toLowerCase().replace(/:\d+$/, "");
+      if (host) extra.add(host);
+    }
+  }
+  return extra;
+}
+
+export function isWireGuardIpv4Host(hostname: string): boolean {
+  return WIREGUARD_SUBNET !== null && ipInRanges(hostname, [WIREGUARD_SUBNET]);
+}
+
+export function isTrustedWgHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return lower.endsWith(".wg") && lower.length > 3 && !lower.startsWith(".");
+}
+
 /**
- * Converts a loopback URL read under `hit.name` to the base form (`…/v1`):
- * an origin gets `/v1` appended (a trailing `/v1` is kept), an endpoint loses
- * its operation path, a base must already end with `/v1`.
+ * Parse an AI / Shenron service URL permitting:
+ * - HTTP/HTTPS on loopback (`127.0.0.1`, `[::1]`, `localhost`)
+ * - HTTP/HTTPS on WireGuard `10.200.77.0/24`
+ * - HTTPS on `*.wg` or configured GPU hosts (`gpu.aphrody.com`, `api.dragonballfr.com`, `SHENRON_AI_ALLOWED_HOSTS`)
+ */
+export function parseAiEndpointUrl(
+  raw: string | undefined,
+  label: string,
+  env?: EnvSource,
+): ReturnType<typeof parseLoopbackHttpUrl> {
+  const httpsOrLoopback = parseHttpsOrLoopbackUrl(raw, label);
+  if (httpsOrLoopback.ok) {
+    const { url } = httpsOrLoopback;
+    const host = url.hostname.toLowerCase();
+    if (url.protocol === "http:") {
+      return isLoopbackHost(url.hostname) || isWireGuardIpv4Host(host)
+        ? httpsOrLoopback
+        : parseLoopbackHttpUrl(raw, label);
+    }
+    if (
+      isLoopbackHost(url.hostname) ||
+      isWireGuardIpv4Host(host) ||
+      isTrustedWgHostname(host) ||
+      configuredHttpsHosts(env).has(host)
+    ) {
+      return httpsOrLoopback;
+    }
+    return {
+      ok: false,
+      issue: {
+        name: label,
+        problem: "invalid",
+        hint: "must target a loopback host, WireGuard 10.200.77.0/24, *.wg, or a configured HTTPS GPU host",
+      },
+    };
+  }
+  if (httpsOrLoopback.issue.problem === "invalid" && raw) {
+    try {
+      const url = new URL(raw.trim());
+      if (
+        url.protocol === "http:" &&
+        !url.username &&
+        !url.password &&
+        isWireGuardIpv4Host(url.hostname.toLowerCase())
+      ) {
+        return { ok: true, url };
+      }
+    } catch {
+      // Fall through to the original URL parse issue.
+    }
+  }
+  return httpsOrLoopback;
+}
+
+/**
+ * Converts a loopback, WireGuard, or configured HTTPS GPU URL read under `hit.name`
+ * to the base form (`…/v1`): an origin gets `/v1` appended (a trailing `/v1` is kept),
+ * an endpoint loses its operation path, a base must already end with `/v1`.
  */
 function toBaseUrl(
   hit: { name: string; value: string; form?: AiUrlForm },
   operation: string,
+  env?: EnvSource,
 ): Resolved<URL> {
-  const parsed = parseLoopbackHttpUrl(hit.value, hit.name);
+  const parsed = parseAiEndpointUrl(hit.value, hit.name, env);
   if (!parsed.ok) return { ok: false, issues: [parsed.issue] };
   const url = parsed.url;
   let path = url.pathname.replace(/\/+$/, "");
@@ -291,7 +382,7 @@ export interface AiHttpEndpoint {
 export function resolveAiHttpUrl(env: EnvSource): Resolved<URL | null> {
   const hit = readAiEnv(env, AI_ENV.httpUrl);
   if (!hit) return { ok: true, value: null };
-  const parsed = parseLoopbackHttpUrl(hit.value, hit.name);
+  const parsed = parseAiEndpointUrl(hit.value, hit.name, env);
   if (!parsed.ok) return { ok: false, issues: [parsed.issue] };
   return { ok: true, value: new URL(parsed.url.origin) };
 }
@@ -341,7 +432,7 @@ export function warnIgnoredEmbedBaseUrl(env: EnvSource): boolean {
 export function resolveEmbedBaseUrl(env: EnvSource): Resolved<URL | null> {
   const hit = readAiEnv(env, AI_ENV.embedBaseUrl);
   if (!hit) return { ok: true, value: null };
-  return toBaseUrl(hit, "/embeddings");
+  return toBaseUrl(hit, "/embeddings", env);
 }
 
 /** Direct embedder base (`…/v1`); throws an {@link AiConfigError} when unset or invalid. */
@@ -465,12 +556,12 @@ export function resolveRerank(env: EnvSource): Resolved<RerankEndpoint | null> {
   const model = readAiEnv(env, AI_ENV.rerankModel)?.value;
   const extra = model ? { model } : {};
   if (hit.form === "endpoint") {
-    const parsed = parseLoopbackHttpUrl(hit.value, hit.name);
+    const parsed = parseAiEndpointUrl(hit.value, hit.name, env);
     if (!parsed.ok) return { ok: false, issues: [parsed.issue] };
     const dialect: RerankDialect = hit.name === "RERANK_URL" ? "shenron-sidecar" : "llama-server";
     return { ok: true, value: { endpoint: parsed.url, dialect, source: hit.name, ...extra } };
   }
-  const base = toBaseUrl(hit, "/rerank");
+  const base = toBaseUrl(hit, "/rerank", env);
   if (!base.ok) return base;
   const endpoint = new URL(base.value.href);
   endpoint.pathname = `${endpoint.pathname}/rerank`;
@@ -524,7 +615,7 @@ export interface DirectChatEndpoint {
 export function resolveDirectChat(env: EnvSource): Resolved<DirectChatEndpoint | null> {
   const hit = readAiEnv(env, AI_ENV.chatBaseUrl);
   if (!hit) return { ok: true, value: null };
-  const base = toBaseUrl(hit, "/chat/completions");
+  const base = toBaseUrl(hit, "/chat/completions", env);
   if (!base.ok) return base;
   const issues: EnvIssue[] = [];
   const model = modelId(env, AI_ENV.chatModel, DIRECT_CHAT_MODEL_ID, issues);

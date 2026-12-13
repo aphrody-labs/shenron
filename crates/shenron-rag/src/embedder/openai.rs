@@ -26,11 +26,12 @@ pub struct OpenAiCompatEmbedder {
     model_id: String,
     dimension: usize,
     api_key: Option<String>,
+    cf_access: Option<crate::ai_env::CfAccessHeaders>,
     client: reqwest::Client,
 }
 
 impl OpenAiCompatEmbedder {
-    /// Create an OpenAI-compatible embedder.
+    /// Create an OpenAI-compatible embedder, automatically capturing `CF_ACCESS_CLIENT_*` when present.
     pub fn new(
         endpoint: impl Into<String>,
         model_id: impl Into<String>,
@@ -42,8 +43,16 @@ impl OpenAiCompatEmbedder {
             model_id: model_id.into(),
             dimension,
             api_key,
+            cf_access: crate::ai_env::CfAccessHeaders::from_env(),
             client: reqwest::Client::new(),
         }
+    }
+
+    /// Override explicit Cloudflare Access service token headers for testing or custom lookups.
+    #[must_use]
+    pub fn with_cf_access(mut self, cf_access: Option<crate::ai_env::CfAccessHeaders>) -> Self {
+        self.cf_access = cf_access;
+        self
     }
 }
 
@@ -62,10 +71,11 @@ impl Embedder for OpenAiCompatEmbedder {
             return Ok(Vec::new());
         }
 
-        let mut req = self.client.post(&self.endpoint);
-        if let Some(key) = &self.api_key {
-            req = req.header("Authorization", format!("Bearer {key}"));
-        }
+        let req = crate::ai_env::apply_ai_auth_headers(
+            self.client.post(&self.endpoint),
+            self.api_key.as_deref(),
+            self.cf_access.as_ref(),
+        );
 
         let inputs: Vec<String> = texts
             .iter()

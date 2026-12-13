@@ -292,6 +292,55 @@ pub fn require_bot(headers: &HeaderMap, env: &ServerEnv) -> Result<CallerAuth, B
     ))
 }
 
+/// Require an admin, bot, CF Access service token, or `SHENRON_AI_HTTP_TOKEN` identity (`/api/v1/shenron/*`).
+pub fn require_compute(headers: &HeaderMap, env: &ServerEnv) -> Result<CallerAuth, Box<Response>> {
+    let ai_configured =
+        env.ai_http_token.as_ref().is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
+    let bot_configured =
+        env.bot_api_token.as_ref().is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
+    let admin_configured =
+        env.admin_token.as_ref().is_some_and(|v| v.value.len() >= STATIC_BEARER_MIN_LENGTH);
+    let cf_configured =
+        env.cf_access_client_id.is_some() && env.cf_access_client_secret.is_some();
+    if !ai_configured && !bot_configured && !admin_configured && !cf_configured {
+        return Err(Box::new(
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({
+                    "title": "Shenron compute API unavailable",
+                    "status": 503,
+                    "code": "compute_api_unconfigured",
+                    "detail": "SHENRON_AI_HTTP_TOKEN, SHENRON_BOT_API_TOKEN, SHENRON_ADMIN_TOKEN, or CF Access token must be configured."
+                })),
+            )
+                .into_response(),
+        ));
+    }
+    if let (Some(tok), Some(ai_tok)) = (extract_token(headers), env.ai_http_token.as_ref())
+        && ai_tok.value.len() >= STATIC_BEARER_MIN_LENGTH
+        && constant_time_eq(tok, &ai_tok.value)
+    {
+        return Ok(CallerAuth::Bot { via: "compute-bearer" });
+    }
+    let caller = authenticate_request(headers, env, now_ms());
+    if caller.is_bot_or_admin() {
+        return Ok(caller);
+    }
+    Err(Box::new(
+        (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Bearer realm=\"shenron-compute\"")],
+            Json(json!({
+                "title": "Unauthorized",
+                "status": 401,
+                "code": "invalid_compute_token",
+                "detail": "Valid SHENRON_AI_HTTP_TOKEN, admin/bot Bearer token, or Cloudflare Access service token required."
+            })),
+        )
+            .into_response(),
+    ))
+}
+
 /// Resolve the caller's actor id, preferring cryptographically verified `x-acting-*` headers.
 #[must_use]
 pub fn viewer_actor_id(headers: &HeaderMap, env: &ServerEnv) -> String {

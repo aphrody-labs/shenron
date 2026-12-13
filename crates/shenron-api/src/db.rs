@@ -14,7 +14,7 @@ use deadpool_postgres::{
     Config as PgConfig, ManagerConfig, Pool, PoolConfig, RecyclingMethod, Runtime,
 };
 use redis::AsyncCommands;
-use serde::Serialize;
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use tokio_postgres::NoTls;
 
@@ -251,6 +251,19 @@ impl BackendStore {
                     expires_at: Instant::now() + Duration::from_secs(ttl),
                 },
             );
+        }
+    }
+
+    /// Read and deserialize a JSON payload from Redis 8 or the in-process fallback cache.
+    pub async fn read_cache_json<T: DeserializeOwned>(&self, key: &str) -> Option<T> {
+        let raw = self.read_cache(key).await?;
+        serde_json::from_str::<T>(&raw).ok()
+    }
+
+    /// Serialize and write a JSON payload to Redis 8 and the in-process fallback cache.
+    pub async fn write_cache_json<T: Serialize + ?Sized>(&self, key: &str, value: &T, ttl_secs: u64) {
+        if let Ok(raw) = serde_json::to_string(value) {
+            self.write_cache(key, &raw, ttl_secs).await;
         }
     }
 

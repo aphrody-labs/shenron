@@ -71,3 +71,77 @@ pub const RERANK_BASE_URL: CanonicalEnv =
 /// Rerank model id.
 pub const RERANK_MODEL: CanonicalEnv =
     CanonicalEnv { canonical: "SHENRON_AI_RERANK_MODEL", aliases: &["SHENRON_RERANK_MODEL"] };
+
+/// Cloudflare Access service token header pair (`CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CfAccessHeaders {
+    /// Service token client identifier (`CF-Access-Client-Id`).
+    pub client_id: String,
+    /// Service token client secret (`CF-Access-Client-Secret`).
+    pub client_secret: String,
+}
+
+impl CfAccessHeaders {
+    /// Resolve both Cloudflare Access service token headers via an injected lookup.
+    #[must_use]
+    pub fn resolve_with(env: &dyn Fn(&str) -> Option<String>) -> Option<Self> {
+        let clean = |name: &str| {
+            env(name)
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty() && !v.contains(['\r', '\n']))
+        };
+        Some(Self { client_id: clean("CF_ACCESS_CLIENT_ID")?, client_secret: clean("CF_ACCESS_CLIENT_SECRET")? })
+    }
+
+    /// Resolve both Cloudflare Access service token headers from process env.
+    #[must_use]
+    pub fn from_env() -> Option<Self> {
+        Self::resolve_with(&|name| std::env::var(name).ok())
+    }
+}
+
+/// Apply Bearer token and optional Cloudflare Access service token headers to an HTTP request.
+pub fn apply_ai_auth_headers(
+    mut req: reqwest::RequestBuilder,
+    api_key: Option<&str>,
+    cf_access: Option<&CfAccessHeaders>,
+) -> reqwest::RequestBuilder {
+    if let Some(key) = api_key.map(str::trim).filter(|k| !k.is_empty()) {
+        req = req.bearer_auth(key);
+    }
+    if let Some(cf) = cf_access {
+        req = req
+            .header("CF-Access-Client-Id", &cf.client_id)
+            .header("CF-Access-Client-Secret", &cf.client_secret);
+    }
+    req
+}
+
+#[cfg(test)]
+mod cf_tests {
+    use super::*;
+
+    #[test]
+    fn cf_access_requires_both_headers_single_line() {
+        let ok = CfAccessHeaders::resolve_with(&|k| match k {
+            "CF_ACCESS_CLIENT_ID" => Some("id.access".to_owned()),
+            "CF_ACCESS_CLIENT_SECRET" => Some("secret-val".to_owned()),
+            _ => None,
+        });
+        assert_eq!(
+            ok,
+            Some(CfAccessHeaders { client_id: "id.access".to_owned(), client_secret: "secret-val".to_owned() })
+        );
+        let partial = CfAccessHeaders::resolve_with(&|k| match k {
+            "CF_ACCESS_CLIENT_ID" => Some("id.access".to_owned()),
+            _ => None,
+        });
+        assert!(partial.is_none());
+        let multiline = CfAccessHeaders::resolve_with(&|k| match k {
+            "CF_ACCESS_CLIENT_ID" => Some("id\nheader".to_owned()),
+            "CF_ACCESS_CLIENT_SECRET" => Some("secret".to_owned()),
+            _ => None,
+        });
+        assert!(multiline.is_none());
+    }
+}

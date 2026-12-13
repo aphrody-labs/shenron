@@ -575,7 +575,7 @@ impl LocalCorpus {
              {question}\n\nRédige ta réponse fondée sur ces passages :"
         );
         if let Some(chat) = resolve_chat_with(env)
-            && let Some(answer) = chat_completion(&chat, &persona.system_prompt, &prompt).await
+            && let Some(answer) = chat_completion(&chat, env, &persona.system_prompt, &prompt).await
         {
             return json!({ "question": question, "answer": answer, "mode": "shenron_local_naive_llm", "model": chat.model, "hits": hits });
         }
@@ -772,7 +772,12 @@ fn load_store(path: &Path) -> Vec<ShenronCorpusDoc> {
     .unwrap_or_default()
 }
 
-async fn chat_completion(chat: &ChatEndpoint, system: &str, prompt: &str) -> Option<String> {
+async fn chat_completion(
+    chat: &ChatEndpoint,
+    env: EnvLookup<'_>,
+    system: &str,
+    prompt: &str,
+) -> Option<String> {
     let client = reqwest::Client::builder().timeout(Duration::from_secs(60)).build().ok()?;
     let body = json!({
         "model": chat.model.as_deref().unwrap_or("default"),
@@ -783,7 +788,14 @@ async fn chat_completion(chat: &ChatEndpoint, system: &str, prompt: &str) -> Opt
         "max_tokens": 1024,
         "temperature": 0.3
     });
-    let response = client.post(&chat.url).json(&body).send().await.ok()?;
+    let api_key = get(env, "SHENRON_AI_CHAT_API_KEY").or_else(|| get(env, "OPENAI_API_KEY"));
+    let cf_access = crate::ai_env::CfAccessHeaders::resolve_with(&|k| get(env, k));
+    let req = crate::ai_env::apply_ai_auth_headers(
+        client.post(&chat.url),
+        api_key.as_deref(),
+        cf_access.as_ref(),
+    );
+    let response = req.json(&body).send().await.ok()?;
     if !response.status().is_success() {
         return None;
     }

@@ -8,13 +8,22 @@ const E5_VECTOR = Array.from({ length: 384 }, (_, i) => i / 384);
 const TEST_BASE = "http://127.0.0.1:8789";
 
 describe("ShenronComputeClient", () => {
-  it("rejects an unconfigured or nonloopback compute boundary", () => {
+  it("rejects an unconfigured or untrusted compute boundary while allowing WireGuard and GPU hosts", () => {
     expect(() => new ShenronComputeClient({ token: "", baseUrl: "http://127.0.0.1:8789" })).toThrow(
       "token",
     );
     expect(
       () => new ShenronComputeClient({ token: "fixture", baseUrl: "https://shenron.example.test" }),
     ).toThrow("loopback");
+    expect(
+      () => new ShenronComputeClient({ token: "fixture", baseUrl: "http://10.200.77.2:11435" }),
+    ).not.toThrow();
+    expect(
+      () => new ShenronComputeClient({ token: "fixture", baseUrl: "https://gpu.wg" }),
+    ).not.toThrow();
+    expect(
+      () => new ShenronComputeClient({ token: "fixture", baseUrl: "https://gpu.aphrody.com" }),
+    ).not.toThrow();
   });
 
   it("sends authenticated chat and validates the answer", async () => {

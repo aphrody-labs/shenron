@@ -27,6 +27,7 @@ import {
   AiConfigError,
   chatTimeoutMs,
   type DirectChatEndpoint,
+  parseAiEndpointUrl,
   requireAiHttpToken,
   requireAiHttpUrl,
   resolveDirectChat,
@@ -53,7 +54,6 @@ export type ShenronRagDocument = ShenronIngestDoc;
 export type ShenronRagStoredDocument = StoredDocument;
 export type { ShenronRagHit, ShenronRagMode, ShenronRagStats } from "../ai/wire";
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const SOURCE_ID_RE = /^shenron:(?:\d+|pg:[a-z0-9_]{1,64}:[0-9a-f]{24}:\d+)$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -89,13 +89,11 @@ export class ShenronComputeClient {
   constructor(options: ShenronComputeOptions = {}) {
     const baseUrl =
       options.baseUrl === undefined ? requireAiHttpUrl(process.env) : new URL(options.baseUrl);
-    if (
-      baseUrl.protocol !== "http:" ||
-      !LOOPBACK_HOSTS.has(baseUrl.hostname) ||
-      baseUrl.username ||
-      baseUrl.password
-    ) {
-      throw new Error("Shenron compute URL must use loopback HTTP");
+    const parsed = parseAiEndpointUrl(baseUrl.href, "SHENRON_AI_HTTP_URL", process.env);
+    if (!parsed.ok) {
+      throw new Error(
+        "Shenron compute URL must use loopback HTTP, WireGuard 10.200.77.0/24, or a configured HTTPS GPU host",
+      );
     }
     const token = options.token ?? requireAiHttpToken(process.env);
     if (!token.trim()) throw new Error("Shenron compute token is not configured");

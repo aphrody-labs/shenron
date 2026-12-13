@@ -21,6 +21,7 @@ mod lexicon;
 pub mod llm_gateway;
 pub mod media_proxy;
 pub mod providers;
+pub mod rag_pg;
 pub mod slugs;
 pub mod v1;
 
@@ -147,6 +148,22 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("post", "/api/internal/bot/settings/{guildId}"),
     ("post", "/api/internal/bot/rpc"),
     ("get", "/api/public/sources"),
+    ("get", "/api/public/data/coverage"),
+    ("get", "/api/public/rag/search"),
+    ("get", "/api/public/rag/context"),
+    ("get", "/api/public/rag/chat"),
+    ("post", "/api/public/rag/chat"),
+    ("get", "/api/v1/rag/search"),
+    ("get", "/api/v1/rag/context"),
+    ("get", "/api/v1/vfs"),
+    ("get", "/api/v1/shenron/health"),
+    ("get", "/api/v1/shenron/rag/stats"),
+    ("get", "/api/v1/shenron/rag/search"),
+    ("get", "/api/v1/shenron/rag/document"),
+    ("post", "/api/v1/shenron/rag/ingest"),
+    ("post", "/api/v1/shenron/rag/sync/finish"),
+    ("post", "/api/v1/shenron/embed"),
+    ("post", "/api/v1/shenron/llm/chat"),
     ("get", "/api/public/vfs/info"),
     ("get", "/api/public/stats"),
     ("get", "/api/public/shop"),
@@ -308,8 +325,21 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/v1/leaderboard", get(v1::handle_public_leaderboard))
         .route("/api/v1/search", get(v1::handle_search))
         .route("/api/v1/corpus/search", get(v1::handle_rag_search))
+        .route("/api/v1/rag/search", get(v1::handle_rag_search))
+        .route("/api/v1/rag/context", get(v1::handle_rag_context))
         .route("/api/public/rag/search", get(v1::handle_rag_search))
         .route("/api/public/rag/context", get(v1::handle_rag_context))
+        .route("/api/public/rag/chat", get(v1::handle_rag_chat).post(v1::handle_rag_chat))
+        .route("/api/public/data/coverage", get(v1::handle_data_coverage))
+        .route("/api/v1/vfs", get(v1::handle_v1_vfs))
+        .route("/api/v1/shenron/health", get(v1::handle_shenron_health))
+        .route("/api/v1/shenron/rag/stats", get(v1::handle_shenron_rag_stats))
+        .route("/api/v1/shenron/rag/search", get(v1::handle_shenron_rag_search))
+        .route("/api/v1/shenron/rag/document", get(v1::handle_shenron_rag_document))
+        .route("/api/v1/shenron/rag/ingest", post(v1::handle_shenron_rag_ingest))
+        .route("/api/v1/shenron/rag/sync/finish", post(v1::handle_shenron_rag_sync_finish))
+        .route("/api/v1/shenron/embed", post(v1::handle_shenron_embed))
+        .route("/api/v1/shenron/llm/chat", post(v1::handle_shenron_llm_chat))
         .route("/api/public/vfs/info", get(v1::handle_vfs_info))
         .route("/api/public/stats", get(v1::handle_public_stats))
         .route("/api/public/shop", get(v1::handle_public_shop))
@@ -387,7 +417,7 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .with_state(state.clone());
 
     if let Some(lexicon) = ports.lexicon {
-        api = api.merge(lexicon::routes(lexicon));
+        api = api.merge(lexicon::routes(lexicon, state.store.clone()));
     }
 
     if let Some(upstream) = state.site_upstream {
@@ -466,21 +496,52 @@ mod tests {
         assert!(spec["paths"]["/api/v1/episodes"].is_object());
         assert!(spec["paths"]["/api/internal/bot/rpc"].is_object());
 
-        // 3. /api/public/rag/search executes live Rust BM25 search
-        let res = app
+        // 3. /api/public/rag/search and /api/v1/rag/search execute Rust RAG search
+        for path in [
+            "/api/public/rag/search?q=Goku+Super+Saiyan",
+            "/api/v1/rag/search?q=Goku+Super+Saiyan",
+        ] {
+            let res = app
+                .clone()
+                .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK);
+            let rag: serde_json::Value =
+                serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+            assert!(rag["total"].as_u64().unwrap_or(0) > 0);
+        }
+
+        // 3b. /api/v1/rag/context, /api/public/data/coverage, /api/v1/vfs, and /api/public/rag/chat respond cleanly
+        for path in [
+            "/api/v1/rag/context?q=Goku",
+            "/api/public/data/coverage",
+            "/api/v1/vfs",
+        ] {
+            let res = app
+                .clone()
+                .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK);
+        }
+        let chat_empty = app
             .clone()
-            .oneshot(
-                Request::builder()
-                    .uri("/api/public/rag/search?q=Goku+Super+Saiyan")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+            .oneshot(Request::builder().uri("/api/public/rag/chat?q=a").body(Body::empty()).unwrap())
             .await
             .unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let rag: serde_json::Value =
-            serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
-        assert!(rag["total"].as_u64().unwrap_or(0) > 0);
+        assert_eq!(chat_empty.status(), StatusCode::OK);
+
+        // 3c. /api/v1/shenron/* fail-closed when compute tokens are unconfigured offline
+        let compute_denied = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/v1/shenron/health").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert!(
+            compute_denied.status() == StatusCode::UNAUTHORIZED
+                || compute_denied.status() == StatusCode::SERVICE_UNAVAILABLE
+        );
 
         // 4. /api/v1/series returns all 9 canonical Dragon Ball series
         let res = app

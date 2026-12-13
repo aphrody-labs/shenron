@@ -14,6 +14,10 @@ publish = false
 [lib]
 name = "shenron_api"
 
+[features]
+default = []
+local-ml = ["shenron-rag/local-ml"]
+
 [[bin]]
 name = "shenron-api"
 path = "src/main.rs"
@@ -33,6 +37,7 @@ reqwest = { workspace = true }
 rustls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 shenron-home = { workspace = true }
 shenron-lexicon = { workspace = true }
 shenron-memory = { workspace = true }

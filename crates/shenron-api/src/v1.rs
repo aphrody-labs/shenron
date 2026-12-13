@@ -9,6 +9,7 @@ use std::{collections::HashMap, convert::Infallible, time::Duration};
 
 use axum::{
     Json,
+    body::Bytes,
     extract::{Path as AxumPath, Query, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{
@@ -23,7 +24,7 @@ use serde_json::{Value, json};
 use crate::{
     AppState, auth,
     media_proxy::{generate_csrf_token, render_media_card_svg, sign_proxy_token},
-    providers,
+    providers, rag_pg,
     slugs::{
         SERIES_REGISTRY, canonical_episode_slug, resolve_series_meta, series_aura_color,
         series_code_from_input,
@@ -203,6 +204,13 @@ pub struct CatalogQuery {
     pub include_pages: Option<String>,
     #[serde(rename = "maxChars")]
     pub max_chars: Option<usize>,
+    pub lang: Option<String>,
+    pub entity: Option<String>,
+    #[serde(rename = "sourceId")]
+    pub source_id: Option<String>,
+    pub persona: Option<String>,
+    pub context: Option<String>,
+    pub session: Option<String>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
 }
@@ -1259,8 +1267,11 @@ pub async fn handle_search(
     .await
 }
 
-/// `GET /api/v1/corpus/search`, `/api/public/rag/search`, `/api/local/rag/search`
-pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
+/// `GET /api/v1/corpus/search`, `/api/v1/rag/search`, `/api/public/rag/search`, `/api/local/rag/search`
+pub async fn handle_rag_search(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
     let query = q.q.as_deref().map(str::trim).unwrap_or("");
     if query.is_empty() {
         return cached_json(
@@ -1275,24 +1286,37 @@ pub async fn handle_rag_search(Query(q): Query<CatalogQuery>) -> Response {
         );
     }
     let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 50)).unwrap_or(8);
-    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
-    let opts =
-        shenron_rag::LocalSearchOptions { limit: Some(limit), kind: q.kind, ..Default::default() };
-    let hits = corpus.search(query, &opts);
+    let outcome = rag_pg::hybrid_search(
+        &state,
+        &rag_pg::RagQueryParams {
+            q: query.to_owned(),
+            limit,
+            lang: q.lang,
+            kind: q.kind,
+            source_id: q.source_id,
+            entity: q.entity,
+            include_content: false,
+        },
+    )
+    .await;
     cached_json(
         json!({
-            "q": query,
-            "mode": "lexical",
-            "total": hits.len(),
-            "results": hits,
-            "items": hits,
+            "q": outcome.q,
+            "mode": outcome.mode,
+            "backend": outcome.backend,
+            "total": outcome.total,
+            "results": outcome.results,
+            "items": outcome.results,
         }),
         "public, max-age=15, stale-while-revalidate=60",
     )
 }
 
-/// `GET /api/public/rag/context`
-pub async fn handle_rag_context(Query(q): Query<CatalogQuery>) -> Response {
+/// `GET /api/public/rag/context` & `/api/v1/rag/context`
+pub async fn handle_rag_context(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
     let query = q.q.as_deref().map(str::trim).unwrap_or("");
     if query.is_empty() {
         return cached_json(
@@ -1307,13 +1331,385 @@ pub async fn handle_rag_context(Query(q): Query<CatalogQuery>) -> Response {
     }
     let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 25)).unwrap_or(8);
     let max_chars = q.max_chars.map(|n| n.clamp(500, 32_000)).unwrap_or(6_000);
-    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
-    let opts =
-        shenron_rag::LocalSearchOptions { limit: Some(limit), kind: q.kind, ..Default::default() };
+    let outcome = rag_pg::hybrid_search(
+        &state,
+        &rag_pg::RagQueryParams {
+            q: query.to_owned(),
+            limit,
+            lang: q.lang,
+            kind: q.kind,
+            source_id: q.source_id,
+            entity: q.entity,
+            include_content: true,
+        },
+    )
+    .await;
+
+    let mut context = String::new();
+    let mut sources = Vec::with_capacity(outcome.results.len());
+    for hit in &outcome.results {
+        let n = sources.len() + 1;
+        let text = hit.content.as_deref().unwrap_or(&hit.snippet);
+        let block = format!("[{n}] {}\n{text}\nSource: {}\n\n", hit.title, hit.url);
+        if !context.is_empty() && context.len() + block.len() > max_chars {
+            break;
+        }
+        context.push_str(&block);
+        sources.push(json!({
+            "n": n,
+            "rowid": hit.rowid,
+            "title": hit.title,
+            "url": hit.url,
+            "kind": hit.kind,
+            "score": hit.score,
+            "sourceId": hit.source_id,
+            "lang": hit.lang,
+        }));
+    }
+
     cached_json(
-        corpus.context_json(query, &opts, Some(max_chars)),
+        json!({
+            "q": outcome.q,
+            "mode": outcome.mode,
+            "backend": outcome.backend,
+            "context": context.trim(),
+            "sources": sources,
+        }),
         "public, max-age=15, stale-while-revalidate=60",
     )
+}
+
+/// `GET` / `POST /api/public/rag/chat`
+pub async fn handle_rag_chat(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+    body: Bytes,
+) -> Response {
+    let body_json: Value = if body.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&body).unwrap_or(Value::Null)
+    };
+    let pick_str = |query_val: Option<&str>, keys: &[&str]| -> Option<String> {
+        if let Some(s) = query_val.map(str::trim).filter(|s| !s.is_empty()) {
+            return Some(s.to_owned());
+        }
+        for key in keys {
+            if let Some(s) = body_json.get(*key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+                return Some(s.to_owned());
+            }
+        }
+        None
+    };
+
+    let question = pick_str(q.q.as_deref(), &["q", "prompt", "question", "message"])
+        .or_else(|| {
+            body_json.get("messages").and_then(Value::as_array).and_then(|msgs| {
+                msgs.iter()
+                    .rev()
+                    .find(|m| m.get("role").and_then(Value::as_str) == Some("user"))
+                    .and_then(|m| m.get("content").and_then(Value::as_str))
+                    .map(|s| s.trim().to_owned())
+            })
+        })
+        .unwrap_or_default();
+
+    let persona = pick_str(q.persona.as_deref(), &["persona"]).unwrap_or_else(|| "whis".to_owned());
+    let page_context = pick_str(q.context.as_deref(), &["context"]).unwrap_or_default();
+    let lang = pick_str(q.lang.as_deref(), &["lang"]);
+    let entity = pick_str(q.entity.as_deref(), &["entity", "entityFilter"]);
+    let source_id = pick_str(q.source_id.as_deref(), &["sourceId"]);
+    let kind = pick_str(q.kind.as_deref(), &["kind"]);
+
+    match rag_pg::rag_chat(
+        &state,
+        &rag_pg::RagChatRequest { q: question, persona, page_context, lang, entity, source_id, kind },
+    )
+    .await
+    {
+        rag_pg::RagChatOutcome::EmptyQuery => cached_json(
+            json!({
+                "answer": "Posez une question un peu plus précise, jeune guerrier.",
+                "hits": [],
+                "citations": [],
+                "refusal": false,
+                "mode": "lexical",
+            }),
+            "no-store",
+        ),
+        rag_pg::RagChatOutcome::Ok { answer, citations, refusal, lang, hits, mode, model } => cached_json(
+            json!({
+                "answer": answer,
+                "citations": citations,
+                "refusal": refusal,
+                "lang": lang,
+                "hits": hits,
+                "mode": mode,
+                "model": model,
+            }),
+            "no-store",
+        ),
+        rag_pg::RagChatOutcome::LlmUnavailable { answer, hits, mode } => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [
+                (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+                (header::RETRY_AFTER, HeaderValue::from_static("30")),
+            ],
+            Json(json!({
+                "error": "llm_unavailable",
+                "answer": answer,
+                "hits": hits,
+                "mode": mode,
+            })),
+        )
+            .into_response(),
+    }
+}
+
+/// `GET /api/public/data/coverage`
+pub async fn handle_data_coverage(State(state): State<AppState>) -> Response {
+    cached_json(rag_pg::build_data_coverage(&state).await, SWR_PUBLIC_CACHE)
+}
+
+/// `GET /api/v1/vfs`
+pub async fn handle_v1_vfs(State(state): State<AppState>) -> Response {
+    cached_json(rag_pg::build_vfs_info(&state).await, SWR_PUBLIC_CACHE)
+}
+
+/// `GET /api/v1/shenron/health`
+pub async fn handle_shenron_health(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    let llm_ready =
+        shenron_rag::AiConfig::resolve_with(&shenron_rag::dragonball::process_env).is_some();
+    cached_json(
+        json!({
+            "ok": true,
+            "status": "ok",
+            "capabilities": {
+                "rag": true,
+                "llm": llm_ready,
+                "ocr": false,
+            }
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/v1/shenron/rag/stats`
+pub async fn handle_shenron_rag_stats(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    if let Some(stats) = rag_pg::query_pg_stats(&state.store).await {
+        let sources: Vec<Value> = stats
+            .sources
+            .into_iter()
+            .map(|s| {
+                json!({
+                    "sourceId": s.source_id,
+                    "kind": s.kind,
+                    "count": s.n,
+                })
+            })
+            .collect();
+        return cached_json(
+            json!({
+                "chunks": stats.visible_docs,
+                "vectors": stats.vectors_384,
+                "vectorsStored": stats.vectors_384,
+                "sources": sources,
+            }),
+            "no-store",
+        );
+    }
+    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+    cached_json(
+        json!({
+            "chunks": corpus.len(),
+            "vectors": 0,
+            "vectorsStored": 0,
+            "sources": [{ "sourceId": "embedded-lore", "kind": "lore", "count": corpus.len() }],
+        }),
+        "no-store",
+    )
+}
+
+/// `GET /api/v1/shenron/rag/search`
+pub async fn handle_shenron_rag_search(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    let query = q.q.as_deref().map(str::trim).unwrap_or("");
+    if query.is_empty() {
+        return cached_json(json!({ "results": [], "mode": "lexical" }), "no-store");
+    }
+    let limit = usize::try_from(q.limit.unwrap_or(8).clamp(1, 50)).unwrap_or(8);
+    let entity_filter = q.entity.clone();
+    let outcome = rag_pg::hybrid_search(
+        &state,
+        &rag_pg::RagQueryParams {
+            q: query.to_owned(),
+            limit,
+            lang: q.lang,
+            kind: q.kind,
+            source_id: q.source_id,
+            entity: q.entity,
+            include_content: true,
+        },
+    )
+    .await;
+    let results: Vec<Value> = outcome
+        .results
+        .into_iter()
+        .map(|h| {
+            json!({
+                "sourceId": h.source_id.clone().unwrap_or_else(|| format!("shenron:{}", h.rowid)),
+                "title": h.title,
+                "url": h.url,
+                "snippet": h.snippet,
+                "content": h.content,
+                "score": h.score,
+                "kind": h.kind,
+                "lang": h.lang,
+                "originSourceId": h.source_id,
+                "entity": entity_filter,
+            })
+        })
+        .collect();
+    cached_json(json!({ "results": results, "mode": outcome.mode }), "no-store")
+}
+
+/// `GET /api/v1/shenron/rag/document`
+pub async fn handle_shenron_rag_document(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<CatalogQuery>,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    let key = q.source_id.as_deref().or(q.q.as_deref()).map(str::trim).unwrap_or("");
+    match rag_pg::lookup_document(&state.store, key).await {
+        Some(doc) => cached_json(json!({ "document": doc }), "no-store"),
+        None => not_found_json("Document not found", "document_not_found"),
+    }
+}
+
+/// `POST /api/v1/shenron/rag/ingest`
+pub async fn handle_shenron_rag_ingest(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<rag_pg::IngestDocPayload>,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    match rag_pg::ingest_document(&state.store, &payload).await {
+        Ok(res) => cached_json(res, "no-store"),
+        Err(err) => bad_request_json("RAG ingest error", "ingest_error", &err),
+    }
+}
+
+/// `POST /api/v1/shenron/rag/sync/finish`
+pub async fn handle_shenron_rag_sync_finish(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    let origin = body.get("originSourceId").and_then(Value::as_str).unwrap_or("").trim();
+    let sync_gen = body.get("syncGeneration").and_then(Value::as_str).unwrap_or("").trim();
+    let expected = body.get("expectedCount").and_then(Value::as_i64).unwrap_or(0);
+    if origin.is_empty() || sync_gen.is_empty() {
+        return bad_request_json("Missing sync params", "invalid_sync_finish", "originSourceId and syncGeneration are required.");
+    }
+    match rag_pg::finish_sync_generation(&state.store, origin, sync_gen, expected).await {
+        Ok(res) => cached_json(res, "no-store"),
+        Err(err) => (
+            StatusCode::CONFLICT,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
+            Json(json!({ "error": err })),
+        )
+            .into_response(),
+    }
+}
+
+/// `POST /api/v1/shenron/embed`
+pub async fn handle_shenron_embed(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    let texts: Vec<String> = body
+        .get("texts")
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+        .unwrap_or_default();
+    let is_query = body.get("kind").and_then(Value::as_str) == Some("query");
+    match rag_pg::embed_texts(&texts, is_query).await {
+        Ok((model, vectors)) => cached_json(json!({ "model": model, "vectors": vectors }), "no-store"),
+        Err(err) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
+            Json(json!({ "error": err })),
+        )
+            .into_response(),
+    }
+}
+
+/// `POST /api/v1/shenron/llm/chat`
+pub async fn handle_shenron_llm_chat(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Err(denied) = auth::require_compute(&headers, &state.env) {
+        return *denied;
+    }
+    let messages: Vec<(String, String)> = body
+        .get("messages")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|m| {
+                    let role = m.get("role").and_then(Value::as_str)?.to_owned();
+                    let content = m.get("content").and_then(Value::as_str)?.to_owned();
+                    Some((role, content))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if messages.is_empty() {
+        return bad_request_json("Missing messages", "missing_messages", "Provide non-empty messages[].");
+    }
+    let max_tokens = body
+        .get("maxOutputTokens")
+        .and_then(Value::as_u64)
+        .and_then(|v| u32::try_from(v).ok())
+        .unwrap_or(900);
+    match rag_pg::compute_llm_chat(&messages, max_tokens).await {
+        Ok((answer, model)) => cached_json(json!({ "answer": answer, "model": model }), "no-store"),
+        Err(err) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
+            Json(json!({ "error": err })),
+        )
+            .into_response(),
+    }
 }
 
 /// `GET /api/public/wiki/categories`
@@ -2015,8 +2411,11 @@ pub async fn handle_models() -> Response {
     cached_json(json!({ "object": "list", "data": data }), "no-store")
 }
 
-/// `POST /api/v1/chat` & `POST /v1/chat/completions` — grounded RAG chat powered by `shenron-rag` 2026!
-pub async fn handle_chat_completions(Json(body): Json<Value>) -> Response {
+/// `POST /api/v1/chat` & `POST /v1/chat/completions` — grounded RAG chat powered by PG 18 + `shenron-rag`!
+pub async fn handle_chat_completions(
+    State(state): State<AppState>,
+    Json(body): Json<Value>,
+) -> Response {
     let prompt = body
         .get("message")
         .or_else(|| body.get("prompt"))
@@ -2042,11 +2441,43 @@ pub async fn handle_chat_completions(Json(body): Json<Value>) -> Response {
         );
     }
 
-    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
-    let answer_json = corpus.ask_json(&prompt, &shenron_rag::dragonball::process_env).await;
-    let content = answer_json.get("answer").and_then(Value::as_str).unwrap_or("").to_owned();
-    let model =
-        answer_json.get("model").and_then(Value::as_str).unwrap_or("shenron-rust-rag").to_owned();
+    let persona = body
+        .get("persona")
+        .and_then(Value::as_str)
+        .unwrap_or("shenron")
+        .to_owned();
+    let outcome = rag_pg::rag_chat(
+        &state,
+        &rag_pg::RagChatRequest {
+            q: prompt.clone(),
+            persona,
+            page_context: String::new(),
+            lang: body.get("lang").and_then(Value::as_str).map(str::to_owned),
+            entity: body.get("entity").and_then(Value::as_str).map(str::to_owned),
+            source_id: body.get("sourceId").and_then(Value::as_str).map(str::to_owned),
+            kind: body.get("kind").and_then(Value::as_str).map(str::to_owned),
+        },
+    )
+    .await;
+
+    let (content, model, rag_meta) = match outcome {
+        rag_pg::RagChatOutcome::Ok { answer, citations, refusal, hits, mode, model, .. } => (
+            answer.clone(),
+            model,
+            json!({ "answer": answer, "citations": citations, "refusal": refusal, "hits": hits, "mode": mode }),
+        ),
+        _ => {
+            let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+            let answer_json = corpus.ask_json(&prompt, &shenron_rag::dragonball::process_env).await;
+            let content = answer_json.get("answer").and_then(Value::as_str).unwrap_or("").to_owned();
+            let model = answer_json
+                .get("model")
+                .and_then(Value::as_str)
+                .unwrap_or("shenron-rust-rag")
+                .to_owned();
+            (content, model, answer_json)
+        },
+    };
 
     cached_json(
         json!({
@@ -2058,7 +2489,7 @@ pub async fn handle_chat_completions(Json(body): Json<Value>) -> Response {
                 "message": { "role": "assistant", "content": content },
                 "finish_reason": "stop",
             }],
-            "rag": answer_json,
+            "rag": rag_meta,
         }),
         "no-store",
     )
@@ -2128,8 +2559,20 @@ pub async fn handle_memory_clear(State(state): State<AppState>, headers: HeaderM
 
 /// `GET /api/local/health` & `GET /api/studio/status`
 pub async fn handle_local_health(State(state): State<AppState>) -> Response {
-    let (db, cache) = tokio::join!(state.store.check_db(), state.store.check_cache());
-    let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
+    let (db, cache, pg_stats) = tokio::join!(
+        state.store.check_db(),
+        state.store.check_cache(),
+        rag_pg::query_pg_stats(&state.store),
+    );
+    let corpus_docs = pg_stats.as_ref().map_or_else(
+        || {
+            i64::try_from(
+                shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env).len(),
+            )
+            .unwrap_or(0)
+        },
+        |stats| stats.visible_docs,
+    );
     let ocr_stats = shenron_home::paths::ocr_dir()
         .ok()
         .map(|d| d.join("results.db"))
@@ -2143,7 +2586,9 @@ pub async fn handle_local_health(State(state): State<AppState>) -> Response {
             "version": env!("CARGO_PKG_VERSION"),
             "database": db,
             "cache": cache,
-            "corpusDocs": corpus.len(),
+            "corpusDocs": corpus_docs,
+            "vectors384": pg_stats.as_ref().map_or(0, |s| s.vectors_384),
+            "ragBackend": if pg_stats.is_some() { "pg18-pgvector" } else { "local-corpus" },
             "ocrStats": ocr_stats,
             "groups": {
                 "api": true,
@@ -2258,6 +2703,23 @@ pub async fn handle_site_config_post(
 
 /// `GET /api/public/vfs/info`
 pub async fn handle_vfs_info(State(state): State<AppState>) -> Response {
+    if let Some(stats) = rag_pg::query_pg_stats(&state.store).await {
+        return cached_json(
+            json!({
+                "ok": true,
+                "available": true,
+                "rag": {
+                    "chunks": stats.visible_docs,
+                    "documents": stats.visible_docs,
+                    "vectorsF32": stats.vectors_384,
+                    "model": stats.e5_model,
+                    "kinds": stats.kinds,
+                },
+                "catalog": stats.wiki,
+            }),
+            SWR_PUBLIC_CACHE,
+        );
+    }
     let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
     let counts = state.store.catalog_counts().await;
     cached_json(

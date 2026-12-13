@@ -43,6 +43,12 @@ pub struct AiConfig {
     /// Optional API key (never serialized to logs).
     #[serde(skip_serializing)]
     pub api_key: Option<String>,
+    /// Optional Cloudflare Access service client id (`CF-Access-Client-Id`, never serialized).
+    #[serde(skip_serializing, default)]
+    pub cf_access_id: Option<String>,
+    /// Optional Cloudflare Access service client secret (`CF-Access-Client-Secret`, never serialized).
+    #[serde(skip_serializing, default)]
+    pub cf_access_secret: Option<String>,
     /// Request timeout in seconds.
     pub timeout_secs: u64,
 }
@@ -55,6 +61,9 @@ impl AiConfig {
     /// 4. `ANTHROPIC_API_KEY` (Anthropic)
     #[must_use]
     pub fn resolve_with(env: EnvLookup<'_>) -> Option<Self> {
+        let cf = crate::ai_env::CfAccessHeaders::resolve_with(&|k| env(k));
+        let cf_id = cf.as_ref().map(|c| c.client_id.clone());
+        let cf_secret = cf.map(|c| c.client_secret);
         if let Some(chat) = resolve_chat_with(env) {
             let api_key = env("SHENRON_AI_CHAT_API_KEY")
                 .or_else(|| env("OPENAI_API_KEY"))
@@ -64,6 +73,8 @@ impl AiConfig {
                 endpoint: chat.url,
                 model: chat.model.unwrap_or_else(|| "shenron-chat".to_owned()),
                 api_key,
+                cf_access_id: cf_id,
+                cf_access_secret: cf_secret,
                 timeout_secs: 60,
             });
         }
@@ -78,6 +89,8 @@ impl AiConfig {
                 ),
                 model,
                 api_key: Some(key),
+                cf_access_id: cf_id,
+                cf_access_secret: cf_secret,
                 timeout_secs: 60,
             });
         }
@@ -90,6 +103,8 @@ impl AiConfig {
                 endpoint: "https://api.openai.com/v1/chat/completions".to_owned(),
                 model,
                 api_key: Some(key),
+                cf_access_id: cf_id,
+                cf_access_secret: cf_secret,
                 timeout_secs: 60,
             });
         }
@@ -102,6 +117,8 @@ impl AiConfig {
                 endpoint: "https://api.anthropic.com/v1/messages".to_owned(),
                 model,
                 api_key: Some(key),
+                cf_access_id: cf_id,
+                cf_access_secret: cf_secret,
                 timeout_secs: 60,
             });
         }
@@ -204,10 +221,20 @@ impl AiClient {
     }
 
     async fn complete_openai(&self, request: &AiRequest) -> Result<String> {
-        let mut req = self.http.post(&self.config.endpoint);
-        if let Some(key) = &self.config.api_key {
-            req = req.bearer_auth(key);
-        }
+        let cf = self
+            .config
+            .cf_access_id
+            .as_ref()
+            .zip(self.config.cf_access_secret.as_ref())
+            .map(|(id, secret)| crate::ai_env::CfAccessHeaders {
+                client_id: id.clone(),
+                client_secret: secret.clone(),
+            });
+        let req = crate::ai_env::apply_ai_auth_headers(
+            self.http.post(&self.config.endpoint),
+            self.config.api_key.as_deref(),
+            cf.as_ref(),
+        );
         let body = json!({
             "model": self.config.model,
             "temperature": request.temperature,

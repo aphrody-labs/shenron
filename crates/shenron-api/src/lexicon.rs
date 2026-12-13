@@ -12,6 +12,8 @@ use axum::{
 use serde::Serialize;
 use shenron_lexicon::{Kind, Lang, Lexicon, SEARCH_MAX_LIMIT, SearchOptions, Term};
 
+use sha2::{Digest, Sha256};
+
 use crate::http::{
     accepted_lang, cached, int_param, invalid, js_length, not_found, query_map, single,
 };
@@ -19,14 +21,30 @@ use crate::http::{
 /// `cache: { maxAgeSeconds: 3600, varyAcceptLanguage: true }` of both lexicon endpoints.
 const TTL: u32 = 3600;
 
+/// Redis cache TTL in seconds for rendered lexicon payloads.
+const REDIS_TTL_SECS: u64 = 300;
+
 /// `q` and `{idOrForm}`: at most 200 characters.
 const TEXT_MAX: usize = 200;
 
-pub fn routes(lexicon: &'static Lexicon) -> Router {
+#[derive(Clone)]
+struct LexiconState {
+    lexicon: &'static Lexicon,
+    store: crate::db::BackendStore,
+}
+
+pub fn routes(lexicon: &'static Lexicon, store: crate::db::BackendStore) -> Router {
+    let state = LexiconState { lexicon, store };
     Router::new()
         .route("/api/public/lexicon", get(list))
         .route("/api/public/lexicon/{id_or_form}", get(term))
-        .with_state(lexicon)
+        .with_state(state)
+}
+
+fn lexicon_cache_key(prefix: &str, version: u32, raw: &str) -> String {
+    let digest = Sha256::digest(raw.as_bytes());
+    let hex: String = digest.iter().take(10).map(|b| format!("{b:02x}")).collect();
+    format!("v1:lexicon:v{version}:{prefix}:{hex}")
 }
 
 #[derive(Serialize)]
@@ -144,16 +162,26 @@ fn list_query(pairs: Vec<(String, String)>) -> Result<ListQuery, String> {
 }
 
 async fn list(
-    State(lexicon): State<&'static Lexicon>,
+    State(state): State<LexiconState>,
     headers: HeaderMap,
     Query(pairs): Query<Vec<(String, String)>>,
 ) -> Response {
+    let lexicon = state.lexicon;
     let query = match list_query(pairs) {
         Ok(query) => query,
         Err(message) => return invalid(message),
     };
     let lang = query.lang.unwrap_or_else(|| accepted_lang(&headers));
     let search = query.q.as_deref().map(str::trim).unwrap_or_default();
+    let kind_key = query.kind.map_or("all", |k| k.as_str());
+    let cache_key = lexicon_cache_key(
+        "list",
+        lexicon.version(),
+        &format!("{}:{kind_key}:{}:{}:{search}", lang.as_str(), query.limit, query.offset),
+    );
+    if let Some(hit) = state.store.read_cache_json::<serde_json::Value>(&cache_key).await {
+        return cached(TTL, query.lang.is_some(), Json(hit));
+    }
     let page: Vec<(&Term, Option<u32>)> = if search.is_empty() {
         lexicon
             .terms()
@@ -179,15 +207,17 @@ async fn list(
         limit: query.limit,
         offset: query.offset,
     };
+    state.store.write_cache_json(&cache_key, &body, REDIS_TTL_SECS).await;
     cached(TTL, query.lang.is_some(), Json(body))
 }
 
 async fn term(
-    State(lexicon): State<&'static Lexicon>,
+    State(state): State<LexiconState>,
     headers: HeaderMap,
     Path(id_or_form): Path<String>,
     Query(pairs): Query<Vec<(String, String)>>,
 ) -> Response {
+    let lexicon = state.lexicon;
     let map = query_map(pairs);
     let pinned = match single(&map, "lang").and_then(lang_param) {
         Ok(lang) => lang,
@@ -199,8 +229,17 @@ async fn term(
             "idOrForm: too big: expected string to have <={TEXT_MAX} characters"
         ));
     }
+    let cache_key =
+        lexicon_cache_key("term", lexicon.version(), &format!("{}:{}", lang.as_str(), id_or_form));
+    if let Some(hit) = state.store.read_cache_json::<serde_json::Value>(&cache_key).await {
+        return cached(TTL, pinned.is_some(), Json(hit));
+    }
     match lexicon.resolve(&id_or_form) {
-        Some(term) => cached(TTL, pinned.is_some(), Json(served(lexicon, term, lang, None))),
+        Some(term) => {
+            let payload = served(lexicon, term, lang, None);
+            state.store.write_cache_json(&cache_key, &payload, REDIS_TTL_SECS).await;
+            cached(TTL, pinned.is_some(), Json(payload))
+        },
         None => not_found(),
     }
 }
