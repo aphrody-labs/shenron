@@ -51,27 +51,22 @@ export function HomeMenuJourney({
       className={className}
     >
       {liveHubs.length > 0 && (
-        <ul className="mb-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
+        <ul className="mb-3 flex flex-wrap gap-2">
           {liveHubs.map((hub) => {
             const inner = (
               <>
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="font-display text-[0.9375rem] font-bold text-white transition-colors group-hover:text-dbz-gold">
-                    <T k={hub.labelKey} />
+                <span className="font-display text-xs font-bold text-white transition-colors group-hover:text-dbz-gold">
+                  <T k={hub.labelKey} />
+                </span>
+                {hub.count !== null && hub.count > 0 && (
+                  <span className="rounded-full bg-dbz-gold/15 px-1.5 py-0.5 font-mono text-[0.6875rem] font-bold tabular-nums text-dbz-gold">
+                    <TNumber value={hub.count} />
                   </span>
-                  {hub.count !== null && hub.count > 0 && (
-                    <span className="font-mono text-xs font-semibold tabular-nums text-dbz-gold">
-                      <TNumber value={hub.count} />
-                    </span>
-                  )}
-                </span>
-                <span className="line-clamp-2 text-xs leading-relaxed text-white/65 sm:text-sm">
-                  <T k={hub.noteKey} />
-                </span>
+                )}
               </>
             );
             const cls =
-              "group flex h-full cursor-pointer flex-col gap-1.5 rounded-xl border border-dbz-orange/25 bg-dbz-card/85 p-4 transition-[border-color,background-color,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange";
+              "group inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-dbz-orange/30 bg-dbz-card/85 px-3.5 py-1.5 transition-[border-color,background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange";
             return (
               <li key={hub.href}>
                 {hub.external ? (
@@ -89,31 +84,29 @@ export function HomeMenuJourney({
         </ul>
       )}
       {destinations.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {destinations.map((destination) => (
             <li key={destination.href}>
               <ClientGatedWrap
                 access={access}
                 href={destination.href}
-                className="group flex h-full cursor-pointer items-center gap-3 overflow-hidden rounded-xl border border-white/[0.08] bg-dbz-card/80 p-2 transition-[border-color,background-color,scale,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange sm:flex-col sm:items-stretch sm:p-0"
+                className="group flex h-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border border-white/[0.1] bg-dbz-card/80 p-2 transition-[border-color,background-color,scale,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
               >
-                <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-dbz-bg sm:aspect-video sm:size-auto sm:w-full sm:rounded-none">
+                <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-dbz-bg">
                   <Image
                     src={assetUrl(destination.image)}
                     alt=""
                     fill
-                    sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 80px"
+                    sizes="44px"
                     quality={70}
-                    className="object-cover object-[center_25%] transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    className="object-cover object-[center_25%] transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                 </span>
-                <span className="flex min-w-0 flex-col gap-1 sm:p-4">
-                  <span className="font-display text-[0.9375rem] font-bold text-white transition-colors group-hover:text-dbz-gold">
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-display text-sm font-bold text-white transition-colors group-hover:text-dbz-gold">
                     {destination.label}
                   </span>
-                  <span className="line-clamp-2 text-xs leading-relaxed text-white/60 sm:text-sm">
-                    {destination.note}
-                  </span>
+                  <span className="line-clamp-1 text-xs text-white/60">{destination.note}</span>
                 </span>
               </ClientGatedWrap>
             </li>

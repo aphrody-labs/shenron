@@ -28,16 +28,15 @@ import {
 import type { AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
 import { publicShellJourneys } from "@/lib/shell-nav";
 import { HomeCanonArbitre } from "./HomeCanonArbitre";
-import { HomeDailyQuiz } from "./HomeDailyQuiz";
-import { HomeDailyQuote } from "./HomeDailyQuote";
+import { HomeDailyHub } from "./HomeDailyHub";
 import { HOME_GAMES, HomeGames } from "./HomeGames";
 import { HomeHero } from "./HomeHero";
 import type { BeerusFeature } from "./HomeBeerusFeature";
-import { HomeGuardians, HomeLiveDock, HomeLiveProvider, HomePantheon } from "./HomeLive";
+import { HomeGuardians, HomeLiveDock, HomeLiveProvider } from "./HomeLive";
 import { HomeMenuJourney, type HomeLiveHub } from "./HomeMenuJourney";
 import { HomeSection } from "./HomeSection";
-import { HomeSpotlightHub } from "./HomeSpotlightHub";
 import { HomeTiltCard } from "./HomeTiltCard";
+import { HomeUniverseTabs, type UniverseTabItem } from "./HomeUniverseTabs";
 import { SectionScene } from "./SectionScene";
 import { HomeScreenDeck } from "./HomeScreenDeck";
 import { SagaBestOf } from "./SagaBestOf";
@@ -90,8 +89,9 @@ export function homeCommunityTops(tops: CommunityTopsPayload | null): CommunityT
 }
 
 const OMITTED: ReadonlySet<string> = new Set(["universe"]);
-/** Sections rendered outside the ordered editorial flow. */
-const FIXED: ReadonlySet<string> = new Set(["news", "pantheon", "community"]);
+/** Sections rendered outside the ordered editorial flow (dock latéral + pied de page). */
+const FIXED: ReadonlySet<string> = new Set(["news", "pantheon", "community", "guardians"]);
+const UNIVERSE_TAB_IDS: ReadonlySet<string> = new Set(["personnages", "sagas", "bestof"]);
 
 const card =
   "home-card-sheen cursor-pointer rounded-xl border border-white/[0.12] bg-dbz-card/85 transition-[border-color,background-color,color,box-shadow,scale,translate] duration-200 ease-out hover:-translate-y-1 hover:border-[var(--brand-gold,#d3bf69)] hover:shadow-[0_12px_28px_-10px_rgba(254,134,72,0.35),3px_3px_0_rgb(0_0_0_/_85%)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange,#fe8648)]";
@@ -178,8 +178,8 @@ export function HomeView(rawProps: HomeViewProps) {
   const play = enabled.get("play");
   const showCommunity = Boolean(community) && shown.has("community");
   const showPantheon = Boolean(pantheon) && shown.has("pantheon");
-  const tops = flow.findIndex((s) => s.id === "tops");
-  const canonAt = tops >= 0 ? tops + 1 : flow.length;
+  const showGuardians = shown.has("guardians");
+  const showDock = showCommunity || showPantheon || showGuardians;
   const covered = coveredDestinations(config, shown, access);
   const showJourney =
     (config.journey.enabled &&
@@ -188,22 +188,54 @@ export function HomeView(rawProps: HomeViewProps) {
       )) ||
     (props.liveHubs?.length ?? 0) > 0;
 
+  const compactCanon = config.canon.enabled ? (
+    <HomeCanonArbitre
+      config={config.canon}
+      doctrine={props.canon.doctrine}
+      references={props.canon.references}
+      compact
+    />
+  ) : null;
+
+  // Regroupe Personnages, Sagas et Best-Of en un seul bloc à onglets « Explorer l'univers ».
+  const universeSections = flow.filter((s) => UNIVERSE_TAB_IDS.has(s.id));
+  const universeTabs: UniverseTabItem[] = universeSections.map((s) => ({
+    id: s.id as UniverseTabItem["id"],
+    label: label(s, ""),
+    subtitle: s.subtitle || undefined,
+    moreHref:
+      s.id === "personnages"
+        ? "/wiki/characters"
+        : s.id === "sagas"
+          ? "/wiki/sagas"
+          : "/wiki/sagas",
+    moreLabel: s.id === "personnages" ? <T k="home.characters.all" /> : <T k="home.sagas.all" />,
+    content: <UniverseTabContent section={s} {...props} />,
+  }));
+  const firstUniverseId = universeSections[0]?.id ?? null;
+
   // Each editorial section keeps the real clip selected in the home configuration.
-  const blocks = flow.map((s) => (
-    <SectionScene key={s.id} scene={s.scene}>
-      <EditorialBlock section={s} {...props} className="" />
-    </SectionScene>
-  ));
-  if (config.canon.enabled) {
-    blocks.splice(
-      canonAt,
-      0,
+  const blocks = flow.flatMap((s) => {
+    if (UNIVERSE_TAB_IDS.has(s.id)) {
+      if (s.id !== firstUniverseId) return [];
+      return [
+        <SectionScene key={s.id} scene={s.scene}>
+          <HomeUniverseTabs tabs={universeTabs} topBar={compactCanon} />
+        </SectionScene>,
+      ];
+    }
+    return [
+      <SectionScene key={s.id} scene={s.scene}>
+        <EditorialBlock section={s} {...props} className="" />
+      </SectionScene>,
+    ];
+  });
+  if (compactCanon && firstUniverseId === null) {
+    blocks.push(
       <SectionScene key="canon" scene={SECTION_SCENE.guardians}>
-        <HomeCanonArbitre
-          config={config.canon}
-          doctrine={props.canon.doctrine}
-          references={props.canon.references}
-        />
+        <div className="mx-auto w-full max-w-[var(--shell-max,80rem)] px-[var(--shell-pad,1rem)]">
+          {compactCanon}
+        </div>
       </SectionScene>,
     );
   }
@@ -216,36 +248,26 @@ export function HomeView(rawProps: HomeViewProps) {
       topMembersAvailable={props.topMembersAvailable}
       presence={props.presence}
     >
-      {showCommunity && <HomeLiveDock showCommunity />}
+      {showDock && (
+        <HomeLiveDock
+          showCommunity={showCommunity}
+          showPantheon={showPantheon}
+          showGuardians={showGuardians}
+        />
+      )}
       <HomeScreenDeck>
         <HomeHero hero={config.hero} heroFrame={props.heroFrame} beerus={props.beerus} />
 
         <SectionScene scene={SECTION_SCENE.guardians}>
-          <div className="space-y-4">
-            <HomeDailyQuote initialIndex={props.dailyQuoteIndex ?? 0} />
-            <HomeSpotlightHub
-              techniques={props.featuredTechniques ?? []}
-              initialTechniqueIndex={props.dailyQuoteIndex ?? 0}
-            />
-          </div>
-        </SectionScene>
-
-        {blocks}
-
-        <SectionScene scene={SECTION_SCENE.universe}>
-          <HomeDailyQuiz
-            initialQuestions={props.dailyQuizQuestions}
-            totalBankSize={props.dailyQuizBankSize}
+          <HomeDailyHub
+            dailyQuoteIndex={props.dailyQuoteIndex ?? 0}
+            dailyQuizQuestions={props.dailyQuizQuestions}
+            dailyQuizBankSize={props.dailyQuizBankSize}
+            featuredTechniques={props.featuredTechniques ?? []}
           />
         </SectionScene>
 
-        {showPantheon && pantheon && (
-          <SectionScene scene={pantheon.scene ?? SECTION_SCENE.community}>
-            <div className="mx-auto max-w-4xl">
-              <HomePantheon title={label(pantheon, "")} />
-            </div>
-          </SectionScene>
-        )}
+        {blocks}
 
         {showJourney && (
           <SectionScene scene={SECTION_SCENE.universe}>
@@ -306,6 +328,116 @@ function HomeNews({ entries }: { entries: FeedEntry[] }) {
       )}
     </div>
   );
+}
+
+/** Contenu d'un onglet du bloc « Explorer l'univers » (Personnages, Sagas, Best-Of). */
+function UniverseTabContent({
+  section,
+  access,
+  bestof,
+  catalog,
+  characters,
+  sagas,
+}: HomeViewProps & { section: HomeSectionConfig }) {
+  switch (section.id) {
+    case "bestof":
+      return <SagaBestOf sagas={bestof} catalog={catalog} access={access} />;
+    case "personnages":
+      return (
+        <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
+          {characters.map((c) => (
+            <li key={c.id}>
+              <HomeTiltCard className="rounded-xl">
+                <ClientGatedWrap
+                  access={access}
+                  href={`/wiki/characters/${c.id}`}
+                  className={`group relative block aspect-[3/4] overflow-hidden ${card}`}
+                >
+                  <WikiImg
+                    src={c.image}
+                    alt=""
+                    sizes="(min-width: 1024px) 15vw, (min-width: 640px) 23vw, 31vw"
+                    className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.07] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-2.5 pb-2.5 pt-10">
+                    <span className="block truncate font-display text-[0.8125rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
+                      {c.name}
+                    </span>
+                    {c.race && (
+                      <span className="mt-1 inline-block max-w-full truncate rounded-full border border-dbz-orange/35 bg-dbz-orange/15 px-2 py-0.5 text-[0.625rem] font-semibold text-amber-200">
+                        {c.race}
+                      </span>
+                    )}
+                  </span>
+                </ClientGatedWrap>
+              </HomeTiltCard>
+            </li>
+          ))}
+        </ul>
+      );
+    case "sagas":
+      return (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {sagas.map((s, idx) => {
+            const accent = sagaSeriesAccent(s.series);
+            const stepNum = String(idx + 1).padStart(2, "0");
+            return (
+              <li key={s.id}>
+                <ClientGatedWrap
+                  access={access}
+                  href={s.slug ? `/wiki/sagas/${s.slug}` : "/wiki/sagas"}
+                  className={`group relative flex min-h-40 h-full flex-col justify-end gap-1.5 overflow-hidden p-4 ${card}`}
+                >
+                  {s.image ? (
+                    <>
+                      <WikiImg
+                        src={s.image}
+                        alt=""
+                        sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 96vw"
+                        className="absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-500 ease-out group-hover:scale-105 group-hover:opacity-55 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                      />
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/35"
+                      />
+                    </>
+                  ) : null}
+                  <span
+                    aria-hidden
+                    className={`absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r ${accent}`}
+                  />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-3 top-2 z-10 select-none font-display text-3xl font-black tabular-nums text-white/[0.12] transition-colors group-hover:text-amber-300/30"
+                  >
+                    {stepNum}
+                  </span>
+                  <span className="relative z-10 flex flex-col gap-1.5">
+                    {s.series && (
+                      <span
+                        className={`inline-flex w-fit rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold backdrop-blur-sm ${accent}`}
+                      >
+                        {s.series}
+                      </span>
+                    )}
+                    <span className="font-display text-[0.95rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
+                      {s.name}
+                    </span>
+                    {s.description && (
+                      <span className="line-clamp-2 text-xs leading-relaxed text-white/75">
+                        {s.description}
+                      </span>
+                    )}
+                  </span>
+                </ClientGatedWrap>
+              </li>
+            );
+          })}
+        </ul>
+      );
+    default:
+      return null;
+  }
 }
 
 /** Un bloc éditorial piloté par `/admin/home`. */

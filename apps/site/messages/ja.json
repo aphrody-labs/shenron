@@ -8902,7 +8902,9 @@
         "pause": "自動切り替えを一時停止",
         "play": "自動切り替えを再開",
         "aired": "{date} 放送",
-        "duration": "{minutes}分"
+        "duration": "{minutes}分",
+        "clipAt": "抜粋 · {time}",
+        "randomMoment": "別のランダムシーン"
       }
     },
     "search": {
@@ -8917,7 +8919,13 @@
     "live": {
       "title": "サーバーのいま",
       "openPanel": "ライブサーバーパネルを開く",
-      "closePanel": "ライブサーバーパネルを閉じる"
+      "closePanel": "ライブサーバーパネルを閉じる",
+      "tabs": {
+        "label": "コミュニティタブ",
+        "server": "サーバー",
+        "pantheon": "殿堂",
+        "guardians": "守護者"
+      }
     },
     "more": "すべて見る",
     "games": {
@@ -8990,6 +8998,21 @@
     },
     "news": {
       "featured": "注目記事"
+    },
+    "dailyHub": {
+      "eyebrow": "DBFR デイリー",
+      "title": "今日のハイライト",
+      "tablistLabel": "デイリー項目",
+      "tabs": {
+        "quiz": "今日の挑戦",
+        "quote": "名言・資料",
+        "spotlight": "必殺技＆レーダー"
+      }
+    },
+    "universeTabs": {
+      "eyebrow": "百科事典",
+      "title": "ドラゴンボールの世界を探索",
+      "tablistLabel": "世界のカテゴリ"
     }
   },
   "library": {

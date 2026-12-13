@@ -12,7 +12,16 @@ import {
 } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Shuffle,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useT } from "@/components/T";
 import { tvCanonicalUrl } from "@/lib/tv";
 import {
@@ -20,6 +29,8 @@ import {
   canAutoSwitch,
   durationMinutes,
   formatAirDate,
+  formatMomentTimecode,
+  pickRandomMomentSec,
   wrapIndex,
   type BeerusSlide,
 } from "./beerus-slides";
@@ -74,9 +85,38 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
   const [reduced, setReduced] = useState(false);
   const now = useSyncExternalStore(subscribeClock, clockSnapshot, serverClock);
   const [announcement, setAnnouncement] = useState("");
+  const [momentSecs, setMomentSecs] = useState<Record<number, number>>({});
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const seekedSlides = useRef<Record<number, number>>({});
+
+  const seekSlideToRandomMoment = useCallback(
+    (position: number, forceNew: boolean) => {
+      const slide = slides[position];
+      const video = videoRefs.current[position];
+      if (!slide || !video || !slide.videoUrl) return;
+      const duration =
+        Number.isFinite(video.duration) && video.duration >= 30
+          ? video.duration
+          : (slide.durationSec ?? 0);
+      if (duration < 30) return;
+      const previous = seekedSlides.current[slide.id];
+      if (!forceNew && previous !== undefined) return;
+      const nextSec = pickRandomMomentSec(duration, Math.random, previous);
+      if (nextSec === null) return;
+      seekedSlides.current[slide.id] = nextSec;
+      try {
+        video.currentTime = nextSec;
+      } catch {
+        // Seek not yet ready; will retry on loadedmetadata.
+      }
+      setMomentSecs((prev) =>
+        prev[slide.id] === nextSec ? prev : { ...prev, [slide.id]: nextSec },
+      );
+    },
+    [slides],
+  );
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -107,12 +147,15 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
       if (!video) continue;
       video.muted = muted;
       if (position === index && videoPlaying) {
+        if (video.readyState >= 1) {
+          seekSlideToRandomMoment(position, false);
+        }
         void video.play().catch(() => {});
       } else {
         video.pause();
       }
     }
-  }, [index, muted, slides.length, videoPlaying]);
+  }, [index, muted, seekSlideToRandomMoment, slides.length, videoPlaying]);
 
   /** The final state is set here, never read back from an animation or transition event. */
   const goTo = useCallback(
@@ -123,6 +166,13 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
         setIndex(next);
         clearTimeout(leaveTimer.current);
         leaveTimer.current = setTimeout(() => setLeaving(null), LEAVE_MS);
+        const nextVideo = videoRefs.current[next];
+        if (nextVideo && nextVideo.readyState >= 1) {
+          seekSlideToRandomMoment(next, true);
+        } else {
+          const nextSlide = slides[next];
+          if (nextSlide) delete seekedSlides.current[nextSlide.id];
+        }
       }
       const slide = slides[next];
       setAnnouncement(
@@ -131,8 +181,16 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
           : "",
       );
     },
-    [count, index, slides, t],
+    [count, index, seekSlideToRandomMoment, slides, t],
   );
+
+  const shuffleActiveMoment = useCallback(() => {
+    seekSlideToRandomMoment(index, true);
+    const video = videoRefs.current[index];
+    if (video && videoPlaying) {
+      void video.play().catch(() => {});
+    }
+  }, [index, seekSlideToRandomMoment, videoPlaying]);
 
   const step = (delta: number) => goTo(index + delta, true);
 
@@ -258,6 +316,7 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                   loop
                   playsInline
                   preload={active ? "auto" : near ? "metadata" : "none"}
+                  onLoadedMetadata={() => seekSlideToRandomMoment(position, false)}
                   className={styles.mediaVideo}
                   data-hero-video={slide.id}
                 />
@@ -302,6 +361,13 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                     <span>
                       {t("accueil.hero.carousel.duration", {
                         minutes: durationMinutes(slide.durationSec),
+                      })}
+                    </span>
+                  )}
+                  {momentSecs[slide.id] !== undefined && (
+                    <span className={styles.momentBadge}>
+                      {t("accueil.hero.carousel.clipAt", {
+                        time: formatMomentTimecode(momentSecs[slide.id]!),
                       })}
                     </span>
                   )}
@@ -411,6 +477,17 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
               >
                 <ChevronRight size={20} aria-hidden="true" />
               </button>
+              {slides[index]?.videoUrl && (
+                <button
+                  type="button"
+                  className={styles.control}
+                  aria-label={t("accueil.hero.carousel.randomMoment")}
+                  title={t("accueil.hero.carousel.randomMoment")}
+                  onClick={shuffleActiveMoment}
+                >
+                  <Shuffle size={18} aria-hidden="true" />
+                </button>
+              )}
               {slides.some((slide) => Boolean(slide.videoUrl)) && (
                 <button
                   type="button"

@@ -19,18 +19,88 @@ export function HomeCanonArbitre({
   config,
   doctrine,
   references,
+  compact = false,
   className = "",
 }: {
   config: HomeCanonConfig;
   doctrine: CanonConfig;
   /** Nombre de preuves du corpus ingéré (table `canon_references`). */
   references: number;
+  /** Mode barre Scouter fine d'une seule ligne pour l'accueil condensé. */
+  compact?: boolean;
   className?: string;
 }) {
   if (!config.enabled) return null;
   const rangs = doctrine.tiers;
   const sujets = config.sujets > 0 ? doctrine.entries.slice(0, config.sujets) : [];
   const placeholder = doctrine.placeholder?.trim() || config.placeholder;
+
+  if (compact) {
+    return (
+      <div
+        id="canon"
+        className={`relative overflow-hidden rounded-2xl border border-amber-300/25 bg-gradient-to-r from-dbz-card/90 via-dbz-bg/90 to-dbz-card/85 px-3.5 py-3 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.75)] sm:px-4 ${className}`}
+      >
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+          <form
+            action="/wiki/canon"
+            method="get"
+            role="search"
+            aria-labelledby="home-canon-form-label"
+            className="flex min-w-0 flex-1 items-center gap-2"
+          >
+            <span id="home-canon-form-label" className="sr-only">
+              <T k="home.canon.formLabel" />
+            </span>
+            <label htmlFor="home-canon-q" className="sr-only">
+              <T k="home.canon.inputLabel" />
+            </label>
+            <input
+              id="home-canon-q"
+              name="q"
+              type="search"
+              required
+              minLength={2}
+              maxLength={400}
+              placeholder={placeholder}
+              autoComplete="off"
+              enterKeyHint="search"
+              className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 text-sm text-white placeholder:text-white/45 transition-[border-color,box-shadow] duration-150 focus:border-amber-300/80 focus:shadow-[0_0_18px_-4px_rgba(254,134,72,0.45)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="cursor-pointer min-h-10 shrink-0 rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 font-display text-xs font-extrabold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.5)] transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.96] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
+            >
+              <T k="home.canon.submit" />
+            </button>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0">
+            {rangs.slice(0, 4).map((rang) => (
+              <Link
+                key={rang.id}
+                href={`/wiki/canon?tier=${encodeURIComponent(rang.id)}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] font-semibold text-white/80 transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white"
+              >
+                <span
+                  aria-hidden
+                  className="inline-block size-2 rounded-full"
+                  style={{ backgroundColor: rang.couleur }}
+                />
+                {rang.court}
+              </Link>
+            ))}
+            <Link
+              href="/wiki/canon"
+              className="ml-1 text-[0.6875rem] font-semibold text-white/55 transition-colors hover:text-dbz-gold"
+            >
+              <T k="home.canon.counts" values={{ sujets: doctrine.entries.length, references }} />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <HomeSection

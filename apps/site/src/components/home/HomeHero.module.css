@@ -581,6 +581,19 @@
   background: color-mix(in oklab, var(--primary) 12%, var(--background));
 }
 
+.momentBadge {
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--foreground) 92%, var(--primary));
+  border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  backdrop-filter: blur(8px);
+}
+
 .carousel .episodeTitle {
   margin: 0.35rem 0 0;
   font-size: clamp(1.3rem, 2.6vw, 2rem);

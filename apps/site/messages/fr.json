@@ -8902,7 +8902,9 @@
         "pause": "Mettre le défilement en pause",
         "play": "Reprendre le défilement",
         "aired": "Diffusé {date}",
-        "duration": "{minutes} min"
+        "duration": "{minutes} min",
+        "clipAt": "Extrait · {time}",
+        "randomMoment": "Autre scène aléatoire"
       }
     },
     "search": {
@@ -8917,7 +8919,13 @@
     "live": {
       "title": "Le serveur en direct",
       "openPanel": "Afficher le panneau serveur",
-      "closePanel": "Réduire le panneau serveur"
+      "closePanel": "Réduire le panneau serveur",
+      "tabs": {
+        "label": "Onglets de la communauté",
+        "server": "Serveur",
+        "pantheon": "Panthéon",
+        "guardians": "Gardiens"
+      }
     },
     "more": "Tout voir",
     "games": {
@@ -8990,6 +8998,21 @@
     },
     "news": {
       "featured": "À la une"
+    },
+    "dailyHub": {
+      "eyebrow": "Quotidien DBFR",
+      "title": "Le rendez-vous du jour",
+      "tablistLabel": "Rubriques du jour",
+      "tabs": {
+        "quiz": "Défi du jour",
+        "quote": "Citation",
+        "spotlight": "Technique & Radar"
+      }
+    },
+    "universeTabs": {
+      "eyebrow": "Encyclopédie",
+      "title": "Explorer l’univers",
+      "tablistLabel": "Catégories de l’univers"
     }
   },
   "library": {

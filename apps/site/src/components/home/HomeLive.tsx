@@ -135,17 +135,40 @@ function setStoredAura(next: HomeAuraId | null): void {
   for (const listener of auraListeners) listener();
 }
 
+type DockTab = "live" | "pantheon" | "guardians";
+
 /**
  * Dock latéral condensé du serveur Discord :
  * - sur grand écran (`xl:`), fixé discrètement sur le côté droit avec ouverture à la demande ;
+ * - regroupe Serveur live, Panthéon (Top membres) et Gardiens IA en 3 onglets compacts ;
  * - sur mobile/tablette, barre compacte sur une ligne qui n'écrase pas le haut de page.
  */
-export function HomeLiveDock({ showCommunity = true }: { showCommunity?: boolean }) {
+export function HomeLiveDock({
+  showCommunity = true,
+  showPantheon = false,
+  showGuardians = false,
+}: {
+  showCommunity?: boolean;
+  showPantheon?: boolean;
+  showGuardians?: boolean;
+}) {
   const t = useT();
   const format = useFormatter();
   const live = useContext(LiveContext);
   const [open, setOpen] = useState(false);
+  const [dockTab, setDockTab] = useState<DockTab>("live");
   const aura = useSyncExternalStore(subscribeAura, readStoredAura, () => null);
+
+  const hasPantheon = showPantheon && live.topMembers.length > 0;
+  const hasGuardians = showGuardians && live.personas.length > 0;
+  const dockTabs: Array<{ id: DockTab; label: string }> = [
+    { id: "live", label: t("accueil.live.tabs.server") },
+    ...(hasPantheon ? [{ id: "pantheon" as const, label: t("accueil.live.tabs.pantheon") }] : []),
+    ...(hasGuardians
+      ? [{ id: "guardians" as const, label: t("accueil.live.tabs.guardians") }]
+      : []),
+  ];
+  const activeTab: DockTab = dockTabs.some((item) => item.id === dockTab) ? dockTab : "live";
 
   useEffect(() => {
     if (aura) document.documentElement.dataset.homeAura = aura;
@@ -201,60 +224,172 @@ export function HomeLiveDock({ showCommunity = true }: { showCommunity?: boolean
 
   const expandedBody = (
     <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
-      <div className="flex items-center justify-between gap-2 text-xs text-os/75">
-        <span className="flex items-center gap-2">
-          <Pastille on={enLigne} />
-          {enLigne ? t("home.botOnline") : t("home.botOffline")}
-        </span>
-        <span className="flex items-center gap-1.5 text-os/60">
-          <Pastille on={live.connected} />
-          {live.connected ? t("home.community.liveFeed") : t("home.community.synced")}
-        </span>
-      </div>
-
-      {membres.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("home.pantheon.onlineNow")}>
-          {live.presence.members.slice(0, 10).map((m) => (
-            <li key={m.id} className="relative" title={m.username}>
-              <Avatar
-                src={m.avatarUrl}
-                userId={m.id}
-                size={28}
-                alt={m.username}
-                className="border border-white/15"
-              />
-              <span
-                aria-hidden
-                className={`absolute -bottom-0.5 -right-0.5 size-2 rounded-full border border-dbz-bg ${STATUS_DOT[m.status] ?? "bg-os/35"}`}
-              />
-            </li>
-          ))}
-        </ul>
+      {dockTabs.length > 1 && (
+        <div
+          role="tablist"
+          aria-label={t("accueil.live.tabs.label")}
+          className="grid gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1"
+          style={{ gridTemplateColumns: `repeat(${dockTabs.length}, minmax(0, 1fr))` }}
+        >
+          {dockTabs.map((item) => {
+            const selected = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setDockTab(item.id)}
+                className={`min-h-8 cursor-pointer truncate rounded-lg px-2 text-[0.6875rem] font-extrabold transition-colors ${
+                  selected
+                    ? "bg-gradient-to-r from-dbz-orange to-dbz-gold text-black shadow-sm"
+                    : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                } ${focusRing}`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       )}
 
-      {showCommunity && (
-        <dl className="grid grid-cols-2 gap-2">
-          {chiffres.map((c) => (
-            <div
-              key={c.label}
-              className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2"
-            >
-              <dt className="truncate text-[0.6875rem] text-os/65">{c.label}</dt>
-              <dd className={`mt-0.5 text-sm font-extrabold tabular-nums ${c.tone}`}>
-                {format.number(c.v)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {activeTab === "live" && (
+        <>
+          <div className="flex items-center justify-between gap-2 text-xs text-os/75">
+            <span className="flex items-center gap-2">
+              <Pastille on={enLigne} />
+              {enLigne ? t("home.botOnline") : t("home.botOffline")}
+            </span>
+            <span className="flex items-center gap-1.5 text-os/60">
+              <Pastille on={live.connected} />
+              {live.connected ? t("home.community.liveFeed") : t("home.community.synced")}
+            </span>
+          </div>
+
+          {membres.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label={t("home.pantheon.onlineNow")}>
+              {live.presence.members.slice(0, 10).map((m) => (
+                <li key={m.id} className="relative" title={m.username}>
+                  <Avatar
+                    src={m.avatarUrl}
+                    userId={m.id}
+                    size={28}
+                    alt={m.username}
+                    className="border border-white/15"
+                  />
+                  <span
+                    aria-hidden
+                    className={`absolute -bottom-0.5 -right-0.5 size-2 rounded-full border border-dbz-bg ${STATUS_DOT[m.status] ?? "bg-os/35"}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {showCommunity && (
+            <dl className="grid grid-cols-2 gap-2">
+              {chiffres.map((c) => (
+                <div
+                  key={c.label}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2"
+                >
+                  <dt className="truncate text-[0.6875rem] text-os/65">{c.label}</dt>
+                  <dd className={`mt-0.5 text-sm font-extrabold tabular-nums ${c.tone}`}>
+                    {format.number(c.v)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {live.events.length > 0 && (
+            <ul className="space-y-1 border-t border-white/10 pt-2" aria-live="polite">
+              {live.events.slice(0, 2).map((ev) => (
+                <li key={ev.key} className="truncate text-xs text-os/70">
+                  {ev.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
-      {live.events.length > 0 && (
-        <ul className="space-y-1 border-t border-white/10 pt-2" aria-live="polite">
-          {live.events.slice(0, 2).map((ev) => (
-            <li key={ev.key} className="truncate text-xs text-os/70">
-              {ev.label}
-            </li>
-          ))}
+      {activeTab === "pantheon" && hasPantheon && (
+        <div className="space-y-2">
+          <ol className="space-y-1.5">
+            {live.topMembers.slice(0, 5).map((m) => {
+              const badge =
+                m.rank === 1
+                  ? "bg-amber-300 text-black"
+                  : m.rank === 2
+                    ? "bg-slate-200 text-slate-900"
+                    : m.rank === 3
+                      ? "bg-orange-400 text-black"
+                      : "bg-white/10 text-white/75";
+              return (
+                <li
+                  key={m.discordId}
+                  className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5"
+                >
+                  <span
+                    className={`grid size-5 shrink-0 place-items-center rounded text-[0.6875rem] font-extrabold tabular-nums ${badge}`}
+                  >
+                    {m.rank}
+                  </span>
+                  <Avatar
+                    src={m.avatarUrl}
+                    userId={m.discordId}
+                    size={24}
+                    className="border border-white/15"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-xs font-bold text-white">
+                    {m.username ?? t("home.pantheon.anonymous")}
+                  </span>
+                  <span className="shrink-0 text-[0.6875rem] font-bold tabular-nums text-amber-200">
+                    {t("home.pantheon.xp", { value: format.number(m.xp) })}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <Link
+            href="/leaderboard"
+            className={`inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-xs font-bold text-dbz-gold transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] ${focusRing}`}
+          >
+            {t("home.pantheon.allRanking")}
+          </Link>
+        </div>
+      )}
+
+      {activeTab === "guardians" && hasGuardians && (
+        <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+          {live.personas.map((p) => {
+            const key = guardianKey(p.name);
+            return (
+              <li
+                key={p.id}
+                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5"
+              >
+                <span className="relative shrink-0">
+                  <Avatar
+                    src={assetUrl(p.avatarUrl ?? p.avatar ?? "") || null}
+                    size={26}
+                    className="border border-white/15"
+                  />
+                  <span
+                    aria-hidden
+                    className={`absolute -bottom-0.5 -right-0.5 size-2 rounded-full border border-dbz-bg ${p.online ? "bg-dbz-green" : "bg-os/35"}`}
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-bold text-white">{p.name}</span>
+                  <span className="block truncate text-[0.6875rem] text-white/60">
+                    {t(key ? `home.guardians.${key}.role` : "home.guardians.defaultRole")}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
 

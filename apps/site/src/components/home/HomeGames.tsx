@@ -33,28 +33,30 @@ export function HomeGames({
       moreLabel={<T k="accueil.games.all" />}
       className={className}
     >
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {HOME_GAMES.map((game) => (
-          <li key={game.key}>
+          <li key={game.key} className={HOME_GAMES.length === 1 ? "sm:col-span-2" : undefined}>
             <Link
               href={game.href}
-              className={`group flex h-full flex-col gap-3 bg-dbz-card/70 p-4 sm:p-5 ${surfaceLink}`}
+              className={`group flex flex-col gap-3 bg-dbz-card/75 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${surfaceLink}`}
             >
-              <span className="flex items-start justify-between gap-3">
-                <span className="font-display text-lg font-bold leading-snug text-os">
-                  <T k={`accueil.games.hubs.${game.key}.name`} />
-                </span>
+              <span className="flex min-w-0 items-center gap-3">
                 <span
                   aria-hidden
-                  className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg bg-dbz-orange px-2 font-mono text-xs font-extrabold tracking-wider text-encre"
+                  className="grid size-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-dbz-orange to-dbz-gold font-mono text-xs font-extrabold tracking-wider text-encre"
                 >
                   {game.badge}
                 </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-display text-base font-bold text-os">
+                    <T k={`accueil.games.hubs.${game.key}.name`} />
+                  </span>
+                  <span className="line-clamp-1 block text-xs text-os/70 sm:text-sm">
+                    <T k={`accueil.games.hubs.${game.key}.description`} />
+                  </span>
+                </span>
               </span>
-              <span className="flex-1 text-sm leading-relaxed text-os/75">
-                <T k={`accueil.games.hubs.${game.key}.description`} />
-              </span>
-              <span className={`${primaryButton} self-start`}>
+              <span className={`${primaryButton} shrink-0 self-start sm:self-center`}>
                 <T k={`accueil.games.hubs.${game.key}.action`} />
               </span>
             </Link>

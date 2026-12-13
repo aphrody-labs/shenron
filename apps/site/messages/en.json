@@ -8902,7 +8902,9 @@
         "pause": "Pause auto-advance",
         "play": "Resume auto-advance",
         "aired": "Aired {date}",
-        "duration": "{minutes} min"
+        "duration": "{minutes} min",
+        "clipAt": "Clip · {time}",
+        "randomMoment": "Another random scene"
       }
     },
     "search": {
@@ -8917,7 +8919,13 @@
     "live": {
       "title": "The server, live",
       "openPanel": "Expand live server panel",
-      "closePanel": "Collapse live server panel"
+      "closePanel": "Collapse live server panel",
+      "tabs": {
+        "label": "Community tabs",
+        "server": "Server",
+        "pantheon": "Pantheon",
+        "guardians": "Guardians"
+      }
     },
     "more": "See all",
     "games": {
@@ -8990,6 +8998,21 @@
     },
     "news": {
       "featured": "Featured"
+    },
+    "dailyHub": {
+      "eyebrow": "DBFR Daily",
+      "title": "Today’s Highlights",
+      "tablistLabel": "Daily sections",
+      "tabs": {
+        "quiz": "Daily Challenge",
+        "quote": "Quote",
+        "spotlight": "Technique & Radar"
+      }
+    },
+    "universeTabs": {
+      "eyebrow": "Encyclopedia",
+      "title": "Explore the Universe",
+      "tablistLabel": "Universe categories"
     }
   },
   "library": {

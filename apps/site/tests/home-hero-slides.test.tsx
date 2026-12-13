@@ -13,6 +13,8 @@ import {
   buildBeerusSlides,
   canAutoSwitch,
   formatAirDate,
+  formatMomentTimecode,
+  pickRandomMomentSec,
   wrapIndex,
 } from "../src/components/home/beerus-slides";
 
@@ -162,5 +164,18 @@ describe("Beerus hero slides", () => {
     const keys = Object.keys(fr.accueil.hero.carousel).toSorted();
     expect(Object.keys(en.accueil.hero.carousel).toSorted()).toEqual(keys);
     expect(Object.keys(ja.accueil.hero.carousel).toSorted()).toEqual(keys);
+  });
+
+  test("pickRandomMomentSec stays inside the episode heart and formats timecodes cleanly", () => {
+    expect(pickRandomMomentSec(0)).toBeNull();
+    expect(pickRandomMomentSec(20)).toBeNull();
+    // 24-minute episode (1440s): 12% = 172.8s, 82% = 1180.8s
+    const low = pickRandomMomentSec(1440, () => 0);
+    const high = pickRandomMomentSec(1440, () => 0.9999);
+    expect(low).toBeGreaterThanOrEqual(172);
+    expect(high).toBeLessThanOrEqual(1181);
+    expect(formatMomentTimecode(0)).toBe("00:00");
+    expect(formatMomentTimecode(862)).toBe("14:22");
+    expect(formatMomentTimecode(3661)).toBe("1:01:01");
   });
 });

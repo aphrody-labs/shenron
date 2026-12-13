@@ -90,3 +90,39 @@ export function formatAirDate(airDateSec: number, locale: string, now?: number):
 export function durationMinutes(durationSec: number): number {
   return Math.max(1, Math.round(durationSec / 60));
 }
+
+/**
+ * Picks a random moment inside the heart of an episode (12%–82% of its duration),
+ * skipping openings and ending credits. Optionally avoids repeating a previous timestamp.
+ */
+export function pickRandomMomentSec(
+  durationSec: number,
+  rng: () => number = Math.random,
+  excludeSec?: number,
+): number | null {
+  if (!Number.isFinite(durationSec) || durationSec < 30) return null;
+  const start = Math.min(Math.max(durationSec * 0.12, 15), Math.max(15, durationSec * 0.25));
+  const end = Math.max(start + 15, durationSec * 0.82);
+  const span = Math.max(1, end - start);
+  const minDelta = Math.min(45, span * 0.2);
+
+  let chosen = start + rng() * span;
+  if (excludeSec !== undefined && Number.isFinite(excludeSec)) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (Math.abs(chosen - excludeSec) >= minDelta) break;
+      chosen = start + rng() * span;
+    }
+  }
+  return Math.floor(Math.min(end, Math.max(start, chosen)));
+}
+
+/** Formats a timestamp in seconds as `MM:SS` (or `H:MM:SS` for movies). */
+export function formatMomentTimecode(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
