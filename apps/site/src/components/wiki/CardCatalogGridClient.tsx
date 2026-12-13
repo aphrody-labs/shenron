@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./card-catalog.css";
 import {
+  buildMarketLinks,
   type CardCollectionMap,
   type CardCollectionStatus,
   cycleCollectionStatus,
@@ -21,21 +22,25 @@ export type CardGridItem = {
   cardNumber: string;
   displayName: string;
   secondaryName: string | null;
+  japaneseName: string | null;
   seriesName: string;
   setName: string;
   rarity: string | null;
   editionShort: string;
   editionLabel: string;
   releaseDate: string | null;
+  releaseYear: string | null;
   frontImageUrl: string | null;
   frontImageWidth: number | null;
   frontImageHeight: number | null;
   priceLabel: string | null;
+  priceObservedAt: string | null;
 };
 
 export type CardGridLabels = {
   viewGrid: string;
   viewBinder: string;
+  viewTable: string;
   collectionAll: string;
   collectionOwned: string;
   collectionDuplicate: string;
@@ -46,6 +51,23 @@ export type CardGridLabels = {
   front: string;
   rotatedBadge: string;
   binderPage: string;
+  quickView: string;
+  openFullSheet: string;
+  closeQuickView: string;
+  marketCheck: string;
+  noEstimateShort: string;
+  colNumber: string;
+  colCard: string;
+  colSet: string;
+  colYear: string;
+  colRarity: string;
+  colPrice: string;
+  colStatus: string;
+  releaseDate: string;
+  rarity: string;
+  edition: string;
+  estimate: string;
+  rotateCard: string;
 };
 
 function CardThumbnailArtwork({
@@ -182,7 +204,7 @@ function CardThumbnailArtwork({
         <span
           aria-hidden="true"
           title={rotatedBadge}
-          className="pointer-events-none absolute right-1.5 bottom-[4.4rem] z-10 rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-amber-200/90 backdrop-blur-xs"
+          className="pointer-events-none absolute right-1.5 bottom-[4.6rem] z-10 rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-amber-200/90 backdrop-blur-xs"
         >
           90°
         </span>
@@ -196,12 +218,14 @@ function CardCatalogTile({
   index,
   status,
   onCycleStatus,
+  onOpenQuickView,
   labels,
 }: {
   item: CardGridItem;
   index: number;
   status: CardCollectionStatus | undefined;
   onCycleStatus: (id: string) => void;
+  onOpenQuickView: (index: number) => void;
   labels: CardGridLabels;
 }) {
   const theme = getRarityTheme(item.rarity);
@@ -214,10 +238,8 @@ function CardCatalogTile({
     if (rect.width <= 0 || rect.height <= 0) return;
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
-    const rx = (0.5 - py) * 12;
-    const ry = (px - 0.5) * 14;
-    el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-    el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${((0.5 - py) * 12).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((px - 0.5) * 14).toFixed(2)}deg`);
     el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
   }, []);
@@ -247,7 +269,7 @@ function CardCatalogTile({
       ref={articleRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      style={{ animationDelay: `${Math.min(index, 27) * 20}ms` }}
+      style={{ animationDelay: `${Math.min(index, 27) * 18}ms` }}
       className="dbfr-card-tile group relative min-w-0"
     >
       <div
@@ -271,10 +293,10 @@ function CardCatalogTile({
             }`}
           />
 
-          {/* Top-left condensed badges: card number + rarity */}
+          {/* Top condensed badges: number + rarity + edition */}
           <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1">
             <div className="flex flex-wrap items-center gap-1">
-              <span className="rounded-md border border-white/20 bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white backdrop-blur-xs">
+              <span className="rounded-md border border-white/20 bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white backdrop-blur-xs">
                 {item.cardNumber}
               </span>
               {item.rarity && (
@@ -285,22 +307,26 @@ function CardCatalogTile({
                 </span>
               )}
             </div>
-            <span className="mr-6 rounded-md border border-white/20 bg-black/70 px-1 py-0.5 text-[9px] font-bold uppercase leading-none text-amber-200/95 backdrop-blur-xs">
+            <span className="mr-6 rounded-md border border-white/20 bg-black/75 px-1 py-0.5 text-[9px] font-bold uppercase leading-none text-amber-200/95 backdrop-blur-xs">
               {item.editionShort}
             </span>
           </div>
 
-          {/* Bottom condensed overlay directly on the thumbnail */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2 pt-8 pb-2">
-            <h2 className="line-clamp-2 text-[12px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] transition-colors duration-200 group-hover:text-amber-300">
+          {/* Bottom condensed overlay: title + year + set + price */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/80 to-transparent px-2 pt-9 pb-2">
+            <h2 className="line-clamp-2 text-[12px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] transition-colors duration-200 group-hover:text-amber-300">
               {item.displayName}
             </h2>
-            <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-white/75">
-              {item.setName}
-              {item.secondaryName ? ` · ${item.secondaryName}` : ""}
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-white/75">
+              <span className="truncate font-medium">{item.setName}</span>
+              {item.releaseYear && (
+                <span className="shrink-0 rounded bg-white/15 px-1 py-0.2 font-mono text-[9px] font-bold text-white/95">
+                  {item.releaseYear}
+                </span>
+              )}
+            </div>
             {item.priceLabel && (
-              <p className="mt-1 inline-block rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-300 backdrop-blur-xs">
+              <p className="mt-1 inline-block rounded bg-amber-400/25 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-200 backdrop-blur-xs">
                 {item.priceLabel}
               </p>
             )}
@@ -320,8 +346,236 @@ function CardCatalogTile({
         >
           {statusSymbol}
         </button>
+
+        {/* Quick View modal trigger */}
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onOpenQuickView(index);
+          }}
+          aria-label={`${labels.quickView} — ${item.displayName}`}
+          title={labels.quickView}
+          className="absolute top-8 right-1.5 z-20 grid h-5 w-5 place-items-center rounded-md border border-white/25 bg-black/75 text-[10px] text-white/90 opacity-0 backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:border-amber-400 hover:text-amber-300 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          👁
+        </button>
       </div>
     </article>
+  );
+}
+
+function CardQuickViewModal({
+  items,
+  activeIndex,
+  collection,
+  onCycleStatus,
+  onNavigate,
+  onClose,
+  labels,
+}: {
+  items: CardGridItem[];
+  activeIndex: number;
+  collection: CardCollectionMap;
+  onCycleStatus: (id: string) => void;
+  onNavigate: (nextIndex: number) => void;
+  onClose: () => void;
+  labels: CardGridLabels;
+}) {
+  const item = items[activeIndex];
+  const [rotated, setRotated] = useState(false);
+
+  useEffect(() => {
+    if (!item) return;
+    setRotated(isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight));
+  }, [item]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      else if (event.key === "ArrowLeft" && activeIndex > 0) onNavigate(activeIndex - 1);
+      else if (event.key === "ArrowRight" && activeIndex < items.length - 1)
+        onNavigate(activeIndex + 1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, items.length, onClose, onNavigate]);
+
+  if (!item) return null;
+  const theme = getRarityTheme(item.rarity);
+  const status = collection[item.id];
+  const marketLinks = buildMarketLinks({
+    seriesName: item.seriesName,
+    cardNumber: item.cardNumber,
+    displayName: item.displayName,
+    japaneseName: item.japaneseName,
+  });
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.displayName}
+      onClick={onClose}
+      className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-3 backdrop-blur-md sm:p-6"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="relative grid w-full max-w-3xl gap-5 overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950/98 p-4 shadow-2xl sm:grid-cols-[240px_minmax(0,1fr)] sm:p-6"
+      >
+        {/* Left: Large uniform card preview */}
+        <div className="space-y-2.5">
+          <div
+            className={`relative mx-auto aspect-[59/86] w-full max-w-[240px] overflow-hidden rounded-xl border-2 bg-slate-900 ${theme.border}`}
+          >
+            {item.frontImageUrl ? (
+              <img
+                src={item.frontImageUrl}
+                alt={`${item.displayName} — ${labels.front}`}
+                className={
+                  rotated ? "dbfr-card-img-rotated" : "absolute inset-0 h-full w-full object-cover"
+                }
+              />
+            ) : (
+              <div className="grid h-full w-full place-items-center font-mono text-xl font-black text-amber-300">
+                #{item.cardNumber}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRotated((v) => !v)}
+              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:border-amber-400/60"
+            >
+              ⟳ {labels.rotateCard}
+            </button>
+            <button
+              type="button"
+              onClick={() => onCycleStatus(item.id)}
+              className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+            >
+              {status === "owned"
+                ? `✓ ${labels.collectionOwned}`
+                : status === "duplicate"
+                  ? `⇄ ${labels.collectionDuplicate}`
+                  : status === "wishlist"
+                    ? `★ ${labels.collectionWishlist}`
+                    : `+ ${labels.collectionOwned}`}
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Express info & market links */}
+        <div className="flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
+                  {item.seriesName} · {item.setName}
+                </p>
+                <h3 className="mt-1 text-lg font-extrabold text-white">{item.displayName}</h3>
+                {item.secondaryName && (
+                  <p className="text-xs text-white/65">{item.secondaryName}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={labels.closeQuickView}
+                className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-amber-400"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* 4 Express Info Tiles */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/80">
+                  {labels.estimate}
+                </p>
+                <p className="mt-0.5 text-xs font-extrabold text-amber-300">
+                  {item.priceLabel ?? labels.noEstimateShort}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                  {labels.releaseDate}
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-white">
+                  {item.releaseDate ?? item.releaseYear ?? "—"}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                  {labels.rarity}
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-white">
+                  #{item.cardNumber}
+                  {item.rarity ? ` · ${item.rarity}` : ""}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                  {labels.edition}
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-white">{item.editionLabel}</p>
+              </div>
+            </div>
+
+            {/* Real market price links */}
+            <div>
+              <p className="mb-1.5 text-[11px] font-semibold text-white/70">{labels.marketCheck}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {marketLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition-colors hover:bg-sky-500/25"
+                  >
+                    {link.label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={activeIndex <= 0}
+                onClick={() => onNavigate(activeIndex - 1)}
+                className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-35 hover:border-amber-400"
+              >
+                ←
+              </button>
+              <span className="font-mono text-[11px] text-white/60">
+                {activeIndex + 1} / {items.length}
+              </span>
+              <button
+                type="button"
+                disabled={activeIndex >= items.length - 1}
+                onClick={() => onNavigate(activeIndex + 1)}
+                className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-35 hover:border-amber-400"
+              >
+                →
+              </button>
+            </div>
+            <Link
+              href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+              className="rounded-lg bg-gradient-to-r from-orange-500 to-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110"
+            >
+              {labels.openFullSheet} →
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -332,9 +586,10 @@ export function CardCatalogGridClient({
   items: CardGridItem[];
   labels: CardGridLabels;
 }) {
-  const [viewMode, setViewMode] = useState<"grid" | "binder">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "binder" | "table">("grid");
   const [collectionFilter, setCollectionFilter] = useState<"all" | CardCollectionStatus>("all");
   const [collection, setCollection] = useState<CardCollectionMap>({});
+  const [quickViewIndex, setQuickViewIndex] = useState<number | null>(null);
 
   useEffect(() => {
     setCollection(readCardCollection());
@@ -385,7 +640,7 @@ export function CardCatalogGridClient({
 
   return (
     <div className="space-y-4">
-      {/* Collector Toolbar: view switcher + personal collection progress */}
+      {/* Collector Toolbar: collection tabs + progress + 3 view modes */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-slate-950/90 via-card to-orange-950/30 px-3.5 py-2.5 shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
@@ -441,32 +696,33 @@ export function CardCatalogGridClient({
             </div>
           </div>
 
-          {/* Grid 7 vs Binder 3x3 toggle */}
+          {/* Grid 7 vs Binder 3x3 vs Dense Table toggle */}
           <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              aria-pressed={viewMode === "grid"}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                viewMode === "grid"
-                  ? "bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {labels.viewGrid}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("binder")}
-              aria-pressed={viewMode === "binder"}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                viewMode === "binder"
-                  ? "bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {labels.viewBinder}
-            </button>
+            {(
+              [
+                { key: "grid", label: labels.viewGrid, activeBg: "from-orange-500 to-amber-400" },
+                { key: "binder", label: labels.viewBinder, activeBg: "from-sky-500 to-cyan-400" },
+                {
+                  key: "table",
+                  label: labels.viewTable,
+                  activeBg: "from-emerald-500 to-teal-400",
+                },
+              ] as const
+            ).map((mode) => (
+              <button
+                key={mode.key}
+                type="button"
+                onClick={() => setViewMode(mode.key)}
+                aria-pressed={viewMode === mode.key}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  viewMode === mode.key
+                    ? `bg-gradient-to-r ${mode.activeBg} text-slate-950`
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -484,11 +740,12 @@ export function CardCatalogGridClient({
               index={index}
               status={collection[item.id]}
               onCycleStatus={handleCycleStatus}
+              onOpenQuickView={setQuickViewIndex}
               labels={labels}
             />
           ))}
         </div>
-      ) : (
+      ) : viewMode === "binder" ? (
         <div className="space-y-6">
           {binderPages.map((pageItems, pageIndex) => (
             <section
@@ -504,9 +761,10 @@ export function CardCatalogGridClient({
                   <CardCatalogTile
                     key={item.id}
                     item={item}
-                    index={idx}
+                    index={pageIndex * 9 + idx}
                     status={collection[item.id]}
                     onCycleStatus={handleCycleStatus}
+                    onOpenQuickView={setQuickViewIndex}
                     labels={labels}
                   />
                 ))}
@@ -514,6 +772,134 @@ export function CardCatalogGridClient({
             </section>
           ))}
         </div>
+      ) : (
+        /* Ultra-Dense Scannable Collector Table View */
+        <div className="overflow-x-auto rounded-2xl border border-amber-500/25 bg-card/90 shadow-sm">
+          <table className="w-full min-w-[740px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-border/80 bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <th className="px-3 py-2.5">{labels.colNumber}</th>
+                <th className="px-3 py-2.5">{labels.colCard}</th>
+                <th className="px-3 py-2.5">{labels.colSet}</th>
+                <th className="px-3 py-2.5">{labels.colYear}</th>
+                <th className="px-3 py-2.5">{labels.colRarity}</th>
+                <th className="px-3 py-2.5">{labels.colPrice}</th>
+                <th className="px-3 py-2.5 text-right">{labels.colStatus}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/50">
+              {visibleItems.map((item, index) => {
+                const theme = getRarityTheme(item.rarity);
+                const status = collection[item.id];
+                const rotated = isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight);
+                return (
+                  <tr key={item.id} className="transition-colors hover:bg-amber-500/[0.06]">
+                    <td className="px-3 py-2 font-mono font-bold text-amber-300">
+                      #{item.cardNumber}
+                    </td>
+                    <td className="px-3 py-2">
+                      <Link
+                        href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+                        className="flex items-center gap-2.5 font-bold text-foreground hover:text-amber-300"
+                      >
+                        <div className="relative h-10 w-7 shrink-0 overflow-hidden rounded border border-white/15 bg-slate-900">
+                          {item.frontImageUrl ? (
+                            <img
+                              src={item.frontImageUrl}
+                              alt={item.displayName}
+                              loading="lazy"
+                              className={
+                                rotated ? "dbfr-card-img-rotated" : "h-full w-full object-cover"
+                              }
+                            />
+                          ) : (
+                            <span className="grid h-full w-full place-items-center font-mono text-[8px] text-amber-300">
+                              {item.cardNumber}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold">{item.displayName}</p>
+                          {item.secondaryName && (
+                            <p className="truncate text-[11px] font-normal text-muted-foreground">
+                              {item.secondaryName}
+                            </p>
+                          )}
+                        </div>
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">
+                      <p className="font-medium text-foreground/90">{item.setName}</p>
+                      <p className="text-[11px]">
+                        {item.seriesName} · {item.editionShort}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2 font-mono text-foreground/90">
+                      {item.releaseYear ?? "—"}
+                    </td>
+                    <td className="px-3 py-2">
+                      {item.rarity ? (
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${theme.badge}`}
+                        >
+                          {item.rarity}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      {item.priceLabel ? (
+                        <span className="rounded bg-amber-400/20 px-2 py-0.5 font-bold text-amber-300">
+                          {item.priceLabel}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">{labels.noEstimateShort}</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setQuickViewIndex(index)}
+                          className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold hover:border-amber-400"
+                          title={labels.quickView}
+                        >
+                          👁
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCycleStatus(item.id)}
+                          className="rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20"
+                        >
+                          {status === "owned"
+                            ? "✓"
+                            : status === "duplicate"
+                              ? "⇄"
+                              : status === "wishlist"
+                                ? "★"
+                                : "+"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {quickViewIndex !== null && (
+        <CardQuickViewModal
+          items={visibleItems}
+          activeIndex={quickViewIndex}
+          collection={collection}
+          onCycleStatus={handleCycleStatus}
+          onNavigate={setQuickViewIndex}
+          onClose={() => setQuickViewIndex(null)}
+          labels={labels}
+        />
       )}
     </div>
   );

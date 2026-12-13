@@ -125,3 +125,53 @@ export function writeCardCollection(next: CardCollectionMap): void {
     // Ignore storage quota or private-mode restrictions.
   }
 }
+
+export function extractReleaseYear(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = /^(\d{4})/.exec(value.trim());
+  return match ? match[1]! : null;
+}
+
+export type MarketSearchLink = {
+  id: "ebay" | "mercari" | "yahoo" | "cardmarket";
+  label: string;
+  href: string;
+};
+
+/**
+ * Builds pre-filled marketplace search URLs so collectors can check real sold
+ * and active prices even before a valuation is recorded in the database.
+ */
+export function buildMarketLinks(card: {
+  seriesName: string;
+  cardNumber: string;
+  displayName: string;
+  japaneseName?: string | null;
+}): MarketSearchLink[] {
+  const globalQuery = `${card.seriesName} ${card.cardNumber} ${card.displayName}`.trim();
+  const jpQuery =
+    `ドラゴンボール ${card.cardNumber} ${card.japaneseName || card.displayName}`.trim();
+  const cmQuery = `${card.cardNumber} ${card.displayName}`.trim();
+  return [
+    {
+      id: "ebay",
+      label: "eBay",
+      href: `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(globalQuery)}&LH_Sold=1&LH_Complete=1`,
+    },
+    {
+      id: "mercari",
+      label: "Mercari JP",
+      href: `https://jp.mercari.com/search?keyword=${encodeURIComponent(jpQuery)}`,
+    },
+    {
+      id: "yahoo",
+      label: "Yahoo Auctions JP",
+      href: `https://auctions.yahoo.co.jp/search/search?p=${encodeURIComponent(jpQuery)}`,
+    },
+    {
+      id: "cardmarket",
+      label: "Cardmarket",
+      href: `https://www.cardmarket.com/en/DragonBallSuper/Products/Search?searchString=${encodeURIComponent(cmQuery)}`,
+    },
+  ];
+}

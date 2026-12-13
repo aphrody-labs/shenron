@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardDetailShowcase } from "@/components/wiki/CardDetailShowcase";
-import { getRarityTheme } from "@/components/wiki/card-catalog-theme";
+import {
+  buildMarketLinks,
+  extractReleaseYear,
+  getRarityTheme,
+} from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
 import { getPublishedCardBySlug } from "@/lib/card-catalog";
@@ -89,12 +93,17 @@ export default async function OfficialCardDetailPage({
       : card.language === "fr" && card.region === "FR"
         ? t("frenchEdition")
         : `${card.language} · ${card.region}`;
-  const releaseDate = dateLabel(
-    card.releaseDate ?? set.releaseDate,
-    locale,
-    set.releaseDatePrecision,
-  );
+  const rawDate = card.releaseDate ?? set.releaseDate;
+  const releaseDate = dateLabel(rawDate, locale, set.releaseDatePrecision);
+  const releaseYear = extractReleaseYear(rawDate);
+  const latestValuation = valuations[0] ?? null;
   const theme = getRarityTheme(card.rarity);
+  const marketLinks = buildMarketLinks({
+    seriesName: series.name,
+    cardNumber: card.cardNumber,
+    displayName,
+    japaneseName,
+  });
 
   return (
     <WikiIndexPage
@@ -163,6 +172,82 @@ export default async function OfficialCardDetailPage({
 
         {/* Right: Structured Editorial Sheet */}
         <div className="space-y-6">
+          {/* 4 Express Key-Fact Tiles (Price, Date, Rarity, Edition) */}
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-br from-amber-500/15 to-orange-500/5 p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200/80">
+                {t("estimate")}
+              </p>
+              <p className="mt-1 text-sm font-extrabold text-amber-300">
+                {latestValuation
+                  ? `${currency(latestValuation.valueMin, latestValuation.currency, locale)} – ${currency(latestValuation.valueMax, latestValuation.currency, locale)}`
+                  : t("noEstimateShort")}
+              </p>
+              {latestValuation && (
+                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  {latestValuation.condition} · {latestValuation.observedAt}
+                </p>
+              )}
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t("releaseDate")}
+              </p>
+              <p className="mt-1 text-sm font-extrabold text-foreground">
+                {releaseDate ?? releaseYear ?? "—"}
+              </p>
+              {releaseYear && (
+                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{releaseYear}</p>
+              )}
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t("rarity")}
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-sm font-extrabold text-foreground">
+                  #{card.cardNumber}
+                </span>
+                {card.rarity && (
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${theme.badge}`}
+                  >
+                    {card.rarity}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t("edition")}
+              </p>
+              <p className="mt-1 text-sm font-extrabold text-foreground">{editionLabel}</p>
+              {series.publisher && (
+                <p className="mt-0.5 text-[10px] text-muted-foreground">{series.publisher}</p>
+              )}
+            </div>
+          </section>
+
+          {/* Direct Real-Market Price Check */}
+          <section className="rounded-2xl border border-sky-400/25 bg-gradient-to-r from-sky-500/10 via-card to-amber-500/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-bold text-foreground">{t("marketCheck")}</p>
+              <div className="flex flex-wrap gap-2">
+                {marketLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-8 items-center rounded-lg border border-sky-400/35 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 transition-colors hover:bg-sky-500/25"
+                  >
+                    {link.label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+
           {/* Core Identity Panel */}
           <section className="rounded-2xl border border-amber-500/25 bg-gradient-to-br from-card via-card to-orange-500/[0.05] p-5 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center gap-2">

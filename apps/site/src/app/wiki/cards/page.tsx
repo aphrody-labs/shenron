@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardCatalogGridClient, type CardGridItem } from "@/components/wiki/CardCatalogGridClient";
+import { CardCatalogSearchBar } from "@/components/wiki/CardCatalogSearchBar";
+import { extractReleaseYear } from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
 import {
@@ -20,7 +22,9 @@ type Params = Promise<{
   rarity?: string;
   language?: string;
   region?: string;
+  year?: string;
   images?: string;
+  priced?: string;
   sort?: string;
 }>;
 
@@ -43,7 +47,9 @@ function pageHref(params: Awaited<Params>, page: number): string {
     "rarity",
     "language",
     "region",
+    "year",
     "images",
+    "priced",
     "sort",
   ] as const) {
     const value = params[key];
@@ -52,6 +58,18 @@ function pageHref(params: Awaited<Params>, page: number): string {
   if (page > 1) query.set("page", String(page));
   const text = query.toString();
   return text ? `/wiki/cards?${text}` : "/wiki/cards";
+}
+
+function visiblePageNumbers(current: number, total: number): Array<number | "ellipsis"> {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: Array<number | "ellipsis"> = [1];
+  const start = Math.max(2, current - 2);
+  const end = Math.min(total - 1, current + 2);
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("ellipsis");
+  pages.push(total);
+  return pages;
 }
 
 export async function generateMetadata({
@@ -71,7 +89,9 @@ export async function generateMetadata({
     params.rarity ||
     params.language ||
     params.region ||
+    params.year ||
     params.images === "1" ||
+    params.priced === "1" ||
     (params.sort && params.sort !== "default"),
   );
   const page = pageNumber(params.page);
@@ -116,6 +136,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
   ]);
   const sort = parseSort(params.sort);
   const hasImage = params.images === "1";
+  const hasPrice = params.priced === "1";
   const data = await getPublicCardCatalog({
     page: pageNumber(params.page),
     search: params.search,
@@ -124,7 +145,9 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     rarity: params.rarity,
     language: params.language,
     region: params.region,
+    year: params.year,
     hasImage,
+    hasPrice,
     sort,
   }).catch((error) => {
     console.error("[wiki/cards] getPublicCardCatalog failed:", error);
@@ -137,7 +160,9 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     params.rarity ||
     params.language ||
     params.region ||
+    params.year ||
     hasImage ||
+    hasPrice ||
     sort !== "default",
   );
 
@@ -160,11 +185,9 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
           : (frenchName ?? japaneseName ?? card.name);
       const secondaryName =
         frenchName && japaneseName ? (locale === "ja" ? frenchName : japaneseName) : null;
-      const releaseDate = dateLabel(
-        card.releaseDate ?? set.releaseDate,
-        locale,
-        set.releaseDatePrecision,
-      );
+      const rawDate = card.releaseDate ?? set.releaseDate;
+      const releaseDate = dateLabel(rawDate, locale, set.releaseDatePrecision);
+      const releaseYear = extractReleaseYear(rawDate);
       const priceLabel = valuation
         ? `${currency(valuation.valueMin, valuation.currency, locale)} – ${currency(valuation.valueMax, valuation.currency, locale)}`
         : null;
@@ -174,18 +197,23 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
         cardNumber: card.cardNumber,
         displayName,
         secondaryName,
+        japaneseName,
         seriesName: series.name,
         setName: set.name,
         rarity: card.rarity,
         editionShort,
         editionLabel,
         releaseDate,
+        releaseYear,
         frontImageUrl: card.frontImageUrl ? assetUrl(card.frontImageUrl) : null,
         frontImageWidth: card.frontImageWidth,
         frontImageHeight: card.frontImageHeight,
         priceLabel,
+        priceObservedAt: valuation?.observedAt ?? null,
       };
     }) ?? [];
+
+  const pageNumbers = data ? visiblePageNumbers(data.page, data.pageCount) : [];
 
   return (
     <WikiIndexPage
@@ -195,173 +223,45 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
       crumbs={[{ label: t("title") }]}
       width="wide"
     >
-      {/* Vibrant Dragon Ball Ki Aura Stats Strip */}
-      {data && data.total > 0 && (
-        <section className="relative mb-5 overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-orange-500/15 via-amber-400/10 to-sky-500/15 p-4 shadow-sm">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-orange-500 via-amber-300 to-sky-400"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="inline-block h-3 w-3 animate-pulse rounded-full bg-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.9)]"
-              />
-              <p className="text-sm font-bold text-foreground">
-                {t("results", { count: data.total.toLocaleString(locale) })}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-amber-200">
-                {t("statIllustrated", { count: data.illustratedTotal.toLocaleString(locale) })}
-              </span>
-              <span className="rounded-full border border-orange-400/40 bg-orange-500/15 px-3 py-1 text-orange-200">
-                {t("statSeries", { count: data.series.length.toLocaleString(locale) })}
-              </span>
-              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-3 py-1 text-sky-200">
-                {t("statSets", { count: data.sets.length.toLocaleString(locale) })}
-              </span>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Enhanced Filter Bar */}
-      {data && (data.total > 0 || activeFilters) && (
-        <form
-          method="get"
-          className="mb-6 grid gap-3 rounded-2xl border border-amber-500/25 bg-gradient-to-br from-card via-card to-orange-500/[0.06] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8"
-        >
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground xl:col-span-2">
-            <span>{t("search")}</span>
-            <input
-              name="search"
-              type="search"
-              defaultValue={params.search}
-              autoComplete="off"
-              className="min-h-10 rounded-lg border border-border bg-background/90 px-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            <span>{t("series")}</span>
-            <select
-              name="series"
-              defaultValue={params.series ?? ""}
-              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
-            >
-              <option value="">{t("allSeries")}</option>
-              {data.series.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            <span>{t("set")}</span>
-            <select
-              name="set"
-              defaultValue={params.set ?? ""}
-              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
-            >
-              <option value="">{t("allSets")}</option>
-              {data.sets.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            <span>{t("rarity")}</span>
-            <select
-              name="rarity"
-              defaultValue={params.rarity ?? ""}
-              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
-            >
-              <option value="">{t("allRarities")}</option>
-              {data.rarities.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            <span>{t("language")}</span>
-            <select
-              name="language"
-              defaultValue={params.language ?? ""}
-              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
-            >
-              <option value="">{t("allLanguages")}</option>
-              {data.languages.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            <span>{t("sortLabel")}</span>
-            <select
-              name="sort"
-              defaultValue={sort}
-              className="min-h-10 rounded-lg border border-border bg-background/90 px-2.5 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40"
-            >
-              <option value="default">{t("sortDefault")}</option>
-              <option value="newest">{t("sortNewest")}</option>
-              <option value="number">{t("sortNumber")}</option>
-              <option value="name">{t("sortName")}</option>
-            </select>
-          </label>
-          <div className="flex items-end gap-2">
-            <button
-              className="min-h-10 flex-1 rounded-lg bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 px-3.5 text-sm font-extrabold text-slate-950 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.75)] transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98]"
-              type="submit"
-            >
-              {t("searchAction")}
-            </button>
-            {activeFilters && (
-              <Link
-                className="inline-flex min-h-10 items-center rounded-lg border border-border px-2.5 text-xs font-semibold transition-colors hover:border-amber-400/50 hover:bg-muted"
-                href="/wiki/cards"
-              >
-                {t("reset")}
-              </Link>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-4 pt-1 sm:col-span-2 lg:col-span-4 xl:col-span-8">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground/90">
-              <input
-                type="checkbox"
-                name="images"
-                value="1"
-                defaultChecked={hasImage}
-                className="h-4 w-4 rounded border-border accent-amber-400"
-              />
-              <span>{t("onlyWithImages")}</span>
-            </label>
-            {data.regions.length > 0 && (
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                <span>{t("region")}</span>
-                <select
-                  name="region"
-                  defaultValue={params.region ?? ""}
-                  className="rounded-md border border-border bg-background/90 px-2 py-1 text-xs text-foreground"
-                >
-                  <option value="">{t("allRegions")}</option>
-                  {data.regions.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-        </form>
+      {/* Smart Series Tabs + Sticky Condensed Search & Filters */}
+      {data && (data.catalogTotal > 0 || activeFilters) && (
+        <CardCatalogSearchBar
+          locale={locale}
+          catalogTotal={data.catalogTotal}
+          filteredTotal={data.total}
+          illustratedTotal={data.illustratedTotal}
+          series={data.series}
+          sets={data.sets}
+          rarities={data.rarities}
+          languages={data.languages}
+          regions={data.regions}
+          years={data.years}
+          current={params}
+          labels={{
+            allSeries: t("allSeries"),
+            searchPlaceholder: t("searchPlaceholder"),
+            searchAction: t("searchAction"),
+            allSets: t("allSets"),
+            allRarities: t("allRarities"),
+            allYears: t("allYears"),
+            allLanguages: t("allLanguages"),
+            allRegions: t("allRegions"),
+            sortDefault: t("sortDefault"),
+            sortNewest: t("sortNewest"),
+            sortNumber: t("sortNumber"),
+            sortName: t("sortName"),
+            onlyWithImages: t("onlyWithImages"),
+            onlyWithPrice: t("onlyWithPrice"),
+            reset: t("reset"),
+            quickSearchLoading: t("quickSearchLoading"),
+            quickSearchEmpty: t("quickSearchEmpty"),
+            quickSearchHint: t("quickSearchHint"),
+            results: t("results", { count: data.total.toLocaleString(locale) }),
+            statIllustrated: t("statIllustrated", {
+              count: data.illustratedTotal.toLocaleString(locale),
+            }),
+          }}
+        />
       )}
 
       {!data ? (
@@ -369,7 +269,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
           {t("catalogUnavailable")}
         </output>
       ) : data.total === 0 && !activeFilters ? (
-        <section className="grid items-center gap-8 overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.8fr)] lg:p-10">
+        <section className="grid items-center gap-8 overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 lg:p-10">
           <div className="max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               {t("series")}
@@ -391,6 +291,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             labels={{
               viewGrid: t("viewGrid"),
               viewBinder: t("viewBinder"),
+              viewTable: t("viewTable"),
               collectionAll: t("collectionAll"),
               collectionOwned: t("collectionOwned"),
               collectionDuplicate: t("collectionDuplicate"),
@@ -401,35 +302,111 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               front: t("front"),
               rotatedBadge: t("rotatedBadge"),
               binderPage: t("binderPage"),
+              quickView: t("quickView"),
+              openFullSheet: t("openFullSheet"),
+              closeQuickView: t("closeQuickView"),
+              marketCheck: t("marketCheck"),
+              noEstimateShort: t("noEstimateShort"),
+              colNumber: t("number"),
+              colCard: t("details"),
+              colSet: t("set"),
+              colYear: t("year"),
+              colRarity: t("rarity"),
+              colPrice: t("estimate"),
+              colStatus: t("collectionOwned"),
+              releaseDate: t("releaseDate"),
+              rarity: t("rarity"),
+              edition: t("edition"),
+              estimate: t("estimate"),
+              rotateCard: t("rotateCard"),
             }}
           />
 
+          {/* Numbered Pagination + Direct Page Jump */}
           {data.pageCount > 1 && (
             <nav
               aria-label={t("pagination")}
-              className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm"
+              className="mt-8 flex flex-wrap items-center justify-center gap-1.5 text-sm"
             >
-              {data.page > 1 ? (
+              {data.page > 1 && (
                 <Link
                   rel="prev"
                   href={pageHref(params, data.page - 1)}
-                  className="inline-flex min-h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3.5 font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
+                  className="inline-flex h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3 text-xs font-bold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
                 >
                   ← {t("pagePrevious")}
                 </Link>
-              ) : null}
-              <span className="rounded-lg border border-border bg-card/80 px-3.5 py-2 text-xs font-semibold text-muted-foreground">
-                {t("pageStatus", { page: data.page, count: data.pageCount })}
-              </span>
-              {data.page < data.pageCount ? (
+              )}
+
+              {pageNumbers.map((entry, idx) =>
+                entry === "ellipsis" ? (
+                  <span key={`e-${idx}`} className="px-1.5 text-xs text-muted-foreground">
+                    …
+                  </span>
+                ) : entry === data.page ? (
+                  <span
+                    key={entry}
+                    aria-current="page"
+                    className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border border-amber-400 bg-gradient-to-r from-orange-500 to-amber-400 px-2.5 text-xs font-extrabold text-slate-950"
+                  >
+                    {entry}
+                  </span>
+                ) : (
+                  <Link
+                    key={entry}
+                    href={pageHref(params, entry)}
+                    className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                  >
+                    {entry}
+                  </Link>
+                ),
+              )}
+
+              {data.page < data.pageCount && (
                 <Link
                   rel="next"
                   href={pageHref(params, data.page + 1)}
-                  className="inline-flex min-h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3.5 font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
+                  className="inline-flex h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3 text-xs font-bold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
                 >
                   {t("pageNext")} →
                 </Link>
-              ) : null}
+              )}
+
+              <form method="get" className="ml-2 inline-flex items-center gap-1">
+                {(
+                  [
+                    "search",
+                    "series",
+                    "set",
+                    "rarity",
+                    "language",
+                    "region",
+                    "year",
+                    "images",
+                    "priced",
+                    "sort",
+                  ] as const
+                ).map((key) =>
+                  params[key] ? (
+                    <input key={key} type="hidden" name={key} value={params[key]} />
+                  ) : null,
+                )}
+                <input
+                  type="number"
+                  name="page"
+                  min={1}
+                  max={data.pageCount}
+                  placeholder={String(data.page)}
+                  aria-label={t("jumpToPage")}
+                  className="h-10 w-16 rounded-lg border border-border bg-background px-2 text-center font-mono text-xs text-foreground"
+                />
+                <button
+                  type="submit"
+                  className="h-10 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold hover:border-amber-400"
+                >
+                  {t("go")}
+                </button>
+              </form>
             </nav>
           )}
           {activeFilters && (

@@ -64,7 +64,9 @@ export async function getPublicCardCatalog(
     rarity?: string;
     language?: string;
     region?: string;
+    year?: string;
     hasImage?: boolean;
+    hasPrice?: boolean;
     sort?: CardCatalogSort;
   } = {},
 ) {
@@ -74,8 +76,19 @@ export async function getPublicCardCatalog(
   if (filters.rarity) conditions.push(eq(schema.cardCatalogCards.rarity, filters.rarity));
   if (filters.language) conditions.push(eq(schema.cardCatalogCards.language, filters.language));
   if (filters.region) conditions.push(eq(schema.cardCatalogCards.region, filters.region));
+  const cleanYear = filters.year?.trim();
+  if (cleanYear && /^\d{4}$/.test(cleanYear)) {
+    conditions.push(
+      sql`substr(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, ''), 1, 4) = ${cleanYear}`,
+    );
+  }
   if (filters.hasImage) {
     conditions.push(sql`nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null`);
+  }
+  if (filters.hasPrice) {
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM ${schema.cardCatalogValuations} v WHERE v.card_id = ${schema.cardCatalogCards.id})`,
+    );
   }
   const term = filters.search?.trim().slice(0, 80);
   if (term) {
@@ -86,6 +99,7 @@ export async function getPublicCardCatalog(
         ilike(schema.cardCatalogCards.nameJa, pattern),
         ilike(schema.cardCatalogCards.nameFr, pattern),
         ilike(schema.cardCatalogCards.cardNumber, pattern),
+        ilike(schema.cardCatalogCards.rarity, pattern),
         ilike(schema.cardCatalogSets.name, pattern),
         ilike(schema.cardCatalogSeries.name, pattern),
       )!,
@@ -190,9 +204,13 @@ export async function getPublicCardCatalog(
     ? and(publishedCatalogWhere, eq(schema.cardCatalogSeries.id, filters.seriesId))
     : publishedCatalogWhere;
 
-  const [series, sets, rarities, languages, regions] = await Promise.all([
+  const [series, sets, rarities, languages, regions, yearRows] = await Promise.all([
     db
-      .selectDistinct({ id: schema.cardCatalogSeries.id, name: schema.cardCatalogSeries.name })
+      .select({
+        id: schema.cardCatalogSeries.id,
+        name: schema.cardCatalogSeries.name,
+        count: count(),
+      })
       .from(schema.cardCatalogCards)
       .innerJoin(
         schema.cardCatalogSets,
@@ -203,6 +221,7 @@ export async function getPublicCardCatalog(
         eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
       )
       .where(publishedCatalogWhere)
+      .groupBy(schema.cardCatalogSeries.id, schema.cardCatalogSeries.name)
       .orderBy(asc(schema.cardCatalogSeries.name)),
     db
       .selectDistinct({
@@ -265,6 +284,20 @@ export async function getPublicCardCatalog(
       )
       .where(publishedCatalogWhere)
       .orderBy(asc(schema.cardCatalogCards.region)),
+    db
+      .selectDistinct({
+        value: sql<string>`substr(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}, ''), 1, 4)`,
+      })
+      .from(schema.cardCatalogCards)
+      .innerJoin(
+        schema.cardCatalogSets,
+        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+      )
+      .innerJoin(
+        schema.cardCatalogSeries,
+        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+      )
+      .where(publishedCatalogWhere),
   ]);
 
   const cardIds = visibleRows.map(({ card }) => card.id);
@@ -285,19 +318,94 @@ export async function getPublicCardCatalog(
   const sortedSets = [...sets].sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
   );
+  const years = yearRows
+    .map((row) => row.value)
+    .filter((value): value is string => Boolean(value && /^\d{4}$/.test(value)))
+    .sort((a, b) => b.localeCompare(a));
+  const seriesWithCounts = series.map((item) => ({
+    id: item.id,
+    name: item.name,
+    count: Number(item.count ?? 0),
+  }));
+  const catalogTotal = seriesWithCounts.reduce((acc, item) => acc + item.count, 0);
   return {
     rows: visibleRows,
     latestValuations: latest,
     total,
+    catalogTotal,
     illustratedTotal,
     page,
     pageCount,
-    series,
+    series: seriesWithCounts,
     sets: sortedSets,
     rarities: rarities.map((row) => row.value).filter((value): value is string => Boolean(value)),
     languages: languages.map((row) => row.value),
     regions: regions.map((row) => row.value),
+    years,
   };
+}
+
+export async function searchPublicCardsQuick(
+  query: string,
+  options: { seriesId?: string; limit?: number } = {},
+) {
+  const term = query.trim().slice(0, 80);
+  if (term.length < 1) return [];
+  const limit = Math.min(Math.max(1, options.limit ?? 8), 16);
+  const pattern = `%${term.replace(/[\\%_]/g, (part) => `\\${part}`)}%`;
+  const conditions = [
+    publishedCatalogWhere,
+    or(
+      ilike(schema.cardCatalogCards.cardNumber, pattern),
+      ilike(schema.cardCatalogCards.name, pattern),
+      ilike(schema.cardCatalogCards.nameFr, pattern),
+      ilike(schema.cardCatalogCards.nameJa, pattern),
+      ilike(schema.cardCatalogCards.rarity, pattern),
+      ilike(schema.cardCatalogSets.name, pattern),
+      ilike(schema.cardCatalogSeries.name, pattern),
+    )!,
+  ];
+  if (options.seriesId) {
+    conditions.push(eq(schema.cardCatalogSeries.id, options.seriesId));
+  }
+  const rows = await db
+    .select({
+      card: schema.cardCatalogCards,
+      set: schema.cardCatalogSets,
+      series: schema.cardCatalogSeries,
+    })
+    .from(schema.cardCatalogCards)
+    .innerJoin(schema.cardCatalogSets, eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id))
+    .innerJoin(
+      schema.cardCatalogSeries,
+      eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+    )
+    .where(and(...conditions))
+    .orderBy(
+      asc(
+        sql`CASE WHEN lower(${schema.cardCatalogCards.cardNumber}) = lower(${term}) THEN 0 WHEN nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null THEN 1 ELSE 2 END`,
+      ),
+      asc(schema.cardCatalogSeries.name),
+      asc(schema.cardCatalogCards.cardNumber),
+    )
+    .limit(limit);
+
+  const cardIds = rows.map(({ card }) => card.id);
+  const valuationRows = cardIds.length
+    ? await db
+        .select()
+        .from(schema.cardCatalogValuations)
+        .where(inArray(schema.cardCatalogValuations.cardId, cardIds))
+        .orderBy(
+          desc(schema.cardCatalogValuations.observedAt),
+          desc(schema.cardCatalogValuations.createdAt),
+        )
+    : [];
+  const latest = new Map<string, (typeof valuationRows)[number]>();
+  for (const valuation of valuationRows) {
+    if (!latest.has(valuation.cardId)) latest.set(valuation.cardId, valuation);
+  }
+  return rows.map((row) => ({ ...row, valuation: latest.get(row.card.id) ?? null }));
 }
 
 export async function getPublishedCardBySlug(slug: string) {

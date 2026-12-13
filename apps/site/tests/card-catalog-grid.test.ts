@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import {
+  buildMarketLinks,
   cycleCollectionStatus,
+  extractReleaseYear,
   getRarityTheme,
   isLandscapeDimensions,
   normalizeCardImageSrc,
@@ -59,4 +61,20 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(catalogSource).toContain("CARD_CATALOG_PAGE_SIZE = 49");
   // Postgres rejects SELECT DISTINCT when ORDER BY uses expressions outside the select list.
   expect(catalogSource).not.toMatch(/selectDistinct\([\s\S]*?orderBy\([\s\S]*?substring\(/);
+});
+
+test("extractReleaseYear and buildMarketLinks build valid collector market URLs", () => {
+  expect(extractReleaseYear("1988-11-01")).toBe("1988");
+  expect(extractReleaseYear("1995")).toBe("1995");
+  expect(extractReleaseYear(null)).toBeNull();
+
+  const links = buildMarketLinks({
+    seriesName: "Dragon Ball Carddass",
+    cardNumber: "1",
+    displayName: "Son Goku",
+    japaneseName: "孫悟空",
+  });
+  expect(links.map((l) => l.id)).toEqual(["ebay", "mercari", "yahoo", "cardmarket"]);
+  expect(links[0]!.href).toContain("LH_Sold=1");
+  expect(links[1]!.href).toContain("jp.mercari.com");
 });
