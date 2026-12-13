@@ -240,6 +240,13 @@ export async function runDragonBallStreamsSync(
   return report;
 }
 
+function hasNonEmptyEnv(
+  env: Readonly<Record<string, string | undefined>>,
+  ...names: string[]
+): boolean {
+  return names.some((name) => Boolean(env[name]?.trim()));
+}
+
 /** Run the complete open-web crawl -> R2 publish -> VFS build -> RAG sync -> PG NOTIFY pipeline. */
 export async function runDragonBallWebCrawl(
   options: WebCrawlPipelineOptions = {},
@@ -249,6 +256,18 @@ export async function runDragonBallWebCrawl(
   const maxDepth = options.maxDepth ?? 3;
   const workers = options.workers ?? 12;
   const discover = options.discover?.length ? options.discover : ["Dragon Ball Super Beerus"];
+  const env = options.env ?? process.env;
+  const databaseUrl = options.databaseUrl ?? env.DATABASE_URL;
+  const hasCloudflareR2 =
+    hasNonEmptyEnv(env, "CLOUDFLARE_API_TOKEN") && hasNonEmptyEnv(env, "CLOUDFLARE_ACCOUNT_ID");
+  // Preserve dry-run plan shape when callers omit `env`, while skipping R2 upload if secrets are unset.
+  const shouldPublish =
+    options.publish !== false && (hasCloudflareR2 || (dryRun && options.env === undefined));
+  const hasVfsEnv =
+    hasNonEmptyEnv(env, "SHENRON_RAG_PG_URL", "SHENRON_MCP_DATABASE_URL") &&
+    (Boolean(databaseUrl?.trim()) || hasNonEmptyEnv(env, "SHENRON_WIKI_PG_URL"));
+  const hasRagEnv =
+    Boolean(databaseUrl?.trim()) && hasNonEmptyEnv(env, "SHENRON_AI_HTTP_URL", "SHENRON_API_URL");
 
   const crawlCmd = [
     "bun",
@@ -263,7 +282,7 @@ export async function runDragonBallWebCrawl(
     String(maxDepth),
     "--workers",
     String(workers),
-    ...(options.publish !== false ? ["--publish"] : []),
+    ...(shouldPublish ? ["--publish"] : []),
   ];
 
   const vfsCmd = ["bun", join(REPO_ROOT, "scripts/data/build-vfs.ts")];
@@ -275,16 +294,32 @@ export async function runDragonBallWebCrawl(
   ];
 
   const steps: PipelineExecution[] = [];
-  for (const cmd of [crawlCmd, vfsCmd, ragCmd]) {
-    steps.push(await executeCommand(cmd, { cwd: REPO_ROOT, dryRun, runner: options.runner }));
+  const plan: Array<{ cmd: string[]; skipReason?: string }> = [
+    { cmd: crawlCmd },
+    {
+      cmd: vfsCmd,
+      ...(!dryRun && !hasVfsEnv
+        ? { skipReason: "skipped: SHENRON_RAG_PG_URL/DATABASE_URL unset" }
+        : {}),
+    },
+    {
+      cmd: ragCmd,
+      ...(!dryRun && !hasRagEnv
+        ? { skipReason: "skipped: DATABASE_URL/SHENRON_AI_HTTP_URL unset" }
+        : {}),
+    },
+  ];
+  for (const { cmd, skipReason } of plan) {
+    if (skipReason) {
+      steps.push({ command: cmd, code: 0, stdout: "", stderr: skipReason, status: "planned" });
+    } else {
+      steps.push(await executeCommand(cmd, { cwd: REPO_ROOT, dryRun, runner: options.runner }));
+    }
   }
 
   const notified = dryRun
     ? false
-    : await notifyContentUpdated(
-        options.databaseUrl ?? options.env?.DATABASE_URL,
-        options.redisUrl ?? options.env?.REDIS_URL,
-      );
+    : await notifyContentUpdated(databaseUrl, options.redisUrl ?? env.REDIS_URL);
 
   return { steps, notified };
 }

@@ -245,6 +245,7 @@ async function writeUserPrefsRow(
 function getParisHour(): number {
   try {
     const h = Number(
+      // Server-side Paris night boost window, not visitor-facing.
       new Intl.DateTimeFormat("fr-FR", {
         timeZone: "Europe/Paris",
         hour: "2-digit",
@@ -275,114 +276,106 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
   const currentSeason =
     config.seasonLabel || defaultSeason.charAt(0).toUpperCase() + defaultSeason.slice(1);
 
-  const [
-    pulseRes,
-    fusionsCountRes,
-    podiumRes,
-    galleryRes,
-    fusionsRes,
-    raceRes,
-    recentInvRes,
-    recentAchRes,
-  ] = await Promise.all([
-    db
-      .execute(sql`
-        SELECT
-          COUNT(*)::int AS total_warriors,
-          COUNT(*) FILTER (WHERE COALESCE(updated_at, 0) >= ${sevenDaysAgo})::int AS active_week,
-          COALESCE(SUM(GREATEST(0, COALESCE(zeni, 0))), 0)::bigint AS total_zeni,
-          COALESCE(SUM(GREATEST(0, COALESCE(xp, 0))), 0)::bigint AS total_xp
-        FROM bot.users
-      `)
-      .catch(() => []),
-    db.execute(sql`SELECT COUNT(*)::int AS c FROM bot.fusions`).catch(() => []),
-    db
-      .execute(sql`
-        SELECT u.id, u.xp, u.zeni, u.message_count, u.race,
-               m.username, m.global_name, m.nickname, m.avatar_hash
-        FROM bot.users u
-        LEFT JOIN bot.discord_members m ON m.user_id = u.id
-        WHERE COALESCE(m.bot, 0) = 0
-        ORDER BY COALESCE(u.xp, 0) DESC
-        LIMIT 6
-      `)
-      .catch(() => []),
-    db
-      .execute(sql`
-        SELECT
-          u.id, u.xp, u.zeni, u.race, u.equipped_card, u.updated_at,
-          m.username, m.global_name, m.nickname, m.avatar_hash,
-          p.prefs,
-          (SELECT COUNT(*) + 1 FROM bot.users o WHERE COALESCE(o.xp, 0) > COALESCE(u.xp, 0))::int AS server_rank
-        FROM bot.users u
-        LEFT JOIN bot.discord_members m ON m.user_id = u.id
-        LEFT JOIN public.user_preferences p ON p.identity = ('d:' || u.id)
-        WHERE COALESCE(m.bot, 0) = 0
-          AND (
-            p.prefs ? 'profileCardStyle'
-            OR p.prefs ? 'profileCardBg'
-            OR u.equipped_card IS NOT NULL
-            OR u.equipped_banner IS NOT NULL
-            OR u.equipped_color IS NOT NULL
-            OR COALESCE(u.xp, 0) > 0
-          )
-        ORDER BY
-          COALESCE((p.prefs->>'communityKiCount')::int, 0) DESC,
-          CASE WHEN (p.prefs ? 'profileCardStyle' OR p.prefs ? 'profileCardBg') THEN 1 ELSE 0 END DESC,
-          COALESCE(u.xp, 0) DESC
-        LIMIT 24
-      `)
-      .catch(() => []),
-    db
-      .execute(sql`
-        SELECT
-          f.id, f.user_a, f.user_b, f.created_at,
-          ua.xp AS xp_a, ub.xp AS xp_b,
-          ma.username AS un_a, ma.global_name AS gn_a, ma.nickname AS nn_a, ma.avatar_hash AS av_a,
-          mb.username AS un_b, mb.global_name AS gn_b, mb.nickname AS nn_b, mb.avatar_hash AS av_b
-        FROM bot.fusions f
-        LEFT JOIN bot.users ua ON ua.id = f.user_a
-        LEFT JOIN bot.users ub ON ub.id = f.user_b
-        LEFT JOIN bot.discord_members ma ON ma.user_id = f.user_a
-        LEFT JOIN bot.discord_members mb ON mb.user_id = f.user_b
-        WHERE f.user_a IS NOT NULL AND f.user_b IS NOT NULL
-        ORDER BY (COALESCE(ua.xp, 0) + COALESCE(ub.xp, 0)) DESC
-        LIMIT 12
-      `)
-      .catch(() => []),
-    db
-      .execute(sql`
-        SELECT
-          u.id, u.race, u.xp, u.message_count,
-          m.username, m.global_name, m.nickname
-        FROM bot.users u
-        LEFT JOIN bot.discord_members m ON m.user_id = u.id
-        WHERE COALESCE(m.bot, 0) = 0 AND COALESCE(u.xp, 0) > 0
-      `)
-      .catch(() => []),
-    db
-      .execute(sql`
-        SELECT i.id, i.user_id, i.item_type, i.item_key, i.acquired_at,
-               m.username, m.global_name, m.nickname, m.avatar_hash
-        FROM bot.inventory i
-        LEFT JOIN bot.discord_members m ON m.user_id = i.user_id
-        WHERE COALESCE(i.acquired_at, 0) > 0
-        ORDER BY i.acquired_at DESC
-        LIMIT 10
-      `)
-      .catch(() => []),
-    db
-      .execute(sql`
-        SELECT a.id, a.user_id, a.code, a.unlocked_at,
-               m.username, m.global_name, m.nickname, m.avatar_hash
-        FROM bot.achievements a
-        LEFT JOIN bot.discord_members m ON m.user_id = a.user_id
-        WHERE COALESCE(a.unlocked_at, 0) > 0
-        ORDER BY a.unlocked_at DESC
-        LIMIT 8
-      `)
-      .catch(() => []),
-  ]);
+  // Run sequential queries on the shared Hyperdrive pg.Client (no concurrent Promise.all).
+  const pulseRes = await db
+    .execute(sql`
+      SELECT
+        COUNT(*)::int AS total_warriors,
+        COUNT(*) FILTER (WHERE COALESCE(updated_at, 0) >= ${sevenDaysAgo})::int AS active_week,
+        COALESCE(SUM(GREATEST(0, COALESCE(zeni, 0))), 0)::bigint AS total_zeni,
+        COALESCE(SUM(GREATEST(0, COALESCE(xp, 0))), 0)::bigint AS total_xp
+      FROM bot.users
+    `)
+    .catch(() => []);
+  const fusionsCountRes = await db
+    .execute(sql`SELECT COUNT(*)::int AS c FROM bot.fusions`)
+    .catch(() => []);
+  const podiumRes = await db
+    .execute(sql`
+      SELECT u.id, u.xp, u.zeni, u.message_count, u.race,
+             m.username, m.global_name, m.nickname, m.avatar_hash
+      FROM bot.users u
+      LEFT JOIN bot.discord_members m ON m.user_id = u.id
+      WHERE COALESCE(m.bot, 0) = 0
+      ORDER BY COALESCE(u.xp, 0) DESC
+      LIMIT 6
+    `)
+    .catch(() => []);
+  const galleryRes = await db
+    .execute(sql`
+      SELECT
+        u.id, u.xp, u.zeni, u.race, u.equipped_card, u.updated_at,
+        m.username, m.global_name, m.nickname, m.avatar_hash,
+        p.prefs,
+        (SELECT COUNT(*) + 1 FROM bot.users o WHERE COALESCE(o.xp, 0) > COALESCE(u.xp, 0))::int AS server_rank
+      FROM bot.users u
+      LEFT JOIN bot.discord_members m ON m.user_id = u.id
+      LEFT JOIN public.user_preferences p ON p.identity = ('d:' || u.id)
+      WHERE COALESCE(m.bot, 0) = 0
+        AND (
+          p.prefs ? 'profileCardStyle'
+          OR p.prefs ? 'profileCardBg'
+          OR u.equipped_card IS NOT NULL
+          OR u.equipped_banner IS NOT NULL
+          OR u.equipped_color IS NOT NULL
+          OR COALESCE(u.xp, 0) > 0
+        )
+      ORDER BY
+        COALESCE((p.prefs->>'communityKiCount')::int, 0) DESC,
+        CASE WHEN (p.prefs ? 'profileCardStyle' OR p.prefs ? 'profileCardBg') THEN 1 ELSE 0 END DESC,
+        COALESCE(u.xp, 0) DESC
+      LIMIT 24
+    `)
+    .catch(() => []);
+  const fusionsRes = await db
+    .execute(sql`
+      SELECT
+        f.id, f.user_a, f.user_b, f.created_at,
+        ua.xp AS xp_a, ub.xp AS xp_b,
+        ma.username AS un_a, ma.global_name AS gn_a, ma.nickname AS nn_a, ma.avatar_hash AS av_a,
+        mb.username AS un_b, mb.global_name AS gn_b, mb.nickname AS nn_b, mb.avatar_hash AS av_b
+      FROM bot.fusions f
+      LEFT JOIN bot.users ua ON ua.id = f.user_a
+      LEFT JOIN bot.users ub ON ub.id = f.user_b
+      LEFT JOIN bot.discord_members ma ON ma.user_id = f.user_a
+      LEFT JOIN bot.discord_members mb ON mb.user_id = f.user_b
+      WHERE f.user_a IS NOT NULL AND f.user_b IS NOT NULL
+      ORDER BY (COALESCE(ua.xp, 0) + COALESCE(ub.xp, 0)) DESC
+      LIMIT 12
+    `)
+    .catch(() => []);
+  const raceRes = await db
+    .execute(sql`
+      SELECT
+        u.id, u.race, u.xp, u.message_count,
+        m.username, m.global_name, m.nickname
+      FROM bot.users u
+      LEFT JOIN bot.discord_members m ON m.user_id = u.id
+      WHERE COALESCE(m.bot, 0) = 0 AND COALESCE(u.xp, 0) > 0
+    `)
+    .catch(() => []);
+  const recentInvRes = await db
+    .execute(sql`
+      SELECT i.id, i.user_id, i.item_type, i.item_key, i.acquired_at,
+             m.username, m.global_name, m.nickname, m.avatar_hash
+      FROM bot.inventory i
+      LEFT JOIN bot.discord_members m ON m.user_id = i.user_id
+      WHERE COALESCE(i.acquired_at, 0) > 0
+      ORDER BY i.acquired_at DESC
+      LIMIT 10
+    `)
+    .catch(() => []);
+  const recentAchRes = await db
+    .execute(sql`
+      SELECT a.id, a.user_id, a.code, a.unlocked_at,
+             m.username, m.global_name, m.nickname, m.avatar_hash
+      FROM bot.achievements a
+      LEFT JOIN bot.discord_members m ON m.user_id = a.user_id
+      WHERE COALESCE(a.unlocked_at, 0) > 0
+      ORDER BY a.unlocked_at DESC
+      LIMIT 8
+    `)
+    .catch(() => []);
 
   const pr = toRows<{
     total_warriors?: number;
@@ -581,7 +574,7 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
         leaderId: agg.leaderId,
       };
     })
-    .sort((a, b) => b.totalXp - a.totalXp || b.members - a.members);
+    .toSorted((a, b) => b.totalXp - a.totalXp || b.members - a.members);
 
   // Merge real live activity items
   const activity: CommunityActivityItem[] = [];
@@ -667,18 +660,16 @@ export async function readCommunityHubData(): Promise<CommunityHubData> {
 export async function readMemberCommunityState(discordId: string): Promise<MemberCommunityState> {
   const dayKey = utcDayKey();
   const weekKey = utcWeekKey();
-  const [config, { prefs }, userRows] = await Promise.all([
-    readCommunityConfig(),
-    readUserPrefsRow(discordId),
-    db
-      .execute(sql`
-        SELECT daily_streak, last_daily_quest_at, updated_at, message_count
-        FROM bot.users
-        WHERE id = ${discordId}
-        LIMIT 1
-      `)
-      .catch(() => []),
-  ]);
+  const config = await readCommunityConfig();
+  const { prefs } = await readUserPrefsRow(discordId);
+  const userRows = await db
+    .execute(sql`
+      SELECT daily_streak, last_daily_quest_at, updated_at, message_count
+      FROM bot.users
+      WHERE id = ${discordId}
+      LIMIT 1
+    `)
+    .catch(() => []);
 
   const u = toRows<{
     daily_streak?: number;
@@ -715,7 +706,7 @@ export async function readMemberCommunityState(discordId: string): Promise<Membe
   ) as Record<string, { collected?: number[]; wished?: boolean }>;
   const weekDb = dbMap[weekKey] ?? {};
   const collected = Array.isArray(weekDb.collected)
-    ? [...new Set(weekDb.collected.map(Number).filter((n) => n >= 1 && n <= 7))].sort(
+    ? [...new Set(weekDb.collected.map(Number).filter((n) => n >= 1 && n <= 7))].toSorted(
         (a, b) => a - b,
       )
     : [];
@@ -736,7 +727,14 @@ export async function readMemberCommunityState(discordId: string): Promise<Membe
     quests: config.quests
       .filter((q) => q.enabled)
       .map((q) => ({
-        ...q,
+        id: q.id,
+        title: q.title,
+        description: q.description,
+        platform: q.platform,
+        rewardZeni: q.rewardZeni,
+        rewardXp: q.rewardXp,
+        actionHref: q.actionHref,
+        actionLabel: q.actionLabel,
         completed: completedSet.has(q.id),
         claimed: claimedSet.has(q.id),
       })),
@@ -761,10 +759,8 @@ export async function giveCardKi(
     return { ok: false, error: "Tu ne peux pas t'envoyer du Ki à toi-même." };
   }
   const dayKey = utcDayKey();
-  const [giverRow, targetRow] = await Promise.all([
-    readUserPrefsRow(giverDiscordId),
-    readUserPrefsRow(targetDiscordId),
-  ]);
+  const giverRow = await readUserPrefsRow(giverDiscordId);
+  const targetRow = await readUserPrefsRow(targetDiscordId);
 
   const gComm = (
     giverRow.prefs.community && typeof giverRow.prefs.community === "object"
@@ -781,7 +777,7 @@ export async function giveCardKi(
         }
       : {}
   ) as Record<string, { completed?: string[]; claimed?: string[]; kiGiven?: string[] }>;
-  const today = { ...(daily[dayKey] ?? {}) };
+  const today = { ...daily[dayKey] };
   const kiGiven = Array.isArray(today.kiGiven) ? [...today.kiGiven] : [];
 
   if (kiGiven.includes(targetDiscordId)) {
@@ -803,10 +799,8 @@ export async function giveCardKi(
   gComm.daily = daily;
 
   const nextKiCount = num(targetRow.prefs.communityKiCount, 0) + 1;
-  await Promise.all([
-    writeUserPrefsRow(giverDiscordId, { ...giverRow.prefs, community: gComm }),
-    writeUserPrefsRow(targetDiscordId, { ...targetRow.prefs, communityKiCount: nextKiCount }),
-  ]);
+  await writeUserPrefsRow(giverDiscordId, { ...giverRow.prefs, community: gComm });
+  await writeUserPrefsRow(targetDiscordId, { ...targetRow.prefs, communityKiCount: nextKiCount });
 
   return { ok: true, kiCount: nextKiCount, alreadyGiven: false };
 }
@@ -832,7 +826,7 @@ export async function trackDailyQuest(
         }
       : {}
   ) as Record<string, { completed?: string[]; claimed?: string[]; kiGiven?: string[] }>;
-  const today = { ...(daily[dayKey] ?? {}) };
+  const today = { ...daily[dayKey] };
   const completed = new Set<string>(Array.isArray(today.completed) ? today.completed : []);
   completed.add(questId);
   daily[dayKey] = { ...today, completed: [...completed] };
@@ -885,7 +879,7 @@ export async function claimDailyQuestReward(
         }
       : {}
   ) as Record<string, { completed?: string[]; claimed?: string[]; kiGiven?: string[] }>;
-  const today = { ...(daily[dayKey] ?? {}) };
+  const today = { ...daily[dayKey] };
   const claimed = new Set<string>(Array.isArray(today.claimed) ? today.claimed : []);
   const completed = new Set<string>(Array.isArray(today.completed) ? today.completed : []);
   claimed.add(questId);
@@ -943,12 +937,12 @@ export async function collectWeeklyDragonBall(
       ? { ...(comm.dragonBalls as Record<string, { collected?: number[]; wished?: boolean }>) }
       : {}
   ) as Record<string, { collected?: number[]; wished?: boolean }>;
-  const cur = { ...(dbMap[weekKey] ?? {}) };
+  const cur = { ...dbMap[weekKey] };
   const collected = new Set<number>(
     Array.isArray(cur.collected) ? cur.collected.map(Number).filter((n) => n >= 1 && n <= 7) : [],
   );
   collected.add(star);
-  const sorted = [...collected].sort((a, b) => a - b);
+  const sorted = [...collected].toSorted((a, b) => a - b);
   dbMap[weekKey] = { ...cur, collected: sorted };
   comm.dragonBalls = dbMap;
   await writeUserPrefsRow(discordId, { ...row.prefs, community: comm });
@@ -978,7 +972,7 @@ export async function invokeShenronWish(
       ? { ...(comm.dragonBalls as Record<string, { collected?: number[]; wished?: boolean }>) }
       : {}
   ) as Record<string, { collected?: number[]; wished?: boolean }>;
-  const cur = { ...(dbMap[weekKey] ?? {}) };
+  const cur = { ...dbMap[weekKey] };
   const collected = Array.isArray(cur.collected)
     ? [...new Set(cur.collected.map(Number).filter((n) => n >= 1 && n <= 7))]
     : [];
@@ -1132,15 +1126,17 @@ export async function giftShopItemToMember(opts: {
   const item = catalog.find((it) => it.key === opts.itemKey);
   if (!item) return { ok: false, error: "Article introuvable dans la boutique." };
 
-  const [senderRows, recipientRows, existingInv] = await Promise.all([
-    db.execute(sql`SELECT zeni FROM bot.users WHERE id = ${opts.senderDiscordId} LIMIT 1`),
-    db.execute(sql`SELECT id FROM bot.users WHERE id = ${opts.recipientDiscordId} LIMIT 1`),
-    db.execute(sql`
-      SELECT 1 FROM bot.inventory
-      WHERE user_id = ${opts.recipientDiscordId} AND item_type = ${item.type} AND item_key = ${item.key}
-      LIMIT 1
-    `),
-  ]);
+  const senderRows = await db.execute(
+    sql`SELECT zeni FROM bot.users WHERE id = ${opts.senderDiscordId} LIMIT 1`,
+  );
+  const recipientRows = await db.execute(
+    sql`SELECT id FROM bot.users WHERE id = ${opts.recipientDiscordId} LIMIT 1`,
+  );
+  const existingInv = await db.execute(sql`
+    SELECT 1 FROM bot.inventory
+    WHERE user_id = ${opts.recipientDiscordId} AND item_type = ${item.type} AND item_key = ${item.key}
+    LIMIT 1
+  `);
 
   const senderZeni = num(toRows<{ zeni?: number }>(senderRows)[0]?.zeni, 0);
   if (toRows(recipientRows).length === 0) {

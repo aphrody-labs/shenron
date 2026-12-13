@@ -322,96 +322,94 @@ export async function listCardMediaCatalog(opts: {
   const perBucket = Math.max(12, Math.ceil(limit / Math.max(1, bucketCount)));
   const likePattern = q ? `%${q}%` : null;
 
-  const [epRows, dbRows, mangaRows] = await Promise.all([
-    wantEpisodes
-      ? db
-          .execute(
-            sql`
-              SELECT id, series, number_in_series, title, image, frames
-              FROM bot.db_episodes
-              WHERE visible = true
-                AND (
-                  (frames IS NOT NULL AND jsonb_array_length(frames) > 0)
-                  OR (image IS NOT NULL AND image <> '')
-                )
-                ${series ? sql`AND UPPER(series) = ${series}` : sql``}
-                ${
-                  likePattern
-                    ? sql`AND (
-                        LOWER(COALESCE(title, '')) LIKE ${likePattern}
-                        OR LOWER(series) LIKE ${likePattern}
-                        OR CAST(number_in_series AS TEXT) LIKE ${likePattern}
-                      )`
-                    : sql``
-                }
-              ORDER BY
-                CASE WHEN frames IS NOT NULL AND jsonb_array_length(frames) > 0 THEN 0 ELSE 1 END,
-                id ASC
-              LIMIT ${perBucket}
-              OFFSET ${kind === "episode" ? offset : 0}
-            `,
-          )
-          .then((r) => toRows<EpisodeMediaRow>(r))
-          .catch(() => [] as EpisodeMediaRow[])
-      : Promise.resolve([] as EpisodeMediaRow[]),
-    wantDatabooks
-      ? db
-          .execute(
-            sql`
-              SELECT id, title, category, kind, cover
-              FROM bot.db_databooks
-              WHERE visible = true
-                AND cover IS NOT NULL
-                AND cover <> ''
-                ${
-                  likePattern
-                    ? sql`AND (
-                        LOWER(title) LIKE ${likePattern}
-                        OR LOWER(COALESCE(category, '')) LIKE ${likePattern}
-                      )`
-                    : sql``
-                }
-              ORDER BY
-                CASE
-                  WHEN LOWER(COALESCE(category, '')) IN ('databook', 'art book') THEN 0
-                  ELSE 1
-                END,
-                id ASC
-              LIMIT ${perBucket}
-              OFFSET ${kind === "databook" ? offset : 0}
-            `,
-          )
-          .then((r) => toRows<DatabookMediaRow>(r))
-          .catch(() => [] as DatabookMediaRow[])
-      : Promise.resolve([] as DatabookMediaRow[]),
-    wantManga
-      ? db
-          .execute(
-            sql`
-              SELECT id, series, volume_number, title, cover
-              FROM bot.db_manga_volumes
-              WHERE visible = true
-                AND cover IS NOT NULL
-                AND cover <> ''
-                ${series ? sql`AND UPPER(series) LIKE ${`%${series}%`}` : sql``}
-                ${
-                  likePattern
-                    ? sql`AND (
-                        LOWER(COALESCE(title, '')) LIKE ${likePattern}
-                        OR LOWER(series) LIKE ${likePattern}
-                        OR CAST(volume_number AS TEXT) LIKE ${likePattern}
-                      )`
-                    : sql``
-                }
-              ORDER BY volume_number ASC NULLS LAST, id ASC
-              LIMIT ${perBucket}
-              OFFSET ${kind === "manga" ? offset : 0}
-            `,
-          )
-          .then((r) => toRows<MangaVolumeMediaRow>(r))
-          .catch(() => [] as MangaVolumeMediaRow[])
-      : Promise.resolve([] as MangaVolumeMediaRow[]),
-  ]);
+  const epRows = wantEpisodes
+    ? await db
+        .execute(
+          sql`
+            SELECT id, series, number_in_series, title, image, frames
+            FROM bot.db_episodes
+            WHERE visible = true
+              AND (
+                (frames IS NOT NULL AND jsonb_array_length(frames) > 0)
+                OR (image IS NOT NULL AND image <> '')
+              )
+              ${series ? sql`AND UPPER(series) = ${series}` : sql``}
+              ${
+                likePattern
+                  ? sql`AND (
+                      LOWER(COALESCE(title, '')) LIKE ${likePattern}
+                      OR LOWER(series) LIKE ${likePattern}
+                      OR CAST(number_in_series AS TEXT) LIKE ${likePattern}
+                    )`
+                  : sql``
+              }
+            ORDER BY
+              CASE WHEN frames IS NOT NULL AND jsonb_array_length(frames) > 0 THEN 0 ELSE 1 END,
+              id ASC
+            LIMIT ${perBucket}
+            OFFSET ${kind === "episode" ? offset : 0}
+          `,
+        )
+        .then((r) => toRows<EpisodeMediaRow>(r))
+        .catch(() => [] as EpisodeMediaRow[])
+    : ([] as EpisodeMediaRow[]);
+  const dbRows = wantDatabooks
+    ? await db
+        .execute(
+          sql`
+            SELECT id, title, category, kind, cover
+            FROM bot.db_databooks
+            WHERE visible = true
+              AND cover IS NOT NULL
+              AND cover <> ''
+              ${
+                likePattern
+                  ? sql`AND (
+                      LOWER(title) LIKE ${likePattern}
+                      OR LOWER(COALESCE(category, '')) LIKE ${likePattern}
+                    )`
+                  : sql``
+              }
+            ORDER BY
+              CASE
+                WHEN LOWER(COALESCE(category, '')) IN ('databook', 'art book') THEN 0
+                ELSE 1
+              END,
+              id ASC
+            LIMIT ${perBucket}
+            OFFSET ${kind === "databook" ? offset : 0}
+          `,
+        )
+        .then((r) => toRows<DatabookMediaRow>(r))
+        .catch(() => [] as DatabookMediaRow[])
+    : ([] as DatabookMediaRow[]);
+  const mangaRows = wantManga
+    ? await db
+        .execute(
+          sql`
+            SELECT id, series, volume_number, title, cover
+            FROM bot.db_manga_volumes
+            WHERE visible = true
+              AND cover IS NOT NULL
+              AND cover <> ''
+              ${series ? sql`AND UPPER(series) LIKE ${`%${series}%`}` : sql``}
+              ${
+                likePattern
+                  ? sql`AND (
+                      LOWER(COALESCE(title, '')) LIKE ${likePattern}
+                      OR LOWER(series) LIKE ${likePattern}
+                      OR CAST(volume_number AS TEXT) LIKE ${likePattern}
+                    )`
+                  : sql``
+              }
+            ORDER BY volume_number ASC NULLS LAST, id ASC
+            LIMIT ${perBucket}
+            OFFSET ${kind === "manga" ? offset : 0}
+          `,
+        )
+        .then((r) => toRows<MangaVolumeMediaRow>(r))
+        .catch(() => [] as MangaVolumeMediaRow[])
+    : ([] as MangaVolumeMediaRow[]);
 
   let epCount = 0;
   for (const row of epRows) {
@@ -584,7 +582,7 @@ export async function writeProfileCardPrefs(
     `)
     .catch(() => []);
   const existing = toRows<{ id: string; prefs: Record<string, unknown> | null }>(existingRes)[0];
-  const nextPrefs: Record<string, unknown> = { ...(existing?.prefs ?? {}) };
+  const nextPrefs: Record<string, unknown> = { ...existing?.prefs };
 
   if ("customBg" in patch) {
     if (patch.customBg) {
@@ -739,37 +737,35 @@ export async function readStudioStateFromDb(discordId: string): Promise<{
   style: ProfileCardStyleConfig;
   presets: ProfileCardPreset[];
 }> {
-  const [userRes, invRes, shopItems, cardPrefs] = await Promise.all([
-    db
-      .execute(sql`
-        SELECT zeni, equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner
-        FROM bot.users
-        WHERE id = ${discordId}
-        LIMIT 1
-      `)
-      .then((r) =>
-        toRows<{
-          zeni: number | string | null;
-          equipped_card: string | null;
-          equipped_badge: string | null;
-          equipped_color: string | null;
-          equipped_title: string | null;
-          equipped_banner: string | null;
-        }>(r),
-      )
-      .catch(() => []),
-    db
-      .execute(sql`
-        SELECT item_type, item_key
-        FROM bot.inventory
-        WHERE user_id = ${discordId}
-        LIMIT 500
-      `)
-      .then((r) => toRows<{ item_type: string; item_key: string }>(r))
-      .catch(() => []),
-    readMergedShopCatalogFromDb(),
-    readProfileCardPrefs(discordId),
-  ]);
+  const userRes = await db
+    .execute(sql`
+      SELECT zeni, equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner
+      FROM bot.users
+      WHERE id = ${discordId}
+      LIMIT 1
+    `)
+    .then((r) =>
+      toRows<{
+        zeni: number | string | null;
+        equipped_card: string | null;
+        equipped_badge: string | null;
+        equipped_color: string | null;
+        equipped_title: string | null;
+        equipped_banner: string | null;
+      }>(r),
+    )
+    .catch(() => []);
+  const invRes = await db
+    .execute(sql`
+      SELECT item_type, item_key
+      FROM bot.inventory
+      WHERE user_id = ${discordId}
+      LIMIT 500
+    `)
+    .then((r) => toRows<{ item_type: string; item_key: string }>(r))
+    .catch(() => []);
+  const shopItems = await readMergedShopCatalogFromDb();
+  const cardPrefs = await readProfileCardPrefs(discordId);
 
   const u = userRes[0];
   return {
@@ -869,7 +865,7 @@ export async function purchaseInventoryItemInDb(opts: {
   if (!debited) {
     return {
       ok: false,
-      reason: `Solde insuffisant (${price.toLocaleString("fr-FR")} Ƶ requis).`,
+      reason: `Solde insuffisant (${price} Ƶ requis).`,
       status: 402,
     };
   }

@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
+import { runDragonBallWebCrawl } from "@aphrody/shenron-pipeline/dragon-ball/streams-sync";
 
 const SITE_SRC = join(import.meta.dir, "..", "src");
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..");
@@ -963,5 +964,56 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const statsPage = readFileSync(join(SITE_SRC, "app", "admin", "stats", "page.tsx"), "utf8");
     expect(statsPage).toContain("/v1/leaderboard");
     expect(statsPage).not.toContain("/levels/top");
+  });
+
+  it("aligns auto-audit permissions, passes Cloudflare secrets to wiki-sources-sync, and guards oxlint spread errors", async () => {
+    const autoAudit = readFileSync(
+      join(REPO_ROOT, ".github", "workflows", "auto-audit.yml"),
+      "utf8",
+    );
+    expect(autoAudit).toContain("contents: write");
+    expect(autoAudit).toContain("issues: write");
+    expect(autoAudit).toContain("pull-requests: write");
+
+    const wikiSync = readFileSync(
+      join(REPO_ROOT, ".github", "workflows", "wiki-sources-sync.yml"),
+      "utf8",
+    );
+    expect(wikiSync).toContain("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}");
+    expect(wikiSync).toContain("CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}");
+
+    const withoutSecrets = await runDragonBallWebCrawl({
+      discover: ["Dragon Ball Super Beerus"],
+      maxPages: 10,
+      env: {},
+      runner: async () => ({ code: 0, stdout: "", stderr: "" }),
+    });
+    expect(withoutSecrets.steps).toHaveLength(3);
+    expect(withoutSecrets.steps[0]!.status).toBe("executed");
+    expect(withoutSecrets.steps[0]!.command).not.toContain("--publish");
+    expect(withoutSecrets.steps[1]!.status).toBe("planned");
+    expect(withoutSecrets.steps[2]!.status).toBe("planned");
+
+    const withCloudflare = await runDragonBallWebCrawl({
+      discover: ["Dragon Ball Super Beerus"],
+      maxPages: 10,
+      env: { CLOUDFLARE_API_TOKEN: "test-token", CLOUDFLARE_ACCOUNT_ID: "test-account" },
+      runner: async () => ({ code: 0, stdout: "", stderr: "" }),
+    });
+    expect(withCloudflare.steps[0]!.command).toContain("--publish");
+
+    const lint = Bun.spawnSync(
+      [
+        join(REPO_ROOT, "node_modules", ".bin", "oxlint"),
+        "-c",
+        join(REPO_ROOT, ".oxlintrc.json"),
+        "--quiet",
+        join(SITE_SRC, "lib", "community-db.ts"),
+        join(SITE_SRC, "lib", "profile-card-studio-db.ts"),
+      ],
+      { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(lint.exitCode).toBe(0);
+    expect(lint.stdout.toString()).not.toContain("unicorn/no-useless-fallback-in-spread");
   });
 });

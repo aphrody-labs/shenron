@@ -54,6 +54,9 @@ jobs:
             bun packages/pipeline/src/cli.ts dragon-ball streams-sync
           fi
       - name: Run database-seeded open-web crawl, VFS build, and RAG sync
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ "$APPLY_MODE" = "true" ]; then
             bun packages/pipeline/src/cli.ts dragon-ball web-crawl --max-pages 300 --max-depth 2
