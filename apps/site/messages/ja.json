@@ -8700,11 +8700,17 @@
     },
     "dailyQuiz": {
       "title": "今日の挑戦クイズ",
-      "badge": "公式出典あり",
-      "next": "別の問題",
+      "rewardPill": "+{zeni} ゼニー · +{xp} XP",
+      "dailyCounter": "本日 {answered} / {max}",
+      "next": "次の問題",
       "correct": "正解！",
-      "wrong": "残念！公式の答えはこちら：",
-      "explore": "出典を見る"
+      "wrong": "残念！正解はこちら：",
+      "explore": "出典を見る",
+      "error": "回答の保存に失敗しました。",
+      "rewardCredited": "+{zeni} ゼニー · +{xp} XP 獲得！",
+      "bankSummary": "全{total}問収録 · 1日{max}問まで挑戦可能",
+      "loginForRewards": "Discordでログインしてゼニー＆XPを獲得",
+      "todayEarned": "本日の獲得：+{zeni} ゼニー · +{xp} XP"
     },
     "techniqueSpotlight": {
       "title": "注目の必殺技",

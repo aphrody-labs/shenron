@@ -485,6 +485,13 @@ const ADMIN_LINKS: AdminLink[] = [
     section: "communaute",
   },
   {
+    href: "/admin/daily-quiz",
+    label: "Défi du jour (Quiz)",
+    description: "Banque de 100+ questions, réponses, sources & éditeur",
+    icon: <HelpCircle className="h-4 w-4" />,
+    section: "communaute",
+  },
+  {
     href: "/admin/tierlists",
     label: "Tier lists",
     description: "Modérer, mettre en avant et créer des tier lists officielles",

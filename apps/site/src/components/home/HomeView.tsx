@@ -41,6 +41,7 @@ import { HomeTiltCard } from "./HomeTiltCard";
 import { SectionScene } from "./SectionScene";
 import { HomeScreenDeck } from "./HomeScreenDeck";
 import { SagaBestOf } from "./SagaBestOf";
+import type { DailyQuizEntry } from "@/data/home-daily-quiz";
 import type { FeaturedCharacter, FeaturedTechnique, SagaTeaser } from "./types";
 import type { BotStats, PersonaLive, PresenceState, TopMember } from "./useLiveBotState";
 
@@ -64,7 +65,8 @@ export interface HomeViewProps {
   catalog: MediaCatalog | null;
   canon: { doctrine: CanonConfig; references: number };
   dailyQuoteIndex?: number;
-  dailyQuizIndex?: number;
+  dailyQuizQuestions?: DailyQuizEntry[];
+  dailyQuizBankSize?: number;
   featuredTechniques?: FeaturedTechnique[];
 }
 
@@ -231,7 +233,10 @@ export function HomeView(rawProps: HomeViewProps) {
         {blocks}
 
         <SectionScene scene={SECTION_SCENE.universe}>
-          <HomeDailyQuiz initialIndex={props.dailyQuizIndex ?? 0} />
+          <HomeDailyQuiz
+            initialQuestions={props.dailyQuizQuestions}
+            totalBankSize={props.dailyQuizBankSize}
+          />
         </SectionScene>
 
         {showPantheon && pantheon && (

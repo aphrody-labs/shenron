@@ -28,7 +28,8 @@ import { queryPublicGallery } from "@/lib/gallery-catalog";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
 import { tvCanonicalUrl } from "@/lib/tv";
 import { dailyQuoteIndex } from "@/data/home-daily-quotes";
-import { dailyQuizIndex } from "@/data/home-daily-quiz";
+import { dailyQuizSelection } from "@/data/home-daily-quiz";
+import { readDailyQuizBank } from "@/lib/daily-quiz-db";
 
 /** Real-time 60s edge ISR; live community state refreshes immediately after hydration. */
 export const revalidate = 60;
@@ -230,6 +231,8 @@ export default async function Home() {
   const beerus = await getBeerusFeature();
   const galleryPreview = await queryPublicGallery({ limit: 1, sort: "newest" }).catch(() => null);
   const dbCatalog = await getPublicDbCatalog().catch(() => null);
+  const dailyQuizBank = await readDailyQuizBank().catch(() => []);
+  const dailyQuizQuestions = dailyQuizSelection(dailyQuizBank);
 
   // External HTTP bot API calls (independent of Hyperdrive `db`).
   const [personas, stats, leaderboard, presence] = await Promise.all([
@@ -293,7 +296,8 @@ export default async function Home() {
         image: s.image,
       }))}
       dailyQuoteIndex={dailyQuoteIndex()}
-      dailyQuizIndex={dailyQuizIndex()}
+      dailyQuizQuestions={dailyQuizQuestions}
+      dailyQuizBankSize={dailyQuizBank.filter((q) => q.enabled !== false).length}
       featuredTechniques={featuredTechniques.map((t: any) => ({
         id: t.id,
         slug: t.slug,

@@ -8700,11 +8700,17 @@
     },
     "dailyQuiz": {
       "title": "Daily Challenge",
-      "badge": "Verified Canon",
-      "next": "Next challenge",
+      "rewardPill": "+{zeni} Zeni · +{xp} XP",
+      "dailyCounter": "{answered} / {max} today",
+      "next": "Next question",
       "correct": "Correct answer!",
-      "wrong": "Missed! Here is the canonical answer:",
-      "explore": "View source"
+      "wrong": "Missed! Here is the right answer:",
+      "explore": "Source",
+      "error": "Could not save your answer.",
+      "rewardCredited": "+{zeni} Zeni · +{xp} XP credited!",
+      "bankSummary": "{total} questions in the bank · {max} challenges per day",
+      "loginForRewards": "Sign in with Discord to earn Zeni & XP rewards",
+      "todayEarned": "Earned today: +{zeni} Zeni · +{xp} XP"
     },
     "techniqueSpotlight": {
       "title": "Featured Technique",

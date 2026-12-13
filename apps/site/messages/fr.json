@@ -8700,11 +8700,17 @@
     },
     "dailyQuiz": {
       "title": "Le Défi du jour",
-      "badge": "Canon vérifié",
-      "next": "Autre défi",
+      "rewardPill": "+{zeni} Zénis · +{xp} XP",
+      "dailyCounter": "{answered} / {max} aujourd'hui",
+      "next": "Question suivante",
       "correct": "Bonne réponse !",
-      "wrong": "Raté ! Voici la réponse canonique :",
-      "explore": "Voir la source"
+      "wrong": "Raté ! Voici la bonne réponse :",
+      "explore": "Source",
+      "error": "Impossible d'enregistrer la réponse.",
+      "rewardCredited": "+{zeni} Zénis · +{xp} XP crédités !",
+      "bankSummary": "{total} questions dans la banque · {max} défis par jour",
+      "loginForRewards": "Connecte-toi avec Discord pour gagner les Zénis & l'XP",
+      "todayEarned": "Gagné aujourd'hui : +{zeni} Zénis · +{xp} XP"
     },
     "techniqueSpotlight": {
       "title": "Technique en vedette",
