@@ -126,7 +126,10 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     region: params.region,
     hasImage,
     sort,
-  }).catch(() => null);
+  }).catch((error) => {
+    console.error("[wiki/cards] getPublicCardCatalog failed:", error);
+    return null;
+  });
   const activeFilters = Boolean(
     params.search ||
     params.series ||

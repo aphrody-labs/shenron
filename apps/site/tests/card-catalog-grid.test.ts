@@ -57,4 +57,6 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(gridSource).toContain("aspect-[59/86]");
   expect(gridSource).toContain("dbfr-card-img-rotated");
   expect(catalogSource).toContain("CARD_CATALOG_PAGE_SIZE = 49");
+  // Postgres rejects SELECT DISTINCT when ORDER BY uses expressions outside the select list.
+  expect(catalogSource).not.toMatch(/selectDistinct\([\s\S]*?orderBy\([\s\S]*?substring\(/);
 });

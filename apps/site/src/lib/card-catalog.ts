@@ -220,10 +220,7 @@ export async function getPublicCardCatalog(
         eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
       )
       .where(setFacetWhere)
-      .orderBy(
-        asc(sql`substring(${schema.cardCatalogSets.name} from '[0-9]{1,6}')::integer`),
-        asc(schema.cardCatalogSets.name),
-      ),
+      .orderBy(asc(schema.cardCatalogSets.name)),
     db
       .selectDistinct({ value: schema.cardCatalogCards.rarity })
       .from(schema.cardCatalogCards)
@@ -285,6 +282,9 @@ export async function getPublicCardCatalog(
   for (const valuation of valuationRows) {
     if (!latest.has(valuation.cardId)) latest.set(valuation.cardId, valuation);
   }
+  const sortedSets = [...sets].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
+  );
   return {
     rows: visibleRows,
     latestValuations: latest,
@@ -293,7 +293,7 @@ export async function getPublicCardCatalog(
     page,
     pageCount,
     series,
-    sets,
+    sets: sortedSets,
     rarities: rarities.map((row) => row.value).filter((value): value is string => Boolean(value)),
     languages: languages.map((row) => row.value),
     regions: regions.map((row) => row.value),
