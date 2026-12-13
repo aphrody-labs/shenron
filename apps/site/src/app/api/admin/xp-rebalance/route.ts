@@ -5,7 +5,9 @@ import { db } from "@/lib/db";
 import { isAdminOrToken } from "@/lib/admin-guard";
 import {
   computeExponentialRoleMultipliers,
+  RECOMMENDED_BONUSES,
   type RaceRoleRow,
+  type XpRaceBonus,
   type XpThresholdRow,
 } from "@/lib/xp-rebalance";
 
@@ -22,6 +24,13 @@ function toRows<T>(res: unknown): T[] {
     return (res as { rows: T[] }).rows;
   }
   return [];
+}
+
+function readNum(settings: Map<string, string>, key: string, fallback: number): number {
+  const raw = settings.get(key);
+  if (raw === undefined) return fallback;
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 async function buildLivePlan(targetMessagesPerLevel: number) {
@@ -54,10 +63,31 @@ async function buildLivePlan(targetMessagesPerLevel: number) {
     } catch {}
   }
 
-  const msgMin = Number(settings.get("xp.message.min") ?? 15) || 15;
-  const msgMax = Number(settings.get("xp.message.max") ?? 25) || 25;
-  const avgMessageXp = Math.max(1, (msgMin + Math.max(msgMin, msgMax)) / 2);
-  const currentMaxMultiplier = Math.max(1, Number(settings.get("xp.multiplier.max") ?? 10) || 10);
+  const msgMin = readNum(settings, "xp.message.min", 15);
+  const msgMax = Math.max(msgMin, readNum(settings, "xp.message.max", 25));
+  const avgMessageXp = Math.max(1, (msgMin + msgMax) / 2);
+  const voicePerMinute = readNum(settings, "xp.voice.per_minute", 20);
+  const cooldownMs = readNum(settings, "xp.message.cooldown_ms", 30_000);
+  const currentMaxMultiplier = Math.max(1, readNum(settings, "xp.multiplier.max", 10));
+
+  const currentRaces: Record<string, XpRaceBonus> = {};
+  for (const race of Object.keys(RECOMMENDED_BONUSES.races)) {
+    currentRaces[race] = {
+      message: readNum(settings, `xp.race.${race}.message`, 1),
+      voice: readNum(settings, `xp.race.${race}.voice`, 1),
+    };
+  }
+
+  const currentBonuses = {
+    nightMessage: readNum(settings, "xp.night.message_multiplier", 1.5),
+    nightVoice: readNum(settings, "xp.night.voice_multiplier", 1.5),
+    sleepcall: readNum(settings, "xp.sleepcall.multiplier", 2),
+    groupBonus: readNum(settings, "xp.voice.group.bonus_per_member", 0.1),
+    groupMax: readNum(settings, "xp.voice.group.max_multiplier", 2),
+    zenkai: readNum(settings, "xp.zenkai.multiplier", 2),
+    booster: readNum(settings, "xp.boost.boosters", 1.5),
+    races: currentRaces,
+  };
 
   const currentRoleBoosts: Record<string, number> = {};
   for (const [k, v] of settings.entries()) {
@@ -88,6 +118,11 @@ async function buildLivePlan(targetMessagesPerLevel: number) {
     raceRoles,
     currentRoleBoosts,
     avgMessageXp,
+    currentMessageMin: msgMin,
+    currentMessageMax: msgMax,
+    currentVoicePerMinute: voicePerMinute,
+    currentCooldownMs: cooldownMs,
+    currentBonuses,
     currentMaxMultiplier,
     targetMessagesPerLevel,
   });
@@ -109,20 +144,60 @@ export async function POST(req: NextRequest) {
   if (!(await isAdminOrToken(req))) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
-  const body = (await req.json().catch(() => ({}))) as { targetMessages?: number };
+  const body = (await req.json().catch(() => ({}))) as {
+    targetMessages?: number;
+    applyBase?: boolean;
+    applyBonuses?: boolean;
+    applyRoles?: boolean;
+  };
   const target = Number(body.targetMessages ?? 150) || 150;
-  const plan = await buildLivePlan(target);
+  const applyBase = body.applyBase !== false;
+  const applyBonuses = body.applyBonuses !== false;
+  const applyRoles = body.applyRoles !== false;
 
+  const plan = await buildLivePlan(target);
   const now = Date.now();
-  const writes: Array<[string, string]> = [
-    ["xp.multiplier.max", String(plan.recommendedMaxMultiplier)],
-    ["xp.gain.max_single", "0"],
-    ["xp.gain.max_per_minute", "0"],
-    ...plan.roles.map((r): [string, string] => [
-      `xp.boost.role.${r.roleId}`,
-      String(r.recommendedMultiplier),
-    ]),
-  ];
+  const writes: Array<[string, string]> = [];
+
+  if (applyBase) {
+    writes.push(
+      ["xp.message.min", String(plan.recommendedBase.messageMin)],
+      ["xp.message.max", String(plan.recommendedBase.messageMax)],
+      ["xp.voice.per_minute", String(plan.recommendedBase.voicePerMinute)],
+      ["xp.message.cooldown_ms", String(plan.recommendedBase.cooldownMs)],
+    );
+  }
+
+  if (applyBonuses) {
+    const b = plan.recommendedBonuses;
+    writes.push(
+      ["xp.night.message_multiplier", String(b.nightMessage)],
+      ["xp.night.voice_multiplier", String(b.nightVoice)],
+      ["xp.sleepcall.multiplier", String(b.sleepcall)],
+      ["xp.voice.group.bonus_per_member", String(b.groupBonus)],
+      ["xp.voice.group.max_multiplier", String(b.groupMax)],
+      ["xp.zenkai.multiplier", String(b.zenkai)],
+      ["xp.boost.boosters", String(b.booster)],
+    );
+    for (const [race, mult] of Object.entries(b.races)) {
+      writes.push(
+        [`xp.race.${race}.message`, String(mult.message)],
+        [`xp.race.${race}.voice`, String(mult.voice)],
+      );
+    }
+  }
+
+  if (applyRoles) {
+    writes.push(
+      ["xp.multiplier.max", String(plan.recommendedMaxMultiplier)],
+      ["xp.gain.max_single", "0"],
+      ["xp.gain.max_per_minute", "0"],
+      ...plan.roles.map((r): [string, string] => [
+        `xp.boost.role.${r.roleId}`,
+        String(r.recommendedMultiplier),
+      ]),
+    );
+  }
 
   for (const [key, value] of writes) {
     await db.execute(sql`
@@ -133,9 +208,12 @@ export async function POST(req: NextRequest) {
     `);
   }
 
+  // Recompute plan with newly persisted values so the UI reflects live state
+  const updatedPlan = await buildLivePlan(target);
+
   return NextResponse.json({
     ok: true,
     appliedCount: writes.length,
-    plan,
+    plan: updatedPlan,
   });
 }
