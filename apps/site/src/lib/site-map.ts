@@ -172,6 +172,16 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     changeFrequency: "monthly",
   },
   {
+    href: "/community",
+    label: "Hub Communauté",
+    blurb:
+      "Quêtes quotidiennes, Chasse aux 7 Dragon Balls, Galerie des cartes, Guerre des Races et Fusions.",
+    journey: "communaute",
+    audience: "public",
+    priority: 0.85,
+    changeFrequency: "daily",
+  },
+  {
     href: "/news/feed",
     label: "Fil d'actualité",
     blurb: "Les parutions de la rédaction et les discussions, dans l'ordre où elles arrivent.",

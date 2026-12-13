@@ -60,6 +60,19 @@ export default async function LeaderboardPage({
         subtitle={t("leaderboard.subtitle", { count: LIMIT, metric, period })}
       />
 
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs">
+        <p className="text-amber-100">
+          <strong className="text-amber-300">Sanctuaire Communauté :</strong> accomplis tes quêtes
+          quotidiennes Site &amp; Discord, chasse les 7 Dragon Balls et défends ta race !
+        </p>
+        <Link
+          href="/community"
+          className="shrink-0 rounded-lg bg-dbz-orange px-3.5 py-1.5 font-bold text-black transition hover:bg-amber-400"
+        >
+          Ouvrir le Hub /community →
+        </Link>
+      </div>
+
       <div className="mb-8 flex flex-wrap gap-2" aria-label={t("leaderboard.filtersLabel")}>
         {(["xp", "zeni"] as const).map((m) => (
           <Link

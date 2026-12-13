@@ -20,6 +20,8 @@ import { discordDefaultAvatarUrl } from "@aphrody/shenron-config/public-urls";
 import { getShenronUserResult, xpProgressPercent } from "@/lib/shenron";
 import { getSessionUser } from "@/lib/session";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
+import { ProfileSocialBar } from "@/components/community/ProfileSocialBar";
+import { readMemberCommunityState } from "@/lib/community-db";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { listPublicTierlistsByDiscordId } from "@/lib/tierlists";
 
@@ -74,24 +76,28 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ member?: string }>;
+  searchParams: Promise<{ member?: string; compare?: string }>;
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!ID_DISCORD.test(id)) notFound();
   const memberView = query.member === "1";
-  const [result, siteActivity, ledger, viewer, profileTierlists] = await Promise.all([
-    getShenronUserResult(id),
-    readPublicProfileActivity(id).catch(() => null),
-    // Registre public des notes : c'est lui qui rend le concours arbitrable
-    // (on peut relire fiche par fiche ce qu'un membre a réellement écrit).
-    getMemberContributions(id, { limit: 200 }).catch(() => null as MemberContributions | null),
-    getSessionUser().catch(() => null),
-    listPublicTierlistsByDiscordId(id, 12).catch(() => ({
-      lists: [],
-      likeCounts: {} as Record<string, number>,
-      totalCount: 0,
-    })),
-  ]);
+  const compareId =
+    typeof query.compare === "string" && ID_DISCORD.test(query.compare) ? query.compare : null;
+  const [result, siteActivity, ledger, viewer, profileTierlists, communityState] =
+    await Promise.all([
+      getShenronUserResult(id),
+      readPublicProfileActivity(id).catch(() => null),
+      // Registre public des notes : c'est lui qui rend le concours arbitrable
+      // (on peut relire fiche par fiche ce qu'un membre a réellement écrit).
+      getMemberContributions(id, { limit: 200 }).catch(() => null as MemberContributions | null),
+      getSessionUser().catch(() => null),
+      listPublicTierlistsByDiscordId(id, 12).catch(() => ({
+        lists: [],
+        likeCounts: {} as Record<string, number>,
+        totalCount: 0,
+      })),
+      readMemberCommunityState(id).catch(() => null),
+    ]);
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
   if (result.status === "unavailable") {
@@ -300,6 +306,41 @@ export default async function ProfilePage({
               isOwner={isOwner}
               hasFusion={Boolean(user.fusion)}
             />
+            <ProfileSocialBar
+              target={{
+                id,
+                username: username || `Guerrier #${id.slice(-4)}`,
+                avatarUrl:
+                  user.avatarUrl ||
+                  discordDefaultAvatarUrl(id) ||
+                  "https://cdn.discordapp.com/embed/avatars/0.png",
+                xp: user.xp ?? 0,
+                zeni: user.zeni ?? 0,
+                messages: 0,
+                race: null,
+              }}
+              initialKiCount={communityState?.kiReceived ?? 0}
+              initialCompareId={compareId}
+              viewerDiscordId={viewer?.discordId ?? null}
+            />
+            {communityState && communityState.receivedGifts.length > 0 && (
+              <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-500/5 p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  🎁 Cadeaux reçus de la communauté ({communityState.receivedGifts.length})
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {communityState.receivedGifts.slice(0, 4).map((g, idx) => (
+                    <span
+                      key={`${g.itemKey}-${idx}`}
+                      className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 text-xs text-zinc-200"
+                    >
+                      <strong className="text-amber-200">{g.itemName}</strong> par {g.fromName}
+                      {g.message ? ` — « ${g.message} »` : ""}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
         {ownProfile && (

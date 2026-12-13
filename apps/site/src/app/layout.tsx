@@ -35,6 +35,9 @@ const LLMS_TXT = { title: "llms.txt", href: "/llms.txt" } as const;
 const DiscordInviteFAB = dynamic(() =>
   import("@/components/DiscordInviteFAB").then((m) => m.DiscordInviteFAB),
 );
+const DragonBallHunterWidget = dynamic(() =>
+  import("@/components/community/DragonBallHunterWidget").then((m) => m.DragonBallHunterWidget),
+);
 const WikiPageActions = dynamic(() =>
   import("@/components/WikiPageActions").then((m) => m.WikiPageActions),
 );
@@ -299,6 +302,7 @@ export default async function RootLayout({
             </SiteShell>
           </PwaProvider>
           <DiscordInviteFAB />
+          <DragonBallHunterWidget />
           <ReportButton />
           {/* Inside the provider: the consent banner reads its labels through useTranslations. */}
           <ConsentGate />

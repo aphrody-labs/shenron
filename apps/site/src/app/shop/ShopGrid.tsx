@@ -34,6 +34,7 @@ import { VieEmpty } from "@/components/site/VieEmpty";
 import type { CanonPrice, ShopEconomy } from "@/lib/shenron";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { RARITY_META, type CardMediaItem } from "@/lib/profile-card-media";
+import { ShopGiftModal } from "@/components/community/ShopGiftModal";
 
 interface ShopItem {
   key: string;
@@ -123,6 +124,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
   const [mediaLoading, setMediaLoading] = useState<boolean>(false);
   const [buyingMediaKey, setBuyingMediaKey] = useState<string | null>(null);
   const [mediaFlash, setMediaFlash] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [giftItem, setGiftItem] = useState<ShopItem | null>(null);
 
   const loadShopMedia = useCallback(
     async (opts: {
@@ -765,6 +767,15 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                           )}
                         </button>
                       )}
+                      {loggedIn && state && (
+                        <button
+                          type="button"
+                          onClick={() => setGiftItem(it)}
+                          className="mt-1.5 w-full rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        >
+                          🎁 Offrir à un membre
+                        </button>
+                      )}
                       {f && (
                         <p
                           role="status"
@@ -963,6 +974,22 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           </>
         )}
       </section>
+      {giftItem && (
+        <ShopGiftModal
+          itemKey={giftItem.key}
+          itemName={giftItem.name}
+          priceLabel={formatZeni(priceOf(giftItem), locale)}
+          onClose={() => setGiftItem(null)}
+          onGifted={(newBalance, recipientName) => {
+            setState((prev) => (prev ? { ...prev, balance: newBalance } : prev));
+            setFlash({
+              key: giftItem.key,
+              ok: true,
+              msg: `🎁 « ${giftItem.name} » offert à ${recipientName} !`,
+            });
+          }}
+        />
+      )}
     </div>
   );
 }
