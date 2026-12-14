@@ -39,6 +39,13 @@ import {
   getDokkanBoxAdvice,
 } from "@/lib/game-extras";
 import {
+  autoFillDokkanMissingSlots,
+  buildDokkanEffectiveOwned,
+  computeDokkanInGameBuffs,
+  getDokkanMaxEntry,
+  suggestDokkanSlotReplacements,
+} from "@/lib/game-lab";
+import {
   GameBoxAdvisorStrip,
   GameBoxStatsDashboard,
   GameCommunityPanel,
@@ -100,6 +107,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   );
 
   const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
+  const [maxStatsMode, setMaxStatsMode] = useState(false);
+  const [aiScope, setAiScope] = useState<"box" | "all">("box");
   const [shareCopied, setShareCopied] = useState(false);
   const [selectedBossId, setSelectedBossId] = useState<string>(DOKKAN_BOSSES[0]!.id);
   const [bossCounterResult, setBossCounterResult] = useState<ReturnType<
@@ -537,10 +546,33 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     setSortBy("recent");
   };
 
-  const analysis = useMemo(
-    () => analyzeDokkanTeam(slots, boxState.owned, unitMap, supportMemoryId || null),
-    [slots, boxState.owned, unitMap, supportMemoryId],
+  const effectiveOwned = useMemo(
+    () => buildDokkanEffectiveOwned(boxState.owned, maxStatsMode, slots, unitMap),
+    [boxState.owned, maxStatsMode, slots, unitMap],
   );
+
+  const analysis = useMemo(
+    () => analyzeDokkanTeam(slots, effectiveOwned, unitMap, supportMemoryId || null),
+    [slots, effectiveOwned, unitMap, supportMemoryId],
+  );
+
+  const inGameBuffs = useMemo(
+    () => computeDokkanInGameBuffs(slots, effectiveOwned, unitMap, supportMemoryId || null),
+    [slots, effectiveOwned, unitMap, supportMemoryId],
+  );
+
+  const emptySlotCount = slots.filter((s) => !s).length;
+
+  const pickerSuggestions = useMemo(() => {
+    if (activeSlotPicker === null) return null;
+    return suggestDokkanSlotReplacements(
+      slots,
+      activeSlotPicker,
+      boxState.owned,
+      fullRoster,
+      maxStatsMode,
+    );
+  }, [activeSlotPicker, slots, boxState.owned, fullRoster, maxStatsMode]);
 
   const ownedCount = Object.keys(boxState.owned).length;
   const rainbowCount = Object.values(boxState.owned).filter((e) => e.dupePct === 100).length;
@@ -631,8 +663,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   }, [fullRoster, pickerSearch, pickerOnlyOwned, boxState.owned]);
 
   const runAi = () => {
+    const aiOwned =
+      aiScope === "all"
+        ? Object.fromEntries(fullRoster.slice(0, 140).map((u) => [u.id, getDokkanMaxEntry(u)]))
+        : boxState.owned;
     const res = optimizeDokkanTeam(
-      boxState.owned,
+      aiOwned,
       aiMode,
       aiMode === "leader" ? aiForcedLeader : null,
       fullRoster,
@@ -907,14 +943,38 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onChange={(e) => setTeamName(e.target.value)}
                 maxLength={48}
                 placeholder="Nom de l'équipe..."
-                className="min-h-10 flex-1 min-w-[170px] rounded-xl border border-white/15 bg-black/50 px-3 text-sm text-white focus:border-red-400 focus:outline-none"
+                className="min-h-10 flex-1 min-w-[150px] rounded-xl border border-white/15 bg-black/50 px-3 text-sm text-white focus:border-red-400 focus:outline-none"
               />
+              {/* Mode Ma Box vs Labo Max (Hors Box — Tout le jeu 100% ★ LL10 SEZA) */}
+              <div className="inline-flex rounded-xl border border-red-400/40 bg-black/60 p-0.5 text-[11px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setMaxStatsMode(false)}
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    !maxStatsMode ? "bg-red-500 text-white" : "text-zinc-300"
+                  }`}
+                >
+                  Ma Box
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMaxStatsMode(true)}
+                  title="Simule TOUTES les cartes du jeu à 100% ★ Rainbow, Link Level 10, ZLR/SEZA & Orbes EX"
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    maxStatsMode
+                      ? "bg-amber-400 text-zinc-950 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
+                      : "text-amber-200"
+                  }`}
+                >
+                  Labo Max (100% ★)
+                </button>
+              </div>
               <select
                 value={supportMemoryId}
                 onChange={(e) => setSupportMemoryId(e.target.value)}
-                className="min-h-10 rounded-xl border border-amber-400/40 bg-black/60 px-3 text-xs font-bold text-amber-200"
+                className="min-h-10 rounded-xl border border-amber-400/40 bg-black/60 px-2.5 text-xs font-bold text-amber-200"
               >
-                <option value="">Sans Mémoire de Soutien</option>
+                <option value="">Sans Mémoire</option>
                 {DOKKAN_SUPPORT_MEMORIES.map((m) => (
                   <option key={m.id} value={m.id}>
                     🎞️ {m.name}
@@ -924,7 +984,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               <button
                 type="button"
                 onClick={saveCurrentTeam}
-                className="min-h-10 rounded-xl bg-red-500 px-3.5 text-xs font-extrabold text-white hover:bg-red-400 cursor-pointer"
+                className="min-h-10 rounded-xl bg-red-500 px-3 text-xs font-extrabold text-white hover:bg-red-400 cursor-pointer"
               >
                 Sauvegarder
               </button>
@@ -933,14 +993,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={handleExportPng}
                 className="min-h-10 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
               >
-                Exporter PNG
+                PNG
               </button>
               <button
                 type="button"
                 onClick={copyShareLink}
                 className="min-h-10 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
-                {shareCopied ? "Lien copié ✓" : "Partager lien"}
+                {shareCopied ? "Copié ✓" : "Lien"}
               </button>
               <button
                 type="button"
@@ -950,23 +1010,48 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 Vider
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                runAi();
-                setTab("ai");
-              }}
-              className="min-h-10 rounded-xl border border-amber-400/50 bg-amber-500/20 px-4 text-xs font-bold text-amber-100 hover:bg-amber-500/30 cursor-pointer"
-            >
-              Générer par l&apos;IA →
-            </button>
           </div>
+
+          {/* Smart Missing Slot Auto-Fill Bar (Box vs Best in Game) */}
+          {emptySlotCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/35 bg-amber-950/25 px-4 py-3">
+              <span className="text-xs font-bold text-amber-100">
+                {emptySlotCount} emplacement{emptySlotCount > 1 ? "s" : ""} libre
+                {emptySlotCount > 1 ? "s" : ""} — Compléter intelligemment (Lead 200 % + Liens) :
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlots((prev) =>
+                      autoFillDokkanMissingSlots(prev, "box", boxState.owned, fullRoster, maxStatsMode),
+                    )
+                  }
+                  className="min-h-9 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer"
+                >
+                  Compléter avec Ma Box
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMaxStatsMode(true);
+                    setSlots((prev) =>
+                      autoFillDokkanMissingSlots(prev, "all", boxState.owned, fullRoster, true),
+                    );
+                  }}
+                  className="min-h-9 rounded-xl bg-amber-400 px-3 text-xs font-extrabold text-zinc-950 hover:bg-amber-300 cursor-pointer"
+                >
+                  Compléter : Meilleur du Jeu (Hors Box) ★
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* 6-Per-Row Team Grid — 6 cards per row EVEN ON PHONE! */}
           <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
             {slots.map((uid, idx) => {
               const unit = uid ? unitMap[uid] : null;
-              const entry = uid ? boxState.owned[uid] : undefined;
+              const entry = uid ? effectiveOwned[uid] : undefined;
               const isLeader = idx === 0;
               const boost = unit && analysis.leader ? leaderBoostPct(analysis.leader, unit) : 0;
               const stats = unit
@@ -1225,6 +1310,56 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     </li>
                   ))}
                 </ul>
+              )}
+
+              {/* In-Game Stats Breakdown per Card */}
+              {inGameBuffs.length > 0 && (
+                <div className="pt-2 border-t border-white/10 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                      Détail des Stats In-Game (×2 Lead + Liens + Orbes + Mémoire)
+                    </span>
+                    {maxStatsMode && (
+                      <span className="rounded bg-amber-400/20 border border-amber-400/50 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                        MODE LABO MAX 100 % ★ LL10
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {inGameBuffs.map((b) => (
+                      <div
+                        key={b.unit.id}
+                        className="rounded-xl border border-white/10 bg-black/50 p-2.5 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-xs font-extrabold text-white">
+                            {b.unit.name}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${
+                              b.leaderPct === 200
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : b.leaderPct === 170
+                                  ? "bg-amber-500/20 text-amber-300"
+                                  : "bg-rose-500/20 text-rose-300"
+                            }`}
+                          >
+                            +{b.leaderPct * 2}%
+                          </span>
+                        </div>
+                        <div className="truncate text-[10px] text-zinc-400">
+                          LL {b.linkLevel} · {b.sharedLinks.length} liens avec{" "}
+                          <strong className="text-sky-200">{b.bestPartnerName ?? "—"}</strong>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 pt-0.5 text-[10px] font-bold">
+                          <span className="text-emerald-300">PV {fmtStat(b.inGameHp)}</span>
+                          <span className="text-amber-300">ATQ {fmtStat(b.inGameAtk)}</span>
+                          <span className="text-sky-300">DÉF {fmtStat(b.inGameDef)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
 
@@ -1671,6 +1806,26 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex rounded-xl border border-red-400/40 bg-black/60 p-0.5 text-[11px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setAiScope("box")}
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    aiScope === "box" ? "bg-red-500 text-white" : "text-zinc-300"
+                  }`}
+                >
+                  Depuis Ma Box
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiScope("all")}
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    aiScope === "all" ? "bg-amber-400 text-zinc-950" : "text-amber-200"
+                  }`}
+                >
+                  Tout le Jeu (100% ★ LL10)
+                </button>
+              </div>
               {(
                 [
                   { id: "best_200", label: "Meilleure Équipe 200 %" },
@@ -2164,6 +2319,82 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 Ma Box uniquement
               </label>
             </div>
+
+            {/* Dual Suggestions: Best in My Box vs Best in Game (even if not owned!) */}
+            {pickerSuggestions && !pickerSearch.trim() && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/45 p-2.5">
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                    Meilleures dans Ma Box
+                  </div>
+                  {pickerSuggestions.bestFromBox.length === 0 ? (
+                    <p className="text-[10px] text-zinc-500">Ajoute des cartes dans ta Box pour voir tes suggestions.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {pickerSuggestions.bestFromBox.slice(0, 3).map((s) => (
+                        <button
+                          key={s.unitId}
+                          type="button"
+                          onClick={() => assignSlot(activeSlotPicker, s.unitId)}
+                          className="flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-2 py-1 text-left hover:bg-emerald-500/20 cursor-pointer"
+                        >
+                          {s.imageUrl && (
+                            <img
+                              src={s.imageUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="h-6 w-6 rounded object-cover"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="truncate max-w-[120px] text-[10px] font-bold text-white">
+                              {s.name}
+                            </div>
+                            <div className="truncate max-w-[120px] text-[8px] text-emerald-200">
+                              {s.reason}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                    Meilleures du Jeu (Hors Box inclus)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {pickerSuggestions.bestInGame.slice(0, 3).map((s) => (
+                      <button
+                        key={s.unitId}
+                        type="button"
+                        onClick={() => assignSlot(activeSlotPicker, s.unitId)}
+                        className="flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2 py-1 text-left hover:bg-amber-500/20 cursor-pointer"
+                      >
+                        {s.imageUrl && (
+                          <img
+                            src={s.imageUrl}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="h-6 w-6 rounded object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate max-w-[120px] text-[10px] font-bold text-white">
+                            {s.name}
+                          </div>
+                          <div className="truncate max-w-[120px] text-[8px] text-amber-200">
+                            {s.owned ? "✓ Box · " : "Hors Box · "}
+                            {s.reason}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="overflow-y-auto grid grid-cols-6 gap-1 sm:gap-2 pr-1">
               {pickerCandidates.map((u) => {
                 const owned = boxState.owned[u.id];

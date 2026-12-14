@@ -41,6 +41,13 @@ import {
   getLegendsBoxAdvice,
 } from "@/lib/game-extras";
 import {
+  autoFillLegendsMissingSlots,
+  buildLegendsEffectiveOwned,
+  computeLegendsInGameBuffs,
+  getLegendsMaxEntry,
+  suggestLegendsSlotReplacements,
+} from "@/lib/game-lab";
+import {
   GameBoxAdvisorStrip,
   GameBoxStatsDashboard,
   GameCommunityPanel,
@@ -129,6 +136,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   );
 
   const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
+  const [maxStatsMode, setMaxStatsMode] = useState(false);
+  const [aiScope, setAiScope] = useState<"box" | "all">("box");
   const [shareCopied, setShareCopied] = useState(false);
   const [enemyTrio, setEnemyTrio] = useState<string[]>([]);
   const [counterResult, setCounterResult] = useState<ReturnType<typeof buildLegendsCounterTeam> | null>(
@@ -588,10 +597,34 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     setSortBy("recent");
   };
 
-  const analysis = useMemo(
-    () => analyzeLegendsTeam(slots, boxState.owned, unitMap, equipMap),
-    [slots, boxState.owned, unitMap, equipMap],
+  const effectiveOwned = useMemo(
+    () => buildLegendsEffectiveOwned(boxState.owned, maxStatsMode, slots, unitMap, catalogEquips),
+    [boxState.owned, maxStatsMode, slots, unitMap, catalogEquips],
   );
+
+  const analysis = useMemo(
+    () => analyzeLegendsTeam(slots, effectiveOwned, unitMap, equipMap),
+    [slots, effectiveOwned, unitMap, equipMap],
+  );
+
+  const inGameBuffs = useMemo(
+    () => computeLegendsInGameBuffs(slots, effectiveOwned, unitMap, equipMap, maxStatsMode),
+    [slots, effectiveOwned, unitMap, equipMap, maxStatsMode],
+  );
+
+  const emptySlotCount = slots.filter((s) => !s).length;
+
+  const pickerSuggestions = useMemo(() => {
+    if (activeSlotPicker === null) return null;
+    return suggestLegendsSlotReplacements(
+      slots,
+      activeSlotPicker,
+      boxState.owned,
+      fullRoster,
+      catalogEquips,
+      maxStatsMode,
+    );
+  }, [activeSlotPicker, slots, boxState.owned, fullRoster, catalogEquips, maxStatsMode]);
 
   const ownedCount = Object.keys(boxState.owned).length;
   const ultraCount = Object.keys(boxState.owned).filter(
@@ -690,8 +723,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   }, [fullRoster, pickerSearch, pickerOnlyOwned, boxState.owned]);
 
   const runAi = () => {
+    const aiOwned =
+      aiScope === "all"
+        ? Object.fromEntries(
+            fullRoster.slice(0, 120).map((u) => [u.id, getLegendsMaxEntry(u, catalogEquips)]),
+          )
+        : boxState.owned;
     const res = optimizeLegendsTeam(
-      boxState.owned,
+      aiOwned,
       aiMode,
       aiMode === "leader" ? aiForcedLeader : undefined,
       fullRoster,
@@ -971,8 +1010,32 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onChange={(e) => setTeamName(e.target.value)}
                 maxLength={48}
                 placeholder="Nom de ton équipe..."
-                className="min-h-10 flex-1 min-w-[180px] rounded-xl border border-white/15 bg-black/50 px-3 text-sm text-white focus:border-amber-400 focus:outline-none"
+                className="min-h-10 flex-1 min-w-[160px] rounded-xl border border-white/15 bg-black/50 px-3 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
+              {/* Mode Ma Box vs Labo Max (Hors Box — Tout le jeu 14★ Z7 Godly) */}
+              <div className="inline-flex rounded-xl border border-amber-400/40 bg-black/60 p-0.5 text-[11px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setMaxStatsMode(false)}
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    !maxStatsMode ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                  }`}
+                >
+                  Ma Box
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMaxStatsMode(true)}
+                  title="Simule TOUS les personnages du jeu à 14★, Zenkai VII, Arts Boost 99 & 3 Équipements Godly"
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    maxStatsMode
+                      ? "bg-purple-500 text-white shadow-[0_0_12px_rgba(168,85,247,0.5)]"
+                      : "text-purple-200"
+                  }`}
+                >
+                  Labo Max (14★ Z7)
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={saveCurrentTeam}
@@ -985,21 +1048,21 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={autoEquipWholeTeam}
                 className="min-h-10 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
               >
-                Auto-Équiper (IA)
+                Auto-Équiper
               </button>
               <button
                 type="button"
                 onClick={handleExportPng}
                 className="min-h-10 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
               >
-                Exporter PNG
+                PNG
               </button>
               <button
                 type="button"
                 onClick={copyShareLink}
                 className="min-h-10 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
-                {shareCopied ? "Lien copié ✓" : "Partager lien"}
+                {shareCopied ? "Copié ✓" : "Lien"}
               </button>
               <button
                 type="button"
@@ -1009,23 +1072,62 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 Vider
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                runAi();
-                setTab("ai");
-              }}
-              className="min-h-10 rounded-xl border border-purple-400/50 bg-purple-500/20 px-4 text-xs font-bold text-purple-100 hover:bg-purple-500/30 cursor-pointer"
-            >
-              Générer par l&apos;IA →
-            </button>
           </div>
+
+          {/* Smart Missing Slot Auto-Fill Bar (Box vs Best in Game) */}
+          {emptySlotCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-400/35 bg-purple-950/25 px-4 py-3">
+              <span className="text-xs font-bold text-purple-100">
+                {emptySlotCount} emplacement{emptySlotCount > 1 ? "s" : ""} libre
+                {emptySlotCount > 1 ? "s" : ""} — Compléter intelligemment (Core + Caps Zenkai) :
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlots((prev) =>
+                      autoFillLegendsMissingSlots(
+                        prev,
+                        "box",
+                        boxState.owned,
+                        fullRoster,
+                        catalogEquips,
+                        maxStatsMode,
+                      ),
+                    )
+                  }
+                  className="min-h-9 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer"
+                >
+                  Compléter avec Ma Box
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMaxStatsMode(true);
+                    setSlots((prev) =>
+                      autoFillLegendsMissingSlots(
+                        prev,
+                        "all",
+                        boxState.owned,
+                        fullRoster,
+                        catalogEquips,
+                        true,
+                      ),
+                    );
+                  }}
+                  className="min-h-9 rounded-xl bg-purple-500 px-3 text-xs font-extrabold text-white hover:bg-purple-400 cursor-pointer"
+                >
+                  Compléter : Meilleur du Jeu (Hors Box) ★
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* 6-Per-Row Team Grid — 6 cards per row EVEN ON PHONE! */}
           <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
             {slots.map((uid, idx) => {
               const unit = uid ? unitMap[uid] : null;
-              const entry = uid ? boxState.owned[uid] : undefined;
+              const entry = uid ? effectiveOwned[uid] : undefined;
               const isLeader = idx === 0;
               const isBench = idx >= 3;
               const stars = entry?.stars ?? (unit?.rarity === "ULTRA" ? 5 : 6);
@@ -1330,6 +1432,55 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     </li>
                   ))}
                 </ul>
+              )}
+
+              {/* In-Game Core Combat Stats + Zenkai Caps Breakdown */}
+              {inGameBuffs.length > 0 && (
+                <div className="pt-2 border-t border-white/10 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                      Stats In-Game Core (Cap. Z + Caps Zenkai + Équipements)
+                    </span>
+                    {maxStatsMode && (
+                      <span className="rounded bg-purple-500/25 border border-purple-400/50 px-2 py-0.5 text-[10px] font-black text-purple-200">
+                        MODE LABO MAX 14★ Z7 GODLY
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {inGameBuffs.map((b) => (
+                      <div
+                        key={b.unit.id}
+                        className="rounded-xl border border-white/10 bg-black/50 p-2.5 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-xs font-extrabold text-white">
+                            {b.isLeader ? "★ " : ""}
+                            {b.unit.name}
+                          </span>
+                          <span className="shrink-0 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-black text-sky-200">
+                            +{b.totalZBonusPct}%
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-zinc-400">
+                          Cap. Z reçues : <strong className="text-white">{b.zAbilitiesReceived}/6</strong>{" "}
+                          · Caps Zenkai :{" "}
+                          <strong className="text-purple-300">×{b.zenkaiCaps.length}</strong>
+                        </div>
+                        {b.zenkaiCaps.length > 0 && (
+                          <div className="truncate text-[9px] text-purple-200">
+                            ⚡ {b.zenkaiCaps.join(" · ")}
+                          </div>
+                        )}
+                        <div className="grid grid-cols-3 gap-1 pt-1 text-[10px] font-bold">
+                          <span className="text-emerald-300">PV {fmtStat(b.inGameHp)}</span>
+                          <span className="text-amber-300">Ph {fmtStat(b.inGameStrikeAtk)}</span>
+                          <span className="text-sky-300">Én {fmtStat(b.inGameBlastAtk)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
 
@@ -1796,6 +1947,26 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex rounded-xl border border-amber-400/40 bg-black/60 p-0.5 text-[11px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setAiScope("box")}
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    aiScope === "box" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                  }`}
+                >
+                  Depuis Ma Box
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiScope("all")}
+                  className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                    aiScope === "all" ? "bg-purple-500 text-white" : "text-purple-200"
+                  }`}
+                >
+                  Tout le Jeu (14★ Z7 Max)
+                </button>
+              </div>
               {(
                 [
                   { id: "balanced", label: "Méta PvP Équilibré" },
@@ -2322,6 +2493,82 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 Ma Box uniquement
               </label>
             </div>
+
+            {/* Dual Suggestions: Best in My Box vs Best in Game (even if not owned!) */}
+            {pickerSuggestions && !pickerSearch.trim() && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/45 p-2.5">
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                    Meilleurs dans Ma Box
+                  </div>
+                  {pickerSuggestions.bestFromBox.length === 0 ? (
+                    <p className="text-[10px] text-zinc-500">Ajoute des persos dans ta Box pour voir tes suggestions.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {pickerSuggestions.bestFromBox.slice(0, 3).map((s) => (
+                        <button
+                          key={s.unitId}
+                          type="button"
+                          onClick={() => assignSlot(activeSlotPicker, s.unitId)}
+                          className="flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-2 py-1 text-left hover:bg-emerald-500/20 cursor-pointer"
+                        >
+                          {s.imageUrl && (
+                            <img
+                              src={s.imageUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="h-6 w-6 rounded object-cover"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="truncate max-w-[120px] text-[10px] font-bold text-white">
+                              {s.name}
+                            </div>
+                            <div className="truncate max-w-[120px] text-[8px] text-emerald-200">
+                              {s.reason}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-purple-300">
+                    Meilleurs du Jeu (Hors Box inclus)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {pickerSuggestions.bestInGame.slice(0, 3).map((s) => (
+                      <button
+                        key={s.unitId}
+                        type="button"
+                        onClick={() => assignSlot(activeSlotPicker, s.unitId)}
+                        className="flex items-center gap-1.5 rounded-lg border border-purple-400/35 bg-purple-500/10 px-2 py-1 text-left hover:bg-purple-500/20 cursor-pointer"
+                      >
+                        {s.imageUrl && (
+                          <img
+                            src={s.imageUrl}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="h-6 w-6 rounded object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate max-w-[120px] text-[10px] font-bold text-white">
+                            {s.name}
+                          </div>
+                          <div className="truncate max-w-[120px] text-[8px] text-purple-200">
+                            {s.owned ? "✓ Box · " : "Hors Box · "}
+                            {s.reason}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="overflow-y-auto grid grid-cols-6 gap-1 sm:gap-2 pr-1">
               {pickerCandidates.map((u) => {
                 const owned = boxState.owned[u.id];
