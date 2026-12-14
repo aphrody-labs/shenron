@@ -15,6 +15,8 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   "static.wixstatic.com",
   "www.dbs-cardgame.com",
   "dbs-cardgame.com",
+  "www.dbzcollection.fr",
+  "dbzcollection.fr",
   "cdn.dragonballfr.com",
 ]);
 
