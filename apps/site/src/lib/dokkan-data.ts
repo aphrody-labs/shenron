@@ -8,15 +8,47 @@ export type DokkanType = "AGL" | "TEQ" | "INT" | "STR" | "PHY";
 export type DokkanAlignment = "Super" | "Extreme";
 export type DokkanRarity = "LR" | "TUR";
 export type DokkanDupePct = 55 | 69 | 79 | 90 | 100;
+export type DokkanTier = "Z+" | "Z" | "S+" | "S" | "A" | "B";
+export type DokkanOrbTier = "bronze" | "silver" | "gold";
+
+export interface DokkanSkillOrbDef {
+  id: string;
+  tier: DokkanOrbTier;
+  name: string;
+  hp: number;
+  atk: number;
+  def: number;
+  crit: number;
+  aa: number;
+  dodge: number;
+}
+
+export interface DokkanSupportMemoryDef {
+  id: string;
+  name: string;
+  targetCategory: string; // "ALL" or category name
+  atkPct: number;
+  defPct: number;
+  hpPct: number;
+  description: string;
+}
+
+export interface DokkanCropConfig {
+  x: number;
+  y: number;
+  zoom: number;
+  customUrl?: string;
+}
 
 export interface DokkanUnit {
   id: string;
   name: string;
   subtitle: string;
+  saga?: string;
   rarity: DokkanRarity;
   type: DokkanType;
   alignment: DokkanAlignment;
-  tier: "Z+" | "Z" | "S+" | "S";
+  tier: DokkanTier;
   basePower: number;
   /** 170% base Leader Skill categories */
   leaderCategories: readonly string[];
@@ -27,24 +59,155 @@ export interface DokkanUnit {
   ezaAvailable?: boolean;
   sezaAvailable?: boolean;
   wikiSlug?: string;
+  imageUrl?: string;
 }
 
 export interface DokkanOwnedEntry {
   dupePct: DokkanDupePct; // 55, 69, 79, 90, 100 (Rainbow)
   eza: boolean;
+  seza?: boolean;
   linkLevel: number; // 1..10
+  skillOrbs?: {
+    bronze?: string | null;
+    silver?: string | null;
+    gold?: string | null;
+  };
 }
 
 export interface DokkanSavedTeam {
   id: string;
   name: string;
   slotIds: (string | null)[]; // length 6: [leader, ...5 allies]
+  supportMemoryId?: string | null;
   updatedAt: number;
 }
 
 export interface DokkanBoxState {
   owned: Record<string, DokkanOwnedEntry>;
   teams: DokkanSavedTeam[];
+  crops?: Record<string, DokkanCropConfig>;
+  supportMemoryId?: string | null;
+}
+
+export const DOKKAN_SAGAS = [
+  "Film : Super Hero",
+  "Saga Survie de l'Univers",
+  "Film : Broly",
+  "Saga Boo (Z)",
+  "Saga Futur (DBS)",
+  "Saga Cell (Z)",
+  "Saga Freezer (Z)",
+  "Saga Saiyan (Z)",
+  "Films (Z)",
+  "Dragon Ball GT",
+  "Dragon Ball (Origine)",
+  "Dragon Ball Daima",
+] as const;
+
+export const DOKKAN_SKILL_ORBS: readonly DokkanSkillOrbDef[] = [
+  // Bronze
+  { id: "orb-b-def700", tier: "bronze", name: "DÉF +700 (EX)", hp: 0, atk: 0, def: 700, crit: 0, aa: 0, dodge: 0 },
+  { id: "orb-b-atk700", tier: "bronze", name: "ATQ +700 (EX)", hp: 0, atk: 700, def: 0, crit: 0, aa: 0, dodge: 0 },
+  { id: "orb-b-hp1100", tier: "bronze", name: "PV +1 100 (EX)", hp: 1100, atk: 0, def: 0, crit: 0, aa: 0, dodge: 0 },
+  { id: "orb-b-dodge2", tier: "bronze", name: "Esquive +2 · DÉF +400", hp: 0, atk: 0, def: 400, crit: 0, aa: 0, dodge: 2 },
+  // Silver
+  { id: "orb-s-aa5", tier: "silver", name: "Attaque Supp. +5 · DÉF +600", hp: 0, atk: 0, def: 600, crit: 0, aa: 5, dodge: 0 },
+  { id: "orb-s-crit5", tier: "silver", name: "Critique +5 · ATQ +600", hp: 0, atk: 600, def: 0, crit: 5, aa: 0, dodge: 0 },
+  { id: "orb-s-dodge5", tier: "silver", name: "Esquive +5 · DÉF +500", hp: 0, atk: 0, def: 500, crit: 0, aa: 0, dodge: 5 },
+  { id: "orb-s-def900", tier: "silver", name: "DÉF +900 · PV +600", hp: 600, atk: 0, def: 900, crit: 0, aa: 0, dodge: 0 },
+  // Gold
+  { id: "orb-g-aa6-def", tier: "gold", name: "Attaque Supp. +6 · DÉF +800", hp: 0, atk: 0, def: 800, crit: 0, aa: 6, dodge: 0 },
+  { id: "orb-g-crit6-atk", tier: "gold", name: "Critique +6 · ATQ +800", hp: 0, atk: 800, def: 0, crit: 6, aa: 0, dodge: 0 },
+  { id: "orb-g-dodge6-def", tier: "gold", name: "Esquive +6 · DÉF +700", hp: 0, atk: 0, def: 700, crit: 0, aa: 0, dodge: 6 },
+  { id: "orb-g-mix", tier: "gold", name: "ATQ Supp. +4 · Crit +4 · PV +800", hp: 800, atk: 400, def: 400, crit: 4, aa: 4, dodge: 0 },
+];
+
+export const DOKKAN_SKILL_ORB_MAP: Record<string, DokkanSkillOrbDef> = Object.fromEntries(
+  DOKKAN_SKILL_ORBS.map((o) => [o.id, o]),
+);
+
+export const DOKKAN_SUPPORT_MEMORIES: readonly DokkanSupportMemoryDef[] = [
+  {
+    id: "mem-u7-pride",
+    name: "La fierté de l'Univers 7",
+    targetCategory: "Representatives of Universe 7",
+    atkPct: 15,
+    defPct: 15,
+    hpPct: 5,
+    description: "ATQ & DÉF +15 % pour Représentants de l'Univers 7 (permanent).",
+  },
+  {
+    id: "mem-super-hero",
+    name: "Éveil du Super Héros",
+    targetCategory: "Super Heroes",
+    atkPct: 12,
+    defPct: 18,
+    hpPct: 5,
+    description: "ATQ +12 % & DÉF +18 % pour Super Héros.",
+  },
+  {
+    id: "mem-kakarot",
+    name: "Kakarot ! (Héros des Films)",
+    targetCategory: "Movie Heroes",
+    atkPct: 15,
+    defPct: 15,
+    hpPct: 0,
+    description: "ATQ & DÉF +15 % pour Héros des Films.",
+  },
+  {
+    id: "mem-movie-bosses",
+    name: "Fureur du Saiyan Légendaire",
+    targetCategory: "Movie Bosses",
+    atkPct: 18,
+    defPct: 12,
+    hpPct: 0,
+    description: "ATQ +18 % & DÉF +12 % pour Boss des Films.",
+  },
+  {
+    id: "mem-buu-genkidama",
+    name: "Le Genkidama de la Terre",
+    targetCategory: "Majin Buu Saga",
+    atkPct: 15,
+    defPct: 15,
+    hpPct: 8,
+    description: "ATQ & DÉF +15 %, PV +8 % pour Saga Boo.",
+  },
+  {
+    id: "mem-zeno-button",
+    name: "Bouton de Zen'ô (Universel)",
+    targetCategory: "ALL",
+    atkPct: 10,
+    defPct: 10,
+    hpPct: 5,
+    description: "ATQ & DÉF +10 %, PV +5 % pour toute l'équipe.",
+  },
+];
+
+export const DOKKAN_SUPPORT_MEMORY_MAP: Record<string, DokkanSupportMemoryDef> = Object.fromEntries(
+  DOKKAN_SUPPORT_MEMORIES.map((m) => [m.id, m]),
+);
+
+export function getDokkanUnitSaga(unit: DokkanUnit): string {
+  if (unit.saga) return unit.saga;
+  const cats = new Set(unit.categories);
+  const txt = `${unit.name} ${unit.subtitle}`.toLowerCase();
+  if (txt.includes("beast") || txt.includes("gamma") || txt.includes("orange piccolo")) {
+    return "Film : Super Hero";
+  }
+  if (cats.has("Representatives of Universe 7") || txt.includes("ultra instinct") || txt.includes("jiren")) {
+    return "Saga Survie de l'Univers";
+  }
+  if (txt.includes("broly") && (txt.includes("blue") || txt.includes("9e") || txt.includes("super"))) {
+    return "Film : Broly";
+  }
+  if (cats.has("Majin Buu Saga")) return "Saga Boo (Z)";
+  if (cats.has("Future Saga")) return "Saga Futur (DBS)";
+  if (cats.has("Movie Heroes") || cats.has("Movie Bosses")) return "Films (Z)";
+  if (cats.has("Wicked Bloodline") || txt.includes("freezer")) return "Saga Freezer (Z)";
+  if (txt.includes("cell") || txt.includes("c-17") || txt.includes("c-18")) return "Saga Cell (Z)";
+  if (txt.includes("gt") || txt.includes("ssj4") || txt.includes("omega")) return "Dragon Ball GT";
+  if (txt.includes("23e") || txt.includes("tenkaichi")) return "Dragon Ball (Origine)";
+  return "Saga Saiyan (Z)";
 }
 
 export const DOKKAN_TYPES: Record<
@@ -862,13 +1025,96 @@ export function leaderBoostPct(leader: DokkanUnit, unit: DokkanUnit): 200 | 170 
   return hasBonus ? 200 : 170;
 }
 
+export interface DokkanComputedStats {
+  hp: number;
+  atk: number;
+  def: number;
+  crit: number;
+  aa: number;
+  dodge: number;
+  power: number;
+}
+
+export function computeDokkanUnitStats(
+  unit: DokkanUnit,
+  entry?: DokkanOwnedEntry,
+  leaderPct: 0 | 170 | 200 = 200,
+  supportMemory?: DokkanSupportMemoryDef | null,
+): DokkanComputedStats {
+  const dupe = entry?.dupePct ?? 55;
+  const dupeAdd =
+    dupe === 100 ? 5000 : dupe === 90 ? 4100 : dupe === 79 ? 3300 : dupe === 69 ? 2500 : 2000;
+  const rarityBase = unit.rarity === "LR" ? 1.18 : 0.94;
+  const pScale = 0.72 + (unit.basePower / 100) * 0.36;
+
+  let hp = Math.round(14800 * rarityBase * pScale + dupeAdd);
+  let atk = Math.round(15600 * rarityBase * pScale + dupeAdd);
+  let def = Math.round(9800 * rarityBase * pScale + Math.round(dupeAdd * 0.85));
+
+  if ((unit.ezaAvailable || unit.sezaAvailable) && entry?.eza) {
+    hp = Math.round(hp * 1.12);
+    atk = Math.round(atk * 1.15);
+    def = Math.round(def * 1.18);
+  }
+  if (unit.sezaAvailable && entry?.seza) {
+    atk = Math.round(atk * 1.12);
+    def = Math.round(def * 1.15);
+  }
+
+  let crit = dupe >= 79 ? 11 : dupe >= 69 ? 6 : 5;
+  let aa = dupe >= 90 ? 14 : dupe >= 69 ? 9 : 5;
+  let dodge = dupe === 100 ? 5 : 3;
+
+  const orbs = entry?.skillOrbs;
+  for (const orbId of [orbs?.bronze, orbs?.silver, orbs?.gold]) {
+    if (!orbId) continue;
+    const defOrb = DOKKAN_SKILL_ORB_MAP[orbId];
+    if (!defOrb) continue;
+    hp += defOrb.hp;
+    atk += defOrb.atk;
+    def += defOrb.def;
+    crit += defOrb.crit;
+    aa += defOrb.aa;
+    dodge += defOrb.dodge;
+  }
+
+  // Link levels (LL 1..10) add up to +18% effective ATK/DEF
+  const ll = Math.max(1, Math.min(10, entry?.linkLevel ?? 5));
+  const llMult = 1 + (ll - 1) * 0.02;
+
+  // Double Leader Skill multiplier (e.g. 200% x 2 = +400% -> x5.0)
+  const leadMult = 1 + (leaderPct * 2) / 100;
+
+  // Support memory bonus if matching category or ALL
+  const memApplies =
+    supportMemory &&
+    (supportMemory.targetCategory === "ALL" ||
+      unit.categories.includes(supportMemory.targetCategory));
+  const memHpMult = memApplies ? 1 + supportMemory.hpPct / 100 : 1;
+  const memAtkMult = memApplies ? 1 + supportMemory.atkPct / 100 : 1;
+  const memDefMult = memApplies ? 1 + supportMemory.defPct / 100 : 1;
+
+  const finalHp = Math.round(hp * leadMult * memHpMult);
+  const finalAtk = Math.round(atk * leadMult * llMult * memAtkMult);
+  const finalDef = Math.round(def * leadMult * llMult * memDefMult);
+  const power = Math.round(
+    (finalHp * 0.12 + finalAtk * 0.48 + finalDef * 0.4) / 1000 + (crit + aa + dodge) * 1.5,
+  );
+
+  return { hp: finalHp, atk: finalAtk, def: finalDef, crit, aa, dodge, power };
+}
+
 export function effectiveDokkanPower(unit: DokkanUnit, entry?: DokkanOwnedEntry): number {
   const dupe = entry?.dupePct ?? 55;
   const dupeMult =
     dupe === 100 ? 1.28 : dupe === 90 ? 1.22 : dupe === 79 ? 1.16 : dupe === 69 ? 1.09 : 1.0;
   const ezaBonus = (unit.ezaAvailable || unit.sezaAvailable) && entry?.eza ? 6 : 0;
+  const sezaBonus = unit.sezaAvailable && entry?.seza ? 5 : 0;
   const llBonus = ((entry?.linkLevel ?? 5) - 1) * 0.7;
-  return Math.round(unit.basePower * dupeMult + ezaBonus + llBonus);
+  const orbs = entry?.skillOrbs;
+  const orbBonus =
+    (orbs?.bronze ? 1.5 : 0) + (orbs?.silver ? 2.5 : 0) + (orbs?.gold ? 3.5 : 0);
+  return Math.round(unit.basePower * dupeMult + ezaBonus + sezaBonus + llBonus + orbBonus);
 }
 
 export interface DokkanRotationPlan {
@@ -887,6 +1133,10 @@ export interface DokkanTeamAnalysis {
   avgLinksPerPair: number;
   typeCounts: Record<DokkanType, number>;
   rotations: DokkanRotationPlan | null;
+  totalTeamHp: number;
+  avgUnitAtk: number;
+  avgUnitDef: number;
+  supportMemory: DokkanSupportMemoryDef | null;
   totalScore: number;
   warnings: string[];
   strengths: string[];
@@ -895,10 +1145,14 @@ export interface DokkanTeamAnalysis {
 export function analyzeDokkanTeam(
   slotIds: (string | null)[],
   owned: Record<string, DokkanOwnedEntry>,
+  unitLookup?: Record<string, DokkanUnit>,
+  supportMemoryId?: string | null,
 ): DokkanTeamAnalysis {
-  const units = slotIds.map((id) => (id ? (DOKKAN_UNIT_MAP[id] ?? null) : null));
+  const map = unitLookup ?? DOKKAN_UNIT_MAP;
+  const units = slotIds.map((id) => (id ? (map[id] ?? null) : null));
   const present = units.filter((u): u is DokkanUnit => u !== null);
   const leader = units[0];
+  const supportMemory = supportMemoryId ? (DOKKAN_SUPPORT_MEMORY_MAP[supportMemoryId] ?? null) : null;
 
   const typeCounts: Record<DokkanType, number> = { AGL: 0, TEQ: 0, INT: 0, STR: 0, PHY: 0 };
   for (const u of present) typeCounts[u.type] += 1;
@@ -912,6 +1166,10 @@ export function analyzeDokkanTeam(
       avgLinksPerPair: 0,
       typeCounts,
       rotations: null,
+      totalTeamHp: 0,
+      avgUnitAtk: 0,
+      avgUnitDef: 0,
+      supportMemory,
       totalScore: 0,
       warnings: ["Place un Leader en Emplacement #1 pour activer l'aptitude leader."],
       strengths: [],
@@ -921,12 +1179,27 @@ export function analyzeDokkanTeam(
   let covered200 = 0;
   let covered170 = 0;
   const uncovered: DokkanUnit[] = [];
+  let totalTeamHp = 0;
+  let totalAtk = 0;
+  let totalDef = 0;
+
   for (const u of present) {
     const pct = leaderBoostPct(leader, u);
     if (pct === 200) covered200++;
     else if (pct === 170) covered170++;
     else uncovered.push(u);
+
+    const stats = computeDokkanUnitStats(u, owned[u.id], pct, supportMemory);
+    totalTeamHp += stats.hp;
+    totalAtk += stats.atk;
+    totalDef += stats.def;
   }
+  // Friend Leader also contributes HP to the team pool (7th member)
+  const friendStats = computeDokkanUnitStats(leader, owned[leader.id], 200, supportMemory);
+  totalTeamHp += friendStats.hp;
+
+  const avgUnitAtk = Math.round(totalAtk / Math.max(1, present.length));
+  const avgUnitDef = Math.round(totalDef / Math.max(1, present.length));
 
   // Pairwise link score
   let pairCount = 0;
@@ -995,6 +1268,9 @@ export function analyzeDokkanTeam(
   if (avgLinksPerPair >= 3.0) {
     strengths.push(`Excellente fluidité de liens (${avgLinksPerPair} liens/duo en moyenne).`);
   }
+  if (supportMemory) {
+    strengths.push(`Mémoire de Soutien active : ${supportMemory.name}.`);
+  }
 
   const avgPower =
     present.reduce((acc, u) => acc + effectiveDokkanPower(u, owned[u.id]), 0) /
@@ -1005,6 +1281,7 @@ export function analyzeDokkanTeam(
       covered170 * 35 -
       uncovered.length * 140 +
       avgLinksPerPair * 45 +
+      (supportMemory ? 35 : 0) +
       (rotations ? (rotations.rot1Links.length + rotations.rot2Links.length) * 18 : 0),
   );
 
@@ -1016,6 +1293,10 @@ export function analyzeDokkanTeam(
     avgLinksPerPair,
     typeCounts,
     rotations,
+    totalTeamHp,
+    avgUnitAtk,
+    avgUnitDef,
+    supportMemory,
     totalScore,
     warnings,
     strengths,
@@ -1024,19 +1305,38 @@ export function analyzeDokkanTeam(
 
 export type DokkanOptimizerMode = "best_200" | "links" | "super" | "extreme" | "leader";
 
+export function recommendSupportMemory(units: DokkanUnit[]): DokkanSupportMemoryDef {
+  let best = DOKKAN_SUPPORT_MEMORIES[DOKKAN_SUPPORT_MEMORIES.length - 1]!;
+  let bestCount = 0;
+  for (const m of DOKKAN_SUPPORT_MEMORIES) {
+    if (m.targetCategory === "ALL") continue;
+    const count = units.filter((u) => u.categories.includes(m.targetCategory)).length;
+    if (count > bestCount && count >= 4) {
+      bestCount = count;
+      best = m;
+    }
+  }
+  return best;
+}
+
 export function optimizeDokkanTeam(
   owned: Record<string, DokkanOwnedEntry>,
   mode: DokkanOptimizerMode,
   forcedLeaderId?: string | null,
+  roster?: readonly DokkanUnit[],
 ): {
   slotIds: string[];
+  recommendedMemoryId: string;
   analysis: DokkanTeamAnalysis;
   reasons: string[];
   usedFullRosterFallback: boolean;
 } {
-  const ownedUnits = DOKKAN_ROSTER.filter((u) => Boolean(owned[u.id]));
+  const fullRoster = roster && roster.length > 0 ? roster : DOKKAN_ROSTER;
+  const unitMap: Record<string, DokkanUnit> = Object.fromEntries(fullRoster.map((u) => [u.id, u]));
+
+  const ownedUnits = fullRoster.filter((u) => Boolean(owned[u.id]));
   const usedFullRosterFallback = ownedUnits.length < 6;
-  const basePool = usedFullRosterFallback ? [...DOKKAN_ROSTER] : ownedUnits;
+  const basePool = usedFullRosterFallback ? [...fullRoster].slice(0, 60) : ownedUnits;
   const pool =
     mode === "super"
       ? basePool.filter((u) => u.alignment === "Super")
@@ -1045,16 +1345,20 @@ export function optimizeDokkanTeam(
         : basePool;
   const effectivePool = pool.length >= 6 ? pool : basePool;
 
-  const leaders =
-    mode === "leader" && forcedLeaderId && DOKKAN_UNIT_MAP[forcedLeaderId]
-      ? [DOKKAN_UNIT_MAP[forcedLeaderId]!]
-      : effectivePool;
+  // Cap leader search to top 35 strongest candidates for instant execution even with 600+ box units
+  const candidateLeaders =
+    mode === "leader" && forcedLeaderId && unitMap[forcedLeaderId]
+      ? [unitMap[forcedLeaderId]!]
+      : [...effectivePool]
+          .sort((a, b) => effectiveDokkanPower(b, owned[b.id]) - effectiveDokkanPower(a, owned[a.id]))
+          .slice(0, 35);
 
   let bestSlots = effectivePool.slice(0, 6).map((u) => u.id);
   let bestObj = -1e9;
-  let bestAnalysis = analyzeDokkanTeam(bestSlots, owned);
+  let bestMem = recommendSupportMemory(effectivePool.slice(0, 6));
+  let bestAnalysis = analyzeDokkanTeam(bestSlots, owned, unitMap, bestMem.id);
 
-  for (const leader of leaders) {
+  for (const leader of candidateLeaders) {
     const eligible = effectivePool
       .filter((u) => u.id !== leader.id)
       .map((u) => {
@@ -1072,22 +1376,31 @@ export function optimizeDokkanTeam(
     const picked = [leader, ...eligible.slice(0, 5).map((x) => x.u)];
     if (picked.length < 6) continue;
     const slots = picked.map((u) => u.id);
-    const analysis = analyzeDokkanTeam(slots, owned);
+    const mem = recommendSupportMemory(picked);
+    const analysis = analyzeDokkanTeam(slots, owned, unitMap, mem.id);
     const obj =
       mode === "links" ? analysis.totalScore + analysis.avgLinksPerPair * 90 : analysis.totalScore;
     if (obj > bestObj) {
       bestObj = obj;
       bestSlots = slots;
+      bestMem = mem;
       bestAnalysis = analysis;
     }
   }
 
-  const lead = DOKKAN_UNIT_MAP[bestSlots[0]!]!;
+  const lead = unitMap[bestSlots[0]!] ?? fullRoster[0]!;
   const reasons: string[] = [
     `Leader optimal : ${lead.name} (${lead.rarity} ${DOKKAN_TYPES[lead.type].label}) — couvre ${bestAnalysis.covered200} unités à 200 % et ${bestAnalysis.covered170} à 170 %.`,
-    `Ami Leader recommandé : un second ${lead.name} (double Leader Skill 200 %).`,
+    `Ami Leader recommandé : un second ${lead.name} · PV totaux estimés : ${bestAnalysis.totalTeamHp.toLocaleString("fr-FR")}.`,
+    `Mémoire de Soutien conseillée : ${bestMem.name} (${bestMem.description})`,
     ...bestAnalysis.strengths.slice(0, 2),
   ];
 
-  return { slotIds: bestSlots, analysis: bestAnalysis, reasons, usedFullRosterFallback };
+  return {
+    slotIds: bestSlots,
+    recommendedMemoryId: bestMem.id,
+    analysis: bestAnalysis,
+    reasons,
+    usedFullRosterFallback,
+  };
 }

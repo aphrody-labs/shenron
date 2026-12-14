@@ -1,1096 +1,1444 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   LEGENDS_ELEMENTS,
+  LEGENDS_EPISODES,
+  LEGENDS_EQUIPMENTS,
+  LEGENDS_EQUIP_MAP,
   LEGENDS_ROSTER,
   LEGENDS_TAGS,
-  LEGENDS_UNIT_MAP,
   analyzeLegendsTeam,
-  effectiveLegendsPower,
-  getMultiZPowerTips,
+  computeLegendsUnitStats,
+  isEquipmentCompatible,
   optimizeLegendsTeam,
+  recommendBestEquipmentsForUnit,
   type LegendsBoxState,
+  type LegendsCropConfig,
   type LegendsElement,
+  type LegendsEquipRank,
+  type LegendsEquippedSlot,
   type LegendsOptimizerMode,
   type LegendsOwnedEntry,
   type LegendsRarity,
-  type LegendsSavedTeam,
   type LegendsUnit,
 } from "@/lib/legends-data";
+import { GameArtworkCropModal } from "@/components/games/GameArtworkCropModal";
 
-const LOCAL_STORAGE_KEY = "dbfr:legends-box:v1";
-
-function StarsDisplay({ stars }: { stars: number }) {
-  const red = Math.max(0, Math.min(7, stars - 7));
-  const yellow = red > 0 ? 7 - red : Math.max(1, Math.min(7, stars));
-  return (
-    <span className="inline-flex items-center gap-0.5 text-[11px] leading-none" title={`${stars}★`}>
-      {Array.from({ length: red }).map((_, i) => (
-        <span key={`r${i}`} className="text-rose-400">
-          ★
-        </span>
-      ))}
-      {Array.from({ length: yellow }).map((_, i) => (
-        <span key={`y${i}`} className="text-amber-300">
-          ★
-        </span>
-      ))}
-      <span className="ml-1 font-mono text-[10px] font-bold text-zinc-300">{stars}★</span>
-    </span>
-  );
-}
-
-function RarityBadge({ rarity }: { rarity: LegendsRarity }) {
-  if (rarity === "ULTRA") {
-    return (
-      <span className="ultra-badge rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
-        ULTRA
-      </span>
-    );
-  }
-  if (rarity === "LL") {
-    return (
-      <span className="ll-badge rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
-        LL
-      </span>
-    );
-  }
-  return (
-    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
-      SP
-    </span>
-  );
-}
-
-export function LegendsHubClient({
-  initialAuthenticated,
-  initialState,
-}: {
+interface Props {
   initialAuthenticated: boolean;
   initialState: LegendsBoxState;
-}) {
-  const [authenticated] = useState(initialAuthenticated);
-  const [boxState, setBoxState] = useState<LegendsBoxState>(initialState);
-  const [activeTab, setActiveTab] = useState<"builder" | "box" | "saved">("builder");
-  const [slotIds, setSlotIds] = useState<(string | null)[]>([null, null, null, null, null, null]);
-  const [teamName, setTeamName] = useState("Ma Team PvP");
-  const [optMode, setOptMode] = useState<LegendsOptimizerMode>("balanced");
-  const [forcedLeaderId, setForcedLeaderId] = useState<string>("");
-  const [aiReasons, setAiReasons] = useState<string[]>([]);
-  const [aiFallbackNote, setAiFallbackNote] = useState(false);
+  roster?: LegendsUnit[];
+}
 
-  // Picker modal state
-  const [pickingSlot, setPickingSlot] = useState<number | null>(null);
-  const [pickerQuery, setPickerQuery] = useState("");
-  const [pickerOwnedOnly, setPickerOwnedOnly] = useState(false);
+const LOCAL_STORAGE_KEY = "shenron.dblegends.box.v2";
+const EQUIP_RANKS: readonly LegendsEquipRank[] = ["Godly", "Z+", "Z", "S", "A"];
+const PAGE_SIZE = 24;
 
-  // Box filters
-  const [boxQuery, setBoxQuery] = useState("");
-  const [boxRarity, setBoxRarity] = useState<"all" | LegendsRarity>("all");
-  const [boxElement, setBoxElement] = useState<"all" | LegendsElement>("all");
-  const [boxTag, setBoxTag] = useState<string>("all");
-  const [boxOwnedOnly, setBoxOwnedOnly] = useState(false);
+function renderStarsBadge(stars: number): { text: string; isRed: boolean } {
+  if (stars <= 7) return { text: `${stars}★`, isRed: false };
+  return { text: `${stars - 7}★ Rouge (${stars}★)`, isRed: true };
+}
 
-  const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
+function fmtStat(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
 
-  // Guest fallback persistence in localStorage
+function equipRankClass(rank: LegendsEquipRank): string {
+  if (rank === "Godly") return "equip-rank-godly";
+  if (rank === "Z+") return "bg-amber-400 text-zinc-950";
+  if (rank === "Z") return "bg-orange-400 text-zinc-950";
+  if (rank === "S") return "bg-sky-400 text-zinc-950";
+  return "bg-zinc-600 text-white";
+}
+
+export function LegendsHubClient({ initialAuthenticated, initialState, roster }: Props) {
+  const fullRoster = roster && roster.length > 0 ? roster : LEGENDS_ROSTER;
+  const unitMap = useMemo<Record<string, LegendsUnit>>(
+    () => Object.fromEntries(fullRoster.map((u) => [u.id, u])),
+    [fullRoster],
+  );
+
+  const [tab, setTab] = useState<"builder" | "box" | "ai">("builder");
+  const [boxState, setBoxState] = useState<LegendsBoxState>(() => ({
+    owned: initialState.owned ?? {},
+    teams: initialState.teams ?? [],
+    crops: initialState.crops ?? {},
+  }));
+  const [slots, setSlots] = useState<(string | null)[]>(() => {
+    const first = initialState.teams[0]?.slotIds;
+    if (first && first.length === 6) return first;
+    return [
+      fullRoster[0]?.id ?? null,
+      fullRoster[1]?.id ?? null,
+      fullRoster[2]?.id ?? null,
+      fullRoster[3]?.id ?? null,
+      fullRoster[4]?.id ?? null,
+      fullRoster[5]?.id ?? null,
+    ];
+  });
+  const [teamName, setTeamName] = useState(
+    initialState.teams[0]?.name ?? "Équipe PvP Principale",
+  );
+  const [activeSlotPicker, setActiveSlotPicker] = useState<number | null>(null);
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [pickerOnlyOwned, setPickerOnlyOwned] = useState(false);
+
+  // Box filters & pagination
+  const [search, setSearch] = useState("");
+  const [filterElem, setFilterElem] = useState<LegendsElement | "ALL">("ALL");
+  const [filterRarity, setFilterRarity] = useState<LegendsRarity | "ALL">("ALL");
+  const [filterEpisode, setFilterEpisode] = useState<string>("ALL");
+  const [filterTag, setFilterTag] = useState<string>("ALL");
+  const [onlyOwned, setOnlyOwned] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [expandedEquipUnitId, setExpandedEquipUnitId] = useState<string | null>(null);
+
+  // Crop modal
+  const [cropUnitId, setCropUnitId] = useState<string | null>(null);
+
+  // AI Optimizer
+  const [aiMode, setAiMode] = useState<LegendsOptimizerMode>("balanced");
+  const [aiForcedLeader, setAiForcedLeader] = useState<string>(fullRoster[0]?.id ?? "");
+  const [aiResult, setAiResult] = useState<ReturnType<typeof optimizeLegendsTeam> | null>(null);
+
+  // Sync status
+  const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load localStorage fallback if guest
   useEffect(() => {
-    if (authenticated) return;
+    if (initialAuthenticated) return;
     try {
       const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as LegendsBoxState;
-        if (parsed && typeof parsed === "object" && parsed.owned) {
-          setBoxState({
-            owned: parsed.owned ?? {},
-            teams: Array.isArray(parsed.teams) ? parsed.teams : [],
-          });
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<LegendsBoxState>;
+      if (parsed && typeof parsed === "object") {
+        setBoxState({
+          owned: parsed.owned && typeof parsed.owned === "object" ? parsed.owned : {},
+          teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+          crops: parsed.crops && typeof parsed.crops === "object" ? parsed.crops : {},
+        });
+        if (parsed.teams?.[0]?.slotIds?.length === 6) {
+          setSlots(parsed.teams[0].slotIds);
+          setTeamName(parsed.teams[0].name);
         }
       }
     } catch {
-      // ignore
+      // ignore invalid localStorage
     }
-  }, [authenticated]);
+  }, [initialAuthenticated]);
 
-  const persistState = async (next: LegendsBoxState, silent = false) => {
-    setBoxState(next);
-    if (!authenticated) {
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      if (!silent) {
-        setStatusMsg({
-          ok: true,
-          text: "Enregistré localement (connecte-toi avec Discord pour synchroniser sur ton compte).",
-        });
-      }
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await fetch("/api/legends/box", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ state: next }),
-      });
-      if (!res.ok) {
-        if (!silent) setStatusMsg({ ok: false, text: "Erreur lors de la synchronisation." });
+  const persistState = useCallback(
+    (next: LegendsBoxState) => {
+      if (!initialAuthenticated) {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+          setSyncStatus("saved");
+        } catch {
+          setSyncStatus("error");
+        }
         return;
       }
-      if (!silent) {
-        setStatusMsg({ ok: true, text: "Box & équipes Dragon Ball Legends synchronisées !" });
+      setSyncStatus("saving");
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(async () => {
+        try {
+          const res = await fetch("/api/legends/box", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ state: next }),
+          });
+          setSyncStatus(res.ok ? "saved" : "error");
+        } catch {
+          setSyncStatus("error");
+        }
+      }, 450);
+    },
+    [initialAuthenticated],
+  );
+
+  const updateBox = useCallback(
+    (updater: (prev: LegendsBoxState) => LegendsBoxState) => {
+      setBoxState((prev) => {
+        const next = updater(prev);
+        persistState(next);
+        return next;
+      });
+    },
+    [persistState],
+  );
+
+  const toggleOwned = (unit: LegendsUnit) => {
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      if (nextOwned[unit.id]) {
+        delete nextOwned[unit.id];
+      } else {
+        nextOwned[unit.id] = {
+          stars: unit.rarity === "ULTRA" ? 5 : unit.rarity === "LL" ? 6 : 7,
+          zenkai: unit.zenkaiEligible ? 7 : 0,
+          artsBoost: false,
+          equipments: recommendBestEquipmentsForUnit(unit),
+        };
       }
-    } finally {
-      setSaving(false);
-    }
+      return { ...prev, owned: nextOwned };
+    });
   };
 
-  const ownedCount = useMemo(() => Object.keys(boxState.owned).length, [boxState.owned]);
-  const analysis = useMemo(
-    () => analyzeLegendsTeam(slotIds, boxState.owned),
-    [slotIds, boxState.owned],
-  );
-  const multiZTips = useMemo(() => getMultiZPowerTips(boxState.owned), [boxState.owned]);
+  const patchOwned = (unitId: string, patch: Partial<LegendsOwnedEntry>) => {
+    updateBox((prev) => {
+      const cur = prev.owned[unitId] ?? { stars: 6, zenkai: 0, artsBoost: false, equipments: [null, null, null] };
+      return {
+        ...prev,
+        owned: {
+          ...prev.owned,
+          [unitId]: { ...cur, ...patch },
+        },
+      };
+    });
+  };
 
-  const filteredBoxRoster = useMemo(() => {
-    const q = boxQuery.trim().toLowerCase();
-    return LEGENDS_ROSTER.filter((u) => {
-      if (boxOwnedOnly && !boxState.owned[u.id]) return false;
-      if (boxRarity !== "all" && u.rarity !== boxRarity) return false;
-      if (boxElement !== "all" && u.element !== boxElement) return false;
-      if (boxTag !== "all" && !u.tags.includes(boxTag)) return false;
-      if (q && !`${u.name} ${u.subtitle} ${u.tags.join(" ")}`.toLowerCase().includes(q))
+  const setEquipSlot = (
+    unitId: string,
+    slotIndex: number,
+    slotValue: LegendsEquippedSlot | null,
+  ) => {
+    updateBox((prev) => {
+      const cur = prev.owned[unitId] ?? { stars: 6, zenkai: 0, artsBoost: false, equipments: [null, null, null] };
+      const equips: (LegendsEquippedSlot | null)[] = [
+        cur.equipments?.[0] ?? null,
+        cur.equipments?.[1] ?? null,
+        cur.equipments?.[2] ?? null,
+      ];
+      equips[slotIndex] = slotValue;
+      return {
+        ...prev,
+        owned: {
+          ...prev.owned,
+          [unitId]: { ...cur, equipments: equips },
+        },
+      };
+    });
+  };
+
+  const autoEquipUnit = (unit: LegendsUnit) => {
+    const best = recommendBestEquipmentsForUnit(unit);
+    patchOwned(unit.id, { equipments: best });
+  };
+
+  const autoEquipWholeTeam = () => {
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const id of slots) {
+        if (!id) continue;
+        const unit = unitMap[id];
+        if (!unit) continue;
+        const cur = nextOwned[id] ?? {
+          stars: unit.rarity === "ULTRA" ? 5 : 6,
+          zenkai: unit.zenkaiEligible ? 7 : 0,
+          artsBoost: false,
+        };
+        nextOwned[id] = {
+          ...cur,
+          equipments: recommendBestEquipmentsForUnit(unit),
+        };
+      }
+      return { ...prev, owned: nextOwned };
+    });
+  };
+
+  const saveCrop = (unitId: string, crop: LegendsCropConfig | null) => {
+    updateBox((prev) => {
+      const nextCrops = { ...(prev.crops ?? {}) };
+      if (!crop) delete nextCrops[unitId];
+      else nextCrops[unitId] = crop;
+      return { ...prev, crops: nextCrops };
+    });
+  };
+
+  const saveCurrentTeam = () => {
+    const cleanName = teamName.trim() || "Équipe PvP";
+    updateBox((prev) => {
+      const existingIdx = prev.teams.findIndex((t) => t.name === cleanName);
+      const entry = {
+        id: existingIdx >= 0 ? prev.teams[existingIdx]!.id : `dbl_${Date.now()}`,
+        name: cleanName,
+        slotIds: [...slots],
+        updatedAt: Date.now(),
+      };
+      const nextTeams =
+        existingIdx >= 0
+          ? prev.teams.map((t, i) => (i === existingIdx ? entry : t))
+          : [entry, ...prev.teams].slice(0, 12);
+      return { ...prev, teams: nextTeams };
+    });
+  };
+
+  const deleteSavedTeam = (id: string) => {
+    updateBox((prev) => ({
+      ...prev,
+      teams: prev.teams.filter((t) => t.id !== id),
+    }));
+  };
+
+  const assignSlot = (slotIdx: number, unitId: string | null) => {
+    setSlots((prev) => {
+      const next = [...prev];
+      if (unitId) {
+        for (let i = 0; i < next.length; i++) {
+          if (next[i] === unitId) next[i] = null;
+        }
+      }
+      next[slotIdx] = unitId;
+      return next;
+    });
+    setActiveSlotPicker(null);
+  };
+
+  const analysis = useMemo(
+    () => analyzeLegendsTeam(slots, boxState.owned, unitMap),
+    [slots, boxState.owned, unitMap],
+  );
+
+  const ownedCount = Object.keys(boxState.owned).length;
+  const ultraCount = Object.keys(boxState.owned).filter(
+    (id) => unitMap[id]?.rarity === "ULTRA",
+  ).length;
+  const llCount = Object.keys(boxState.owned).filter((id) => unitMap[id]?.rarity === "LL").length;
+
+  const filteredBox = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return fullRoster.filter((u) => {
+      if (onlyOwned && !boxState.owned[u.id]) return false;
+      if (filterElem !== "ALL" && u.element !== filterElem) return false;
+      if (filterRarity !== "ALL" && u.rarity !== filterRarity) return false;
+      if (filterEpisode !== "ALL" && u.episode !== filterEpisode) return false;
+      if (filterTag !== "ALL" && !u.tags.includes(filterTag)) return false;
+      if (
+        q &&
+        !`${u.name} ${u.subtitle} ${u.episode} ${u.tags.join(" ")}`.toLowerCase().includes(q)
+      ) {
         return false;
+      }
       return true;
     });
-  }, [boxQuery, boxRarity, boxElement, boxTag, boxOwnedOnly, boxState.owned]);
+  }, [fullRoster, search, filterElem, filterRarity, filterEpisode, filterTag, onlyOwned, boxState.owned]);
 
-  const pickerUnits = useMemo(() => {
-    const q = pickerQuery.trim().toLowerCase();
-    const usedSet = new Set(slotIds.filter((x): x is string => Boolean(x)));
-    return [...LEGENDS_ROSTER]
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [search, filterElem, filterRarity, filterEpisode, filterTag, onlyOwned]);
+
+  const pickerCandidates = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return fullRoster
       .filter((u) => {
-        if (pickerOwnedOnly && !boxState.owned[u.id]) return false;
-        if (q && !`${u.name} ${u.subtitle} ${u.tags.join(" ")}`.toLowerCase().includes(q)) {
+        if (pickerOnlyOwned && !boxState.owned[u.id]) return false;
+        if (
+          q &&
+          !`${u.name} ${u.subtitle} ${u.episode} ${u.tags.join(" ")}`.toLowerCase().includes(q)
+        ) {
           return false;
         }
         return true;
       })
-      .sort((a, b) => {
-        const aOwned = boxState.owned[a.id] ? 1 : 0;
-        const bOwned = boxState.owned[b.id] ? 1 : 0;
-        if (aOwned !== bOwned) return bOwned - aOwned;
-        const aUsed = usedSet.has(a.id) ? 1 : 0;
-        const bUsed = usedSet.has(b.id) ? 1 : 0;
-        if (aUsed !== bUsed) return aUsed - bUsed;
-        return (
-          effectiveLegendsPower(b, boxState.owned[b.id]) -
-          effectiveLegendsPower(a, boxState.owned[a.id])
-        );
-      });
-  }, [pickerQuery, pickerOwnedOnly, boxState.owned, slotIds]);
+      .slice(0, 60);
+  }, [fullRoster, pickerSearch, pickerOnlyOwned, boxState.owned]);
 
-  const toggleOwned = (unit: LegendsUnit) => {
-    const nextOwned = { ...boxState.owned };
-    if (nextOwned[unit.id]) {
-      delete nextOwned[unit.id];
-    } else {
-      nextOwned[unit.id] = {
-        stars: unit.rarity === "ULTRA" ? 5 : 6,
-        zenkai: unit.zenkaiEligible ? 7 : 0,
-        artsBoost: false,
-      };
-    }
-    void persistState({ ...boxState, owned: nextOwned }, true);
-  };
-
-  const updateOwned = (unitId: string, patch: Partial<LegendsOwnedEntry>) => {
-    const cur = boxState.owned[unitId] ?? { stars: 6, zenkai: 0, artsBoost: false };
-    const nextOwned = {
-      ...boxState.owned,
-      [unitId]: {
-        stars: Math.max(1, Math.min(14, patch.stars ?? cur.stars)),
-        zenkai: Math.max(0, Math.min(7, patch.zenkai ?? cur.zenkai)),
-        artsBoost: patch.artsBoost ?? cur.artsBoost,
-      },
-    };
-    void persistState({ ...boxState, owned: nextOwned }, true);
-  };
-
-  const handleOptimize = () => {
+  const runAi = () => {
     const res = optimizeLegendsTeam(
       boxState.owned,
-      optMode,
-      optMode === "leader" ? forcedLeaderId || null : null,
+      aiMode,
+      aiMode === "leader" ? aiForcedLeader : undefined,
+      fullRoster,
     );
-    setSlotIds(res.slotIds);
-    setAiReasons(res.reasons);
-    setAiFallbackNote(res.usedFullRosterFallback);
-    setStatusMsg({
-      ok: true,
-      text: res.usedFullRosterFallback
-        ? "Équipe méta générée (ajoute au moins 6 persos dans « Ma Box » pour optimiser sur TA box exacte)."
-        : "🤖 Meilleure équipe calculée à partir de ta Box et de tes étoiles !",
+    setAiResult(res);
+  };
+
+  const applyAiTeam = () => {
+    if (!aiResult) return;
+    setSlots(aiResult.slotIds);
+    setTeamName(
+      aiMode === "leader"
+        ? "IA · Autour du Leader"
+        : aiMode === "balanced"
+          ? "IA · PvP Équilibré"
+          : aiMode === "zenkai"
+            ? "IA · Zenkai Max"
+            : "IA · Synergie Z",
+    );
+    // Also apply AI recommended equipments to owned units in the team
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const id of aiResult.slotIds) {
+        const rec = aiResult.recommendedEquips[id];
+        if (!rec || !nextOwned[id]) continue;
+        nextOwned[id] = { ...nextOwned[id]!, equipments: rec };
+      }
+      return { ...prev, owned: nextOwned };
     });
+    setTab("builder");
   };
 
-  const handleSaveTeam = () => {
-    if (slotIds.every((s) => !s)) {
-      setStatusMsg({ ok: false, text: "Ajoute au moins un personnage avant de sauvegarder." });
-      return;
-    }
-    const cleanName = teamName.trim() || "Équipe Legends";
-    const newTeam: LegendsSavedTeam = {
-      id: `team_${Date.now().toString(36)}`,
-      name: cleanName,
-      slotIds: [...slotIds],
-      updatedAt: Date.now(),
-    };
-    const nextTeams = [newTeam, ...boxState.teams.filter((t) => t.name !== cleanName)].slice(0, 10);
-    void persistState({ ...boxState, teams: nextTeams }, false);
+  const renderArtBackground = (unit: LegendsUnit, isSlot: boolean) => {
+    const crop = boxState.crops?.[unit.id];
+    const src = crop?.customUrl || unit.imageUrl;
+    if (!src) return null;
+    const x = crop?.x ?? 50;
+    const y = crop?.y ?? 18;
+    const zoom = crop?.zoom ?? 112;
+    return (
+      <div className="game-art-layer" aria-hidden="true">
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          style={{
+            objectPosition: `${x}% ${y}%`,
+            transform: `scale(${zoom / 100})`,
+          }}
+        />
+        <div className={isSlot ? "game-art-fade-slot" : "game-art-fade"} />
+      </div>
+    );
   };
 
-  const handleDeleteTeam = (id: string) => {
-    const nextTeams = boxState.teams.filter((t) => t.id !== id);
-    void persistState({ ...boxState, teams: nextTeams }, false);
-  };
-
-  const handlePickUnit = (unitId: string) => {
-    if (pickingSlot === null) return;
-    setSlotIds((prev) => {
-      const next = prev.map((id) => (id === unitId ? null : id));
-      next[pickingSlot] = unitId;
-      return next;
-    });
-    setPickingSlot(null);
-  };
+  const cropTargetUnit = cropUnitId ? unitMap[cropUnitId] ?? null : null;
 
   return (
     <div className="space-y-6 pb-8">
-      {/* HERO DRAGON BALL LEGENDS */}
-      <section className="legends-hero rounded-3xl border border-amber-400/35 p-5 shadow-2xl sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-3">
+      {/* HERO */}
+      <section className="legends-hero rounded-2xl border border-amber-400/35 p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="ultra-badge rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest">
+              <span className="ultra-badge rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
                 Dragon Ball Legends
               </span>
-              <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1 text-[11px] font-semibold text-zinc-200">
-                {ownedCount} / {LEGENDS_ROSTER.length} unités dans ta Box
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200">
+                {fullRoster.length} Personnages · Équipements · Stats Dynamiques
               </span>
-              {saving && (
-                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
-                  Synchronisation…
-                </span>
-              )}
             </div>
-            <h1 className="font-saiyan text-3xl tracking-wide text-white sm:text-5xl">
-              Team Builder &amp; Box IA — DB Legends
+            <h1 className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+              QG Dragon Ball Legends
             </h1>
-            <p className="max-w-2xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
-              Enregistre tes personnages avec leurs{" "}
-              <strong className="text-amber-300">étoiles (1★ à 14★)</strong> et{" "}
-              <strong className="text-purple-300">Zenkai (I–VII)</strong>, laisse l&apos;IA composer
-              ta meilleure équipe PvP (règle du{" "}
-              <strong className="text-cyan-300">Leader Slot</strong> incluse) et sauvegarde tes
-              compositions.
+            <p className="mt-1.5 max-w-2xl text-sm text-zinc-300">
+              Artworks officiels en fondu recadrables, vignettes de Sagas, 3 slots d&apos;Équipements
+              (Godly à A), Étoiles (1★–14★), Zenkai VII, Arts Boost 99 et Optimiseur IA PvP sur tout
+              le casting Dragon Ball.
             </p>
           </div>
-
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/dokkan"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-2 text-xs font-extrabold text-rose-100 transition hover:bg-rose-500/25"
+              className="inline-flex min-h-11 items-center rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2 text-xs font-bold text-red-200 hover:bg-red-500/25 transition-colors"
             >
-              🔥 Passer sur Dokkan Battle →
+              Aller sur Dokkan Battle →
             </Link>
-            {!authenticated && (
+            {initialAuthenticated ? (
+              <span className="inline-flex min-h-11 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200">
+                {syncStatus === "saving"
+                  ? "Synchronisation…"
+                  : syncStatus === "error"
+                    ? "Erreur sync"
+                    : "Compte synchronisé ✓"}
+              </span>
+            ) : (
               <Link
-                href="/signin"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-dbz-orange px-4 py-2 text-xs font-extrabold text-black transition hover:bg-amber-400"
+                href="/api/auth/login"
+                className="inline-flex min-h-11 items-center rounded-xl border border-amber-400/50 bg-amber-500/20 px-3.5 py-2 text-xs font-bold text-amber-100 hover:bg-amber-500/30 transition-colors"
               >
-                Connexion Discord (Sync Box)
+                Connexion Discord (Cloud Box)
               </Link>
             )}
           </div>
         </div>
 
-        {/* Navigation par Onglets */}
-        <div
-          role="tablist"
-          aria-label="Sections Dragon Ball Legends"
-          className="mobile-scroll-x mt-6 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-        >
-          {[
-            { id: "builder" as const, label: "🤖 Optimiseur IA & Team Builder" },
-            { id: "box" as const, label: `📦 Ma Box & Étoiles (${ownedCount})` },
-            { id: "saved" as const, label: `💾 Mes Équipes (${boxState.teams.length}) & Multi-Z` },
-          ].map((tab) => (
+        {/* KPI strip */}
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-xl border border-white/10 bg-black/35 p-3">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">Ma Box</div>
+            <div className="mt-0.5 text-xl font-black text-white">
+              {ownedCount} <span className="text-xs font-normal text-zinc-400">/ {fullRoster.length}</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/35 p-3">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">ULTRA / LL</div>
+            <div className="mt-0.5 text-xl font-black text-amber-300">
+              {ultraCount} <span className="text-zinc-500">/</span> {llCount}
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/35 p-3">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">Bonus Capacité</div>
+            <div className="mt-0.5 text-xl font-black text-sky-300">
+              {analysis.abilityBonusPct.toLocaleString("fr-FR")} %
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/35 p-3">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">Score Équipe</div>
+            <div className="mt-0.5 text-xl font-black text-purple-300">
+              {analysis.totalScore.toLocaleString("fr-FR")}
+            </div>
+          </div>
+        </div>
+
+        {/* Main tabs */}
+        <div className="mt-5 flex flex-wrap gap-2">
+          {(
+            [
+              { id: "builder", label: "Team Builder (6 Slots & Équipements)" },
+              { id: "box", label: `Ma Box Complète (${ownedCount}/${fullRoster.length})` },
+              { id: "ai", label: "IA Optimiseur PvP" },
+            ] as const
+          ).map((t) => (
             <button
-              key={tab.id}
+              key={t.id}
               type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-extrabold transition ${
-                activeTab === tab.id
-                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                  : "border-white/12 bg-black/40 text-zinc-300 hover:border-white/30 hover:text-white"
+              onClick={() => setTab(t.id)}
+              className={`min-h-11 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                tab === t.id
+                  ? "bg-amber-400 text-zinc-950 shadow-[0_0_24px_rgba(251,191,36,0.45)]"
+                  : "border border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"
               }`}
             >
-              {tab.label}
+              {t.label}
             </button>
           ))}
         </div>
       </section>
 
-      {statusMsg && (
-        <div
-          role="status"
-          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold sm:text-sm ${
-            statusMsg.ok
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              : "border-rose-500/40 bg-rose-500/10 text-rose-200"
-          }`}
-        >
-          <span>{statusMsg.text}</span>
-          <button
-            type="button"
-            onClick={() => setStatusMsg(null)}
-            className="min-h-9 min-w-9 text-xs opacity-75 hover:opacity-100"
-            aria-label="Fermer"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* ONGLET 1 : OPTIMISEUR IA & TEAM BUILDER */}
-      {activeTab === "builder" && (
-        <div className="space-y-6">
-          {/* Panneau Optimiseur IA */}
-          <section className="rounded-3xl border border-purple-400/35 bg-dbz-card p-5 sm:p-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-purple-300">
-                  Intelligence Tactique DB Legends
-                </p>
-                <h2 className="text-xl font-bold text-white">
-                  Générateur IA de la Meilleure Équipe
-                </h2>
-                <p className="text-xs text-zinc-400">
-                  Analyse tes unités possédées, leurs étoiles (1★–14★), leurs éveils Zenkai et la
-                  règle du Leader Slot pour trouver ta composition la plus forte.
-                </p>
-              </div>
+      {/* TAB 1: TEAM BUILDER */}
+      {tab === "builder" && (
+        <section className="space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-white/10 bg-zinc-950/75 p-4">
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                maxLength={48}
+                placeholder="Nom de ton équipe..."
+                className="min-h-11 flex-1 min-w-[200px] rounded-xl border border-white/15 bg-black/50 px-3.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+              />
               <button
                 type="button"
-                onClick={handleOptimize}
-                className="min-h-11 shrink-0 rounded-xl bg-gradient-to-r from-amber-400 via-dbz-orange to-fuchsia-500 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-black shadow-lg transition hover:brightness-110"
+                onClick={saveCurrentTeam}
+                className="min-h-11 rounded-xl bg-amber-400 px-4 text-xs font-extrabold text-zinc-950 hover:bg-amber-300 cursor-pointer"
               >
-                🤖 Calculer ma meilleure équipe
+                Sauvegarder l&apos;équipe
+              </button>
+              <button
+                type="button"
+                onClick={autoEquipWholeTeam}
+                className="min-h-11 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
+              >
+                Auto-Équiper (IA)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlots([null, null, null, null, null, null])}
+                className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-zinc-300 hover:bg-white/10 cursor-pointer"
+              >
+                Vider
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                runAi();
+                setTab("ai");
+              }}
+              className="min-h-11 rounded-xl border border-purple-400/50 bg-purple-500/20 px-4 text-xs font-bold text-purple-100 hover:bg-purple-500/30 cursor-pointer"
+            >
+              Générer par l&apos;IA →
+            </button>
+          </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {(
-                [
-                  ["balanced", "⚔️ Meta PvP Équilibré"],
-                  ["synergy", "🔗 Synergie Tag Max"],
-                  ["zenkai", "🔥 Focus Banc Zenkai"],
-                  ["leader", "👑 Autour d'un Leader"],
-                ] as const
-              ).map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setOptMode(m)}
-                  className={`min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                    optMode === m
-                      ? "border-purple-400 bg-purple-500/20 text-purple-100"
-                      : "border-white/12 bg-black/35 text-zinc-300 hover:border-white/30"
+          {/* 6 Slots Grid */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {slots.map((uid, idx) => {
+              const unit = uid ? unitMap[uid] : null;
+              const entry = uid ? boxState.owned[uid] : undefined;
+              const isLeader = idx === 0;
+              const isBench = idx >= 3;
+              const elem = unit ? LEGENDS_ELEMENTS[unit.element] : null;
+              const stars = entry?.stars ?? (unit?.rarity === "ULTRA" ? 5 : 6);
+              const sb = renderStarsBadge(stars);
+              const stats = unit ? computeLegendsUnitStats(unit, entry) : null;
+              const equips = entry?.equipments ?? [null, null, null];
+
+              return (
+                <div
+                  key={idx}
+                  className={`game-card-lift relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between min-h-[245px] ${
+                    isLeader
+                      ? "border-amber-400/70 bg-zinc-950/90 shadow-[0_0_24px_rgba(251,191,36,0.16)]"
+                      : "border-white/12 bg-zinc-950/90"
                   }`}
                 >
-                  {label}
-                </button>
-              ))}
+                  {unit && renderArtBackground(unit, true)}
 
-              {optMode === "leader" && (
-                <select
-                  value={forcedLeaderId}
-                  onChange={(e) => setForcedLeaderId(e.target.value)}
-                  aria-label="Choisir un Leader"
-                  className="min-h-11 rounded-xl border border-amber-400/40 bg-black/60 px-3 text-xs font-semibold text-white"
-                >
-                  <option value="">— Choisir le Leader —</option>
-                  {LEGENDS_ROSTER.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {boxState.owned[u.id] ? "★ " : ""}
-                      {u.name} ({u.rarity} {u.element})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            {aiReasons.length > 0 && (
-              <div className="mt-4 rounded-2xl border border-emerald-400/35 bg-emerald-950/25 p-4">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                  Analyse de l&apos;IA{" "}
-                  {aiFallbackNote ? "(Mode Découverte · Roster complet)" : "(Basé sur ta Box)"}
-                </p>
-                <ul className="mt-2 space-y-1 text-xs text-zinc-200">
-                  {aiReasons.map((r, i) => (
-                    <li key={i}>• {r}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-
-          {/* Grille 6 Slots (1 Leader + 2 Core + 3 Bench) */}
-          <section className="rounded-3xl border border-white/12 bg-dbz-card p-5 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-white">Équipe Active (6 emplacements)</h2>
-                <p className="text-xs text-zinc-400">
-                  Clique sur un emplacement pour choisir ou remplacer un personnage.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={teamName}
-                  onChange={(e) => setTeamName(e.target.value)}
-                  placeholder="Nom de l'équipe…"
-                  aria-label="Nom de l'équipe"
-                  className="min-h-11 rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleSaveTeam}
-                  className="min-h-11 rounded-xl bg-dbz-orange px-4 text-xs font-extrabold text-black transition hover:bg-amber-400"
-                >
-                  💾 Sauvegarder
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSlotIds([null, null, null, null, null, null]);
-                    setAiReasons([]);
-                  }}
-                  className="min-h-11 rounded-xl border border-white/15 px-3 text-xs font-semibold text-zinc-300 hover:border-rose-400/50 hover:text-rose-200"
-                >
-                  Vider
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {slotIds.map((uid, idx) => {
-                const unit = uid ? LEGENDS_UNIT_MAP[uid] : null;
-                const entry = unit ? boxState.owned[unit.id] : undefined;
-                const slotLabel =
-                  idx === 0
-                    ? "👑 LEADER SLOT"
-                    : idx < 3
-                      ? `⚔️ CORE #${idx + 1}`
-                      : `🛡️ BANC #${idx - 2}`;
-                const elMeta = unit ? LEGENDS_ELEMENTS[unit.element] : null;
-                return (
-                  <div
-                    key={idx}
-                    className={`game-card-lift flex flex-col justify-between rounded-2xl border p-4 ${
-                      idx === 0
-                        ? "border-amber-400/60 bg-gradient-to-br from-amber-500/15 via-black/55 to-black/70"
-                        : idx < 3
-                          ? "border-cyan-400/30 bg-black/45"
-                          : "border-white/12 bg-black/35"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                        {slotLabel}
-                      </span>
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                        isLeader
+                          ? "bg-amber-400 text-zinc-950"
+                          : isBench
+                            ? "bg-zinc-800/90 text-zinc-200 border border-white/10"
+                            : "bg-sky-500/25 text-sky-200 border border-sky-400/40"
+                      }`}
+                    >
+                      {isLeader ? "★ LEADER SLOT" : isBench ? `BENCH #${idx + 1}` : `CORE #${idx + 1}`}
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       {unit && (
                         <button
                           type="button"
-                          onClick={() =>
-                            setSlotIds((prev) => prev.map((v, i) => (i === idx ? null : v)))
-                          }
-                          className="rounded-lg px-2 py-1 text-[11px] text-zinc-400 hover:bg-white/10 hover:text-rose-300"
-                          aria-label={`Retirer ${unit.name}`}
+                          onClick={() => setCropUnitId(unit.id)}
+                          title="Recadrer ou changer l'illustration"
+                          className="rounded-lg border border-white/20 bg-black/55 px-2 py-0.5 text-[10px] font-bold text-zinc-200 hover:border-amber-400 hover:text-amber-300 cursor-pointer"
+                        >
+                          Recadrer
+                        </button>
+                      )}
+                      {unit && (
+                        <button
+                          type="button"
+                          onClick={() => assignSlot(idx, null)}
+                          className="rounded-lg border border-red-400/30 bg-black/55 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/20 cursor-pointer"
                         >
                           Retirer
                         </button>
                       )}
                     </div>
-
-                    {unit && elMeta ? (
-                      <button
-                        type="button"
-                        onClick={() => setPickingSlot(idx)}
-                        className="mt-2 flex flex-col items-start gap-1.5 text-left"
-                      >
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <RarityBadge rarity={unit.rarity} />
-                          <span
-                            className="rounded px-1.5 py-0.5 text-[10px] font-black"
-                            style={{
-                              color: elMeta.color,
-                              backgroundColor: elMeta.bg,
-                              border: `1px solid ${elMeta.border}`,
-                            }}
-                          >
-                            {unit.element}
-                          </span>
-                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-200">
-                            Tier {unit.tier}
-                          </span>
-                          {entry?.zenkai ? (
-                            <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-black text-amber-200">
-                              Z{entry.zenkai}
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="text-sm font-extrabold text-white">{unit.name}</p>
-                        <p className="text-[11px] text-zinc-400">{unit.subtitle}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2">
-                          <StarsDisplay stars={entry?.stars ?? (unit.rarity === "ULTRA" ? 5 : 6)} />
-                          {!entry && (
-                            <span className="text-[10px] text-zinc-500">
-                              (non enregistré en Box)
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setPickingSlot(idx)}
-                        className="mt-3 flex min-h-20 w-full flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/[0.02] p-3 text-xs font-bold text-zinc-400 transition hover:border-amber-400/60 hover:text-amber-200"
-                      >
-                        + Choisir un personnage
-                      </button>
-                    )}
                   </div>
-                );
-              })}
-            </div>
 
-            {/* Statistiques & Synergie en Direct */}
-            <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="rounded-2xl border border-amber-400/25 bg-black/45 p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                  Bonus de Capacité
-                </p>
-                <p className="mt-1 font-saiyan text-2xl text-white">
-                  {analysis.abilityBonusPct.toLocaleString("fr-FR")} %
-                </p>
-              </div>
-              <div className="rounded-2xl border border-purple-400/25 bg-black/45 p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-300">
-                  Tag Dominant
-                </p>
-                <p className="mt-1 truncate text-base font-extrabold text-white">
-                  {analysis.dominantTag ?? "—"}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-cyan-400/25 bg-black/45 p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                  Buffs Zenkai Actifs
-                </p>
-                <p className="mt-1 font-saiyan text-2xl text-cyan-200">
-                  {analysis.zenkaiBuffCount}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-emerald-400/25 bg-black/45 p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                  Score Tactique IA
-                </p>
-                <p className="mt-1 font-saiyan text-2xl text-emerald-300">{analysis.totalScore}</p>
-              </div>
-            </div>
+                  {unit && elem && stats ? (
+                    <div className="relative z-10 mt-3 space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                            unit.rarity === "ULTRA"
+                              ? "ultra-badge"
+                              : unit.rarity === "LL"
+                                ? "ll-badge"
+                                : "bg-zinc-700 text-white"
+                          }`}
+                        >
+                          {unit.rarity}
+                        </span>
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[10px] font-black"
+                          style={{
+                            color: elem.color,
+                            backgroundColor: elem.bg,
+                            border: `1px solid ${elem.border}`,
+                          }}
+                        >
+                          {elem.label}
+                        </span>
+                        <span className="rounded border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                          {unit.episode}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            sb.isRed ? "text-rose-400" : "text-amber-300"
+                          }`}
+                        >
+                          {sb.text}
+                        </span>
+                        {entry?.zenkai ? (
+                          <span className="rounded bg-purple-500/30 border border-purple-400/50 px-1.5 py-0.5 text-[10px] font-black text-purple-200">
+                            Z{entry.zenkai}
+                          </span>
+                        ) : null}
+                      </div>
 
-            {/* Roue des Couleurs & Points Clés */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/40 p-3.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-zinc-400">Couleurs :</span>
-                {(["RED", "YEL", "PUR", "GRN", "BLU"] as const).map((el) => {
-                  const meta = LEGENDS_ELEMENTS[el];
+                      <div>
+                        <div className="font-bold text-white leading-snug drop-shadow-sm">
+                          {unit.name}
+                        </div>
+                        <div className="text-[11px] text-zinc-300">{unit.subtitle}</div>
+                      </div>
+
+                      {/* Dynamic Live Stats */}
+                      <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/55 p-1.5 text-center">
+                        <div>
+                          <div className="text-[9px] uppercase text-zinc-400">PV</div>
+                          <div className="text-[11px] font-extrabold text-emerald-300">
+                            {fmtStat(stats.hp)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] uppercase text-zinc-400">Ph.</div>
+                          <div className="text-[11px] font-extrabold text-amber-300">
+                            {fmtStat(stats.strikeAtk)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] uppercase text-zinc-400">Én.</div>
+                          <div className="text-[11px] font-extrabold text-sky-300">
+                            {fmtStat(stats.blastAtk)}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] uppercase text-zinc-400">DÉF</div>
+                          <div className="text-[11px] font-extrabold text-purple-300">
+                            {fmtStat(Math.round((stats.strikeDef + stats.blastDef) / 2))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 3 Equipment Slots Strip */}
+                      <div className="flex items-center gap-1.5">
+                        {[0, 1, 2].map((eIdx) => {
+                          const eq = equips[eIdx];
+                          const def = eq ? LEGENDS_EQUIP_MAP[eq.equipId] : null;
+                          return (
+                            <button
+                              key={eIdx}
+                              type="button"
+                              onClick={() => {
+                                setExpandedEquipUnitId(unit.id);
+                                setTab("box");
+                                setSearch(unit.name);
+                              }}
+                              title={def ? `${def.name} (${eq?.rank})` : "Ajouter un équipement"}
+                              className="flex-1 min-w-0 rounded-lg border border-white/15 bg-black/60 px-1.5 py-1 text-left hover:border-amber-400/60 cursor-pointer"
+                            >
+                              {def && eq ? (
+                                <div className="flex items-center gap-1">
+                                  <span
+                                    className={`shrink-0 rounded px-1 text-[9px] font-black ${equipRankClass(eq.rank)}`}
+                                  >
+                                    {eq.rank}
+                                  </span>
+                                  <span className="truncate text-[10px] text-zinc-200">
+                                    {def.name}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-zinc-500">+ Équip #{eIdx + 1}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="text-[10px] text-zinc-400 truncate">
+                          Cap. Z : {unit.zAbilityTags.join(" · ")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveSlotPicker(idx)}
+                          className="shrink-0 rounded-lg border border-white/15 bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer"
+                        >
+                          Changer
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSlotPicker(idx)}
+                      className="relative z-10 mt-4 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/30 py-8 text-xs font-bold text-zinc-400 hover:border-amber-400/60 hover:text-amber-300 transition-colors cursor-pointer"
+                    >
+                      + Choisir un personnage
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Live Analysis Panel */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="rounded-2xl border border-white/12 bg-zinc-950/80 p-5 space-y-3 lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold text-white">
+                  Analyse Synergie, Sagas & Stats de Combat
+                </h2>
+                <span className="rounded-full bg-sky-500/20 border border-sky-400/40 px-3 py-1 text-xs font-black text-sky-200">
+                  Bonus Capacité : {analysis.abilityBonusPct.toLocaleString("fr-FR")} %
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
+                  <div className="text-[10px] text-zinc-400">PV Moyen Core</div>
+                  <div className="font-black text-emerald-300">
+                    {analysis.avgCoreHp.toLocaleString("fr-FR")}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
+                  <div className="text-[10px] text-zinc-400">ATK Moy. Core</div>
+                  <div className="font-black text-amber-300">
+                    {analysis.avgCoreAtk.toLocaleString("fr-FR")}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
+                  <div className="text-[10px] text-zinc-400">Puissance Core</div>
+                  <div className="font-black text-sky-300">
+                    {analysis.corePower.toLocaleString("fr-FR")}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
+                  <div className="text-[10px] text-zinc-400">Buffs Zenkai</div>
+                  <div className="font-black text-purple-300">{analysis.zenkaiBuffCount}</div>
+                </div>
+              </div>
+
+              {/* Element wheel coverage */}
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(LEGENDS_ELEMENTS) as LegendsElement[]).map((el) => {
+                  const cfg = LEGENDS_ELEMENTS[el];
                   const count = analysis.elementCounts[el];
                   return (
                     <span
                       key={el}
-                      className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-bold"
+                      className="rounded-xl px-3 py-1.5 text-xs font-extrabold"
                       style={{
-                        borderColor: count > 0 ? meta.border : "rgba(255,255,255,0.1)",
-                        backgroundColor: count > 0 ? meta.bg : "transparent",
-                        color: count > 0 ? meta.color : "#71717a",
+                        color: count > 0 ? cfg.color : "#71717a",
+                        backgroundColor: count > 0 ? cfg.bg : "rgba(255,255,255,0.03)",
+                        border: `1px solid ${count > 0 ? cfg.border : "rgba(255,255,255,0.08)"}`,
                       }}
                     >
-                      {el} ×{count}
+                      {cfg.label} × {count}
                     </span>
                   );
                 })}
               </div>
-              <span className="font-mono text-[10px] text-zinc-500">
-                RED &gt; YEL &gt; PUR &gt; GRN &gt; BLU &gt; RED
-              </span>
+
+              {analysis.strengths.length > 0 && (
+                <ul className="space-y-1.5 text-xs text-emerald-200">
+                  {analysis.strengths.map((s, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-emerald-400 font-black">✓</span>
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {analysis.warnings.length > 0 && (
+                <ul className="space-y-1.5 text-xs text-amber-200">
+                  {analysis.warnings.map((w, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-amber-400 font-black">!</span>
+                      <span>{w}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            {(analysis.strengths.length > 0 || analysis.warnings.length > 0) && (
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {analysis.strengths.map((s, i) => (
-                  <p
-                    key={`s${i}`}
-                    className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
-                  >
-                    ✓ {s}
-                  </p>
-                ))}
-                {analysis.warnings.map((w, i) => (
-                  <p
-                    key={`w${i}`}
-                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
-                  >
-                    ⚠ {w}
-                  </p>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {/* ONGLET 2 : MA BOX & ÉTOILES (1★ à 14★) */}
-      {activeTab === "box" && (
-        <section className="space-y-4 rounded-3xl border border-white/12 bg-dbz-card p-5 sm:p-6">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-white">Ma Box Dragon Ball Legends</h2>
-              <p className="text-xs text-zinc-400">
-                Coche tes personnages possédés, règle leurs étoiles (1★–7★ jaunes, 8★–14★ rouges) et
-                leur Zenkai. L&apos;IA utilisera ces données exactes !
-              </p>
-            </div>
-            <input
-              type="search"
-              value={boxQuery}
-              onChange={(e) => setBoxQuery(e.target.value)}
-              placeholder="Rechercher un personnage ou un tag…"
-              className="min-h-11 w-full rounded-xl border border-white/15 bg-black/50 px-3.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none lg:max-w-xs"
-            />
-          </div>
-
-          {/* Filtres rapides */}
-          <div className="space-y-2">
-            <div className="mobile-scroll-x flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setBoxOwnedOnly((v) => !v)}
-                className={`min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold transition sm:min-h-9 ${
-                  boxOwnedOnly
-                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-                    : "border-white/12 bg-black/35 text-zinc-300"
-                }`}
-              >
-                ✓ Possédés ({ownedCount})
-              </button>
-              {(["all", "ULTRA", "LL", "SP"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setBoxRarity(r)}
-                  className={`min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold transition sm:min-h-9 ${
-                    boxRarity === r
-                      ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                      : "border-white/12 bg-black/35 text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {r === "all" ? "Toutes raretés" : r}
-                </button>
-              ))}
-              {(["all", "RED", "YEL", "PUR", "GRN", "BLU"] as const).map((el) => (
-                <button
-                  key={el}
-                  type="button"
-                  onClick={() => setBoxElement(el)}
-                  className={`min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold transition sm:min-h-9 ${
-                    boxElement === el
-                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
-                      : "border-white/12 bg-black/35 text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {el === "all" ? "Toutes couleurs" : el}
-                </button>
-              ))}
-            </div>
-
-            <div className="mobile-scroll-x flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setBoxTag("all")}
-                className={`min-h-11 shrink-0 rounded-full border px-3 text-[11px] font-bold sm:min-h-8 ${
-                  boxTag === "all"
-                    ? "border-white/40 bg-white/15 text-white"
-                    : "border-white/10 bg-black/35 text-zinc-400"
-                }`}
-              >
-                Tous les Tags
-              </button>
-              {LEGENDS_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setBoxTag(boxTag === tag ? "all" : tag)}
-                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-[11px] font-bold sm:min-h-8 ${
-                    boxTag === tag
-                      ? "border-purple-400 bg-purple-500/20 text-purple-100"
-                      : "border-white/10 bg-black/35 text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Grille de la Box */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {filteredBoxRoster.map((unit) => {
-              const entry = boxState.owned[unit.id];
-              const isOwned = Boolean(entry);
-              const elMeta = LEGENDS_ELEMENTS[unit.element];
-              return (
-                <article
-                  key={unit.id}
-                  className={`rounded-2xl border p-4 transition ${
-                    isOwned
-                      ? "border-amber-400/45 bg-gradient-to-br from-amber-500/10 via-black/45 to-black/60"
-                      : "border-white/10 bg-black/35"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <RarityBadge rarity={unit.rarity} />
-                        <span
-                          className="rounded px-1.5 py-0.5 text-[10px] font-black"
-                          style={{
-                            color: elMeta.color,
-                            backgroundColor: elMeta.bg,
-                            border: `1px solid ${elMeta.border}`,
-                          }}
-                        >
-                          {unit.element}
-                        </span>
-                        <span className="text-[10px] font-bold text-zinc-400">
-                          Tier {unit.tier}
-                        </span>
-                      </div>
-                      <h3 className="mt-1.5 truncate text-sm font-extrabold text-white">
-                        {unit.name}
-                      </h3>
-                      <p className="truncate text-[11px] text-zinc-400">{unit.subtitle}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleOwned(unit)}
-                      className={`min-h-11 shrink-0 rounded-xl border px-3 text-xs font-extrabold transition ${
-                        isOwned
-                          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
-                          : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400"
-                      }`}
+            {/* Saved teams */}
+            <div className="rounded-2xl border border-white/12 bg-zinc-950/80 p-5 space-y-3">
+              <h2 className="text-base font-extrabold text-white">
+                Équipes sauvegardées ({boxState.teams.length})
+              </h2>
+              {boxState.teams.length === 0 ? (
+                <p className="text-xs text-zinc-400">
+                  Aucune équipe enregistrée pour l&apos;instant. Clique sur « Sauvegarder l&apos;équipe »
+                  pour la conserver sur ton compte.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {boxState.teams.map((t) => (
+                    <div
+                      key={t.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 p-2.5"
                     >
-                      {isOwned ? "✓ Possédé" : "+ Ajouter"}
-                    </button>
-                  </div>
-
-                  {/* Tags */}
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {unit.tags.slice(0, 4).map((t) => (
-                      <span
-                        key={t}
-                        className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] text-zinc-300"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlots(t.slotIds);
+                          setTeamName(t.name);
+                        }}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
                       >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Contrôles Étoiles & Zenkai si possédé */}
-                  {isOwned && entry && (
-                    <div className="mt-3 space-y-2.5 border-t border-white/10 pt-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <StarsDisplay stars={entry.stars} />
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => updateOwned(unit.id, { stars: entry.stars - 1 })}
-                            className="h-9 w-9 rounded-lg border border-white/15 bg-black/50 text-xs font-black text-white hover:border-amber-400"
-                            aria-label="Retirer une étoile"
-                          >
-                            −
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateOwned(unit.id, { stars: entry.stars + 1 })}
-                            className="h-9 w-9 rounded-lg border border-white/15 bg-black/50 text-xs font-black text-white hover:border-amber-400"
-                            aria-label="Ajouter une étoile"
-                          >
-                            +
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateOwned(unit.id, { stars: 14 })}
-                            className="h-9 rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 text-[10px] font-black text-rose-200 hover:bg-rose-500/25"
-                          >
-                            14★
-                          </button>
+                        <div className="truncate text-xs font-bold text-white">{t.name}</div>
+                        <div className="truncate text-[10px] text-zinc-400">
+                          {t.slotIds
+                            .map((id) => (id ? unitMap[id]?.name.split(" ")[0] : "—"))
+                            .join(" · ")}
                         </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        {unit.zenkaiEligible ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-amber-300">Zenkai :</span>
-                            <select
-                              value={entry.zenkai}
-                              onChange={(e) =>
-                                updateOwned(unit.id, { zenkai: Number(e.target.value) })
-                              }
-                              aria-label={`Rang Zenkai de ${unit.name}`}
-                              className="min-h-9 rounded-lg border border-amber-400/35 bg-black/60 px-2 text-xs font-bold text-amber-200"
-                            >
-                              <option value={0}>Aucun</option>
-                              {[1, 2, 3, 4, 5, 6, 7].map((z) => (
-                                <option key={z} value={z}>
-                                  Zenkai {z}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ) : (
-                          <span className="text-zinc-500">
-                            Puissance eff. : {effectiveLegendsPower(unit, entry)}
-                          </span>
-                        )}
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-zinc-300">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(entry.artsBoost)}
-                            onChange={(e) => updateOwned(unit.id, { artsBoost: e.target.checked })}
-                            className="h-4 w-4 accent-amber-400"
-                          />
-                          Arts Boost 99
-                        </label>
-                      </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteSavedTeam(t.id)}
+                        className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-300 hover:bg-red-500/20 cursor-pointer"
+                      >
+                        ✕
+                      </button>
                     </div>
-                  )}
-                </article>
-              );
-            })}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </section>
       )}
 
-      {/* ONGLET 3 : ÉQUIPES SAUVEGARDÉES & CONSEILLER MULTI-Z POWER */}
-      {activeTab === "saved" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-3xl border border-white/12 bg-dbz-card p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-white">Équipes Sauvegardées</h2>
-            {boxState.teams.length === 0 ? (
-              <p className="mt-3 text-xs text-zinc-400">
-                Aucune équipe sauvegardée. Construis ou génère une équipe par IA dans le premier
-                onglet puis clique sur « Sauvegarder ».
+      {/* TAB 2: MA BOX (FULL ROSTER) */}
+      {tab === "box" && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-white/10 bg-zinc-950/75 p-4">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Rechercher parmi ${fullRoster.length} persos (Goku, Broly, Daima, Saga Boo...)`}
+              className="min-h-11 flex-1 min-w-[200px] rounded-xl border border-white/15 bg-black/50 px-3.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+            />
+            <select
+              value={filterEpisode}
+              onChange={(e) => setFilterEpisode(e.target.value)}
+              className="min-h-11 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+            >
+              <option value="ALL">Toutes les Sagas</option>
+              {LEGENDS_EPISODES.map((ep) => (
+                <option key={ep} value={ep}>
+                  {ep}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterElem}
+              onChange={(e) => setFilterElem(e.target.value as LegendsElement | "ALL")}
+              className="min-h-11 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+            >
+              <option value="ALL">Tous éléments</option>
+              {(Object.keys(LEGENDS_ELEMENTS) as LegendsElement[]).map((el) => (
+                <option key={el} value={el}>
+                  {el}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterRarity}
+              onChange={(e) => setFilterRarity(e.target.value as LegendsRarity | "ALL")}
+              className="min-h-11 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+            >
+              <option value="ALL">Toutes raretés</option>
+              <option value="ULTRA">ULTRA</option>
+              <option value="LL">Legends Limited (LL)</option>
+              <option value="SP">Sparking (SP)</option>
+              <option value="EX">Extreme (EX)</option>
+            </select>
+            <select
+              value={filterTag}
+              onChange={(e) => setFilterTag(e.target.value)}
+              className="min-h-11 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+            >
+              <option value="ALL">Tous Tags</option>
+              {LEGENDS_TAGS.map((tg) => (
+                <option key={tg} value={tg}>
+                  {tg}
+                </option>
+              ))}
+            </select>
+            <label className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-semibold text-zinc-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={onlyOwned}
+                onChange={(e) => setOnlyOwned(e.target.checked)}
+                className="accent-amber-400"
+              />
+              Possédés ({ownedCount})
+            </label>
+          </div>
+
+          <div className="text-xs text-zinc-400 px-1">
+            Affichage de <strong className="text-white">{Math.min(visibleCount, filteredBox.length)}</strong>{" "}
+            sur <strong className="text-white">{filteredBox.length}</strong> personnages correspondants.
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredBox.slice(0, visibleCount).map((unit) => {
+              const entry = boxState.owned[unit.id];
+              const isOwned = Boolean(entry);
+              const elem = LEGENDS_ELEMENTS[unit.element];
+              const sb = entry ? renderStarsBadge(entry.stars) : null;
+              const stats = computeLegendsUnitStats(unit, entry);
+              const equips = entry?.equipments ?? [null, null, null];
+              const isEquipOpen = expandedEquipUnitId === unit.id;
+              const compatEquips = LEGENDS_EQUIPMENTS.filter((eq) => isEquipmentCompatible(eq, unit));
+
+              return (
+                <div
+                  key={unit.id}
+                  className={`game-card-lift relative overflow-hidden rounded-2xl border p-4 space-y-3 ${
+                    isOwned
+                      ? "border-amber-400/55 bg-zinc-950/90 shadow-[0_0_22px_rgba(251,191,36,0.12)]"
+                      : "border-white/10 bg-zinc-950/85"
+                  }`}
+                >
+                  {renderArtBackground(unit, false)}
+
+                  <div className="relative z-10 flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                            unit.rarity === "ULTRA"
+                              ? "ultra-badge"
+                              : unit.rarity === "LL"
+                                ? "ll-badge"
+                                : "bg-zinc-700 text-white"
+                          }`}
+                        >
+                          {unit.rarity}
+                        </span>
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[10px] font-black"
+                          style={{
+                            color: elem.color,
+                            backgroundColor: elem.bg,
+                            border: `1px solid ${elem.border}`,
+                          }}
+                        >
+                          {elem.label}
+                        </span>
+                        <span className="rounded border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                          {unit.episode}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 font-bold text-white leading-snug drop-shadow-sm">
+                        {unit.name}
+                      </div>
+                      <div className="text-[11px] text-zinc-300">{unit.subtitle}</div>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleOwned(unit)}
+                        className={`min-h-10 rounded-xl px-3 text-xs font-extrabold cursor-pointer ${
+                          isOwned
+                            ? "bg-emerald-500 text-zinc-950"
+                            : "border border-white/20 bg-black/55 text-zinc-200 hover:bg-white/10"
+                        }`}
+                      >
+                        {isOwned ? "✓ Box" : "+ Ajouter"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCropUnitId(unit.id)}
+                        className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-zinc-300 hover:border-amber-400 hover:text-amber-300 cursor-pointer"
+                      >
+                        Recadrer
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Live Dynamic Stats Strip */}
+                  <div className="relative z-10 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/60 p-2 text-center">
+                    <div>
+                      <div className="text-[9px] uppercase text-zinc-400">PV</div>
+                      <div className="text-[11px] font-black text-emerald-300">
+                        {fmtStat(stats.hp)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[9px] uppercase text-zinc-400">ATK Ph.</div>
+                      <div className="text-[11px] font-black text-amber-300">
+                        {fmtStat(stats.strikeAtk)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[9px] uppercase text-zinc-400">ATK Én.</div>
+                      <div className="text-[11px] font-black text-sky-300">
+                        {fmtStat(stats.blastAtk)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[9px] uppercase text-zinc-400">DÉF</div>
+                      <div className="text-[11px] font-black text-purple-300">
+                        {fmtStat(Math.round((stats.strikeDef + stats.blastDef) / 2))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {isOwned && entry && sb && (
+                    <div className="relative z-10 space-y-2.5 rounded-xl border border-white/10 bg-black/65 p-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-zinc-300">Étoiles</span>
+                        <span
+                          className={`font-extrabold ${sb.isRed ? "text-rose-400" : "text-amber-300"}`}
+                        >
+                          {sb.text}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={14}
+                        value={entry.stars}
+                        onChange={(e) => patchOwned(unit.id, { stars: Number(e.target.value) })}
+                        className="w-full accent-amber-400 cursor-pointer"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        {unit.zenkaiEligible ? (
+                          <label className="flex items-center gap-1.5 text-purple-200">
+                            <span>Zenkai</span>
+                            <select
+                              value={entry.zenkai}
+                              onChange={(e) =>
+                                patchOwned(unit.id, { zenkai: Number(e.target.value) })
+                              }
+                              className="rounded-lg border border-purple-400/40 bg-zinc-900 px-2 py-1 text-xs font-bold text-purple-200"
+                            >
+                              {[0, 1, 2, 3, 4, 5, 6, 7].map((z) => (
+                                <option key={z} value={z}>
+                                  {z === 0 ? "Aucun" : `Zenkai ${z}`}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : (
+                          <span className="text-[11px] text-zinc-500">Pas de Zenkai</span>
+                        )}
+                        <label className="inline-flex items-center gap-1.5 text-zinc-200 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(entry.artsBoost)}
+                            onChange={(e) =>
+                              patchOwned(unit.id, { artsBoost: e.target.checked })
+                            }
+                            className="accent-sky-400"
+                          />
+                          Arts Boost 99
+                        </label>
+                      </div>
+
+                      {/* Equipment toggle + Auto-Equip */}
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedEquipUnitId(isEquipOpen ? null : unit.id)
+                          }
+                          className="text-[11px] font-bold text-sky-300 hover:text-sky-200 cursor-pointer"
+                        >
+                          {isEquipOpen ? "▾ Masquer Équipements (3)" : "▸ Équipements (3 slots)"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => autoEquipUnit(unit)}
+                          className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                        >
+                          Auto-Équiper
+                        </button>
+                      </div>
+
+                      {isEquipOpen && (
+                        <div className="space-y-2 pt-1">
+                          {[0, 1, 2].map((sIdx) => {
+                            const curSlot = equips[sIdx];
+                            return (
+                              <div key={sIdx} className="flex items-center gap-1.5">
+                                <select
+                                  value={curSlot?.equipId ?? ""}
+                                  onChange={(e) => {
+                                    const eqId = e.target.value;
+                                    if (!eqId) setEquipSlot(unit.id, sIdx, null);
+                                    else
+                                      setEquipSlot(unit.id, sIdx, {
+                                        equipId: eqId,
+                                        rank: curSlot?.rank ?? "Godly",
+                                      });
+                                  }}
+                                  className="min-w-0 flex-1 rounded-lg border border-white/15 bg-zinc-900 px-2 py-1 text-[11px] text-white"
+                                >
+                                  <option value="">— Slot #{sIdx + 1} vide —</option>
+                                  {compatEquips.map((eq) => (
+                                    <option key={eq.id} value={eq.id}>
+                                      [{eq.grade}] {eq.name}
+                                    </option>
+                                  ))}
+                                </select>
+                                {curSlot && (
+                                  <select
+                                    value={curSlot.rank}
+                                    onChange={(e) =>
+                                      setEquipSlot(unit.id, sIdx, {
+                                        equipId: curSlot.equipId,
+                                        rank: e.target.value as LegendsEquipRank,
+                                      })
+                                    }
+                                    className="rounded-lg border border-amber-400/40 bg-zinc-900 px-1.5 py-1 text-[11px] font-bold text-amber-300"
+                                  >
+                                    {EQUIP_RANKS.map((rk) => (
+                                      <option key={rk} value={rk}>
+                                        {rk}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {visibleCount < filteredBox.length && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="min-h-11 rounded-xl border border-amber-400/50 bg-amber-500/15 px-6 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+              >
+                Afficher {Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} personnages de plus (
+                {filteredBox.length - visibleCount} restants)
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: IA OPTIMISEUR */}
+      {tab === "ai" && (
+        <section className="space-y-5">
+          <div className="rounded-2xl border border-purple-400/35 bg-zinc-950/85 p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-white">
+                Optimiseur IA Dragon Ball Legends
+              </h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                Calcule la meilleure combinaison de 6 personnages depuis ta Box ({ownedCount} unités),
+                optimise le Leader Slot, les Buffs Zenkai et sélectionne automatiquement les 3
+                meilleurs Équipements par combattant.
               </p>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {boxState.teams.map((team) => {
-                  const tAnalysis = analyzeLegendsTeam(team.slotIds, boxState.owned);
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {(
+                [
+                  { id: "balanced", label: "Méta PvP Équilibré" },
+                  { id: "synergy", label: "Bonus Capacité Z Max" },
+                  { id: "zenkai", label: "Focus Buffs Zenkai" },
+                  { id: "leader", label: "Autour d'un Leader" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setAiMode(m.id)}
+                  className={`min-h-11 rounded-xl px-4 text-xs font-bold cursor-pointer ${
+                    aiMode === m.id
+                      ? "bg-purple-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.45)]"
+                      : "border border-white/15 bg-white/5 text-zinc-200"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+              {aiMode === "leader" && (
+                <select
+                  value={aiForcedLeader}
+                  onChange={(e) => setAiForcedLeader(e.target.value)}
+                  className="min-h-11 max-w-xs rounded-xl border border-purple-400/40 bg-black/60 px-3 text-xs font-bold text-purple-200"
+                >
+                  {fullRoster.slice(0, 60).map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.rarity} {u.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={runAi}
+                className="min-h-11 rounded-xl bg-amber-400 px-5 text-xs font-black text-zinc-950 hover:bg-amber-300 cursor-pointer"
+              >
+                Lancer l&apos;IA ⚡
+              </button>
+            </div>
+          </div>
+
+          {aiResult && (
+            <div className="rounded-2xl border border-amber-400/40 bg-zinc-950/90 p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    {aiResult.usedFullRosterFallback
+                      ? "Mode Simulation (moins de 6 persos dans ta Box — top roster utilisé)"
+                      : "Calculé exclusivement depuis ta Box enregistrée"}
+                  </div>
+                  <div className="mt-1 text-lg font-extrabold text-white">
+                    Bonus Capacité : {aiResult.analysis.abilityBonusPct.toLocaleString("fr-FR")} % ·
+                    Score : {aiResult.analysis.totalScore.toLocaleString("fr-FR")}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={applyAiTeam}
+                  className="min-h-11 rounded-xl bg-emerald-400 px-4 text-xs font-black text-zinc-950 hover:bg-emerald-300 cursor-pointer"
+                >
+                  Charger dans le Team Builder ✓
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {aiResult.slotIds.map((id, i) => {
+                  const u = unitMap[id];
+                  if (!u) return null;
+                  const el = LEGENDS_ELEMENTS[u.element];
+                  const recEq = aiResult.recommendedEquips[id] ?? [];
                   return (
                     <div
-                      key={team.id}
-                      className="rounded-2xl border border-white/10 bg-black/40 p-4"
+                      key={id}
+                      className="relative overflow-hidden rounded-xl border border-white/15 bg-zinc-950/90 p-3.5 min-h-[125px]"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-extrabold text-white">{team.name}</p>
-                          <p className="text-[11px] text-amber-300">
-                            {tAnalysis.abilityBonusPct.toLocaleString("fr-FR")} % Capacité · Tag{" "}
-                            {tAnalysis.dominantTag ?? "Mixte"}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSlotIds(team.slotIds);
-                              setTeamName(team.name);
-                              setActiveTab("builder");
-                            }}
-                            className="min-h-10 rounded-xl bg-dbz-orange px-3 text-xs font-extrabold text-black"
+                      {renderArtBackground(u, true)}
+                      <div className="relative z-10">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black text-amber-300">
+                            {i === 0 ? "★ LEADER" : i < 3 ? `CORE #${i + 1}` : `BENCH #${i + 1}`}
+                          </span>
+                          <span
+                            className="rounded px-1.5 py-0.5 text-[10px] font-black"
+                            style={{ color: el.color, backgroundColor: el.bg }}
                           >
-                            Charger
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTeam(team.id)}
-                            className="min-h-10 rounded-xl border border-white/15 px-3 text-xs text-zinc-300 hover:border-rose-400 hover:text-rose-200"
-                          >
-                            Supprimer
-                          </button>
+                            {el.label}
+                          </span>
                         </div>
-                      </div>
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {team.slotIds.map((id, i) => {
-                          const u = id ? LEGENDS_UNIT_MAP[id] : null;
-                          if (!u) return null;
-                          return (
-                            <span
-                              key={`${team.id}-${i}`}
-                              className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-zinc-200"
-                            >
-                              {i === 0 ? "👑 " : ""}
-                              {u.name}
-                            </span>
-                          );
-                        })}
+                        <div className="mt-1 font-bold text-white text-sm">{u.name}</div>
+                        <div className="text-[10px] text-amber-200/90">{u.episode}</div>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {recEq.map((eq, ei) => {
+                            if (!eq) return null;
+                            const d = LEGENDS_EQUIP_MAP[eq.equipId];
+                            if (!d) return null;
+                            return (
+                              <span
+                                key={ei}
+                                className="rounded bg-black/70 border border-white/15 px-1.5 py-0.5 text-[9px] text-zinc-200"
+                              >
+                                <strong className="text-amber-300">{eq.rank}</strong> {d.name}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            )}
-          </section>
 
-          <section className="rounded-3xl border border-amber-400/30 bg-dbz-card p-5 sm:p-6">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-              Optimisation de Box
-            </p>
-            <h2 className="mt-0.5 text-lg font-bold text-white">
-              Priorités Multi-Z Power Recommandées
-            </h2>
-            <p className="mt-1 text-xs text-zinc-400">
-              Détecte automatiquement les personnages de ta Box à 1★ d&apos;un palier clé (6★
-              Capacité Z III, 7★ Zenkai, 9★ pic de stats).
-            </p>
-            {multiZTips.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-white/10 bg-black/35 p-4 text-xs text-zinc-400">
-                Ajoute tes personnages LL / Sparking dans « Ma Box » avec leurs étoiles exactes pour
-                recevoir tes priorités Multi-Z Power !
-              </p>
-            ) : (
-              <div className="mt-4 space-y-2.5">
-                {multiZTips.map((tip) => (
-                  <div
-                    key={tip.unit.id}
-                    className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-white">{tip.unit.name}</p>
-                      <span className="font-mono text-xs font-black text-amber-300">
-                        {tip.stars}★ → {tip.targetStars}★
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-zinc-300">{tip.tip}</p>
-                  </div>
+              <ul className="space-y-1.5 text-xs text-zinc-200">
+                {aiResult.reasons.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="text-amber-400 font-black">▸</span>
+                    <span>{r}</span>
+                  </li>
                 ))}
-              </div>
-            )}
-          </section>
-        </div>
+              </ul>
+            </div>
+          )}
+        </section>
       )}
 
-      {/* MODALE SÉLECTEUR DE PERSONNAGE POUR UN SLOT */}
-      {pickingSlot !== null && (
+      {/* SLOT PICKER MODAL */}
+      {activeSlotPicker !== null && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choisir un personnage Legends"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setPickingSlot(null)}
+          onClick={() => setActiveSlotPicker(null)}
         >
           <div
-            className="w-full max-w-2xl rounded-3xl border border-amber-400/40 bg-dbz-card p-5 shadow-2xl"
+            className="max-h-[84vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-amber-400/40 bg-zinc-950 p-4 flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-extrabold text-white">
-                Choisir un personnage (Emplacement #{pickingSlot + 1})
+              <h3 className="text-sm font-extrabold text-white">
+                Choisir un combattant ({activeSlotPicker === 0 ? "Leader Slot" : `Slot #${activeSlotPicker + 1}`})
               </h3>
               <button
                 type="button"
-                onClick={() => setPickingSlot(null)}
-                className="min-h-10 min-w-10 rounded-xl border border-white/15 text-xs font-bold text-zinc-300"
+                onClick={() => setActiveSlotPicker(null)}
+                className="rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-400 hover:bg-white/10 cursor-pointer"
               >
-                ✕
+                Fermer ✕
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="search"
-                value={pickerQuery}
-                onChange={(e) => setPickerQuery(e.target.value)}
-                placeholder="Nom, tag, couleur…"
-                className="min-h-11 flex-1 rounded-xl border border-white/15 bg-black/55 px-3 text-xs text-white"
+                value={pickerSearch}
+                onChange={(e) => setPickerSearch(e.target.value)}
+                placeholder="Rechercher par nom, saga ou tag..."
+                className="min-h-10 flex-1 rounded-xl border border-white/15 bg-black/60 px-3 text-xs text-white focus:border-amber-400 focus:outline-none"
               />
-              <button
-                type="button"
-                onClick={() => setPickerOwnedOnly((v) => !v)}
-                className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${
-                  pickerOwnedOnly
-                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-                    : "border-white/15 bg-black/40 text-zinc-300"
-                }`}
-              >
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/40 px-3 text-xs text-zinc-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pickerOnlyOwned}
+                  onChange={(e) => setPickerOnlyOwned(e.target.checked)}
+                  className="accent-amber-400"
+                />
                 Ma Box uniquement
-              </button>
+              </label>
             </div>
-            <div className="mt-3 grid max-h-[55dvh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-              {pickerUnits.map((u) => {
+            <div className="overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
+              {pickerCandidates.map((u) => {
+                const el = LEGENDS_ELEMENTS[u.element];
                 const owned = boxState.owned[u.id];
-                const elMeta = LEGENDS_ELEMENTS[u.element];
                 return (
                   <button
                     key={u.id}
                     type="button"
-                    onClick={() => handlePickUnit(u.id)}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/45 p-3 text-left transition hover:border-amber-400"
+                    onClick={() => assignSlot(activeSlotPicker, u.id)}
+                    className="relative overflow-hidden flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-zinc-900/90 p-3 text-left hover:border-amber-400/60 cursor-pointer"
                   >
-                    <div className="min-w-0">
+                    {renderArtBackground(u, false)}
+                    <div className="relative z-10 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <RarityBadge rarity={u.rarity} />
-                        <span className="text-[10px] font-black" style={{ color: elMeta.color }}>
-                          {u.element}
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[9px] font-black"
+                          style={{ color: el.color, backgroundColor: el.bg }}
+                        >
+                          {el.label}
                         </span>
-                        {owned && (
-                          <span className="text-[10px] font-bold text-emerald-300">
-                            ✓ {owned.stars}★
-                          </span>
-                        )}
+                        <span className="text-[10px] font-bold text-amber-300">{u.rarity}</span>
+                        <span className="text-[10px] text-zinc-300 truncate">{u.episode}</span>
                       </div>
-                      <p className="mt-1 truncate text-xs font-bold text-white">{u.name}</p>
-                      <p className="truncate text-[10px] text-zinc-400">
-                        {u.tags.slice(0, 3).join(" · ")}
-                      </p>
+                      <div className="mt-0.5 truncate text-xs font-bold text-white">{u.name}</div>
                     </div>
-                    <span className="shrink-0 font-mono text-[11px] font-bold text-amber-300">
-                      {u.tier}
-                    </span>
+                    {owned && (
+                      <span className="relative z-10 shrink-0 rounded bg-emerald-500/25 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                        {owned.stars}★
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
         </div>
+      )}
+
+      {/* ARTWORK CROP MODAL */}
+      {cropTargetUnit && (
+        <GameArtworkCropModal
+          unitName={cropTargetUnit.name}
+          defaultImageUrl={cropTargetUnit.imageUrl ?? ""}
+          initialCrop={boxState.crops?.[cropTargetUnit.id]}
+          onClose={() => setCropUnitId(null)}
+          onReset={() => saveCrop(cropTargetUnit.id, null)}
+          onSave={(crop) => saveCrop(cropTargetUnit.id, crop)}
+        />
       )}
     </div>
   );

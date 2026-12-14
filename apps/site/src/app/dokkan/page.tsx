@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { DokkanHubClient } from "@/components/games/DokkanHubClient";
 import type { DokkanBoxState } from "@/lib/dokkan-data";
+import { buildFullDokkanRoster } from "@/lib/game-artworks";
 import "../legends/legends-dokkan.css";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +37,11 @@ function parsePrefs(raw: unknown): Record<string, unknown> {
 }
 
 export default async function DokkanPage() {
-  const session = await getSessionUser().catch(() => null);
-  let initialState: DokkanBoxState = { owned: {}, teams: [] };
+  const [session, roster] = await Promise.all([
+    getSessionUser().catch(() => null),
+    buildFullDokkanRoster(),
+  ]);
+  let initialState: DokkanBoxState = { owned: {}, teams: [], crops: {}, supportMemoryId: null };
 
   if (session?.discordId) {
     const identity = `d:${session.discordId}`;
@@ -55,6 +59,8 @@ export default async function DokkanPage() {
       initialState = {
         owned: dk.owned && typeof dk.owned === "object" ? dk.owned : {},
         teams: Array.isArray(dk.teams) ? dk.teams : [],
+        crops: dk.crops && typeof dk.crops === "object" ? dk.crops : {},
+        supportMemoryId: typeof dk.supportMemoryId === "string" ? dk.supportMemoryId : null,
       };
     }
   }
@@ -64,6 +70,7 @@ export default async function DokkanPage() {
       <DokkanHubClient
         initialAuthenticated={Boolean(session?.discordId)}
         initialState={initialState}
+        roster={roster}
       />
     </PageShell>
   );

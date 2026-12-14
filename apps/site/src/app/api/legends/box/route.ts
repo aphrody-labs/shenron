@@ -4,13 +4,19 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import {
-  LEGENDS_UNIT_MAP,
+  LEGENDS_EQUIP_MAP,
   type LegendsBoxState,
+  type LegendsCropConfig,
+  type LegendsEquipRank,
+  type LegendsEquippedSlot,
   type LegendsOwnedEntry,
   type LegendsSavedTeam,
 } from "@/lib/legends-data";
 
 export const dynamic = "force-dynamic";
+
+const UNIT_ID_RE = /^[a-z0-9_-]{2,64}$/;
+const VALID_EQUIP_RANKS: readonly LegendsEquipRank[] = ["Godly", "Z+", "Z", "S", "A"];
 
 function toRows<T>(res: unknown): T[] {
   if (Array.isArray(res)) return res as T[];
@@ -37,21 +43,69 @@ function parsePrefs(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
 }
 
+function sanitizeCrops(raw: unknown): Record<string, LegendsCropConfig> {
+  const out: Record<string, LegendsCropConfig> = {};
+  if (!raw || typeof raw !== "object") return out;
+  let count = 0;
+  for (const [id, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= 120) break;
+    if (!UNIT_ID_RE.test(id) || !val || typeof val !== "object") continue;
+    const v = val as Record<string, unknown>;
+    const x = Math.max(0, Math.min(100, Math.round(Number(v.x) || 50)));
+    const y = Math.max(0, Math.min(100, Math.round(Number(v.y) || 20)));
+    const zoom = Math.max(100, Math.min(220, Math.round(Number(v.zoom) || 110)));
+    let customUrl: string | undefined;
+    if (typeof v.customUrl === "string") {
+      const trimmed = v.customUrl.trim();
+      if (
+        trimmed.length > 0 &&
+        trimmed.length <= 160_000 &&
+        (trimmed.startsWith("https://") ||
+          trimmed.startsWith("http://") ||
+          trimmed.startsWith("/") ||
+          trimmed.startsWith("data:image/"))
+      ) {
+        customUrl = trimmed;
+      }
+    }
+    out[id] = customUrl ? { x, y, zoom, customUrl } : { x, y, zoom };
+    count++;
+  }
+  return out;
+}
+
 function sanitizeLegendsState(raw: unknown): LegendsBoxState {
   const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const owned: Record<string, LegendsOwnedEntry> = {};
   if (obj.owned && typeof obj.owned === "object") {
     for (const [id, val] of Object.entries(obj.owned as Record<string, unknown>)) {
-      if (!LEGENDS_UNIT_MAP[id] || !val || typeof val !== "object") continue;
+      if (!UNIT_ID_RE.test(id) || !val || typeof val !== "object") continue;
       const v = val as Record<string, unknown>;
       const stars = Math.max(1, Math.min(14, Math.round(Number(v.stars) || 1)));
       const zenkai = Math.max(0, Math.min(7, Math.round(Number(v.zenkai) || 0)));
-      owned[id] = { stars, zenkai, artsBoost: Boolean(v.artsBoost) };
+      const rawEquips = Array.isArray(v.equipments) ? v.equipments : [];
+      const equipments: (LegendsEquippedSlot | null)[] = Array.from({ length: 3 }, (_, idx) => {
+        const slot = rawEquips[idx];
+        if (!slot || typeof slot !== "object") return null;
+        const sObj = slot as Record<string, unknown>;
+        const equipId = typeof sObj.equipId === "string" ? sObj.equipId : "";
+        if (!LEGENDS_EQUIP_MAP[equipId]) return null;
+        const rank: LegendsEquipRank = VALID_EQUIP_RANKS.includes(sObj.rank as LegendsEquipRank)
+          ? (sObj.rank as LegendsEquipRank)
+          : "Z+";
+        return { equipId, rank };
+      });
+      owned[id] = {
+        stars,
+        zenkai,
+        artsBoost: Boolean(v.artsBoost),
+        equipments,
+      };
     }
   }
   const teams: LegendsSavedTeam[] = [];
   if (Array.isArray(obj.teams)) {
-    for (const t of obj.teams.slice(0, 10)) {
+    for (const t of obj.teams.slice(0, 12)) {
       if (!t || typeof t !== "object") continue;
       const item = t as Record<string, unknown>;
       const name =
@@ -61,7 +115,7 @@ function sanitizeLegendsState(raw: unknown): LegendsBoxState {
       const rawSlots = Array.isArray(item.slotIds) ? item.slotIds : [];
       const slotIds: (string | null)[] = Array.from({ length: 6 }, (_, i) => {
         const s = rawSlots[i];
-        return typeof s === "string" && LEGENDS_UNIT_MAP[s] ? s : null;
+        return typeof s === "string" && UNIT_ID_RE.test(s) ? s : null;
       });
       teams.push({
         id: String(item.id ?? `team_${Date.now()}_${teams.length}`).slice(0, 48),
@@ -71,7 +125,8 @@ function sanitizeLegendsState(raw: unknown): LegendsBoxState {
       });
     }
   }
-  return { owned, teams };
+  const crops = sanitizeCrops(obj.crops);
+  return { owned, teams, crops };
 }
 
 export async function GET() {

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { LegendsHubClient } from "@/components/games/LegendsHubClient";
 import type { LegendsBoxState } from "@/lib/legends-data";
+import { buildFullLegendsRoster } from "@/lib/game-artworks";
 import "./legends-dokkan.css";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +37,11 @@ function parsePrefs(raw: unknown): Record<string, unknown> {
 }
 
 export default async function LegendsPage() {
-  const session = await getSessionUser().catch(() => null);
-  let initialState: LegendsBoxState = { owned: {}, teams: [] };
+  const [session, roster] = await Promise.all([
+    getSessionUser().catch(() => null),
+    buildFullLegendsRoster(),
+  ]);
+  let initialState: LegendsBoxState = { owned: {}, teams: [], crops: {} };
 
   if (session?.discordId) {
     const identity = `d:${session.discordId}`;
@@ -55,6 +59,7 @@ export default async function LegendsPage() {
       initialState = {
         owned: dbl.owned && typeof dbl.owned === "object" ? dbl.owned : {},
         teams: Array.isArray(dbl.teams) ? dbl.teams : [],
+        crops: dbl.crops && typeof dbl.crops === "object" ? dbl.crops : {},
       };
     }
   }
@@ -64,6 +69,7 @@ export default async function LegendsPage() {
       <LegendsHubClient
         initialAuthenticated={Boolean(session?.discordId)}
         initialState={initialState}
+        roster={roster}
       />
     </PageShell>
   );
