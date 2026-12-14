@@ -111,7 +111,7 @@ import {
 } from "@/lib/goku-character-preview";
 import { CHARACTER_CANONICAL_SLUGS, resolveCharacterParam } from "@/lib/wiki-slugs";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 /** Fiches prérendues au build ; l'ISR sert toutes les autres à la demande. */
 const PRERENDU = 100;
@@ -825,8 +825,21 @@ export default async function CharacterPage({
       }
     });
   }
+  const isAdminUploadPath = (value: string | null | undefined) =>
+    Boolean(
+      value &&
+        /^(?:\.?\/?assets\/wiki|\/api\/wiki-assets)\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|jpeg|webp|gif|avif)$/i.test(
+          value.trim(),
+        ),
+    );
   const isDedicatedSagaPortrait = Boolean(
     sagaImage && /(?:\/assets\/manga\/|assets\/wiki\/|\/api\/wiki-assets\/)/.test(sagaImage),
+  );
+  const hasPersistedVariantUpload = Boolean(
+    activeVariant && activeVariant.id > 0 && isAdminUploadPath(sagaImage),
+  );
+  const preferCharacterUploadedPortrait = Boolean(
+    !requestedSaga && !hasPersistedVariantUpload && isAdminUploadPath(character.image),
   );
   const transformedSagaImage =
     activeVariant && !isDedicatedSagaPortrait && isTransformedCharacterForm(activeVariant.form)
@@ -849,9 +862,11 @@ export default async function CharacterPage({
     });
   }
   const heroImage =
-    (activeVariant && (isDedicatedSagaPortrait || !isTransformedCharacterForm(activeVariant.form))
-      ? sagaImage
-      : null) ??
+    (preferCharacterUploadedPortrait
+      ? character.image
+      : activeVariant && (isDedicatedSagaPortrait || !isTransformedCharacterForm(activeVariant.form))
+        ? sagaImage
+        : null) ??
     character.image ??
     character.portraitXv2;
   const pageCharacterName = isSummaryVersion ? versionT("gokuSummary") : character.name;
