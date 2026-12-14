@@ -829,33 +829,55 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
   const renderArtBackground = (unit: LegendsUnit, isSlot: boolean) => {
     const crop = boxState.crops?.[unit.id];
-    const src = crop?.customUrl || unit.imageUrl;
-    if (!src) return null;
-    const x = crop?.x ?? 50;
-    const y = crop?.y ?? 16;
-    const zoom = crop?.zoom ?? 108;
+    const src1 = crop?.customUrl || unit.imageUrl;
+    const src2 = crop?.customUrl2 || unit.tagImageUrl;
+    if (!src1) return null;
+    const x1 = crop?.x ?? (unit.isTagSwitch ? 32 : 50);
+    const y1 = crop?.y ?? 16;
+    const zoom1 = crop?.zoom ?? 108;
 
-    // Tag Switch dual artwork side-by-side diagonal split!
-    if (!crop?.customUrl && unit.isTagSwitch && unit.tagImageUrl) {
+    // Tag Switch dual artwork side-by-side diagonal split with independent crop + swap!
+    if (unit.isTagSwitch && src2) {
+      const x2 = crop?.x2 ?? 68;
+      const y2 = crop?.y2 ?? 16;
+      const zoom2 = crop?.zoom2 ?? 108;
+      const swapped = Boolean(crop?.swapped);
+      const leftSrc = swapped ? src2 : src1;
+      const rightSrc = swapped ? src1 : src2;
+      const leftX = swapped ? x2 : x1;
+      const leftY = swapped ? y2 : y1;
+      const leftZoom = swapped ? zoom2 : zoom1;
+      const rightX = swapped ? x1 : x2;
+      const rightY = swapped ? y1 : y2;
+      const rightZoom = swapped ? zoom1 : zoom2;
+
       return (
         <div className="game-art-layer" aria-hidden="true">
           <img
-            src={src}
+            src={leftSrc}
             alt=""
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             className="tag-split-left"
-            style={{ objectPosition: "32% 16%", transform: `scale(${zoom / 100})` }}
+            style={{
+              objectPosition: `${leftX}% ${leftY}%`,
+              transform: `scale(${leftZoom / 100})`,
+              transformOrigin: `${leftX}% ${leftY}%`,
+            }}
           />
           <img
-            src={unit.tagImageUrl}
+            src={rightSrc}
             alt=""
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             className="tag-split-right"
-            style={{ objectPosition: "68% 16%", transform: `scale(${zoom / 100})` }}
+            style={{
+              objectPosition: `${rightX}% ${rightY}%`,
+              transform: `scale(${rightZoom / 100})`,
+              transformOrigin: `${rightX}% ${rightY}%`,
+            }}
           />
           <div className="tag-split-slash" />
           <div className={isSlot ? "game-art-fade-slot" : "game-art-fade"} />
@@ -866,27 +888,29 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     return (
       <div className="game-art-layer" aria-hidden="true">
         <img
-          src={src}
+          src={src1}
           alt=""
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           style={{
-            objectPosition: `${x}% ${y}%`,
-            transform: `scale(${zoom / 100})`,
+            objectPosition: `${x1}% ${y1}%`,
+            transform: `scale(${zoom1 / 100})`,
+            transformOrigin: `${x1}% ${y1}%`,
           }}
         />
-        {!crop?.customUrl && unit.tagImageUrl && (
+        {!crop?.customUrl && src2 && (
           <img
-            src={unit.tagImageUrl}
+            src={src2}
             alt=""
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             className="transform-alt-img"
             style={{
-              objectPosition: `${x}% ${y}%`,
-              transform: `scale(${zoom / 100})`,
+              objectPosition: `${crop?.x2 ?? x1}% ${crop?.y2 ?? y1}%`,
+              transform: `scale(${(crop?.zoom2 ?? zoom1) / 100})`,
+              transformOrigin: `${crop?.x2 ?? x1}% ${crop?.y2 ?? y1}%`,
             }}
           />
         )}
@@ -2960,6 +2984,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         <GameArtworkCropModal
           unitName={cropTargetUnit.name}
           defaultImageUrl={cropTargetUnit.imageUrl ?? ""}
+          tagImageUrl={cropTargetUnit.tagImageUrl}
+          isTagSwitch={Boolean(cropTargetUnit.isTagSwitch)}
           initialCrop={boxState.crops?.[cropTargetUnit.id]}
           onClose={() => setCropUnitId(null)}
           onReset={() => saveCrop(cropTargetUnit.id, null)}

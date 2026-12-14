@@ -67,6 +67,11 @@ export interface LegendsCropConfig {
   y: number;
   zoom: number;
   customUrl?: string;
+  x2?: number;
+  y2?: number;
+  zoom2?: number;
+  customUrl2?: string;
+  swapped?: boolean;
 }
 
 export interface LegendsOwnedEntry {
