@@ -198,9 +198,10 @@ export function computeSubjectScore10(stats: {
 }
 
 /**
- * Global 1.0–10.0 knowledge average derived from all evaluated subject sub-notes ("matières").
- * Breadth cap ensures that reaching 10/10 requires excelling across ALL 9 matières
- * (1 matière maxes at 6.0/10, 5 at 8.0/10, all 9 unlock 10.0/10 as their exact mean).
+ * Global 1.0–10.0 knowledge average across ALL 9 matières.
+ * Every unevaluated matière counts as 0/10 in the 9-subject average so a player
+ * who has not been tested on the other matières gets a correspondingly lower general score
+ * (e.g. 1 perfect matière = ~1.1/10, 5 perfect matières = ~5.5/10, all 9 = up to 10.0/10).
  */
 export function computeKnowledgeScore10(stats: {
   totalAnswered: number;
@@ -210,14 +211,18 @@ export function computeKnowledgeScore10(stats: {
 }): number {
   if (stats.totalAnswered <= 0) return 0;
   if (stats.subjects) {
-    const activeScores = QUIZ_SUBJECT_IDS.map((s) => stats.subjects![s])
-      .filter((st) => st && st.answered > 0 && st.score10 > 0)
-      .map((st) => st.score10);
-    if (activeScores.length > 0) {
-      const mean = activeScores.reduce((acc, v) => acc + v, 0) / activeScores.length;
-      const breadthCeiling = Math.min(10, 5.5 + activeScores.length * 0.5);
-      const capped = Math.max(1, Math.min(breadthCeiling, mean));
-      return Math.round(capped * 10) / 10;
+    const activeCount = QUIZ_SUBJECT_IDS.filter((s) => {
+      const st = stats.subjects![s];
+      return st && st.answered > 0 && st.score10 > 0;
+    }).length;
+    if (activeCount > 0) {
+      const totalAcrossAllSubjects = QUIZ_SUBJECT_IDS.reduce((acc, s) => {
+        const st = stats.subjects![s];
+        return acc + (st && st.answered > 0 && st.score10 > 0 ? st.score10 : 0);
+      }, 0);
+      const meanOverAll9 = totalAcrossAllSubjects / QUIZ_SUBJECT_IDS.length;
+      const clamped = Math.max(1, Math.min(10, meanOverAll9));
+      return Math.round(clamped * 10) / 10;
     }
   }
   // Legacy fallback for historical records without subject breakdown

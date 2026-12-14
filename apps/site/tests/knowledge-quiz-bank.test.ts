@@ -123,7 +123,7 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
     expect(stale.answeredMonth).toBe(currentMonth);
     expect(stale.answeredIdsThisMonth).toEqual([]);
 
-    // 1 perfect subject cannot exceed 6.0/10 globally
+    // 1 perfect subject out of 9 averages ~1.1/10 (unplayed subjects count as 0/10)
     const oneSubj = emptySubjectsMap();
     oneSubj.db = {
       answered: 200,
@@ -138,7 +138,27 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
       weightedPossible: 400,
       subjects: oneSubj,
     });
-    expect(scoreOne).toBeLessThanOrEqual(6.0);
+    expect(scoreOne).toBeLessThanOrEqual(1.2);
+
+    // 5 perfect subjects out of 9 averages ~5.4/10
+    const fiveSubj = emptySubjectsMap();
+    for (const s of QUIZ_SUBJECT_IDS.slice(0, 5)) {
+      fiveSubj[s] = {
+        answered: 120,
+        correct: 120,
+        weightedPoints: 240,
+        weightedPossible: 240,
+        score10: computeSubjectScore10({ answered: 120, weightedPoints: 240, weightedPossible: 240 }),
+      };
+    }
+    const scoreFive = computeKnowledgeScore10({
+      totalAnswered: 600,
+      weightedPoints: 1200,
+      weightedPossible: 1200,
+      subjects: fiveSubj,
+    });
+    expect(scoreFive).toBeGreaterThanOrEqual(4.5);
+    expect(scoreFive).toBeLessThanOrEqual(5.6);
 
     // All 9 subjects mastered unlocks >= 9.5/10
     const allSubj = emptySubjectsMap();

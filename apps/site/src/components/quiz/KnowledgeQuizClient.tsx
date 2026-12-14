@@ -452,7 +452,8 @@ export function KnowledgeQuizClient({
                   </p>
                   {stats.evaluatedSubjectsCount < subjects.length && (
                     <p className="text-[10px] text-amber-200/80">
-                      Évalue les {subjects.length} matières pour débloquer le 10/10.
+                      Chaque matière non évaluée compte 0/10 dans la moyenne générale — évalue les{" "}
+                      {subjects.length - stats.evaluatedSubjectsCount} restante(s) pour monter ta note !
                     </p>
                   )}
                   {discordId && (
