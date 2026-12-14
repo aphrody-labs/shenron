@@ -64,4 +64,53 @@ describe("computeExponentialRoleMultipliers", () => {
     expect(plan.summary.medianMessagesAfter).toBeLessThanOrEqual(300);
     expect(plan.summary.balancedCount).toBeGreaterThan(25);
   });
+
+  test("unblocks ultra-exponential production curves up to 1e29 XP at level 50", () => {
+    const thresholds = Array.from({ length: 50 }, (_, idx) => ({
+      level: idx + 1,
+      xp: idx === 0 ? 2 : Math.round(2 * 3.9 ** idx),
+    }));
+    const raceRoles = [
+      { race: "saiyan", level: 2, roleId: "1" },
+      { race: "saiyan", level: 5, roleId: "2" },
+      { race: "saiyan", level: 8, roleId: "3" },
+      { race: "saiyan", level: 15, roleId: "4" },
+      { race: "saiyan", level: 20, roleId: "5" },
+      { race: "saiyan", level: 30, roleId: "6" },
+      { race: "saiyan", level: 32, roleId: "7" },
+      { race: "saiyan", level: 35, roleId: "8" },
+      { race: "saiyan", level: 38, roleId: "9" },
+      { race: "saiyan", level: 40, roleId: "10" },
+      { race: "saiyan", level: 42, roleId: "11" },
+      { race: "saiyan", level: 45, roleId: "12" },
+      { race: "saiyan", level: 48, roleId: "13" },
+      { race: "saiyan", level: 50, roleId: "14" },
+    ];
+
+    const plan = computeExponentialRoleMultipliers({
+      thresholds,
+      raceRoles,
+      currentRoleBoosts: { "4": 50, "5": 100, "14": 100_000 },
+      avgMessageXp: 250.5,
+      currentMessageMin: 1,
+      currentMessageMax: 500,
+      currentVoicePerMinute: 10_000,
+      currentMaxMultiplier: 100_000,
+      targetMessagesPerLevel: 150,
+    });
+
+    // Base drops to minimum integer range (1–2 XP/msg, 2 XP/min vocal)
+    expect(plan.recommendedBase.messageMin).toBe(1);
+    expect(plan.recommendedBase.messageMax).toBe(2);
+    expect(plan.recommendedBase.voicePerMinute).toBe(2);
+
+    // High-level tiers (32..50) are balanced and never hit an artificial cap wall
+    const lvl49 = plan.simulation.find((s) => s.level === 49)!;
+    const lvl50 = plan.simulation.find((s) => s.level === 50)!;
+    expect(lvl49.afterMessages).toBeLessThan(500);
+    expect(lvl50.afterMessages).toBeLessThan(1_000);
+    expect(plan.recommendedMaxMultiplier).toBeGreaterThan(
+      plan.roles[plan.roles.length - 1]!.recommendedMultiplier,
+    );
+  });
 });

@@ -393,8 +393,9 @@ export async function loadVoiceBaseGain(
 
 // ── Hard limits ─────────────────────────────────────────────────────────────
 
-/** Largest multiplier a boosted role can carry, whatever `xp.multiplier.max` says. */
-export const XP_BOOST_ROLE_CAP = 100_000_000;
+/** Largest multiplier a boosted role can carry, whatever `xp.multiplier.max` says.
+ * Must accommodate exponential 1..50 level curves reaching 1e29 XP at level 50. */
+export const XP_BOOST_ROLE_CAP = 1e27;
 
 /**
  * Largest multiplier we accept on a role: the cumulative cap `xp.multiplier.max` (a higher

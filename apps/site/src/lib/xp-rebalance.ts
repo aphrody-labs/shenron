@@ -13,8 +13,8 @@
  * so every level demands consistent effort without trivial Levels 1–10 or a wall at 18+.
  */
 
-export const MAX_ROLE_MULTIPLIER_CAP = 100_000_000;
-export const MAX_CUMULATIVE_MULTIPLIER_CAP = 500_000_000;
+export const MAX_ROLE_MULTIPLIER_CAP = 1e27;
+export const MAX_CUMULATIVE_MULTIPLIER_CAP = 1e28;
 
 export interface XpThresholdRow {
   level: number;
@@ -123,12 +123,11 @@ export const RECOMMENDED_BONUSES: XpBonusesConfig = {
 };
 
 /** Rounds a multiplier to 2 significant digits so values stay clean and human-readable. */
-export function roundCleanMultiplier(raw: number): number {
+export function roundCleanMultiplier(raw: number, cap = MAX_ROLE_MULTIPLIER_CAP): number {
   if (!Number.isFinite(raw) || raw <= 1) return 1;
   if (raw < 10) return Math.round(raw * 2) / 2;
-  const exp = Math.floor(Math.log10(raw));
-  const unit = 10 ** Math.max(0, exp - 1);
-  return Math.min(MAX_ROLE_MULTIPLIER_CAP, Math.max(1, Math.round(raw / unit) * unit));
+  const rounded = Number(raw.toPrecision(2));
+  return Math.min(cap, Math.max(1, rounded));
 }
 
 function median(values: number[]): number {
@@ -192,14 +191,24 @@ export function computeExponentialRoleMultipliers(opts: {
     cooldownMs: curCooldownMs,
   };
 
-  // Calibrate recommended base gains to Level 1 so Level 0 → 1 takes ~targetMessagesPerLevel
-  const level1Xp = Math.max(100, xpForLevel(1) || 1_000);
-  const recAvgMsgRaw = Math.max(5, Math.round(level1Xp / (targetMessagesPerLevel * 1.1)));
-  const recMsgMin = Math.max(3, Math.round(recAvgMsgRaw * 0.75));
-  const recMsgMax = Math.max(recMsgMin + 2, Math.round(recAvgMsgRaw * 1.25));
+  // Calibrate recommended base gains to Level 1 so early levels are never trivially skipped.
+  // When Level 1 is tiny (e.g. 2 XP), use the lowest valid integer gains (1–2 XP/msg, 2 XP/min vocal).
+  const rawLevel1Xp = xpForLevel(1);
+  let recMsgMin: number;
+  let recMsgMax: number;
+  let recVoicePerMin: number;
+  if (rawLevel1Xp > 0 && rawLevel1Xp < 100) {
+    recMsgMin = 1;
+    recMsgMax = 2;
+    recVoicePerMin = 2;
+  } else {
+    const level1Xp = Math.max(100, rawLevel1Xp || 1_000);
+    const recAvgMsgRaw = Math.max(5, Math.round(level1Xp / (targetMessagesPerLevel * 1.1)));
+    recMsgMin = Math.max(3, Math.round(recAvgMsgRaw * 0.75));
+    recMsgMax = Math.max(recMsgMin + 2, Math.round(recAvgMsgRaw * 1.25));
+    recVoicePerMin = Math.max(8, Math.round(((recMsgMin + recMsgMax) / 2) * 1.25));
+  }
   const recAvgMsg = (recMsgMin + recMsgMax) / 2;
-  // 1 min vocal ≈ 1.25 messages → 1h vocal ≈ 75 messages (balanced with text chat)
-  const recVoicePerMin = Math.max(8, Math.round(recAvgMsg * 1.25));
   const recommendedBase: XpBaseConfig = {
     messageMin: recMsgMin,
     messageMax: recMsgMax,
@@ -299,7 +308,7 @@ export function computeExponentialRoleMultipliers(opts: {
   // Leave 4x headroom above the highest role so Race + Night + Group + Sleepcall + Zenkai never clip
   const recommendedMaxMultiplier = Math.min(
     MAX_CUMULATIVE_MULTIPLIER_CAP,
-    Math.max(10, roundCleanMultiplier(highestRole * 4)),
+    Math.max(10, roundCleanMultiplier(highestRole * 4, MAX_CUMULATIVE_MULTIPLIER_CAP)),
   );
 
   // Pick primary race for per-level simulation (prefer Saiyan, else race with most tiers)

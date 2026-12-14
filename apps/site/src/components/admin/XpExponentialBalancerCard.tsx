@@ -6,10 +6,15 @@ import type { SimPacingStatus, XpRebalancePlan } from "@/lib/xp-rebalance";
 
 function fmtMult(n: number | null): string {
   if (n === null) return "—";
-  return `×${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n)}`;
+  if (Math.abs(n) >= 1e12) return `×${n.toExponential(1).replace("+", "")}`;
+  return `×${new Intl.NumberFormat("fr-FR", {
+    notation: Math.abs(n) >= 1_000_000 ? "compact" : "standard",
+    maximumFractionDigits: 2,
+  }).format(n)}`;
 }
 
 function fmtCompact(n: number): string {
+  if (Math.abs(n) >= 1e12) return n.toExponential(1).replace("+", "");
   return new Intl.NumberFormat("fr-FR", {
     notation: Math.abs(n) >= 10_000 ? "compact" : "standard",
     maximumFractionDigits: 1,
