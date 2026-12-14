@@ -155,6 +155,84 @@ const COSMIC_LAWS = [
   },
 ] as const;
 
+interface InfinityEvidenceItem {
+  key: string;
+  titleKey: string;
+  bodyKey: string;
+  quoteJa: string;
+  sourceHref?: string;
+  sourceLabel: string;
+}
+
+const INFINITY_FOR_SOURCES: readonly InfinityEvidenceItem[] = [
+  {
+    key: "d4-prologue",
+    titleKey: "wiki.locationsHub.infinityDossier.for1Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.for1Body",
+    quoteJa: "未知なるものが息づく光と闇の無限空間 · 無限に広がる闇",
+    sourceHref: "/wiki/databooks/3?page=19",
+    sourceLabel: "Daizenshuu 4, p. 20–21 (pl. 19–20)",
+  },
+  {
+    key: "d4-kaio",
+    titleKey: "wiki.locationsHub.infinityDossier.for2Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.for2Body",
+    quoteJa: "無限に広がる宇宙を、それぞれの界王達が管理をしている。",
+    sourceHref: "/wiki/databooks/3?page=53",
+    sourceLabel: "Daizenshuu 4, p. 54 (pl. 53)",
+  },
+  {
+    key: "d7-universe",
+    titleKey: "wiki.locationsHub.infinityDossier.for3Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.for3Body",
+    quoteJa: "この世に存在するすべての天体を包み込んだ、果てしなく広がる空間。",
+    sourceHref: "/wiki/databooks/4?page=40",
+    sourceLabel: "Daizenshuu 7, p. 44 (pl. 40) · Chōzenshū 4, pl. 47",
+  },
+  {
+    key: "d7-galaxies",
+    titleKey: "wiki.locationsHub.infinityDossier.for4Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.for4Body",
+    quoteJa: "宇宙空間に無限に存在する銀河を統括するために、業務上使いだした単位である。",
+    sourceHref: "/wiki/databooks/4?page=42",
+    sourceLabel: "Daizenshuu 7, p. 46 (pl. 42) · Chōzenshū 4, pl. 49",
+  },
+];
+
+const INFINITY_NUANCES: readonly InfinityEvidenceItem[] = [
+  {
+    key: "toriyama-sphere",
+    titleKey: "wiki.locationsHub.infinityDossier.nuance1Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.nuance1Body",
+    quoteJa: "自分にも読者にも、雰囲気が掴みやすいように考えたもの",
+    sourceHref: "/wiki/databooks/4?page=40",
+    sourceLabel: "SEG: Character Vol., p. 92 · Daizenshuu 7, pl. 40",
+  },
+  {
+    key: "dbs-edge-center",
+    titleKey: "wiki.locationsHub.infinityDossier.nuance2Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.nuance2Body",
+    quoteJa: "ここは宇宙の端っこだから全域を探れないのよ。宇宙の中心に行く…",
+    sourceLabel: "Dragon Ball Super, ch. 6 / ép. 29 · D7, pl. 40",
+  },
+  {
+    key: "kaioshinkai-ratio",
+    titleKey: "wiki.locationsHub.infinityDossier.nuance3Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.nuance3Body",
+    quoteJa: "規模は、あの世とこの世を合わせた空間の10分の1程度。",
+    sourceHref: "/wiki/databooks/4?page=41",
+    sourceLabel: "Daizenshuu 7, p. 45 (pl. 41) · Chōzenshū 4, pl. 48",
+  },
+  {
+    key: "idiom-heaven-anime",
+    titleKey: "wiki.locationsHub.infinityDossier.nuance4Title",
+    bodyKey: "wiki.locationsHub.infinityDossier.nuance4Body",
+    quoteJa: "【ア】宇宙と同じくらいの広さがあり、一面お花畑である。",
+    sourceHref: "/wiki/databooks/4?page=222",
+    sourceLabel: "Daizenshuu 7, pl. 222 (【ア】) · Chōzenshū 4, pl. 239",
+  },
+];
+
 export function CosmologyAtlas({ locations }: { locations: readonly Location[] }) {
   const bySlug = new Map(locations.map((l) => [l.slug, l]));
 
@@ -319,6 +397,115 @@ export function CosmologyAtlas({ locations }: { locations: readonly Location[] }
                 </GatedLink>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Dossier sourcé : l'univers de Dragon Ball est-il infini ? */}
+        <div
+          id="univers-infini"
+          className="space-y-5 rounded-2xl border border-emerald-500/25 bg-black/35 p-5 sm:p-6"
+        >
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+              <T k="wiki.locationsHub.infinityDossier.kicker" />
+            </span>
+            <h3 className="text-lg font-extrabold text-white sm:text-xl">
+              <T k="wiki.locationsHub.infinityDossier.heading" />
+            </h3>
+            <p className="text-xs leading-relaxed text-white/75 sm:text-sm">
+              <T k="wiki.locationsHub.infinityDossier.lead" />
+            </p>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="space-y-3">
+              <h4 className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
+                <T k="wiki.locationsHub.infinityDossier.forHeading" />
+              </h4>
+              <div className="space-y-3">
+                {INFINITY_FOR_SOURCES.map((item) => (
+                  <div
+                    key={item.key}
+                    className="rounded-xl border border-emerald-500/20 bg-emerald-950/[0.15] p-4 space-y-2"
+                  >
+                    <h5 className="text-sm font-bold text-white">
+                      <T k={item.titleKey} />
+                    </h5>
+                    <p
+                      lang="ja"
+                      className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-jp text-xs text-emerald-200/90"
+                    >
+                      「{item.quoteJa}」
+                    </p>
+                    <p className="text-xs leading-relaxed text-white/75">
+                      <T k={item.bodyKey} />
+                    </p>
+                    {item.sourceHref ? (
+                      <GatedLink
+                        href={item.sourceHref}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline transition-colors"
+                      >
+                        <span>{item.sourceLabel}</span>
+                        <span aria-hidden>→</span>
+                      </GatedLink>
+                    ) : (
+                      <span className="inline-block font-mono text-[11px] text-white/55">
+                        {item.sourceLabel}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
+                <T k="wiki.locationsHub.infinityDossier.againstHeading" />
+              </h4>
+              <div className="space-y-3">
+                {INFINITY_NUANCES.map((item) => (
+                  <div
+                    key={item.key}
+                    className="rounded-xl border border-amber-500/20 bg-amber-950/[0.12] p-4 space-y-2"
+                  >
+                    <h5 className="text-sm font-bold text-white">
+                      <T k={item.titleKey} />
+                    </h5>
+                    <p
+                      lang="ja"
+                      className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-jp text-xs text-amber-200/90"
+                    >
+                      「{item.quoteJa}」
+                    </p>
+                    <p className="text-xs leading-relaxed text-white/75">
+                      <T k={item.bodyKey} />
+                    </p>
+                    {item.sourceHref ? (
+                      <GatedLink
+                        href={item.sourceHref}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-dbz-blue-light hover:text-dbz-orange hover:underline transition-colors"
+                      >
+                        <span>{item.sourceLabel}</span>
+                        <span aria-hidden>→</span>
+                      </GatedLink>
+                    ) : (
+                      <span className="inline-block font-mono text-[11px] text-white/55">
+                        {item.sourceLabel}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-dbz-orange/30 bg-dbz-orange/[0.08] p-4 space-y-1.5">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
+              <T k="wiki.locationsHub.infinityDossier.verdictLabel" />
+            </div>
+            <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
+              <T k="wiki.locationsHub.infinityDossier.verdictBody" />
+            </p>
           </div>
         </div>
       </div>

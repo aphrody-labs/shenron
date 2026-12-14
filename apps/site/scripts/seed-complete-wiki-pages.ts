@@ -74,7 +74,7 @@ const PAGES: PageDef[] = [
     order: 1,
     body: `# Structure du Macrocosme (Uchū)
 
-D'après le **Daizenshuu 4 : World Guide** et le **Daizenshuu 7 : Daijiten**, le monde habité dans Dragon Ball ne correspond pas à un univers infini standard, mais à une sphère dimensionnelle close et gigantesque nommée le **Macrocosme** (*Uchū*), entourée d'un vide dimensionnel.
+D'après le **Daizenshuu 4 : World Guide** (pl. 19–20, 53), le **Daizenshuu 7 : Daijiten** (pl. 40–42) et le **Chōzenshū 4** (pl. 47–49), l'ensemble du cosmos d'un univers est schématisé sous la forme d'une sphère nommée le **Macrocosme** (*Uchū*). Akira Toriyama a précisé (*Super Exciting Guide: Character Volume*, p. 92) avoir imaginé ce modèle en boule pour en faciliter la visualisation, sans qu'il s'agisse d'un plan physique à l'échelle. Les mêmes guides qualifient le Monde des Vivants d'« espace infini » (*mugen kūkan*) et d'« espace s'étendant sans fin » (*hateshinaku hirogaru kūkan*) peuplé de « galaxies existant à l'infini » regroupées administrativement en quatre quadrants, bien que le manga *Dragon Ball Super* (ch. 6) mentionne aussi un « bord » et un « centre » de l'univers et laisse ainsi la question d'un infini mathématique strict non établie dans le canon absolu.
 
 ## Organisation Géographique et Spirituelle
 

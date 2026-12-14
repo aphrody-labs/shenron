@@ -50,6 +50,14 @@ import {
 } from "@/lib/character-saga-enrichment";
 import { WikiCitationsDossier } from "@/components/wiki/WikiCitationsDossier";
 import { resolveCharacterCitations } from "@/lib/character-citations";
+import { getCharacterFicheRecord } from "@/lib/character-fiches-loader";
+import { resolveCharacterTheme } from "@/lib/character-fiches-enrichment";
+import {
+  CharacterBiographyAccordion,
+  CharacterCapabilitiesPanel,
+  CharacterDifferencesGuidesPanel,
+  CharacterOverviewPanel,
+} from "@/components/wiki/CharacterFicheSections";
 import { ChevronDown, Sparkles } from "lucide-react";
 import Link from "next/link";
 import {
@@ -828,9 +836,9 @@ export default async function CharacterPage({
   const isAdminUploadPath = (value: string | null | undefined) =>
     Boolean(
       value &&
-        /^(?:\.?\/?assets\/wiki|\/api\/wiki-assets)\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|jpeg|webp|gif|avif)$/i.test(
-          value.trim(),
-        ),
+      /^(?:\.?\/?assets\/wiki|\/api\/wiki-assets)\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|jpeg|webp|gif|avif)$/i.test(
+        value.trim(),
+      ),
     );
   const isDedicatedSagaPortrait = Boolean(
     sagaImage && /(?:\/assets\/manga\/|assets\/wiki\/|\/api\/wiki-assets\/)/.test(sagaImage),
@@ -864,7 +872,8 @@ export default async function CharacterPage({
   const heroImage =
     (preferCharacterUploadedPortrait
       ? character.image
-      : activeVariant && (isDedicatedSagaPortrait || !isTransformedCharacterForm(activeVariant.form))
+      : activeVariant &&
+          (isDedicatedSagaPortrait || !isTransformedCharacterForm(activeVariant.form))
         ? sagaImage
         : null) ??
     character.image ??
@@ -2439,6 +2448,82 @@ export default async function CharacterPage({
         <WikiCitationsDossier id={`citations-${bucket}`} citations={bucketCitations} />
       </div>,
     );
+  }
+  const ficheRecord = getCharacterFicheRecord(character.id);
+  if (ficheRecord && !activeVariant && !isSummaryVersion) {
+    const characterTheme = resolveCharacterTheme({
+      name: pageCharacterName,
+      race: character.race,
+      affiliation: pageAffiliation,
+    });
+    if (profileBuckets.history.length === 0) {
+      if (ficheRecord.overviewSummary || ficheRecord.decisiveBattles.length > 0) {
+        profileBuckets.history.push(
+          <div key="fiche-overview" className="min-w-0">
+            <CharacterOverviewPanel
+              summary={ficheRecord.overviewSummary}
+              battles={ficheRecord.decisiveBattles}
+              theme={characterTheme}
+              headings={{
+                overview: versionT("overviewHeading"),
+                decisiveBattles: versionT("decisiveBattlesHeading"),
+              }}
+            />
+          </div>,
+        );
+      }
+      if (ficheRecord.biographyArcs.length > 0) {
+        profileBuckets.history.push(
+          <div key="fiche-biography" className="min-w-0">
+            <CharacterBiographyAccordion
+              arcs={ficheRecord.biographyArcs}
+              heading={versionT("detailedBiography")}
+              theme={characterTheme}
+            />
+          </div>,
+        );
+      }
+    }
+    if (
+      !isGokuMainCharacter &&
+      !isKidBuu &&
+      !isMajinBooMain &&
+      (ficheRecord.techniques.length > 0 ||
+        ficheRecord.transformations.length > 0 ||
+        ficheRecord.equipment.length > 0 ||
+        ficheRecord.traits.length > 0)
+    ) {
+      profileBuckets.powers.push(
+        <div key="fiche-capabilities" className="min-w-0">
+          <CharacterCapabilitiesPanel
+            techniques={ficheRecord.techniques}
+            transformations={ficheRecord.transformations}
+            equipment={ficheRecord.equipment}
+            traits={ficheRecord.traits}
+            labels={{
+              heading: versionT("capabilitiesSection"),
+              techniques: versionT("techniques"),
+              transformations: versionT("transformations"),
+              equipment: versionT("equipment"),
+              traits: versionT("traits"),
+              nameFr: versionT("nameFr"),
+              nameJa: versionT("nameJa"),
+              description: versionT("descriptionLabel"),
+            }}
+          />
+        </div>,
+      );
+    }
+    if (ficheRecord.differencesAndGuides.length > 0) {
+      profileBuckets.additional.unshift(
+        <div key="fiche-differences-guides" className="min-w-0">
+          <CharacterDifferencesGuidesPanel
+            items={ficheRecord.differencesAndGuides}
+            heading={versionT("differencesAndGuides")}
+          />
+        </div>,
+      );
+    }
   }
   const profileSections = [
     { key: "history", label: versionT("sagaHistoryHeading"), accent: "orange" },
