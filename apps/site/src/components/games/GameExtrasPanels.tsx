@@ -254,7 +254,7 @@ export function GameSummonSimulator({
         )}
 
         {results.length > 0 && (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
             {results.map((u, idx) => (
               <div
                 key={`${u.id}-${idx}`}
@@ -450,17 +450,18 @@ export function GameBoxStatsDashboard({
   visibleCount: number;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [showSagasMobile, setShowSagasMobile] = useState(false);
   const pct = totalUnits > 0 ? Math.round((ownedCount / totalUnits) * 100) : 0;
   const topSagas = useMemo(() => sagaProgress.slice(0, 6), [sagaProgress]);
 
   return (
-    <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-4 space-y-3">
+    <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-3 sm:p-4 space-y-2.5 sm:space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-xs font-extrabold text-white">
-            Avancement de Ma Box ({pct} % — {ownedCount} / {totalUnits})
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] sm:text-xs font-extrabold text-white">
+            Avancement Box ({pct} % · {ownedCount}/{totalUnits})
           </div>
-          <div className="mt-1 h-2 w-56 overflow-hidden rounded-full bg-white/10">
+          <div className="mt-1 h-1.5 sm:h-2 w-full max-w-[220px] overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
               style={{ width: `${pct}%` }}
@@ -471,24 +472,31 @@ export function GameBoxStatsDashboard({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={onBulkAddVisible}
-            className="min-h-9 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+            onClick={() => setShowSagasMobile((v) => !v)}
+            className="sm:hidden min-h-8 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 text-[10px] font-bold text-amber-200 cursor-pointer"
           >
-            + Tout ajouter ({visibleCount} affichés)
+            {showSagasMobile ? "Sagas ▴" : "Sagas ▾"}
+          </button>
+          <button
+            type="button"
+            onClick={onBulkAddVisible}
+            className="min-h-8 sm:min-h-9 rounded-lg sm:rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 sm:px-3 text-[10px] sm:text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+          >
+            + Page ({visibleCount})
           </button>
           <button
             type="button"
             onClick={onExportJson}
-            className="min-h-9 rounded-xl border border-white/15 bg-white/5 px-3 text-[11px] font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
+            className="min-h-8 sm:min-h-9 rounded-lg sm:rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 text-[10px] sm:text-[11px] font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
           >
-            Backup JSON ↓
+            JSON ↓
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="min-h-9 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
+            className="min-h-8 sm:min-h-9 rounded-lg sm:rounded-xl border border-sky-400/40 bg-sky-500/15 px-2.5 sm:px-3 text-[10px] sm:text-[11px] font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
           >
-            Importer JSON ↑
+            JSON ↑
           </button>
           <input
             ref={fileRef}
@@ -505,7 +513,9 @@ export function GameBoxStatsDashboard({
       </div>
 
       {topSagas.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <div
+          className={`${showSagasMobile ? "grid" : "hidden sm:grid"} grid-cols-2 gap-1.5 sm:gap-2 sm:grid-cols-3 lg:grid-cols-6`}
+        >
           {topSagas.map((s) => {
             const sp = s.total > 0 ? Math.round((s.owned / s.total) * 100) : 0;
             return (

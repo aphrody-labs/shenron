@@ -143,6 +143,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const [onlySeza, setOnlySeza] = useState(false);
   const [ownedFilter, setOwnedFilter] = useState<"all" | "owned" | "missing">("all");
   const [sortBy, setSortBy] = useState<DokkanSortKey>("recent");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // AI Optimizer
@@ -693,15 +694,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           src={DOKKAN_RARITY_ICON[unit.rarity]}
           alt={unit.rarity}
           referrerPolicy="no-referrer"
-          className="h-5 w-auto object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]"
+          className="h-3 sm:h-5 w-auto object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
         />
         {(unit.sezaAvailable || entry?.seza) && (
-          <span className="rounded bg-amber-400/95 px-1 py-0.5 text-[8px] font-black text-zinc-950 leading-none">
+          <span className="hidden sm:inline rounded bg-amber-400/95 px-1 py-0.5 text-[8px] font-black text-zinc-950 leading-none">
             SEZA
           </span>
         )}
         {!unit.sezaAvailable && (unit.ezaAvailable || entry?.eza) && (
-          <span className="rounded bg-purple-600/95 px-1 py-0.5 text-[8px] font-black text-white leading-none">
+          <span className="hidden sm:inline rounded bg-purple-600/95 px-1 py-0.5 text-[8px] font-black text-white leading-none">
             EZA
           </span>
         )}
@@ -713,7 +714,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           src={getDokkanTypeIcon(unit.type, unit.alignment)}
           alt={`${unit.alignment} ${unit.type}`}
           referrerPolicy="no-referrer"
-          className="h-7 w-7 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"
+          className="h-4 w-4 sm:h-7 sm:w-7 object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"
         />
       </div>
     </>
@@ -787,96 +788,103 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   return (
     <div className="space-y-5 pb-8">
       {/* HERO */}
-      <section className="dokkan-hero rounded-2xl border border-red-400/35 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <section className="dokkan-hero rounded-2xl border border-red-400/35 p-3.5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="lr-badge rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="lr-badge rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
                 Dokkan Battle
               </span>
-              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                {fullRoster.length} Cartes LR/TUR ·{" "}
-                {catalogLoaded ? "Assets officiels" : "Chargement…"}
+              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-200">
+                {fullRoster.length} Cartes LR/TUR
               </span>
             </div>
-            <h1 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              QG Dragon Ball Z : Dokkan Battle
+            <h1 className="mt-1.5 font-display text-xl sm:text-3xl font-extrabold tracking-tight text-white">
+              QG Dokkan Battle
             </h1>
-            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-zinc-300">
-              Cartes portrait compactes 6 par ligne, pastilles Super/Extrême & icônes LR/UR
-              officielles, Potentiel 55 %–100 % ★, Sphères d&apos;aptitude, Mémoires de Soutien et
-              Optimiseur IA de Rotations.
+            <p className="hidden sm:block mt-1 max-w-2xl text-sm text-zinc-300">
+              Cartes carrées 6 par ligne, pastilles Super/Extrême &amp; icônes LR/UR officielles,
+              Potentiel 55 %–100 % ★, Sphères d&apos;aptitude, Mémoires et Optimiseur IA.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <Link
               href="/legends"
-              className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 transition-colors"
+              className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 text-[11px] sm:text-xs font-bold text-amber-200 hover:bg-amber-500/25 transition-colors"
             >
-              ← DB Legends
+              ← Legends
             </Link>
             {initialAuthenticated ? (
-              <span className="inline-flex min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-200">
+              <span className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 text-[11px] sm:text-xs font-semibold text-emerald-200">
                 {syncStatus === "saving"
                   ? "Sync…"
                   : syncStatus === "error"
-                    ? "Erreur sync"
-                    : "Synchronisé ✓"}
+                    ? "Erreur"
+                    : "Sync ✓"}
               </span>
             ) : (
               <Link
                 href="/api/auth/login"
-                className="inline-flex min-h-10 items-center rounded-xl border border-red-400/50 bg-red-500/20 px-3.5 text-xs font-bold text-red-100 hover:bg-red-500/30 transition-colors"
+                className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-red-400/50 bg-red-500/20 px-3 text-[11px] sm:text-xs font-bold text-red-100 hover:bg-red-500/30 transition-colors"
               >
-                Connexion Discord
+                Discord
               </Link>
             )}
           </div>
         </div>
 
-        {/* KPI strip */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border border-white/10 bg-black/35 px-3 py-2.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Ma Box</div>
-            <div className="text-lg font-black text-white">
-              {ownedCount} <span className="text-xs font-normal text-zinc-400">/ {fullRoster.length}</span>
+        {/* KPI strip — 4 compact columns even on phone */}
+        <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+          <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Box</div>
+            <div className="text-xs sm:text-lg font-black text-white">
+              {ownedCount}
+              <span className="hidden sm:inline text-xs font-normal text-zinc-400">
+                {" "}
+                / {fullRoster.length}
+              </span>
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/35 px-3 py-2.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">PV Équipe (×2 Lead)</div>
-            <div className="text-lg font-black text-emerald-300">
-              {analysis.totalTeamHp.toLocaleString("fr-FR")}
+          <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">PV ×2</div>
+            <div className="text-xs sm:text-lg font-black text-emerald-300">
+              {fmtStat(analysis.totalTeamHp)}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/35 px-3 py-2.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Unités 200 %</div>
-            <div className="text-lg font-black text-amber-300">{analysis.covered200} / 6</div>
+          <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">200%</div>
+            <div className="text-xs sm:text-lg font-black text-amber-300">
+              {analysis.covered200}/6
+            </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/35 px-3 py-2.5">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Liens / Duo</div>
-            <div className="text-lg font-black text-sky-300">
-              {analysis.avgLinksPerPair}{" "}
-              <span className="text-xs font-normal text-zinc-400">({rainbowCount} ★)</span>
+          <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Liens</div>
+            <div className="text-xs sm:text-lg font-black text-sky-300">
+              {analysis.avgLinksPerPair}
+              <span className="hidden sm:inline text-xs font-normal text-zinc-400">
+                {" "}
+                ({rainbowCount} ★)
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="mt-4 flex flex-wrap gap-2">
+        {/* Tabs — single-row scrollable on phone */}
+        <div className="mt-3 flex overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-0.5">
           {(
             [
-              { id: "builder", label: "Équipe 200 % & Rotations" },
-              { id: "box", label: `Ma Box (${ownedCount}/${fullRoster.length})` },
-              { id: "ai", label: "IA & Contre-Boss" },
-              { id: "summon", label: "Invocations ×10" },
-              { id: "community", label: "Communauté & Top Box" },
+              { id: "builder", label: "Équipe 200%" },
+              { id: "box", label: `Box (${ownedCount})` },
+              { id: "ai", label: "IA & Boss" },
+              { id: "summon", label: "Portails ×10" },
+              { id: "community", label: "Communauté" },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`min-h-10 rounded-xl px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`shrink-0 min-h-9 sm:min-h-10 rounded-xl px-3 sm:px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 tab === t.id
                   ? "bg-red-500 text-white shadow-[0_0_20px_rgba(239,68,68,0.45)]"
                   : "border border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"
@@ -954,8 +962,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             </button>
           </div>
 
-          {/* 6-Per-Row Team Grid */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {/* 6-Per-Row Team Grid — 6 cards per row EVEN ON PHONE! */}
+          <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
             {slots.map((uid, idx) => {
               const unit = uid ? unitMap[uid] : null;
               const entry = uid ? boxState.owned[uid] : undefined;
@@ -969,9 +977,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               return (
                 <div
                   key={idx}
-                  className={`game-tile rounded-xl border flex flex-col justify-between p-2 ${
+                  onClick={() => {
+                    if (typeof window !== "undefined" && window.innerWidth < 640) {
+                      if (unit) setConfigUnitId(unit.id);
+                      else setActiveSlotPicker(idx);
+                    }
+                  }}
+                  className={`game-tile rounded-lg sm:rounded-xl border flex flex-col justify-between p-1 sm:p-2 ${
                     isLeader
-                      ? "border-red-400 shadow-[0_0_22px_rgba(239,68,68,0.28)]"
+                      ? "border-red-400 shadow-[0_0_16px_rgba(239,68,68,0.28)]"
                       : unit && boost === 0
                         ? "border-rose-500/75"
                         : "border-white/15"
@@ -979,127 +993,144 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 >
                   {unit && renderArtBackground(unit, true)}
 
-                  <div className="relative z-10 flex items-start justify-between gap-1">
+                  <div className="relative z-10 flex items-start justify-between gap-0.5 sm:gap-1">
                     {unit ? (
                       renderOfficialBadges(unit, entry)
                     ) : (
-                      <span className="rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-black text-red-300">
-                        {isLeader ? "★ LEADER" : `ALLIÉ #${idx + 1}`}
+                      <span className="rounded bg-black/60 px-1 py-0.5 text-[7px] sm:text-[9px] font-black text-red-300">
+                        {isLeader ? "★" : `#${idx + 1}`}
                       </span>
                     )}
                   </div>
 
                   {unit && stats ? (
-                    <div className="relative z-10 mt-auto space-y-1">
-                      <div className="flex items-center justify-between gap-1">
+                    <>
+                      {/* Mobile ultra-clean bottom star/dupe */}
+                      <div className="relative z-10 mt-auto sm:hidden text-center leading-none">
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[8px] font-black uppercase ${
-                            isLeader
-                              ? "bg-red-500 text-white"
-                              : boost === 200
-                                ? "bg-emerald-500/90 text-zinc-950"
-                                : boost === 170
-                                  ? "bg-amber-400/90 text-zinc-950"
-                                  : "bg-rose-600 text-white"
+                          className={`text-[8px] font-black drop-shadow ${
+                            dupe === 100 ? "rainbow-star" : "text-amber-300"
                           }`}
                         >
-                          {isLeader ? "★ LEAD" : boost > 0 ? `+${boost}%` : "HORS LEAD"}
+                          ★{dupe}%
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => cycleDupePct(unit)}
-                          title="Cliquer pour changer le Potentiel (55% → 100% ★)"
-                          className="cursor-pointer rounded bg-black/60 px-1 py-0.5 hover:bg-black/80"
-                        >
-                          <DokkanPotentialStar dupePct={dupe} />
-                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setInspectUnitId(unit.id)}
-                        title="Ouvrir la fiche complète (courbe Potentiel & meilleurs partenaires de liens)"
-                        className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
-                      >
-                        {unit.name}
-                      </button>
-                      <div className="truncate text-[9px] font-semibold text-amber-200/90">
-                        {getDokkanUnitSaga(unit)}
-                      </div>
-
-                      <div className="flex items-center justify-between text-[9px] font-bold">
-                        <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
-                        <span className="text-amber-300">ATQ {fmtStat(stats.atk)}</span>
-                        <span className="text-sky-300">DÉF {fmtStat(stats.def)}</span>
-                      </div>
-
-                      <div className="flex items-center gap-1 pt-0.5">
-                        {idx > 0 && (
+                      {/* Desktop rich bottom overlay */}
+                      <div className="relative z-10 mt-auto hidden sm:block space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[8px] font-black uppercase ${
+                              isLeader
+                                ? "bg-red-500 text-white"
+                                : boost === 200
+                                  ? "bg-emerald-500/90 text-zinc-950"
+                                  : boost === 170
+                                    ? "bg-amber-400/90 text-zinc-950"
+                                    : "bg-rose-600 text-white"
+                            }`}
+                          >
+                            {isLeader ? "★ LEAD" : boost > 0 ? `+${boost}%` : "HORS LEAD"}
+                          </span>
                           <button
                             type="button"
-                            onClick={() => swapSlots(idx, idx - 1)}
-                            title="Déplacer à gauche (vers Leader)"
-                            className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
+                            onClick={() => cycleDupePct(unit)}
+                            title="Cliquer pour changer le Potentiel (55% → 100% ★)"
+                            className="cursor-pointer rounded bg-black/60 px-1 py-0.5 hover:bg-black/80"
                           >
-                            ◀
+                            <DokkanPotentialStar dupePct={dupe} />
                           </button>
-                        )}
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => setActiveSlotPicker(idx)}
-                          className="flex-1 rounded bg-black/75 border border-white/15 py-0.5 text-[9px] font-bold text-zinc-200 hover:border-red-400 cursor-pointer"
+                          onClick={() => setInspectUnitId(unit.id)}
+                          title="Ouvrir la fiche complète (courbe Potentiel & meilleurs partenaires de liens)"
+                          className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
                         >
-                          Changer
+                          {unit.name}
                         </button>
-                        {idx < 5 && (
+                        <div className="truncate text-[9px] font-semibold text-amber-200/90">
+                          {getDokkanUnitSaga(unit)}
+                        </div>
+
+                        <div className="flex items-center justify-between text-[9px] font-bold">
+                          <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
+                          <span className="text-amber-300">ATQ {fmtStat(stats.atk)}</span>
+                          <span className="text-sky-300">DÉF {fmtStat(stats.def)}</span>
+                        </div>
+
+                        <div className="flex items-center gap-1 pt-0.5">
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => swapSlots(idx, idx - 1)}
+                              title="Déplacer à gauche (vers Leader)"
+                              className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
+                            >
+                              ◀
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => swapSlots(idx, idx + 1)}
-                            title="Déplacer à droite"
-                            className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
+                            onClick={() => setActiveSlotPicker(idx)}
+                            className="flex-1 rounded bg-black/75 border border-white/15 py-0.5 text-[9px] font-bold text-zinc-200 hover:border-red-400 cursor-pointer"
                           >
-                            ▶
+                            Changer
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setConfigUnitId(unit.id)}
-                          title="Potentiel, Liens & Sphères"
-                          className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300 hover:border-sky-400 cursor-pointer"
-                        >
-                          ⚙
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCropUnitId(unit.id)}
-                          title="Recadrer"
-                          className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 hover:border-amber-400 cursor-pointer"
-                        >
-                          ✂
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => assignSlot(idx, null)}
-                          title="Retirer"
-                          className="rounded bg-black/75 border border-red-400/30 px-1 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
-                        >
-                          ✕
-                        </button>
+                          {idx < 5 && (
+                            <button
+                              type="button"
+                              onClick={() => swapSlots(idx, idx + 1)}
+                              title="Déplacer à droite"
+                              className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
+                            >
+                              ▶
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setConfigUnitId(unit.id)}
+                            title="Potentiel, Liens & Sphères"
+                            className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300 hover:border-sky-400 cursor-pointer"
+                          >
+                            ⚙
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCropUnitId(unit.id)}
+                            title="Recadrer"
+                            className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 hover:border-amber-400 cursor-pointer"
+                          >
+                            ✂
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => assignSlot(idx, null)}
+                            title="Retirer"
+                            className="rounded bg-black/75 border border-red-400/30 px-1 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
+                          >
+                            ✕
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    </>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setActiveSlotPicker(idx)}
-                      className="relative z-10 m-auto flex flex-col items-center justify-center rounded-xl border border-dashed border-white/25 bg-black/35 px-3 py-6 text-[11px] font-bold text-zinc-300 hover:border-red-400 hover:text-red-300 cursor-pointer"
+                      className="relative z-10 m-auto flex items-center justify-center rounded-lg border border-dashed border-white/25 bg-black/35 px-1.5 py-2 sm:px-3 sm:py-6 text-[10px] sm:text-[11px] font-bold text-zinc-300 hover:border-red-400 hover:text-red-300 cursor-pointer"
                     >
-                      + Choisir
+                      +
                     </button>
                   )}
                 </div>
               );
             })}
           </div>
+          <p className="sm:hidden text-[10px] text-center text-zinc-400">
+            Astuce mobile : touche une carte de ton équipe pour modifier son Potentiel, ses Liens, Sphères ou la remplacer.
+          </p>
 
           {/* Rotations + Analysis + Saved Teams */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -1278,39 +1309,48 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             onBulkAddVisible={handleBulkAddVisible}
             visibleCount={Math.min(visibleCount, filteredBox.length)}
           />
-          {/* Pro Visual Filter Panel */}
-          <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-4 space-y-3">
-            {/* Row 1: Search + Sort + Reset */}
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Pro Visual Filter Panel — compact & collapsible on phone */}
+          <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+            {/* Row 1: Search + Mobile Filters Toggle + Sort + Reset */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Rechercher (${fullRoster.length} cartes LR/TUR, saga, catégorie, lien...)`}
-                className="min-h-10 flex-1 min-w-[210px] rounded-xl border border-white/15 bg-black/60 px-3.5 text-sm text-white focus:border-red-400 focus:outline-none"
+                placeholder={`Rechercher (${fullRoster.length} cartes...)`}
+                className="min-h-9 sm:min-h-10 flex-1 min-w-[140px] rounded-xl border border-white/15 bg-black/60 px-3 text-xs sm:text-sm text-white focus:border-red-400 focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                className="sm:hidden min-h-9 rounded-xl border border-red-400/40 bg-red-500/15 px-3 text-xs font-bold text-red-200 cursor-pointer"
+              >
+                Filtres{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}{" "}
+                {mobileFiltersOpen ? "▴" : "▾"}
+              </button>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as DokkanSortKey)}
-                className="min-h-10 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-bold text-amber-200"
+                className="min-h-9 sm:min-h-10 rounded-xl border border-white/15 bg-black/60 px-2.5 text-[11px] sm:text-xs font-bold text-amber-200"
               >
-                <option value="recent">Tri : Plus récentes</option>
-                <option value="power">Tri : Puissance ↓</option>
-                <option value="rarity">Tri : LR d&apos;abord</option>
-                <option value="owned">Tri : Ma Box d&apos;abord</option>
-                <option value="name">Tri : Nom A–Z</option>
+                <option value="recent">Récentes</option>
+                <option value="power">Puissance ↓</option>
+                <option value="rarity">LR d&apos;abord</option>
+                <option value="owned">Box d&apos;abord</option>
+                <option value="name">Nom A–Z</option>
               </select>
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="min-h-10 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 text-xs font-bold text-rose-200 hover:bg-rose-500/25 cursor-pointer"
+                  className="min-h-9 sm:min-h-10 rounded-xl border border-rose-400/40 bg-rose-500/15 px-2.5 text-[11px] sm:text-xs font-bold text-rose-200 hover:bg-rose-500/25 cursor-pointer"
                 >
-                  Réinitialiser ({activeFilterCount})
+                  ✕ ({activeFilterCount})
                 </button>
               )}
             </div>
 
+            <div className={`${mobileFiltersOpen ? "space-y-2.5" : "hidden sm:block sm:space-y-3"}`}>
             {/* Row 2: Clickable Official Type Orbs + Rarity Icons + Alignment */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5">
@@ -1468,20 +1508,24 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 ))}
               </div>
             </div>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
+          <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 px-1">
             <span>
               <strong className="text-white">{Math.min(visibleCount, filteredBox.length)}</strong> /{" "}
-              <strong className="text-white">{filteredBox.length}</strong> cartes affichées
+              <strong className="text-white">{filteredBox.length}</strong> cartes
             </span>
-            <span className="text-[11px] text-zinc-500">
-              Clique sur « + Box » pour ajouter · « ⚙ » pour Potentiel, Liens & Sphères
+            <span className="text-[10px] sm:text-[11px] text-zinc-500">
+              <span className="sm:hidden">Touche une carte pour Box / % / Orbes</span>
+              <span className="hidden sm:inline">
+                Clique sur « + Box » · « ⚙ » Potentiel &amp; Sphères · Nom = Fiche
+              </span>
             </span>
           </div>
 
-          {/* 6-Per-Row Portrait-Thumbnail Grid */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          {/* 6-Per-Row Square Grid — 6 cards per row EVEN ON PHONE! */}
+          <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
             {filteredBox.slice(0, visibleCount).map((unit) => {
               const entry = boxState.owned[unit.id];
               const isOwned = Boolean(entry);
@@ -1490,21 +1534,43 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               return (
                 <div
                   key={unit.id}
-                  className={`game-tile rounded-xl border flex flex-col justify-between p-2 ${
+                  onClick={() => {
+                    if (typeof window !== "undefined" && window.innerWidth < 640) {
+                      setConfigUnitId(unit.id);
+                    }
+                  }}
+                  className={`game-tile rounded-lg sm:rounded-xl border flex flex-col justify-between p-1 sm:p-2 ${
                     isOwned
-                      ? "border-red-400/80 shadow-[0_0_16px_rgba(239,68,68,0.22)]"
-                      : "border-white/12"
+                      ? "border-red-400 shadow-[0_0_12px_rgba(239,68,68,0.28)]"
+                      : "border-white/12 opacity-90"
                   }`}
                 >
                   {renderArtBackground(unit, false)}
 
                   {/* Top: Official LR/UR + Official Super/Extreme Type Orb */}
-                  <div className="relative z-10 flex items-start justify-between gap-1">
+                  <div className="relative z-10 flex items-start justify-between gap-0.5 sm:gap-1">
                     {renderOfficialBadges(unit, entry)}
                   </div>
 
-                  {/* Bottom: Name, Saga, Dupe %, Live Stats & Actions */}
-                  <div className="relative z-10 mt-auto space-y-1">
+                  {/* Mobile ultra-clean bottom star/dupe indicator */}
+                  <div className="relative z-10 mt-auto sm:hidden text-center leading-none">
+                    {entry ? (
+                      <span
+                        className={`text-[8px] font-black drop-shadow ${
+                          entry.dupePct === 100 ? "rainbow-star" : "text-amber-300"
+                        }`}
+                      >
+                        ★{entry.dupePct}%
+                      </span>
+                    ) : (
+                      <span className="text-[7px] font-bold text-white/75 truncate block">
+                        {unit.name.split(" ")[0]}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Desktop rich bottom overlay */}
+                  <div className="relative z-10 mt-auto hidden sm:block space-y-1">
                     <div className="flex items-center justify-between gap-1">
                       <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
                         {getDokkanUnitSaga(unit)}
@@ -1674,7 +1740,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
                 {aiResult.slotIds.map((id, i) => {
                   const u = unitMap[id];
                   if (!u) return null;
@@ -1859,6 +1925,53 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       className="rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-400 hover:bg-white/10 cursor-pointer"
                     >
                       Fermer ✕
+                    </button>
+                  </div>
+
+                  {/* Quick Actions Row inside Config Modal (especially handy on mobile!) */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleOwned(configUnit)}
+                      className={`min-h-9 flex-1 rounded-xl px-3 text-xs font-extrabold cursor-pointer ${
+                        Boolean(configEntry)
+                          ? "bg-emerald-500 text-zinc-950"
+                          : "border border-red-400/50 bg-red-500/20 text-red-200"
+                      }`}
+                    >
+                      {Boolean(configEntry) ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        quickAddToTeam(configUnit.id);
+                        setConfigUnitId(null);
+                      }}
+                      className="min-h-9 rounded-xl border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-bold text-amber-200 cursor-pointer"
+                    >
+                      + Équipe
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = configUnit.id;
+                        setConfigUnitId(null);
+                        setInspectUnitId(id);
+                      }}
+                      className="min-h-9 rounded-xl border border-sky-400/45 bg-sky-500/15 px-2.5 text-xs font-bold text-sky-200 cursor-pointer"
+                    >
+                      ℹ Fiche
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = configUnit.id;
+                        setConfigUnitId(null);
+                        setCropUnitId(id);
+                      }}
+                      className="min-h-9 rounded-xl border border-white/20 bg-white/5 px-2.5 text-xs font-bold text-amber-300 cursor-pointer"
+                    >
+                      ✂ Recadrer
                     </button>
                   </div>
 
@@ -2051,7 +2164,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 Ma Box uniquement
               </label>
             </div>
-            <div className="overflow-y-auto grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 pr-1">
+            <div className="overflow-y-auto grid grid-cols-6 gap-1 sm:gap-2 pr-1">
               {pickerCandidates.map((u) => {
                 const owned = boxState.owned[u.id];
                 return (
