@@ -1,0 +1,1093 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * Dragon Ball Z: Dokkan Battle — Curated Roster, Box State, Link Matrix & AI Rotation Optimizer.
+ * Pure client/server module (zero DB imports).
+ */
+
+export type DokkanType = "AGL" | "TEQ" | "INT" | "STR" | "PHY";
+export type DokkanAlignment = "Super" | "Extreme";
+export type DokkanRarity = "LR" | "TUR";
+export type DokkanDupePct = 55 | 69 | 79 | 90 | 100;
+
+export interface DokkanUnit {
+  id: string;
+  name: string;
+  subtitle: string;
+  rarity: DokkanRarity;
+  type: DokkanType;
+  alignment: DokkanAlignment;
+  tier: "Z+" | "Z" | "S+" | "S";
+  basePower: number;
+  /** 170% base Leader Skill categories */
+  leaderCategories: readonly string[];
+  /** +30% bonus categories (= 200% total) */
+  bonusCategories: readonly string[];
+  categories: readonly string[];
+  links: readonly string[];
+  ezaAvailable?: boolean;
+  sezaAvailable?: boolean;
+  wikiSlug?: string;
+}
+
+export interface DokkanOwnedEntry {
+  dupePct: DokkanDupePct; // 55, 69, 79, 90, 100 (Rainbow)
+  eza: boolean;
+  linkLevel: number; // 1..10
+}
+
+export interface DokkanSavedTeam {
+  id: string;
+  name: string;
+  slotIds: (string | null)[]; // length 6: [leader, ...5 allies]
+  updatedAt: number;
+}
+
+export interface DokkanBoxState {
+  owned: Record<string, DokkanOwnedEntry>;
+  teams: DokkanSavedTeam[];
+}
+
+export const DOKKAN_TYPES: Record<
+  DokkanType,
+  { label: string; color: string; bg: string; border: string }
+> = {
+  AGL: {
+    label: "AGI",
+    color: "#60a5fa",
+    bg: "rgba(59,130,246,0.16)",
+    border: "rgba(96,165,250,0.55)",
+  },
+  TEQ: {
+    label: "TEC",
+    color: "#4ade80",
+    bg: "rgba(34,197,94,0.16)",
+    border: "rgba(74,222,128,0.55)",
+  },
+  INT: {
+    label: "INT",
+    color: "#c084fc",
+    bg: "rgba(168,85,247,0.16)",
+    border: "rgba(192,132,252,0.55)",
+  },
+  STR: {
+    label: "PUI",
+    color: "#f87171",
+    bg: "rgba(239,68,68,0.16)",
+    border: "rgba(248,113,113,0.55)",
+  },
+  PHY: {
+    label: "END",
+    color: "#facc15",
+    bg: "rgba(234,179,8,0.16)",
+    border: "rgba(250,204,21,0.55)",
+  },
+};
+
+export const DOKKAN_CATEGORIES = [
+  "Super Heroes",
+  "Movie Heroes",
+  "Movie Bosses",
+  "Pure Saiyans",
+  "Power Beyond Super Saiyan",
+  "Representatives of Universe 7",
+  "Realm of Gods",
+  "Majin Buu Saga",
+  "Future Saga",
+  "Fusion",
+  "Potara",
+  "Kamehameha",
+  "Earth-Bred Fighters",
+  "Uncontrollable Power",
+  "Wicked Bloodline",
+  "Artificial Life Forms",
+] as const;
+
+export const DOKKAN_ROSTER: readonly DokkanUnit[] = [
+  {
+    id: "lr-str-beast-gohan",
+    name: "Son Gohan (Beast)",
+    subtitle: "LR Dokkan Fest · 9e Anniversaire",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 100,
+    leaderCategories: ["Super Heroes", "Bond of Master and Disciple", "Miraculous Awakening"],
+    bonusCategories: ["Movie Heroes", "Hybrid Saiyans"],
+    categories: [
+      "Super Heroes",
+      "Movie Heroes",
+      "Earth-Bred Fighters",
+      "Hybrid Saiyans",
+      "Miraculous Awakening",
+    ],
+    links: [
+      "Cold Judgment",
+      "Shocking Speed",
+      "Prepared for Battle",
+      "Infighter",
+      "All in the Family",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "son-gohan",
+  },
+  {
+    id: "lr-teq-ui-goku",
+    name: "Son Goku Ultra Instinct -Signes- → Maîtrisé",
+    subtitle: "LR Dokkan Fest · Domaine Divin",
+    rarity: "LR",
+    type: "TEQ",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 99,
+    leaderCategories: ["Representatives of Universe 7", "Realm of Gods"],
+    bonusCategories: ["Super Heroes", "Pure Saiyans"],
+    categories: [
+      "Super Heroes",
+      "Representatives of Universe 7",
+      "Realm of Gods",
+      "Pure Saiyans",
+      "Earth-Bred Fighters",
+      "Kamehameha",
+    ],
+    links: [
+      "Godly Power",
+      "Kamehameha",
+      "Prepared for Battle",
+      "Over in a Flash",
+      "Tournament of Power",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "son-goku",
+  },
+  {
+    id: "lr-agl-mui-goku",
+    name: "Son Goku (Ultra Instinct) · ZLR",
+    subtitle: "LR 6e Anniv · EZA Indispensable",
+    rarity: "LR",
+    type: "AGL",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 98,
+    leaderCategories: ["Representatives of Universe 7", "Miraculous Awakening"],
+    bonusCategories: ["Realm of Gods"],
+    categories: [
+      "Super Heroes",
+      "Representatives of Universe 7",
+      "Realm of Gods",
+      "Pure Saiyans",
+      "Earth-Bred Fighters",
+      "Kamehameha",
+      "Miraculous Awakening",
+    ],
+    links: [
+      "Godly Power",
+      "Kamehameha",
+      "Prepared for Battle",
+      "Over in a Flash",
+      "Tournament of Power",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+    wikiSlug: "son-goku",
+  },
+  {
+    id: "lr-int-ssbe-vegeta",
+    name: "Vegeta Super Saiyan Blue Évolué · ZLR",
+    subtitle: "LR 6e Anniv · EZA Tank & Revive",
+    rarity: "LR",
+    type: "INT",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 98,
+    leaderCategories: ["Representatives of Universe 7", "Powerful Comeback"],
+    bonusCategories: ["Pure Saiyans"],
+    categories: [
+      "Super Heroes",
+      "Representatives of Universe 7",
+      "Realm of Gods",
+      "Pure Saiyans",
+      "Power Beyond Super Saiyan",
+    ],
+    links: [
+      "Super Saiyan",
+      "Royal Lineage",
+      "Prodigies",
+      "Godly Power",
+      "Prepared for Battle",
+      "Tournament of Power",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+    wikiSlug: "vegeta",
+  },
+  {
+    id: "lr-phy-ssj-trio",
+    name: "Goku, Gohan & Trunks Super Saiyan",
+    subtitle: "LR Dokkan Fest · Support Défense Absolu",
+    rarity: "LR",
+    type: "PHY",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 99,
+    leaderCategories: ["Movie Heroes", "All-Out Struggle"],
+    bonusCategories: ["Pure Saiyans", "Hybrid Saiyans"],
+    categories: ["Movie Heroes", "Power Beyond Super Saiyan", "Earth-Bred Fighters", "Kamehameha"],
+    links: [
+      "Super Saiyan",
+      "Golden Warrior",
+      "Prepared for Battle",
+      "Experienced Fighters",
+      "Shocking Speed",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+  },
+  {
+    id: "lr-str-family-gohan",
+    name: "Son Gohan Super Saiyan (Kamehameha Familial)",
+    subtitle: "LR Carnival · Standby Nucléaire",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 98,
+    leaderCategories: ["Kamehameha"],
+    bonusCategories: ["Movie Heroes", "Earth-Bred Fighters"],
+    categories: ["Movie Heroes", "Kamehameha", "Earth-Bred Fighters", "Hybrid Saiyans"],
+    links: [
+      "Super Saiyan",
+      "Golden Warrior",
+      "Kamehameha",
+      "Prepared for Battle",
+      "All in the Family",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "son-gohan",
+  },
+  {
+    id: "lr-phy-gogeta-blue",
+    name: "Gogeta Super Saiyan → Blue",
+    subtitle: "LR Carnival · 9e Anniversaire",
+    rarity: "LR",
+    type: "PHY",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 97,
+    leaderCategories: ["Movie Heroes"],
+    bonusCategories: ["Fusion", "Super Heroes"],
+    categories: [
+      "Super Heroes",
+      "Movie Heroes",
+      "Fusion",
+      "Power Beyond Super Saiyan",
+      "Realm of Gods",
+      "Kamehameha",
+    ],
+    links: [
+      "Super Saiyan",
+      "Warrior Gods",
+      "Prepared for Battle",
+      "Over in a Flash",
+      "Fused Fighter",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "gogeta",
+  },
+  {
+    id: "lr-int-gammas",
+    name: "Gamma 1 & Gamma 2",
+    subtitle: "LR Carnival · Super Héros Support",
+    rarity: "LR",
+    type: "INT",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 96,
+    leaderCategories: ["Super Heroes"],
+    bonusCategories: ["Movie Heroes", "Artificial Life Forms"],
+    categories: ["Super Heroes", "Movie Heroes", "Artificial Life Forms"],
+    links: [
+      "Android Assault",
+      "Signature Pose",
+      "Shocking Speed",
+      "Hero of Justice",
+      "Infighter",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+  },
+  {
+    id: "lr-teq-broly-carnival",
+    name: "Broly (Base → Super Saiyan Légendaire)",
+    subtitle: "LR Carnival · Mur Défensif Tour 1",
+    rarity: "LR",
+    type: "TEQ",
+    alignment: "Extreme",
+    tier: "Z+",
+    basePower: 99,
+    leaderCategories: ["Movie Bosses"],
+    bonusCategories: ["Uncontrollable Power", "Pure Saiyans"],
+    categories: [
+      "Movie Bosses",
+      "Uncontrollable Power",
+      "Pure Saiyans",
+      "Power Beyond Super Saiyan",
+    ],
+    links: [
+      "Saiyan Warrior Race",
+      "The Saiyan Lineage",
+      "Berserker",
+      "Prepared for Battle",
+      "Super Saiyan",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "broly",
+  },
+  {
+    id: "lr-int-broly-dfe",
+    name: "Broly Super Saiyan Légendaire (Domaine)",
+    subtitle: "LR Dokkan Fest · Revive & Support Extrême",
+    rarity: "LR",
+    type: "INT",
+    alignment: "Extreme",
+    tier: "Z+",
+    basePower: 98,
+    leaderCategories: ["Uncontrollable Power", "Movie Bosses"],
+    bonusCategories: ["Pure Saiyans"],
+    categories: ["Movie Bosses", "Uncontrollable Power", "Pure Saiyans"],
+    links: [
+      "Super Saiyan",
+      "Hardened Grudge",
+      "Saiyan Warrior Race",
+      "Berserker",
+      "Prepared for Battle",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "broly",
+  },
+  {
+    id: "lr-agl-broly-super",
+    name: "Broly Super Saiyan (DBS)",
+    subtitle: "LR Dokkan Fest · 9e Anniv Domaine",
+    rarity: "LR",
+    type: "AGL",
+    alignment: "Extreme",
+    tier: "Z+",
+    basePower: 97,
+    leaderCategories: ["Super Bosses", "Transformation Boost", "Full Power"],
+    bonusCategories: ["Movie Bosses", "Pure Saiyans"],
+    categories: [
+      "Movie Bosses",
+      "Uncontrollable Power",
+      "Pure Saiyans",
+      "Power Beyond Super Saiyan",
+    ],
+    links: [
+      "Super Saiyan",
+      "Saiyan Warrior Race",
+      "Prodigies",
+      "Berserker",
+      "Prepared for Battle",
+      "Shocking Speed",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "broly",
+  },
+  {
+    id: "lr-str-cell-max",
+    name: "Cell Max",
+    subtitle: "LR Carnival · Provocation & Carnage",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Extreme",
+    tier: "Z+",
+    basePower: 97,
+    leaderCategories: ["Artificial Life Forms"],
+    bonusCategories: ["Movie Bosses", "Uncontrollable Power"],
+    categories: ["Movie Bosses", "Uncontrollable Power", "Artificial Life Forms"],
+    links: ["Big Bad Bosses", "Shocking Speed", "Nightmare", "Fierce Battle", "Legendary Power"],
+  },
+  {
+    id: "lr-phy-janemba",
+    name: "Super Janemba · ZLR",
+    subtitle: "LR EZA · Garde & Rage",
+    rarity: "LR",
+    type: "PHY",
+    alignment: "Extreme",
+    tier: "Z",
+    basePower: 95,
+    leaderCategories: ["Movie Bosses"],
+    bonusCategories: ["Uncontrollable Power"],
+    categories: ["Movie Bosses", "Uncontrollable Power"],
+    links: [
+      "Big Bad Bosses",
+      "Shocking Speed",
+      "Brutal Beatdown",
+      "Metamorphosis",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+  },
+  {
+    id: "lr-teq-broly-z-eza",
+    name: "Broly Super Saiyan (Z) · ZLR",
+    subtitle: "LR EZA · Dégâts Colossaux",
+    rarity: "LR",
+    type: "TEQ",
+    alignment: "Extreme",
+    tier: "Z",
+    basePower: 95,
+    leaderCategories: ["Resurrected Warriors"],
+    bonusCategories: ["Movie Bosses"],
+    categories: ["Movie Bosses", "Uncontrollable Power", "Pure Saiyans"],
+    links: [
+      "Super Saiyan",
+      "Saiyan Warrior Race",
+      "Prepared for Battle",
+      "Berserker",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+    wikiSlug: "broly",
+  },
+  {
+    id: "lr-phy-evoken",
+    name: "Goku Blue Kaiō-ken & Vegeta Évolué · ZLR",
+    subtitle: "LR EZA · Attaques Additionnelles Infinies",
+    rarity: "LR",
+    type: "PHY",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 95,
+    leaderCategories: ["Joined Forces"],
+    bonusCategories: ["Representatives of Universe 7"],
+    categories: [
+      "Super Heroes",
+      "Representatives of Universe 7",
+      "Realm of Gods",
+      "Pure Saiyans",
+      "Power Beyond Super Saiyan",
+      "Kamehameha",
+    ],
+    links: [
+      "Super Saiyan",
+      "Warrior Gods",
+      "Godly Power",
+      "Prepared for Battle",
+      "Tournament of Power",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+  },
+  {
+    id: "lr-int-u7-team",
+    name: "C-17 (Équipe Univers 7) · ZLR",
+    subtitle: "LR EZA · Support Univers 7",
+    rarity: "LR",
+    type: "INT",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Representatives of Universe 7"],
+    bonusCategories: ["Super Heroes"],
+    categories: ["Super Heroes", "Representatives of Universe 7"],
+    links: ["Tournament of Power", "Shocking Speed", "Fierce Battle", "Legendary Power"],
+    ezaAvailable: true,
+  },
+  {
+    id: "lr-teq-orange-piccolo",
+    name: "Piccolo (Éveil du Potentiel → Orange)",
+    subtitle: "LR Dokkan Fest · Forme Géante Tactique",
+    rarity: "LR",
+    type: "TEQ",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Super Heroes", "Battle of Wits"],
+    bonusCategories: ["Movie Heroes"],
+    categories: ["Super Heroes", "Movie Heroes", "Earth-Bred Fighters"],
+    links: ["Brainiacs", "Cold Judgment", "Shocking Speed", "Fierce Battle", "Legendary Power"],
+    wikiSlug: "piccolo",
+  },
+  {
+    id: "lr-str-future-gohan",
+    name: "Son Gohan (Futur) Super Saiyan",
+    subtitle: "LR Carnival · Domaine & Réduction",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Future Saga"],
+    bonusCategories: ["Earth-Bred Fighters"],
+    categories: ["Future Saga", "Earth-Bred Fighters", "Kamehameha"],
+    links: [
+      "Super Saiyan",
+      "Golden Warrior",
+      "Prepared for Battle",
+      "Kamehameha",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+  },
+  {
+    id: "lr-teq-fusion-zamasu",
+    name: "Zamasu Fusionné",
+    subtitle: "LR Dokkan Fest · Domaine Infini",
+    rarity: "LR",
+    type: "TEQ",
+    alignment: "Extreme",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Realm of Gods", "Future Saga", "Worldwide Chaos"],
+    bonusCategories: ["Potara"],
+    categories: ["Realm of Gods", "Future Saga", "Potara", "Uncontrollable Power"],
+    links: [
+      "Godly Power",
+      "Big Bad Bosses",
+      "Fused Fighter",
+      "Nightmare",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "zamasu",
+  },
+  {
+    id: "lr-agl-vegito-blue",
+    name: "Goku & Vegeta Blue → Vegetto Blue",
+    subtitle: "LR Dokkan Fest · Leader Universel Super",
+    rarity: "LR",
+    type: "AGL",
+    alignment: "Super",
+    tier: "S+",
+    basePower: 92,
+    leaderCategories: ["Future Saga", "Realm of Gods", "Power Beyond Super Saiyan"],
+    bonusCategories: ["Potara", "Pure Saiyans"],
+    categories: [
+      "Super Heroes",
+      "Future Saga",
+      "Realm of Gods",
+      "Potara",
+      "Pure Saiyans",
+      "Power Beyond Super Saiyan",
+      "Kamehameha",
+    ],
+    links: [
+      "Super Saiyan",
+      "Warrior Gods",
+      "Godly Power",
+      "Prepared for Battle",
+      "Over in a Flash",
+      "Fused Fighter",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "vegetto",
+  },
+  {
+    id: "lr-str-super-vegito-eza",
+    name: "Goku & Vegeta → Super Vegetto · ZLR",
+    subtitle: "LR EZA · Contre-Attaques & Détecteur",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 95,
+    leaderCategories: ["Majin Buu Saga", "Potara"],
+    bonusCategories: ["Kamehameha"],
+    categories: ["Majin Buu Saga", "Potara", "Pure Saiyans", "Kamehameha"],
+    links: [
+      "Super Saiyan",
+      "Prepared for Battle",
+      "Fused Fighter",
+      "Kamehameha",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+    wikiSlug: "vegetto",
+  },
+  {
+    id: "lr-phy-buutenks-eza",
+    name: "Boo (Gotenks) → Boo (Gohan) · ZLR",
+    subtitle: "LR EZA · Régénération & Stack Infini",
+    rarity: "LR",
+    type: "PHY",
+    alignment: "Extreme",
+    tier: "Z",
+    basePower: 96,
+    leaderCategories: ["Majin Power", "Power Absorption"],
+    bonusCategories: ["Majin Buu Saga"],
+    categories: ["Majin Buu Saga", "Uncontrollable Power", "Artificial Life Forms", "Kamehameha"],
+    links: [
+      "Majin",
+      "Big Bad Bosses",
+      "Metamorphosis",
+      "Shocking Speed",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    ezaAvailable: true,
+    wikiSlug: "majin-buu",
+  },
+  {
+    id: "lr-agl-ult-gohan-buu",
+    name: "Son Gohan Ultime (Saga Boo)",
+    subtitle: "LR · Frappeur Majin Buu Saga",
+    rarity: "LR",
+    type: "AGL",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Majin Buu Saga"],
+    bonusCategories: ["Earth-Bred Fighters"],
+    categories: ["Majin Buu Saga", "Earth-Bred Fighters", "Kamehameha"],
+    links: ["Shocking Speed", "All in the Family", "Infighter", "Fierce Battle", "Legendary Power"],
+    wikiSlug: "son-gohan",
+  },
+  {
+    id: "lr-str-bulma",
+    name: "Bulma (Enfant)",
+    subtitle: "LR Carnival · Support Universel & Soin",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["DB Saga"],
+    bonusCategories: ["Earth-Bred Fighters"],
+    categories: ["Earth-Bred Fighters"],
+    links: [
+      "The Incredible Adventure",
+      "Guidance of the Dragon Balls",
+      "Solid Support",
+      "Legendary Power",
+    ],
+    wikiSlug: "bulma",
+  },
+  {
+    id: "lr-str-cooler",
+    name: "Cooler (Forme Finale)",
+    subtitle: "LR Dokkan Fest · Lignée Diabolique",
+    rarity: "LR",
+    type: "STR",
+    alignment: "Extreme",
+    tier: "S+",
+    basePower: 91,
+    leaderCategories: ["Wicked Bloodline", "Movie Bosses"],
+    bonusCategories: ["Transformation Boost"],
+    categories: ["Wicked Bloodline", "Movie Bosses"],
+    links: [
+      "Strongest Clan in Space",
+      "Thirst for Conquest",
+      "Big Bad Bosses",
+      "Metamorphosis",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+  },
+  {
+    id: "lr-agl-golden-frieza",
+    name: "Golden Freezer (LR)",
+    subtitle: "LR · Réduction 90 % Tour 1",
+    rarity: "LR",
+    type: "AGL",
+    alignment: "Extreme",
+    tier: "S+",
+    basePower: 92,
+    leaderCategories: ["Wicked Bloodline"],
+    bonusCategories: ["Movie Bosses"],
+    categories: ["Wicked Bloodline", "Movie Bosses"],
+    links: [
+      "Strongest Clan in Space",
+      "Universe's Most Malevolent",
+      "Prodigies",
+      "Shocking Speed",
+      "Fierce Battle",
+      "Legendary Power",
+    ],
+    wikiSlug: "freezer",
+  },
+  {
+    id: "tur-teq-vegeta-saiyan",
+    name: "Vegeta → Super Saiyan (Saiyan Day)",
+    subtitle: "TUR Dokkan Fest · Garde & Stack DEF",
+    rarity: "TUR",
+    type: "TEQ",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 96,
+    leaderCategories: ["Pure Saiyans", "Super Saiyans"],
+    bonusCategories: ["Power Beyond Super Saiyan"],
+    categories: ["Pure Saiyans", "Power Beyond Super Saiyan"],
+    links: ["Super Saiyan", "Royal Lineage", "Prepared for Battle", "Prodigies", "Fierce Battle"],
+    wikiSlug: "vegeta",
+  },
+  {
+    id: "tur-agl-ssj3-goku",
+    name: "Son Goku Super Saiyan 3 (Ange)",
+    subtitle: "TUR Dokkan Fest · Tank Majin Buu Saga",
+    rarity: "TUR",
+    type: "AGL",
+    alignment: "Super",
+    tier: "Z+",
+    basePower: 96,
+    leaderCategories: ["Majin Buu Saga", "Otherworld Warriors"],
+    bonusCategories: ["Power Beyond Super Saiyan", "Pure Saiyans"],
+    categories: [
+      "Majin Buu Saga",
+      "Pure Saiyans",
+      "Power Beyond Super Saiyan",
+      "Earth-Bred Fighters",
+      "Kamehameha",
+    ],
+    links: ["Super Saiyan", "Golden Warrior", "Over in a Flash", "Kamehameha", "Fierce Battle"],
+    wikiSlug: "son-goku",
+  },
+  {
+    id: "tur-int-fat-buu",
+    name: "Majin Boo (Bon)",
+    subtitle: "TUR Dokkan Fest · Revive & Tour Gratuit",
+    rarity: "TUR",
+    type: "INT",
+    alignment: "Extreme",
+    tier: "Z+",
+    basePower: 96,
+    leaderCategories: ["Majin Buu Saga", "Majin Power"],
+    bonusCategories: ["Artificial Life Forms", "Uncontrollable Power"],
+    categories: ["Majin Buu Saga", "Uncontrollable Power", "Artificial Life Forms"],
+    links: ["Majin", "Infinite Regeneration", "Revival", "Fierce Battle"],
+    wikiSlug: "majin-buu",
+  },
+  {
+    id: "tur-phy-kid-buu-seza",
+    name: "Boo (Pur) · Super EZA",
+    subtitle: "TUR SEZA · Support +70 % ATK/DEF",
+    rarity: "TUR",
+    type: "PHY",
+    alignment: "Extreme",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Majin Buu Saga"],
+    bonusCategories: ["Uncontrollable Power"],
+    categories: ["Majin Buu Saga", "Uncontrollable Power", "Artificial Life Forms"],
+    links: ["Majin", "Big Bad Bosses", "Infinite Regeneration", "Fierce Battle"],
+    ezaAvailable: true,
+    sezaAvailable: true,
+    wikiSlug: "majin-buu",
+  },
+  {
+    id: "tur-teq-ssj3-gotenks-seza",
+    name: "Gotenks Super Saiyan 3 · Super EZA",
+    subtitle: "TUR SEZA · Esquive & Critiques",
+    rarity: "TUR",
+    type: "TEQ",
+    alignment: "Super",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Fusion"],
+    bonusCategories: ["Majin Buu Saga"],
+    categories: ["Fusion", "Majin Buu Saga", "Power Beyond Super Saiyan", "Earth-Bred Fighters"],
+    links: ["Super Saiyan", "Fused Fighter", "Over in a Flash", "Fierce Battle"],
+    ezaAvailable: true,
+    sezaAvailable: true,
+    wikiSlug: "gotenks",
+  },
+  {
+    id: "tur-str-broly-seza",
+    name: "Broly Super Saiyan Légendaire · Super EZA",
+    subtitle: "TUR SEZA · Support Movie Bosses",
+    rarity: "TUR",
+    type: "STR",
+    alignment: "Extreme",
+    tier: "Z",
+    basePower: 94,
+    leaderCategories: ["Movie Bosses"],
+    bonusCategories: ["Uncontrollable Power"],
+    categories: ["Movie Bosses", "Uncontrollable Power", "Pure Saiyans"],
+    links: ["Super Saiyan", "Saiyan Warrior Race", "Berserker", "Fierce Battle"],
+    ezaAvailable: true,
+    sezaAvailable: true,
+    wikiSlug: "broly",
+  },
+  {
+    id: "tur-teq-wt-goku",
+    name: "Son Goku (23e Tenkaichi Budōkai)",
+    subtitle: "TUR Dokkan Fest · Leader Earth-Bred",
+    rarity: "TUR",
+    type: "TEQ",
+    alignment: "Super",
+    tier: "S+",
+    basePower: 92,
+    leaderCategories: ["Earth-Bred Fighters", "Powerful Comeback"],
+    bonusCategories: ["Pure Saiyans"],
+    categories: ["Earth-Bred Fighters", "Pure Saiyans", "Kamehameha"],
+    links: [
+      "All in the Family",
+      "Kamehameha",
+      "Shocking Speed",
+      "Prepared for Battle",
+      "Fierce Battle",
+    ],
+    wikiSlug: "son-goku",
+  },
+];
+
+export const DOKKAN_UNIT_MAP: Record<string, DokkanUnit> = Object.fromEntries(
+  DOKKAN_ROSTER.map((u) => [u.id, u]),
+);
+
+export function sharedLinksBetween(a: DokkanUnit, b: DokkanUnit): string[] {
+  if (a.id === b.id) return [];
+  const setB = new Set(b.links);
+  return a.links.filter((l) => setB.has(l));
+}
+
+export function leaderBoostPct(leader: DokkanUnit, unit: DokkanUnit): 200 | 170 | 0 {
+  const hasBase = leader.leaderCategories.some((c) => unit.categories.includes(c));
+  if (!hasBase) return 0;
+  const hasBonus = leader.bonusCategories.some((c) => unit.categories.includes(c));
+  return hasBonus ? 200 : 170;
+}
+
+export function effectiveDokkanPower(unit: DokkanUnit, entry?: DokkanOwnedEntry): number {
+  const dupe = entry?.dupePct ?? 55;
+  const dupeMult =
+    dupe === 100 ? 1.28 : dupe === 90 ? 1.22 : dupe === 79 ? 1.16 : dupe === 69 ? 1.09 : 1.0;
+  const ezaBonus = (unit.ezaAvailable || unit.sezaAvailable) && entry?.eza ? 6 : 0;
+  const llBonus = ((entry?.linkLevel ?? 5) - 1) * 0.7;
+  return Math.round(unit.basePower * dupeMult + ezaBonus + llBonus);
+}
+
+export interface DokkanRotationPlan {
+  rotation1: [DokkanUnit, DokkanUnit];
+  rot1Links: string[];
+  rotation2: [DokkanUnit, DokkanUnit];
+  rot2Links: string[];
+  floaters: DokkanUnit[];
+}
+
+export interface DokkanTeamAnalysis {
+  leader: DokkanUnit | null;
+  covered200: number;
+  covered170: number;
+  uncovered: DokkanUnit[];
+  avgLinksPerPair: number;
+  typeCounts: Record<DokkanType, number>;
+  rotations: DokkanRotationPlan | null;
+  totalScore: number;
+  warnings: string[];
+  strengths: string[];
+}
+
+export function analyzeDokkanTeam(
+  slotIds: (string | null)[],
+  owned: Record<string, DokkanOwnedEntry>,
+): DokkanTeamAnalysis {
+  const units = slotIds.map((id) => (id ? (DOKKAN_UNIT_MAP[id] ?? null) : null));
+  const present = units.filter((u): u is DokkanUnit => u !== null);
+  const leader = units[0];
+
+  const typeCounts: Record<DokkanType, number> = { AGL: 0, TEQ: 0, INT: 0, STR: 0, PHY: 0 };
+  for (const u of present) typeCounts[u.type] += 1;
+
+  if (!leader || present.length === 0) {
+    return {
+      leader: null,
+      covered200: 0,
+      covered170: 0,
+      uncovered: [],
+      avgLinksPerPair: 0,
+      typeCounts,
+      rotations: null,
+      totalScore: 0,
+      warnings: ["Place un Leader en Emplacement #1 pour activer l'aptitude leader."],
+      strengths: [],
+    };
+  }
+
+  let covered200 = 0;
+  let covered170 = 0;
+  const uncovered: DokkanUnit[] = [];
+  for (const u of present) {
+    const pct = leaderBoostPct(leader, u);
+    if (pct === 200) covered200++;
+    else if (pct === 170) covered170++;
+    else uncovered.push(u);
+  }
+
+  // Pairwise link score
+  let pairCount = 0;
+  let linkSum = 0;
+  for (let i = 0; i < present.length; i++) {
+    for (let j = i + 1; j < present.length; j++) {
+      pairCount++;
+      linkSum += sharedLinksBetween(present[i]!, present[j]!).length;
+    }
+  }
+  const avgLinksPerPair = pairCount > 0 ? Math.round((linkSum / pairCount) * 10) / 10 : 0;
+
+  // Build optimal 2 rotations if >= 4 units
+  let rotations: DokkanRotationPlan | null = null;
+  if (present.length >= 4) {
+    const remaining = [...present];
+    let bestP1: [DokkanUnit, DokkanUnit] = [remaining[0]!, remaining[1]!];
+    let bestP1Links = sharedLinksBetween(bestP1[0], bestP1[1]);
+    for (let i = 0; i < remaining.length; i++) {
+      for (let j = i + 1; j < remaining.length; j++) {
+        const l = sharedLinksBetween(remaining[i]!, remaining[j]!);
+        if (l.length > bestP1Links.length) {
+          bestP1 = [remaining[i]!, remaining[j]!];
+          bestP1Links = l;
+        }
+      }
+    }
+    const rest2 = remaining.filter((u) => u.id !== bestP1[0].id && u.id !== bestP1[1].id);
+    let bestP2: [DokkanUnit, DokkanUnit] = [rest2[0]!, rest2[1]!];
+    let bestP2Links = sharedLinksBetween(bestP2[0], bestP2[1]);
+    for (let i = 0; i < rest2.length; i++) {
+      for (let j = i + 1; j < rest2.length; j++) {
+        const l = sharedLinksBetween(rest2[i]!, rest2[j]!);
+        if (l.length > bestP2Links.length) {
+          bestP2 = [rest2[i]!, rest2[j]!];
+          bestP2Links = l;
+        }
+      }
+    }
+    const floaters = rest2.filter((u) => u.id !== bestP2[0].id && u.id !== bestP2[1].id);
+    rotations = {
+      rotation1: bestP1,
+      rot1Links: bestP1Links,
+      rotation2: bestP2,
+      rot2Links: bestP2Links,
+      floaters,
+    };
+  }
+
+  const warnings: string[] = [];
+  const strengths: string[] = [];
+  if (uncovered.length > 0) {
+    warnings.push(
+      `${uncovered.length} unité${uncovered.length > 1 ? "s" : ""} hors Leader Skill : ${uncovered.map((u) => u.name).join(", ")}.`,
+    );
+  } else if (present.length === 6) {
+    strengths.push(
+      `100 % de l'équipe sous Leader Skill (${covered200} à 200 %, ${covered170} à 170 %).`,
+    );
+  }
+  if (rotations && rotations.rot1Links.length >= 4) {
+    strengths.push(
+      `Rotation 1 explosive : ${rotations.rotation1[0].name} + ${rotations.rotation1[1].name} (${rotations.rot1Links.length} liens communs).`,
+    );
+  }
+  if (avgLinksPerPair >= 3.0) {
+    strengths.push(`Excellente fluidité de liens (${avgLinksPerPair} liens/duo en moyenne).`);
+  }
+
+  const avgPower =
+    present.reduce((acc, u) => acc + effectiveDokkanPower(u, owned[u.id]), 0) /
+    Math.max(1, present.length);
+  const totalScore = Math.round(
+    avgPower * 4.5 +
+      covered200 * 55 +
+      covered170 * 35 -
+      uncovered.length * 140 +
+      avgLinksPerPair * 45 +
+      (rotations ? (rotations.rot1Links.length + rotations.rot2Links.length) * 18 : 0),
+  );
+
+  return {
+    leader,
+    covered200,
+    covered170,
+    uncovered,
+    avgLinksPerPair,
+    typeCounts,
+    rotations,
+    totalScore,
+    warnings,
+    strengths,
+  };
+}
+
+export type DokkanOptimizerMode = "best_200" | "links" | "super" | "extreme" | "leader";
+
+export function optimizeDokkanTeam(
+  owned: Record<string, DokkanOwnedEntry>,
+  mode: DokkanOptimizerMode,
+  forcedLeaderId?: string | null,
+): {
+  slotIds: string[];
+  analysis: DokkanTeamAnalysis;
+  reasons: string[];
+  usedFullRosterFallback: boolean;
+} {
+  const ownedUnits = DOKKAN_ROSTER.filter((u) => Boolean(owned[u.id]));
+  const usedFullRosterFallback = ownedUnits.length < 6;
+  const basePool = usedFullRosterFallback ? [...DOKKAN_ROSTER] : ownedUnits;
+  const pool =
+    mode === "super"
+      ? basePool.filter((u) => u.alignment === "Super")
+      : mode === "extreme"
+        ? basePool.filter((u) => u.alignment === "Extreme")
+        : basePool;
+  const effectivePool = pool.length >= 6 ? pool : basePool;
+
+  const leaders =
+    mode === "leader" && forcedLeaderId && DOKKAN_UNIT_MAP[forcedLeaderId]
+      ? [DOKKAN_UNIT_MAP[forcedLeaderId]!]
+      : effectivePool;
+
+  let bestSlots = effectivePool.slice(0, 6).map((u) => u.id);
+  let bestObj = -1e9;
+  let bestAnalysis = analyzeDokkanTeam(bestSlots, owned);
+
+  for (const leader of leaders) {
+    const eligible = effectivePool
+      .filter((u) => u.id !== leader.id)
+      .map((u) => {
+        const boost = leaderBoostPct(leader, u);
+        const linkWithLead = sharedLinksBetween(leader, u).length;
+        const pwr = effectiveDokkanPower(u, owned[u.id]);
+        const score =
+          boost * (mode === "best_200" ? 2.6 : 1.8) +
+          pwr * 2.2 +
+          linkWithLead * (mode === "links" ? 45 : 22);
+        return { u, boost, score };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const picked = [leader, ...eligible.slice(0, 5).map((x) => x.u)];
+    if (picked.length < 6) continue;
+    const slots = picked.map((u) => u.id);
+    const analysis = analyzeDokkanTeam(slots, owned);
+    const obj =
+      mode === "links" ? analysis.totalScore + analysis.avgLinksPerPair * 90 : analysis.totalScore;
+    if (obj > bestObj) {
+      bestObj = obj;
+      bestSlots = slots;
+      bestAnalysis = analysis;
+    }
+  }
+
+  const lead = DOKKAN_UNIT_MAP[bestSlots[0]!]!;
+  const reasons: string[] = [
+    `Leader optimal : ${lead.name} (${lead.rarity} ${DOKKAN_TYPES[lead.type].label}) — couvre ${bestAnalysis.covered200} unités à 200 % et ${bestAnalysis.covered170} à 170 %.`,
+    `Ami Leader recommandé : un second ${lead.name} (double Leader Skill 200 %).`,
+    ...bestAnalysis.strengths.slice(0, 2),
+  ];
+
+  return { slotIds: bestSlots, analysis: bestAnalysis, reasons, usedFullRosterFallback };
+}

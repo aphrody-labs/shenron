@@ -22,6 +22,7 @@ import { getSessionUser } from "@/lib/session";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
 import { ProfileSocialBar } from "@/components/community/ProfileSocialBar";
 import { readMemberCommunityState } from "@/lib/community-db";
+import { knowledgeRankTitle, readMemberKnowledgeRating } from "@/lib/knowledge-quiz-db";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { listPublicTierlistsByDiscordId } from "@/lib/tierlists";
 
@@ -83,7 +84,7 @@ export default async function ProfilePage({
   const memberView = query.member === "1";
   const compareId =
     typeof query.compare === "string" && ID_DISCORD.test(query.compare) ? query.compare : null;
-  const [result, siteActivity, ledger, viewer, profileTierlists, communityState] =
+  const [result, siteActivity, ledger, viewer, profileTierlists, communityState, knowledgeRating] =
     await Promise.all([
       getShenronUserResult(id),
       readPublicProfileActivity(id).catch(() => null),
@@ -97,6 +98,7 @@ export default async function ProfilePage({
         totalCount: 0,
       })),
       readMemberCommunityState(id).catch(() => null),
+      readMemberKnowledgeRating(id).catch(() => null),
     ]);
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
@@ -297,6 +299,57 @@ export default async function ProfilePage({
                   </div>
                 ))}
               </div>
+              {knowledgeRating && knowledgeRating.totalAnswered > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 via-black/40 to-cyan-500/10 p-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-amber-400/50 bg-black/70">
+                      <span className="font-saiyan text-2xl leading-none text-amber-300">
+                        {knowledgeRating.score10.toFixed(1)}
+                      </span>
+                      <span className="text-[10px] font-bold text-white/55">/ 10</span>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                        Note de Connaissance Dragon Ball
+                      </p>
+                      <p className="text-sm font-extrabold text-white">
+                        {knowledgeRankTitle(knowledgeRating.score10)}
+                      </p>
+                      <p className="text-xs text-white/65">
+                        {knowledgeRating.totalCorrect}/{knowledgeRating.totalAnswered} bonnes (
+                        {Math.round(
+                          (knowledgeRating.totalCorrect / knowledgeRating.totalAnswered) * 100,
+                        )}{" "}
+                        %) · 🔥 Série {knowledgeRating.bestStreak} · 🎭{" "}
+                        {knowledgeRating.trapsMastered} pièges déjoués
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/quiz"
+                    className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    Passer le Quizz →
+                  </Link>
+                </div>
+              ) : isOwner ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/25 p-3.5">
+                  <div>
+                    <p className="text-xs font-bold text-white">
+                      Note de Connaissance Dragon Ball : Non évaluée
+                    </p>
+                    <p className="text-[11px] text-white/55">
+                      Passe l&apos;Épreuve de Connaissance pour afficher ta note de 1 à 10 ici !
+                    </p>
+                  </div>
+                  <Link
+                    href="/quiz"
+                    className="inline-flex min-h-10 items-center rounded-xl bg-dbz-orange px-3.5 text-xs font-extrabold text-black hover:bg-amber-400"
+                  >
+                    Passer le test →
+                  </Link>
+                </div>
+              ) : null}
             </div>
             <ProfileCardCustomizer
               discordId={id}
