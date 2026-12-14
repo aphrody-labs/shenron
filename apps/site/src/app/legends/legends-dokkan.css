@@ -130,6 +130,44 @@
   transform: scale(1.06);
 }
 
+/* Tag Switch dual artwork diagonal split (side-by-side with glowing slash!) */
+.tag-split-left {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 58% 0, 44% 100%, 0 100%);
+}
+
+.tag-split-right {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(56% 0, 100% 0, 100% 100%, 42% 100%);
+}
+
+.tag-split-slash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    102deg,
+    transparent 48.2%,
+    rgba(255, 255, 255, 0.92) 49.6%,
+    rgba(56, 189, 248, 0.95) 50.4%,
+    transparent 51.8%
+  );
+}
+
+/* Transforming / Revival unit alternate form crossfade on hover */
+.transform-alt-img {
+  position: absolute;
+  inset: 0;
+  opacity: 0 !important;
+  transition: opacity 320ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.game-tile:hover .transform-alt-img {
+  opacity: 0.98 !important;
+}
+
 /* Light top + clean bottom scrim only, leaving the character brightly visible */
 .game-art-fade {
   position: absolute;

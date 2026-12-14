@@ -151,7 +151,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const [selectedRarities, setSelectedRarities] = useState<DokkanRarity[]>([]);
   const [filterAlign, setFilterAlign] = useState<DokkanAlignment | "ALL">("ALL");
   const [filterSaga, setFilterSaga] = useState<string>("ALL");
-  const [filterCat, setFilterCat] = useState<string>("ALL");
+  const [selectedCats, setSelectedCats] = useState<string[]>([]);
+  const [catMatchMode, setCatMatchMode] = useState<"all" | "any">("all");
+  const [catsPanelOpen, setCatsPanelOpen] = useState(false);
   const [onlyEza, setOnlyEza] = useState(false);
   const [onlySeza, setOnlySeza] = useState(false);
   const [ownedFilter, setOwnedFilter] = useState<"all" | "owned" | "missing">("all");
@@ -525,12 +527,18 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     setSelectedRarities((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
   };
 
+  const toggleCatFilter = (cat: string) => {
+    setSelectedCats((prev) =>
+      prev.includes(cat) ? prev.filter((x) => x !== cat) : [...prev, cat],
+    );
+  };
+
   const activeFilterCount =
     selectedTypes.length +
     selectedRarities.length +
     (filterAlign !== "ALL" ? 1 : 0) +
     (filterSaga !== "ALL" ? 1 : 0) +
-    (filterCat !== "ALL" ? 1 : 0) +
+    selectedCats.length +
     (onlyEza ? 1 : 0) +
     (onlySeza ? 1 : 0) +
     (ownedFilter !== "all" ? 1 : 0) +
@@ -542,7 +550,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     setSelectedRarities([]);
     setFilterAlign("ALL");
     setFilterSaga("ALL");
-    setFilterCat("ALL");
+    setSelectedCats([]);
     setOnlyEza(false);
     setOnlySeza(false);
     setOwnedFilter("all");
@@ -590,7 +598,13 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
       if (selectedRarities.length > 0 && !selectedRarities.includes(u.rarity)) return false;
       if (filterAlign !== "ALL" && u.alignment !== filterAlign) return false;
       if (filterSaga !== "ALL" && getDokkanUnitSaga(u) !== filterSaga) return false;
-      if (filterCat !== "ALL" && !u.categories.includes(filterCat)) return false;
+      if (selectedCats.length > 0) {
+        const matches =
+          catMatchMode === "all"
+            ? selectedCats.every((c) => u.categories.includes(c))
+            : selectedCats.some((c) => u.categories.includes(c));
+        if (!matches) return false;
+      }
       if (onlyEza && !u.ezaAvailable) return false;
       if (onlySeza && !u.sezaAvailable) return false;
       if (
@@ -627,7 +641,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     selectedRarities,
     filterAlign,
     filterSaga,
-    filterCat,
+    selectedCats,
+    catMatchMode,
     onlyEza,
     onlySeza,
     ownedFilter,
@@ -643,7 +658,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     selectedRarities,
     filterAlign,
     filterSaga,
-    filterCat,
+    selectedCats,
+    catMatchMode,
     onlyEza,
     onlySeza,
     ownedFilter,
@@ -1593,18 +1609,18 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   </option>
                 ))}
               </select>
-              <select
-                value={filterCat}
-                onChange={(e) => setFilterCat(e.target.value)}
-                className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+              <button
+                type="button"
+                onClick={() => setCatsPanelOpen((v) => !v)}
+                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                  selectedCats.length > 0 || catsPanelOpen
+                    ? "border-red-400 bg-red-500/20 text-red-100"
+                    : "border-white/15 bg-black/60 text-zinc-200"
+                }`}
               >
-                <option value="ALL">Toutes Catégories ({DOKKAN_CATEGORIES.length})</option>
-                {DOKKAN_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                Catégories {selectedCats.length > 0 ? `(${selectedCats.length})` : ""}{" "}
+                {catsPanelOpen ? "▴" : "▾"}
+              </button>
               <button
                 type="button"
                 onClick={() => setOnlyEza((v) => !v)}
@@ -1649,6 +1665,75 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 ))}
               </div>
             </div>
+
+            {selectedCats.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedCats.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => toggleCatFilter(c)}
+                    className="inline-flex items-center gap-1 rounded-full border border-red-400/50 bg-red-500/20 px-2.5 py-0.5 text-[11px] font-bold text-red-100 hover:bg-red-500/30 cursor-pointer"
+                  >
+                    <span>✓ {c}</span>
+                    <span className="text-red-300">✕</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {catsPanelOpen && (
+              <div className="rounded-xl border border-red-400/30 bg-black/60 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-zinc-300">
+                    Coche une ou plusieurs catégories :
+                  </span>
+                  <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setCatMatchMode("all")}
+                      className={`rounded px-2 py-1 cursor-pointer ${
+                        catMatchMode === "all" ? "bg-red-500 text-white" : "text-zinc-300"
+                      }`}
+                    >
+                      ET (toutes)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCatMatchMode("any")}
+                      className={`rounded px-2 py-1 cursor-pointer ${
+                        catMatchMode === "any" ? "bg-red-500 text-white" : "text-zinc-300"
+                      }`}
+                    >
+                      OU (au moins 1)
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
+                  {DOKKAN_CATEGORIES.map((c) => {
+                    const checked = selectedCats.includes(c);
+                    return (
+                      <label
+                        key={c}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                          checked
+                            ? "border-red-400 bg-red-500/20 text-red-100"
+                            : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCatFilter(c)}
+                          className="accent-red-500"
+                        />
+                        <span className="truncate">{c}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             </div>
           </div>
 

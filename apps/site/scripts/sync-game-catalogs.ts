@@ -106,6 +106,8 @@ async function buildLegendsCatalog() {
     zenkaiBuffElement?: "RED" | "YEL" | "PUR" | "GRN" | "BLU";
     zenkaiBuffTag?: string;
     imageUrl: string;
+    tagImageUrl?: string;
+    isTagSwitch?: boolean;
     sourceUrl: string;
   }> = [];
 
@@ -156,13 +158,12 @@ async function buildLegendsCatalog() {
     const codeMatch = chunk.match(/title="(DBL[^"]+)"/i);
     const dblCode = codeMatch?.[1] ?? `DBL-${numId}`;
 
-    const imgMatch = chunk.match(/src="([^"]*card_icons\/[^"]+)"/i);
-    const relImg = imgMatch?.[1] ?? "";
-    const imageUrl = relImg
-      ? relImg.startsWith("http")
-        ? relImg
-        : `https://fr.dblegends.net${relImg.startsWith("/") ? "" : "/"}${relImg}`
-      : "";
+    const imgMatches = [...chunk.matchAll(/src="([^"]*card_icons\/[^"]+)"/gi)].map((im) => im[1] ?? "");
+    const toAbs = (rel: string) =>
+      rel ? (rel.startsWith("http") ? rel : `https://fr.dblegends.net${rel.startsWith("/") ? "" : "/"}${rel}`) : "";
+    const imageUrl = toAbs(imgMatches[0] ?? "");
+    const tagImageUrl = imgMatches[1] ? toAbs(imgMatches[1]) : undefined;
+    const isTagSwitch = chunk.includes("cicon-tag") || Boolean(tagElement);
 
     const rawTagIds = getAttr("data-tags")
       .split(/\s+/)
@@ -234,6 +235,8 @@ async function buildLegendsCatalog() {
       zenkaiEligible,
       ...(zenkaiEligible ? { zenkaiBuffElement: element, zenkaiBuffTag: tags[0] } : {}),
       imageUrl,
+      ...(tagImageUrl ? { tagImageUrl } : {}),
+      ...(isTagSwitch ? { isTagSwitch: true } : {}),
       sourceUrl: `https://fr.dblegends.net/character/${numId}`,
     });
     idx++;

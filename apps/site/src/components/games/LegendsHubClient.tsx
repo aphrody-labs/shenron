@@ -175,7 +175,10 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const [selectedElems, setSelectedElems] = useState<LegendsElement[]>([]);
   const [selectedRarities, setSelectedRarities] = useState<LegendsRarity[]>([]);
   const [filterEpisode, setFilterEpisode] = useState<string>("ALL");
-  const [filterTag, setFilterTag] = useState<string>("ALL");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagMatchMode, setTagMatchMode] = useState<"all" | "any">("all");
+  const [tagsPanelOpen, setTagsPanelOpen] = useState(false);
+  const [tagSearch, setTagSearch] = useState("");
   const [onlyZenkai, setOnlyZenkai] = useState(false);
   const [onlyTagSwitch, setOnlyTagSwitch] = useState(false);
   const [ownedFilter, setOwnedFilter] = useState<"all" | "owned" | "missing">("all");
@@ -566,11 +569,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     setSelectedRarities((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
   };
 
+  const toggleTagFilter = (tg: string) => {
+    setSelectedTags((prev) => (prev.includes(tg) ? prev.filter((x) => x !== tg) : [...prev, tg]));
+  };
+
   const activeFilterCount =
     selectedElems.length +
     selectedRarities.length +
     (filterEpisode !== "ALL" ? 1 : 0) +
-    (filterTag !== "ALL" ? 1 : 0) +
+    selectedTags.length +
     (onlyZenkai ? 1 : 0) +
     (onlyTagSwitch ? 1 : 0) +
     (ownedFilter !== "all" ? 1 : 0) +
@@ -581,7 +588,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     setSelectedElems([]);
     setSelectedRarities([]);
     setFilterEpisode("ALL");
-    setFilterTag("ALL");
+    setSelectedTags([]);
+    setTagSearch("");
     setOnlyZenkai(false);
     setOnlyTagSwitch(false);
     setOwnedFilter("all");
@@ -638,9 +646,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
       }
       if (selectedRarities.length > 0 && !selectedRarities.includes(u.rarity)) return false;
       if (filterEpisode !== "ALL" && u.episode !== filterEpisode) return false;
-      if (filterTag !== "ALL" && !u.tags.includes(filterTag)) return false;
+      if (selectedTags.length > 0) {
+        const matches =
+          tagMatchMode === "all"
+            ? selectedTags.every((tg) => u.tags.includes(tg))
+            : selectedTags.some((tg) => u.tags.includes(tg));
+        if (!matches) return false;
+      }
       if (onlyZenkai && !u.zenkaiEligible) return false;
-      if (onlyTagSwitch && !u.tagElement) return false;
+      if (onlyTagSwitch && !u.isTagSwitch && !u.tagElement) return false;
       if (
         q &&
         !matchesGameSearch(q, `${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`)
@@ -675,7 +689,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     selectedElems,
     selectedRarities,
     filterEpisode,
-    filterTag,
+    selectedTags,
+    tagMatchMode,
     onlyZenkai,
     onlyTagSwitch,
     ownedFilter,
@@ -690,7 +705,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     selectedElems,
     selectedRarities,
     filterEpisode,
-    filterTag,
+    selectedTags,
+    tagMatchMode,
     onlyZenkai,
     onlyTagSwitch,
     ownedFilter,
@@ -763,6 +779,35 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     const x = crop?.x ?? 50;
     const y = crop?.y ?? 16;
     const zoom = crop?.zoom ?? 108;
+
+    // Tag Switch dual artwork side-by-side diagonal split!
+    if (!crop?.customUrl && unit.isTagSwitch && unit.tagImageUrl) {
+      return (
+        <div className="game-art-layer" aria-hidden="true">
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="tag-split-left"
+            style={{ objectPosition: "32% 16%", transform: `scale(${zoom / 100})` }}
+          />
+          <img
+            src={unit.tagImageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="tag-split-right"
+            style={{ objectPosition: "68% 16%", transform: `scale(${zoom / 100})` }}
+          />
+          <div className="tag-split-slash" />
+          <div className={isSlot ? "game-art-fade-slot" : "game-art-fade"} />
+        </div>
+      );
+    }
+
     return (
       <div className="game-art-layer" aria-hidden="true">
         <img
@@ -776,6 +821,20 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             transform: `scale(${zoom / 100})`,
           }}
         />
+        {!crop?.customUrl && unit.tagImageUrl && (
+          <img
+            src={unit.tagImageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="transform-alt-img"
+            style={{
+              objectPosition: `${x}% ${y}%`,
+              transform: `scale(${zoom / 100})`,
+            }}
+          />
+        )}
         <div className={isSlot ? "game-art-fade-slot" : "game-art-fade"} />
       </div>
     );
@@ -815,6 +874,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             alt={unit.tagElement}
             referrerPolicy="no-referrer"
             className="h-3 w-3 sm:h-4 sm:w-4 -ml-1.5 sm:-ml-2 mt-1.5 sm:mt-2 object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
+          />
+        )}
+        {unit.isTagSwitch && (
+          <img
+            src={DBL_TAG_CHANGE_ICON}
+            alt="Tag Switch"
+            referrerPolicy="no-referrer"
+            className="h-3 w-3 sm:h-4 sm:w-4 ml-0.5 object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
           />
         )}
         {zenkaiLevel > 0 && (
@@ -1684,18 +1751,18 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   </option>
                 ))}
               </select>
-              <select
-                value={filterTag}
-                onChange={(e) => setFilterTag(e.target.value)}
-                className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+              <button
+                type="button"
+                onClick={() => setTagsPanelOpen((v) => !v)}
+                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                  selectedTags.length > 0 || tagsPanelOpen
+                    ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                    : "border-white/15 bg-black/60 text-zinc-200"
+                }`}
               >
-                <option value="ALL">Tous les Tags ({catalogTags.length})</option>
-                {catalogTags.map((tg) => (
-                  <option key={tg} value={tg}>
-                    {tg}
-                  </option>
-                ))}
-              </select>
+                Tags {selectedTags.length > 0 ? `(${selectedTags.length})` : ""}{" "}
+                {tagsPanelOpen ? "▴" : "▾"}
+              </button>
 
               <button
                 type="button"
@@ -1747,6 +1814,87 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 ))}
               </div>
             </div>
+
+            {/* Active Checked Tags Chips */}
+            {selectedTags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedTags.map((tg) => (
+                  <button
+                    key={tg}
+                    type="button"
+                    onClick={() => toggleTagFilter(tg)}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 hover:bg-amber-500/30 cursor-pointer"
+                  >
+                    <span>✓ {tg}</span>
+                    <span className="text-amber-300">✕</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Multi-select Checkable Tags Drawer */}
+            {tagsPanelOpen && (
+              <div className="rounded-xl border border-amber-400/30 bg-black/60 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    type="search"
+                    value={tagSearch}
+                    onChange={(e) => setTagSearch(e.target.value)}
+                    placeholder="Filtrer les tags (Saiyan, Fusion, Ki divin...)"
+                    className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  />
+                  <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setTagMatchMode("all")}
+                      className={`rounded px-2 py-1 cursor-pointer ${
+                        tagMatchMode === "all" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                      }`}
+                    >
+                      ET (tous)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTagMatchMode("any")}
+                      className={`rounded px-2 py-1 cursor-pointer ${
+                        tagMatchMode === "any" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                      }`}
+                    >
+                      OU (au moins 1)
+                    </button>
+                  </div>
+                </div>
+                <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 pr-1">
+                  {catalogTags
+                    .filter(
+                      (tg) =>
+                        !tagSearch.trim() ||
+                        tg.toLowerCase().includes(tagSearch.trim().toLowerCase()),
+                    )
+                    .map((tg) => {
+                      const checked = selectedTags.includes(tg);
+                      return (
+                        <label
+                          key={tg}
+                          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                            checked
+                              ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                              : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleTagFilter(tg)}
+                            className="accent-amber-400"
+                          />
+                          <span className="truncate">{tg}</span>
+                        </label>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
             </div>
           </div>
 

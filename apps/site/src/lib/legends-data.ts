@@ -54,6 +54,8 @@ export interface LegendsUnit {
   zenkaiBuffTag?: string;
   wikiSlug?: string;
   imageUrl?: string;
+  tagImageUrl?: string;
+  isTagSwitch?: boolean;
   sourceUrl?: string;
 }
 
