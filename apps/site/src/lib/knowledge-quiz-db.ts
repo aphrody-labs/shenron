@@ -23,6 +23,33 @@ export interface SubjectKnowledgeStats {
   score10: number; // 0 if not yet evaluated, else 1.0 to 10.0
 }
 
+export interface QuizAnswerAuditEntry {
+  qid: string;
+  subject: QuizSubject;
+  difficulty: QuizDifficulty;
+  correct: boolean;
+  selectedIndex: number;
+  correctIndex: number;
+  responseTimeMs: number;
+  timeLimitSec: number;
+  timedOut: boolean;
+  tabSwitched: boolean;
+  answeredAt: number;
+}
+
+export type QuizSuspicionLevel = "none" | "watch" | "suspect" | "critical";
+
+export interface QuizSuspicionReport {
+  level: QuizSuspicionLevel;
+  score: number; // 0 to 100
+  reasons: string[];
+  avgResponseMs: number | null;
+  minResponseMs: number | null;
+  fastCorrectCount: number;
+  tabSwitchCount: number;
+  loggedAnswersCount: number;
+}
+
 export interface MemberKnowledgeStats {
   score10: number; // 1.0 to 10.0 (0 if never played)
   bestScore10: number;
@@ -38,6 +65,9 @@ export interface MemberKnowledgeStats {
   evaluatedSubjectsCount: number;
   answeredMonth: string; // YYYY-MM in Europe/Paris
   answeredIdsThisMonth: string[];
+  tabSwitchCount: number;
+  fastCorrectCount: number;
+  recentAnswers: QuizAnswerAuditEntry[];
 }
 
 export interface KnowledgeLeaderboardEntry {
@@ -126,6 +156,9 @@ export const EMPTY_KNOWLEDGE_STATS: MemberKnowledgeStats = {
   evaluatedSubjectsCount: 0,
   answeredMonth: getQuizMonthKey(),
   answeredIdsThisMonth: [],
+  tabSwitchCount: 0,
+  fastCorrectCount: 0,
+  recentAnswers: [],
 };
 
 export function difficultyWeight(d: QuizDifficulty): number {
@@ -272,6 +305,34 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
       ? computeKnowledgeScore10({ totalAnswered, weightedPoints, weightedPossible, subjects })
       : 0;
 
+  const recentAnswers: QuizAnswerAuditEntry[] = Array.isArray(r.recentAnswers)
+    ? r.recentAnswers
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
+        .slice(0, 150)
+        .map((x) => ({
+          qid: String(x.qid ?? ""),
+          subject: (QUIZ_SUBJECT_IDS as readonly string[]).includes(String(x.subject))
+            ? (String(x.subject) as QuizSubject)
+            : "dbz",
+          difficulty:
+            x.difficulty === "easy" ||
+            x.difficulty === "medium" ||
+            x.difficulty === "hard" ||
+            x.difficulty === "trap"
+              ? x.difficulty
+              : "medium",
+          correct: Boolean(x.correct),
+          selectedIndex: Math.trunc(num(x.selectedIndex, -1)),
+          correctIndex: Math.trunc(num(x.correctIndex, 0)),
+          responseTimeMs: Math.max(0, Math.trunc(num(x.responseTimeMs, 0))),
+          timeLimitSec: Math.max(5, Math.trunc(num(x.timeLimitSec, 12))),
+          timedOut: Boolean(x.timedOut),
+          tabSwitched: Boolean(x.tabSwitched),
+          answeredAt: Math.max(0, Math.trunc(num(x.answeredAt, 0))),
+        }))
+        .filter((x) => x.qid.length > 0)
+    : [];
+
   return {
     score10: Math.round(score10 * 10) / 10,
     bestScore10: Math.round(Math.max(score10, num(r.bestScore10, 0)) * 10) / 10,
@@ -287,6 +348,114 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
     evaluatedSubjectsCount,
     answeredMonth: currentMonth,
     answeredIdsThisMonth,
+    tabSwitchCount: Math.max(0, Math.trunc(num(r.tabSwitchCount, 0))),
+    fastCorrectCount: Math.max(0, Math.trunc(num(r.fastCorrectCount, 0))),
+    recentAnswers,
+  };
+}
+
+/**
+ * Automatic anti-cheat heuristic engine evaluating timing anomalies, tab switches,
+ * robotic response consistency, and inhuman speed-accuracy combinations.
+ */
+export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicionReport {
+  const answers = stats.recentAnswers ?? [];
+  const timed = answers.filter((a) => a.responseTimeMs > 0 && !a.timedOut);
+  const correctTimed = timed.filter((a) => a.correct);
+
+  const avgResponseMs =
+    timed.length > 0
+      ? Math.round(timed.reduce((sum, a) => sum + a.responseTimeMs, 0) / timed.length)
+      : null;
+  const minResponseMs =
+    correctTimed.length > 0
+      ? Math.min(...correctTimed.map((a) => a.responseTimeMs))
+      : timed.length > 0
+        ? Math.min(...timed.map((a) => a.responseTimeMs))
+        : null;
+
+  const fastFromLog = correctTimed.filter((a) => a.responseTimeMs < 1200).length;
+  const fastCorrectCount = Math.max(stats.fastCorrectCount ?? 0, fastFromLog);
+  const tabSwitchCount = Math.max(
+    stats.tabSwitchCount ?? 0,
+    answers.filter((a) => a.tabSwitched).length,
+  );
+
+  let score = 0;
+  const reasons: string[] = [];
+
+  // 1. Inhumanly fast correct answers (< 1.2s)
+  if (fastCorrectCount >= 3) {
+    score += 45;
+    reasons.push(`${fastCorrectCount} bonnes réponses en moins de 1,2s (vitesse anormale / script)`);
+  } else if (fastCorrectCount >= 1) {
+    score += 15;
+    reasons.push(`${fastCorrectCount} bonne(s) réponse(s) très rapide(s) (< 1,2s)`);
+  }
+
+  // 2. Repeated tab switches (external search attempts)
+  if (tabSwitchCount >= 5) {
+    score += 40;
+    reasons.push(`${tabSwitchCount} changements d'onglet détectés pendant les questions`);
+  } else if (tabSwitchCount >= 2) {
+    score += 20;
+    reasons.push(`${tabSwitchCount} changements d'onglet détectés`);
+  }
+
+  // 3. Superhuman speed + high accuracy over a meaningful sample
+  const accuracy = stats.totalAnswered > 0 ? stats.totalCorrect / stats.totalAnswered : 0;
+  if (timed.length >= 10 && accuracy >= 0.9 && avgResponseMs !== null && avgResponseMs < 2200) {
+    score += 40;
+    reasons.push(
+      `Précision ${Math.round(accuracy * 100)}% avec temps moyen ${(avgResponseMs / 1000).toFixed(2)}s sur ${timed.length} réponses`,
+    );
+  }
+
+  // 4. Robotic timing consistency (very low std dev across >= 8 correct answers)
+  if (correctTimed.length >= 8) {
+    const mean =
+      correctTimed.reduce((sum, a) => sum + a.responseTimeMs, 0) / correctTimed.length;
+    const variance =
+      correctTimed.reduce((sum, a) => sum + (a.responseTimeMs - mean) ** 2, 0) /
+      correctTimed.length;
+    const stdDev = Math.sqrt(variance);
+    if (stdDev < 220) {
+      score += 35;
+      reasons.push(
+        `Temps de réponse anormalement réguliers (écart-type ${Math.round(stdDev)}ms sur ${correctTimed.length} bonnes réponses)`,
+      );
+    }
+  }
+
+  // 5. Burst rate: >= 8 consecutive logged answers submitted < 1.8s apart on average
+  if (answers.length >= 8) {
+    const sorted = [...answers].sort((a, b) => b.answeredAt - a.answeredAt).slice(0, 8);
+    const spanMs = sorted[0]!.answeredAt - sorted[sorted.length - 1]!.answeredAt;
+    if (spanMs > 0 && spanMs / 7 < 1800) {
+      score += 35;
+      reasons.push(`Enchaînement en rafale (8 réponses en ${(spanMs / 1000).toFixed(1)}s)`);
+    }
+  }
+
+  const clampedScore = Math.min(100, score);
+  const level: QuizSuspicionLevel =
+    clampedScore >= 60
+      ? "critical"
+      : clampedScore >= 35
+        ? "suspect"
+        : clampedScore >= 15
+          ? "watch"
+          : "none";
+
+  return {
+    level,
+    score: clampedScore,
+    reasons,
+    avgResponseMs,
+    minResponseMs,
+    fastCorrectCount,
+    tabSwitchCount,
+    loggedAnswersCount: answers.length,
   };
 }
 
@@ -385,6 +554,12 @@ export async function recordQuizAnswer(
   discordId: string,
   question: QuizQuestion,
   isCorrect: boolean,
+  auditMeta?: {
+    selectedIndex: number;
+    responseTimeMs: number;
+    timedOut: boolean;
+    tabSwitched: boolean;
+  },
 ): Promise<MemberKnowledgeStats> {
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
@@ -443,6 +618,28 @@ export async function recordQuizAnswer(
   const bestScore10 = Math.max(prev.bestScore10, score10);
   const answeredIdsThisMonth = [...prev.answeredIdsThisMonth, question.id];
 
+  const nowTs = Date.now();
+  const responseTimeMs = Math.max(0, Math.trunc(auditMeta?.responseTimeMs ?? 0));
+  const tabSwitched = Boolean(auditMeta?.tabSwitched);
+  const timedOut = Boolean(auditMeta?.timedOut);
+  const auditEntry: QuizAnswerAuditEntry = {
+    qid: question.id,
+    subject: subj,
+    difficulty: question.difficulty,
+    correct: isCorrect,
+    selectedIndex: auditMeta?.selectedIndex ?? -1,
+    correctIndex: question.correctIndex,
+    responseTimeMs,
+    timeLimitSec: question.timeLimitSec,
+    timedOut,
+    tabSwitched,
+    answeredAt: nowTs,
+  };
+  const recentAnswers = [auditEntry, ...prev.recentAnswers].slice(0, 150);
+  const tabSwitchCount = prev.tabSwitchCount + (tabSwitched ? 1 : 0);
+  const fastCorrectCount =
+    prev.fastCorrectCount + (isCorrect && responseTimeMs > 0 && responseTimeMs < 1200 ? 1 : 0);
+
   const next: MemberKnowledgeStats = {
     score10,
     bestScore10,
@@ -453,15 +650,18 @@ export async function recordQuizAnswer(
     currentStreak,
     bestStreak,
     trapsMastered,
-    updatedAt: Date.now(),
+    updatedAt: nowTs,
     subjects,
     evaluatedSubjectsCount,
     answeredMonth: currentMonth,
     answeredIdsThisMonth,
+    tabSwitchCount,
+    fastCorrectCount,
+    recentAnswers,
   };
 
   const payload = JSON.stringify({ ...existing, knowledgeQuiz: next });
-  const newId = `kq_${discordId}_${Date.now().toString(36)}`;
+  const newId = `kq_${discordId}_${nowTs.toString(36)}`;
   await db.execute(sql`
     INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
     VALUES (${newId}, ${identity}, ${discordId}, ${payload}::jsonb, 0, CURRENT_TIMESTAMP)
@@ -470,6 +670,217 @@ export async function recordQuizAnswer(
   `);
 
   return next;
+}
+
+export interface QuizAuditPlayerRow {
+  discordId: string;
+  username: string;
+  avatarUrl: string;
+  score10: number;
+  accuracyPct: number;
+  totalAnswered: number;
+  totalCorrect: number;
+  bestStreak: number;
+  evaluatedSubjectsCount: number;
+  rankTitle: string;
+  updatedAt: number;
+  suspicion: QuizSuspicionReport;
+}
+
+export interface QuizAuditDetailedAnswer extends QuizAnswerAuditEntry {
+  question: string;
+  category: string;
+  selectedOption: string | null;
+  correctOption: string;
+  source: string;
+}
+
+export async function readQuizAuditOverview(limit = 150): Promise<{
+  summary: {
+    totalPlayers: number;
+    flaggedCount: number;
+    criticalCount: number;
+    suspectCount: number;
+    watchCount: number;
+    totalAnswersLogged: number;
+  };
+  players: QuizAuditPlayerRow[];
+}> {
+  const rows = toRows<{
+    discord_id: string;
+    prefs: unknown;
+    username?: string | null;
+    global_name?: string | null;
+    nickname?: string | null;
+    avatar_hash?: string | null;
+  }>(
+    await db
+      .execute(sql`
+        SELECT
+          SUBSTRING(p.identity FROM 3) AS discord_id,
+          p.prefs,
+          m.username,
+          m.global_name,
+          m.nickname,
+          m.avatar_hash
+        FROM public.user_preferences p
+        LEFT JOIN bot.discord_members m ON m.user_id = SUBSTRING(p.identity FROM 3)
+        WHERE p.identity LIKE 'd:%'
+          AND p.prefs ? 'knowledgeQuiz'
+          AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
+        LIMIT ${limit}
+      `)
+      .catch(() => []),
+  );
+
+  let criticalCount = 0;
+  let suspectCount = 0;
+  let watchCount = 0;
+  let totalAnswersLogged = 0;
+
+  const players: QuizAuditPlayerRow[] = rows.map((r) => {
+    const prefs = parsePrefs(r.prefs);
+    const st = parseKnowledgeStats(prefs.knowledgeQuiz);
+    const suspicion = evaluateQuizSuspicion(st);
+    totalAnswersLogged += st.recentAnswers.length;
+    if (suspicion.level === "critical") criticalCount++;
+    else if (suspicion.level === "suspect") suspectCount++;
+    else if (suspicion.level === "watch") watchCount++;
+
+    const username =
+      r.nickname?.trim() ||
+      r.global_name?.trim() ||
+      r.username?.trim() ||
+      `Guerrier #${r.discord_id.slice(-4)}`;
+    const avatarUrl = r.avatar_hash
+      ? `https://cdn.discordapp.com/avatars/${r.discord_id}/${r.avatar_hash}.png?size=128`
+      : (discordDefaultAvatarUrl(r.discord_id) ?? "https://cdn.discordapp.com/embed/avatars/0.png");
+    const accuracyPct =
+      st.totalAnswered > 0 ? Math.round((st.totalCorrect / st.totalAnswered) * 100) : 0;
+
+    return {
+      discordId: r.discord_id,
+      username,
+      avatarUrl,
+      score10: st.score10,
+      accuracyPct,
+      totalAnswered: st.totalAnswered,
+      totalCorrect: st.totalCorrect,
+      bestStreak: st.bestStreak,
+      evaluatedSubjectsCount: st.evaluatedSubjectsCount,
+      rankTitle: knowledgeRankTitle(st.score10),
+      updatedAt: st.updatedAt,
+      suspicion,
+    };
+  });
+
+  players.sort((a, b) => {
+    if (b.suspicion.score !== a.suspicion.score) return b.suspicion.score - a.suspicion.score;
+    if (b.score10 !== a.score10) return b.score10 - a.score10;
+    return b.totalAnswered - a.totalAnswered;
+  });
+
+  return {
+    summary: {
+      totalPlayers: players.length,
+      flaggedCount: criticalCount + suspectCount,
+      criticalCount,
+      suspectCount,
+      watchCount,
+      totalAnswersLogged,
+    },
+    players,
+  };
+}
+
+export async function readQuizPlayerInspection(discordId: string): Promise<{
+  discordId: string;
+  username: string;
+  avatarUrl: string;
+  stats: MemberKnowledgeStats;
+  rankTitle: string;
+  suspicion: QuizSuspicionReport;
+  answers: QuizAuditDetailedAnswer[];
+} | null> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{
+    prefs: unknown;
+    username?: string | null;
+    global_name?: string | null;
+    nickname?: string | null;
+    avatar_hash?: string | null;
+  }>(
+    await db
+      .execute(sql`
+        SELECT
+          p.prefs,
+          m.username,
+          m.global_name,
+          m.nickname,
+          m.avatar_hash
+        FROM public.user_preferences p
+        LEFT JOIN bot.discord_members m ON m.user_id = ${discordId}
+        WHERE p.identity = ${identity}
+        LIMIT 1
+      `)
+      .catch(() => []),
+  );
+  if (!rows[0]) return null;
+  const prefs = parsePrefs(rows[0].prefs);
+  const stats = parseKnowledgeStats(prefs.knowledgeQuiz);
+  const suspicion = evaluateQuizSuspicion(stats);
+  const username =
+    rows[0].nickname?.trim() ||
+    rows[0].global_name?.trim() ||
+    rows[0].username?.trim() ||
+    `Guerrier #${discordId.slice(-4)}`;
+  const avatarUrl = rows[0].avatar_hash
+    ? `https://cdn.discordapp.com/avatars/${discordId}/${rows[0].avatar_hash}.png?size=128`
+    : (discordDefaultAvatarUrl(discordId) ?? "https://cdn.discordapp.com/embed/avatars/0.png");
+
+  const answers: QuizAuditDetailedAnswer[] = stats.recentAnswers.map((a) => {
+    const q = KNOWLEDGE_QUIZ_MAP[a.qid];
+    return {
+      ...a,
+      question: q?.question ?? `Question ${a.qid}`,
+      category: q?.category ?? "Archive",
+      selectedOption:
+        q && a.selectedIndex >= 0 && a.selectedIndex <= 3
+          ? (q.options[a.selectedIndex] ?? null)
+          : null,
+      correctOption: q?.options[q.correctIndex] ?? "—",
+      source: q?.source ?? "—",
+    };
+  });
+
+  return {
+    discordId,
+    username,
+    avatarUrl,
+    stats,
+    rankTitle: knowledgeRankTitle(stats.score10),
+    suspicion,
+    answers,
+  };
+}
+
+export async function resetMemberQuizStats(discordId: string): Promise<boolean> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .catch(() => []),
+  );
+  if (!rows[0]) return false;
+  const existing = parsePrefs(rows[0].prefs);
+  delete existing.knowledgeQuiz;
+  const payload = JSON.stringify(existing);
+  await db.execute(sql`
+    UPDATE public.user_preferences
+    SET prefs = ${payload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
+    WHERE identity = ${identity}
+  `);
+  return true;
 }
 
 export async function readKnowledgeLeaderboard(

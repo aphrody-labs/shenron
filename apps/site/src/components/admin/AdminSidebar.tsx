@@ -104,6 +104,13 @@ const ADMIN_LINKS: AdminLink[] = [
     section: "securite",
   },
   {
+    href: "/admin/quiz",
+    label: "Audit Examen DB",
+    description: "Inspection classement, temps de réponse et alertes anti-triche",
+    icon: <Flag className="h-4 w-4" />,
+    section: "securite",
+  },
+  {
     href: "/admin/logs",
     label: "Journaux du service",
     description: "Sortie du service Shenron",

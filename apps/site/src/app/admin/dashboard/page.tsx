@@ -198,6 +198,35 @@ export default function DashboardPage() {
     refetchInterval: 10_000,
     refetchIntervalInBackground: false,
   });
+  const quizAudit = useQuery({
+    queryKey: ["admin", "quiz-audit-summary"],
+    queryFn: async ({ signal }) => {
+      const res = await fetch("/api/admin/quiz-audit?summaryOnly=1", {
+        cache: "no-store",
+        signal,
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as {
+        ok: boolean;
+        summary: {
+          totalPlayers: number;
+          flaggedCount: number;
+          criticalCount: number;
+          suspectCount: number;
+          watchCount: number;
+        };
+        flagged: Array<{
+          discordId: string;
+          username: string;
+          score10: number;
+          level: string;
+          score: number;
+          reasons: string[];
+        }>;
+      };
+    },
+    refetchInterval: 60_000,
+  });
 
   const liveData = live.isError ? undefined : live.data;
   const botData = bots.isError ? undefined : bots.data;
@@ -271,6 +300,15 @@ export default function DashboardPage() {
               {t("liveLink")}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
+            <Link href="/admin/quiz" className={styles.toolbarButton}>
+              <Shield className="h-4 w-4" aria-hidden="true" />
+              Audit Examen
+              {(quizAudit.data?.summary.flaggedCount ?? 0) > 0 && (
+                <span className="ml-1 rounded-full bg-rose-500 px-1.5 py-0.5 font-mono text-[10px] font-black text-white">
+                  {quizAudit.data!.summary.flaggedCount}
+                </span>
+              )}
+            </Link>
             <Link href="/admin/console" className={styles.toolbarButton}>
               <Command className="h-4 w-4" aria-hidden="true" />
               {t("console")}
@@ -278,6 +316,31 @@ export default function DashboardPage() {
           </>
         }
       />
+
+      {(quizAudit.data?.summary.flaggedCount ?? 0) > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-xl border border-rose-500/45 bg-rose-500/10 p-4 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-1">
+            <p className="flex items-center gap-2 font-bold text-rose-300">
+              <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Alerte anti-triche Examen DB : {quizAudit.data!.summary.flaggedCount} compte(s) suspect(s) détecté(s)
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {(quizAudit.data?.flagged ?? [])
+                .map((f) => `${f.username} (${f.score}/100 : ${f.reasons[0] ?? "comportement suspect"})`)
+                .join(" · ")}
+            </p>
+          </div>
+          <Link
+            href="/admin/quiz"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-rose-500 px-4 text-xs font-extrabold text-white hover:bg-rose-400"
+          >
+            Inspecter le classement →
+          </Link>
+        </div>
+      )}
 
       {hasError && (
         <div

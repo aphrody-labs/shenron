@@ -17,6 +17,7 @@ const {
   computeKnowledgeScore10,
   computeSubjectScore10,
   emptySubjectsMap,
+  evaluateQuizSuspicion,
   getQuizMonthKey,
   getQuizPool,
   parseKnowledgeStats,
@@ -157,5 +158,49 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
       subjects: allSubj,
     });
     expect(scoreAll).toBeGreaterThanOrEqual(9.5);
+  });
+
+  it("flags inhumanly fast / repeated tab-switch behavior and clears normal players", () => {
+    const clean = parseKnowledgeStats({
+      totalAnswered: 5,
+      totalCorrect: 4,
+      weightedPoints: 6,
+      weightedPossible: 7.5,
+      tabSwitchCount: 0,
+      fastCorrectCount: 0,
+      recentAnswers: [
+        { qid: "q001", subject: "db", difficulty: "easy", correct: true, selectedIndex: 2, correctIndex: 2, responseTimeMs: 4200, timeLimitSec: 15, timedOut: false, tabSwitched: false, answeredAt: 10000 },
+        { qid: "q002", subject: "dbz", difficulty: "medium", correct: true, selectedIndex: 1, correctIndex: 1, responseTimeMs: 6100, timeLimitSec: 12, timedOut: false, tabSwitched: false, answeredAt: 20000 },
+      ],
+    });
+    const cleanReport = evaluateQuizSuspicion(clean);
+    expect(cleanReport.level).toBe("none");
+    expect(cleanReport.score).toBe(0);
+
+    const bot = parseKnowledgeStats({
+      totalAnswered: 12,
+      totalCorrect: 12,
+      weightedPoints: 24,
+      weightedPossible: 24,
+      tabSwitchCount: 5,
+      fastCorrectCount: 4,
+      recentAnswers: Array.from({ length: 10 }, (_, i) => ({
+        qid: `q00${i + 1}`,
+        subject: "dbz",
+        difficulty: "hard",
+        correct: true,
+        selectedIndex: 1,
+        correctIndex: 1,
+        responseTimeMs: 900,
+        timeLimitSec: 10,
+        timedOut: false,
+        tabSwitched: i < 5,
+        answeredAt: 100000 + i * 1100,
+      })),
+    });
+    const botReport = evaluateQuizSuspicion(bot);
+    expect(botReport.level).toBe("critical");
+    expect(botReport.score).toBeGreaterThanOrEqual(60);
+    expect(botReport.reasons.length).toBeGreaterThanOrEqual(2);
   });
 });

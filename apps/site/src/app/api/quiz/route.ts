@@ -139,12 +139,19 @@ export async function POST(req: Request) {
     }
 
     const now = Date.now();
+    const responseTimeMs =
+      typeof verified.iat === "number" && verified.iat > 0 ? Math.max(0, now - verified.iat) : 0;
     const timedOut = now > verified.exp || selectedIndex < 0 || selectedIndex > 3;
     const isCorrect = !timedOut && !tabSwitched && selectedIndex === q.correctIndex;
 
     let stats = null;
     if (session?.discordId) {
-      stats = await recordQuizAnswer(session.discordId, q, isCorrect).catch(() => null);
+      stats = await recordQuizAnswer(session.discordId, q, isCorrect, {
+        selectedIndex,
+        responseTimeMs,
+        timedOut,
+        tabSwitched,
+      }).catch(() => null);
     }
 
     return NextResponse.json({
