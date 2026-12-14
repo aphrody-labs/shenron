@@ -89,6 +89,14 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
     expect(q82!.source).toMatch(/Daima|Daizenshuu/i);
   });
 
+  it("assigns Frost to Freezer's mutant race (démon du froid) and not Dieu/Ange", () => {
+    const qFrost = KNOWLEDGE_QUIZ_MAP["q4142"];
+    expect(qFrost).toBeDefined();
+    const ans = qFrost!.options[qFrost!.correctIndex]!;
+    expect(ans).toMatch(/démon du froid|race de freezer|mutant/i);
+    expect(ans).not.toMatch(/dieu|ange|kaïōshin/i);
+  });
+
   it("enforces strict monthly non-repetition & stops when pool is exhausted", () => {
     const daimaPool = getQuizPool("mixed", "daima");
     expect(daimaPool.length).toBeGreaterThan(20);
