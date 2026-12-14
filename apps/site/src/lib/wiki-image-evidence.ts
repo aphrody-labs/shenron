@@ -2,6 +2,7 @@ import type { VariantEvidence } from "@/db/bot-schema";
 
 const WIKI_ARTWORK_HOSTS = new Set([
   "cdn.dragonballfr.com",
+  "dragonballfr.com",
   "dragon-ball-official.com",
   "www.dragon-ball-official.com",
   "en.dragon-ball-official.com",
@@ -19,7 +20,11 @@ const WIKI_ARTWORK_HOSTS = new Set([
   "www.toei-animation.com",
 ]);
 
+const LOCAL_OWNED_ARTWORK_RE =
+  /^\/(?:assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg)|dbz\/transformations\/[a-z0-9-]+\.(?:webp|png|jpg))$/;
+
 export function safePrimaryUrl(value: string): string | null {
+  if (LOCAL_OWNED_ARTWORK_RE.test(value)) return value;
   try {
     const url = new URL(value);
     if (
@@ -35,7 +40,7 @@ export function safePrimaryUrl(value: string): string | null {
     for (const key of url.searchParams.keys())
       if (/token|secret|auth|password|signature|credential|api.?key/i.test(key)) return null;
     if (
-      url.hostname === "cdn.dragonballfr.com" &&
+      (url.hostname === "cdn.dragonballfr.com" || url.hostname === "dragonballfr.com") &&
       !/^\/assets\/(?:manga|dbz\/officiel-|wiki\/episodes\/|wiki\/variants\/)/.test(url.pathname)
     )
       return null;
@@ -45,10 +50,16 @@ export function safePrimaryUrl(value: string): string | null {
   }
 }
 
+const ADMIN_UPLOAD_RE =
+  /^\.?\/?assets\/wiki\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|webp|gif)$/;
+
 export function verifiedCharacterVariantImage(
   image: string | null,
   evidence: VariantEvidence | null,
 ): string | null {
+  if (image && ADMIN_UPLOAD_RE.test(image.trim())) {
+    return image.trim();
+  }
   const legacyArtwork = evidence as
     | (VariantEvidence & { imageArtwork?: { kind?: unknown } })
     | null;

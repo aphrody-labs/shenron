@@ -91,6 +91,13 @@ import { pickBestImage } from "@/lib/image-variants";
 import { getLocale, getTranslations } from "next-intl/server";
 import { T } from "@/components/T";
 import { verifiedCharacterVariantImage } from "@/lib/wiki-image-evidence";
+import { resolveCharacterSagaVisual } from "@/lib/character-manga-panels";
+import {
+  enrichCharacterTeamVariants,
+  filterCharacterTeamVariantsByTimeline,
+  getCharacterTeamProfile,
+  getCharacterTeamTimelineChoices,
+} from "@/lib/character-team-versions";
 import {
   createGokuPreviewVariants,
   filterGokuVariantsByTimeline,
@@ -523,9 +530,12 @@ export default async function CharacterPage({
   const isGokuMainCharacter = normalizeVersionLabel(character.name) === "songoku";
   const isKidBuu = isKidBuuCharacter(character);
   const isMajinBooMain = isMajinBooMainCharacter(character);
+  const teamProfile = !isGokuMainCharacter ? getCharacterTeamProfile(character.id) : null;
   const enrichedLoadedVariants = isGokuMainCharacter
     ? enrichSonGokuVariants(loadedVariants)
-    : loadedVariants;
+    : teamProfile
+      ? enrichCharacterTeamVariants(character.id, loadedVariants)
+      : loadedVariants;
   const showcasePreview = shouldUseGokuShowcasePreview(preview);
   const requestedTimeline = Array.isArray(query.timeline) ? query.timeline[0] : query.timeline;
   const previewTimeline = resolveGokuPreviewTimeline(requestedTimeline);
@@ -548,7 +558,9 @@ export default async function CharacterPage({
         ...(showcasePreview ? [] : getGokuSeriesTimelineChoices((key) => versionT(key))),
         ...liveTimelineChoices,
       ]
-    : liveTimelineChoices;
+    : teamProfile
+      ? [...getCharacterTeamTimelineChoices(teamProfile), ...liveTimelineChoices]
+      : liveTimelineChoices;
   const isSummaryVersion =
     isGokuMainCharacter && showcasePreview && previewTimeline === "goku-summary";
   const variants =
@@ -562,12 +574,16 @@ export default async function CharacterPage({
         )
       : enrichedLoadedVariants;
   const requestedSaga = Array.isArray(query.saga) ? query.saga[0] : query.saga;
-  const sagaTimeline = requestedTimeline ?? "goku-db";
+  const sagaTimeline =
+    requestedTimeline ??
+    (isGokuMainCharacter ? "goku-db" : (teamProfile?.defaultTimeline ?? character.slug));
   const sagaVariants = isSummaryVersion
     ? []
     : isGokuMainCharacter && !showcasePreview
       ? filterGokuVariantsByTimeline(variants, sagaTimeline)
-      : variants;
+      : teamProfile
+        ? filterCharacterTeamVariantsByTimeline(teamProfile, variants, sagaTimeline)
+        : variants;
   const activeVariant =
     sagaVariants.find((variant) => variant.slug === requestedSaga) ?? sagaVariants[0] ?? null;
   const activeVariantStaffCredits = variantStaffCredits.filter(
@@ -773,8 +789,31 @@ export default async function CharacterPage({
       ? activeVariant.image
       : verifiedCharacterVariantImage(activeVariant.image, activeVariant.evidence)
     : null;
+  const curatedSagaVisual =
+    !showcasePreview && activeVariant
+      ? resolveCharacterSagaVisual(activeVariant.slug, character.id, activeVariant.sagaSlug)
+      : null;
+  if (activeVariant && curatedSagaVisual?.appearances?.length) {
+    curatedSagaVisual.appearances.forEach((appearance, index) => {
+      if (!activePortraitAppearances.some((item) => item.image === appearance.image)) {
+        activePortraitAppearances.push({
+          id: -9200 - index,
+          variantId: activeVariant.id,
+          transformationId: null,
+          transformationName: appearance.label,
+          image: appearance.image,
+          altText: appearance.altText,
+          sourceUrl: null,
+          sortOrder: 100 + index,
+        });
+      }
+    });
+  }
+  const isMangaPanelSagaImage = Boolean(sagaImage && /\/assets\/manga\//.test(sagaImage));
   const transformedSagaImage =
-    activeVariant && isTransformedCharacterForm(activeVariant.form) ? sagaImage : null;
+    activeVariant && !isMangaPanelSagaImage && isTransformedCharacterForm(activeVariant.form)
+      ? sagaImage
+      : null;
   if (
     activeVariant?.form &&
     transformedSagaImage &&
@@ -792,7 +831,9 @@ export default async function CharacterPage({
     });
   }
   const heroImage =
-    (activeVariant && !isTransformedCharacterForm(activeVariant.form) ? sagaImage : null) ??
+    (activeVariant && (isMangaPanelSagaImage || !isTransformedCharacterForm(activeVariant.form))
+      ? sagaImage
+      : null) ??
     character.image ??
     character.portraitXv2;
   const pageCharacterName = isSummaryVersion ? versionT("gokuSummary") : character.name;
@@ -2713,7 +2754,8 @@ export default async function CharacterPage({
         selectedTimelineSlug={
           showcasePreview
             ? previewTimeline
-            : (requestedTimeline ?? (isGokuMainCharacter ? "goku-db" : character.slug))
+            : (requestedTimeline ??
+              (isGokuMainCharacter ? "goku-db" : (teamProfile?.defaultTimeline ?? character.slug)))
         }
         selectedSagaSlug={activeVariant?.slug ?? null}
         preview={preview}

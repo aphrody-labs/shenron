@@ -15,6 +15,11 @@ import {
 import { CHARACTER_DUPLICATE_REDIRECTS } from "@/lib/wiki-slugs";
 import { normalizeSeriesLabel, resolveAllCharacterAffiliations } from "@/lib/tierlist-filter";
 import { computeTierlistConsensus, type TierlistConsensusResult } from "@/lib/tierlist-consensus";
+import {
+  buildSagaVersionTierlistPool,
+  buildTransformationTierlistPool,
+} from "@/lib/character-tierlist-pools";
+import { resolveCharacterSagaVisual } from "@/lib/character-manga-panels";
 
 export type { TierlistItem, TierlistTier };
 
@@ -304,6 +309,7 @@ async function loadVariantsPool(): Promise<TierlistItem[]> {
       db
         .select({
           id: botCharacterVariants.id,
+          slug: botCharacterVariants.slug,
           characterId: botCharacterVariants.characterId,
           sagaId: botCharacterVariants.sagaId,
           label: botCharacterVariants.label,
@@ -340,14 +346,15 @@ async function loadVariantsPool(): Promise<TierlistItem[]> {
     const charById = new Map(charRows.map((c) => [c.id, c]));
     const sagaById = new Map(sagaRows.map((s) => [s.id, s]));
 
-    return variantRows
+    const dbItems = variantRows
       .filter((v) => !CHARACTER_DUPLICATE_REDIRECTS[v.characterId] && charById.has(v.characterId))
       .map((v) => {
         const c = charById.get(v.characterId)!;
         const s = sagaById.get(v.sagaId);
         const series = normalizeSeriesLabel(s?.series);
         const title = v.displayName?.trim() || `${c.name} (${v.label})`;
-        const primaryImage = v.image || c.image || c.portrait || null;
+        const curated = resolveCharacterSagaVisual(v.slug, v.characterId, s?.name);
+        const primaryImage = v.image || curated?.image || c.image || c.portrait || null;
         const fallbackImage =
           primaryImage !== (c.portrait || c.image) ? c.portrait || c.image || null : null;
         const affiliations = resolveAllCharacterAffiliations({
@@ -370,9 +377,14 @@ async function loadVariantsPool(): Promise<TierlistItem[]> {
           nameJa: c.nameJa || null,
         };
       });
+    const existingLabels = new Set(dbItems.map((item) => item.label.toLowerCase()));
+    const curatedSagas = buildSagaVersionTierlistPool(260).filter(
+      (item) => !existingLabels.has(item.label.toLowerCase()),
+    );
+    return [...dbItems, ...curatedSagas];
   } catch (e) {
     console.error("loadVariantsPool failed:", e);
-    return [];
+    return buildSagaVersionTierlistPool(260);
   }
 }
 
@@ -402,7 +414,7 @@ async function loadTransformationsPool(): Promise<TierlistItem[]> {
         .where(eq(botCharacters.visible, true)),
     ]);
     const charById = new Map(chars.map((c) => [c.id, c]));
-    return rows.map((t) => {
+    const dbItems = rows.map((t) => {
       const c = t.characterId ? charById.get(t.characterId) : undefined;
       return {
         id: `transfo:${t.id}`,
@@ -412,9 +424,14 @@ async function loadTransformationsPool(): Promise<TierlistItem[]> {
         category: c ? categoryOf(c.race) : "Transformations",
       };
     });
+    const existingLabels = new Set(dbItems.map((item) => item.label.toLowerCase()));
+    const curatedForms = buildTransformationTierlistPool(180).filter(
+      (item) => !existingLabels.has(item.label.toLowerCase()),
+    );
+    return [...dbItems, ...curatedForms];
   } catch (e) {
     console.error("loadTransformationsPool failed:", e);
-    return [];
+    return buildTransformationTierlistPool(180);
   }
 }
 
