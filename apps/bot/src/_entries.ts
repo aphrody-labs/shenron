@@ -10,6 +10,7 @@ import "./commands/admin/LevelAdmin";
 import "./commands/admin/ReportGoalCommands";
 import "./commands/economy/DailyQuests";
 import "./commands/economy/Economy";
+import "./commands/economy/FusionSynergy";
 import "./commands/economy/Inventaire";
 import "./commands/economy/Shop";
 import "./commands/fun/Fun";

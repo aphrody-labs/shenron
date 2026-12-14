@@ -38,7 +38,12 @@ export interface AchievementDef {
     | "kiGiven"
     | "questsCompleted"
     | "shopOwned"
-    | "booster";
+    | "booster"
+    | "fusionActive"
+    | "fusionDays"
+    | "fusionVoiceMin"
+    | "fusionComboDays"
+    | "fusionRank";
   target?: number;
   /** Optional title label awarded conceptually on profile. */
   titleReward?: string;
@@ -346,6 +351,63 @@ export const ACHIEVEMENT_CATALOG: readonly AchievementDef[] = [
     metric: "booster",
     target: 1,
   },
+  {
+    code: "FUSION_FIRST",
+    name: "FUSIOOON-HA !",
+    description: "Fusionner avec un partenaire de combat.",
+    category: "community",
+    rarity: "common",
+    icon: "🤝",
+    zeniReward: 500,
+    metric: "fusionActive",
+    target: 1,
+  },
+  {
+    code: "FUSION_30D",
+    name: "Duo Inséparable",
+    description: "Rester fusionné pendant 30 jours.",
+    category: "community",
+    rarity: "epic",
+    icon: "💞",
+    zeniReward: 3_500,
+    metric: "fusionDays",
+    target: 30,
+    titleReward: "Âmes Liées",
+  },
+  {
+    code: "FUSION_VOICE_10H",
+    name: "Harmonie Vocale",
+    description: "Cumuler 10 heures en salon vocal avec son partenaire de fusion.",
+    category: "voice",
+    rarity: "epic",
+    icon: "🎙️",
+    zeniReward: 3_000,
+    metric: "fusionVoiceMin",
+    target: 600,
+  },
+  {
+    code: "FUSION_DAILY_COMBO_7",
+    name: "Synchro Parfaite",
+    description: "Réaliser 7 jours consécutifs de Combo /daily en duo.",
+    category: "streak",
+    rarity: "legendary",
+    icon: "🌟",
+    zeniReward: 6_000,
+    metric: "fusionComboDays",
+    target: 7,
+  },
+  {
+    code: "FUSION_RANK_5",
+    name: "Fusion Légendaire",
+    description: "Atteindre le Rang 5 de Synergie de Fusion (15 000 pts).",
+    category: "community",
+    rarity: "divine",
+    icon: "👑",
+    zeniReward: 15_000,
+    metric: "fusionRank",
+    target: 5,
+    titleReward: "Fusion Suprême",
+  },
 ];
 
 const CATALOG_MAP = new Map<string, AchievementDef>(ACHIEVEMENT_CATALOG.map((a) => [a.code, a]));
@@ -365,6 +427,11 @@ export interface UserActivityMetrics {
   questsCompleted?: number;
   shopOwned?: number;
   booster?: number;
+  fusionActive?: number;
+  fusionDays?: number;
+  fusionVoiceMin?: number;
+  fusionComboDays?: number;
+  fusionRank?: number;
 }
 
 /** Returns catalog achievements whose metric threshold is reached and not yet unlocked. */

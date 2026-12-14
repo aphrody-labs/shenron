@@ -22,6 +22,7 @@ import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { ModerationService } from "~/services/ModerationService";
 import { SettingsService } from "~/services/SettingsService";
 import { RewardsProgressionService } from "~/services/RewardsProgressionService";
+import { FusionSynergyService } from "~/services/FusionSynergyService";
 import { resolveDailyClaim } from "~/lib/daily-rewards";
 import { buildBundledActivityV2, buildCapsuleDropV2 } from "~/lib/notifications-v2";
 import { RARITY_META } from "~/lib/achievements-catalog";
@@ -43,6 +44,7 @@ export class MessageXPEvent {
     @inject(MessageTemplateService) private msg: MessageTemplateService,
     @inject(SettingsService) private settings: SettingsService,
     @inject(RewardsProgressionService) private rewards: RewardsProgressionService,
+    @inject(FusionSynergyService) private fusionSynergy: FusionSynergyService,
   ) {}
 
   @On({ event: "messageCreate" })
@@ -152,6 +154,9 @@ export class MessageXPEvent {
         const dailyZeni = applyZeniRace(user.race, claimRes.totalBaseZeni);
         await this.eco.addZeni(userId, dailyZeni, { source: "daily", applyRace: false });
         await this.rewards.incrementQuest(userId, "daily_claim", 1, now).catch(() => {});
+        await this.fusionSynergy
+          .recordDailyClaimForDuo(userId, dailyZeni, message.client)
+          .catch(() => {});
         await this.backend.moderation
           .logAction({
             type: "ZENI_DAILY",
@@ -298,6 +303,9 @@ export class MessageXPEvent {
     }
 
     await this.rewards.incrementQuest(userId, "messages", 1, now).catch(() => {});
+    await this.fusionSynergy
+      .recordCoopProgress(userId, "messages", 1, message.client)
+      .catch(() => {});
     await this.backend.rpc("xp.incrementMessageCount", { userId }).catch(() => null);
 
     if (!(await this.settings.getBool("features.message_xp", true))) return;

@@ -35,6 +35,9 @@ export const NOTIF_ACCENT_COLORS: Record<string, number> = {
   sleepcall_start: 0x6366f1,
   sleepcall_end: 0x818cf8,
   weekly_recap: 0xf59e0b,
+  fusion_rank_up: 0xec4899,
+  fusion_combo_daily: 0xf43f5e,
+  fusion_anniversary: 0xd946ef,
 };
 
 export interface V2NotificationOptions {

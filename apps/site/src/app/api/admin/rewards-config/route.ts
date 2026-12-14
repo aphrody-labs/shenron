@@ -20,6 +20,10 @@ export interface RewardsNotifSettings {
   achRewardEpic: number;
   achRewardLegendary: number;
   achRewardDivine: number;
+  fusionDuoVoiceMultiplier: number;
+  fusionDailyComboBonusPct: number;
+  fusionCoopBonusZeni: number;
+  fusionSenzuShareEnabled: boolean;
 }
 
 const DEFAULTS: RewardsNotifSettings = {
@@ -34,6 +38,10 @@ const DEFAULTS: RewardsNotifSettings = {
   achRewardEpic: 2_000,
   achRewardLegendary: 6_000,
   achRewardDivine: 15_000,
+  fusionDuoVoiceMultiplier: 1.25,
+  fusionDailyComboBonusPct: 30,
+  fusionCoopBonusZeni: 2_500,
+  fusionSenzuShareEnabled: true,
 };
 
 const KEY_MAP: ReadonlyArray<[keyof RewardsNotifSettings, string]> = [
@@ -48,6 +56,10 @@ const KEY_MAP: ReadonlyArray<[keyof RewardsNotifSettings, string]> = [
   ["achRewardEpic", "ach.reward.epic"],
   ["achRewardLegendary", "ach.reward.legendary"],
   ["achRewardDivine", "ach.reward.divine"],
+  ["fusionDuoVoiceMultiplier", "fusion.duo_voice_multiplier"],
+  ["fusionDailyComboBonusPct", "fusion.daily_combo_bonus_pct"],
+  ["fusionCoopBonusZeni", "fusion.coop_bonus_zeni"],
+  ["fusionSenzuShareEnabled", "fusion.senzu_share_enabled"],
 ];
 
 function toRows<T>(res: unknown): T[] {
@@ -82,6 +94,13 @@ async function readSettings(): Promise<RewardsNotifSettings> {
     return Number.isFinite(n) && n >= 0 ? n : d;
   };
 
+  const floatOf = (k: string, d: number) => {
+    const v = map.get(k);
+    if (v === undefined) return d;
+    const n = Number.parseFloat(v);
+    return Number.isFinite(n) && n >= 1 ? n : d;
+  };
+
   return {
     notifStyle: map.get("notif.style")?.toLowerCase() === "embed" ? "embed" : "v2",
     bundleSameMessage: boolOf("notif.bundle_same_message", DEFAULTS.bundleSameMessage),
@@ -94,6 +113,16 @@ async function readSettings(): Promise<RewardsNotifSettings> {
     achRewardEpic: intOf("ach.reward.epic", DEFAULTS.achRewardEpic),
     achRewardLegendary: intOf("ach.reward.legendary", DEFAULTS.achRewardLegendary),
     achRewardDivine: intOf("ach.reward.divine", DEFAULTS.achRewardDivine),
+    fusionDuoVoiceMultiplier: floatOf(
+      "fusion.duo_voice_multiplier",
+      DEFAULTS.fusionDuoVoiceMultiplier,
+    ),
+    fusionDailyComboBonusPct: intOf(
+      "fusion.daily_combo_bonus_pct",
+      DEFAULTS.fusionDailyComboBonusPct,
+    ),
+    fusionCoopBonusZeni: intOf("fusion.coop_bonus_zeni", DEFAULTS.fusionCoopBonusZeni),
+    fusionSenzuShareEnabled: boolOf("fusion.senzu_share_enabled", DEFAULTS.fusionSenzuShareEnabled),
   };
 }
 
@@ -169,6 +198,25 @@ export async function POST(req: NextRequest) {
       0,
       Math.min(1_000_000, Math.round(body.achRewardDivine ?? current.achRewardDivine)),
     ),
+    fusionDuoVoiceMultiplier: Math.max(
+      1,
+      Math.min(
+        5,
+        Math.round((body.fusionDuoVoiceMultiplier ?? current.fusionDuoVoiceMultiplier) * 100) / 100,
+      ),
+    ),
+    fusionDailyComboBonusPct: Math.max(
+      0,
+      Math.min(300, Math.round(body.fusionDailyComboBonusPct ?? current.fusionDailyComboBonusPct)),
+    ),
+    fusionCoopBonusZeni: Math.max(
+      0,
+      Math.min(500_000, Math.round(body.fusionCoopBonusZeni ?? current.fusionCoopBonusZeni)),
+    ),
+    fusionSenzuShareEnabled:
+      typeof body.fusionSenzuShareEnabled === "boolean"
+        ? body.fusionSenzuShareEnabled
+        : current.fusionSenzuShareEnabled,
   };
 
   const now = Date.now();

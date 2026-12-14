@@ -1329,6 +1329,50 @@ export const SETTINGS_KEYS: SettingDef[] = [
     prefix: true,
     min: 0,
   },
+  {
+    key: "fusion.synergy.",
+    type: "string",
+    category: "advanced",
+    description: "Préfixe — état de Synergie, Combo Daily et quête coop hebdo par duo de fusion.",
+    prefix: true,
+  },
+  {
+    key: "fusion.duo_voice_multiplier",
+    type: "float",
+    category: "xp",
+    description:
+      "Multiplicateur XP supplémentaire quand les deux partenaires de fusion sont dans le même vocal.",
+    default: 1.25,
+    min: 1,
+    max: 5,
+  },
+  {
+    key: "fusion.daily_combo_bonus_pct",
+    type: "int",
+    category: "economy",
+    description:
+      "Bonus Zénis (%) offert aux deux partenaires lorsqu'ils font leur /daily le même jour.",
+    default: 30,
+    min: 0,
+    max: 300,
+  },
+  {
+    key: "fusion.coop_bonus_zeni",
+    type: "int",
+    category: "economy",
+    description:
+      "Récompense Zénis (chacun) pour la quête coopérative hebdomadaire de fusion (0 = défaut par quête).",
+    default: 2_500,
+    min: 0,
+    max: 500_000,
+  },
+  {
+    key: "fusion.senzu_share_enabled",
+    type: "bool",
+    category: "features",
+    description: "Autoriser les partenaires de fusion à se prêter des Haricots Senzu.",
+    default: true,
+  },
 
   // ── Réplica PostgreSQL de l'état du bot ──────────────────────────
   {

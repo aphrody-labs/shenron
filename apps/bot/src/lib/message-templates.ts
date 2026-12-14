@@ -342,6 +342,47 @@ export const EVENTS: readonly EventDef[] = [
     variables: [{ name: "summary", description: "Résumé du top de la semaine" }],
     embed: true,
   },
+  {
+    event: "fusion_rank_up",
+    description: "Passage au rang supérieur de Synergie de Fusion (Rang 2 à 5)",
+    defaultTemplate:
+      "⚡ **SYNERGIE DE FUSION !** {duo} atteint le **Rang {rank} — {rankName}** (partage **{sharePct} %** XP/Zénis) !",
+    defaultChannelKey: "channel.announce",
+    variables: [
+      { name: "duo", description: "Mentions des deux partenaires" },
+      { name: "rank", description: "Nouveau rang (2-5)" },
+      { name: "rankName", description: "Nom du rang" },
+      { name: "sharePct", description: "Nouveau pourcentage de partage" },
+    ],
+    embed: true,
+  },
+  {
+    event: "fusion_combo_daily",
+    description: "Combo /daily de Duo réussi (les deux partenaires réclament le même jour)",
+    defaultTemplate:
+      "💞 **Combo Duo Parfait !** {duo} ont tous deux fait leur `/daily` (**{comboDays} j** d'affilée) et gagnent **+{zeni} Ƶ** chacun !",
+    defaultChannelKey: "channel.zeni",
+    variables: [
+      { name: "duo", description: "Mentions des deux partenaires" },
+      { name: "comboDays", description: "Jours consécutifs en duo" },
+      { name: "zeni", description: "Bonus Zénis offert à chacun" },
+    ],
+    embed: true,
+  },
+  {
+    event: "fusion_anniversary",
+    description: "Anniversaire de Fusion (7j, 30j, 100j, 365j)",
+    defaultTemplate:
+      "🎉 **Anniversaire de Fusion !** {duo} fête **{label}** et reçoit **{zeni} Ƶ** + **{senzu} Senzu** chacun !",
+    defaultChannelKey: "channel.announce",
+    variables: [
+      { name: "duo", description: "Mentions des deux partenaires" },
+      { name: "label", description: "Intitulé de l'anniversaire" },
+      { name: "zeni", description: "Bonus Zénis offert" },
+      { name: "senzu", description: "Haricots Senzu offerts" },
+    ],
+    embed: true,
+  },
 ] as const;
 
 export function findEvent(event: string): EventDef | undefined {

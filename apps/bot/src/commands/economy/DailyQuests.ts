@@ -19,6 +19,7 @@ import { EconomyService } from "~/services/EconomyService";
 import { LevelService } from "~/services/LevelService";
 import { SettingsService } from "~/services/SettingsService";
 import { RewardsProgressionService } from "~/services/RewardsProgressionService";
+import { FusionSynergyService } from "~/services/FusionSynergyService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { ZENI_DAILY_QUEST } from "~/lib/constants";
 import { applyZeniRace } from "@aphrody/shenron-config/races";
@@ -45,6 +46,7 @@ export class DailyQuestsCommands {
     @inject(EconomyService) private eco: EconomyService,
     @inject(SettingsService) private settings: SettingsService,
     @inject(RewardsProgressionService) private rewards: RewardsProgressionService,
+    @inject(FusionSynergyService) private fusionSynergy: FusionSynergyService,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
   ) {}
 
@@ -179,6 +181,9 @@ export class DailyQuestsCommands {
       })
       .catch(() => null);
     await this.rewards.incrementQuest(ownerId, "daily_claim", 1, now);
+    await this.fusionSynergy
+      .recordDailyClaimForDuo(ownerId, zeniAwarded, interaction.client)
+      .catch(() => {});
 
     if (res.milestone) {
       await this.msg.publish(

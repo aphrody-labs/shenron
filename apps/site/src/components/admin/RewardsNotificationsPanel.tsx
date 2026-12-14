@@ -87,7 +87,7 @@ export function RewardsNotificationsPanel() {
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3 text-xs">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 text-xs">
         {/* Notifications & Capsules */}
         <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 space-y-3">
           <h3 className="font-bold text-amber-300">🔔 Notifications &amp; Capsules</h3>
@@ -194,6 +194,58 @@ export function RewardsNotificationsPanel() {
               />
             </label>
           ))}
+        </div>
+
+        {/* Fusion & Synergie */}
+        <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 space-y-2.5">
+          <h3 className="font-bold text-amber-300">🤝 Fusion &amp; Synergie</h3>
+          <label className="block space-y-1">
+            <span className="text-zinc-300">Bonus XP vocal en duo (×)</span>
+            <input
+              type="number"
+              step={0.05}
+              min={1}
+              max={5}
+              value={cfg.fusionDuoVoiceMultiplier}
+              onChange={(e) =>
+                setCfg({ ...cfg, fusionDuoVoiceMultiplier: Number(e.target.value) || 1 })
+              }
+              className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-white"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-zinc-300">Bonus Combo /daily en duo (%)</span>
+            <input
+              type="number"
+              min={0}
+              max={300}
+              value={cfg.fusionDailyComboBonusPct}
+              onChange={(e) =>
+                setCfg({ ...cfg, fusionDailyComboBonusPct: Number(e.target.value) || 0 })
+              }
+              className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-white"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-zinc-300">Zénis quête coop hebdo (chacun)</span>
+            <input
+              type="number"
+              min={0}
+              max={500000}
+              value={cfg.fusionCoopBonusZeni}
+              onChange={(e) => setCfg({ ...cfg, fusionCoopBonusZeni: Number(e.target.value) || 0 })}
+              className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-white"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-zinc-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={cfg.fusionSenzuShareEnabled}
+              onChange={(e) => setCfg({ ...cfg, fusionSenzuShareEnabled: e.target.checked })}
+              className="accent-amber-400"
+            />
+            <span>Autoriser le prêt de Haricots Senzu</span>
+          </label>
         </div>
       </div>
     </section>
