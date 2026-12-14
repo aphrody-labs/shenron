@@ -33,21 +33,33 @@ export interface QuizAnswerAuditEntry {
   correctIndex: number;
   responseTimeMs: number;
   timeLimitSec: number;
+  promptChars?: number;
   timedOut: boolean;
   tabSwitched: boolean;
+  abandoned?: boolean;
   answeredAt: number;
 }
 
+export interface PendingQuizQuestion {
+  qid: string;
+  issuedAt: number;
+  exp: number;
+}
+
 export type QuizSuspicionLevel = "none" | "watch" | "suspect" | "critical";
+export type QuizReliabilityTier = "provisional" | "confirmed" | "certified";
+export type QuizAdminVerdict = "cleared" | "disqualified" | null;
 
 export interface QuizSuspicionReport {
   level: QuizSuspicionLevel;
   score: number; // 0 to 100
+  quarantined: boolean;
   reasons: string[];
   avgResponseMs: number | null;
   minResponseMs: number | null;
   fastCorrectCount: number;
   tabSwitchCount: number;
+  abandonedCount: number;
   loggedAnswersCount: number;
 }
 
@@ -66,8 +78,21 @@ export interface MemberKnowledgeStats {
   evaluatedSubjectsCount: number;
   answeredMonth: string; // YYYY-MM in Europe/Paris
   answeredIdsThisMonth: string[];
+  // Season (monthly) stats
+  seasonAnswered: number;
+  seasonCorrect: number;
+  seasonWeightedPoints: number;
+  seasonWeightedPossible: number;
+  seasonScore10: number;
+  // Certified monthly 30-question exam badge
+  certifiedExamMonth: string | null;
+  certifiedExamScore10: number | null;
+  // Server-side anti-cheat telemetry
+  pendingQuestion: PendingQuizQuestion | null;
   tabSwitchCount: number;
   fastCorrectCount: number;
+  abandonedCount: number;
+  adminVerdict: QuizAdminVerdict;
   recentAnswers: QuizAnswerAuditEntry[];
 }
 
@@ -77,18 +102,41 @@ export interface KnowledgeLeaderboardEntry {
   avatarUrl: string;
   race: string | null;
   score10: number;
+  seasonScore10: number;
   subjectScore10?: number;
   subjectAnswered?: number;
   subjectCorrect?: number;
   accuracyPct: number;
   totalAnswered: number;
   totalCorrect: number;
+  seasonAnswered: number;
+  seasonCorrect: number;
   bestStreak: number;
   trapsMastered: number;
   evaluatedSubjectsCount: number;
+  reliabilityTier: QuizReliabilityTier;
+  certifiedExamScore10: number | null;
+  avgResponseMs: number | null;
   rankTitle: string;
   subjectScores: Partial<Record<QuizSubject, number>>;
 }
+
+export interface QuizQuestionReport {
+  id: string;
+  qid: string;
+  reason: "factual" | "ambiguous" | "typo" | "duplicate";
+  note: string;
+  reporterId: string;
+  createdAt: number;
+}
+
+export interface QuizGlobalTelemetry {
+  disabledIds: string[];
+  reports: QuizQuestionReport[];
+  questionStats: Record<string, { answered: number; correct: number }>;
+}
+
+const TELEMETRY_IDENTITY = "sys:quiz_global_telemetry";
 
 export function getQuizMonthKey(date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -97,7 +145,8 @@ export function getQuizMonthKey(date = new Date()): string {
     month: "2-digit",
   }).formatToParts(date);
   const y = parts.find((p) => p.type === "year")?.value ?? String(date.getUTCFullYear());
-  const m = parts.find((p) => p.type === "month")?.value ?? String(date.getUTCMonth() + 1).padStart(2, "0");
+  const m =
+    parts.find((p) => p.type === "month")?.value ?? String(date.getUTCMonth() + 1).padStart(2, "0");
   return `${y}-${m}`;
 }
 
@@ -123,6 +172,26 @@ export function getNextQuizResetLabel(date = new Date()): string {
     "décembre",
   ];
   return `1er ${MONTHS_FR[nextMonth - 1] ?? "mois prochain"} ${nextYear}`;
+}
+
+/**
+ * Dynamic server-side reading-time deadline: short enough to block external
+ * search/AI lookups, fair for longer French dialogue or lore prompts.
+ */
+export function computeDynamicTimeLimitSec(q: QuizQuestion): number {
+  const chars = q.question.length + q.options.reduce((s, o) => s + o.length, 0);
+  const base = 7 + Math.round(chars / 45);
+  const maxForDiff = q.difficulty === "hard" ? 12 : q.difficulty === "trap" ? 13 : 15;
+  return Math.max(9, Math.min(maxForDiff, base));
+}
+
+export function computeReliabilityTier(
+  totalAnswered: number,
+  evaluatedSubjectsCount: number,
+): QuizReliabilityTier {
+  if (totalAnswered >= 120 && evaluatedSubjectsCount >= 7) return "certified";
+  if (totalAnswered >= 30 && evaluatedSubjectsCount >= 4) return "confirmed";
+  return "provisional";
 }
 
 export function emptySubjectStats(): SubjectKnowledgeStats {
@@ -157,8 +226,18 @@ export const EMPTY_KNOWLEDGE_STATS: MemberKnowledgeStats = {
   evaluatedSubjectsCount: 0,
   answeredMonth: getQuizMonthKey(),
   answeredIdsThisMonth: [],
+  seasonAnswered: 0,
+  seasonCorrect: 0,
+  seasonWeightedPoints: 0,
+  seasonWeightedPossible: 0,
+  seasonScore10: 0,
+  certifiedExamMonth: null,
+  certifiedExamScore10: null,
+  pendingQuestion: null,
   tabSwitchCount: 0,
   fastCorrectCount: 0,
+  abandonedCount: 0,
+  adminVerdict: null,
   recentAnswers: [],
 };
 
@@ -179,10 +258,6 @@ export function knowledgeRankTitle(score10: number): string {
   return "Non classé";
 }
 
-/**
- * Per-subject 1.0–10.0 rating with strict Bayesian prior so reaching 9.5–10/10
- * in a matière requires sustained high accuracy across many questions.
- */
 export function computeSubjectScore10(stats: {
   answered: number;
   weightedPoints: number;
@@ -225,7 +300,6 @@ export function computeKnowledgeScore10(stats: {
       return Math.round(clamped * 10) / 10;
     }
   }
-  // Legacy fallback for historical records without subject breakdown
   if (stats.weightedPossible <= 0) return 0;
   const priorPts = 12.0;
   const priorPoss = 30.0;
@@ -272,6 +346,7 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
       subjects: emptySubjectsMap(),
       answeredMonth: currentMonth,
       answeredIdsThisMonth: [],
+      recentAnswers: [],
     };
   }
   const r = raw as Record<string, unknown>;
@@ -294,17 +369,36 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
       const correct = Math.max(0, Math.min(answered, Math.trunc(num(rs.correct, 0))));
       const wp = Math.max(0, num(rs.weightedPoints, 0));
       const wposs = Math.max(0, num(rs.weightedPossible, 0));
-      const s10 = answered > 0 ? computeSubjectScore10({ answered, weightedPoints: wp, weightedPossible: wposs }) : 0;
+      const s10 =
+        answered > 0
+          ? computeSubjectScore10({ answered, weightedPoints: wp, weightedPossible: wposs })
+          : 0;
       subjects[s] = { answered, correct, weightedPoints: wp, weightedPossible: wposs, score10: s10 };
       if (answered > 0) evaluatedSubjectsCount++;
     }
   }
 
   const storedMonth = typeof r.answeredMonth === "string" ? r.answeredMonth : "";
+  const isSameMonth = storedMonth === currentMonth;
   const answeredIdsThisMonth =
-    storedMonth === currentMonth && Array.isArray(r.answeredIdsThisMonth)
+    isSameMonth && Array.isArray(r.answeredIdsThisMonth)
       ? Array.from(new Set(r.answeredIdsThisMonth.filter((x): x is string => typeof x === "string")))
       : [];
+
+  const seasonAnswered = isSameMonth ? Math.max(0, Math.trunc(num(r.seasonAnswered, 0))) : 0;
+  const seasonCorrect = isSameMonth
+    ? Math.max(0, Math.min(seasonAnswered, Math.trunc(num(r.seasonCorrect, 0))))
+    : 0;
+  const seasonWeightedPoints = isSameMonth ? Math.max(0, num(r.seasonWeightedPoints, 0)) : 0;
+  const seasonWeightedPossible = isSameMonth ? Math.max(0, num(r.seasonWeightedPossible, 0)) : 0;
+  const seasonScore10 =
+    seasonAnswered > 0
+      ? computeSubjectScore10({
+          answered: seasonAnswered,
+          weightedPoints: seasonWeightedPoints,
+          weightedPossible: seasonWeightedPossible,
+        })
+      : 0;
 
   const score10 =
     totalAnswered > 0
@@ -332,12 +426,37 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
           correctIndex: Math.trunc(num(x.correctIndex, 0)),
           responseTimeMs: Math.max(0, Math.trunc(num(x.responseTimeMs, 0))),
           timeLimitSec: Math.max(5, Math.trunc(num(x.timeLimitSec, 12))),
+          promptChars: num(x.promptChars, 0) > 0 ? Math.trunc(num(x.promptChars, 0)) : undefined,
           timedOut: Boolean(x.timedOut),
           tabSwitched: Boolean(x.tabSwitched),
+          abandoned: Boolean(x.abandoned),
           answeredAt: Math.max(0, Math.trunc(num(x.answeredAt, 0))),
         }))
         .filter((x) => x.qid.length > 0)
     : [];
+
+  const rawPending =
+    r.pendingQuestion && typeof r.pendingQuestion === "object"
+      ? (r.pendingQuestion as Record<string, unknown>)
+      : null;
+  const pendingQuestion: PendingQuizQuestion | null =
+    rawPending && typeof rawPending.qid === "string" && rawPending.qid.length > 0
+      ? {
+          qid: rawPending.qid,
+          issuedAt: Math.max(0, Math.trunc(num(rawPending.issuedAt, 0))),
+          exp: Math.max(0, Math.trunc(num(rawPending.exp, 0))),
+        }
+      : null;
+
+  const adminVerdict: QuizAdminVerdict =
+    r.adminVerdict === "cleared" || r.adminVerdict === "disqualified" ? r.adminVerdict : null;
+
+  const certifiedExamMonth =
+    typeof r.certifiedExamMonth === "string" ? r.certifiedExamMonth : null;
+  const certifiedExamScore10 =
+    certifiedExamMonth === currentMonth && num(r.certifiedExamScore10, 0) > 0
+      ? Math.round(num(r.certifiedExamScore10, 0) * 10) / 10
+      : null;
 
   return {
     score10: Math.round(score10 * 10) / 10,
@@ -354,19 +473,29 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
     evaluatedSubjectsCount,
     answeredMonth: currentMonth,
     answeredIdsThisMonth,
+    seasonAnswered,
+    seasonCorrect,
+    seasonWeightedPoints,
+    seasonWeightedPossible,
+    seasonScore10,
+    certifiedExamMonth: certifiedExamMonth === currentMonth ? certifiedExamMonth : null,
+    certifiedExamScore10,
+    pendingQuestion,
     tabSwitchCount: Math.max(0, Math.trunc(num(r.tabSwitchCount, 0))),
     fastCorrectCount: Math.max(0, Math.trunc(num(r.fastCorrectCount, 0))),
+    abandonedCount: Math.max(0, Math.trunc(num(r.abandonedCount, 0))),
+    adminVerdict,
     recentAnswers,
   };
 }
 
 /**
- * Automatic anti-cheat heuristic engine evaluating timing anomalies, tab switches,
- * robotic response consistency, and inhuman speed-accuracy combinations.
+ * Automatic anti-cheat heuristic engine evaluating timing anomalies, tab/focus switches,
+ * F5/skip abandonments, reading-speed ratio, robotic consistency, and burst rates.
  */
 export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicionReport {
   const answers = stats.recentAnswers ?? [];
-  const timed = answers.filter((a) => a.responseTimeMs > 0 && !a.timedOut);
+  const timed = answers.filter((a) => a.responseTimeMs > 0 && !a.timedOut && !a.abandoned);
   const correctTimed = timed.filter((a) => a.correct);
 
   const avgResponseMs =
@@ -386,6 +515,10 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
     stats.tabSwitchCount ?? 0,
     answers.filter((a) => a.tabSwitched).length,
   );
+  const abandonedCount = Math.max(
+    stats.abandonedCount ?? 0,
+    answers.filter((a) => a.abandoned).length,
+  );
 
   let score = 0;
   const reasons: string[] = [];
@@ -399,16 +532,25 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
     reasons.push(`${fastCorrectCount} bonne(s) réponse(s) très rapide(s) (< 1,2s)`);
   }
 
-  // 2. Repeated tab switches (external search attempts)
+  // 2. Repeated tab switches or window focus losses
   if (tabSwitchCount >= 5) {
     score += 40;
-    reasons.push(`${tabSwitchCount} changements d'onglet détectés pendant les questions`);
+    reasons.push(`${tabSwitchCount} sorties d'onglet/fenêtre détectées pendant les questions`);
   } else if (tabSwitchCount >= 2) {
     score += 20;
-    reasons.push(`${tabSwitchCount} changements d'onglet détectés`);
+    reasons.push(`${tabSwitchCount} sorties d'onglet/fenêtre détectées`);
   }
 
-  // 3. Superhuman speed + high accuracy over a meaningful sample
+  // 3. Repeated F5 / skip abandonments
+  if (abandonedCount >= 5) {
+    score += 35;
+    reasons.push(`${abandonedCount} questions abandonnées (F5 / skip) avant réponse`);
+  } else if (abandonedCount >= 3) {
+    score += 15;
+    reasons.push(`${abandonedCount} abandons (F5 / skip) détectés`);
+  }
+
+  // 4. Superhuman speed + high accuracy over a meaningful sample
   const accuracy = stats.totalAnswered > 0 ? stats.totalCorrect / stats.totalAnswered : 0;
   if (timed.length >= 10 && accuracy >= 0.9 && avgResponseMs !== null && avgResponseMs < 2200) {
     score += 40;
@@ -417,7 +559,21 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
     );
   }
 
-  // 4. Robotic timing consistency (very low std dev across >= 8 correct answers)
+  // 5. Reading-speed ratio anomaly (< 11 ms/char on long prompts >= 110 chars)
+  const longCorrect = correctTimed.filter((a) => (a.promptChars ?? 0) >= 110);
+  if (longCorrect.length >= 6) {
+    const avgMsPerChar =
+      longCorrect.reduce((s, a) => s + a.responseTimeMs / Math.max(1, a.promptChars ?? 110), 0) /
+      longCorrect.length;
+    if (avgMsPerChar < 11) {
+      score += 35;
+      reasons.push(
+        `Lecture inhumaine sur questions longues (${Math.round(avgMsPerChar)} ms/caractère sur ${longCorrect.length} Q)`,
+      );
+    }
+  }
+
+  // 6. Robotic timing consistency (very low std dev across >= 8 correct answers)
   if (correctTimed.length >= 8) {
     const mean =
       correctTimed.reduce((sum, a) => sum + a.responseTimeMs, 0) / correctTimed.length;
@@ -433,7 +589,7 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
     }
   }
 
-  // 5. Burst rate: >= 8 consecutive logged answers submitted < 1.8s apart on average
+  // 7. Burst rate: >= 8 consecutive logged answers submitted < 1.8s apart on average
   if (answers.length >= 8) {
     const sorted = [...answers].sort((a, b) => b.answeredAt - a.answeredAt).slice(0, 8);
     const spanMs = sorted[0]!.answeredAt - sorted[sorted.length - 1]!.answeredAt;
@@ -453,16 +609,136 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
           ? "watch"
           : "none";
 
+  const quarantined =
+    stats.adminVerdict === "disqualified" ||
+    (level === "critical" && stats.adminVerdict !== "cleared");
+
   return {
     level,
     score: clampedScore,
+    quarantined,
     reasons,
     avgResponseMs,
     minResponseMs,
     fastCorrectCount,
     tabSwitchCount,
+    abandonedCount,
     loggedAnswersCount: answers.length,
   };
+}
+
+// ── Global Telemetry (disabled questions, reports, per-question success rates) ──
+export async function readQuizGlobalTelemetry(): Promise<QuizGlobalTelemetry> {
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(
+        sql`SELECT prefs FROM public.user_preferences WHERE identity = ${TELEMETRY_IDENTITY} LIMIT 1`,
+      )
+      .catch(() => []),
+  );
+  const prefs = parsePrefs(rows[0]?.prefs);
+  const disabledIds = Array.isArray(prefs.disabledIds)
+    ? Array.from(new Set(prefs.disabledIds.filter((x): x is string => typeof x === "string")))
+    : [];
+  const reports: QuizQuestionReport[] = Array.isArray(prefs.reports)
+    ? prefs.reports
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
+        .slice(0, 250)
+        .map((x) => ({
+          id: String(x.id ?? ""),
+          qid: String(x.qid ?? ""),
+          reason:
+            x.reason === "factual" ||
+            x.reason === "ambiguous" ||
+            x.reason === "typo" ||
+            x.reason === "duplicate"
+              ? x.reason
+              : "factual",
+          note: String(x.note ?? "").slice(0, 240),
+          reporterId: String(x.reporterId ?? "guest"),
+          createdAt: Math.max(0, Math.trunc(num(x.createdAt, 0))),
+        }))
+        .filter((x) => x.id.length > 0 && x.qid.length > 0)
+    : [];
+  const rawStats =
+    prefs.questionStats && typeof prefs.questionStats === "object"
+      ? (prefs.questionStats as Record<string, unknown>)
+      : {};
+  const questionStats: Record<string, { answered: number; correct: number }> = {};
+  for (const [qid, v] of Object.entries(rawStats)) {
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      const answered = Math.max(0, Math.trunc(num(o.answered, 0)));
+      const correct = Math.max(0, Math.min(answered, Math.trunc(num(o.correct, 0))));
+      if (answered > 0) questionStats[qid] = { answered, correct };
+    }
+  }
+  return { disabledIds, reports, questionStats };
+}
+
+async function writeQuizGlobalTelemetry(next: QuizGlobalTelemetry): Promise<void> {
+  const payload = JSON.stringify(next);
+  await db.execute(sql`
+    INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
+    VALUES ('sys_quiz_telemetry', ${TELEMETRY_IDENTITY}, 'system', ${payload}::jsonb, 0, CURRENT_TIMESTAMP)
+    ON CONFLICT (identity) DO UPDATE
+    SET prefs = ${payload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
+  `);
+}
+
+export async function recordQuestionCommunityOutcome(qid: string, isCorrect: boolean): Promise<void> {
+  const cur = await readQuizGlobalTelemetry();
+  const prev = cur.questionStats[qid] ?? { answered: 0, correct: 0 };
+  cur.questionStats[qid] = {
+    answered: prev.answered + 1,
+    correct: prev.correct + (isCorrect ? 1 : 0),
+  };
+  await writeQuizGlobalTelemetry(cur);
+}
+
+export async function submitQuizQuestionReport(input: {
+  qid: string;
+  reason: QuizQuestionReport["reason"];
+  note: string;
+  reporterId: string;
+}): Promise<QuizQuestionReport> {
+  const cur = await readQuizGlobalTelemetry();
+  const report: QuizQuestionReport = {
+    id: `rep_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    qid: input.qid,
+    reason: input.reason,
+    note: input.note.trim().slice(0, 240),
+    reporterId: input.reporterId,
+    createdAt: Date.now(),
+  };
+  cur.reports = [report, ...cur.reports].slice(0, 250);
+  await writeQuizGlobalTelemetry(cur);
+  return report;
+}
+
+export async function resolveQuizQuestionReport(
+  reportId: string,
+  action: "dismiss" | "disable",
+): Promise<boolean> {
+  const cur = await readQuizGlobalTelemetry();
+  const target = cur.reports.find((r) => r.id === reportId);
+  if (!target) return false;
+  if (action === "disable" && !cur.disabledIds.includes(target.qid)) {
+    cur.disabledIds = [...cur.disabledIds, target.qid];
+  }
+  cur.reports = cur.reports.filter((r) => r.id !== reportId);
+  await writeQuizGlobalTelemetry(cur);
+  return true;
+}
+
+export async function toggleQuizQuestionDisabled(qid: string, disabled: boolean): Promise<void> {
+  const cur = await readQuizGlobalTelemetry();
+  if (disabled) {
+    if (!cur.disabledIds.includes(qid)) cur.disabledIds = [...cur.disabledIds, qid];
+  } else {
+    cur.disabledIds = cur.disabledIds.filter((id) => id !== qid);
+  }
+  await writeQuizGlobalTelemetry(cur);
 }
 
 // ── Anti-Cheat HMAC Token (Web Crypto, Workers-safe) ────────────────────────
@@ -518,30 +794,27 @@ export async function verifyQuizToken(
 export function getQuizPool(
   difficulty: QuizDifficulty | "mixed",
   subject: QuizSubject | "all" = "all",
+  disabledIds: readonly string[] = [],
 ): readonly QuizQuestion[] {
+  const disabledSet = disabledIds.length > 0 ? new Set(disabledIds) : null;
   return KNOWLEDGE_QUIZ_BANK.filter((q) => {
+    if (disabledSet && disabledSet.has(q.id)) return false;
     if (difficulty !== "mixed" && q.difficulty !== difficulty) return false;
     if (subject !== "all") {
       if (resolveQuestionSubject(q) !== subject) return false;
-      // Exclude series/collection-identification questions when filtering a single subject
-      // so the selected matière never gives away the answer.
       if (isGeneralOnlyQuestion(q)) return false;
     }
     return true;
   });
 }
 
-/**
- * Picks a fresh unanswered question for the given difficulty + subject.
- * Returns `null` when every question in the pool has already been answered this month
- * (strict monthly non-repetition & exhaustion stop).
- */
 export function pickNextQuizQuestion(
   difficulty: QuizDifficulty | "mixed",
   excludeIds: readonly string[],
   subject: QuizSubject | "all" = "all",
+  disabledIds: readonly string[] = [],
 ): QuizQuestion | null {
-  const pool = getQuizPool(difficulty, subject);
+  const pool = getQuizPool(difficulty, subject, disabledIds);
   if (pool.length === 0) return null;
   const excl = new Set(excludeIds);
   const fresh = pool.filter((q) => !excl.has(q.id));
@@ -561,8 +834,8 @@ export async function readMemberKnowledgeRating(discordId: string): Promise<Memb
   return parseKnowledgeStats(prefs.knowledgeQuiz);
 }
 
-export async function recordQuizAnswer(
-  discordId: string,
+function applyAnswerToStats(
+  prev: MemberKnowledgeStats,
   question: QuizQuestion,
   isCorrect: boolean,
   auditMeta?: {
@@ -570,21 +843,12 @@ export async function recordQuizAnswer(
     responseTimeMs: number;
     timedOut: boolean;
     tabSwitched: boolean;
+    abandoned?: boolean;
   },
-): Promise<MemberKnowledgeStats> {
-  const identity = `d:${discordId}`;
-  const rows = toRows<{ prefs: unknown }>(
-    await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
-      .catch(() => []),
-  );
-  const existing = parsePrefs(rows[0]?.prefs);
-  const prev = parseKnowledgeStats(existing.knowledgeQuiz);
+): MemberKnowledgeStats {
   const currentMonth = getQuizMonthKey();
-
-  // Prevent re-answering the exact same question twice within the same month
   if (prev.answeredIdsThisMonth.includes(question.id)) {
-    return prev;
+    return { ...prev, pendingQuestion: null };
   }
 
   const w = difficultyWeight(question.difficulty);
@@ -617,6 +881,18 @@ export async function recordQuizAnswer(
   const totalCorrect = prev.totalCorrect + (isCorrect ? 1 : 0);
   const weightedPossible = Math.round((prev.weightedPossible + w) * 100) / 100;
   const weightedPoints = Math.round((prev.weightedPoints + (isCorrect ? w : 0)) * 100) / 100;
+
+  const seasonAnswered = prev.seasonAnswered + 1;
+  const seasonCorrect = prev.seasonCorrect + (isCorrect ? 1 : 0);
+  const seasonWeightedPossible = Math.round((prev.seasonWeightedPossible + w) * 100) / 100;
+  const seasonWeightedPoints =
+    Math.round((prev.seasonWeightedPoints + (isCorrect ? w : 0)) * 100) / 100;
+  const seasonScore10 = computeSubjectScore10({
+    answered: seasonAnswered,
+    weightedPoints: seasonWeightedPoints,
+    weightedPossible: seasonWeightedPossible,
+  });
+
   const currentStreak = isCorrect ? prev.currentStreak + 1 : 0;
   const bestStreak = Math.max(prev.bestStreak, currentStreak);
   const trapsMastered = prev.trapsMastered + (isCorrect && question.difficulty === "trap" ? 1 : 0);
@@ -633,6 +909,10 @@ export async function recordQuizAnswer(
   const responseTimeMs = Math.max(0, Math.trunc(auditMeta?.responseTimeMs ?? 0));
   const tabSwitched = Boolean(auditMeta?.tabSwitched);
   const timedOut = Boolean(auditMeta?.timedOut);
+  const abandoned = Boolean(auditMeta?.abandoned);
+  const promptChars =
+    question.question.length + question.options.reduce((s, o) => s + o.length, 0);
+
   const auditEntry: QuizAnswerAuditEntry = {
     qid: question.id,
     subject: subj,
@@ -641,17 +921,20 @@ export async function recordQuizAnswer(
     selectedIndex: auditMeta?.selectedIndex ?? -1,
     correctIndex: question.correctIndex,
     responseTimeMs,
-    timeLimitSec: question.timeLimitSec,
+    timeLimitSec: computeDynamicTimeLimitSec(question),
+    promptChars,
     timedOut,
     tabSwitched,
+    abandoned,
     answeredAt: nowTs,
   };
   const recentAnswers = [auditEntry, ...prev.recentAnswers].slice(0, 150);
   const tabSwitchCount = prev.tabSwitchCount + (tabSwitched ? 1 : 0);
   const fastCorrectCount =
     prev.fastCorrectCount + (isCorrect && responseTimeMs > 0 && responseTimeMs < 1200 ? 1 : 0);
+  const abandonedCount = prev.abandonedCount + (abandoned ? 1 : 0);
 
-  const next: MemberKnowledgeStats = {
+  return {
     score10,
     bestScore10,
     totalAnswered,
@@ -666,21 +949,285 @@ export async function recordQuizAnswer(
     evaluatedSubjectsCount,
     answeredMonth: currentMonth,
     answeredIdsThisMonth,
+    seasonAnswered,
+    seasonCorrect,
+    seasonWeightedPoints,
+    seasonWeightedPossible,
+    seasonScore10,
+    certifiedExamMonth: prev.certifiedExamMonth,
+    certifiedExamScore10: prev.certifiedExamScore10,
+    pendingQuestion: null,
     tabSwitchCount,
     fastCorrectCount,
+    abandonedCount,
+    adminVerdict: prev.adminVerdict,
     recentAnswers,
   };
+}
 
-  const payload = JSON.stringify({ ...existing, knowledgeQuiz: next });
-  const newId = `kq_${discordId}_${nowTs.toString(36)}`;
+async function saveMemberKnowledgeStats(
+  discordId: string,
+  existingPrefs: Record<string, unknown>,
+  next: MemberKnowledgeStats,
+): Promise<void> {
+  const identity = `d:${discordId}`;
+  const payload = JSON.stringify({ ...existingPrefs, knowledgeQuiz: next });
+  const newId = `kq_${discordId}_${Date.now().toString(36)}`;
   await db.execute(sql`
     INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
     VALUES (${newId}, ${identity}, ${discordId}, ${payload}::jsonb, 0, CURRENT_TIMESTAMP)
     ON CONFLICT (identity) DO UPDATE
     SET prefs = ${payload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
   `);
+}
 
+/**
+ * Anti-F5 / Anti-Skip server lock:
+ * If the player already had an unanswered pending question, it is automatically penalized
+ * as abandoned/wrong and locked for the month BEFORE issuing the new pending question.
+ */
+export async function issuePendingQuizQuestion(
+  discordId: string,
+  nextQuestion: QuizQuestion,
+  issuedAt: number,
+  exp: number,
+): Promise<{ stats: MemberKnowledgeStats; penalizedAbandonedQid: string | null }> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .catch(() => []),
+  );
+  const existing = parsePrefs(rows[0]?.prefs);
+  let stats = parseKnowledgeStats(existing.knowledgeQuiz);
+  let penalizedAbandonedQid: string | null = null;
+
+  if (stats.pendingQuestion && stats.pendingQuestion.qid !== nextQuestion.id) {
+    const abandonedQ = KNOWLEDGE_QUIZ_MAP[stats.pendingQuestion.qid];
+    if (abandonedQ && !stats.answeredIdsThisMonth.includes(abandonedQ.id)) {
+      stats = applyAnswerToStats(stats, abandonedQ, false, {
+        selectedIndex: -1,
+        responseTimeMs: Math.max(0, issuedAt - stats.pendingQuestion.issuedAt),
+        timedOut: true,
+        tabSwitched: false,
+        abandoned: true,
+      });
+      penalizedAbandonedQid = abandonedQ.id;
+    }
+  }
+
+  const withPending: MemberKnowledgeStats = {
+    ...stats,
+    pendingQuestion: { qid: nextQuestion.id, issuedAt, exp },
+  };
+  await saveMemberKnowledgeStats(discordId, existing, withPending);
+  return { stats: withPending, penalizedAbandonedQid };
+}
+
+export async function recordQuizAnswer(
+  discordId: string,
+  question: QuizQuestion,
+  isCorrect: boolean,
+  auditMeta?: {
+    selectedIndex: number;
+    responseTimeMs: number;
+    timedOut: boolean;
+    tabSwitched: boolean;
+    abandoned?: boolean;
+  },
+): Promise<MemberKnowledgeStats> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .catch(() => []),
+  );
+  const existing = parsePrefs(rows[0]?.prefs);
+  const prev = parseKnowledgeStats(existing.knowledgeQuiz);
+  const next = applyAnswerToStats(prev, question, isCorrect, auditMeta);
+  await saveMemberKnowledgeStats(discordId, existing, next);
   return next;
+}
+
+export async function recordCertifiedExamCompletion(
+  discordId: string,
+  correctCount: number,
+  totalCount: number,
+): Promise<MemberKnowledgeStats> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .catch(() => []),
+  );
+  const existing = parsePrefs(rows[0]?.prefs);
+  const prev = parseKnowledgeStats(existing.knowledgeQuiz);
+  const score10 =
+    totalCount > 0
+      ? Math.round(Math.max(1, Math.min(10, 1 + (correctCount / totalCount) * 9)) * 10) / 10
+      : 1;
+  const next: MemberKnowledgeStats = {
+    ...prev,
+    certifiedExamMonth: getQuizMonthKey(),
+    certifiedExamScore10: score10,
+  };
+  await saveMemberKnowledgeStats(discordId, existing, next);
+  return next;
+}
+
+export async function setMemberQuizAdminVerdict(
+  discordId: string,
+  verdict: QuizAdminVerdict,
+): Promise<boolean> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .catch(() => []),
+  );
+  if (!rows[0]) return false;
+  const existing = parsePrefs(rows[0].prefs);
+  const prev = parseKnowledgeStats(existing.knowledgeQuiz);
+  const next: MemberKnowledgeStats = { ...prev, adminVerdict: verdict };
+  await saveMemberKnowledgeStats(discordId, existing, next);
+  return true;
+}
+
+export async function readKnowledgeLeaderboard(
+  limit = 30,
+  subject: QuizSubject | "all" = "all",
+  scope: "all_time" | "season" = "all_time",
+): Promise<KnowledgeLeaderboardEntry[]> {
+  const rows = toRows<{
+    discord_id: string;
+    prefs: unknown;
+    race?: string | null;
+    username?: string | null;
+    global_name?: string | null;
+    nickname?: string | null;
+    avatar_hash?: string | null;
+  }>(
+    await db
+      .execute(sql`
+        SELECT
+          SUBSTRING(p.identity FROM 3) AS discord_id,
+          p.prefs,
+          u.race,
+          m.username,
+          m.global_name,
+          m.nickname,
+          m.avatar_hash
+        FROM public.user_preferences p
+        LEFT JOIN bot.users u ON u.id = SUBSTRING(p.identity FROM 3)
+        LEFT JOIN bot.discord_members m ON m.user_id = SUBSTRING(p.identity FROM 3)
+        WHERE p.identity LIKE 'd:%'
+          AND p.prefs ? 'knowledgeQuiz'
+          AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
+        LIMIT 250
+      `)
+      .catch(() => []),
+  );
+
+  const mapped = rows
+    .map((r) => {
+      const prefs = parsePrefs(r.prefs);
+      const st = parseKnowledgeStats(prefs.knowledgeQuiz);
+      const suspicion = evaluateQuizSuspicion(st);
+      if (suspicion.quarantined) return null;
+
+      const username =
+        r.nickname?.trim() ||
+        r.global_name?.trim() ||
+        r.username?.trim() ||
+        `Guerrier #${r.discord_id.slice(-4)}`;
+      const avatarUrl = r.avatar_hash
+        ? `https://cdn.discordapp.com/avatars/${r.discord_id}/${r.avatar_hash}.png?size=128`
+        : (discordDefaultAvatarUrl(r.discord_id) ?? "https://cdn.discordapp.com/embed/avatars/0.png");
+      const accuracyPct =
+        st.totalAnswered > 0 ? Math.round((st.totalCorrect / st.totalAnswered) * 100) : 0;
+      const subjectScores: Partial<Record<QuizSubject, number>> = {};
+      for (const s of QUIZ_SUBJECT_IDS) {
+        if (st.subjects[s].answered > 0) subjectScores[s] = st.subjects[s].score10;
+      }
+      const subjStat = subject !== "all" ? st.subjects[subject] : null;
+      const displayScoreForTitle =
+        subject !== "all"
+          ? (subjStat?.score10 ?? 0)
+          : scope === "season"
+            ? st.seasonScore10
+            : st.score10;
+
+      return {
+        discordId: r.discord_id,
+        username,
+        avatarUrl,
+        race: r.race ?? null,
+        score10: st.score10,
+        seasonScore10: st.seasonScore10,
+        subjectScore10: subjStat ? subjStat.score10 : undefined,
+        subjectAnswered: subjStat ? subjStat.answered : undefined,
+        subjectCorrect: subjStat ? subjStat.correct : undefined,
+        accuracyPct:
+          subjStat && subjStat.answered > 0
+            ? Math.round((subjStat.correct / subjStat.answered) * 100)
+            : scope === "season" && st.seasonAnswered > 0
+              ? Math.round((st.seasonCorrect / st.seasonAnswered) * 100)
+              : accuracyPct,
+        totalAnswered: st.totalAnswered,
+        totalCorrect: st.totalCorrect,
+        seasonAnswered: st.seasonAnswered,
+        seasonCorrect: st.seasonCorrect,
+        bestStreak: st.bestStreak,
+        trapsMastered: st.trapsMastered,
+        evaluatedSubjectsCount: st.evaluatedSubjectsCount,
+        reliabilityTier: computeReliabilityTier(st.totalAnswered, st.evaluatedSubjectsCount),
+        certifiedExamScore10: st.certifiedExamScore10,
+        avgResponseMs: suspicion.avgResponseMs,
+        rankTitle: knowledgeRankTitle(displayScoreForTitle),
+        subjectScores,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => {
+      if (!entry) return false;
+      if (subject !== "all") return (entry.subjectAnswered ?? 0) > 0;
+      if (scope === "season") return entry.seasonAnswered > 0;
+      return entry.totalAnswered > 0;
+    });
+
+  mapped.sort((a, b) => {
+    const sa =
+      subject !== "all"
+        ? (a.subjectScore10 ?? 0)
+        : scope === "season"
+          ? a.seasonScore10
+          : a.score10;
+    const sb =
+      subject !== "all"
+        ? (b.subjectScore10 ?? 0)
+        : scope === "season"
+          ? b.seasonScore10
+          : b.score10;
+    if (sb !== sa) return sb - sa;
+    if (b.evaluatedSubjectsCount !== a.evaluatedSubjectsCount) {
+      return b.evaluatedSubjectsCount - a.evaluatedSubjectsCount;
+    }
+    const ca =
+      subject !== "all"
+        ? (a.subjectCorrect ?? 0)
+        : scope === "season"
+          ? a.seasonCorrect
+          : a.totalCorrect;
+    const cb =
+      subject !== "all"
+        ? (b.subjectCorrect ?? 0)
+        : scope === "season"
+          ? b.seasonCorrect
+          : b.totalCorrect;
+    if (cb !== ca) return cb - ca;
+    return b.bestStreak - a.bestStreak;
+  });
+
+  return mapped.slice(0, limit);
 }
 
 export interface QuizAuditPlayerRow {
@@ -693,6 +1240,8 @@ export interface QuizAuditPlayerRow {
   totalCorrect: number;
   bestStreak: number;
   evaluatedSubjectsCount: number;
+  reliabilityTier: QuizReliabilityTier;
+  adminVerdict: QuizAdminVerdict;
   rankTitle: string;
   updatedAt: number;
   suspicion: QuizSuspicionReport;
@@ -710,22 +1259,28 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
   summary: {
     totalPlayers: number;
     flaggedCount: number;
+    quarantinedCount: number;
     criticalCount: number;
     suspectCount: number;
     watchCount: number;
     totalAnswersLogged: number;
+    openReportsCount: number;
+    disabledQuestionsCount: number;
   };
   players: QuizAuditPlayerRow[];
+  reports: Array<QuizQuestionReport & { question: string; correctOption: string; subject: QuizSubject }>;
+  abnormalQuestions: Array<{
+    qid: string;
+    question: string;
+    subject: QuizSubject;
+    answered: number;
+    correct: number;
+    successRatePct: number;
+    disabled: boolean;
+  }>;
 }> {
-  const rows = toRows<{
-    discord_id: string;
-    prefs: unknown;
-    username?: string | null;
-    global_name?: string | null;
-    nickname?: string | null;
-    avatar_hash?: string | null;
-  }>(
-    await db
+  const [rows, telemetry] = await Promise.all([
+    db
       .execute(sql`
         SELECT
           SUBSTRING(p.identity FROM 3) AS discord_id,
@@ -741,12 +1296,28 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
           AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
         LIMIT ${limit}
       `)
+      .then((res) =>
+        toRows<{
+          discord_id: string;
+          prefs: unknown;
+          username?: string | null;
+          global_name?: string | null;
+          nickname?: string | null;
+          avatar_hash?: string | null;
+        }>(res),
+      )
       .catch(() => []),
-  );
+    readQuizGlobalTelemetry().catch(() => ({
+      disabledIds: [],
+      reports: [],
+      questionStats: {},
+    })),
+  ]);
 
   let criticalCount = 0;
   let suspectCount = 0;
   let watchCount = 0;
+  let quarantinedCount = 0;
   let totalAnswersLogged = 0;
 
   const players: QuizAuditPlayerRow[] = rows.map((r) => {
@@ -757,6 +1328,7 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
     if (suspicion.level === "critical") criticalCount++;
     else if (suspicion.level === "suspect") suspectCount++;
     else if (suspicion.level === "watch") watchCount++;
+    if (suspicion.quarantined) quarantinedCount++;
 
     const username =
       r.nickname?.trim() ||
@@ -779,6 +1351,8 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
       totalCorrect: st.totalCorrect,
       bestStreak: st.bestStreak,
       evaluatedSubjectsCount: st.evaluatedSubjectsCount,
+      reliabilityTier: computeReliabilityTier(st.totalAnswered, st.evaluatedSubjectsCount),
+      adminVerdict: st.adminVerdict,
       rankTitle: knowledgeRankTitle(st.score10),
       updatedAt: st.updatedAt,
       suspicion,
@@ -786,21 +1360,58 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
   });
 
   players.sort((a, b) => {
+    if (Number(b.suspicion.quarantined) !== Number(a.suspicion.quarantined)) {
+      return Number(b.suspicion.quarantined) - Number(a.suspicion.quarantined);
+    }
     if (b.suspicion.score !== a.suspicion.score) return b.suspicion.score - a.suspicion.score;
     if (b.score10 !== a.score10) return b.score10 - a.score10;
     return b.totalAnswered - a.totalAnswered;
   });
 
+  const enrichedReports = telemetry.reports.map((rep) => {
+    const q = KNOWLEDGE_QUIZ_MAP[rep.qid];
+    return {
+      ...rep,
+      question: q?.question ?? `Question ${rep.qid}`,
+      correctOption: q?.options[q.correctIndex] ?? "—",
+      subject: q ? resolveQuestionSubject(q) : ("dbz" as QuizSubject),
+    };
+  });
+
+  const disabledSet = new Set(telemetry.disabledIds);
+  const abnormalQuestions = Object.entries(telemetry.questionStats)
+    .map(([qid, st]) => {
+      const rate = st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : 0;
+      const q = KNOWLEDGE_QUIZ_MAP[qid];
+      return {
+        qid,
+        question: q?.question ?? `Question ${qid}`,
+        subject: q ? resolveQuestionSubject(q) : ("dbz" as QuizSubject),
+        answered: st.answered,
+        correct: st.correct,
+        successRatePct: rate,
+        disabled: disabledSet.has(qid),
+      };
+    })
+    .filter((item) => item.answered >= 8 && (item.successRatePct <= 15 || item.successRatePct >= 98))
+    .sort((a, b) => a.successRatePct - b.successRatePct)
+    .slice(0, 60);
+
   return {
     summary: {
       totalPlayers: players.length,
       flaggedCount: criticalCount + suspectCount,
+      quarantinedCount,
       criticalCount,
       suspectCount,
       watchCount,
       totalAnswersLogged,
+      openReportsCount: enrichedReports.length,
+      disabledQuestionsCount: telemetry.disabledIds.length,
     },
     players,
+    reports: enrichedReports,
+    abnormalQuestions,
   };
 }
 
@@ -892,96 +1503,6 @@ export async function resetMemberQuizStats(discordId: string): Promise<boolean> 
     WHERE identity = ${identity}
   `);
   return true;
-}
-
-export async function readKnowledgeLeaderboard(
-  limit = 30,
-  subject: QuizSubject | "all" = "all",
-): Promise<KnowledgeLeaderboardEntry[]> {
-  const rows = toRows<{
-    discord_id: string;
-    prefs: unknown;
-    race?: string | null;
-    username?: string | null;
-    global_name?: string | null;
-    nickname?: string | null;
-    avatar_hash?: string | null;
-  }>(
-    await db
-      .execute(sql`
-        SELECT
-          SUBSTRING(p.identity FROM 3) AS discord_id,
-          p.prefs,
-          u.race,
-          m.username,
-          m.global_name,
-          m.nickname,
-          m.avatar_hash
-        FROM public.user_preferences p
-        LEFT JOIN bot.users u ON u.id = SUBSTRING(p.identity FROM 3)
-        LEFT JOIN bot.discord_members m ON m.user_id = SUBSTRING(p.identity FROM 3)
-        WHERE p.identity LIKE 'd:%'
-          AND p.prefs ? 'knowledgeQuiz'
-          AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
-        LIMIT 250
-      `)
-      .catch(() => []),
-  );
-
-  const mapped = rows
-    .map((r) => {
-      const prefs = parsePrefs(r.prefs);
-      const st = parseKnowledgeStats(prefs.knowledgeQuiz);
-      const username =
-        r.nickname?.trim() ||
-        r.global_name?.trim() ||
-        r.username?.trim() ||
-        `Guerrier #${r.discord_id.slice(-4)}`;
-      const avatarUrl = r.avatar_hash
-        ? `https://cdn.discordapp.com/avatars/${r.discord_id}/${r.avatar_hash}.png?size=128`
-        : (discordDefaultAvatarUrl(r.discord_id) ?? "https://cdn.discordapp.com/embed/avatars/0.png");
-      const accuracyPct =
-        st.totalAnswered > 0 ? Math.round((st.totalCorrect / st.totalAnswered) * 100) : 0;
-      const subjectScores: Partial<Record<QuizSubject, number>> = {};
-      for (const s of QUIZ_SUBJECT_IDS) {
-        if (st.subjects[s].answered > 0) subjectScores[s] = st.subjects[s].score10;
-      }
-      const subjStat = subject !== "all" ? st.subjects[subject] : null;
-      return {
-        discordId: r.discord_id,
-        username,
-        avatarUrl,
-        race: r.race ?? null,
-        score10: st.score10,
-        subjectScore10: subjStat ? subjStat.score10 : undefined,
-        subjectAnswered: subjStat ? subjStat.answered : undefined,
-        subjectCorrect: subjStat ? subjStat.correct : undefined,
-        accuracyPct:
-          subjStat && subjStat.answered > 0
-            ? Math.round((subjStat.correct / subjStat.answered) * 100)
-            : accuracyPct,
-        totalAnswered: st.totalAnswered,
-        totalCorrect: st.totalCorrect,
-        bestStreak: st.bestStreak,
-        trapsMastered: st.trapsMastered,
-        evaluatedSubjectsCount: st.evaluatedSubjectsCount,
-        rankTitle: knowledgeRankTitle(subjStat ? subjStat.score10 : st.score10),
-        subjectScores,
-      };
-    })
-    .filter((entry) => (subject === "all" ? entry.totalAnswered > 0 : (entry.subjectAnswered ?? 0) > 0));
-
-  mapped.sort((a, b) => {
-    const sa = subject === "all" ? a.score10 : (a.subjectScore10 ?? 0);
-    const sb = subject === "all" ? b.score10 : (b.subjectScore10 ?? 0);
-    if (sb !== sa) return sb - sa;
-    const ca = subject === "all" ? a.totalCorrect : (a.subjectCorrect ?? 0);
-    const cb = subject === "all" ? b.totalCorrect : (b.subjectCorrect ?? 0);
-    if (cb !== ca) return cb - ca;
-    return b.bestStreak - a.bestStreak;
-  });
-
-  return mapped.slice(0, limit);
 }
 
 export {

@@ -14,7 +14,9 @@ const {
 } = await import("../src/lib/knowledge-quiz-bank");
 
 const {
+  computeDynamicTimeLimitSec,
   computeKnowledgeScore10,
+  computeReliabilityTier,
   computeSubjectScore10,
   emptySubjectsMap,
   evaluateQuizSuspicion,
@@ -235,5 +237,41 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
     // General mode ("all") still includes the full 5,000+ bank including series questions
     const allPool = getQuizPool("mixed", "all");
     expect(allPool.length).toBe(KNOWLEDGE_QUIZ_BANK.length);
+  });
+
+  it("enforces dynamic reading-time chrono, quarantine verdict, F5 abandonment flags & disabled question filtering", () => {
+    const q1 = KNOWLEDGE_QUIZ_MAP["q001"]!;
+    const dynSec = computeDynamicTimeLimitSec(q1);
+    expect(dynSec).toBeGreaterThanOrEqual(9);
+    expect(dynSec).toBeLessThanOrEqual(15);
+
+    // Disabled questions are excluded from the pool
+    const poolWithoutQ1 = getQuizPool("mixed", "all", ["q001"]);
+    expect(poolWithoutQ1.some((q) => q.id === "q001")).toBe(false);
+
+    // Reliability tiers
+    expect(computeReliabilityTier(10, 2)).toBe("provisional");
+    expect(computeReliabilityTier(40, 5)).toBe("confirmed");
+    expect(computeReliabilityTier(150, 8)).toBe("certified");
+
+    // Critical suspicion triggers automatic quarantine unless cleared by admin
+    const f5Cheater = parseKnowledgeStats({
+      totalAnswered: 15,
+      totalCorrect: 10,
+      weightedPoints: 15,
+      weightedPossible: 22,
+      tabSwitchCount: 5,
+      abandonedCount: 5,
+      fastCorrectCount: 3,
+      recentAnswers: [],
+    });
+    const rep = evaluateQuizSuspicion(f5Cheater);
+    expect(rep.level).toBe("critical");
+    expect(rep.quarantined).toBe(true);
+    expect(rep.reasons.some((r) => /abandonnées|F5/i.test(r))).toBe(true);
+
+    // Clearing verdict lifts quarantine
+    const cleared = parseKnowledgeStats({ ...f5Cheater, adminVerdict: "cleared" });
+    expect(evaluateQuizSuspicion(cleared).quarantined).toBe(false);
   });
 });

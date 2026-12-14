@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import Link from "next/link";
 import type { KnowledgeLeaderboardEntry, MemberKnowledgeStats } from "@/lib/knowledge-quiz-db";
 import type { QuizDifficulty, QuizSubject } from "@/lib/knowledge-quiz-bank";
+import { QuizRadarChart } from "./QuizRadarChart";
 
 export interface QuizSubjectOption {
   id: QuizSubject;
@@ -104,12 +105,22 @@ export function KnowledgeQuizClient({
   const [rankTitle, setRankTitle] = useState<string | null>(initialRankTitle);
   const [leaderboard, setLeaderboard] = useState<KnowledgeLeaderboardEntry[]>(initialLeaderboard);
   const [leaderboardSubject, setLeaderboardSubject] = useState<QuizSubject | "all">("all");
+  const [leaderboardScope, setLeaderboardScope] = useState<"all_time" | "season">("all_time");
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
+  const [compareEntry, setCompareEntry] = useState<KnowledgeLeaderboardEntry | null>(null);
 
   const [difficulty, setDifficulty] = useState<QuizDifficulty | "mixed">("mixed");
   const [selectedSubject, setSelectedSubject] = useState<QuizSubject | "all">("all");
   const [showMobileBulletin, setShowMobileBulletin] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(true);
+  const [certifiedMode, setCertifiedMode] = useState(false);
+  const [certifiedCount, setCertifiedCount] = useState(0);
+  const [certifiedCorrect, setCertifiedCorrect] = useState(0);
+  const [abandonedNotice, setAbandonedNotice] = useState(false);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportSent, setReportSent] = useState(false);
+  const [reportSending, setReportSending] = useState(false);
 
   const [token, setToken] = useState<string | null>(null);
   const [question, setQuestion] = useState<PublicQuizQuestion | null>(null);
@@ -169,12 +180,18 @@ export function KnowledgeQuizClient({
   );
 
   const refreshLeaderboard = useCallback(
-    async (subj: QuizSubject | "all" = leaderboardSubject) => {
+    async (
+      subj: QuizSubject | "all" = leaderboardSubject,
+      scope: "all_time" | "season" = leaderboardScope,
+    ) => {
       setLoadingLeaderboard(true);
       try {
-        const res = await fetch(`/api/quiz?subject=${encodeURIComponent(subj)}`, {
-          cache: "no-store",
-        });
+        const res = await fetch(
+          `/api/quiz?subject=${encodeURIComponent(subj)}&scope=${encodeURIComponent(scope)}`,
+          {
+            cache: "no-store",
+          },
+        );
         if (!res.ok) return;
         const data = (await res.json()) as {
           leaderboard?: KnowledgeLeaderboardEntry[];
@@ -190,7 +207,7 @@ export function KnowledgeQuizClient({
         setLoadingLeaderboard(false);
       }
     },
-    [leaderboardSubject],
+    [leaderboardSubject, leaderboardScope],
   );
 
   const submitAnswer = useCallback(
@@ -236,6 +253,29 @@ export function KnowledgeQuizClient({
         setFeedback(fb);
         setSessionCount((c) => c + 1);
         if (fb.correct) setSessionCorrect((c) => c + 1);
+        if (certifiedMode) {
+          const nextCertCount = certifiedCount + 1;
+          const nextCertCorrect = certifiedCorrect + (fb.correct ? 1 : 0);
+          setCertifiedCount(nextCertCount);
+          setCertifiedCorrect(nextCertCorrect);
+          if (nextCertCount >= 30 && initialAuthenticated) {
+            void fetch("/api/quiz", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "complete_certified",
+                correctCount: nextCertCorrect,
+                totalCount: nextCertCount,
+              }),
+            })
+              .then((r) => r.json())
+              .then((d: { stats?: MemberKnowledgeStats | null }) => {
+                if (d?.stats) setStats(d.stats);
+              })
+              .catch(() => undefined);
+            setCertifiedMode(false);
+          }
+        }
         if (data.stats) {
           setStats(data.stats);
           setAnsweredIds((prev) =>
@@ -243,7 +283,7 @@ export function KnowledgeQuizClient({
           );
         }
         if (data.rankTitle) setRankTitle(data.rankTitle);
-        if (initialAuthenticated) void refreshLeaderboard(leaderboardSubject);
+        if (initialAuthenticated) void refreshLeaderboard(leaderboardSubject, leaderboardScope);
       } finally {
         setSubmitting(false);
       }
@@ -253,9 +293,34 @@ export function KnowledgeQuizClient({
       question,
       initialAuthenticated,
       leaderboardSubject,
+      leaderboardScope,
+      certifiedMode,
+      certifiedCount,
+      certifiedCorrect,
       recordLocalAnsweredId,
       refreshLeaderboard,
     ],
+  );
+
+  const submitQuestionReport = useCallback(
+    async (reason: "factual" | "ambiguous" | "typo" | "duplicate") => {
+      if (!question || reportSending) return;
+      setReportSending(true);
+      try {
+        const res = await fetch("/api/quiz", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "report", qid: question.id, reason }),
+        });
+        if (res.ok) {
+          setReportSent(true);
+          setReportOpen(false);
+        }
+      } finally {
+        setReportSending(false);
+      }
+    },
+    [question, reportSending],
   );
 
   const loadNextQuestion = useCallback(
@@ -269,6 +334,9 @@ export function KnowledgeQuizClient({
       setFeedback(null);
       setExhausted(null);
       setErrorMsg(null);
+      setReportOpen(false);
+      setReportSent(false);
+      setAbandonedNotice(false);
       answeredRef.current = false;
       tabSwitchedRef.current = false;
       try {
@@ -285,6 +353,8 @@ export function KnowledgeQuizClient({
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean;
           exhausted?: boolean;
+          penalizedAbandoned?: boolean;
+          stats?: MemberKnowledgeStats | null;
           totalInPool?: number;
           remainingTotal?: number;
           nextResetLabel?: string;
@@ -295,6 +365,10 @@ export function KnowledgeQuizClient({
         if (!res.ok || !data?.ok) {
           setErrorMsg(data?.error || "Impossible de charger une question.");
           return;
+        }
+        if (data.penalizedAbandoned) {
+          setAbandonedNotice(true);
+          if (data.stats) setStats(data.stats);
         }
         if (data.exhausted) {
           setQuestion(null);
@@ -347,18 +421,35 @@ export function KnowledgeQuizClient({
     return () => window.clearInterval(interval);
   }, [question, feedback, loadingNext, submitAnswer]);
 
-  // Anti-cheat: detect tab switch while a question is live
+  // Anti-cheat: detect tab switch AND window focus loss (split-screen AI / external lookup)
   useEffect(() => {
     if (!question || feedback) return;
-    const onVisibility = () => {
-      if (document.hidden && !answeredRef.current) {
+    const triggerFocusCheat = () => {
+      if (!answeredRef.current) {
         tabSwitchedRef.current = true;
         void submitAnswer(-1, true);
       }
     };
+    const onVisibility = () => {
+      if (document.hidden) triggerFocusCheat();
+    };
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", triggerFocusCheat);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", triggerFocusCheat);
+    };
   }, [question, feedback, submitAnswer]);
+
+  const mySubjectScores = useMemo(() => {
+    const out: Partial<Record<QuizSubject, number>> = {};
+    if (!stats?.subjects) return out;
+    for (const s of subjects) {
+      const st = stats.subjects[s.id];
+      if (st && st.answered > 0) out[s.id] = st.score10;
+    }
+    return out;
+  }, [stats, subjects]);
 
   const timerPct = totalMs > 0 ? Math.max(0, Math.min(100, (timeLeftMs / totalMs) * 100)) : 0;
   const secondsLeft = Math.ceil(timeLeftMs / 1000);
@@ -679,6 +770,23 @@ export function KnowledgeQuizClient({
             </div>
           </div>
 
+          {abandonedNotice && (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-400/45 bg-amber-500/15 p-3 text-xs font-semibold text-amber-200"
+            >
+              Anti-triche : la question précédente abandonnée (F5 / sortie) a été automatiquement
+              comptée fausse et verrouillée pour le mois.
+            </div>
+          )}
+
+          {certifiedMode && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/35 px-3.5 py-2 text-xs font-bold text-emerald-200">
+              <span>Examen Officiel Certifié en cours : {certifiedCount}/30 questions</span>
+              <span className="font-mono">{certifiedCorrect} bonnes</span>
+            </div>
+          )}
+
           {errorMsg && (
             <div
               role="alert"
@@ -733,17 +841,48 @@ export function KnowledgeQuizClient({
                 <strong>{nextResetLabel}</strong>. Quitter l&apos;onglet pendant une question annule
                 automatiquement le point.
               </p>
-              <button
-                type="button"
-                disabled={loadingNext}
-                onClick={() => void loadNextQuestion()}
-                className="quiz-touch-btn mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-dbz-orange to-amber-400 px-7 py-3 text-sm font-black uppercase tracking-wider text-black shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-50 sm:w-auto"
-              >
-                {loadingNext ? "Préparation…" : "Lancer l'Examen Dragon Ball"}
-              </button>
+              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={loadingNext}
+                  onClick={() => {
+                    setCertifiedMode(false);
+                    void loadNextQuestion();
+                  }}
+                  className="quiz-touch-btn inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-dbz-orange to-amber-400 px-7 py-3 text-sm font-black uppercase tracking-wider text-black shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-50 sm:w-auto"
+                >
+                  {loadingNext ? "Préparation…" : "Lancer l'Examen Dragon Ball"}
+                </button>
+                {initialAuthenticated && !stats?.certifiedExamScore10 && (
+                  <button
+                    type="button"
+                    disabled={loadingNext}
+                    onClick={() => {
+                      setCertifiedMode(true);
+                      setCertifiedCount(0);
+                      setCertifiedCorrect(0);
+                      setDifficulty("mixed");
+                      setSelectedSubject("all");
+                      void loadNextQuestion("mixed", "all");
+                    }}
+                    className="quiz-touch-btn inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-5 py-3 text-xs font-black uppercase tracking-wider text-emerald-200 transition hover:bg-emerald-500/25 sm:w-auto"
+                  >
+                    Examen Certifié (30 Q)
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
-            <div key={question.id} className="quiz-pop space-y-4">
+            <div
+              key={question.id}
+              onCopy={(e) => {
+                if (!feedback) e.preventDefault();
+              }}
+              onContextMenu={(e) => {
+                if (!feedback) e.preventDefault();
+              }}
+              className={`quiz-pop space-y-4 ${!feedback ? "select-none" : ""}`}
+            >
               {/* En-tête + Barre Chrono sticky sur mobile */}
               <div className="sticky top-2 z-20 -mx-1 rounded-2xl border border-white/10 bg-zinc-950/92 p-2.5 backdrop-blur-md sm:static sm:mx-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -867,7 +1006,7 @@ export function KnowledgeQuizClient({
                     Source : {feedback.source}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       disabled={loadingNext}
@@ -876,7 +1015,43 @@ export function KnowledgeQuizClient({
                     >
                       {loadingNext ? "Chargement…" : "Question suivante →"}
                     </button>
+                    {reportSent ? (
+                      <span className="text-[11px] font-bold text-amber-300">
+                        Signalement transmis à l&apos;équipe admin.
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setReportOpen((v) => !v)}
+                        className="quiz-touch-btn min-h-10 rounded-lg border border-white/15 bg-black/35 px-3 text-[11px] font-bold text-zinc-300 hover:border-amber-400/50 hover:text-amber-200"
+                      >
+                        Signaler une erreur
+                      </button>
+                    )}
                   </div>
+
+                  {reportOpen && !reportSent && (
+                    <div className="mt-3 flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-black/45 p-2.5">
+                      {(
+                        [
+                          ["factual", "Erreur factuelle"],
+                          ["ambiguous", "Réponse ambiguë"],
+                          ["typo", "Faute / formulation"],
+                          ["duplicate", "Doublon"],
+                        ] as const
+                      ).map(([code, lbl]) => (
+                        <button
+                          key={code}
+                          type="button"
+                          disabled={reportSending}
+                          onClick={() => void submitQuestionReport(code)}
+                          className="quiz-touch-btn min-h-9 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-bold text-zinc-200 hover:border-amber-400 hover:text-amber-200"
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -904,14 +1079,48 @@ export function KnowledgeQuizClient({
             </span>
           </div>
 
+          {/* Bascule All-Time vs Saison du mois */}
+          <div className="mt-3 flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={leaderboardScope === "all_time"}
+              onClick={() => {
+                setLeaderboardScope("all_time");
+                void refreshLeaderboard(leaderboardSubject, "all_time");
+              }}
+              className={`quiz-touch-btn min-h-9 flex-1 rounded-xl border px-3 text-xs font-extrabold transition ${
+                leaderboardScope === "all_time"
+                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                  : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
+              }`}
+            >
+              Panthéon (Global)
+            </button>
+            <button
+              type="button"
+              aria-pressed={leaderboardScope === "season"}
+              onClick={() => {
+                setLeaderboardScope("season");
+                void refreshLeaderboard(leaderboardSubject, "season");
+              }}
+              className={`quiz-touch-btn min-h-9 flex-1 rounded-xl border px-3 text-xs font-extrabold transition ${
+                leaderboardScope === "season"
+                  ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                  : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
+              }`}
+            >
+              Saison ({monthKey})
+            </button>
+          </div>
+
           {/* Onglets Classement Général + 9 Matières (défilement horizontal tactile sur mobile) */}
-          <div className="quiz-scroll-row mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="quiz-scroll-row mt-2.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <button
               type="button"
               aria-pressed={leaderboardSubject === "all"}
               onClick={() => {
                 setLeaderboardSubject("all");
-                void refreshLeaderboard("all");
+                void refreshLeaderboard("all", leaderboardScope);
               }}
               className={`quiz-touch-btn min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
                 leaderboardSubject === "all"
@@ -928,7 +1137,7 @@ export function KnowledgeQuizClient({
                 aria-pressed={leaderboardSubject === s.id}
                 onClick={() => {
                   setLeaderboardSubject(s.id);
-                  void refreshLeaderboard(s.id);
+                  void refreshLeaderboard(s.id, leaderboardScope);
                 }}
                 className={`quiz-touch-btn min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                   leaderboardSubject === s.id
@@ -940,6 +1149,33 @@ export function KnowledgeQuizClient({
               </button>
             ))}
           </div>
+
+          {/* Graphique Radar 9 Matières & Comparateur 1v1 */}
+          {(compareEntry || (initialAuthenticated && stats && stats.evaluatedSubjectsCount > 0)) && (
+            <div className="mt-4 rounded-2xl border border-white/10 bg-black/45 p-3.5">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  {compareEntry ? `Comparateur 1v1 · ${compareEntry.username}` : "Ton Radar des 9 Matières"}
+                </p>
+                {compareEntry && (
+                  <button
+                    type="button"
+                    onClick={() => setCompareEntry(null)}
+                    className="text-[11px] font-bold text-zinc-400 hover:text-white"
+                  >
+                    Fermer ✕
+                  </button>
+                )}
+              </div>
+              <QuizRadarChart
+                axes={subjects}
+                primaryScores={mySubjectScores}
+                primaryLabel={initialAuthenticated ? "Toi" : "Moyenne"}
+                secondaryScores={compareEntry?.subjectScores ?? null}
+                secondaryLabel={compareEntry?.username ?? null}
+              />
+            </div>
+          )}
 
           {loadingLeaderboard ? (
             <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
@@ -954,22 +1190,33 @@ export function KnowledgeQuizClient({
               {leaderboard.slice(0, 15).map((entry, idx) => {
                 const isTop3 = idx < 3;
                 const displayScore =
-                  leaderboardSubject === "all"
-                    ? entry.score10
-                    : (entry.subjectScore10 ?? entry.score10);
+                  leaderboardSubject !== "all"
+                    ? (entry.subjectScore10 ?? entry.score10)
+                    : leaderboardScope === "season"
+                      ? entry.seasonScore10
+                      : entry.score10;
                 const answered =
-                  leaderboardSubject === "all"
-                    ? entry.totalAnswered
-                    : (entry.subjectAnswered ?? entry.totalAnswered);
+                  leaderboardSubject !== "all"
+                    ? (entry.subjectAnswered ?? entry.totalAnswered)
+                    : leaderboardScope === "season"
+                      ? entry.seasonAnswered
+                      : entry.totalAnswered;
                 const correct =
-                  leaderboardSubject === "all"
-                    ? entry.totalCorrect
-                    : (entry.subjectCorrect ?? entry.totalCorrect);
+                  leaderboardSubject !== "all"
+                    ? (entry.subjectCorrect ?? entry.totalCorrect)
+                    : leaderboardScope === "season"
+                      ? entry.seasonCorrect
+                      : entry.totalCorrect;
+                const tierLabel =
+                  entry.reliabilityTier === "certified"
+                    ? "Certifiée"
+                    : entry.reliabilityTier === "confirmed"
+                      ? "Confirmée"
+                      : "Provisoire";
                 return (
-                  <Link
+                  <div
                     key={entry.discordId}
-                    href={`/profile/${entry.discordId}`}
-                    className={`quiz-touch-btn flex min-h-14 items-center justify-between gap-2.5 rounded-2xl border p-3 transition hover:border-amber-400/60 ${
+                    className={`flex min-h-14 items-center justify-between gap-2.5 rounded-2xl border p-3 transition ${
                       idx === 0
                         ? "border-amber-400/50 bg-amber-500/15"
                         : isTop3
@@ -977,7 +1224,10 @@ export function KnowledgeQuizClient({
                           : "border-white/10 bg-black/35"
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <Link
+                      href={`/profile/${entry.discordId}`}
+                      className="flex min-w-0 flex-1 items-center gap-2.5"
+                    >
                       <span className="w-7 shrink-0 text-center font-mono text-sm font-black text-amber-300">
                         #{idx + 1}
                       </span>
@@ -989,9 +1239,19 @@ export function KnowledgeQuizClient({
                         className="h-9 w-9 shrink-0 rounded-full border border-white/15 object-cover"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-white">
-                          {entry.username}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-extrabold text-white">
+                            {entry.username}
+                          </p>
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-zinc-300">
+                            {tierLabel}
+                          </span>
+                          {entry.certifiedExamScore10 !== null && (
+                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                              30Q {entry.certifiedExamScore10.toFixed(1)}
+                            </span>
+                          )}
+                        </div>
                         <p className="truncate text-[11px] text-zinc-400">
                           {entry.accuracyPct}% ({correct}/{answered})
                           {leaderboardSubject === "all"
@@ -999,15 +1259,28 @@ export function KnowledgeQuizClient({
                             : ""}
                         </p>
                       </div>
+                    </Link>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCompareEntry((prev) =>
+                            prev?.discordId === entry.discordId ? null : entry,
+                          )
+                        }
+                        className="quiz-touch-btn min-h-8 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                      >
+                        {compareEntry?.discordId === entry.discordId ? "Actif" : "1v1"}
+                      </button>
+                      <div className="text-right">
+                        <p className="font-saiyan text-xl leading-none text-amber-300">
+                          {displayScore.toFixed(1)}
+                          <span className="text-xs text-zinc-400">/10</span>
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-zinc-400">Série {entry.bestStreak}</p>
+                      </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-saiyan text-xl leading-none text-amber-300">
-                        {displayScore.toFixed(1)}
-                        <span className="text-xs text-zinc-400">/10</span>
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-zinc-400">Série {entry.bestStreak}</p>
-                    </div>
-                  </Link>
+                  </div>
                 );
               })}
             </div>
