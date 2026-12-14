@@ -36,6 +36,71 @@ export interface SharedTeamPayload {
   memoryId?: string | null;
 }
 
+const SEARCH_ALIASES: ReadonlyArray<readonly string[]> = [
+  ["freezer", "frieza"],
+  ["boo", "buu", "majin buu", "majin boo"],
+  ["vegetto", "vegito"],
+  ["krilin", "krillin"],
+  ["tenshinhan", "tien"],
+  ["chaozu", "chiaotzu"],
+  ["c 17", "c17", "android 17", "android #17"],
+  ["c 18", "c18", "android 18", "android #18"],
+  ["c 16", "c16", "android 16", "android #16"],
+  ["c 13", "c13", "android 13", "android #13"],
+  ["c 21", "c21", "android 21", "android #21"],
+  ["ssj4", "super saiyan 4"],
+  ["ssj3", "super saiyan 3"],
+  ["ssj2", "super saiyan 2"],
+  ["ssj", "super saiyan"],
+  ["ssb", "ssgss", "super saiyan blue", "super saiyan god ss"],
+  ["ui", "migatte", "ultra instinct"],
+  ["tortue geniale", "master roshi", "roshi"],
+  ["thales", "turles"],
+  ["sangoku", "son goku", "goku"],
+  ["sangohan", "son gohan", "gohan"],
+  ["sangoten", "son goten", "goten"],
+  ["mister satan", "hercule", "satan"],
+  ["bojack", "boujack"],
+  ["paikuhan", "pikkon"],
+  ["li shenron", "omega shenron"],
+];
+
+function normText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[^a-z0-9#]+/g, " ")
+    .trim();
+}
+
+/**
+ * Accent-insensitive FR <-> EN Dragon Ball search matcher so French queries
+ * ("Freezer", "Boo", "Vegetto", "C-17", "Krilin", "SSJ4") find both FR and EN cards.
+ */
+export function matchesGameSearch(query: string, haystack: string): boolean {
+  const q = normText(query);
+  if (!q) return true;
+  const h = normText(haystack);
+  if (h.includes(q)) return true;
+
+  const expandedVariants = new Set<string>([q]);
+  for (const group of SEARCH_ALIASES) {
+    for (const term of group) {
+      if (q.includes(term)) {
+        for (const alt of group) {
+          expandedVariants.add(q.replace(term, alt));
+        }
+      }
+    }
+  }
+  for (const variant of expandedVariants) {
+    const tokens = variant.split(" ").filter(Boolean);
+    if (tokens.length > 0 && tokens.every((t) => h.includes(t))) return true;
+  }
+  return false;
+}
+
 export function encodeTeamShare(payload: SharedTeamPayload): string {
   try {
     const json = JSON.stringify({

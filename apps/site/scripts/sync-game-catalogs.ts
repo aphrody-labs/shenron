@@ -50,9 +50,14 @@ function norm(s: string): string {
 }
 
 async function buildLegendsCatalog() {
-  const [charsHtml, eqHtml] = await Promise.all([
+  const [charsHtml, eqHtml, suppHtml] = await Promise.all([
     loadPage("https://fr.dblegends.net/characters", "dbl-characters.html"),
     loadPage("https://fr.dblegends.net/equipment", "dbl-equipment.html"),
+    fetch("https://fr.dblegends.net/supporters", {
+      headers: { "user-agent": "Mozilla/5.0" },
+    })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => ""),
   ]);
 
   // 1. Parse official French episodes & tags from <script id="picks">
@@ -116,7 +121,7 @@ async function buildLegendsCatalog() {
   let idx = 0;
   for (const m of charsHtml.matchAll(anchorRe)) {
     const numId = Number(m[1]);
-    if (!numId || seenIds.has(numId)) continue;
+    if (!Number.isFinite(numId) || seenIds.has(numId)) continue;
     seenIds.add(numId);
     const chunk = m[2] ?? "";
 
@@ -232,6 +237,42 @@ async function buildLegendsCatalog() {
       sourceUrl: `https://fr.dblegends.net/character/${numId}`,
     });
     idx++;
+  }
+
+  // 2b. Parse ALL official Supporters from fr.dblegends.net/supporters
+  const suppRe =
+    /<a\s+href="\/supporter\/(\d+)"[^>]*class="chara-list[^"]*"([\s\S]*?)<\/a>/gi;
+  for (const m of suppHtml.matchAll(suppRe)) {
+    const numId = Number(m[1]);
+    if (!Number.isFinite(numId) || seenIds.has(numId)) continue;
+    seenIds.add(numId);
+    const chunk = m[2] ?? "";
+    const nameM = chunk.match(/data-name="([^"]+)"/i);
+    const cardM = chunk.match(/data-card="([^"]+)"/i);
+    const imgM = chunk.match(/src="([^"]*card_icons\/[^"]+)"/i);
+    const name = decodeHtml(nameM?.[1] ?? `Supporter #${numId}`);
+    const dblCode = decodeHtml(cardM?.[1] ?? `DBL-SUP-${numId}`);
+    const imageUrl = imgM?.[1] ?? "";
+    units.push({
+      id: `dbl-sup-${numId}`,
+      numId,
+      dblCode,
+      name,
+      subtitle: `${dblCode} · Supporter`,
+      episode: "Exclusif au jeu",
+      rarity: "SP",
+      element: "YEL",
+      role: "Support",
+      tier: "S",
+      basePower: 84,
+      tags: ["Supporter"],
+      tagIds: [],
+      zAbilityTags: ["Supporter"],
+      zAbilityBasePct: 28,
+      zenkaiEligible: false,
+      imageUrl,
+      sourceUrl: `https://fr.dblegends.net/supporter/${numId}`,
+    });
   }
 
   // 3. Parse official Legends Equipments from <script id="eqdata"> + DOM titles
@@ -430,11 +471,18 @@ function inferDokkanMeta(name: string, alignment: "Super" | "Extreme") {
 }
 
 async function buildDokkanCatalog() {
-  const html = await loadPage("https://dokkanbattle.net/cards", "dokkan-cards.html");
+  const [html, jpHtml] = await Promise.all([
+    loadPage("https://dokkanbattle.net/cards", "dokkan-cards.html"),
+    fetch("https://jp.dokkanbattle.net/cards", {
+      headers: { "user-agent": "Mozilla/5.0" },
+    })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => ""),
+  ]);
   const match = html.match(/window\.DK_CARDS\s*=\s*(\[[\s\S]*?\]);/);
   if (!match?.[1]) throw new Error("window.DK_CARDS not found on dokkanbattle.net/cards");
 
-  const rawCards = JSON.parse(match[1]) as Array<{
+  const globalCards = JSON.parse(match[1]) as Array<{
     id: number;
     name: string;
     rarity_n: number;
@@ -442,6 +490,13 @@ async function buildDokkanCatalog() {
     eza: number;
     seza: number;
   }>;
+
+  const jpMatch = jpHtml.match(/window\.DK_CARDS\s*=\s*(\[[\s\S]*?\]);/);
+  const jpCards = jpMatch?.[1]
+    ? (JSON.parse(jpMatch[1]) as typeof globalCards)
+    : [];
+  const seenIds = new Set(globalCards.map((c) => c.id));
+  const rawCards = [...globalCards, ...jpCards.filter((c) => !seenIds.has(c.id))];
 
   const TYPES: readonly ("AGL" | "TEQ" | "INT" | "STR" | "PHY")[] = [
     "AGL",

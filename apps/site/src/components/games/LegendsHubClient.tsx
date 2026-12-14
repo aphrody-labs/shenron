@@ -39,6 +39,7 @@ import {
   encodeTeamShare,
   exportTeamBannerPng,
   getLegendsBoxAdvice,
+  matchesGameSearch,
 } from "@/lib/game-extras";
 import {
   autoFillLegendsMissingSlots,
@@ -68,7 +69,7 @@ interface Props {
 
 const LOCAL_STORAGE_KEY = "shenron.dblegends.box.v2";
 const EQUIP_RANKS: readonly LegendsEquipRank[] = ["Godly", "Z+", "Z", "S", "A"];
-const PAGE_SIZE = 36; // 6 rows x 6 cards
+const PAGE_SIZE = 72; // 12 rows x 6 cards
 const ALL_ELEMENTS: readonly LegendsElement[] = ["RED", "YEL", "PUR", "GRN", "BLU"];
 const ALL_RARITIES: readonly LegendsRarity[] = ["ULTRA", "LL", "SP", "EX", "HE"];
 
@@ -163,6 +164,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const [activeSlotPicker, setActiveSlotPicker] = useState<number | null>(null);
   const [pickerSearch, setPickerSearch] = useState("");
   const [pickerOnlyOwned, setPickerOnlyOwned] = useState(false);
+  const [pickerLimit, setPickerLimit] = useState(120);
   const [configUnitId, setConfigUnitId] = useState<string | null>(null);
   const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
   const [cropUnitId, setCropUnitId] = useState<string | null>(null);
@@ -641,7 +643,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
       if (onlyTagSwitch && !u.tagElement) return false;
       if (
         q &&
-        !`${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`.toLowerCase().includes(q)
+        !matchesGameSearch(q, `${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`)
       ) {
         return false;
       }
@@ -695,21 +697,23 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     sortBy,
   ]);
 
-  const pickerCandidates = useMemo(() => {
-    const q = pickerSearch.trim().toLowerCase();
-    return fullRoster
-      .filter((u) => {
-        if (pickerOnlyOwned && !boxState.owned[u.id]) return false;
-        if (
-          q &&
-          !`${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`.toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-        return true;
-      })
-      .slice(0, 72);
+  const pickerCandidatesAll = useMemo(() => {
+    const q = pickerSearch.trim();
+    return fullRoster.filter((u) => {
+      if (pickerOnlyOwned && !boxState.owned[u.id]) return false;
+      if (
+        q &&
+        !matchesGameSearch(q, `${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`)
+      ) {
+        return false;
+      }
+      return true;
+    });
   }, [fullRoster, pickerSearch, pickerOnlyOwned, boxState.owned]);
+  const pickerCandidates = useMemo(
+    () => pickerCandidatesAll.slice(0, pickerLimit),
+    [pickerCandidatesAll, pickerLimit],
+  );
 
   const runAi = () => {
     const aiOwned =
@@ -1908,14 +1912,21 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           </div>
 
           {visibleCount < filteredBox.length && (
-            <div className="flex justify-center pt-2">
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                className="min-h-11 rounded-xl border border-amber-400/50 bg-amber-500/15 px-6 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                className="min-h-11 rounded-xl border border-amber-400/50 bg-amber-500/15 px-5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
-                Afficher {Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} combattants de plus (
+                Afficher +{Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} (
                 {filteredBox.length - visibleCount} restants)
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(filteredBox.length)}
+                className="min-h-11 rounded-xl border border-white/20 bg-white/5 px-4 text-xs font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
+              >
+                Tout afficher ({filteredBox.length})
               </button>
             </div>
           )}
@@ -1983,7 +1994,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   onChange={(e) => setAiForcedLeader(e.target.value)}
                   className="min-h-10 max-w-xs rounded-xl border border-purple-400/40 bg-black/60 px-3 text-xs font-bold text-purple-200"
                 >
-                  {fullRoster.slice(0, 80).map((u) => (
+                  {fullRoster.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.rarity} {u.name}
                     </option>
@@ -2111,7 +2122,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   className="min-h-10 rounded-xl border border-rose-400/35 bg-black/60 px-3 text-xs font-bold text-white"
                 >
                   <option value="">— Adversaire #{eIdx + 1} —</option>
-                  {fullRoster.slice(0, 100).map((u) => (
+                  {fullRoster.map((u) => (
                     <option key={u.id} value={u.id}>
                       [{u.element}] {u.rarity} {u.name}
                     </option>
@@ -2597,6 +2608,24 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 );
               })}
             </div>
+            {pickerLimit < pickerCandidatesAll.length && (
+              <div className="flex justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPickerLimit((n) => n + 120)}
+                  className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-200 cursor-pointer"
+                >
+                  Voir +120 ({pickerCandidatesAll.length - pickerLimit} restants)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerLimit(pickerCandidatesAll.length)}
+                  className="rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold text-zinc-200 cursor-pointer"
+                >
+                  Tout voir ({pickerCandidatesAll.length})
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
