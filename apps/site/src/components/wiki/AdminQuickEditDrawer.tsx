@@ -14,6 +14,12 @@ import { WikiSectionsPanel } from "@/components/admin/WikiSectionsPanel";
 import { CharacterArcsPanel } from "@/components/admin/CharacterArcsPanel";
 import { VariantAppearancesPanel } from "@/components/admin/VariantAppearancesPanel";
 import { VariantExtrasPanel } from "@/components/admin/VariantExtrasPanel";
+import {
+  ensurePersistedVariant,
+  findExistingDbVariant,
+  isSyntheticVariantId,
+  type CuratedVariantSeed,
+} from "@/lib/wiki-curated-variant-seed";
 
 export type QuickEditPanelKind =
   | "stats"
@@ -34,6 +40,7 @@ export interface QuickEditDrawerProps {
   fields?: readonly string[];
   panel?: QuickEditPanelKind;
   characterId?: string | number;
+  variantSeed?: CuratedVariantSeed;
   onClose: () => void;
   onSaved?: (row: Record<string, unknown>) => void;
 }
@@ -45,6 +52,7 @@ export function AdminQuickEditDrawer({
   fields = [],
   panel,
   characterId,
+  variantSeed,
   onClose,
   onSaved,
 }: QuickEditDrawerProps) {
@@ -52,6 +60,10 @@ export function AdminQuickEditDrawer({
   const router = useRouter();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
   const [row, setRow] = useState<Record<string, unknown> | null>(null);
+  const [resolvedId, setResolvedId] = useState<string | number>(id);
+  const [isVirtualVariant, setIsVirtualVariant] = useState(
+    table === "db_character_variants" && !panel && isSyntheticVariantId(id),
+  );
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(!panel || panel === "new-variant");
   const [saving, setSaving] = useState(false);
@@ -76,6 +88,36 @@ export function AdminQuickEditDrawer({
     let alive = true;
     setLoading(true);
     setError(null);
+    if (table === "db_character_variants" && isSyntheticVariantId(id) && variantSeed) {
+      findExistingDbVariant(client, variantSeed.characterId, variantSeed.slug)
+        .then((existing) => {
+          if (!alive) return;
+          if (existing && Number(existing.id) > 0) {
+            setResolvedId(Number(existing.id));
+            setIsVirtualVariant(false);
+            setRow(existing);
+            setDraft(toStudioDraft([...fields], existing));
+          } else {
+            const seedRow: Record<string, unknown> = { ...variantSeed };
+            setResolvedId(id);
+            setIsVirtualVariant(true);
+            setRow(seedRow);
+            setDraft(toStudioDraft([...fields], seedRow));
+          }
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setError(err instanceof Error ? err.message : "Erreur de chargement");
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+      return () => {
+        alive = false;
+      };
+    }
+    setResolvedId(id);
+    setIsVirtualVariant(false);
     client
       .get<Record<string, unknown>>(`/${table}/${encodeURIComponent(String(id))}`)
       .then((data) => {
@@ -93,7 +135,7 @@ export function AdminQuickEditDrawer({
     return () => {
       alive = false;
     };
-  }, [client, effectiveCharacterId, fields, id, panel, table]);
+  }, [client, effectiveCharacterId, fields, id, panel, table, variantSeed]);
 
   const handleSave = async () => {
     if (saving || uploading) return;
@@ -102,7 +144,16 @@ export function AdminQuickEditDrawer({
     setSavedOk(false);
     try {
       if (panel === "new-variant") {
-        const body = await prepareStudioSubmission(draft, null, [...fields], "create");
+        const nextDraft = { ...draft };
+        if (!nextDraft.slug?.trim() && nextDraft.label?.trim()) {
+          nextDraft.slug = nextDraft.label
+            .normalize("NFD")
+            .replace(/\p{Diacritic}/gu, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "");
+        }
+        const body = await prepareStudioSubmission(nextDraft, null, [...fields], "create");
         const res = await client.post<{ ok: boolean; row?: Record<string, unknown> }>(
           "/db_character_variants",
           body,
@@ -113,10 +164,22 @@ export function AdminQuickEditDrawer({
         setTimeout(onClose, 350);
         return;
       }
+      if (isVirtualVariant && variantSeed) {
+        const overrides = await prepareStudioSubmission(draft, null, [...fields], "create");
+        const created = await ensurePersistedVariant(client, variantSeed, overrides);
+        setResolvedId(Number(created.id));
+        setIsVirtualVariant(false);
+        setRow(created);
+        setSavedOk(true);
+        onSaved?.(created);
+        router.refresh();
+        setTimeout(onClose, 350);
+        return;
+      }
       if (!row) throw new Error("Ligne non chargée");
       const body = await prepareStudioSubmission(draft, row, [...fields], "edit");
       const res = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
-        `/${table}/${encodeURIComponent(String(id))}`,
+        `/${table}/${encodeURIComponent(String(resolvedId))}`,
         body,
       );
       setSavedOk(true);
@@ -203,7 +266,11 @@ export function AdminQuickEditDrawer({
           ) : panel === "arcs" ? (
             <CharacterArcsPanel characterId={effectiveCharacterId} />
           ) : panel === "variant-appearances" ? (
-            <VariantAppearancesPanel variantId={String(id)} characterId={effectiveCharacterId} />
+            <VariantAppearancesPanel
+              variantId={String(resolvedId)}
+              characterId={effectiveCharacterId}
+              variantSeed={variantSeed}
+            />
           ) : panel === "variant-battles" ? (
             <VariantExtrasPanel variantId={String(id)} mode="battles" />
           ) : panel === "variant-techniques" ? (

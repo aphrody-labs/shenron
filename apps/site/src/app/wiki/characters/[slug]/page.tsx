@@ -809,9 +809,11 @@ export default async function CharacterPage({
       }
     });
   }
-  const isMangaPanelSagaImage = Boolean(sagaImage && /\/assets\/manga\//.test(sagaImage));
+  const isDedicatedSagaPortrait = Boolean(
+    sagaImage && /(?:\/assets\/manga\/|assets\/wiki\/|\/api\/wiki-assets\/)/.test(sagaImage),
+  );
   const transformedSagaImage =
-    activeVariant && !isMangaPanelSagaImage && isTransformedCharacterForm(activeVariant.form)
+    activeVariant && !isDedicatedSagaPortrait && isTransformedCharacterForm(activeVariant.form)
       ? sagaImage
       : null;
   if (
@@ -831,7 +833,7 @@ export default async function CharacterPage({
     });
   }
   const heroImage =
-    (activeVariant && (isMangaPanelSagaImage || !isTransformedCharacterForm(activeVariant.form))
+    (activeVariant && (isDedicatedSagaPortrait || !isTransformedCharacterForm(activeVariant.form))
       ? sagaImage
       : null) ??
     character.image ??
@@ -2655,43 +2657,69 @@ export default async function CharacterPage({
             }}
           />
           <div className="flex flex-wrap items-center gap-1.5">
-            {activeVariant && (
-              <>
-                <AdminInlineEditButton
-                  href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                  label={tw("variant")}
-                  drawer={{
-                    table: "db_character_variants",
-                    id: activeVariant.id,
-                    title: `Variante · ${activeVariant.sagaName}`,
-                    fields: [
-                      "image",
-                      "label",
-                      "displayName",
-                      "form",
-                      "age",
-                      "powerLevel",
-                      "ki",
-                      "maxKi",
-                      "role",
-                      "affiliation",
-                      "summary",
-                    ],
-                  }}
-                />
-                <AdminInlineEditButton
-                  href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                  label={tw("appearances")}
-                  drawer={{
-                    table: "db_character_variants",
-                    id: activeVariant.id,
-                    characterId: character.id,
-                    title: `Apparences · ${activeVariant.sagaName}`,
-                    panel: "variant-appearances",
-                  }}
-                />
-              </>
-            )}
+            {activeVariant && (() => {
+              const activeVariantSeed = {
+                characterId: character.id,
+                slug: activeVariant.slug,
+                sagaId: activeVariant.sagaId > 0 ? activeVariant.sagaId : null,
+                sagaSlug: activeVariant.sagaSlug,
+                sagaName: activeVariant.sagaName,
+                sagaSeries: activeVariant.sagaSeries,
+                label: activeVariant.label,
+                displayName: activeVariant.displayName,
+                nameJa: activeVariant.nameJa,
+                form: activeVariant.form,
+                image: activeVariant.image,
+                age: activeVariant.age,
+                powerLevel: activeVariant.powerLevel,
+                ki: activeVariant.ki,
+                maxKi: activeVariant.maxKi,
+                role: activeVariant.role,
+                affiliation: activeVariant.affiliation,
+                summary: activeVariant.summary,
+                article: activeVariant.article,
+              };
+              return (
+                <>
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                    label={tw("variant")}
+                    drawer={{
+                      table: "db_character_variants",
+                      id: activeVariant.id,
+                      characterId: character.id,
+                      variantSeed: activeVariantSeed,
+                      title: `Variante · ${activeVariant.sagaName}`,
+                      fields: [
+                        "image",
+                        "label",
+                        "displayName",
+                        "form",
+                        "age",
+                        "powerLevel",
+                        "ki",
+                        "maxKi",
+                        "role",
+                        "affiliation",
+                        "summary",
+                      ],
+                    }}
+                  />
+                  <AdminInlineEditButton
+                    href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                    label={tw("appearances")}
+                    drawer={{
+                      table: "db_character_variants",
+                      id: activeVariant.id,
+                      characterId: character.id,
+                      variantSeed: activeVariantSeed,
+                      title: `Apparences · ${activeVariant.sagaName}`,
+                      panel: "variant-appearances",
+                    }}
+                  />
+                </>
+              );
+            })()}
             <AdminInlineEditButton
               href={`/admin/wiki/studio/db_characters/${character.id}`}
               label={tw("arcs")}

@@ -1,6 +1,6 @@
 "use client";
 // SPDX-License-Identifier: Apache-2.0
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CocheCercle, Enregistrer, Plus } from "@aphrody/shenron-ui/icones";
@@ -8,20 +8,29 @@ import { useRouter } from "next/navigation";
 import { ApiError, apiAt } from "@/lib/admin-api";
 import { assetUrl } from "@/lib/assets";
 import { ImageField } from "@/components/admin/ImageField";
+import {
+  ensurePersistedVariant,
+  findExistingDbVariant,
+  isSyntheticVariantId,
+  type CuratedVariantSeed,
+} from "@/lib/wiki-curated-variant-seed";
 
 type Row = Record<string, unknown>;
 
 export function VariantAppearancesPanel({
   variantId,
   characterId,
+  variantSeed,
 }: {
   variantId: string;
   characterId: string;
+  variantSeed?: CuratedVariantSeed;
 }) {
   const tw = useTranslations("wikiAdminUi");
   const router = useRouter();
   const qc = useQueryClient();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
+  const [resolvedVariantId, setResolvedVariantId] = useState<string>(variantId);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [image, setImage] = useState("");
   const [altText, setAltText] = useState("");
@@ -30,11 +39,30 @@ export function VariantAppearancesPanel({
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
+  useEffect(() => {
+    setResolvedVariantId(variantId);
+    if (!isSyntheticVariantId(variantId) || !variantSeed) return;
+    let alive = true;
+    findExistingDbVariant(client, variantSeed.characterId, variantSeed.slug)
+      .then((existing) => {
+        if (alive && existing && Number(existing.id) > 0) {
+          setResolvedVariantId(String(existing.id));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [client, variantId, variantSeed]);
+
+  const hasPersistedVariant = !isSyntheticVariantId(resolvedVariantId);
+
   const listQuery = useQuery({
-    queryKey: ["wiki-studio-variant-appearances", variantId],
+    queryKey: ["wiki-studio-variant-appearances", resolvedVariantId],
+    enabled: hasPersistedVariant,
     queryFn: () =>
       client.get<{ rows: Row[] }>(
-        `/db_character_variant_appearances?as=byParent&col=variantId&id=${encodeURIComponent(variantId)}`,
+        `/db_character_variant_appearances?as=byParent&col=variantId&id=${encodeURIComponent(resolvedVariantId)}`,
       ),
   });
 
@@ -76,8 +104,17 @@ export function VariantAppearancesPanel({
     setSaving(true);
     setStatus(null);
     try {
+      let targetVariantId = Number(resolvedVariantId);
+      if (isSyntheticVariantId(targetVariantId)) {
+        if (!variantSeed) {
+          throw new Error("Variante non enregistrée en base : enregistrez d'abord la variante.");
+        }
+        const persisted = await ensurePersistedVariant(client, variantSeed);
+        targetVariantId = Number(persisted.id);
+        setResolvedVariantId(String(targetVariantId));
+      }
       const payload = {
-        variantId: Number(variantId),
+        variantId: targetVariantId,
         transformationId: transformationId ? Number(transformationId) : null,
         image: image.trim(),
         altText: altText.trim() || "Apparence",
@@ -92,10 +129,17 @@ export function VariantAppearancesPanel({
         setStatus({ ok: true, msg: "Apparence mise à jour." });
         setEditingId(null);
       }
-      await qc.invalidateQueries({ queryKey: ["wiki-studio-variant-appearances", variantId] });
+      await qc.invalidateQueries({
+        queryKey: ["wiki-studio-variant-appearances", String(targetVariantId)],
+      });
       router.refresh();
     } catch (err) {
-      const msg = err instanceof ApiError ? `${err.status}: ${err.message}` : "Échec sauvegarde";
+      const msg =
+        err instanceof ApiError
+          ? `${err.status}: ${err.message}`
+          : err instanceof Error
+            ? err.message
+            : "Échec sauvegarde";
       setStatus({ ok: false, msg });
     } finally {
       setSaving(false);

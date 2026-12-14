@@ -11,6 +11,7 @@ import {
   AdminQuickEditDrawer,
   type QuickEditPanelKind,
 } from "@/components/wiki/AdminQuickEditDrawer";
+import type { CuratedVariantSeed } from "@/lib/wiki-curated-variant-seed";
 
 export interface AdminDrawerTarget {
   table: "db_characters" | "db_character_variants" | "db_techniques" | "db_locations";
@@ -19,6 +20,7 @@ export interface AdminDrawerTarget {
   fields?: readonly string[];
   panel?: QuickEditPanelKind;
   characterId?: string | number;
+  variantSeed?: CuratedVariantSeed;
 }
 
 // ── Store partagé du mode édition sur les fiches publiques ───────────────────
@@ -198,6 +200,7 @@ export function AdminInlineEditButton({
             fields={drawer.fields}
             panel={drawer.panel}
             characterId={drawer.characterId}
+            variantSeed={drawer.variantSeed}
             onClose={() => setOpen(false)}
             onSaved={onSaved}
           />

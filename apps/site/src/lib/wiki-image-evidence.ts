@@ -51,7 +51,7 @@ export function safePrimaryUrl(value: string): string | null {
 }
 
 const ADMIN_UPLOAD_RE =
-  /^\.?\/?assets\/wiki\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|webp|gif)$/;
+  /^(?:\.?\/?assets\/wiki|\/api\/wiki-assets)\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|jpeg|webp|gif|avif)$/i;
 
 export function verifiedCharacterVariantImage(
   image: string | null,
