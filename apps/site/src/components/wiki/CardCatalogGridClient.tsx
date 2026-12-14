@@ -54,6 +54,15 @@ export type CardGridLabels = {
   bookTurnPrev: string;
   bookTurnNext: string;
   bookEmptySlot: string;
+  bookChaptersLabel: string;
+  boosterOpenButton: string;
+  boosterTitle: string;
+  boosterSubtitle: string;
+  boosterRevealAll: string;
+  boosterDrawAgain: string;
+  boosterAddAll: string;
+  boosterAdded: string;
+  boosterTapToReveal: string;
   quickView: string;
   openFullSheet: string;
   closeQuickView: string;
@@ -177,6 +186,15 @@ function CardThumbnailArtwork({
           className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800"
         />
       )}
+      {status === "loaded" && (
+        <img
+          src={normalizedSrc}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-md"
+        />
+      )}
       <img
         ref={imgRef}
         src={normalizedSrc}
@@ -198,8 +216,8 @@ function CardThumbnailArtwork({
         onError={() => setStatus("error")}
         className={
           rotated
-            ? `dbfr-card-img-rotated ${status === "loaded" ? "opacity-100" : "opacity-0"}`
-            : `absolute inset-0 h-full w-full object-fill object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
+            ? `dbfr-card-img-rotated z-[1] ${status === "loaded" ? "opacity-100" : "opacity-0"}`
+            : `absolute inset-0 z-[1] h-full w-full object-contain object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
                 status === "loaded" ? "opacity-100" : "opacity-0"
               }`
         }
@@ -438,7 +456,7 @@ function CardQuickViewModal({
                 className={
                   rotated
                     ? "dbfr-card-img-rotated"
-                    : "absolute inset-0 h-full w-full object-fill object-center"
+                    : "absolute inset-0 h-full w-full object-contain object-center"
                 }
               />
             ) : (
@@ -648,19 +666,206 @@ function AlbumLeaf({
   );
 }
 
-export function CardCatalogGridClient({
+function CardBoosterModal({
   items,
+  onAddOwned,
+  onClose,
   labels,
 }: {
   items: CardGridItem[];
+  onAddOwned: (ids: string[]) => void;
+  onClose: () => void;
+  labels: CardGridLabels;
+}) {
+  const pool = useMemo(() => {
+    const illustrated = items.filter((item) => Boolean(item.frontImageUrl));
+    return illustrated.length >= 3 ? illustrated : items;
+  }, [items]);
+
+  const drawThree = useCallback(() => {
+    const copy = [...pool];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+    }
+    return copy.slice(0, Math.min(3, copy.length));
+  }, [pool]);
+
+  const [pack, setPack] = useState<CardGridItem[]>(() => drawThree());
+  const [revealed, setRevealed] = useState<boolean[]>([false, false, false]);
+  const [added, setAdded] = useState(false);
+
+  const handleRedraw = () => {
+    setPack(drawThree());
+    setRevealed([false, false, false]);
+    setAdded(false);
+  };
+
+  const allRevealed = pack.every((_, idx) => revealed[idx]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={labels.boosterTitle}
+      onClick={onClose}
+      className="fixed inset-0 z-50 grid place-items-center bg-black/88 p-4 backdrop-blur-md"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="w-full max-w-3xl rounded-3xl border border-amber-400/45 bg-gradient-to-b from-slate-950 via-slate-950 to-orange-950/35 p-5 shadow-2xl sm:p-7"
+      >
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-amber-300">{labels.boosterTitle}</h3>
+            <p className="mt-0.5 text-xs text-white/70">{labels.boosterSubtitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={labels.closeQuickView}
+            className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold text-white/80 hover:border-amber-400"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {pack.map((card, idx) => {
+            const isOpen = Boolean(revealed[idx]);
+            const theme = getRarityTheme(card.rarity);
+            const rotated = isLandscapeDimensions(card.frontImageWidth, card.frontImageHeight);
+            return (
+              <div key={`${card.id}-${idx}`} className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRevealed((prev) => prev.map((val, i) => (i === idx ? true : val)))
+                  }
+                  className={`dbfr-card-stage relative aspect-[59/86] w-full max-w-[210px] rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400`}
+                >
+                  <div
+                    data-flipped={isOpen ? "true" : "false"}
+                    className="dbfr-card-flip-inner rounded-xl"
+                  >
+                    {/* Sealed Booster Card Back */}
+                    <div className="dbfr-card-face dbfr-card-sheen grid place-items-center overflow-hidden rounded-xl border-2 border-amber-400/60 bg-gradient-to-br from-orange-600/35 via-slate-950 to-amber-500/30 p-4 text-center shadow-[0_0_24px_rgba(249,115,22,0.35)]">
+                      <div className="space-y-2">
+                        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border-2 border-amber-300/70 bg-amber-400/20 text-xl font-black text-amber-300">
+                          ★
+                        </div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                          {labels.boosterTapToReveal}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Revealed Real Catalog Card */}
+                    <div
+                      className={`dbfr-card-face dbfr-card-face-back overflow-hidden rounded-xl border-2 bg-slate-950 ${theme.border}`}
+                    >
+                      {card.frontImageUrl ? (
+                        <>
+                          <img
+                            src={card.frontImageUrl}
+                            alt=""
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-md"
+                          />
+                          <img
+                            src={card.frontImageUrl}
+                            alt={card.displayName}
+                            className={
+                              rotated
+                                ? "dbfr-card-img-rotated z-[1]"
+                                : "absolute inset-0 z-[1] h-full w-full object-contain object-center"
+                            }
+                          />
+                        </>
+                      ) : (
+                        <div className="grid h-full w-full place-items-center font-mono text-lg font-black text-amber-300">
+                          #{card.cardNumber}
+                        </div>
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className="dbfr-card-holo dbfr-card-holo-prism pointer-events-none absolute inset-0 z-[2]"
+                      />
+                    </div>
+                  </div>
+                </button>
+                {isOpen && (
+                  <Link
+                    href={`/wiki/cards/${encodeURIComponent(card.slug)}`}
+                    className="max-w-[210px] truncate text-xs font-bold text-white hover:text-amber-300"
+                  >
+                    #{card.cardNumber} · {card.displayName}
+                  </Link>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
+          <div className="flex flex-wrap gap-2">
+            {!allRevealed && (
+              <button
+                type="button"
+                onClick={() => setRevealed(pack.map(() => true))}
+                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+              >
+                {labels.boosterRevealAll}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleRedraw}
+              className="rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+            >
+              ↻ {labels.boosterDrawAgain}
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={!allRevealed || added}
+            onClick={() => {
+              onAddOwned(pack.map((c) => c.id));
+              setAdded(true);
+            }}
+            className="rounded-xl bg-gradient-to-r from-orange-500 to-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 transition hover:brightness-110 disabled:opacity-45"
+          >
+            {added ? `✓ ${labels.boosterAdded}` : `+ ${labels.boosterAddAll}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CardCatalogGridClient({
+  items,
+  bookTheme = "classic",
+  chapterSets = [],
+  activeSetId,
+  activeSeriesId,
+  labels,
+}: {
+  items: CardGridItem[];
+  bookTheme?: "classic" | "carddass-fr" | "heroes";
+  chapterSets?: Array<{ id: string; name: string }>;
+  activeSetId?: string;
+  activeSeriesId?: string;
   labels: CardGridLabels;
 }) {
   const [viewMode, setViewMode] = useState<"book" | "grid" | "table">("book");
   const [collectionFilter, setCollectionFilter] = useState<"all" | CardCollectionStatus>("all");
   const [collection, setCollection] = useState<CardCollectionMap>({});
   const [quickViewIndex, setQuickViewIndex] = useState<number | null>(null);
+  const [boosterOpen, setBoosterOpen] = useState(false);
   const [spreadIndex, setSpreadIndex] = useState(0);
   const [turnDirection, setTurnDirection] = useState<"next" | "prev">("next");
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setCollection(readCardCollection());
@@ -674,6 +879,17 @@ export function CardCatalogGridClient({
         next[cardId] = nextStatus;
       } else {
         delete next[cardId];
+      }
+      writeCardCollection(next);
+      return next;
+    });
+  }, []);
+
+  const handleAddOwnedBatch = useCallback((cardIds: string[]) => {
+    setCollection((previous) => {
+      const next = { ...previous };
+      for (const id of cardIds) {
+        if (!next[id]) next[id] = "owned";
       }
       writeCardCollection(next);
       return next;
@@ -793,6 +1009,16 @@ export function CardCatalogGridClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {items.length >= 3 && (
+            <button
+              type="button"
+              onClick={() => setBoosterOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/60 bg-gradient-to-r from-orange-500/25 via-amber-400/25 to-yellow-400/20 px-2.5 py-1 text-xs font-extrabold text-amber-200 transition-all hover:border-amber-300 hover:brightness-110"
+            >
+              <span>🎴</span>
+              <span>{labels.boosterOpenButton}</span>
+            </button>
+          )}
           <div className="flex items-center gap-2 text-xs">
             <span className="font-medium text-muted-foreground">
               {labels.collectionProgress
@@ -846,8 +1072,50 @@ export function CardCatalogGridClient({
           {labels.collectionEmptyFilter}
         </p>
       ) : viewMode === "book" && currentSpread ? (
-        /* Open Collector Book — Double-Page Binder Spread */
-        <section className="dbfr-album-cover rounded-3xl border border-amber-400/35 p-3 sm:p-5">
+        /* Open Collector Book — Series-Themed Double-Page Binder Spread with Chapter Bookmarks & Touch Swipe */
+        <section
+          data-theme={bookTheme}
+          onTouchStart={(event) => {
+            touchStartX.current = event.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(event) => {
+            if (touchStartX.current === null) return;
+            const endX = event.changedTouches[0]?.clientX ?? touchStartX.current;
+            const delta = endX - touchStartX.current;
+            touchStartX.current = null;
+            if (delta < -50 && spreadIndex < spreads.length - 1) goSpread(spreadIndex + 1);
+            else if (delta > 50 && spreadIndex > 0) goSpread(spreadIndex - 1);
+          }}
+          className="dbfr-album-cover rounded-3xl border border-amber-400/35 p-3 sm:p-5"
+        >
+          {/* Chapter Bookmark Tabs along top edge of the Collector Book */}
+          {chapterSets.length > 1 && (
+            <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1.5">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
+                {labels.bookChaptersLabel}
+              </span>
+              {chapterSets.slice(0, 14).map((chapter) => {
+                const active = activeSetId === chapter.id;
+                const params = new URLSearchParams();
+                if (activeSeriesId) params.set("series", activeSeriesId);
+                params.set("set", chapter.id);
+                params.set("sort", "setOrder");
+                return (
+                  <Link
+                    key={chapter.id}
+                    href={`/wiki/cards?${params.toString()}`}
+                    className={`shrink-0 rounded-t-lg border border-b-0 px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                      active
+                        ? "border-amber-300 bg-amber-400 text-slate-950"
+                        : "border-amber-400/25 bg-black/45 text-amber-100/80 hover:border-amber-300/60 hover:text-amber-200"
+                    }`}
+                  >
+                    {chapter.name}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
           {/* Book top navigation bar */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
             <button
@@ -989,7 +1257,7 @@ export function CardCatalogGridClient({
                               className={
                                 rotated
                                   ? "dbfr-card-img-rotated"
-                                  : "h-full w-full object-fill object-center"
+                                  : "h-full w-full object-contain object-center"
                               }
                             />
                           ) : (
@@ -1078,6 +1346,15 @@ export function CardCatalogGridClient({
           onCycleStatus={handleCycleStatus}
           onNavigate={setQuickViewIndex}
           onClose={() => setQuickViewIndex(null)}
+          labels={labels}
+        />
+      )}
+
+      {boosterOpen && (
+        <CardBoosterModal
+          items={items}
+          onAddOwned={handleAddOwnedBatch}
+          onClose={() => setBoosterOpen(false)}
           labels={labels}
         />
       )}

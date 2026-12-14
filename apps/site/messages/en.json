@@ -115,7 +115,16 @@
     "bookSpreadStatus": "Spread {current} / {total}",
     "bookTurnPrev": "Previous page",
     "bookTurnNext": "Turn page",
-    "bookEmptySlot": "Empty sleeve"
+    "bookEmptySlot": "Empty sleeve",
+    "bookChaptersLabel": "Chapters",
+    "boosterOpenButton": "Open Booster",
+    "boosterTitle": "Carddass Dispenser — 3-Card Booster",
+    "boosterSubtitle": "Click each sealed card to reveal it and add it to your binder.",
+    "boosterRevealAll": "Reveal all",
+    "boosterDrawAgain": "Draw again",
+    "boosterAddAll": "Add all 3 to collection",
+    "boosterAdded": "Added to collection",
+    "boosterTapToReveal": "Tap to reveal"
   },
   "adminCardCatalog": {
     "title": "Card catalog",

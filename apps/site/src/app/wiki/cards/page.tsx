@@ -249,6 +249,14 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     }) ?? [];
 
   const pageNumbers = data ? visiblePageNumbers(data.page, data.pageCount) : [];
+  const activeSeriesObj = data?.series.find((s) => s.id === params.series);
+  const seriesLower = activeSeriesObj?.name.toLowerCase() ?? "";
+  const bookTheme: "classic" | "carddass-fr" | "heroes" = seriesLower.includes("heroes")
+    ? "heroes"
+    : seriesLower.includes("francais") || seriesLower.includes("français")
+      ? "carddass-fr"
+      : "classic";
+  const chapterSets = data?.sets.map((s) => ({ id: s.id, name: s.name })) ?? [];
 
   return (
     <WikiIndexPage
@@ -336,6 +344,10 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
         <>
           <CardCatalogGridClient
             items={gridItems}
+            bookTheme={bookTheme}
+            chapterSets={chapterSets}
+            activeSetId={params.set}
+            activeSeriesId={params.series}
             labels={{
               viewBook: t("viewBook"),
               viewGrid: t("viewGrid"),
@@ -354,6 +366,15 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               bookTurnPrev: t("bookTurnPrev"),
               bookTurnNext: t("bookTurnNext"),
               bookEmptySlot: t("bookEmptySlot"),
+              bookChaptersLabel: t("bookChaptersLabel"),
+              boosterOpenButton: t("boosterOpenButton"),
+              boosterTitle: t("boosterTitle"),
+              boosterSubtitle: t("boosterSubtitle"),
+              boosterRevealAll: t("boosterRevealAll"),
+              boosterDrawAgain: t("boosterDrawAgain"),
+              boosterAddAll: t("boosterAddAll"),
+              boosterAdded: t("boosterAdded"),
+              boosterTapToReveal: t("boosterTapToReveal"),
               quickView: t("quickView"),
               openFullSheet: t("openFullSheet"),
               closeQuickView: t("closeQuickView"),

@@ -115,7 +115,16 @@
     "bookSpreadStatus": "見開き {current} / {total}",
     "bookTurnPrev": "前のページ",
     "bookTurnNext": "ページをめくる",
-    "bookEmptySlot": "空きポケット"
+    "bookEmptySlot": "空きポケット",
+    "bookChaptersLabel": "章インデックス",
+    "boosterOpenButton": "ブースター開封",
+    "boosterTitle": "カードダス自販機 — 3枚パック",
+    "boosterSubtitle": "各カードをクリックしてめくり、バインダーに追加しましょう。",
+    "boosterRevealAll": "すべてめくる",
+    "boosterDrawAgain": "もう一度引く",
+    "boosterAddAll": "3枚をコレクションに追加",
+    "boosterAdded": "コレクションに追加済み",
+    "boosterTapToReveal": "クリックで開封"
   },
   "adminCardCatalog": {
     "title": "カードカタログ",

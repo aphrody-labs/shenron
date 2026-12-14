@@ -115,7 +115,16 @@
     "bookSpreadStatus": "Double-page {current} / {total}",
     "bookTurnPrev": "Page précédente",
     "bookTurnNext": "Tourner la page",
-    "bookEmptySlot": "Emplacement libre"
+    "bookEmptySlot": "Emplacement libre",
+    "bookChaptersLabel": "Intercalaires",
+    "boosterOpenButton": "Tirer un Booster",
+    "boosterTitle": "Distributeur Carddass — Booster 3 cartes",
+    "boosterSubtitle": "Cliquez sur chaque carte scellée pour la révéler et l’ajouter à votre classeur.",
+    "boosterRevealAll": "Tout révéler",
+    "boosterDrawAgain": "Nouveau tirage",
+    "boosterAddAll": "Ajouter les 3 à ma collection",
+    "boosterAdded": "Ajoutées à votre collection",
+    "boosterTapToReveal": "Cliquer pour révéler"
   },
   "adminCardCatalog": {
     "title": "Catalogue de cartes",

@@ -57,7 +57,8 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(pageSource).toContain('width="wide"');
   expect(gridSource).toContain("xl:grid-cols-7");
   expect(gridSource).toContain("aspect-[59/86]");
-  expect(gridSource).toContain("object-fill");
+  expect(gridSource).toContain("object-contain");
+  expect(gridSource).not.toContain("object-fill");
   expect(gridSource).toContain("dbfr-album-cover");
   expect(gridSource).toContain("dbfr-album-spine");
   expect(gridSource).toContain("dbfr-card-img-rotated");

@@ -55,7 +55,7 @@
   transform: translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.025);
 }
 
-/* Rotate landscape scans 90deg to fit the exact 59:86 card frame edge-to-edge without cropping or zooming out. */
+/* Rotate landscape scans 90deg inside the exact 59:86 frame without stretching or cropping. */
 .dbfr-card-img-rotated {
   position: absolute;
   top: 50%;
@@ -63,7 +63,7 @@
   width: 145.76%;
   height: 68.61%;
   max-width: none;
-  object-fit: fill;
+  object-fit: contain;
   object-position: center;
   transform: translate(-50%, -50%) rotate(90deg);
   transition:
@@ -195,6 +195,20 @@
     inset 0 1px 0 rgba(255, 215, 100, 0.16),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
     0 28px 65px -20px rgba(0, 0, 0, 0.82);
+}
+
+.dbfr-album-cover[data-theme="carddass-fr"] {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(239, 68, 68, 0.24), transparent 45%),
+    radial-gradient(circle at 88% 100%, rgba(250, 204, 21, 0.2), transparent 45%),
+    linear-gradient(160deg, #1c0f14 0%, #120b10 50%, #1a1114 100%);
+}
+
+.dbfr-album-cover[data-theme="heroes"] {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.24), transparent 45%),
+    radial-gradient(circle at 88% 100%, rgba(168, 85, 247, 0.2), transparent 45%),
+    linear-gradient(160deg, #0b1324 0%, #090e1c 50%, #130f26 100%);
 }
 
 .dbfr-album-spread-next {
