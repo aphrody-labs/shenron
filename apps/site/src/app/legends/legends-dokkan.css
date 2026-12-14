@@ -54,7 +54,22 @@
   transform: translateY(-2px);
 }
 
-/* Faded character artwork inside unit cards & team slots */
+/* Bright, crystal-clear character artwork inside compact 6-per-row portrait-thumbnail tiles */
+.game-tile {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: radial-gradient(circle at 50% 30%, rgba(35, 42, 70, 0.9), rgba(10, 12, 22, 0.98));
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 190ms ease,
+    box-shadow 190ms ease;
+}
+
+.game-tile:hover {
+  transform: translateY(-3px);
+}
+
 .game-art-layer {
   position: absolute;
   inset: 0;
@@ -68,28 +83,41 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.42;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  opacity: 0.96;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.game-card-lift:hover .game-art-layer img {
-  opacity: 0.56;
+.game-tile:hover .game-art-layer img {
+  transform: scale(1.06);
 }
 
+/* Light top + clean bottom scrim only, leaving the character brightly visible */
 .game-art-fade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(95deg, rgba(10, 12, 22, 0.94) 0%, rgba(10, 12, 22, 0.72) 48%, rgba(10, 12, 22, 0.25) 100%),
-    linear-gradient(180deg, rgba(10, 12, 22, 0.22) 0%, rgba(10, 12, 22, 0.88) 100%);
+    linear-gradient(
+      180deg,
+      rgba(6, 8, 16, 0.32) 0%,
+      rgba(6, 8, 16, 0.02) 24%,
+      rgba(6, 8, 16, 0.08) 54%,
+      rgba(6, 8, 16, 0.78) 78%,
+      rgba(6, 8, 16, 0.96) 100%
+    );
 }
 
 .game-art-fade-slot {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(10, 12, 22, 0.42) 0%, rgba(10, 12, 22, 0.68) 45%, rgba(10, 12, 22, 0.95) 100%),
-    linear-gradient(90deg, rgba(10, 12, 22, 0.65) 0%, transparent 70%);
+    linear-gradient(
+      180deg,
+      rgba(6, 8, 16, 0.38) 0%,
+      rgba(6, 8, 16, 0.04) 26%,
+      rgba(6, 8, 16, 0.14) 55%,
+      rgba(6, 8, 16, 0.84) 80%,
+      rgba(6, 8, 16, 0.97) 100%
+    );
 }
 
 .equip-rank-godly {
@@ -98,10 +126,11 @@
 }
 
 @media (hover: none) and (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .game-card-lift:hover {
+  .game-card-lift:hover,
+  .game-tile:hover {
     transform: none;
   }
-  .game-card-lift:hover .game-art-layer img {
-    opacity: 0.42;
+  .game-tile:hover .game-art-layer img {
+    transform: none;
   }
 }
