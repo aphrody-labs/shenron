@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Épreuve de Connaissance — Quizz Dragon Ball (Scouter & Tenkaichi Budōkai) */
+/* Examen Général Dragon Ball — Mobile-first & Accessible Styles */
 
 .quiz-hero {
   position: relative;
@@ -24,6 +24,30 @@
     #f97316 calc(var(--score-pct, 0) * 3.6deg),
     rgba(255, 255, 255, 0.1) calc(var(--score-pct, 0) * 3.6deg)
   );
+}
+
+.quiz-scroll-row {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.quiz-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
+.quiz-scroll-row > * {
+  scroll-snap-align: start;
+}
+
+.quiz-touch-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quiz-touch-btn:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
 }
 
 @keyframes quiz-pop {
