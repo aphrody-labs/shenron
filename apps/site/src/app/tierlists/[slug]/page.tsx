@@ -13,6 +13,8 @@ import { TierlistOwnerEditButton } from "@/components/tierlist/TierlistOwnerEdit
 import { CommentThread } from "@/components/social/CommentThread";
 import { T } from "@/components/T";
 import { getTierlistBySlug, listTierlists } from "@/lib/tierlists";
+import { getVipTierByDiscordId } from "@/lib/vip-entitlements";
+import { VipBadge } from "@/components/stripe/VipBadge";
 import { ogMeta } from "@/lib/og";
 
 export const revalidate = 60;
@@ -52,6 +54,7 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
 
   const totalItems = tl.tiers.reduce((n, t) => n + t.items.length, 0);
   const authorDiscordId = tl.author?.discordId;
+  const authorVipTier = authorDiscordId ? await getVipTierByDiscordId(authorDiscordId) : null;
 
   return (
     <PageShell width="narrow">
@@ -72,6 +75,7 @@ export default async function TierlistPage({ params }: { params: Promise<{ slug:
             <T k="tierlists.featured" />
           </span>
         )}
+        {authorVipTier && <VipBadge tier={authorVipTier} compact />}
         {authorDiscordId && tl.author?.username && (
           <Link
             href={`/profile/${authorDiscordId}`}

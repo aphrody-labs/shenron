@@ -879,6 +879,10 @@
       "contactTitle": "Signaler un contenu / demande de retrait",
       "contactDiscord": "Contacter sur Discord",
       "readLicence": "Lire la licence",
+      "supportersTitle": "Mécènes & soutiens de la communauté",
+      "supportersCta": "Rejoindre le Club VIP",
+      "supportersLead": "Merci aux membres qui aident à financer l'hébergement, le stockage des archives et la gratuité totale de Dragon Ball France.",
+      "supportersEmpty": "Les premiers dons publics apparaîtront ici dès leur réception.",
       "subtitle": "DBFR est un site <strong>communautaire de fans francophones</strong>, édité bénévolement et <strong>sans but lucratif</strong>. Il n'est affilié à aucun ayant droit. Cette page liste toutes les sources de contenu, données et technologies utilisées.",
       "rightsLead": "<strong>Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball Daima</strong> et l'ensemble des personnages, lieux, attaques et éléments graphiques qui en sont issus sont la propriété exclusive de leurs ayants droit. Toutes les images de personnages, scans manga, stills anime et artworks officiels présents sur ce site restent la propriété de :",
       "roles": {
@@ -5159,21 +5163,151 @@
   "billing": {
     "vip": {
       "title": "Club VIP",
-      "description": "Un abonnement pour soutenir le site. Une fois connecté, il masque les publicités sur les emplacements compatibles.",
-      "monthly": "Formule mensuelle",
-      "annual": "Formule annuelle",
-      "monthlyDescription": "Renouvelée chaque mois. Résiliable à tout moment depuis ton compte.",
-      "annualDescription": "Renouvelée chaque année. Revient au prix de dix mois de la formule mensuelle.",
+      "description": "Soutiens Dragon Ball France pour garder l’encyclopédie, les archives et la communauté 100 % gratuites.",
+      "monthly": "Pass Guerrier Z",
+      "annual": "Pass Dragon Sacré",
+      "monthlyRank": "Mensuel · Sans engagement",
+      "annualRank": "Annuel · Soutien majeur",
+      "annualBadge": "2 mois offerts · -17 %",
+      "cancelAnytimeShort": "Résiliable en un clic depuis ton compte.",
+      "monthlyDescription": "Renouvelé chaque mois. Idéal pour soutenir le site à ton rythme, sans engagement.",
+      "annualDescription": "Renouvelé chaque année. Revient au prix de dix mois de la formule mensuelle et débloque l’insigne doré Dragon Sacré.",
       "perMonth": "/ mois",
       "perYear": "/ an",
-      "equivalentMonthly": "soit {amount} par mois",
-      "benefitAds": "Pas de publicité sur les emplacements compatibles quand tu es connecté",
-      "benefitSupport": "Participe aux frais d’hébergement du site",
-      "stripe": "S’abonner par carte",
-      "paypal": "S’abonner avec PayPal",
-      "metaDescription": "Abonnement mensuel ou annuel qui soutient Dragon Ball France et masque les publicités compatibles.",
-      "note": "Tout le contenu du site reste gratuit, avec ou sans abonnement.",
-      "redirecting": "Redirection vers le paiement…"
+      "equivalentMonthly": "soit {amount} par mois (2 mois offerts)",
+      "benefitAds": "Zéro publicité sur les emplacements compatibles quand tu es connecté",
+      "benefitBadge": "Badge Club VIP affiché sur ton profil, le classement et tes tier lists",
+      "benefitBadgeAnnual": "Insigne doré Dragon Sacré affiché sur ton profil, le classement et tes tier lists",
+      "benefitSavings": "Économie de 17 % (2 mois offerts par rapport à la formule mensuelle)",
+      "benefitSupport": "Finance directement l’hébergement, le stockage des archives et la gratuité du site",
+      "badgeMonthly": "Club VIP",
+      "badgeAnnual": "Dragon Sacré",
+      "paymentMethodLabel": "Moyen de paiement",
+      "stripe": "Activer par carte (Stripe)",
+      "paypal": "Activer avec PayPal",
+      "metaDescription": "Soutiens Dragon Ball France via le Club VIP ou un don ponctuel (Stripe, PayPal, PayPal.Me) et garde tout le site gratuit.",
+      "note": "Tout le contenu du site reste 100 % gratuit, avec ou sans abonnement.",
+      "redirecting": "Redirection vers le paiement…",
+      "heroEyebrow": "Invocation de Shenron · Soutien communautaire",
+      "heroTitle": "Donne ton énergie à Dragon Ball France",
+      "heroSubtitle": "Encyclopédie sourcée, archives manga et databooks, DBFR TV, quiz et bot Discord : tout reste ouvert gratuitement grâce aux membres qui soutiennent l’infrastructure.",
+      "trustFree": "0 paywall sur le savoir",
+      "trustCancel": "Résiliable en 1 clic",
+      "trustSecure": "Stripe, PayPal & PayPal.Me",
+      "heroPrimaryCta": "Découvrir le Club VIP",
+      "heroDonationCta": "Faire un don ponctuel",
+      "paypalMeQuickCta": "Don direct PayPal.Me",
+      "genkiGaugeEyebrow": "Genki Dama du mois",
+      "genkiGaugeLead": "Participation mensuelle estimée (abonnements actifs + dons du mois) face aux frais serveur et stockage.",
+      "genkiGaugeOf": "sur {goal} / mois",
+      "genkiGaugePercent": "{percent} % de l’objectif mensuel atteint",
+      "genkiGaugeVips": "{count} membre(s) VIP actif(s)",
+      "genkiGaugeDonations": "{count} don(s) ce mois-ci",
+      "activeMemberTitle": "Merci {name}, ton Ki alimente DBFR",
+      "activeMemberRenews": "Ton abonnement VIP est actif. Prochain renouvellement prévu le {date}.",
+      "activeMemberEnds": "Ton abonnement VIP reste actif jusqu’au {date}, sans renouvellement automatique.",
+      "activeMemberBody": "Ton abonnement VIP est actif. Tes avantages sont déjà appliqués sur ton compte.",
+      "activeMemberProfileCta": "Voir mon badge sur mon profil",
+      "plansEyebrow": "Abonnement récurrent",
+      "plansTitle": "Rejoindre le Club VIP",
+      "plansLead": "Un soutien prévisible chaque mois qui couvre les serveurs, le stockage des archives et garantit un site sans paywall.",
+      "previewEyebrow": "Aperçu concret",
+      "previewTitle": "Ce que tu débloques réellement",
+      "previewLead": "Aucune promesse vide : chaque avantage affiché ici est actif dès la confirmation de ton abonnement.",
+      "previewSampleName": "Son Goku",
+      "previewProfileLabel": "Ton profil, le classement et tes tier lists",
+      "previewProfileNote": "Ton badge s’affiche automatiquement à côté de ton pseudo dès que ton compte Discord est lié.",
+      "previewComfortLabel": "Confort de lecture et reconnaissance",
+      "previewItemAds": "Navigation sans publicité sur les emplacements compatibles dès que tu es connecté.",
+      "previewItemRanking": "Distinction visuelle immédiate dans le classement communautaire et sur les tier lists que tu publies.",
+      "previewItemCredits": "Ton soutien public (hors dons anonymes) est remercié sur le mur des dons et sur la page Crédits.",
+      "transparencyEyebrow": "Transparence Capsule Corp",
+      "transparencyTitle": "À quoi sert chaque euro ?",
+      "transparencyLead": "Dragon Ball France est un projet indépendant francophone. Voici concrètement ce que ton soutien finance.",
+      "pillars": {
+        "hosting": {
+          "title": "Serveur et bande passante",
+          "body": "Maintien du serveur principal, de la base de données et de la diffusion rapide sur Cloudflare."
+        },
+        "archives": {
+          "title": "Archives et databooks",
+          "body": "Stockage objet, indexation des chapitres, tomes, épisodes et travaux de transcription japonaise."
+        },
+        "community": {
+          "title": "Bot Discord et outils",
+          "body": "Fonctionnement continu du bot Shenron, des classements, des quiz et de l’API publique."
+        },
+        "ethics": {
+          "title": "Zéro paywall, zéro revente",
+          "body": "Aucun article ni aucune fiche derrière un mur payant, et aucune revente de données personnelles."
+        }
+      },
+      "oneTimeEyebrow": "Genki Dama · Don libre",
+      "oneTimeTitle": "Pas envie d’un abonnement ? Envoie ton énergie une fois",
+      "oneTimeLead": "Choisis un palier ou un montant libre via le formulaire sécurisé, ou envoie directement un don en quelques secondes via PayPal.Me.",
+      "oneTimeCustomCta": "Choisir un autre montant",
+      "tierDescriptions": {
+        "senzu": "Un coup de pouce rapide pour aider à faire tourner les serveurs DBFR.",
+        "dragon_ball": "Un soutien direct pour l’indexation du wiki et des archives.",
+        "kamehameha": "Un vrai boost pour le stockage des médias et des databooks.",
+        "genki_dama": "Un soutien majeur pour pérenniser l’archive Dragon Ball francophone."
+      },
+      "paypalMeTierLink": "Ou {amount} via PayPal.Me",
+      "paypalMeEyebrow": "Accès direct sans création de compte",
+      "paypalMeTitle": "Soutenir instantanément via PayPal.Me",
+      "paypalMeDescription": "Tu préfères passer directement par PayPal sans formulaire ? Utilise notre lien officiel PayPal.Me/DragonBallFr avec le montant de ton choix.",
+      "paypalMeButton": "Ouvrir PayPal.Me/DragonBallFr",
+      "fullDonationsPageLink": "Voir la page dédiée aux dons",
+      "viewCreditsHall": "Voir les crédits et soutiens",
+      "freeHelpEyebrow": "Contribuer autrement",
+      "freeHelpTitle": "Tu ne peux pas donner ? Tu peux quand même aider DBFR",
+      "freeHelpLead": "La communauté vit autant grâce aux contributions éditoriales et à l’entraide qu’au soutien financier.",
+      "freeHelp": {
+        "wiki": {
+          "title": "Enrichir l’encyclopédie",
+          "body": "Corrige une fiche, ajoute une source canonique ou propose une amélioration éditoriale.",
+          "cta": "Contribuer au wiki"
+        },
+        "tierlists": {
+          "title": "Publier une tier list",
+          "body": "Partage tes classements de personnages, sagas ou transformations avec les fans.",
+          "cta": "Créer une tier list"
+        },
+        "discord": {
+          "title": "Rejoindre le Discord",
+          "body": "Participe aux discussions, signale les bugs et aide à faire vivre la communauté.",
+          "cta": "Ouvrir Discord"
+        },
+        "credits": {
+          "title": "Découvrir nos sources",
+          "body": "Consulte la transparence technique, les ayants droit et les données ouvertes du projet.",
+          "cta": "Voir les crédits"
+        }
+      },
+      "faqEyebrow": "Questions fréquentes",
+      "faqTitle": "Tout savoir avant de contribuer",
+      "faq": {
+        "cancel": {
+          "q": "Puis-je résilier mon abonnement VIP à tout moment ?",
+          "a": "Oui. Tu peux résilier en un clic depuis la page Abonnement et paiements de ton compte. Tes avantages restent actifs jusqu’à la fin de la période déjà payée."
+        },
+        "alwaysFree": {
+          "q": "Le site ou le wiki vont-ils devenir payants ?",
+          "a": "Non. L’encyclopédie, les fiches, les classements et les outils communautaires restent gratuits pour tous. Le Club VIP est un soutien volontaire récompensé par le confort sans pub et des badges."
+        },
+        "payments": {
+          "q": "Les paiements sont-ils sécurisés ?",
+          "a": "Oui. Les paiements par carte sont traités par Stripe et les paiements PayPal directement par PayPal. Dragon Ball France ne stocke aucune coordonnée bancaire."
+        },
+        "paypalMe": {
+          "q": "Quelle est la différence entre le formulaire de don et PayPal.Me ?",
+          "a": "Le formulaire intégré (Stripe ou PayPal) enregistre automatiquement ton don dans ton historique et sur le mur public des soutiens. Le lien PayPal.Me/DragonBallFr te permet de donner directement en quelques secondes sans compte sur le site."
+        },
+        "badges": {
+          "q": "Comment mon badge Club VIP ou Dragon Sacré s’affiche-t-il ?",
+          "a": "Dès que ton abonnement est actif sur un compte connecté avec Discord, ton badge apparaît automatiquement sur ton profil public, dans le classement et sur tes tier lists publiées."
+        }
+      }
     },
     "cardPayment": "Carte bancaire (Stripe)",
     "paypalCompleted": "Paiement PayPal confirmé. Merci pour ton soutien !",
@@ -5220,6 +5354,7 @@
       "metaDescription": "Soutenir Dragon Ball France par un don ponctuel, par carte (Stripe) ou PayPal.",
       "description": "Les dons ponctuels aident à payer l’hébergement et le stockage du site. Le paiement se fait par carte (Stripe) ou avec PayPal.",
       "amountsTitle": "Montants proposés",
+      "paypalMeCta": "Don direct PayPal.Me",
       "give": "Donner {amount}",
       "tiers": {
         "senzu": "Haricot magique",
@@ -5247,7 +5382,9 @@
         "providerLegend": "Moyen de paiement",
         "submit": "Faire un don de {amount}",
         "redirecting": "Redirection vers le paiement…",
-        "cancel": "Annuler"
+        "cancel": "Annuler",
+        "paypalMeDirectHint": "Tu préfères un envoi direct sans formulaire ?",
+        "paypalMeDirectLink": "Passer par PayPal.Me"
       }
     },
     "errors": {

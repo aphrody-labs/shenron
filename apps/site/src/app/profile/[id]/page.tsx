@@ -27,6 +27,8 @@ import { readMemberGameShowcase } from "@/lib/game-profile";
 import { encodeTeamShare } from "@/lib/game-extras";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { listPublicTierlistsByDiscordId } from "@/lib/tierlists";
+import { getVipTierByDiscordId, type VipTierLevel } from "@/lib/vip-entitlements";
+import { VipBadge } from "@/components/stripe/VipBadge";
 
 export const dynamic = "force-dynamic";
 /** A count in the reader's language, like the `<T>` text around it. */
@@ -95,6 +97,7 @@ export default async function ProfilePage({
     communityState,
     knowledgeRating,
     gameShowcase,
+    vipTier,
   ] = await Promise.all([
     getShenronUserResult(id),
     readPublicProfileActivity(id).catch(() => null),
@@ -110,6 +113,7 @@ export default async function ProfilePage({
     readMemberCommunityState(id).catch(() => null),
     readMemberKnowledgeRating(id).catch(() => null),
     readMemberGameShowcase(id).catch(() => null),
+    getVipTierByDiscordId(id).catch(() => null as VipTierLevel | null),
   ]);
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
@@ -235,6 +239,7 @@ export default async function ProfilePage({
             <ProfileBadges
               topRole={user.topRole ?? null}
               contributions={siteActivity?.counts.contributions ?? 0}
+              vipTier={vipTier}
             />
           </div>
           <Link
@@ -877,11 +882,13 @@ const CONTRIBUTOR_GLYPH = "筆";
 function ProfileBadges({
   topRole,
   contributions,
+  vipTier,
 }: {
   topRole: { id: string; name: string; color: string | null } | null;
   contributions: number;
+  vipTier: VipTierLevel | null;
 }) {
-  if (!topRole && contributions <= 0) return null;
+  if (!topRole && contributions <= 0 && !vipTier) return null;
   // The list's accessible name comes from a hidden node: `<T>` renders text,
   // not an attribute string.
   return (
@@ -890,6 +897,11 @@ function ProfileBadges({
         <T k="profile.badgesLabel" />
       </span>
       <ul className="mt-3 flex flex-wrap items-center gap-2" aria-labelledby="profile-badges-label">
+        {vipTier && (
+          <li>
+            <VipBadge tier={vipTier} />
+          </li>
+        )}
         {topRole && (
           <li
             className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold"

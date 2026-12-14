@@ -6,6 +6,7 @@ import { DISCORD_INVITE } from "@/lib/config";
 import { T } from "@/components/T";
 import { PublicOpenDataPanel } from "@/components/wiki/PublicOpenDataPanel";
 import { getPublicDbCatalog } from "@/lib/public-db-catalog";
+import { getPublicSupportersForCredits } from "@/lib/vip-entitlements";
 import { CreditsRightsLead, CreditsSubtitle } from "./CreditsText";
 
 export const revalidate = 300;
@@ -96,6 +97,7 @@ const TECH = [
 
 export default async function CreditsPage() {
   const publicDb = await getPublicDbCatalog();
+  const supporters = await getPublicSupportersForCredits(24);
   return (
     <PageShell width="narrow" rhythm="loose">
       <PageHeader
@@ -189,6 +191,39 @@ export default async function CreditsPage() {
 
       <section className="mb-16">
         <PublicOpenDataPanel catalog={publicDb} />
+      </section>
+
+      <section className="mb-16" aria-labelledby="credits-supporters">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-3">
+          <h2 id="credits-supporters" className="font-display font-bold text-[28px] text-white">
+            <T k="legal.credits.supportersTitle" />
+          </h2>
+          <Link
+            href="/vip"
+            className="text-sm font-semibold text-dbz-orange underline underline-offset-4 hover:text-dbz-yellow"
+          >
+            <T k="legal.credits.supportersCta" />
+          </Link>
+        </div>
+        <p className="text-[15px] text-white/65 leading-relaxed mb-6">
+          <T k="legal.credits.supportersLead" />
+        </p>
+        {supporters.length > 0 ? (
+          <ul className="flex flex-wrap gap-2.5">
+            {supporters.map((supporter) => (
+              <li
+                key={supporter.name}
+                className="rounded-full border border-dbz-yellow/35 bg-dbz-yellow/10 px-3.5 py-1.5 text-sm font-semibold text-white"
+              >
+                {supporter.name}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-xl border border-dashed border-white/15 p-5 text-sm text-white/70">
+            <T k="legal.credits.supportersEmpty" />
+          </p>
+        )}
       </section>
 
       <section

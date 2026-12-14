@@ -879,6 +879,10 @@
       "contactTitle": "Report content / takedown request",
       "contactDiscord": "Contact us on Discord",
       "readLicence": "Read the license",
+      "supportersTitle": "Community patrons & supporters",
+      "supportersCta": "Join the VIP Club",
+      "supportersLead": "Thank you to the members helping fund hosting, archive storage, and free access to Dragon Ball France for everyone.",
+      "supportersEmpty": "Public donations will appear here as soon as they are received.",
       "subtitle": "DBFR is a <strong>community site by French-speaking fans</strong>, run by volunteers and <strong>not for profit</strong>. It is not affiliated with any rights holder. This page lists every source of content, data and technology used.",
       "rightsLead": "<strong>Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball Daima</strong> and all the characters, places, attacks and graphic elements derived from them are the exclusive property of their rights holders. All character images, manga scans, anime stills and official artwork on this site remain the property of:",
       "roles": {
@@ -5159,21 +5163,151 @@
   "billing": {
     "vip": {
       "title": "VIP Club",
-      "description": "A subscription that supports the site. Once you are signed in, it hides ads on eligible placements.",
-      "monthly": "Monthly plan",
-      "annual": "Yearly plan",
-      "monthlyDescription": "Renews every month. Cancel any time from your account.",
-      "annualDescription": "Renews every year. Costs the same as ten months of the monthly plan.",
+      "description": "Support Dragon Ball France to keep the encyclopedia, archives, and community 100% free for everyone.",
+      "monthly": "Z Warrior Pass",
+      "annual": "Sacred Dragon Pass",
+      "monthlyRank": "Monthly · Flexible",
+      "annualRank": "Annual · Major supporter",
+      "annualBadge": "2 months free · 17% off",
+      "cancelAnytimeShort": "Cancel in one click from your account.",
+      "monthlyDescription": "Renews every month. Ideal to support the site at your own pace with no commitment.",
+      "annualDescription": "Renews every year. Costs the same as ten months of the monthly plan and unlocks the golden Sacred Dragon badge.",
       "perMonth": "/ month",
       "perYear": "/ year",
-      "equivalentMonthly": "equivalent to {amount} per month",
-      "benefitAds": "No ads on eligible placements while you are signed in",
-      "benefitSupport": "Helps pay the site’s hosting costs",
-      "stripe": "Subscribe by card",
+      "equivalentMonthly": "equivalent to {amount} per month (2 months free)",
+      "benefitAds": "Zero ads on eligible placements while you are signed in",
+      "benefitBadge": "VIP Club badge displayed on your profile, leaderboard, and tier lists",
+      "benefitBadgeAnnual": "Golden Sacred Dragon badge displayed on your profile, leaderboard, and tier lists",
+      "benefitSavings": "Save 17% (2 months free compared to the monthly plan)",
+      "benefitSupport": "Directly funds hosting, archive storage, and free access to the site",
+      "badgeMonthly": "VIP Club",
+      "badgeAnnual": "Sacred Dragon",
+      "paymentMethodLabel": "Payment method",
+      "stripe": "Subscribe by card (Stripe)",
       "paypal": "Subscribe with PayPal",
-      "metaDescription": "Monthly or yearly subscription that supports Dragon Ball France and hides eligible ads.",
-      "note": "All site content stays free, with or without a subscription.",
-      "redirecting": "Redirecting to payment…"
+      "metaDescription": "Support Dragon Ball France via the VIP Club or a one-time donation (Stripe, PayPal, PayPal.Me) and keep the entire site free.",
+      "note": "All site content stays 100% free, with or without a subscription.",
+      "redirecting": "Redirecting to payment…",
+      "heroEyebrow": "Summon Shenron · Community support",
+      "heroTitle": "Lend your energy to Dragon Ball France",
+      "heroSubtitle": "Sourced encyclopedia, manga and databook archives, DBFR TV, quizzes, and Discord bot: everything stays free thanks to supporters funding the infrastructure.",
+      "trustFree": "Zero paywall on knowledge",
+      "trustCancel": "Cancel in 1 click",
+      "trustSecure": "Stripe, PayPal & PayPal.Me",
+      "heroPrimaryCta": "Explore the VIP Club",
+      "heroDonationCta": "Make a one-time donation",
+      "paypalMeQuickCta": "Direct PayPal.Me link",
+      "genkiGaugeEyebrow": "Monthly Spirit Bomb",
+      "genkiGaugeLead": "Estimated monthly contribution (active subscriptions + donations this month) toward hosting and storage costs.",
+      "genkiGaugeOf": "of {goal} / month",
+      "genkiGaugePercent": "{percent}% of the monthly goal reached",
+      "genkiGaugeVips": "{count} active VIP member(s)",
+      "genkiGaugeDonations": "{count} donation(s) this month",
+      "activeMemberTitle": "Thank you {name}, your Ki powers DBFR",
+      "activeMemberRenews": "Your VIP subscription is active. Next renewal scheduled on {date}.",
+      "activeMemberEnds": "Your VIP subscription remains active until {date}, with no automatic renewal.",
+      "activeMemberBody": "Your VIP subscription is active. Your perks are already enabled on your account.",
+      "activeMemberProfileCta": "View my badge on my profile",
+      "plansEyebrow": "Recurring support",
+      "plansTitle": "Join the VIP Club",
+      "plansLead": "Predictable monthly support that covers servers, archive storage, and guarantees a site with no paywalls.",
+      "previewEyebrow": "Live preview",
+      "previewTitle": "What you actually unlock",
+      "previewLead": "No hollow promises: every perk listed here activates automatically as soon as your subscription is confirmed.",
+      "previewSampleName": "Son Goku",
+      "previewProfileLabel": "Your profile, leaderboard, and tier lists",
+      "previewProfileNote": "Your badge appears automatically next to your username once your Discord account is linked.",
+      "previewComfortLabel": "Reading comfort and recognition",
+      "previewItemAds": "Ad-free browsing on eligible placements whenever you are signed in.",
+      "previewItemRanking": "Immediate visual distinction on the community leaderboard and on the tier lists you publish.",
+      "previewItemCredits": "Public donations (excluding anonymous ones) are thanked on the supporters wall and the Credits page.",
+      "transparencyEyebrow": "Capsule Corp transparency",
+      "transparencyTitle": "Where does every euro go?",
+      "transparencyLead": "Dragon Ball France is an independent fan-run project. Here is what your contribution pays for.",
+      "pillars": {
+        "hosting": {
+          "title": "Server and bandwidth",
+          "body": "Running the main server, database, and fast global delivery over Cloudflare."
+        },
+        "archives": {
+          "title": "Archives and databooks",
+          "body": "Object storage, chapter, volume, and episode indexing, plus Japanese transcription tooling."
+        },
+        "community": {
+          "title": "Discord bot and tools",
+          "body": "Continuous operation of the Shenron bot, leaderboards, quizzes, and public API."
+        },
+        "ethics": {
+          "title": "Zero paywall, zero data resale",
+          "body": "No article or reference entry locked behind a paywall, and no personal data ever sold."
+        }
+      },
+      "oneTimeEyebrow": "Spirit Bomb · Flexible donation",
+      "oneTimeTitle": "Not ready for a subscription? Send your energy once",
+      "oneTimeLead": "Pick a preset tier or custom amount through the secure form, or send a donation in seconds directly via PayPal.Me.",
+      "oneTimeCustomCta": "Choose a custom amount",
+      "tierDescriptions": {
+        "senzu": "A quick boost to help keep the DBFR servers running smoothly.",
+        "dragon_ball": "Direct support for wiki indexing and archive maintenance.",
+        "kamehameha": "A strong power-up for media and databook storage.",
+        "genki_dama": "Major support to preserve the Dragon Ball archive long term."
+      },
+      "paypalMeTierLink": "Or {amount} via PayPal.Me",
+      "paypalMeEyebrow": "Direct link without creating an account",
+      "paypalMeTitle": "Support instantly via PayPal.Me",
+      "paypalMeDescription": "Prefer to send a tip straight from PayPal without filling out a form? Use our official PayPal.Me/DragonBallFr link with any amount you choose.",
+      "paypalMeButton": "Open PayPal.Me/DragonBallFr",
+      "fullDonationsPageLink": "Open the dedicated donations page",
+      "viewCreditsHall": "View credits and supporters",
+      "freeHelpEyebrow": "Other ways to help",
+      "freeHelpTitle": "Can’t donate right now? You can still help DBFR",
+      "freeHelpLead": "The community thrives just as much from editorial contributions and participation as from financial support.",
+      "freeHelp": {
+        "wiki": {
+          "title": "Improve the encyclopedia",
+          "body": "Fix an entry, add a canonical source, or submit an editorial improvement.",
+          "cta": "Contribute to the wiki"
+        },
+        "tierlists": {
+          "title": "Publish a tier list",
+          "body": "Share your rankings of characters, sagas, or transformations with other fans.",
+          "cta": "Create a tier list"
+        },
+        "discord": {
+          "title": "Join Discord",
+          "body": "Join discussions, report issues, and help keep the community active.",
+          "cta": "Open Discord"
+        },
+        "credits": {
+          "title": "Explore our sources",
+          "body": "Review the technical stack, rights holders, and open project data.",
+          "cta": "View credits"
+        }
+      },
+      "faqEyebrow": "Frequently asked questions",
+      "faqTitle": "Everything you should know",
+      "faq": {
+        "cancel": {
+          "q": "Can I cancel my VIP subscription at any time?",
+          "a": "Yes. You can cancel in one click from your account’s Subscription and payments page. Your perks stay active until the end of your current billing period."
+        },
+        "alwaysFree": {
+          "q": "Will the site or encyclopedia ever go behind a paywall?",
+          "a": "No. The encyclopedia, entries, rankings, and community tools stay free for everyone. The VIP Club is voluntary support rewarded with ad-free browsing and profile badges."
+        },
+        "payments": {
+          "q": "Are payments secure?",
+          "a": "Yes. Card payments are processed by Stripe and PayPal payments directly by PayPal. Dragon Ball France never stores payment card details."
+        },
+        "paypalMe": {
+          "q": "What is the difference between the donation form and PayPal.Me?",
+          "a": "The built-in form (Stripe or PayPal) records your donation in your account history and on the public supporters wall. PayPal.Me/DragonBallFr lets you send a direct tip in seconds without an account."
+        },
+        "badges": {
+          "q": "How does my VIP Club or Sacred Dragon badge appear?",
+          "a": "Once your subscription is active on an account linked with Discord, your badge automatically appears on your public profile, on the leaderboard, and on your published tier lists."
+        }
+      }
     },
     "cardPayment": "Card (Stripe)",
     "paypalCompleted": "PayPal payment confirmed. Thank you for your support!",
@@ -5220,6 +5354,7 @@
       "metaDescription": "Support Dragon Ball France with a one-time donation, by card (Stripe) or PayPal.",
       "description": "One-time donations help pay for the site’s hosting and storage. Pay by card (Stripe) or with PayPal.",
       "amountsTitle": "Suggested amounts",
+      "paypalMeCta": "Direct PayPal.Me",
       "give": "Give {amount}",
       "tiers": {
         "senzu": "Senzu bean",
@@ -5247,7 +5382,9 @@
         "providerLegend": "Payment method",
         "submit": "Donate {amount}",
         "redirecting": "Redirecting to payment…",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "paypalMeDirectHint": "Prefer a direct tip without a form?",
+        "paypalMeDirectLink": "Use PayPal.Me"
       }
     },
     "errors": {

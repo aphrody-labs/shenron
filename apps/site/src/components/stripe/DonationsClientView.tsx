@@ -3,8 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { LienExterne } from "@aphrody/shenron-ui/icones";
+import {
+  DragonBallSphere,
+  KiAura,
+  SenzuBean,
+  ShenronSilhouette,
+} from "@aphrody/shenron-ui/toriyama";
 import { DonationModal, type DonationTierId } from "@/components/stripe/DonationModal";
-import { DONATION_TIERS } from "@/lib/billing-catalog";
+import { DONATION_TIERS, PAYPAL_ME_URL, buildPaypalMeUrl } from "@/lib/billing-catalog";
 
 type PublicDonation = { id: string; donorName: string; amount: number; message: string | null };
 type Wall = { state: "loading" } | { state: "error" } | { state: "ready"; items: PublicDonation[] };
@@ -14,6 +21,13 @@ const ANONYMOUS_SENTINEL = "Guerrier Z Anonyme";
 
 const LINK =
   "inline-flex min-h-11 items-center text-sm text-white/80 underline underline-offset-4 hover:text-dbz-yellow";
+
+const TIER_ICONS: Record<(typeof DONATION_TIERS)[number]["id"], () => React.ReactNode> = {
+  senzu: () => <SenzuBean size={32} decorative />,
+  dragon_ball: () => <DragonBallSphere stars={4} size={32} decorative />,
+  kamehameha: () => <KiAura size={36} color="blue" decorative />,
+  genki_dama: () => <ShenronSilhouette size={36} decorative />,
+};
 
 export function DonationsClientView() {
   const t = useTranslations("billing.donations");
@@ -79,7 +93,7 @@ export function DonationsClientView() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <button
           type="button"
           onClick={() => open("dragon_ball")}
@@ -87,6 +101,15 @@ export function DonationsClientView() {
         >
           {t("title")}
         </button>
+        <a
+          href={PAYPAL_ME_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="toriyama-btn-secondary inline-flex min-h-12 items-center gap-2 normal-case tracking-normal text-[0.9375rem]"
+        >
+          <span>{t("paypalMeCta")}</span>
+          <LienExterne size={15} aria-hidden />
+        </a>
         <Link href="/vip" className={LINK}>
           {tBilling("vipLink")}
         </Link>
@@ -109,16 +132,34 @@ export function DonationsClientView() {
           {DONATION_TIERS.map((tier) => (
             <li
               key={tier.id}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-dbz-border bg-dbz-card px-4 py-3"
+              className="toriyama-panel flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3.5"
             >
-              <span className="text-[0.9375rem] text-white">{t(`tiers.${tier.id}`)}</span>
-              <button
-                type="button"
-                onClick={() => open(tier.id)}
-                className="toriyama-btn-secondary normal-case tracking-normal tabular-nums"
-              >
-                {t("give", { amount: formatEuros(tier.amount) })}
-              </button>
+              <div className="flex min-w-0 items-center gap-3">
+                <span aria-hidden className="shrink-0">
+                  {TIER_ICONS[tier.id]()}
+                </span>
+                <span className="font-semibold text-[0.9375rem] text-white">
+                  {t(`tiers.${tier.id}`)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => open(tier.id)}
+                  className="toriyama-btn-secondary normal-case tracking-normal tabular-nums"
+                >
+                  {t("give", { amount: formatEuros(tier.amount) })}
+                </button>
+                <a
+                  href={buildPaypalMeUrl(tier.amount)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${t("paypalMeCta")} ${formatEuros(tier.amount)}`}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-dbz-yellow/35 px-2.5 text-xs font-semibold text-dbz-yellow transition-colors hover:border-dbz-yellow hover:bg-dbz-yellow/10"
+                >
+                  <LienExterne size={14} aria-hidden />
+                </a>
+              </div>
             </li>
           ))}
         </ul>

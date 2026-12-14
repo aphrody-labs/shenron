@@ -7,6 +7,8 @@ import { PageHeader } from "@aphrody/shenron-ui/layout/PageHeader";
 import { ogMeta } from "@/lib/og";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { Avatar } from "@/components/Avatar";
+import { VipBadge } from "@/components/stripe/VipBadge";
+import { getVipTiersByDiscordIds } from "@/lib/vip-entitlements";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 
 export const metadata: Metadata = {
@@ -49,6 +51,7 @@ export default async function LeaderboardPage({
   const metric = query.metric === "zeni" ? "zeni" : "xp";
   const period = query.period === "month" ? "month" : "general";
   const entries = await getShenronLeaderboard(LIMIT, true, 60, metric, period);
+  const vipTiers = await getVipTiersByDiscordIds(entries.map((entry) => entry.discordId));
   // The route already renders per request (it reads `searchParams`), so reading
   // the locale cookie here does not cost a cached document.
   const t = await getTranslations("communaute.classements");
@@ -164,9 +167,14 @@ export default async function LeaderboardPage({
                           className="rounded-none border-2 border-dbz-border group-hover:border-dbz-orange transition-colors"
                         />
                       )}
-                      <span className="font-bold text-white group-hover:text-dbz-orange transition-colors">
-                        {e.username ??
-                          t("leaderboard.warriorFallback", { id: e.discordId.slice(-4) })}
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-white group-hover:text-dbz-orange transition-colors">
+                          {e.username ??
+                            t("leaderboard.warriorFallback", { id: e.discordId.slice(-4) })}
+                        </span>
+                        {vipTiers.has(e.discordId) && (
+                          <VipBadge tier={vipTiers.get(e.discordId)!} compact />
+                        )}
                       </span>
                     </a>
                   </td>

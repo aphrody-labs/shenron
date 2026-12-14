@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Croix } from "@aphrody/shenron-ui/icones";
-import { DONATION_TIERS } from "@/lib/billing-catalog";
+import { Croix, LienExterne } from "@aphrody/shenron-ui/icones";
+import { DONATION_TIERS, buildPaypalMeUrl } from "@/lib/billing-catalog";
 import Link from "next/link";
 import {
   PROVIDER_LABEL_KEY,
@@ -317,6 +317,18 @@ export function DonationModal({
                 </p>
               ),
           )}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dbz-yellow/35 bg-dbz-yellow/5 px-3.5 py-2.5 text-xs text-white/80">
+            <span>{td("paypalMeDirectHint")}</span>
+            <a
+              href={buildPaypalMeUrl(amountValid ? amount : undefined)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-dbz-yellow underline underline-offset-4 hover:text-white"
+            >
+              <span>{td("paypalMeDirectLink")}</span>
+              <LienExterne size={13} aria-hidden />
+            </a>
+          </div>
         </fieldset>
 
         <div className="mt-6 flex flex-col-reverse gap-3 border-t border-dbz-border pt-5 sm:flex-row sm:justify-end">

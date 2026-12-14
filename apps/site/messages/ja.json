@@ -879,6 +879,10 @@
       "contactTitle": "コンテンツの報告・削除依頼",
       "contactDiscord": "Discord で連絡する",
       "readLicence": "ライセンスを読む",
+      "supportersTitle": "コミュニティの支援者",
+      "supportersCta": "VIPクラブに参加",
+      "supportersLead": "サーバー運営、アーカイブの保存、そしてDragon Ball Franceの無料公開を支えてくださる皆さまに感謝します。",
+      "supportersEmpty": "公開の寄付が届き次第、ここに表示されます。",
       "subtitle": "DBFR は、ボランティアが運営する<strong>非営利</strong>の<strong>フランス語圏ファンによるコミュニティサイト</strong>です。いかなる権利者とも提携していません。このページでは、使用しているコンテンツ、データ、技術の出典をすべて掲載しています。",
       "rightsLead": "<strong>Dragon Ball、Dragon Ball Z、Dragon Ball Super、Dragon Ball Daima</strong>、およびそこから生まれたすべてのキャラクター、場所、技、グラフィック要素は、各権利者の独占的財産です。本サイトに掲載されているキャラクター画像、漫画のスキャン、アニメのスチル、公式アートワークはすべて、以下の権利者に帰属します：",
       "roles": {
@@ -5159,21 +5163,151 @@
   "billing": {
     "vip": {
       "title": "VIPクラブ",
-      "description": "サイトを支援するサブスクリプションです。ログイン中は対象の広告枠に広告が表示されません。",
-      "monthly": "月額プラン",
-      "annual": "年額プラン",
-      "monthlyDescription": "毎月更新されます。アカウントからいつでも解約できます。",
-      "annualDescription": "毎年更新されます。月額プラン10か月分と同じ料金です。",
+      "description": "百科事典、アーカイブ、コミュニティを誰でも無料で利用できるよう、Dragon Ball Franceを支援するプランです。",
+      "monthly": "Z戦士パス（月額）",
+      "annual": "神龍パス（年額）",
+      "monthlyRank": "月額・いつでも解約可",
+      "annualRank": "年額・特別支援",
+      "annualBadge": "2か月分お得・17%オフ",
+      "cancelAnytimeShort": "アカウントからワンクリックで解約できます。",
+      "monthlyDescription": "毎月更新されます。ご自身のペースで気軽にサイトを支援できます。",
+      "annualDescription": "毎年更新されます。月額10か月分の料金で、金色の「神龍」バッジが有効になります。",
       "perMonth": "/ 月",
       "perYear": "/ 年",
-      "equivalentMonthly": "月あたり {amount} 相当",
+      "equivalentMonthly": "月あたり {amount} 相当（2か月分お得）",
       "benefitAds": "ログイン中、対象の広告枠に広告が表示されません",
-      "benefitSupport": "サイトのサーバー費用の支援になります",
-      "stripe": "カードで登録",
+      "benefitBadge": "プロフィール、ランキング、ティアリストにVIPクラブバッジを表示",
+      "benefitBadgeAnnual": "プロフィール、ランキング、ティアリストに金色の「神龍」バッジを表示",
+      "benefitSavings": "月額プランより17%お得（2か月分無料）",
+      "benefitSupport": "サーバー運営、アーカイブ保存、無料公開の維持を直接支援",
+      "badgeMonthly": "VIPクラブ",
+      "badgeAnnual": "神龍VIP",
+      "paymentMethodLabel": "お支払い方法",
+      "stripe": "カードで登録（Stripe）",
       "paypal": "PayPalで登録",
-      "metaDescription": "Dragon Ball Franceを支援し、対象の広告を非表示にする月額・年額のサブスクリプション。",
-      "note": "サブスクリプションの有無にかかわらず、サイトのコンテンツはすべて無料です。",
-      "redirecting": "支払いページに移動しています…"
+      "metaDescription": "VIPクラブまたは単発寄付（Stripe・PayPal・PayPal.Me）でDragon Ball Franceを支援し、全コンテンツの無料公開を支えます。",
+      "note": "サブスクリプションの有無にかかわらず、サイトのコンテンツはすべて100%無料です。",
+      "redirecting": "支払いページに移動しています…",
+      "heroEyebrow": "神龍召喚・コミュニティ支援",
+      "heroTitle": "Dragon Ball Franceに元気を分けよう",
+      "heroSubtitle": "出典付き百科事典、漫画・データブックアーカイブ、DBFR TV、クイズ、Discordボットまで、インフラを支える皆さまの支援で無料公開を続けています。",
+      "trustFree": "知識への課金壁ゼロ",
+      "trustCancel": "ワンクリックで解約",
+      "trustSecure": "Stripe・PayPal・PayPal.Me対応",
+      "heroPrimaryCta": "VIPクラブを見る",
+      "heroDonationCta": "単発で寄付する",
+      "paypalMeQuickCta": "PayPal.Meで直接支援",
+      "genkiGaugeEyebrow": "今月の元気玉",
+      "genkiGaugeLead": "サーバー・ストレージ費用に対する今月の支援見込み（有効なVIP＋今月の寄付）。",
+      "genkiGaugeOf": "/ 目標 {goal}（月額）",
+      "genkiGaugePercent": "今月の目標の {percent}% に到達",
+      "genkiGaugeVips": "有効なVIPメンバー {count} 人",
+      "genkiGaugeDonations": "今月の寄付 {count} 件",
+      "activeMemberTitle": "{name}さん、ご支援ありがとうございます",
+      "activeMemberRenews": "VIPサブスクリプションは有効です。次回更新日は {date} です。",
+      "activeMemberEnds": "VIPサブスクリプションは {date} まで有効です（自動更新なし）。",
+      "activeMemberBody": "VIPサブスクリプションは有効です。特典はすでにアカウントへ反映されています。",
+      "activeMemberProfileCta": "プロフィールでバッジを見る",
+      "plansEyebrow": "継続支援プラン",
+      "plansTitle": "VIPクラブに参加する",
+      "plansLead": "毎月の安定した支援が、サーバー維持・アーカイブ保管・完全無料公開を支えます。",
+      "previewEyebrow": "特典プレビュー",
+      "previewTitle": "実際に有効になる特典",
+      "previewLead": "空約束はしません。ここに記載した特典はすべて登録確認後すぐに有効になります。",
+      "previewSampleName": "孫悟空",
+      "previewProfileLabel": "プロフィール・ランキング・ティアリスト",
+      "previewProfileNote": "Discordアカウントが連携されていれば、名前の横にバッジが自動表示されます。",
+      "previewComfortLabel": "快適な閲覧とクレジット掲載",
+      "previewItemAds": "ログイン中、対象の広告枠を非表示にして快適に閲覧できます。",
+      "previewItemRanking": "コミュニティランキングや公開ティアリストで支援バッジが表示されます。",
+      "previewItemCredits": "公開の寄付（匿名を除く）は寄付一覧とクレジットページに掲載されます。",
+      "transparencyEyebrow": "カプセルコーポレーション透明性",
+      "transparencyTitle": "支援金の使い道",
+      "transparencyLead": "Dragon Ball Franceは独立したファン運営プロジェクトです。支援は以下の実費に充てられます。",
+      "pillars": {
+        "hosting": {
+          "title": "サーバーと帯域幅",
+          "body": "メインサーバー、データベース、Cloudflare経由の高速配信の維持。"
+        },
+        "archives": {
+          "title": "アーカイブとデータブック",
+          "body": "オブジェクトストレージ、巻・話の索引化、日本語文字起こし作業。"
+        },
+        "community": {
+          "title": "Discordボットとツール",
+          "body": "Shenronボット、ランキング、クイズ、公開APIの継続運用。"
+        },
+        "ethics": {
+          "title": "課金壁ゼロ・データ販売ゼロ",
+          "body": "記事や資料を有料限定にせず、個人データの販売も一切行いません。"
+        }
+      },
+      "oneTimeEyebrow": "元気玉・単発寄付",
+      "oneTimeTitle": "月額なしでもOK。一回だけの支援も大歓迎",
+      "oneTimeLead": "安全なフォームから目安額または自由金額で寄付するか、PayPal.Meから数秒で直接送金できます。",
+      "oneTimeCustomCta": "別の金額を選ぶ",
+      "tierDescriptions": {
+        "senzu": "DBFRサーバーの稼働を回復させる気軽なひと押し。",
+        "dragon_ball": "百科事典の索引化とアーカイブ維持を直接支援。",
+        "kamehameha": "メディアやデータブックの保存容量を力強く強化。",
+        "genki_dama": "ドラゴンボールアーカイブを長期的に支える大きな支援。"
+      },
+      "paypalMeTierLink": "またはPayPal.Meで {amount}",
+      "paypalMeEyebrow": "アカウント登録なしで直接支援",
+      "paypalMeTitle": "PayPal.Meから今すぐ支援する",
+      "paypalMeDescription": "フォーム入力なしでPayPalから直接送りたい場合は、公式リンク PayPal.Me/DragonBallFr から好きな金額を送れます。",
+      "paypalMeButton": "PayPal.Me/DragonBallFrを開く",
+      "fullDonationsPageLink": "寄付専用ページを開く",
+      "viewCreditsHall": "クレジットと支援者を見る",
+      "freeHelpEyebrow": "その他の貢献方法",
+      "freeHelpTitle": "金銭的な支援が難しくても、DBFRを助けられます",
+      "freeHelpLead": "コミュニティは資金支援だけでなく、記事への貢献や参加によって成り立っています。",
+      "freeHelp": {
+        "wiki": {
+          "title": "百科事典を充実させる",
+          "body": "項目の修正、公式出典の追加、編集提案で精度を高められます。",
+          "cta": "Wikiに貢献する"
+        },
+        "tierlists": {
+          "title": "ティアリストを公開する",
+          "body": "キャラクターや編、変身のランキングを作ってファンと共有できます。",
+          "cta": "ティアリストを作る"
+        },
+        "discord": {
+          "title": "Discordに参加する",
+          "body": "議論への参加や不具合報告でコミュニティを盛り上げられます。",
+          "cta": "Discordを開く"
+        },
+        "credits": {
+          "title": "出典と技術を見る",
+          "body": "プロジェクトの技術構成、権利表記、オープンデータを確認できます。",
+          "cta": "クレジットを見る"
+        }
+      },
+      "faqEyebrow": "よくある質問",
+      "faqTitle": "支援の前に知っておきたいこと",
+      "faq": {
+        "cancel": {
+          "q": "VIPサブスクリプションはいつでも解約できますか？",
+          "a": "はい。アカウントの「サブスクリプションと支払い」ページからワンクリックで解約できます。支払い済み期間の終了まで特典は継続します。"
+        },
+        "alwaysFree": {
+          "q": "サイトや百科事典が有料化されることはありますか？",
+          "a": "ありません。百科事典、項目、ランキング、コミュニティ機能は誰でも無料のままです。VIPクラブは広告非表示とバッジで応える任意の支援です。"
+        },
+        "payments": {
+          "q": "決済は安全ですか？",
+          "a": "はい。カード決済はStripe、PayPal決済はPayPalが直接処理します。Dragon Ball Franceがカード情報を保存することはありません。"
+        },
+        "paypalMe": {
+          "q": "寄付フォームとPayPal.Meの違いは何ですか？",
+          "a": "内蔵フォーム（Stripe・PayPal）はアカウント履歴と公開寄付一覧に自動記録されます。PayPal.Me/DragonBallFrはサイト登録なしで数秒で直接送金できます。"
+        },
+        "badges": {
+          "q": "VIPクラブ・神龍バッジはどのように表示されますか？",
+          "a": "Discordと連携済みのアカウントでVIPが有効になると、公開プロフィール、ランキング、公開ティアリストに自動で表示されます。"
+        }
+      }
     },
     "cardPayment": "カード（Stripe）",
     "paypalCompleted": "PayPalの支払いを確認しました。ご支援ありがとうございます。",
@@ -5220,6 +5354,7 @@
       "metaDescription": "カード（Stripe）またはPayPalで、Dragon Ball Franceに単発の寄付ができます。",
       "description": "単発の寄付は、サイトのサーバー費用とストレージ費用の支払いに役立ちます。カード（Stripe）またはPayPalで支払えます。",
       "amountsTitle": "金額の目安",
+      "paypalMeCta": "PayPal.Meで直接支援",
       "give": "{amount}を寄付",
       "tiers": {
         "senzu": "仙豆",
@@ -5247,7 +5382,9 @@
         "providerLegend": "支払い方法",
         "submit": "{amount}を寄付する",
         "redirecting": "支払いページに移動しています…",
-        "cancel": "キャンセル"
+        "cancel": "キャンセル",
+        "paypalMeDirectHint": "フォームなしで直接送金しますか？",
+        "paypalMeDirectLink": "PayPal.Meを使う"
       }
     },
     "errors": {
