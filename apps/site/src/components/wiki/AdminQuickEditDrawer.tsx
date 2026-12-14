@@ -6,6 +6,7 @@ import { CocheCercle, Croix, Enregistrer } from "@aphrody/shenron-ui/icones";
 import { QueryProvider } from "@aphrody/shenron-ui/admin/QueryProvider";
 import { useT } from "@/components/T";
 import { ApiError, apiAt } from "@/lib/admin-api";
+import { buildSubmitBody } from "@/lib/wiki-fields";
 import { prepareStudioSubmission, toStudioDraft } from "@/lib/wiki-studio-draft";
 import { SmartField } from "@/components/admin/SmartField";
 import { CharacterStatsPanel } from "@/components/admin/CharacterStatsPanel";
@@ -178,30 +179,98 @@ function AdminQuickEditDrawerInner({
         return;
       }
       if (isVirtualVariant && variantSeed) {
-        const overrides = await prepareStudioSubmission(draft, null, [...fields], "create");
+        const overrides = buildSubmitBody({ ...draft }, null, [...fields], {
+          mode: "create",
+          table: "db_character_variants",
+        });
         const created = await ensurePersistedVariant(client, variantSeed, overrides);
         setResolvedId(Number(created.id));
         setIsVirtualVariant(false);
         setRow(created);
         setSavedOk(true);
+        if (typeof window !== "undefined" && typeof created.image === "string") {
+          window.dispatchEvent(
+            new CustomEvent("shenron:character-portrait-updated", {
+              detail: {
+                characterId: Number(effectiveCharacterId),
+                variantId: Number(created.id),
+                image: created.image,
+              },
+            }),
+          );
+        }
         onSaved?.(created);
         router.refresh();
-        setTimeout(onClose, 350);
+        setTimeout(onClose, 250);
         return;
       }
       if (!row) throw new Error("Ligne non chargée");
-      const body = await prepareStudioSubmission(draft, row, [...fields], "edit");
-      const res = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
-        `/${table}/${encodeURIComponent(String(resolvedId))}`,
-        body,
-      );
-      setSavedOk(true);
-      if (res.row) {
-        setRow(res.row);
-        onSaved?.(res.row);
+      const rawBody = buildSubmitBody({ ...draft }, row, [...fields], {
+        mode: "edit",
+        table,
+      });
+      // Send only fields whose draft value actually changed so untouched columns never fail validation.
+      const changedBody: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(rawBody)) {
+        const prev = row[k] != null ? String(row[k]) : "";
+        const next = draft[k] ?? "";
+        if (prev !== next) changedBody[k] = v;
       }
+      const payloadToSend = Object.keys(changedBody).length > 0 ? changedBody : rawBody;
+      if (Object.keys(payloadToSend).length === 0) {
+        setSavedOk(true);
+        setTimeout(onClose, 200);
+        return;
+      }
+      let res: { ok: boolean; row?: Record<string, unknown> };
+      try {
+        // Only attach CAS snapshot for tables that require optimistic locking; db_characters/etc. update directly.
+        const body =
+          table === "db_character_variants"
+            ? await prepareStudioSubmission(draft, row, Object.keys(payloadToSend), "edit")
+            : payloadToSend;
+        res = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
+          `/${table}/${encodeURIComponent(String(resolvedId))}`,
+          body,
+        );
+      } catch (firstErr) {
+        if (firstErr instanceof ApiError && firstErr.status === 409) {
+          const fresh = await client.get<Record<string, unknown>>(
+            `/${table}/${encodeURIComponent(String(resolvedId))}`,
+          );
+          const retryBody =
+            table === "db_character_variants"
+              ? await prepareStudioSubmission(draft, fresh, Object.keys(payloadToSend), "edit")
+              : payloadToSend;
+          res = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
+            `/${table}/${encodeURIComponent(String(resolvedId))}`,
+            retryBody,
+          );
+        } else {
+          throw firstErr;
+        }
+      }
+      setSavedOk(true);
+      const savedRow = res.row ?? { ...row, ...payloadToSend };
+      setRow(savedRow);
+      if (
+        typeof window !== "undefined" &&
+        (table === "db_characters" || table === "db_character_variants") &&
+        typeof savedRow.image === "string"
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("shenron:character-portrait-updated", {
+            detail: {
+              characterId: Number(effectiveCharacterId),
+              variantId: table === "db_character_variants" ? Number(resolvedId) : null,
+              image: savedRow.image,
+            },
+          }),
+        );
+      }
+      onSaved?.(savedRow);
       router.refresh();
-      setTimeout(onClose, 350);
+      setTimeout(onClose, 250);
     } catch (err) {
       const msg =
         err instanceof ApiError
@@ -217,27 +286,45 @@ function AdminQuickEditDrawerInner({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex justify-end bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="flex h-full w-full max-w-2xl flex-col border-l border-dbz-orange/35 bg-dbz-bg shadow-2xl">
-        <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/50 px-5 py-4">
-          <div className="min-w-0">
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-dbz-orange/40 bg-dbz-bg shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-5 py-3.5">
+          <div className="min-w-0 flex-1">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
               {t("wikiAdminUi.liveEdit")}
             </p>
-            <h2 className="truncate font-saiyan text-xl uppercase text-white">{title}</h2>
+            <h2 className="truncate font-saiyan text-lg uppercase text-white sm:text-xl">
+              {title}
+            </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("wikiAdminUi.close")}
-            className="btn btn-ghost px-2.5 py-2"
-          >
-            <Croix className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {(!panel || panel === "new-variant") && (
+              <button
+                type="button"
+                disabled={loading || saving || uploading}
+                onClick={() => void handleSave()}
+                className="btn btn-primary h-9 px-3.5 text-xs"
+              >
+                <Enregistrer className="h-3.5 w-3.5" />
+                {saving ? t("common.loading") : t("common.save")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("wikiAdminUi.close")}
+              className="btn btn-ghost h-9 px-2.5"
+            >
+              <Croix className="h-4 w-4" />
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">

@@ -199,14 +199,41 @@ export function VariantAppearancesPanel({
         altText: altText.trim() || "Apparence",
         visible: true,
       };
+      let savedRow: Record<string, unknown> | undefined;
       if (adding) {
-        await client.post("/db_character_variant_appearances", payload);
+        const res = await client.post<{ ok: boolean; row?: Record<string, unknown> }>(
+          "/db_character_variant_appearances",
+          payload,
+        );
+        savedRow = res.row;
         setStatus({ ok: true, msg: "Apparence ajoutée à cette version." });
         setAdding(false);
       } else if (editingId != null) {
-        await client.put(`/db_character_variant_appearances/${editingId}`, payload);
+        const res = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
+          `/db_character_variant_appearances/${editingId}`,
+          payload,
+        );
+        savedRow = res.row;
         setStatus({ ok: true, msg: "Apparence mise à jour." });
         setEditingId(null);
+      }
+      if (typeof window !== "undefined") {
+        const tid = payload.transformationId;
+        const resolvedLabel =
+          (tid != null ? transfoNameMap.get(tid) : null) || payload.altText || "Apparence";
+        window.dispatchEvent(
+          new CustomEvent("shenron:character-portrait-updated", {
+            detail: {
+              characterId: Number(characterId),
+              variantId: targetVariantId,
+              appearance: {
+                id: Number(savedRow?.id ?? editingId ?? Date.now()),
+                image: payload.image,
+                label: resolvedLabel,
+              },
+            },
+          }),
+        );
       }
       await qc.invalidateQueries({
         queryKey: ["wiki-studio-variant-appearances", String(targetVariantId)],
@@ -252,9 +279,31 @@ export function VariantAppearancesPanel({
 
       {(adding || editingId != null) && (
         <div className="space-y-3 rounded-xl border border-dbz-orange/35 bg-black/40 p-4">
-          <h4 className="font-saiyan text-sm uppercase text-dbz-orange">
-            {adding ? "Nouvelle apparence (3:4)" : `Apparence #${editingId}`}
-          </h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-saiyan text-sm uppercase text-dbz-orange">
+              {adding ? "Photo de forme (3:4 / 1:1)" : `Apparence #${editingId}`}
+            </h4>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-ghost h-8 px-2.5 text-xs"
+                onClick={() => {
+                  setAdding(false);
+                  setEditingId(null);
+                }}
+              >
+                {tw("cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={!image.trim() || saving}
+                onClick={() => void save()}
+                className="btn btn-primary h-8 px-3 text-xs"
+              >
+                <Enregistrer className="h-3.5 w-3.5" /> {saving ? tw("loading") : tw("save")}
+              </button>
+            </div>
+          </div>
           <select
             className="input text-xs"
             value={transformationId}

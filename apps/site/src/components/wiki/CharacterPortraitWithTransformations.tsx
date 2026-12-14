@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { ViewTransition } from "@aphrody/shenron-ui/layout/ViewTransition";
 import { WikiImg } from "@/components/wiki/WikiImg";
@@ -42,11 +42,65 @@ export function CharacterPortraitWithTransformations({
   editContext?: PortraitEditContext;
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [liveSrc, setLiveSrc] = useState<string>(src);
+  const [liveAppearances, setLiveAppearances] = useState<PortraitAppearance[]>(appearances);
   const [editTarget, setEditTarget] = useState<PortraitAppearance | "new" | "list" | null>(null);
   const me = useMe();
   const editMode = useAdminEditMode();
   const canEditForms = Boolean(me?.isAdmin && editMode && editContext);
-  const selected = appearances.find((appearance) => appearance.id === selectedId);
+
+  useEffect(() => {
+    setLiveSrc(src);
+  }, [src]);
+
+  useEffect(() => {
+    setLiveAppearances(appearances);
+  }, [appearances]);
+
+  useEffect(() => {
+    if (!editContext) return;
+    const onPortraitUpdated = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          characterId?: number;
+          variantId?: number | null;
+          image?: string;
+          appearance?: PortraitAppearance;
+        }>
+      ).detail;
+      if (!detail || detail.characterId !== editContext.characterId) return;
+      if (detail.image) {
+        setLiveSrc(detail.image);
+      }
+      if (detail.appearance) {
+        const nextApp = detail.appearance;
+        const norm = (s: string) =>
+          s
+            .normalize("NFD")
+            .replace(/\p{Diacritic}/gu, "")
+            .toLowerCase()
+            .trim();
+        setLiveAppearances((prev) => {
+          const idx = prev.findIndex(
+            (item) => item.id === nextApp.id || norm(item.label) === norm(nextApp.label),
+          );
+          if (idx >= 0) {
+            const copy = [...prev];
+            copy[idx] = nextApp;
+            return copy;
+          }
+          return [...prev, nextApp];
+        });
+        setSelectedId(nextApp.id);
+      }
+    };
+    window.addEventListener("shenron:character-portrait-updated", onPortraitUpdated);
+    return () => {
+      window.removeEventListener("shenron:character-portrait-updated", onPortraitUpdated);
+    };
+  }, [editContext]);
+
+  const selected = liveAppearances.find((appearance) => appearance.id === selectedId);
 
   return (
     <>
@@ -55,7 +109,7 @@ export function CharacterPortraitWithTransformations({
         <div aria-hidden className="halftone absolute inset-0 z-0 opacity-10" />
         <ViewTransition name={viewTransitionName} share="morph">
           <WikiImg
-            src={selected?.image ?? src}
+            src={selected?.image ?? liveSrc}
             fallback={selected ? null : fallback}
             alt={selected ? `${alt} — ${selected.label}` : alt}
             loading="eager"
@@ -78,23 +132,23 @@ export function CharacterPortraitWithTransformations({
             ) : (
               <button
                 type="button"
-                onClick={() => setEditTarget(appearances.length > 0 ? "list" : "new")}
+                onClick={() => setEditTarget(liveAppearances.length > 0 ? "list" : "new")}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/70 bg-black/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange shadow-md backdrop-blur-sm transition-all hover:bg-dbz-orange hover:text-black"
               >
                 <Pencil className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{appearances.length > 0 ? "Formes du portrait" : "+ Photo de forme"}</span>
+                <span>{liveAppearances.length > 0 ? "Formes du portrait" : "+ Photo de forme"}</span>
               </button>
             )}
           </div>
         )}
 
-        {(appearances.length > 0 || canEditForms) && (
+        {(liveAppearances.length > 0 || canEditForms) && (
           <fieldset
             aria-label={appearanceLabel}
             className="pointer-events-none absolute inset-0 z-20 min-w-0"
           >
             <div className="pointer-events-auto absolute bottom-2 right-2 flex max-h-[calc(100%-1rem)] flex-col gap-1.5 overflow-y-auto">
-              {appearances.map((appearance) => (
+              {liveAppearances.map((appearance) => (
                 <div key={appearance.id} className="relative">
                   <button
                     type="button"
@@ -155,7 +209,7 @@ export function CharacterPortraitWithTransformations({
           id={editContext.variantId}
           characterId={editContext.characterId}
           variantSeed={editContext.variantSeed}
-          displayedAppearances={appearances}
+          displayedAppearances={liveAppearances}
           initialAppearance={editTarget === "list" ? null : editTarget}
           title={`Formes · ${editContext.variantTitle}`}
           panel="variant-appearances"

@@ -48,20 +48,25 @@ export function isSyntheticVariantId(id: string | number | null | undefined): bo
   return Number.isFinite(n) && n < 1;
 }
 
-/** Find an existing persisted DB variant matching `seed.slug` for `seed.characterId`. */
+/** Find an existing persisted DB variant matching `seed.slug` or `sagaId` for `seed.characterId`. */
 export async function findExistingDbVariant(
   client: WikiAdminClient,
   characterId: string | number,
   slug: string,
+  sagaId?: number | null,
 ): Promise<Record<string, unknown> | null> {
   const res = await client.get<{ rows?: Record<string, unknown>[] }>(
     `/db_character_variants?as=byParent&col=characterId&id=${encodeURIComponent(String(characterId))}`,
   );
   const rows = res.rows ?? [];
   const target = slug.trim().toLowerCase();
-  return (
-    rows.find((r) => String(r.slug ?? "").trim().toLowerCase() === target) ?? null
-  );
+  const bySlug = rows.find((r) => String(r.slug ?? "").trim().toLowerCase() === target);
+  if (bySlug) return bySlug;
+  if (typeof sagaId === "number" && sagaId > 0) {
+    const bySaga = rows.find((r) => Number(r.sagaId) === sagaId);
+    if (bySaga) return bySaga;
+  }
+  return null;
 }
 
 /** Resolve the best matching `db_sagas.id` for a curated variant seed. */
@@ -88,11 +93,13 @@ export async function resolveDbSagaId(
   });
   if (exact) return Number(exact.value);
 
-  // Token overlap score (e.g. "saiyan", "namek", "freezer", "cell", "boo", "buu", "moro", "granola", "daima", "baby")
   const tokens = new Set(
     `${wantedName} ${wantedSlug}`
       .split(" ")
-      .filter((tok) => tok.length >= 3 && !["saga", "arc", "des", "les", "pour", "dbs", "dbz"].includes(tok)),
+      .filter(
+        (tok) =>
+          tok.length >= 3 && !["saga", "arc", "des", "les", "pour", "dbs", "dbz"].includes(tok),
+      ),
   );
   let bestOpt: { value: string; score: number } | null = null;
   for (const opt of options) {
@@ -113,17 +120,27 @@ export async function resolveDbSagaId(
 
 /**
  * Ensure a curated variant exists as a real row in `bot.db_character_variants`.
- * Returns the persisted row (with a positive `id`).
+ * Returns the persisted row (with a positive `id`). If a matching row already
+ * exists by slug or (characterId, sagaId), applies `overrides` to it cleanly.
  */
 export async function ensurePersistedVariant(
   client: WikiAdminClient,
   seed: CuratedVariantSeed,
   overrides: Record<string, unknown> = {},
 ): Promise<Record<string, unknown>> {
-  const existing = await findExistingDbVariant(client, seed.characterId, seed.slug);
-  if (existing && Number(existing.id) > 0) return existing;
-
   const sagaId = await resolveDbSagaId(client, seed);
+  const existing = await findExistingDbVariant(client, seed.characterId, seed.slug, sagaId);
+  if (existing && Number(existing.id) > 0) {
+    if (Object.keys(overrides).length > 0) {
+      const updated = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
+        `/db_character_variants/${encodeURIComponent(String(existing.id))}`,
+        overrides,
+      );
+      return updated.row ?? { ...existing, ...overrides };
+    }
+    return existing;
+  }
+
   const payload: Record<string, unknown> = {
     characterId: Number(seed.characterId),
     sagaId,
@@ -144,12 +161,28 @@ export async function ensurePersistedVariant(
     visible: true,
     ...overrides,
   };
-  const created = await client.post<{ ok: boolean; row?: Record<string, unknown> }>(
-    "/db_character_variants",
-    payload,
-  );
-  if (!created.row || Number(created.row.id) < 1) {
-    throw new Error("Impossible de créer la variante en base.");
+  try {
+    const created = await client.post<{ ok: boolean; row?: Record<string, unknown> }>(
+      "/db_character_variants",
+      payload,
+    );
+    if (!created.row || Number(created.row.id) < 1) {
+      throw new Error("Impossible de créer la variante en base.");
+    }
+    return created.row;
+  } catch (err) {
+    // Handle race or (characterId, sagaId) unique conflict by locating and updating the existing row.
+    const fallback = await findExistingDbVariant(client, seed.characterId, seed.slug, sagaId);
+    if (fallback && Number(fallback.id) > 0) {
+      if (Object.keys(overrides).length > 0) {
+        const updated = await client.put<{ ok: boolean; row?: Record<string, unknown> }>(
+          `/db_character_variants/${encodeURIComponent(String(fallback.id))}`,
+          overrides,
+        );
+        return updated.row ?? { ...fallback, ...overrides };
+      }
+      return fallback;
+    }
+    throw err;
   }
-  return created.row;
 }
