@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /** Binary image contract shared by the editor and its authenticated upload route. */
-export const MAX_ADMIN_IMAGE_BYTES = 50 * 1024 * 1024;
-export const ADMIN_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
+export const MAX_ADMIN_IMAGE_BYTES = 100 * 1024 * 1024;
+export const ADMIN_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/avif,image/*";
 
 export function sniffAdminImage(bytes: Uint8Array): { type: string; ext: string } | null {
   const startsWith = (signature: number[]) =>

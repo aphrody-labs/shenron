@@ -9,6 +9,47 @@ import { assetUrl } from "@/lib/assets";
 import { ADMIN_IMAGE_ACCEPT, adminImageUploadError } from "@/lib/admin-image-upload";
 import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
 
+const AUTO_OPTIMIZE_BYTES = 8 * 1024 * 1024;
+
+/** Convert any browser-decodable image (AVIF, BMP, oversized PNG/JPEG…) to WebP/PNG before upload. */
+async function normalizeBrowserImage(file: File): Promise<File> {
+  const err = await adminImageUploadError(file);
+  if (!err && file.size <= AUTO_OPTIMIZE_BYTES) return file;
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("decode_failed"));
+      el.src = objectUrl;
+    });
+    const maxDim = 2400;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : canvas.toBlob((png) => resolve(png), "image/png")),
+        "image/webp",
+        0.92,
+      );
+    });
+    if (!blob) return file;
+    const mime = blob.type === "image/png" ? "image/png" : "image/webp";
+    const ext = mime === "image/png" ? "png" : "webp";
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
+    return new File([blob], `${baseName}.${ext}`, { type: mime, lastModified: Date.now() });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 interface Props {
   /** Valeur courante (chemin DB `./assets/...`, `/wiki/...` ou URL http). */
   value: string;
@@ -58,13 +99,14 @@ export function ImageField({
       onUploadStateChange?.(true);
       setError(null);
       try {
-        const invalid = await adminImageUploadError(file);
+        const prepared = await normalizeBrowserImage(file);
+        const invalid = await adminImageUploadError(prepared);
         if (invalid) {
           setError(t(invalid));
           return;
         }
         const fd = new FormData();
-        fd.append("file", file, file.name);
+        fd.append("file", prepared, prepared.name);
         fd.append("subdir", subdir);
         const res = await fetch("/api/admin/upload", {
           method: "POST",
@@ -74,7 +116,9 @@ export function ImageField({
         const data = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
         if (!res.ok || !data.path) {
           throw new Error(
-            t(res.status === 413 ? "tooLarge" : res.status === 415 ? "invalid" : "failed"),
+            data.error
+              ? `${t(res.status === 413 ? "tooLarge" : res.status === 415 ? "invalid" : "failed")} (${data.error})`
+              : t(res.status === 413 ? "tooLarge" : res.status === 415 ? "invalid" : "failed"),
           );
         }
         onChange(data.path);
@@ -90,10 +134,18 @@ export function ImageField({
   );
 
   const chooseImage = useCallback(
-    (file: File) => {
-      void upload(file);
+    async (file: File) => {
+      if (busyRef.current) return;
+      setError(null);
+      const prepared = await normalizeBrowserImage(file);
+      const invalid = await adminImageUploadError(prepared);
+      if (invalid) {
+        setError(t(invalid));
+        return;
+      }
+      setPendingFile(prepared);
     },
-    [upload],
+    [t],
   );
 
   const openOptionalCrop = useCallback(async () => {
@@ -123,12 +175,13 @@ export function ImageField({
         type: blob.type || "image/png",
         lastModified: Date.now(),
       });
-      const invalid = await adminImageUploadError(file);
+      const prepared = await normalizeBrowserImage(file);
+      const invalid = await adminImageUploadError(prepared);
       if (invalid) {
         setError(t(invalid));
         return;
       }
-      setPendingFile(file);
+      setPendingFile(prepared);
     } catch {
       setError(t("cropLoadFailed"));
     } finally {
@@ -352,7 +405,9 @@ export function ImageField({
               ? { portrait: t("cropBadgeList"), landscape: t("cropBadgeDetail") }
               : cropTarget === "item"
                 ? { wide: t("cropBadgeList"), landscape: t("cropBadgeDetail") }
-                : undefined
+                : cropAspect === "portrait"
+                  ? { portrait: "Fiche 3:4", square: "Miniature 1:1" }
+                  : undefined
           }
           onCancel={() => setPendingFile(null)}
           onConfirm={(cropped) => {

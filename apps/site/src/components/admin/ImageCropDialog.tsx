@@ -171,7 +171,7 @@ export function ImageCropDialog({
       ref={dialogRef}
       aria-label={t("cropTitle")}
       aria-modal="true"
-      className="fixed inset-0 z-[70] m-0 flex h-full max-h-full w-full max-w-none flex-col items-center justify-center overflow-y-auto bg-black/80 p-4 text-white backdrop-blur-sm"
+      className="fixed inset-0 z-[95] m-0 flex h-full max-h-full w-full max-w-none flex-col items-center justify-center overflow-y-auto bg-black/80 p-4 text-white backdrop-blur-sm"
       onCancel={(event) => {
         event.preventDefault();
         onCancel();
@@ -301,7 +301,7 @@ export function ImageCropDialog({
           <input
             type="range"
             min="1"
-            max="3"
+            max="4"
             step="0.01"
             value={zoom}
             aria-label={t("zoom")}
@@ -319,9 +319,16 @@ export function ImageCropDialog({
             {error}
           </p>
         )}
-        <footer className="flex justify-end gap-2 border-t border-white/10 pt-4">
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-white/10 pt-4">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {t("cancel")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost border-white/15"
+            onClick={() => onConfirm(file)}
+          >
+            {t("aspect.original")}
           </button>
           <button
             type="button"

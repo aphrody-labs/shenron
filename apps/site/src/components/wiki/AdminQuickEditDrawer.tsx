@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CocheCercle, Croix, Enregistrer } from "@aphrody/shenron-ui/icones";
+import { QueryProvider } from "@aphrody/shenron-ui/admin/QueryProvider";
 import { useT } from "@/components/T";
 import { ApiError, apiAt } from "@/lib/admin-api";
 import { prepareStudioSubmission, toStudioDraft } from "@/lib/wiki-studio-draft";
@@ -45,7 +46,15 @@ export interface QuickEditDrawerProps {
   onSaved?: (row: Record<string, unknown>) => void;
 }
 
-export function AdminQuickEditDrawer({
+export function AdminQuickEditDrawer(props: QuickEditDrawerProps) {
+  return (
+    <QueryProvider>
+      <AdminQuickEditDrawerInner {...props} />
+    </QueryProvider>
+  );
+}
+
+function AdminQuickEditDrawerInner({
   table,
   id,
   title,
