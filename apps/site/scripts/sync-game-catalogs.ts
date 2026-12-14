@@ -64,10 +64,17 @@ async function buildLegendsCatalog() {
   const picksMatch = charsHtml.match(/<script[^>]+id="picks"[^>]*>([\s\S]*?)<\/script>/i);
   const picks = picksMatch?.[1]
     ? (JSON.parse(picksMatch[1]) as {
+        tr?: [number, string, string][];
         ep: [number, string, string][];
         tg: [number, string, string][];
       })
-    : { ep: [], tg: [] };
+    : { tr: [], ep: [], tg: [] };
+
+  const trById = new Map<number, string>();
+  const traitCounts = new Map<string, number>();
+  for (const [id, label] of picks.tr ?? []) {
+    trById.set(id, label);
+  }
 
   const epById = new Map<number, string>();
   const episodes: string[] = [];
@@ -98,7 +105,9 @@ async function buildLegendsCatalog() {
     role: "Melee" | "Ranged" | "Defense" | "Support";
     tier: "Z+" | "Z" | "S+" | "S" | "A" | "B";
     basePower: number;
+    releaseIndex: number;
     tags: string[];
+    traits: string[];
     tagIds: number[];
     zAbilityTags: string[];
     zAbilityBasePct: number;
@@ -173,9 +182,16 @@ async function buildLegendsCatalog() {
 
     let episode = "Exclusif au jeu";
     const tags: string[] = [];
+    const traits: string[] = [];
     for (const tid of rawTagIds) {
       if (epById.has(tid)) {
         episode = epById.get(tid)!;
+      } else if (trById.has(tid)) {
+        const label = trById.get(tid)!;
+        if (!traits.includes(label)) {
+          traits.push(label);
+          traitCounts.set(label, (traitCounts.get(label) ?? 0) + 1);
+        }
       } else if (tgById.has(tid)) {
         const label = tgById.get(tid)!;
         if (!tags.includes(label)) {
@@ -227,7 +243,9 @@ async function buildLegendsCatalog() {
       role: ROLES[numId % ROLES.length]!,
       tier,
       basePower,
+      releaseIndex: idx,
       tags,
+      traits,
       tagIds: rawTagIds,
       zAbilityTags: tags.slice(0, 3),
       zAbilityBasePct:
@@ -268,7 +286,9 @@ async function buildLegendsCatalog() {
       role: "Support",
       tier: "S",
       basePower: 84,
+      releaseIndex: 999,
       tags: ["Supporter"],
+      traits: [],
       tagIds: [],
       zAbilityTags: ["Supporter"],
       zAbilityBasePct: 28,
@@ -385,11 +405,16 @@ async function buildLegendsCatalog() {
     .slice(0, 45)
     .map(([label]) => label);
 
+  const topTraits = [...traitCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([label]) => label);
+
   return {
     source: "https://fr.dblegends.net",
     updatedAt: new Date().toISOString(),
     episodes,
     tags: topTags,
+    traits: topTraits,
     units,
     equipments,
   };

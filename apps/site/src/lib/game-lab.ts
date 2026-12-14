@@ -22,6 +22,12 @@ import {
   type DokkanOwnedEntry,
   type DokkanUnit,
 } from "@/lib/dokkan-data";
+import {
+  getActiveDokkanMetaSeason,
+  getActiveLegendsPvpSeason,
+  getDokkanSeasonBonus,
+  getLegendsSeasonBoost,
+} from "@/lib/game-seasons";
 
 export interface SlotSuggestion {
   unitId: string;
@@ -190,6 +196,8 @@ export interface LegendsInGameUnitBuffs {
   isLeader: boolean;
   zAbilitiesReceived: number;
   zenkaiCaps: string[]; // names of bench/team units giving a Zenkai cap to this unit
+  seasonTier: string;
+  seasonAtkPct: number;
   totalZBonusPct: number;
   inGameHp: number;
   inGameStrikeAtk: number;
@@ -248,8 +256,11 @@ export function computeLegendsInGameBuffs(
     }
 
     const baseStats = computeLegendsUnitStats(receiver, effectiveOwned[receiver.id], equipMap);
-    // Apply Z-Ability + Zenkai Cap scaling to produce realistic in-game combat stats
-    const zScaleAtk = 1 + Math.min(2.4, totalZBonusPct / 160);
+    const pvpSeason = getActiveLegendsPvpSeason();
+    const sBoost = getLegendsSeasonBoost(receiver, pvpSeason);
+    // Apply Z-Ability + Zenkai Cap + Active PvP Season Boost scaling
+    const zScaleAtk = (1 + Math.min(2.4, totalZBonusPct / 160)) * (1 + sBoost.atkPct / 100);
+    const zScaleDef = (1 + Math.min(2.4, totalZBonusPct / 160)) * (1 + sBoost.defPct / 100);
     const zScaleHp = 1 + Math.min(0.65, zAbilitiesReceived * 0.06 + zenkaiCaps.length * 0.04);
 
     out.push({
@@ -258,11 +269,13 @@ export function computeLegendsInGameBuffs(
       isLeader: rIdx === 0,
       zAbilitiesReceived,
       zenkaiCaps,
+      seasonTier: sBoost.tier,
+      seasonAtkPct: sBoost.atkPct,
       totalZBonusPct: Math.round(totalZBonusPct),
       inGameHp: Math.round(baseStats.hp * zScaleHp),
       inGameStrikeAtk: Math.round(baseStats.strikeAtk * zScaleAtk),
       inGameBlastAtk: Math.round(baseStats.blastAtk * zScaleAtk),
-      inGameDef: Math.round(((baseStats.strikeDef + baseStats.blastDef) / 2) * zScaleAtk),
+      inGameDef: Math.round(((baseStats.strikeDef + baseStats.blastDef) / 2) * zScaleDef),
     });
   }
 
@@ -472,10 +485,16 @@ export function runBestInGameLegendsAi(
   const unitMap = Object.fromEntries(roster.map((u) => [u.id, u]));
   const equipMap = Object.fromEntries(equipPool.map((e) => [e.id, e]));
 
-  // Top fighters pool for Core (ULTRA & recent LL/SP)
+  const pvpSeason = getActiveLegendsPvpSeason();
+  // Top fighters pool for Core weighted automatically by the Active PvP Season Meta!
   const coreCandidates = [...roster]
     .filter((u) => u.rarity === "ULTRA" || u.rarity === "LL" || u.rarity === "SP")
-    .sort((a, b) => b.basePower - a.basePower)
+    .sort(
+      (a, b) =>
+        b.basePower +
+        getLegendsSeasonBoost(b, pvpSeason).aiScoreBonus * 0.35 -
+        (a.basePower + getLegendsSeasonBoost(a, pvpSeason).aiScoreBonus * 0.35),
+    )
     .slice(0, 45);
 
   const zenkaiBenchPool = roster.filter((u) => u.zenkaiEligible);
@@ -559,7 +578,11 @@ export function runBestInGameLegendsAi(
       if (u) maxOwned[id] = getLegendsMaxEntry(u, equipPool);
     }
     const analysis = analyzeLegendsTeam(slots, maxOwned, unitMap, equipMap);
-    const total = analysis.totalScore + analysis.zenkaiBuffCount * 220;
+    const seasonBonus = core.reduce(
+      (acc, c) => acc + getLegendsSeasonBoost(c, pvpSeason).aiScoreBonus,
+      0,
+    );
+    const total = analysis.totalScore + analysis.zenkaiBuffCount * 220 + seasonBonus;
     if (total > bestScore) {
       bestScore = total;
       bestSlots = slots;
@@ -579,8 +602,14 @@ export function runBestInGameLegendsAi(
  */
 export function runBestInGameDokkanAi(roster: readonly DokkanUnit[]) {
   const unitMap = Object.fromEntries(roster.map((u) => [u.id, u]));
+  const dkSeason = getActiveDokkanMetaSeason();
   const topPool = [...roster]
-    .sort((a, b) => b.basePower - a.basePower)
+    .sort(
+      (a, b) =>
+        b.basePower +
+        getDokkanSeasonBonus(b, dkSeason) * 0.3 -
+        (a.basePower + getDokkanSeasonBonus(a, dkSeason) * 0.3),
+    )
     .slice(0, 90);
   const maxOwned: Record<string, DokkanOwnedEntry> = {};
   for (const u of topPool) maxOwned[u.id] = getDokkanMaxEntry(u);

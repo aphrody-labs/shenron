@@ -45,7 +45,9 @@ export interface LegendsUnit {
   role: LegendsRole;
   tier: LegendsTier;
   basePower: number;
+  releaseIndex?: number;
   tags: readonly string[];
+  traits?: readonly string[];
   tagIds?: readonly number[];
   zAbilityTags: readonly string[];
   zAbilityBasePct: number;

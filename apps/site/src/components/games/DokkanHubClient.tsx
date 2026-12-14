@@ -47,6 +47,13 @@ import {
   runBestInGameDokkanAi,
   suggestDokkanSlotReplacements,
 } from "@/lib/game-lab";
+import { getActiveDokkanMetaSeason, getDokkanSeasonBonus } from "@/lib/game-seasons";
+import {
+  DokkanRotationSimulator,
+  GameFarmChecklist,
+  GameTierListBuilder,
+  type FarmTaskItem,
+} from "@/components/games/GameProTools";
 import {
   GameBoxAdvisorStrip,
   GameBoxStatsDashboard,
@@ -67,7 +74,7 @@ interface Props {
 
 const LOCAL_STORAGE_KEY = "shenron.dokkan.box.v2";
 const DUPE_OPTIONS: readonly DokkanDupePct[] = [55, 69, 79, 90, 100];
-const PAGE_SIZE = 72; // 12 rows x 6 cards
+const PAGE_SIZE = 120; // 10 rows x 12 cards on PC (20 rows x 6 on phone)
 const ALL_TYPES: readonly DokkanType[] = ["AGL", "TEQ", "INT", "STR", "PHY"];
 const ALL_RARITIES: readonly DokkanRarity[] = ["LR", "TUR"];
 
@@ -101,6 +108,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     roster && roster.length > 0 ? roster : [...DOKKAN_ROSTER],
   );
   const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const dkSeason = useMemo(() => getActiveDokkanMetaSeason(), []);
 
   const fullRoster = catalogUnits;
   const unitMap = useMemo<Record<string, DokkanUnit>>(
@@ -108,7 +116,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     [fullRoster],
   );
 
-  const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
+  const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "tierlist" | "community">(
+    "builder",
+  );
   const hasInitialSavedTeam = Boolean(initialState.teams[0]?.slotIds?.some(Boolean));
   const [maxStatsMode, setMaxStatsMode] = useState(!hasInitialSavedTeam);
   const [aiScope, setAiScope] = useState<"box" | "all">("box");
@@ -832,6 +842,47 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     };
   }, [compareTeamId, boxState.teams, boxState.owned, unitMap]);
 
+  const farmTasks = useMemo<FarmTaskItem[]>(() => {
+    const out: FarmTaskItem[] = [];
+    for (const [id, ent] of Object.entries(boxState.owned)) {
+      const u = unitMap[id];
+      if (!u || out.length >= 6) continue;
+      if (u.ezaAvailable && !ent.eza) {
+        out.push({
+          id: `eza-${id}`,
+          category: "ZLR / EZA",
+          label: `Éveiller ${u.name} en ZLR/EZA`,
+          costHint: "30 niveaux Z-Battle requis",
+        });
+      } else if (u.sezaAvailable && !ent.seza) {
+        out.push({
+          id: `seza-${id}`,
+          category: "Super EZA",
+          label: `Éveiller ${u.name} en Super EZA`,
+          costHint: "Médailles Super Z-Battle",
+        });
+      } else if (ent.linkLevel < 10 && u.basePower >= 88) {
+        out.push({
+          id: `ll-${id}`,
+          category: "Link Leveling",
+          label: `${u.name} : LL ${ent.linkLevel} → 10`,
+          costHint: "Zone 31-4 / 34-4 Quête",
+        });
+      }
+    }
+    return out;
+  }, [boxState.owned, unitMap]);
+
+  const tierListUnits = useMemo(
+    () =>
+      fullRoster.map((u) => {
+        const bonus = getDokkanSeasonBonus(u, dkSeason);
+        const autoTier = bonus >= 35 ? "Z+" : u.tier;
+        return { id: u.id, name: u.name, imageUrl: u.imageUrl, defaultTier: autoTier };
+      }),
+    [fullRoster, dkSeason],
+  );
+
   const inspectUnit = inspectUnitId ? unitMap[inspectUnitId] ?? null : null;
 
   const runBossCounter = () => {
@@ -856,13 +907,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-200">
                 {fullRoster.length} Cartes LR/TUR
               </span>
+              <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-200">
+                🏆 Saison #{dkSeason.seasonNumber} · {dkSeason.daysRemaining}j
+              </span>
             </div>
             <h1 className="mt-1.5 font-display text-xl sm:text-3xl font-extrabold tracking-tight text-white">
               QG Dokkan Battle
             </h1>
-            <p className="hidden sm:block mt-1 max-w-2xl text-sm text-zinc-300">
-              Cartes carrées 6 par ligne, pastilles Super/Extrême &amp; icônes LR/UR officielles,
-              Potentiel 55 %–100 % ★, Sphères d&apos;aptitude, Mémoires et Optimiseur IA.
+            <p className="hidden sm:block mt-1 max-w-2xl text-xs text-amber-200/90 font-semibold">
+              {dkSeason.title} — Pondération méta automatique active dans l&apos;IA &amp; Tier List.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -935,6 +988,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               { id: "box", label: `Box (${ownedCount})` },
               { id: "ai", label: "IA & Boss" },
               { id: "summon", label: "Portails ×10" },
+              { id: "tierlist", label: "Tier List" },
               { id: "community", label: "Communauté" },
             ] as const
           ).map((t) => (
@@ -1430,6 +1484,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             </div>
           </div>
 
+          <DokkanRotationSimulator slots={slots} unitMap={unitMap} />
+
           <GameTeamComparator
             teamA={{
               name: teamName,
@@ -1449,6 +1505,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             title="Assistant Priorités Link Leveling, EZA & Pièces Dokkan"
             items={boxAdvice}
           />
+
+          <GameFarmChecklist game="dokkan" tasks={farmTasks} />
 
           <GameTacticalGuide game="dokkan" />
         </section>
@@ -1740,130 +1798,52 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 px-1">
             <span>
               <strong className="text-white">{Math.min(visibleCount, filteredBox.length)}</strong> /{" "}
-              <strong className="text-white">{filteredBox.length}</strong> cartes
+              <strong className="text-white">{filteredBox.length}</strong> cartes (12/ligne sur PC · 6/ligne sur mobile)
             </span>
             <span className="text-[10px] sm:text-[11px] text-zinc-500">
-              <span className="sm:hidden">Touche une carte pour Box / % / Orbes</span>
-              <span className="hidden sm:inline">
-                Clique sur « + Box » · « ⚙ » Potentiel &amp; Sphères · Nom = Fiche
-              </span>
+              Clique sur une carte pour Box / Potentiel / Sphères / Fiche
             </span>
           </div>
 
-          {/* 6-Per-Row Square Grid — 6 cards per row EVEN ON PHONE! */}
-          <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
+          {/* 12-Per-Row on PC, 6-Per-Row on Mobile — Ultra-clean square box! */}
+          <div className="grid grid-cols-6 lg:grid-cols-12 gap-1 sm:gap-1.5">
             {filteredBox.slice(0, visibleCount).map((unit) => {
               const entry = boxState.owned[unit.id];
               const isOwned = Boolean(entry);
-              const stats = computeDokkanUnitStats(unit, entry, 200, analysis.supportMemory);
 
               return (
                 <div
                   key={unit.id}
-                  onClick={() => {
-                    if (typeof window !== "undefined" && window.innerWidth < 640) {
-                      setConfigUnitId(unit.id);
-                    }
-                  }}
-                  className={`game-tile rounded-lg sm:rounded-xl border flex flex-col justify-between p-1 sm:p-2 ${
+                  onClick={() => setConfigUnitId(unit.id)}
+                  title={`${unit.name} (${getDokkanUnitSaga(unit)}) — Cliquer pour configurer`}
+                  className={`game-tile rounded-lg border flex flex-col justify-between p-1 cursor-pointer ${
                     isOwned
                       ? "border-red-400 shadow-[0_0_12px_rgba(239,68,68,0.28)]"
-                      : "border-white/12 opacity-90"
+                      : "border-white/12 opacity-90 hover:border-white/40"
                   }`}
                 >
                   {renderArtBackground(unit, false)}
 
                   {/* Top: Official LR/UR + Official Super/Extreme Type Orb */}
-                  <div className="relative z-10 flex items-start justify-between gap-0.5 sm:gap-1">
+                  <div className="relative z-10 flex items-start justify-between gap-0.5">
                     {renderOfficialBadges(unit, entry)}
                   </div>
 
-                  {/* Mobile ultra-clean bottom star/dupe indicator */}
-                  <div className="relative z-10 mt-auto sm:hidden text-center leading-none">
+                  {/* Clean compact bottom: Dupe ★% / Name */}
+                  <div className="relative z-10 mt-auto text-center leading-tight">
                     {entry ? (
                       <span
-                        className={`text-[8px] font-black drop-shadow ${
+                        className={`text-[8px] sm:text-[9px] font-black drop-shadow ${
                           entry.dupePct === 100 ? "rainbow-star" : "text-amber-300"
                         }`}
                       >
                         ★{entry.dupePct}%
                       </span>
                     ) : (
-                      <span className="text-[7px] font-bold text-white/75 truncate block">
-                        {unit.name.split(" ")[0]}
+                      <span className="block truncate text-[7px] sm:text-[8px] font-bold text-white/85 drop-shadow">
+                        {unit.name}
                       </span>
                     )}
-                  </div>
-
-                  {/* Desktop rich bottom overlay */}
-                  <div className="relative z-10 mt-auto hidden sm:block space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
-                        {getDokkanUnitSaga(unit)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => cycleDupePct(unit)}
-                        title="Cliquer pour changer le Potentiel (55% → 100% ★)"
-                        className="cursor-pointer rounded bg-black/60 px-1 py-0.5 hover:bg-black/80"
-                      >
-                        <DokkanPotentialStar dupePct={entry?.dupePct ?? 55} />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setInspectUnitId(unit.id)}
-                      title="Ouvrir la fiche complète (meilleurs partenaires de liens)"
-                      className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
-                    >
-                      {unit.name}
-                    </button>
-
-                    <div className="flex items-center justify-between text-[9px] font-bold">
-                      <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
-                      <span className="text-amber-300">ATQ {fmtStat(stats.atk)}</span>
-                    </div>
-
-                    <div className="flex items-center gap-1 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleOwned(unit)}
-                        className={`flex-1 rounded py-1 text-[10px] font-extrabold cursor-pointer ${
-                          isOwned
-                            ? "bg-emerald-500 text-zinc-950"
-                            : "bg-black/75 border border-white/20 text-zinc-200 hover:border-red-400"
-                        }`}
-                      >
-                        {isOwned ? "✓ Box" : "+ Box"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => quickAddToTeam(unit.id)}
-                        title="Ajouter à l'équipe active"
-                        className="rounded bg-black/75 border border-amber-400/40 px-1.5 py-1 text-[9px] font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
-                      >
-                        +Éq
-                      </button>
-                      {isOwned && (
-                        <button
-                          type="button"
-                          onClick={() => setConfigUnitId(unit.id)}
-                          title="Potentiel, Liens & Sphères"
-                          className="rounded bg-black/75 border border-sky-400/40 px-1.5 py-1 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25 cursor-pointer"
-                        >
-                          ⚙
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setCropUnitId(unit.id)}
-                        title="Recadrer l'image"
-                        className="rounded bg-black/75 border border-white/20 px-1.5 py-1 text-[10px] font-bold text-amber-300 hover:border-amber-400 cursor-pointer"
-                      >
-                        ✂
-                      </button>
-                    </div>
                   </div>
                 </div>
               );
@@ -2125,6 +2105,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           onAddPullsToBox={handleAddSummonPulls}
         />
       )}
+
+      {/* TAB 4B: TIER LIST BUILDER */}
+      {tab === "tierlist" && <GameTierListBuilder game="dokkan" units={tierListUnits} />}
 
       {/* TAB 5: COMMUNITY GALLERY & BOX LEADERBOARD */}
       {tab === "community" && (

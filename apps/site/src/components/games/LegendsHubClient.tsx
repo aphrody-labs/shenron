@@ -60,6 +60,13 @@ import {
 } from "@/components/games/GameExtrasPanels";
 import { LegendsUnitInspectorModal } from "@/components/games/GameUnitInspectorModal";
 import { GameArtworkCropModal } from "@/components/games/GameArtworkCropModal";
+import {
+  GameFarmChecklist,
+  GameTierListBuilder,
+  type FarmTaskItem,
+  type TierUnitBrief,
+} from "@/components/games/GameProTools";
+import { getActiveLegendsPvpSeason, getLegendsSeasonBoost } from "@/lib/game-seasons";
 
 interface Props {
   initialAuthenticated: boolean;
@@ -69,7 +76,7 @@ interface Props {
 
 const LOCAL_STORAGE_KEY = "shenron.dblegends.box.v2";
 const EQUIP_RANKS: readonly LegendsEquipRank[] = ["Godly", "Z+", "Z", "S", "A"];
-const PAGE_SIZE = 72; // 12 rows x 6 cards
+const PAGE_SIZE = 120; // 10 rows x 12 on PC, 20 rows x 6 on phone
 const ALL_ELEMENTS: readonly LegendsElement[] = ["RED", "YEL", "PUR", "GRN", "BLU"];
 const ALL_RARITIES: readonly LegendsRarity[] = ["ULTRA", "LL", "SP", "EX", "HE"];
 
@@ -125,7 +132,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   ]);
   const [catalogEpisodes, setCatalogEpisodes] = useState<string[]>(() => [...LEGENDS_EPISODES]);
   const [catalogTags, setCatalogTags] = useState<string[]>(() => [...LEGENDS_TAGS]);
+  const [catalogTraits, setCatalogTraits] = useState<string[]>([]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const activeSeason = useMemo(() => getActiveLegendsPvpSeason(), []);
 
   const fullRoster = catalogUnits;
   const unitMap = useMemo<Record<string, LegendsUnit>>(
@@ -137,7 +146,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     [catalogEquips],
   );
 
-  const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
+  const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "tierlist" | "community">(
+    "builder",
+  );
   const hasInitialSavedTeam = Boolean(initialState.teams[0]?.slotIds?.some(Boolean));
   const [maxStatsMode, setMaxStatsMode] = useState(!hasInitialSavedTeam);
   const [aiScope, setAiScope] = useState<"box" | "all">("box");
@@ -181,6 +192,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const [tagSearch, setTagSearch] = useState("");
   const [onlyZenkai, setOnlyZenkai] = useState(false);
   const [onlyTagSwitch, setOnlyTagSwitch] = useState(false);
+  const [onlySeasonBoost, setOnlySeasonBoost] = useState(false);
+  const [selectedTraits, setSelectedTraits] = useState<string[]>([]);
+  const [traitsPanelOpen, setTraitsPanelOpen] = useState(false);
   const [ownedFilter, setOwnedFilter] = useState<"all" | "owned" | "missing">("all");
   const [sortBy, setSortBy] = useState<LegendsSortKey>("recent");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -219,6 +233,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             equipments?: LegendsEquipmentDef[];
             episodes?: string[];
             tags?: string[];
+            traits?: string[];
           } | null,
         ) => {
           if (!active || !data?.units?.length) return;
@@ -226,6 +241,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           if (data.equipments?.length) setCatalogEquips(data.equipments);
           if (data.episodes?.length) setCatalogEpisodes(data.episodes);
           if (data.tags?.length) setCatalogTags(data.tags);
+          if (data.traits?.length) setCatalogTraits(data.traits);
           setCatalogLoaded(true);
           setAiForcedLeader((cur) => cur || data.units![0]!.id);
           setEnemyTrio((cur) => (cur.length > 0 ? cur : data.units!.slice(0, 3).map((u) => u.id)));
@@ -573,13 +589,21 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     setSelectedTags((prev) => (prev.includes(tg) ? prev.filter((x) => x !== tg) : [...prev, tg]));
   };
 
+  const toggleTraitFilter = (tr: string) => {
+    setSelectedTraits((prev) =>
+      prev.includes(tr) ? prev.filter((x) => x !== tr) : [...prev, tr],
+    );
+  };
+
   const activeFilterCount =
     selectedElems.length +
     selectedRarities.length +
     (filterEpisode !== "ALL" ? 1 : 0) +
     selectedTags.length +
+    selectedTraits.length +
     (onlyZenkai ? 1 : 0) +
     (onlyTagSwitch ? 1 : 0) +
+    (onlySeasonBoost ? 1 : 0) +
     (ownedFilter !== "all" ? 1 : 0) +
     (search.trim() ? 1 : 0);
 
@@ -589,9 +613,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     setSelectedRarities([]);
     setFilterEpisode("ALL");
     setSelectedTags([]);
+    setSelectedTraits([]);
     setTagSearch("");
     setOnlyZenkai(false);
     setOnlyTagSwitch(false);
+    setOnlySeasonBoost(false);
     setOwnedFilter("all");
     setSortBy("recent");
   };
@@ -655,6 +681,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
       }
       if (onlyZenkai && !u.zenkaiEligible) return false;
       if (onlyTagSwitch && !u.isTagSwitch && !u.tagElement) return false;
+      if (onlySeasonBoost) {
+        const boost = getLegendsSeasonBoost(u, activeSeason);
+        if (boost.tier !== "Vedette" && boost.tier !== "Tier Z") return false;
+      }
+      if (selectedTraits.length > 0) {
+        const unitTraits = u.traits ?? [];
+        if (!selectedTraits.every((tr) => unitTraits.includes(tr))) return false;
+      }
       if (
         q &&
         !matchesGameSearch(q, `${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`)
@@ -690,9 +724,12 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     selectedRarities,
     filterEpisode,
     selectedTags,
+    selectedTraits,
     tagMatchMode,
     onlyZenkai,
     onlyTagSwitch,
+    onlySeasonBoost,
+    activeSeason,
     ownedFilter,
     sortBy,
     boxState.owned,
@@ -706,9 +743,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     selectedRarities,
     filterEpisode,
     selectedTags,
+    selectedTraits,
     tagMatchMode,
     onlyZenkai,
     onlyTagSwitch,
+    onlySeasonBoost,
     ownedFilter,
     sortBy,
   ]);
@@ -948,6 +987,61 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     setCounterResult(buildLegendsCounterTeam(enemyTrio, boxState.owned, fullRoster, catalogEquips));
   };
 
+  const farmTasks = useMemo<FarmTaskItem[]>(() => {
+    const out: FarmTaskItem[] = [];
+    for (const [id, ent] of Object.entries(boxState.owned)) {
+      const u = unitMap[id];
+      if (!u) continue;
+      if ((u.rarity === "ULTRA" || u.rarity === "LL") && ent.stars < 6) {
+        out.push({
+          id: `stars_${id}`,
+          category: "Multi-Pouvoir Z",
+          label: `Monter ${u.name} à 6★ (actuellement ${ent.stars}★)`,
+          costHint: "Cap. Z Tier III + Stats +6%",
+        });
+      }
+      if (u.zenkaiEligible && ent.zenkai < 7) {
+        out.push({
+          id: `zenkai_${id}`,
+          category: "Zenkai Rush",
+          label: `Éveiller ${u.name} en Zenkai VII (actuellement Z${ent.zenkai})`,
+          costHint: "Débloque Cap Zenkai +35%/40%",
+        });
+      }
+      if (!ent.artsBoost && (u.rarity === "ULTRA" || u.rarity === "LL")) {
+        out.push({
+          id: `arts_${id}`,
+          category: "Arts Boost 99",
+          label: `Maxer les Arts de ${u.name} (99/99/99)`,
+          costHint: "+13 000 ATK / DEF en PvP",
+        });
+      }
+      if (out.length >= 10) break;
+    }
+    return out;
+  }, [boxState.owned, unitMap]);
+
+  const tierListUnits = useMemo<TierUnitBrief[]>(
+    () =>
+      fullRoster.map((u) => {
+        const boost = getLegendsSeasonBoost(u, activeSeason);
+        const defaultTier: TierUnitBrief["defaultTier"] =
+          boost.tier === "Vedette" && u.rarity === "ULTRA"
+            ? "Z+"
+            : boost.tier === "Vedette" || (boost.tier === "Tier Z" && u.rarity === "ULTRA")
+              ? "Z"
+              : boost.tier === "Tier Z" || u.rarity === "LL"
+                ? "S+"
+                : boost.tier === "Tier S"
+                  ? "S"
+                  : u.rarity === "SP"
+                    ? "A"
+                    : "B";
+        return { id: u.id, name: u.name, imageUrl: u.imageUrl, defaultTier };
+      }),
+    [fullRoster, activeSeason],
+  );
+
   const configUnit = configUnitId ? unitMap[configUnitId] ?? null : null;
   const configEntry = configUnitId ? boxState.owned[configUnitId] : undefined;
   const cropTargetUnit = cropUnitId ? unitMap[cropUnitId] ?? null : null;
@@ -965,13 +1059,16 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-200">
                 {fullRoster.length} Persos · {catalogEquips.length} Équip.
               </span>
+              <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-200">
+                🏆 Saison PvP #{activeSeason.seasonNumber} · Fin dans {activeSeason.daysRemaining}j
+              </span>
             </div>
             <h1 className="mt-1.5 font-display text-xl sm:text-3xl font-extrabold tracking-tight text-white">
               QG Dragon Ball Legends
             </h1>
             <p className="hidden sm:block mt-1 max-w-2xl text-sm text-zinc-300">
-              Cartes carrées 6 par ligne, pastilles &amp; raretés officielles du jeu, 3 équipements
-              par personnage, étoiles 1★–14★, Zenkai VII et Optimiseur IA PvP.
+              {activeSeason.title} (auto-actualisée chaque saison PvP) · 12 persos/ligne sur PC, 6
+              sur mobile · 42 mécaniques de combat, Zenkai VII et Optimiseur IA.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1040,6 +1137,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               { id: "box", label: `Box (${ownedCount})` },
               { id: "ai", label: "IA & PvP" },
               { id: "summon", label: "Portails ×10" },
+              { id: "tierlist", label: "Tier List" },
               { id: "community", label: "Communauté" },
             ] as const
           ).map((t) => (
@@ -1608,6 +1706,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             items={boxAdvice}
           />
 
+          <GameFarmChecklist game="legends" tasks={farmTasks} />
+
           <GameTacticalGuide game="legends" />
         </section>
       )}
@@ -1792,6 +1892,31 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 />
                 Tag Switch
               </button>
+              <button
+                type="button"
+                onClick={() => setOnlySeasonBoost((v) => !v)}
+                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                  onlySeasonBoost
+                    ? "border-amber-400 bg-amber-500/25 text-amber-100"
+                    : "border-white/15 bg-black/50 text-zinc-300"
+                }`}
+              >
+                🏆 Boost Saison
+              </button>
+              {catalogTraits.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTraitsPanelOpen((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    selectedTraits.length > 0 || traitsPanelOpen
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                      : "border-white/15 bg-black/60 text-zinc-200"
+                  }`}
+                >
+                  Mécaniques {selectedTraits.length > 0 ? `(${selectedTraits.length})` : ""}{" "}
+                  {traitsPanelOpen ? "▴" : "▾"}
+                </button>
+              )}
 
               <div className="ml-auto inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
                 {(
@@ -1829,6 +1954,56 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     <span className="text-amber-300">✕</span>
                   </button>
                 ))}
+              </div>
+            )}
+
+            {/* Active Checked Traits Chips */}
+            {selectedTraits.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedTraits.map((tr) => (
+                  <button
+                    key={tr}
+                    type="button"
+                    onClick={() => toggleTraitFilter(tr)}
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/30 cursor-pointer"
+                  >
+                    <span>⚡ {tr}</span>
+                    <span className="text-emerald-300">✕</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Multi-select Checkable Combat Mechanics Drawer (42 official traits) */}
+            {traitsPanelOpen && catalogTraits.length > 0 && (
+              <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2">
+                <div className="text-[11px] font-bold text-emerald-200">
+                  Mécaniques de combat officielles ({catalogTraits.length}) — coche une ou plusieurs
+                  mécaniques :
+                </div>
+                <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
+                  {catalogTraits.map((tr) => {
+                    const checked = selectedTraits.includes(tr);
+                    return (
+                      <label
+                        key={tr}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                          checked
+                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                            : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleTraitFilter(tr)}
+                          className="accent-emerald-400"
+                        />
+                        <span className="truncate">{tr}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1911,25 +2086,22 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             </span>
           </div>
 
-          {/* 6-Per-Row Square Grid — 6 cards per row EVEN ON PHONE! */}
-          <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
+          {/* 12-Per-Row Square Grid on PC (6-Per-Row on Phone) */}
+          <div className="grid grid-cols-6 lg:grid-cols-12 gap-1 sm:gap-1.5">
             {filteredBox.slice(0, visibleCount).map((unit) => {
               const entry = boxState.owned[unit.id];
               const isOwned = Boolean(entry);
-              const stats = computeLegendsUnitStats(unit, entry, equipMap);
+              const seasonBoost = getLegendsSeasonBoost(unit, activeSeason);
 
               return (
                 <div
                   key={unit.id}
-                  onClick={() => {
-                    if (typeof window !== "undefined" && window.innerWidth < 640) {
-                      setConfigUnitId(unit.id);
-                    }
-                  }}
-                  className={`game-tile rounded-lg sm:rounded-xl border flex flex-col justify-between p-1 sm:p-2 ${
+                  onClick={() => setConfigUnitId(unit.id)}
+                  title={`${unit.name} · ${unit.episode}${seasonBoost.tier !== "Standard" ? ` · ${seasonBoost.tier}` : ""}`}
+                  className={`game-tile rounded-lg sm:rounded-xl border flex flex-col justify-between p-1 cursor-pointer ${
                     isOwned
-                      ? "border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.28)]"
-                      : "border-white/12 opacity-90"
+                      ? "border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.3)]"
+                      : "border-white/12 opacity-90 hover:border-amber-400/50"
                   }`}
                 >
                   {renderArtBackground(unit, false)}
@@ -1944,114 +2116,62 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   )}
 
                   {/* Top: Official Rarity + Official Element Orb */}
-                  <div className="relative z-10 flex items-start justify-between gap-0.5 sm:gap-1">
+                  <div className="relative z-10 flex items-start justify-between gap-0.5">
                     {renderOfficialBadges(unit, entry?.zenkai ?? 0)}
                   </div>
 
-                  {/* Mobile ultra-clean bottom star/owned indicator */}
-                  <div className="relative z-10 mt-auto sm:hidden text-center leading-none">
-                    {entry ? (
-                      <span
-                        className={`text-[8px] font-black drop-shadow ${
-                          entry.stars > 7 ? "text-rose-400" : "text-amber-300"
-                        }`}
-                      >
-                        {entry.stars > 7 ? `${entry.stars - 7}★R` : `${entry.stars}★`}
-                      </span>
-                    ) : (
-                      <span className="text-[7px] font-bold text-white/75 truncate block">
-                        {unit.name.split(" ")[0]}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Desktop rich bottom overlay */}
-                  <div className="relative z-10 mt-auto hidden sm:block space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
-                        {unit.episode}
-                      </span>
-                      <div className="inline-flex items-center gap-0.5">
-                        {isOwned && (
-                          <button
-                            type="button"
-                            onClick={() => bumpStars(unit, -1)}
-                            title="-1 étoile"
-                            className="rounded bg-black/75 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
-                          >
-                            −
-                          </button>
-                        )}
-                        <LegendsStarsRow
-                          stars={entry ? entry.stars : unit.rarity === "ULTRA" ? 5 : 0}
-                        />
-                        {isOwned && (
-                          <button
-                            type="button"
-                            onClick={() => bumpStars(unit, 1)}
-                            title="+1 étoile"
-                            className="rounded bg-black/75 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
-                          >
-                            +
-                          </button>
-                        )}
+                  {/* Compact Bottom Overlay for 12-per-row PC & 6-per-row Phone */}
+                  <div className="relative z-10 mt-auto space-y-0.5">
+                    {seasonBoost.tier === "Vedette" && (
+                      <div className="inline-block rounded bg-amber-400/90 px-1 py-0 text-[7px] font-black text-zinc-950 leading-tight">
+                        BOOST
                       </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setInspectUnitId(unit.id)}
-                      title="Ouvrir la fiche complète"
-                      className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
-                    >
+                    )}
+                    <div className="truncate text-[9px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] leading-tight">
                       {unit.name}
-                    </button>
-
-                    <div className="flex items-center justify-between text-[9px] font-bold text-zinc-200">
-                      <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
-                      <span className="text-amber-300">
-                        ATK {fmtStat(Math.max(stats.strikeAtk, stats.blastAtk))}
-                      </span>
                     </div>
-
-                    <div className="flex items-center gap-1 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleOwned(unit)}
-                        className={`flex-1 rounded py-1 text-[10px] font-extrabold cursor-pointer ${
-                          isOwned
-                            ? "bg-emerald-500 text-zinc-950"
-                            : "bg-black/75 border border-white/20 text-zinc-200 hover:border-amber-400"
-                        }`}
-                      >
-                        {isOwned ? "✓ Box" : "+ Box"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => quickAddToTeam(unit.id)}
-                        title="Ajouter à l'équipe active"
-                        className="rounded bg-black/75 border border-purple-400/40 px-1.5 py-1 text-[9px] font-bold text-purple-200 hover:bg-purple-500/25 cursor-pointer"
-                      >
-                        +Éq
-                      </button>
-                      {isOwned && (
+                    <div className="flex items-center justify-between gap-0.5">
+                      {entry ? (
+                        <span
+                          className={`text-[8px] font-black drop-shadow ${
+                            entry.stars > 7 ? "text-rose-400" : "text-amber-300"
+                          }`}
+                        >
+                          {entry.stars > 7 ? `${entry.stars - 7}★R` : `${entry.stars}★`}
+                        </span>
+                      ) : (
+                        <span className="text-[8px] font-semibold text-zinc-400">—</span>
+                      )}
+                      <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => setConfigUnitId(unit.id)}
-                          title="Étoiles, Zenkai & Équipements"
-                          className="rounded bg-black/75 border border-sky-400/40 px-1.5 py-1 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                          onClick={() => toggleOwned(unit)}
+                          title={isOwned ? "Retirer de Ma Box" : "Ajouter à Ma Box"}
+                          className={`rounded px-1 py-0.5 text-[8px] font-black leading-none cursor-pointer ${
+                            isOwned
+                              ? "bg-emerald-500 text-zinc-950"
+                              : "bg-black/75 border border-white/20 text-zinc-200 hover:border-amber-400"
+                          }`}
                         >
-                          ⚙
+                          {isOwned ? "✓" : "+"}
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setCropUnitId(unit.id)}
-                        title="Recadrer l'image"
-                        className="rounded bg-black/75 border border-white/20 px-1.5 py-1 text-[10px] font-bold text-amber-300 hover:border-amber-400 cursor-pointer"
-                      >
-                        ✂
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => quickAddToTeam(unit.id)}
+                          title="Ajouter à l'équipe"
+                          className="hidden sm:inline rounded bg-black/75 border border-purple-400/45 px-1 py-0.5 text-[8px] font-black text-purple-200 leading-none hover:bg-purple-500/30 cursor-pointer"
+                        >
+                          Éq
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInspectUnitId(unit.id)}
+                          title="Fiche complète"
+                          className="hidden sm:inline rounded bg-black/75 border border-sky-400/45 px-1 py-0.5 text-[8px] font-black text-sky-200 leading-none hover:bg-sky-500/30 cursor-pointer"
+                        >
+                          i
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2321,7 +2441,10 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         />
       )}
 
-      {/* TAB 5: COMMUNITY GALLERY & BOX LEADERBOARD */}
+      {/* TAB 5: TIER LIST BUILDER */}
+      {tab === "tierlist" && <GameTierListBuilder game="legends" units={tierListUnits} />}
+
+      {/* TAB 6: COMMUNITY GALLERY & BOX LEADERBOARD */}
       {tab === "community" && (
         <GameCommunityPanel
           game="legends"
