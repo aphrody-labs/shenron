@@ -5,22 +5,36 @@ import {
   EMPTY_KNOWLEDGE_STATS,
   KNOWLEDGE_QUIZ_BANK,
   KNOWLEDGE_QUIZ_MAP,
+  KNOWLEDGE_QUIZ_SUBJECT_COUNTS,
+  QUIZ_SUBJECT_IDS,
+  getNextQuizResetLabel,
+  getQuizMonthKey,
+  getQuizPool,
   knowledgeRankTitle,
   pickNextQuizQuestion,
   readKnowledgeLeaderboard,
   readMemberKnowledgeRating,
   recordQuizAnswer,
+  resolveQuestionSubject,
   signQuizToken,
   verifyQuizToken,
 } from "@/lib/knowledge-quiz-db";
-import type { QuizDifficulty } from "@/lib/knowledge-quiz-bank";
+import type { QuizDifficulty, QuizSubject } from "@/lib/knowledge-quiz-bank";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+function parseSubjectParam(raw: unknown): QuizSubject | "all" {
+  const s = String(raw ?? "all");
+  return (QUIZ_SUBJECT_IDS as readonly string[]).includes(s) ? (s as QuizSubject) : "all";
+}
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const subject = parseSubjectParam(url.searchParams.get("subject"));
+
   const [session, leaderboard] = await Promise.all([
     getSessionUser().catch(() => null),
-    readKnowledgeLeaderboard(30).catch(() => []),
+    readKnowledgeLeaderboard(30, subject).catch(() => []),
   ]);
   const stats = session?.discordId
     ? await readMemberKnowledgeRating(session.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS }))
@@ -30,8 +44,13 @@ export async function GET() {
     authenticated: Boolean(session?.discordId),
     discordId: session?.discordId ?? null,
     totalQuestions: KNOWLEDGE_QUIZ_BANK.length,
+    subjectCounts: KNOWLEDGE_QUIZ_SUBJECT_COUNTS,
+    monthKey: getQuizMonthKey(),
+    nextResetLabel: getNextQuizResetLabel(),
+    answeredThisMonthCount: stats?.answeredIdsThisMonth.length ?? 0,
     stats,
     rankTitle: stats ? knowledgeRankTitle(stats.score10) : null,
+    subject,
     leaderboard,
   });
 }
@@ -50,11 +69,37 @@ export async function POST(req: Request) {
       rawDiff === "easy" || rawDiff === "medium" || rawDiff === "hard" || rawDiff === "trap"
         ? rawDiff
         : "mixed";
-    const excludeIds = Array.isArray(body.excludeIds)
-      ? body.excludeIds.filter((x): x is string => typeof x === "string").slice(-500)
+    const subject = parseSubjectParam(body.subject);
+
+    const clientExclude = Array.isArray(body.excludeIds)
+      ? body.excludeIds.filter((x): x is string => typeof x === "string").slice(-6000)
       : [];
 
-    const q = pickNextQuizQuestion(difficulty, excludeIds);
+    // For authenticated users, enforce server-persisted monthly non-repetition
+    let serverAnswered: string[] = [];
+    if (session?.discordId) {
+      const memberStats = await readMemberKnowledgeRating(session.discordId).catch(() => null);
+      if (memberStats) serverAnswered = memberStats.answeredIdsThisMonth;
+    }
+
+    const mergedExclude = Array.from(new Set([...serverAnswered, ...clientExclude]));
+    const q = pickNextQuizQuestion(difficulty, mergedExclude, subject);
+
+    if (!q) {
+      const poolTotal = getQuizPool(difficulty, subject).length;
+      const exclSet = new Set(mergedExclude);
+      const remainingTotal = KNOWLEDGE_QUIZ_BANK.filter((item) => !exclSet.has(item.id)).length;
+      return NextResponse.json({
+        ok: true,
+        exhausted: true,
+        difficulty,
+        subject,
+        totalInPool: poolTotal,
+        remainingTotal,
+        nextResetLabel: getNextQuizResetLabel(),
+      });
+    }
+
     const now = Date.now();
     // Strict server deadline: question timer + 2.5s network grace
     const exp = now + q.timeLimitSec * 1000 + 2500;
@@ -62,11 +107,13 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ok: true,
+      exhausted: false,
       token,
       question: {
         id: q.id,
         difficulty: q.difficulty,
         category: q.category,
+        subject: resolveQuestionSubject(q),
         timeLimitSec: q.timeLimitSec,
         question: q.question,
         options: q.options,
@@ -106,10 +153,12 @@ export async function POST(req: Request) {
       timedOut,
       tabSwitched,
       correctIndex: q.correctIndex,
+      subject: resolveQuestionSubject(q),
       explanation: q.explanation,
       source: q.source,
       stats,
       rankTitle: stats ? knowledgeRankTitle(stats.score10) : null,
+      answeredThisMonthCount: stats?.answeredIdsThisMonth.length ?? null,
     });
   }
 

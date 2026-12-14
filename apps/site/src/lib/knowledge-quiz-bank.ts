@@ -3,29 +3,91 @@ import "server-only";
 import { KNOWLEDGE_QUIZ_BANK_EXTENDED } from "./knowledge-quiz-bank-extended";
 
 /**
- * Banque de plus de 1 200 questions canoniques & questions pièges Dragon Ball.
+ * Banque de plus de 5 000 questions vérifiées et sourcées couvrant la globalité de Dragon Ball :
+ * DB, DBZ, DBS, DBGT, Daima, Dr. Slump/Jaco/Neko Majin, SDBH, Interviews & Databooks/WSJ/V-Jump.
  * Strictly server-only : les index de réponses ne sont JAMAIS exposés au bundle client.
- * Sources : 42 tomes du manga original d'Akira Toriyama, DBS, Daima, films supervisés et databooks officiels.
  */
 
 export type QuizDifficulty = "easy" | "medium" | "hard" | "trap";
 
+export type QuizSubject =
+  | "db"
+  | "dbz"
+  | "dbs"
+  | "dbgt"
+  | "daima"
+  | "spin_offs"
+  | "sdbh"
+  | "interviews"
+  | "databooks";
+
+export interface QuizSubjectMeta {
+  id: QuizSubject;
+  label: string;
+  shortLabel: string;
+  desc: string;
+}
+
+export const QUIZ_SUBJECTS: readonly QuizSubjectMeta[] = [
+  { id: "db", label: "Dragon Ball (Enfance)", shortLabel: "DB", desc: "Tomes 1–16, Tournois, Ruban Rouge, Piccolo Daimaō" },
+  { id: "dbz", label: "Dragon Ball Z", shortLabel: "DBZ", desc: "Tomes 17–42, Saiyans, Namek, Cell, Majin Buu, Films Z" },
+  { id: "dbs", label: "Dragon Ball Super", shortLabel: "DBS", desc: "Battle of Gods à Super Hero, Moro, Granola, Tournoi du Pouvoir" },
+  { id: "dbgt", label: "Dragon Ball GT", shortLabel: "DBGT", desc: "Baby, Super C-17, Dragons Maléfiques, Super Saiyan 4" },
+  { id: "daima", label: "Dragon Ball Daima", shortLabel: "Daima", desc: "Royaume des Démons, Tamagami, Neva, Gomah, Glind" },
+  { id: "spin_offs", label: "Dr. Slump, Jaco & Neko Majin", shortLabel: "Spin-offs", desc: "Arale, Village Pingouin, Jaco, Neko Majin, Crossovers" },
+  { id: "sdbh", label: "SDBH & Univers Étendu", shortLabel: "SDBH", desc: "Super Dragon Ball Heroes, Xeno, Time Patrol, DBO, Jeux" },
+  { id: "interviews", label: "Interviews & Coulisses", shortLabel: "Interviews", desc: "Akira Toriyama, éditeurs, animateurs, seiyū, compositeurs" },
+  { id: "databooks", label: "Databooks, WSJ & V-Jump", shortLabel: "Databooks", desc: "Daizenshuu, Chōzenshū, SEG, WSJ, V-Jump, lexique japonais" },
+] as const;
+
+export const QUIZ_SUBJECT_IDS: readonly QuizSubject[] = QUIZ_SUBJECTS.map((s) => s.id);
+
+export type QuizCategory =
+  | "Manga Original"
+  | "Techniques"
+  | "Transformations"
+  | "Chronologie & Sagas"
+  | "Databooks & Lore"
+  | "Questions Pièges"
+  | "Dr. Slump & Crossovers"
+  | "SDBH & Univers Étendu"
+  | "Interviews & Coulisses"
+  | "WSJ, V-Jump & Databooks";
+
 export interface QuizQuestion {
   id: string;
   difficulty: QuizDifficulty;
-  category:
-    | "Manga Original"
-    | "Techniques"
-    | "Transformations"
-    | "Chronologie & Sagas"
-    | "Databooks & Lore"
-    | "Questions Pièges";
+  category: QuizCategory;
+  subject?: QuizSubject;
   timeLimitSec: number;
   question: string;
   options: readonly [string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3;
   explanation: string;
   source: string;
+}
+
+export function resolveQuestionSubject(q: Pick<QuizQuestion, "subject" | "category" | "question" | "explanation" | "source">): QuizSubject {
+  if (q.subject) return q.subject;
+  if (q.category === "Dr. Slump & Crossovers") return "spin_offs";
+  if (q.category === "SDBH & Univers Étendu") return "sdbh";
+  if (q.category === "Interviews & Coulisses") return "interviews";
+  if (q.category === "WSJ, V-Jump & Databooks") return "databooks";
+  const txt = `${q.question} ${q.explanation} ${q.source}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (/\b(daima|gomah|tamagami|neva|glorio|panzy|arinsu|glind)\b/.test(txt)) return "daima";
+  if (/\b(dbgt|dragon ball gt|baby vegeta|omega shenron|gt perfect)\b/.test(txt)) return "dbgt";
+  if (/\b(sdbh|heroes|xeno|cumber|hearts|chronoa|aeos|xenoverse|fighterz)\b/.test(txt)) return "sdbh";
+  if (/\b(dr slump|arale|village pingouin|neko majin|jaco)\b/.test(txt)) return "spin_offs";
+  if (/\b(interview|torishima|nozawa|kikuchi|yamamuro|shintani|shida)\b/.test(txt)) return "interviews";
+  if (/\b(dragon ball super|dbs|beerus|whis|jiren|hit|zamasu|goku black|moro|granola|ultra instinct|ultra ego|super hero|broly.*2018)\b/.test(txt))
+    return "dbs";
+  if (/\b(daizenshuu|chozenshu|super exciting guide|wsj|v-jump|lexique|puissance)\b/.test(txt)) return "databooks";
+  if (/\b(pilaf|ruban rouge|tao pai pai|piccolo daimao|jackie chun|21e|22e|23e|karin|tome (1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16)\b)\b/.test(txt))
+    return "db";
+  return "dbz";
 }
 
 export const KNOWLEDGE_QUIZ_BANK_CORE: readonly QuizQuestion[] = [
@@ -1404,9 +1466,18 @@ export const KNOWLEDGE_QUIZ_BANK_CORE: readonly QuizQuestion[] = [
 ];
 
 export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
-  ...KNOWLEDGE_QUIZ_BANK_CORE,
+  ...KNOWLEDGE_QUIZ_BANK_CORE.map((q) => ({ ...q, subject: resolveQuestionSubject(q) })),
   ...KNOWLEDGE_QUIZ_BANK_EXTENDED,
 ];
+
+export const KNOWLEDGE_QUIZ_SUBJECT_COUNTS: Record<QuizSubject, number> = (() => {
+  const counts = Object.fromEntries(QUIZ_SUBJECT_IDS.map((s) => [s, 0])) as Record<QuizSubject, number>;
+  for (const q of KNOWLEDGE_QUIZ_BANK) {
+    const s = resolveQuestionSubject(q);
+    counts[s] = (counts[s] ?? 0) + 1;
+  }
+  return counts;
+})();
 
 export const KNOWLEDGE_QUIZ_MAP: Record<string, QuizQuestion> = Object.fromEntries(
   KNOWLEDGE_QUIZ_BANK.map((q) => [q.id, q]),

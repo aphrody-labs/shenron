@@ -92,8 +92,8 @@ const SITE_DOMAINS: readonly SiteDomain[] = [
   },
   {
     key: "canon",
-    label: "Canon",
-    description: "Doctrine officielle, corpus de preuves et arbitrage des questions.",
+    label: "Examen DB",
+    description: "Examen général Dragon Ball (5 000+ questions), bulletin /10 par matière et classements.",
     publicHref: "/wiki/canon",
     adminHref: "/admin/ai?tab=canon",
     publicPrefixes: ["/wiki/canon"],

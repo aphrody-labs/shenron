@@ -329,7 +329,7 @@ export default async function ProfilePage({
                     href="/quiz"
                     className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
                   >
-                    Passer le Quizz →
+                    Passer l&apos;Examen DB →
                   </Link>
                 </div>
               ) : isOwner ? (
@@ -346,7 +346,7 @@ export default async function ProfilePage({
                     href="/quiz"
                     className="inline-flex min-h-10 items-center rounded-xl bg-dbz-orange px-3.5 text-xs font-extrabold text-black hover:bg-amber-400"
                   >
-                    Passer le test →
+                    Passer l&apos;Examen DB →
                   </Link>
                 </div>
               ) : null}

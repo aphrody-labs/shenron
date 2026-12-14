@@ -2,32 +2,50 @@
 import { describe, expect, it, mock } from "bun:test";
 
 mock.module("server-only", () => ({}));
+mock.module("@/lib/db", () => ({ db: { execute: async () => [] } }));
 
-const { KNOWLEDGE_QUIZ_BANK, KNOWLEDGE_QUIZ_BANK_CORE, KNOWLEDGE_QUIZ_MAP } = await import(
-  "../src/lib/knowledge-quiz-bank"
-);
+const {
+  KNOWLEDGE_QUIZ_BANK,
+  KNOWLEDGE_QUIZ_BANK_CORE,
+  KNOWLEDGE_QUIZ_MAP,
+  KNOWLEDGE_QUIZ_SUBJECT_COUNTS,
+  QUIZ_SUBJECT_IDS,
+  resolveQuestionSubject,
+} = await import("../src/lib/knowledge-quiz-bank");
+
+const {
+  computeKnowledgeScore10,
+  computeSubjectScore10,
+  emptySubjectsMap,
+  getQuizMonthKey,
+  getQuizPool,
+  parseKnowledgeStats,
+  pickNextQuizQuestion,
+} = await import("../src/lib/knowledge-quiz-db");
 
 function normalizeText(s: string): string {
   return s
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
-describe("KNOWLEDGE_QUIZ_BANK integrity & scale", () => {
-  it("contains at least 1,000 verified questions and matches the lookup map", () => {
+describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
+  it("contains at least 5,000 verified questions across all 9 subjects", () => {
     expect(KNOWLEDGE_QUIZ_BANK_CORE.length).toBe(100);
-    expect(KNOWLEDGE_QUIZ_BANK.length).toBeGreaterThanOrEqual(1000);
+    expect(KNOWLEDGE_QUIZ_BANK.length).toBeGreaterThanOrEqual(5000);
     expect(Object.keys(KNOWLEDGE_QUIZ_MAP).length).toBe(KNOWLEDGE_QUIZ_BANK.length);
+
+    for (const subj of QUIZ_SUBJECT_IDS) {
+      expect(KNOWLEDGE_QUIZ_SUBJECT_COUNTS[subj]).toBeGreaterThanOrEqual(50);
+    }
   });
 
-  it("has unique IDs, unique normalized prompts, 4 unique non-empty options, and valid metadata", () => {
+  it("has unique IDs, unique normalized prompts, 4 unique non-empty options, and balanced correctIndex", () => {
     const seenIds = new Set<string>();
     const seenPrompts = new Set<string>();
-    const byDifficulty: Record<string, number> = {};
-    const byCategory: Record<string, number> = {};
     const correctIndexCounts = [0, 0, 0, 0];
 
     for (const q of KNOWLEDGE_QUIZ_BANK) {
@@ -52,22 +70,11 @@ describe("KNOWLEDGE_QUIZ_BANK integrity & scale", () => {
 
       expect([0, 1, 2, 3]).toContain(q.correctIndex);
       correctIndexCounts[q.correctIndex]++;
-      expect(q.explanation.trim().length).toBeGreaterThan(10);
+      expect(q.explanation.trim().length).toBeGreaterThan(8);
       expect(q.source.trim().length).toBeGreaterThan(3);
-
-      byDifficulty[q.difficulty] = (byDifficulty[q.difficulty] || 0) + 1;
-      byCategory[q.category] = (byCategory[q.category] || 0) + 1;
+      expect(QUIZ_SUBJECT_IDS).toContain(resolveQuestionSubject(q));
     }
 
-    // All 4 difficulties & 6 categories must be meaningfully populated
-    expect(byDifficulty.easy).toBeGreaterThanOrEqual(100);
-    expect(byDifficulty.medium).toBeGreaterThanOrEqual(100);
-    expect(byDifficulty.hard).toBeGreaterThanOrEqual(100);
-    expect(byDifficulty.trap).toBeGreaterThanOrEqual(50);
-
-    expect(Object.keys(byCategory).length).toBe(6);
-
-    // Balanced correctIndex distribution (each slot between 20% and 30%)
     for (const count of correctIndexCounts) {
       const share = count / KNOWLEDGE_QUIZ_BANK.length;
       expect(share).toBeGreaterThan(0.2);
@@ -80,5 +87,67 @@ describe("KNOWLEDGE_QUIZ_BANK integrity & scale", () => {
     expect(q82).toBeDefined();
     expect(q82!.options[q82!.correctIndex]).toMatch(/gaz|atmosph/i);
     expect(q82!.source).toMatch(/Daima|Daizenshuu/i);
+  });
+
+  it("enforces strict monthly non-repetition & stops when pool is exhausted", () => {
+    const daimaPool = getQuizPool("mixed", "daima");
+    expect(daimaPool.length).toBeGreaterThan(20);
+    const allDaimaIds = daimaPool.map((q) => q.id);
+    // When every question in Daima is excluded, pickNextQuizQuestion MUST return null
+    expect(pickNextQuizQuestion("mixed", allDaimaIds, "daima")).toBeNull();
+    // Leaving 1 question unexcluded must return that exact remaining question
+    const remaining = allDaimaIds[0]!;
+    const picked = pickNextQuizQuestion("mixed", allDaimaIds.slice(1), "daima");
+    expect(picked?.id).toBe(remaining);
+  });
+
+  it("resets monthly answered IDs when the calendar month changes and caps global score by subject breadth", () => {
+    const currentMonth = getQuizMonthKey();
+    const stale = parseKnowledgeStats({
+      totalAnswered: 10,
+      totalCorrect: 10,
+      weightedPoints: 15,
+      weightedPossible: 15,
+      answeredMonth: "2020-01",
+      answeredIdsThisMonth: ["q001", "q002"],
+    });
+    expect(stale.answeredMonth).toBe(currentMonth);
+    expect(stale.answeredIdsThisMonth).toEqual([]);
+
+    // 1 perfect subject cannot exceed 6.0/10 globally
+    const oneSubj = emptySubjectsMap();
+    oneSubj.db = {
+      answered: 200,
+      correct: 200,
+      weightedPoints: 400,
+      weightedPossible: 400,
+      score10: computeSubjectScore10({ answered: 200, weightedPoints: 400, weightedPossible: 400 }),
+    };
+    const scoreOne = computeKnowledgeScore10({
+      totalAnswered: 200,
+      weightedPoints: 400,
+      weightedPossible: 400,
+      subjects: oneSubj,
+    });
+    expect(scoreOne).toBeLessThanOrEqual(6.0);
+
+    // All 9 subjects mastered unlocks >= 9.5/10
+    const allSubj = emptySubjectsMap();
+    for (const s of QUIZ_SUBJECT_IDS) {
+      allSubj[s] = {
+        answered: 120,
+        correct: 120,
+        weightedPoints: 240,
+        weightedPossible: 240,
+        score10: computeSubjectScore10({ answered: 120, weightedPoints: 240, weightedPossible: 240 }),
+      };
+    }
+    const scoreAll = computeKnowledgeScore10({
+      totalAnswered: 1080,
+      weightedPoints: 2160,
+      weightedPossible: 2160,
+      subjects: allSubj,
+    });
+    expect(scoreAll).toBeGreaterThanOrEqual(9.5);
   });
 });

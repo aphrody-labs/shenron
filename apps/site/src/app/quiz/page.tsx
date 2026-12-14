@@ -6,6 +6,10 @@ import { getSessionUser } from "@/lib/session";
 import {
   EMPTY_KNOWLEDGE_STATS,
   KNOWLEDGE_QUIZ_BANK,
+  KNOWLEDGE_QUIZ_SUBJECT_COUNTS,
+  QUIZ_SUBJECTS,
+  getNextQuizResetLabel,
+  getQuizMonthKey,
   knowledgeRankTitle,
   readKnowledgeLeaderboard,
   readMemberKnowledgeRating,
@@ -16,13 +20,13 @@ import "./quiz.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Épreuve de Connaissance — Quizz Dragon Ball Infini | DBFR",
+  title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10 | DBFR",
   description:
-    "Teste tes connaissances sur Dragon Ball sans arrêt (plus de 1 200 questions sourcées & pièges avec compte à rebours anti-triche), obtiens ta note de 1 à 10 sur ton profil et grimpe dans le classement communautaire.",
+    "Plus de 5 000 questions sourcées sur toute l'œuvre (DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, SDBH, interviews, databooks, WSJ & V-Jump), bulletin de sous-notes /10 par matière et classements.",
   ...ogMeta({
-    title: "Épreuve de Connaissance — Quizz Dragon Ball Infini",
+    title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
     description:
-      "Plus de 1 200 questions canoniques & pièges, chrono anti-triche, note /10 sur ton profil et classement des érudits Dragon Ball FR.",
+      "Plus de 5 000 questions sur tout l'univers Dragon Ball, 9 matières notées /10, moyenne générale et classements communautaires.",
     canonical: "/quiz",
   }),
 };
@@ -30,11 +34,16 @@ export const metadata: Metadata = {
 export default async function QuizPage() {
   const [session, leaderboard] = await Promise.all([
     getSessionUser().catch(() => null),
-    readKnowledgeLeaderboard(30).catch(() => []),
+    readKnowledgeLeaderboard(30, "all").catch(() => []),
   ]);
   const stats = session?.discordId
     ? await readMemberKnowledgeRating(session.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS }))
     : null;
+
+  const subjects = QUIZ_SUBJECTS.map((s) => ({
+    ...s,
+    totalQuestions: KNOWLEDGE_QUIZ_SUBJECT_COUNTS[s.id] ?? 0,
+  }));
 
   return (
     <PageShell width="wide">
@@ -42,6 +51,9 @@ export default async function QuizPage() {
         initialAuthenticated={Boolean(session?.discordId)}
         discordId={session?.discordId ?? null}
         totalQuestions={KNOWLEDGE_QUIZ_BANK.length}
+        subjects={subjects}
+        monthKey={getQuizMonthKey()}
+        nextResetLabel={getNextQuizResetLabel()}
         initialStats={stats}
         initialRankTitle={stats ? knowledgeRankTitle(stats.score10) : null}
         initialLeaderboard={leaderboard}

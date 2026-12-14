@@ -4,12 +4,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { KnowledgeLeaderboardEntry, MemberKnowledgeStats } from "@/lib/knowledge-quiz-db";
-import type { QuizDifficulty } from "@/lib/knowledge-quiz-bank";
+import type { QuizDifficulty, QuizSubject } from "@/lib/knowledge-quiz-bank";
+
+export interface QuizSubjectOption {
+  id: QuizSubject;
+  label: string;
+  shortLabel: string;
+  desc: string;
+  totalQuestions: number;
+}
 
 interface PublicQuizQuestion {
   id: string;
   difficulty: QuizDifficulty;
   category: string;
+  subject: QuizSubject;
   timeLimitSec: number;
   question: string;
   options: readonly [string, string, string, string];
@@ -21,8 +30,17 @@ interface AnswerFeedback {
   tabSwitched: boolean;
   selectedIndex: number;
   correctIndex: number;
+  subject: QuizSubject;
   explanation: string;
   source: string;
+}
+
+interface ExhaustedState {
+  difficulty: QuizDifficulty | "mixed";
+  subject: QuizSubject | "all";
+  totalInPool: number;
+  remainingTotal: number;
+  nextResetLabel: string;
 }
 
 const DIFFICULTY_META: Record<
@@ -30,34 +48,34 @@ const DIFFICULTY_META: Record<
   { label: string; badge: string; color: string; desc: string }
 > = {
   mixed: {
-    label: "🎯 Épreuve Complète",
+    label: "Épreuve Complète",
     badge: "Mixte",
     color: "border-amber-400 bg-amber-500/20 text-amber-100",
-    desc: "Tous niveaux + questions pièges (idéal pour la note /10)",
+    desc: "Tous niveaux + questions pièges (idéal pour monter la moyenne générale)",
   },
   easy: {
-    label: "🌱 Apprenti (15s)",
+    label: "Apprenti (15s)",
     badge: "Apprenti",
     color: "border-emerald-400 bg-emerald-500/20 text-emerald-100",
-    desc: "Les grands classiques du manga & de l'univers",
+    desc: "Les grands classiques de la licence",
   },
   medium: {
-    label: "⚡ Guerrier Z (12s)",
+    label: "Guerrier Z (12s)",
     badge: "Guerrier Z",
     color: "border-cyan-400 bg-cyan-500/20 text-cyan-100",
-    desc: "Techniques, sagas, chronologie et lore vérifié",
+    desc: "Techniques, sagas, chronologie, séries et lore vérifié",
   },
   hard: {
-    label: "✨ Divin / Kaiōshin (10s)",
+    label: "Divin / Kaiōshin (10s)",
     badge: "Divin",
     color: "border-purple-400 bg-purple-500/20 text-purple-100",
-    desc: "Chiffres officiels, détails pointus & databooks",
+    desc: "Chiffres officiels, databooks, WSJ/V-Jump, interviews & japonais",
   },
   trap: {
-    label: "🎭 Questions Pièges (12s)",
+    label: "Pièges (12s)",
     badge: "Piège",
     color: "border-rose-400 bg-rose-500/20 text-rose-100",
-    desc: "Démêler le vrai manga des idées reçues & fillers !",
+    desc: "Démêler le vrai manga des idées reçues et fillers",
   },
 };
 
@@ -65,6 +83,9 @@ export function KnowledgeQuizClient({
   initialAuthenticated,
   discordId,
   totalQuestions,
+  subjects,
+  monthKey,
+  nextResetLabel,
   initialStats,
   initialRankTitle,
   initialLeaderboard,
@@ -72,6 +93,9 @@ export function KnowledgeQuizClient({
   initialAuthenticated: boolean;
   discordId: string | null;
   totalQuestions: number;
+  subjects: readonly QuizSubjectOption[];
+  monthKey: string;
+  nextResetLabel: string;
   initialStats: MemberKnowledgeStats | null;
   initialRankTitle: string | null;
   initialLeaderboard: KnowledgeLeaderboardEntry[];
@@ -79,16 +103,23 @@ export function KnowledgeQuizClient({
   const [stats, setStats] = useState<MemberKnowledgeStats | null>(initialStats);
   const [rankTitle, setRankTitle] = useState<string | null>(initialRankTitle);
   const [leaderboard, setLeaderboard] = useState<KnowledgeLeaderboardEntry[]>(initialLeaderboard);
+  const [leaderboardSubject, setLeaderboardSubject] = useState<QuizSubject | "all">("all");
+  const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
+
   const [difficulty, setDifficulty] = useState<QuizDifficulty | "mixed">("mixed");
+  const [selectedSubject, setSelectedSubject] = useState<QuizSubject | "all">("all");
 
   const [token, setToken] = useState<string | null>(null);
   const [question, setQuestion] = useState<PublicQuizQuestion | null>(null);
+  const [exhausted, setExhausted] = useState<ExhaustedState | null>(null);
   const [timeLeftMs, setTimeLeftMs] = useState<number>(0);
   const [totalMs, setTotalMs] = useState<number>(12000);
   const [loadingNext, setLoadingNext] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
-  const [seenIds, setSeenIds] = useState<string[]>([]);
+  const [answeredIds, setAnsweredIds] = useState<string[]>(
+    () => initialStats?.answeredIdsThisMonth ?? [],
+  );
   const [sessionCount, setSessionCount] = useState(0);
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -96,23 +127,68 @@ export function KnowledgeQuizClient({
   const deadlineRef = useRef<number>(0);
   const answeredRef = useRef<boolean>(false);
   const tabSwitchedRef = useRef<boolean>(false);
+  const storageKey = `dbfr_quiz_answered_${monthKey}`;
 
-  const refreshLeaderboard = useCallback(async () => {
+  const subjectById = useMemo(
+    () => Object.fromEntries(subjects.map((s) => [s.id, s])) as Record<QuizSubject, QuizSubjectOption>,
+    [subjects],
+  );
+
+  // Sync monthly answered IDs with localStorage (for guests & instant local dedupe)
+  useEffect(() => {
     try {
-      const res = await fetch("/api/quiz", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        leaderboard?: KnowledgeLeaderboardEntry[];
-        stats?: MemberKnowledgeStats | null;
-        rankTitle?: string | null;
-      };
-      if (Array.isArray(data.leaderboard)) setLeaderboard(data.leaderboard);
-      if (data.stats) setStats(data.stats);
-      if (data.rankTitle) setRankTitle(data.rankTitle);
+      const raw = window.localStorage.getItem(storageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const clean = parsed.filter((x): x is string => typeof x === "string");
+        setAnsweredIds((prev) => Array.from(new Set([...prev, ...clean])));
+      }
     } catch {
-      // non-blocking
+      // ignore storage errors
     }
-  }, []);
+  }, [storageKey]);
+
+  const recordLocalAnsweredId = useCallback(
+    (qid: string) => {
+      setAnsweredIds((prev) => {
+        if (prev.includes(qid)) return prev;
+        const next = [...prev, qid];
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          // ignore quota errors
+        }
+        return next;
+      });
+    },
+    [storageKey],
+  );
+
+  const refreshLeaderboard = useCallback(
+    async (subj: QuizSubject | "all" = leaderboardSubject) => {
+      setLoadingLeaderboard(true);
+      try {
+        const res = await fetch(`/api/quiz?subject=${encodeURIComponent(subj)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          leaderboard?: KnowledgeLeaderboardEntry[];
+          stats?: MemberKnowledgeStats | null;
+          rankTitle?: string | null;
+        };
+        if (Array.isArray(data.leaderboard)) setLeaderboard(data.leaderboard);
+        if (data.stats) setStats(data.stats);
+        if (data.rankTitle) setRankTitle(data.rankTitle);
+      } catch {
+        // non-blocking
+      } finally {
+        setLoadingLeaderboard(false);
+      }
+    },
+    [leaderboardSubject],
+  );
 
   const submitAnswer = useCallback(
     async (selectedIndex: number, isTabCheat = false) => {
@@ -143,33 +219,52 @@ export function KnowledgeQuizClient({
           setErrorMsg(data?.error || "Impossible de valider cette réponse.");
           return;
         }
+        recordLocalAnsweredId(question.id);
         const fb: AnswerFeedback = {
           correct: Boolean(data.correct),
           timedOut: Boolean(data.timedOut),
           tabSwitched: Boolean(data.tabSwitched),
           selectedIndex,
           correctIndex: typeof data.correctIndex === "number" ? data.correctIndex : 0,
+          subject: (data.subject as QuizSubject) ?? question.subject,
           explanation: data.explanation ?? "",
           source: data.source ?? "",
         };
         setFeedback(fb);
         setSessionCount((c) => c + 1);
         if (fb.correct) setSessionCorrect((c) => c + 1);
-        if (data.stats) setStats(data.stats);
+        if (data.stats) {
+          setStats(data.stats);
+          setAnsweredIds((prev) =>
+            Array.from(new Set([...prev, ...data.stats!.answeredIdsThisMonth])),
+          );
+        }
         if (data.rankTitle) setRankTitle(data.rankTitle);
-        if (initialAuthenticated) void refreshLeaderboard();
+        if (initialAuthenticated) void refreshLeaderboard(leaderboardSubject);
       } finally {
         setSubmitting(false);
       }
     },
-    [token, question, initialAuthenticated, refreshLeaderboard],
+    [
+      token,
+      question,
+      initialAuthenticated,
+      leaderboardSubject,
+      recordLocalAnsweredId,
+      refreshLeaderboard,
+    ],
   );
 
   const loadNextQuestion = useCallback(
-    async (overrideDiff?: QuizDifficulty | "mixed") => {
+    async (
+      overrideDiff?: QuizDifficulty | "mixed",
+      overrideSubject?: QuizSubject | "all",
+    ) => {
       const diff = overrideDiff ?? difficulty;
+      const subj = overrideSubject ?? selectedSubject;
       setLoadingNext(true);
       setFeedback(null);
+      setExhausted(null);
       setErrorMsg(null);
       answeredRef.current = false;
       tabSwitchedRef.current = false;
@@ -180,17 +275,38 @@ export function KnowledgeQuizClient({
           body: JSON.stringify({
             action: "next",
             difficulty: diff,
-            excludeIds: seenIds.slice(-500),
+            subject: subj,
+            excludeIds: answeredIds,
           }),
         });
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean;
+          exhausted?: boolean;
+          totalInPool?: number;
+          remainingTotal?: number;
+          nextResetLabel?: string;
           token?: string;
           question?: PublicQuizQuestion;
           error?: string;
         } | null;
-        if (!res.ok || !data?.ok || !data.token || !data.question) {
+        if (!res.ok || !data?.ok) {
           setErrorMsg(data?.error || "Impossible de charger une question.");
+          return;
+        }
+        if (data.exhausted) {
+          setQuestion(null);
+          setToken(null);
+          setExhausted({
+            difficulty: diff,
+            subject: subj,
+            totalInPool: data.totalInPool ?? 0,
+            remainingTotal: data.remainingTotal ?? 0,
+            nextResetLabel: data.nextResetLabel ?? nextResetLabel,
+          });
+          return;
+        }
+        if (!data.token || !data.question) {
+          setErrorMsg("Question indisponible.");
           return;
         }
         setToken(data.token);
@@ -199,12 +315,11 @@ export function KnowledgeQuizClient({
         setTotalMs(ms);
         setTimeLeftMs(ms);
         deadlineRef.current = Date.now() + ms;
-        setSeenIds((prev) => [...prev.slice(-500), data.question!.id]);
       } finally {
         setLoadingNext(false);
       }
     },
-    [difficulty, seenIds],
+    [difficulty, selectedSubject, answeredIds, nextResetLabel],
   );
 
   // Live 100ms countdown timer
@@ -245,38 +360,43 @@ export function KnowledgeQuizClient({
   }, [stats]);
 
   const scorePct = stats ? Math.round((stats.score10 / 10) * 100) : 0;
+  const answeredThisMonth = Math.max(
+    answeredIds.length,
+    stats?.answeredIdsThisMonth?.length ?? 0,
+  );
 
   return (
     <div className="space-y-7 pb-8">
-      {/* HERO & NOTE DE CONNAISSANCE /10 */}
+      {/* HERO & MOYENNE GÉNÉRALE /10 */}
       <section className="quiz-hero rounded-3xl border border-amber-400/35 p-5 shadow-2xl sm:p-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
           <div className="space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-dbz-orange/50 bg-dbz-orange/20 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-amber-200">
-                🐉 Épreuve de Connaissance · Quizz Infini
+                Examen Dragon Ball · 9 Matières
               </span>
               <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1 text-[11px] font-bold text-zinc-200">
-                {totalQuestions} questions sourcées &amp; pièges
+                {totalQuestions.toLocaleString("fr-FR")} questions vérifiées
               </span>
-              <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-[11px] font-bold text-rose-200">
-                ⏱️ Chrono Anti-Triche actif
+              <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-200">
+                {answeredThisMonth.toLocaleString("fr-FR")} / {totalQuestions.toLocaleString("fr-FR")}{" "}
+                ce mois-ci
               </span>
             </div>
             <h1 className="font-saiyan text-3xl tracking-wide text-white sm:text-5xl">
-              Test de Connaissance Dragon Ball
+              Examen Général Dragon Ball
             </h1>
             <p className="max-w-2xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
-              Enchaîne des questions canoniques{" "}
-              <strong className="text-amber-300">sans arrêt</strong> (manga original, DBS, databooks
-              officiels et <strong className="text-rose-300">questions pièges</strong>) avec compte
-              à rebours serveur anti-triche. Ta{" "}
-              <strong className="text-emerald-300">note sur 10</strong> s&apos;affiche directement
-              sur ton profil et dans le classement communautaire !
+              Teste ta maîtrise sur la <strong className="text-amber-300">globalité de l&apos;œuvre</strong>{" "}
+              (DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, SDBH, interviews, databooks,
+              WSJ &amp; V-Jump). Chaque matière possède sa propre{" "}
+              <strong className="text-emerald-300">sous-note /10</strong> qui compose ta{" "}
+              <strong className="text-amber-300">moyenne générale</strong>. Chaque question répondue
+              est verrouillée jusqu&apos;au <strong className="text-cyan-300">{nextResetLabel}</strong>.
             </p>
           </div>
 
-          {/* Carte Note /10 du membre */}
+          {/* Carte Moyenne Générale /10 */}
           <div className="lg:col-span-5">
             {initialAuthenticated && stats ? (
               <div className="flex items-center gap-4 rounded-2xl border border-amber-400/35 bg-black/55 p-5">
@@ -293,21 +413,26 @@ export function KnowledgeQuizClient({
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
-                    Ta Note Officielle
+                    Moyenne Générale ({stats.evaluatedSubjectsCount}/{subjects.length} matières)
                   </p>
                   <p className="truncate text-base font-extrabold text-white">
                     {rankTitle ?? "Non classé"}
                   </p>
                   <p className="text-xs text-zinc-300">
-                    {stats.totalCorrect}/{stats.totalAnswered} bonnes ({accuracyPct} %) · 🔥 Série{" "}
+                    {stats.totalCorrect}/{stats.totalAnswered} bonnes ({accuracyPct} %) · Série{" "}
                     {stats.currentStreak} (record {stats.bestStreak})
                   </p>
+                  {stats.evaluatedSubjectsCount < subjects.length && (
+                    <p className="text-[10px] text-amber-200/80">
+                      Évalue les {subjects.length} matières pour débloquer la note maximale 10/10.
+                    </p>
+                  )}
                   {discordId && (
                     <Link
                       href={`/profile/${discordId}`}
                       className="inline-block text-[11px] font-bold text-cyan-300 hover:underline"
                     >
-                      Voir ma note sur mon profil →
+                      Voir mon bulletin sur mon profil →
                     </Link>
                   )}
                 </div>
@@ -315,14 +440,14 @@ export function KnowledgeQuizClient({
             ) : (
               <div className="rounded-2xl border border-white/15 bg-black/55 p-5">
                 <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                  Note /10 &amp; Classement
+                  Bulletin /10 &amp; Classements
                 </p>
                 <p className="mt-1 text-sm font-bold text-white">
-                  Joue librement ou connecte-toi pour enregistrer ta note !
+                  Joue librement ou connecte-toi pour enregistrer ton bulletin par matière !
                 </p>
                 <p className="mt-1 text-xs text-zinc-400">
-                  Ta note sur 10 apparaît sur ton profil public et te classe parmi les plus grands
-                  érudits de Dragon Ball FR.
+                  Ta moyenne générale et tes 9 sous-notes (DB, DBZ, DBS, DBGT, Daima, Spin-offs,
+                  SDBH, Interviews, Databooks) s&apos;affichent dans les classements.
                 </p>
                 <Link
                   href="/signin"
@@ -334,16 +459,121 @@ export function KnowledgeQuizClient({
             )}
           </div>
         </div>
+
+        {/* BULLETIN DES 9 MATIÈRES (SOUS-NOTES /10) */}
+        {initialAuthenticated && stats && (
+          <div className="mt-5 border-t border-white/10 pt-4">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                Ton Bulletin par Matière (Clique sur une matière pour t&apos;entraîner dessus)
+              </p>
+              <span className="text-[11px] text-zinc-400">
+                Renouvellement mensuel : {nextResetLabel}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-9">
+              {subjects.map((subj) => {
+                const st = stats.subjects?.[subj.id];
+                const score = st && st.answered > 0 ? st.score10 : 0;
+                const isSelected = selectedSubject === subj.id;
+                return (
+                  <button
+                    key={subj.id}
+                    type="button"
+                    onClick={() => {
+                      const next = selectedSubject === subj.id ? "all" : subj.id;
+                      setSelectedSubject(next);
+                      if (question && feedback) void loadNextQuestion(difficulty, next);
+                    }}
+                    className={`flex flex-col justify-between rounded-xl border p-2.5 text-left transition ${
+                      isSelected
+                        ? "border-amber-400 bg-amber-500/20"
+                        : "border-white/10 bg-black/45 hover:border-white/25"
+                    }`}
+                  >
+                    <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-zinc-300">
+                      {subj.shortLabel}
+                    </span>
+                    <div className="mt-1 flex items-baseline justify-between gap-1">
+                      <span
+                        className={`font-saiyan text-lg leading-none ${
+                          score >= 8
+                            ? "text-emerald-300"
+                            : score >= 6
+                              ? "text-amber-300"
+                              : score > 0
+                                ? "text-rose-300"
+                                : "text-zinc-500"
+                        }`}
+                      >
+                        {score > 0 ? score.toFixed(1) : "—"}
+                      </span>
+                      <span className="text-[9px] text-zinc-400">/10</span>
+                    </div>
+                    <span className="mt-1 text-[9px] text-zinc-400">
+                      {st && st.answered > 0 ? `${st.correct}/${st.answered}` : `${subj.totalQuestions} Q`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* ARÈNE DU QUIZZ + CLASSEMENT */}
+      {/* ARÈNE DE L'EXAMEN + CLASSEMENTS (GÉNÉRAL & PAR MATIÈRE) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Colonne Principale : Arène Quizz */}
         <section className="quiz-arena-card space-y-5 rounded-3xl border border-amber-400/25 p-5 shadow-xl sm:p-7 lg:col-span-7">
+          {/* Sélecteur de Matière */}
+          <div>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+              Matière évaluée
+            </p>
+            <div className="mobile-scroll-x flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSubject("all");
+                  if ((question && feedback) || exhausted) void loadNextQuestion(difficulty, "all");
+                }}
+                className={`min-h-9 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
+                  selectedSubject === "all"
+                    ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                    : "border-white/12 bg-black/40 text-zinc-300 hover:border-white/30"
+                }`}
+              >
+                Toutes les matières ({totalQuestions.toLocaleString("fr-FR")})
+              </button>
+              {subjects.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSubject(s.id);
+                    if ((question && feedback) || exhausted) void loadNextQuestion(difficulty, s.id);
+                  }}
+                  className={`min-h-9 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                    selectedSubject === s.id
+                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
+                      : "border-white/12 bg-black/40 text-zinc-300 hover:border-white/30"
+                  }`}
+                >
+                  {s.shortLabel} ({s.totalQuestions})
+                </button>
+              ))}
+            </div>
+            {selectedSubject !== "all" && subjectById[selectedSubject] && (
+              <p className="mt-1.5 text-xs text-cyan-200/80">
+                {subjectById[selectedSubject].label} — {subjectById[selectedSubject].desc}
+              </p>
+            )}
+          </div>
+
           {/* Sélecteur de Niveau */}
           <div>
             <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
-              Choisis ton niveau d&apos;épreuve
+              Niveau d&apos;épreuve
             </p>
             <div className="mobile-scroll-x flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {(["mixed", "easy", "medium", "hard", "trap"] as const).map((d) => {
@@ -355,9 +585,9 @@ export function KnowledgeQuizClient({
                     type="button"
                     onClick={() => {
                       setDifficulty(d);
-                      if (question && feedback) void loadNextQuestion(d);
+                      if ((question && feedback) || exhausted) void loadNextQuestion(d, selectedSubject);
                     }}
-                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
+                    className={`min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
                       active
                         ? meta.color
                         : "border-white/12 bg-black/40 text-zinc-300 hover:border-white/30"
@@ -368,7 +598,7 @@ export function KnowledgeQuizClient({
                 );
               })}
             </div>
-            <p className="mt-2 text-xs text-zinc-400">{DIFFICULTY_META[difficulty].desc}</p>
+            <p className="mt-1.5 text-xs text-zinc-400">{DIFFICULTY_META[difficulty].desc}</p>
           </div>
 
           {errorMsg && (
@@ -377,14 +607,45 @@ export function KnowledgeQuizClient({
             </div>
           )}
 
-          {/* État Initial (avant la 1re question) */}
-          {!question ? (
+          {/* État Épuisé pour le mois */}
+          {exhausted ? (
+            <div className="rounded-2xl border border-emerald-400/40 bg-emerald-950/30 p-6 text-center sm:p-9">
+              <p className="font-saiyan text-3xl text-emerald-300">
+                {exhausted.remainingTotal === 0
+                  ? "Toutes les questions du mois sont complétées !"
+                  : "Toutes les questions de ce filtre sont complétées !"}
+              </p>
+              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-200">
+                Tu as déjà répondu aux{" "}
+                <strong>{exhausted.totalInPool.toLocaleString("fr-FR")}</strong> questions
+                disponibles pour cette sélection ce mois-ci. Afin d&apos;éviter toute répétition,
+                les questions déjà répondues ne reviendront qu&apos;à partir du{" "}
+                <strong className="text-amber-300">{exhausted.nextResetLabel}</strong>.
+              </p>
+              {exhausted.remainingTotal > 0 && (
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDifficulty("mixed");
+                      setSelectedSubject("all");
+                      void loadNextQuestion("mixed", "all");
+                    }}
+                    className="min-h-11 rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-5 text-xs font-black uppercase tracking-wider text-black transition hover:brightness-110"
+                  >
+                    Continuer sur les {exhausted.remainingTotal.toLocaleString("fr-FR")} questions
+                    restantes →
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : !question ? (
             <div className="rounded-2xl border border-white/10 bg-black/45 p-6 text-center sm:p-10">
-              <p className="font-saiyan text-3xl text-amber-300">Prêt pour l&apos;épreuve ?</p>
+              <p className="font-saiyan text-3xl text-amber-300">Prêt pour l&apos;Examen DB ?</p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-300">
-                Chaque question dispose d&apos;un <strong>compte à rebours strict</strong> (10 à 15
-                secondes) vérifié par le serveur. Quitter l&apos;onglet pendant une question annule
-                automatiquement le point !
+                Compte à rebours strict (10 à 15s) vérifié côté serveur, zéro répétition jusqu&apos;au{" "}
+                <strong>{nextResetLabel}</strong>. Quitter l&apos;onglet pendant une question annule
+                automatiquement le point.
               </p>
               <button
                 type="button"
@@ -392,18 +653,21 @@ export function KnowledgeQuizClient({
                 onClick={() => void loadNextQuestion()}
                 className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-r from-dbz-orange to-amber-400 px-7 py-3 text-sm font-black uppercase tracking-wider text-black shadow-lg transition hover:brightness-110 disabled:opacity-50"
               >
-                {loadingNext ? "Préparation…" : "⚡ Lancer le Quizz Infini"}
+                {loadingNext ? "Préparation…" : "Lancer l'Examen Dragon Ball"}
               </button>
             </div>
           ) : (
             <div key={question.id} className="quiz-pop space-y-4">
-              {/* En-tête Question + Chrono */}
+              {/* En-tête Question + Matière + Chrono */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase ${DIFFICULTY_META[question.difficulty].color}`}
                   >
                     {DIFFICULTY_META[question.difficulty].badge}
+                  </span>
+                  <span className="rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-extrabold text-cyan-200">
+                    {subjectById[question.subject]?.shortLabel ?? question.subject}
                   </span>
                   <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-zinc-300">
                     {question.category}
@@ -424,7 +688,7 @@ export function KnowledgeQuizClient({
                         : "border-amber-400/40 bg-amber-500/15 text-amber-200"
                   }`}
                 >
-                  ⏱️ {feedback ? "Terminé" : `${secondsLeft}s`}
+                  {feedback ? "Terminé" : `${secondsLeft}s`}
                 </span>
               </div>
 
@@ -488,18 +752,18 @@ export function KnowledgeQuizClient({
                     }`}
                   >
                     {feedback.correct
-                      ? "✓ Bonne réponse ! Ton Ki de connaissance augmente !"
+                      ? "Bonne réponse ! Ta note dans cette matière progresse."
                       : feedback.tabSwitched
-                        ? "🚫 Changement d'onglet détecté (anti-triche) — point annulé."
+                        ? "Changement d'onglet détecté (anti-triche) — point annulé."
                         : feedback.timedOut
-                          ? "⏱️ Temps écoulé !"
-                          : "✗ Mauvaise réponse !"}
+                          ? "Temps écoulé !"
+                          : "Mauvaise réponse !"}
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-zinc-200">
                     {feedback.explanation}
                   </p>
                   <p className="mt-2 font-mono text-[11px] text-amber-300">
-                    📖 Source : {feedback.source}
+                    Source : {feedback.source}
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -518,7 +782,7 @@ export function KnowledgeQuizClient({
           )}
         </section>
 
-        {/* Colonne Droite : Classement Communautaire des Connaissances */}
+        {/* Colonne Droite : Classement Général & par Matière */}
         <section
           id="knowledge-leaderboard"
           className="rounded-3xl border border-cyan-400/30 bg-dbz-card p-5 shadow-xl sm:p-6 lg:col-span-5"
@@ -528,23 +792,76 @@ export function KnowledgeQuizClient({
               <p className="text-[11px] font-bold uppercase tracking-widest text-cyan-300">
                 Panthéon des Érudits
               </p>
-              <h2 className="mt-0.5 text-xl font-bold text-white">Classement des Connaissances</h2>
+              <h2 className="mt-0.5 text-xl font-bold text-white">
+                {leaderboardSubject === "all"
+                  ? "Classement Général"
+                  : `Classement · ${subjectById[leaderboardSubject]?.shortLabel ?? leaderboardSubject}`}
+              </h2>
             </div>
             <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-cyan-200">
               Note / 10
             </span>
           </div>
 
-          {leaderboard.length === 0 ? (
+          {/* Onglets Classement Général + 9 Matières */}
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setLeaderboardSubject("all");
+                void refreshLeaderboard("all");
+              }}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                leaderboardSubject === "all"
+                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                  : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
+              }`}
+            >
+              Général
+            </button>
+            {subjects.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setLeaderboardSubject(s.id);
+                  void refreshLeaderboard(s.id);
+                }}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  leaderboardSubject === s.id
+                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
+                    : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
+                }`}
+              >
+                {s.shortLabel}
+              </button>
+            ))}
+          </div>
+
+          {loadingLeaderboard ? (
             <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
-              Sois le premier guerrier à inscrire ta note sur 10 dans le classement communautaire !
+              Chargement du classement…
+            </div>
+          ) : leaderboard.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
+              Aucun membre classé dans cette matière pour le moment — sois le premier !
             </div>
           ) : (
             <div className="mt-4 space-y-2.5">
               {leaderboard.slice(0, 15).map((entry, idx) => {
-                const medal =
-                  idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
                 const isTop3 = idx < 3;
+                const displayScore =
+                  leaderboardSubject === "all"
+                    ? entry.score10
+                    : (entry.subjectScore10 ?? entry.score10);
+                const answered =
+                  leaderboardSubject === "all"
+                    ? entry.totalAnswered
+                    : (entry.subjectAnswered ?? entry.totalAnswered);
+                const correct =
+                  leaderboardSubject === "all"
+                    ? entry.totalCorrect
+                    : (entry.subjectCorrect ?? entry.totalCorrect);
                 return (
                   <Link
                     key={entry.discordId}
@@ -559,7 +876,7 @@ export function KnowledgeQuizClient({
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="w-7 shrink-0 text-center font-mono text-sm font-black text-amber-300">
-                        {medal}
+                        #{idx + 1}
                       </span>
                       <img
                         src={entry.avatarUrl}
@@ -573,17 +890,19 @@ export function KnowledgeQuizClient({
                           {entry.username}
                         </p>
                         <p className="truncate text-[10px] text-zinc-400">
-                          {entry.rankTitle} · {entry.accuracyPct}% ({entry.totalCorrect}/
-                          {entry.totalAnswered})
+                          {entry.rankTitle} · {entry.accuracyPct}% ({correct}/{answered})
+                          {leaderboardSubject === "all"
+                            ? ` · ${entry.evaluatedSubjectsCount}/${subjects.length} mat.`
+                            : ""}
                         </p>
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="font-saiyan text-xl leading-none text-amber-300">
-                        {entry.score10.toFixed(1)}
+                        {displayScore.toFixed(1)}
                         <span className="text-xs text-zinc-400">/10</span>
                       </p>
-                      <p className="mt-0.5 text-[10px] text-zinc-400">🔥 {entry.bestStreak}</p>
+                      <p className="mt-0.5 text-[10px] text-zinc-400">Série {entry.bestStreak}</p>
                     </div>
                   </Link>
                 );

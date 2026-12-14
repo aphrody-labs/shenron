@@ -183,9 +183,9 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
   },
   {
     href: "/quiz",
-    label: "Quizz & Connaissances",
+    label: "Examen Dragon Ball",
     blurb:
-      "Épreuve infinie chronométrée (100 questions sourcées & pièges), note /10 sur ton profil et classement des érudits.",
+      "Examen de connaissance globale (5 000+ questions : DB, DBZ, DBS, DBGT, Daima, Dr. Slump, SDBH, interviews, databooks), bulletin /10 par matière et classements.",
     journey: "communaute",
     audience: "public",
     priority: 0.85,
