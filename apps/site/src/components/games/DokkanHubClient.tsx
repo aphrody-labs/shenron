@@ -30,6 +30,20 @@ import {
   getDokkanNeutralTypeIcon,
   getDokkanTypeIcon,
 } from "@/lib/game-ui-assets";
+import {
+  DOKKAN_BOSSES,
+  buildDokkanCounterTeam,
+  decodeTeamShare,
+  encodeTeamShare,
+  exportTeamBannerPng,
+  getDokkanBoxAdvice,
+} from "@/lib/game-extras";
+import {
+  GameBoxAdvisorStrip,
+  GameCommunityPanel,
+  GameSummonSimulator,
+  type SummonUnitView,
+} from "@/components/games/GameExtrasPanels";
 import { GameArtworkCropModal } from "@/components/games/GameArtworkCropModal";
 
 interface Props {
@@ -81,7 +95,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     [fullRoster],
   );
 
-  const [tab, setTab] = useState<"builder" | "box" | "ai">("builder");
+  const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
+  const [shareCopied, setShareCopied] = useState(false);
+  const [selectedBossId, setSelectedBossId] = useState<string>(DOKKAN_BOSSES[0]!.id);
+  const [bossCounterResult, setBossCounterResult] = useState<ReturnType<
+    typeof buildDokkanCounterTeam
+  > | null>(null);
   const [boxState, setBoxState] = useState<DokkanBoxState>(() => ({
     owned: initialState.owned ?? {},
     teams: initialState.teams ?? [],
@@ -129,6 +148,19 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Check ?team=... shared URL on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("team");
+    const decoded = decodeTeamShare(param);
+    if (decoded) {
+      setSlots(decoded.slots);
+      setTeamName(decoded.name);
+      if (decoded.memoryId) setSupportMemoryId(decoded.memoryId);
+      setTab("builder");
+    }
+  }, []);
+
   // Load full official dokkanbattle.net catalogue (1,385 official LR/TUR cards)
   useEffect(() => {
     let active = true;
@@ -140,8 +172,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         setCatalogLoaded(true);
         setAiForcedLeader((cur) => cur || data.units![0]!.id);
         setSlots((prev) => {
+          const hasUrlTeam =
+            typeof window !== "undefined" &&
+            Boolean(new URLSearchParams(window.location.search).get("team"));
           const hasSaved = initialState.teams[0]?.slotIds?.some(Boolean);
-          if (hasSaved) return prev;
+          if (hasSaved || hasUrlTeam) return prev;
           const anyOfficial = prev.some((id) => id && data.units!.some((u) => u.id === id));
           if (anyOfficial) return prev;
           return data.units!.slice(0, 6).map((u) => u.id);
@@ -310,6 +345,111 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
       return next;
     });
     setActiveSlotPicker(null);
+  };
+
+  const swapSlots = (idxA: number, idxB: number) => {
+    if (idxB < 0 || idxB >= 6) return;
+    setSlots((prev) => {
+      const next = [...prev];
+      const tmp = next[idxA] ?? null;
+      next[idxA] = next[idxB] ?? null;
+      next[idxB] = tmp;
+      return next;
+    });
+  };
+
+  const quickAddToTeam = (unitId: string) => {
+    setSlots((prev) => {
+      if (prev.includes(unitId)) return prev;
+      const next = [...prev];
+      const emptyIdx = next.findIndex((s) => !s);
+      next[emptyIdx >= 0 ? emptyIdx : 5] = unitId;
+      return next;
+    });
+    setTab("builder");
+  };
+
+  const cycleDupePct = (unit: DokkanUnit) => {
+    updateBox((prev) => {
+      const cur = prev.owned[unit.id] ?? {
+        dupePct: 55 as DokkanDupePct,
+        eza: Boolean(unit.ezaAvailable),
+        seza: Boolean(unit.sezaAvailable),
+        linkLevel: 10,
+      };
+      const curIdx = DUPE_OPTIONS.indexOf(cur.dupePct);
+      const nextDupe = DUPE_OPTIONS[(curIdx + 1) % DUPE_OPTIONS.length]!;
+      return { ...prev, owned: { ...prev.owned, [unit.id]: { ...cur, dupePct: nextDupe } } };
+    });
+  };
+
+  const handleAddSummonPulls = (unitIds: string[]) => {
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const id of unitIds) {
+        const u = unitMap[id];
+        if (!u) continue;
+        const cur = nextOwned[id];
+        if (cur) {
+          const idx = DUPE_OPTIONS.indexOf(cur.dupePct);
+          nextOwned[id] = {
+            ...cur,
+            dupePct: DUPE_OPTIONS[Math.min(DUPE_OPTIONS.length - 1, idx + 1)]!,
+          };
+        } else {
+          nextOwned[id] = {
+            dupePct: 55,
+            eza: Boolean(u.ezaAvailable),
+            seza: Boolean(u.sezaAvailable),
+            linkLevel: 5,
+          };
+        }
+      }
+      return { ...prev, owned: nextOwned };
+    });
+  };
+
+  const copyShareLink = () => {
+    if (typeof window === "undefined") return;
+    const code = encodeTeamShare({ name: teamName, slots, memoryId: supportMemoryId || null });
+    const url = `${window.location.origin}/dokkan?team=${code}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2200);
+  };
+
+  const handleExportPng = () => {
+    exportTeamBannerPng({
+      game: "dokkan",
+      teamName,
+      headlineMetric: `${analysis.covered200}/6 à 200 % · PV ${analysis.totalTeamHp.toLocaleString("fr-FR")}`,
+      subMetric: `Liens/duo : ${analysis.avgLinksPerPair} · Score ${analysis.totalScore.toLocaleString("fr-FR")}`,
+      cards: slots.map((uid, idx) => {
+        const u = uid ? unitMap[uid] : null;
+        if (!u) {
+          return {
+            slotLabel: idx === 0 ? "★ LEADER" : `ALLIÉ #${idx + 1}`,
+            name: "Vide",
+            badge: "—",
+            starsText: "",
+            statLine: "",
+            accentColor: "#64748b",
+          };
+        }
+        const ent = boxState.owned[u.id];
+        const boost = analysis.leader ? leaderBoostPct(analysis.leader, u) : 0;
+        const st = computeDokkanUnitStats(u, ent, boost, analysis.supportMemory);
+        const dupe = ent?.dupePct ?? 55;
+        return {
+          slotLabel: idx === 0 ? "★ LEADER 200 %" : `LEAD +${boost}%`,
+          name: u.name,
+          badge: `${u.rarity} ${DOKKAN_TYPES[u.type].label}`,
+          starsText: `★ ${dupe}%`,
+          statLine: `PV ${fmtStat(st.hp)} · ATQ ${fmtStat(st.atk)}`,
+          accentColor: DOKKAN_TYPES[u.type].color,
+        };
+      }),
+    });
   };
 
   const toggleTypeFilter = (tp: DokkanType) => {
@@ -527,6 +667,30 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     </>
   );
 
+  const boxAdvice = useMemo(
+    () => getDokkanBoxAdvice(boxState.owned, unitMap, fullRoster),
+    [boxState.owned, unitMap, fullRoster],
+  );
+
+  const summonPool = useMemo<SummonUnitView[]>(
+    () =>
+      fullRoster.map((u) => ({
+        id: u.id,
+        name: u.name,
+        rarity: u.rarity,
+        isTopPull: u.rarity === "LR",
+        imageUrl: u.imageUrl,
+        badgeIconUrl: getDokkanTypeIcon(u.type, u.alignment),
+        rarityIconUrl: DOKKAN_RARITY_ICON[u.rarity],
+      })),
+    [fullRoster],
+  );
+
+  const runBossCounter = () => {
+    const boss = DOKKAN_BOSSES.find((b) => b.id === selectedBossId) ?? DOKKAN_BOSSES[0]!;
+    setBossCounterResult(buildDokkanCounterTeam(boss, boxState.owned, fullRoster));
+  };
+
   const configUnit = configUnitId ? unitMap[configUnitId] ?? null : null;
   const configEntry = configUnitId ? boxState.owned[configUnitId] : undefined;
   const cropTargetUnit = cropUnitId ? unitMap[cropUnitId] ?? null : null;
@@ -614,7 +778,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             [
               { id: "builder", label: "Équipe 200 % & Rotations" },
               { id: "box", label: `Ma Box (${ownedCount}/${fullRoster.length})` },
-              { id: "ai", label: "IA Optimiseur Dokkan" },
+              { id: "ai", label: "IA & Contre-Boss" },
+              { id: "summon", label: "Invocations ×10" },
+              { id: "community", label: "Communauté & Top Box" },
             ] as const
           ).map((t) => (
             <button
@@ -664,6 +830,20 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 className="min-h-10 rounded-xl bg-red-500 px-3.5 text-xs font-extrabold text-white hover:bg-red-400 cursor-pointer"
               >
                 Sauvegarder
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPng}
+                className="min-h-10 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+              >
+                Exporter PNG
+              </button>
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className="min-h-10 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+              >
+                {shareCopied ? "Lien copié ✓" : "Partager lien"}
               </button>
               <button
                 type="button"
@@ -736,7 +916,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         >
                           {isLeader ? "★ LEAD" : boost > 0 ? `+${boost}%` : "HORS LEAD"}
                         </span>
-                        <DokkanPotentialStar dupePct={dupe} />
+                        <button
+                          type="button"
+                          onClick={() => cycleDupePct(unit)}
+                          title="Cliquer pour changer le Potentiel (55% → 100% ★)"
+                          className="cursor-pointer rounded bg-black/60 px-1 py-0.5 hover:bg-black/80"
+                        >
+                          <DokkanPotentialStar dupePct={dupe} />
+                        </button>
                       </div>
 
                       <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
@@ -753,6 +940,16 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       </div>
 
                       <div className="flex items-center gap-1 pt-0.5">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => swapSlots(idx, idx - 1)}
+                            title="Déplacer à gauche (vers Leader)"
+                            className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
+                          >
+                            ◀
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setActiveSlotPicker(idx)}
@@ -760,6 +957,16 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         >
                           Changer
                         </button>
+                        {idx < 5 && (
+                          <button
+                            type="button"
+                            onClick={() => swapSlots(idx, idx + 1)}
+                            title="Déplacer à droite"
+                            className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
+                          >
+                            ▶
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setConfigUnitId(unit.id)}
@@ -780,7 +987,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           type="button"
                           onClick={() => assignSlot(idx, null)}
                           title="Retirer"
-                          className="rounded bg-black/75 border border-red-400/30 px-1.5 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
+                          className="rounded bg-black/75 border border-red-400/30 px-1 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
                         >
                           ✕
                         </button>
@@ -940,6 +1147,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               )}
             </div>
           </div>
+
+          <GameBoxAdvisorStrip
+            title="Assistant Priorités Link Leveling, EZA & Pièces Dokkan"
+            items={boxAdvice}
+          />
         </section>
       )}
 
@@ -1177,7 +1389,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
                         {getDokkanUnitSaga(unit)}
                       </span>
-                      <DokkanPotentialStar dupePct={entry?.dupePct ?? 55} />
+                      <button
+                        type="button"
+                        onClick={() => cycleDupePct(unit)}
+                        title="Cliquer pour changer le Potentiel (55% → 100% ★)"
+                        className="cursor-pointer rounded bg-black/60 px-1 py-0.5 hover:bg-black/80"
+                      >
+                        <DokkanPotentialStar dupePct={entry?.dupePct ?? 55} />
+                      </button>
                     </div>
 
                     <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
@@ -1200,6 +1419,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         }`}
                       >
                         {isOwned ? "✓ Box" : "+ Box"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => quickAddToTeam(unit.id)}
+                        title="Ajouter à l'équipe active"
+                        className="rounded bg-black/75 border border-amber-400/40 px-1.5 py-1 text-[9px] font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                      >
+                        +Éq
                       </button>
                       {isOwned && (
                         <button
@@ -1359,7 +1586,114 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               </ul>
             </div>
           )}
+
+          {/* RED ZONE / BLUE ZONE BOSS COUNTER ENGINE */}
+          <div className="rounded-2xl border border-rose-400/35 bg-zinc-950/85 p-5 space-y-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-base font-extrabold text-white">
+                  Mode Contre-Boss (Red Zone / Blue Zone / Suprême)
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Choisis un boss de fin de jeu : l&apos;IA sélectionne dans ta Box l&apos;équipe
+                  200 % la plus adaptée avec l&apos;avantage de type optimal.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={runBossCounter}
+                className="min-h-10 rounded-xl bg-rose-500 px-4 text-xs font-black text-white hover:bg-rose-400 cursor-pointer"
+              >
+                Générer l&apos;équipe Anti-Boss ⚔
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {DOKKAN_BOSSES.map((b) => {
+                const active = selectedBossId === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setSelectedBossId(b.id)}
+                    className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                      active
+                        ? "border-rose-400 bg-rose-500/20"
+                        : "border-white/12 bg-black/45 hover:border-white/25"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase text-rose-300">
+                        {b.difficulty}
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-300">
+                        Boss {DOKKAN_TYPES[b.finalType].label} → Contre{" "}
+                        {DOKKAN_TYPES[b.counterType].label}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs font-extrabold text-white">{b.name}</div>
+                    <p className="mt-0.5 text-[10px] text-zinc-400 leading-snug">{b.gimmick}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {bossCounterResult && (
+              <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-emerald-300">
+                    Équipe Anti-Boss prête · {bossCounterResult.analysis.covered200}/6 à 200 % · PV{" "}
+                    {bossCounterResult.analysis.totalTeamHp.toLocaleString("fr-FR")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const boss = DOKKAN_BOSSES.find((b) => b.id === selectedBossId);
+                      setSlots(bossCounterResult.slotIds);
+                      setSupportMemoryId(bossCounterResult.recommendedMemoryId);
+                      setTeamName(`Anti-${boss?.name.split(" ")[0] ?? "Boss"} 200 %`);
+                      setTab("builder");
+                    }}
+                    className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-black text-zinc-950 cursor-pointer"
+                  >
+                    Charger dans le Builder ✓
+                  </button>
+                </div>
+                <ul className="space-y-1 text-xs text-zinc-200">
+                  {bossCounterResult.reasons.map((r, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-rose-400 font-black">⚔</span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </section>
+      )}
+
+      {/* TAB 4: SUMMON SIMULATOR */}
+      {tab === "summon" && (
+        <GameSummonSimulator
+          game="dokkan"
+          pool={summonPool}
+          onAddPullsToBox={handleAddSummonPulls}
+        />
+      )}
+
+      {/* TAB 5: COMMUNITY GALLERY & BOX LEADERBOARD */}
+      {tab === "community" && (
+        <GameCommunityPanel
+          game="dokkan"
+          unitLookup={unitMap}
+          onLoadTeam={(t) => {
+            setSlots(t.slotIds);
+            setTeamName(t.name);
+            if (t.supportMemoryId) setSupportMemoryId(t.supportMemoryId);
+            setTab("builder");
+          }}
+        />
       )}
 
       {/* UNIT CONFIG MODAL (Potentiel, Link Level, EZA/SEZA, 3 Skill Orbs) */}

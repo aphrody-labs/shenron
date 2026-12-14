@@ -23,6 +23,8 @@ import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomize
 import { ProfileSocialBar } from "@/components/community/ProfileSocialBar";
 import { readMemberCommunityState } from "@/lib/community-db";
 import { knowledgeRankTitle, readMemberKnowledgeRating } from "@/lib/knowledge-quiz-db";
+import { readMemberGameShowcase } from "@/lib/game-profile";
+import { encodeTeamShare } from "@/lib/game-extras";
 import { TierlistView } from "@/components/tierlist/TierlistView";
 import { listPublicTierlistsByDiscordId } from "@/lib/tierlists";
 
@@ -84,22 +86,31 @@ export default async function ProfilePage({
   const memberView = query.member === "1";
   const compareId =
     typeof query.compare === "string" && ID_DISCORD.test(query.compare) ? query.compare : null;
-  const [result, siteActivity, ledger, viewer, profileTierlists, communityState, knowledgeRating] =
-    await Promise.all([
-      getShenronUserResult(id),
-      readPublicProfileActivity(id).catch(() => null),
-      // Registre public des notes : c'est lui qui rend le concours arbitrable
-      // (on peut relire fiche par fiche ce qu'un membre a réellement écrit).
-      getMemberContributions(id, { limit: 200 }).catch(() => null as MemberContributions | null),
-      getSessionUser().catch(() => null),
-      listPublicTierlistsByDiscordId(id, 12).catch(() => ({
-        lists: [],
-        likeCounts: {} as Record<string, number>,
-        totalCount: 0,
-      })),
-      readMemberCommunityState(id).catch(() => null),
-      readMemberKnowledgeRating(id).catch(() => null),
-    ]);
+  const [
+    result,
+    siteActivity,
+    ledger,
+    viewer,
+    profileTierlists,
+    communityState,
+    knowledgeRating,
+    gameShowcase,
+  ] = await Promise.all([
+    getShenronUserResult(id),
+    readPublicProfileActivity(id).catch(() => null),
+    // Registre public des notes : c'est lui qui rend le concours arbitrable
+    // (on peut relire fiche par fiche ce qu'un membre a réellement écrit).
+    getMemberContributions(id, { limit: 200 }).catch(() => null as MemberContributions | null),
+    getSessionUser().catch(() => null),
+    listPublicTierlistsByDiscordId(id, 12).catch(() => ({
+      lists: [],
+      likeCounts: {} as Record<string, number>,
+      totalCount: 0,
+    })),
+    readMemberCommunityState(id).catch(() => null),
+    readMemberKnowledgeRating(id).catch(() => null),
+    readMemberGameShowcase(id).catch(() => null),
+  ]);
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
   if (result.status === "unavailable") {
@@ -350,6 +361,77 @@ export default async function ProfilePage({
                   </Link>
                 </div>
               ) : null}
+              {gameShowcase && (gameShowcase.legends || gameShowcase.dokkan) && (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {gameShowcase.legends && (
+                    <div className="rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/12 to-black/50 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                          DB Legends · Box
+                        </span>
+                        <span className="text-xs font-extrabold text-white">
+                          {gameShowcase.legends.ownedCount} / 721
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-white/70">
+                        {gameShowcase.legends.maxedCount} unité(s) 14★ / Zenkai VII
+                        {gameShowcase.legends.favoriteTeam
+                          ? ` · Équipe : ${gameShowcase.legends.favoriteTeam.name}`
+                          : ""}
+                      </p>
+                      <Link
+                        href={
+                          gameShowcase.legends.favoriteTeam
+                            ? `/legends?team=${encodeTeamShare({
+                                name: gameShowcase.legends.favoriteTeam.name,
+                                slots: gameShowcase.legends.favoriteTeam.slotIds,
+                              })}`
+                            : "/legends"
+                        }
+                        className="inline-flex min-h-9 items-center rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        {gameShowcase.legends.favoriteTeam
+                          ? "Importer son équipe →"
+                          : "Voir DB Legends →"}
+                      </Link>
+                    </div>
+                  )}
+                  {gameShowcase.dokkan && (
+                    <div className="rounded-2xl border border-red-400/30 bg-gradient-to-br from-red-500/12 to-black/50 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-red-300">
+                          Dokkan Battle · Box
+                        </span>
+                        <span className="text-xs font-extrabold text-white">
+                          {gameShowcase.dokkan.ownedCount} / 1 385
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-white/70">
+                        {gameShowcase.dokkan.rainbowCount} carte(s) 100 % ★ Rainbow
+                        {gameShowcase.dokkan.favoriteTeam
+                          ? ` · Équipe : ${gameShowcase.dokkan.favoriteTeam.name}`
+                          : ""}
+                      </p>
+                      <Link
+                        href={
+                          gameShowcase.dokkan.favoriteTeam
+                            ? `/dokkan?team=${encodeTeamShare({
+                                name: gameShowcase.dokkan.favoriteTeam.name,
+                                slots: gameShowcase.dokkan.favoriteTeam.slotIds,
+                                memoryId: gameShowcase.dokkan.favoriteTeam.supportMemoryId,
+                              })}`
+                            : "/dokkan"
+                        }
+                        className="inline-flex min-h-9 items-center rounded-xl border border-red-400/40 bg-red-500/15 px-3 text-[11px] font-bold text-red-200 hover:bg-red-500/25"
+                      >
+                        {gameShowcase.dokkan.favoriteTeam
+                          ? "Importer son équipe →"
+                          : "Voir Dokkan Battle →"}
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <ProfileCardCustomizer
               discordId={id}

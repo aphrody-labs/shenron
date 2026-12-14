@@ -33,6 +33,19 @@ import {
   DBL_TAG_CHANGE_ICON,
   DBL_ZENKAI_FRAME_ICON,
 } from "@/lib/game-ui-assets";
+import {
+  buildLegendsCounterTeam,
+  decodeTeamShare,
+  encodeTeamShare,
+  exportTeamBannerPng,
+  getLegendsBoxAdvice,
+} from "@/lib/game-extras";
+import {
+  GameBoxAdvisorStrip,
+  GameCommunityPanel,
+  GameSummonSimulator,
+  type SummonUnitView,
+} from "@/components/games/GameExtrasPanels";
 import { GameArtworkCropModal } from "@/components/games/GameArtworkCropModal";
 
 interface Props {
@@ -111,7 +124,12 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     [catalogEquips],
   );
 
-  const [tab, setTab] = useState<"builder" | "box" | "ai">("builder");
+  const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
+  const [shareCopied, setShareCopied] = useState(false);
+  const [enemyTrio, setEnemyTrio] = useState<string[]>([]);
+  const [counterResult, setCounterResult] = useState<ReturnType<typeof buildLegendsCounterTeam> | null>(
+    null,
+  );
   const [boxState, setBoxState] = useState<LegendsBoxState>(() => ({
     owned: initialState.owned ?? {},
     teams: initialState.teams ?? [],
@@ -154,6 +172,18 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Check ?team=... shared URL on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("team");
+    const decoded = decodeTeamShare(param);
+    if (decoded) {
+      setSlots(decoded.slots);
+      setTeamName(decoded.name);
+      setTab("builder");
+    }
+  }, []);
+
   // Load full official fr.dblegends.net catalogue
   useEffect(() => {
     let active = true;
@@ -175,9 +205,13 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           if (data.tags?.length) setCatalogTags(data.tags);
           setCatalogLoaded(true);
           setAiForcedLeader((cur) => cur || data.units![0]!.id);
+          setEnemyTrio((cur) => (cur.length > 0 ? cur : data.units!.slice(0, 3).map((u) => u.id)));
           setSlots((prev) => {
+            const hasUrlTeam =
+              typeof window !== "undefined" &&
+              Boolean(new URLSearchParams(window.location.search).get("team"));
             const hasSaved = initialState.teams[0]?.slotIds?.some(Boolean);
-            if (hasSaved) return prev;
+            if (hasSaved || hasUrlTeam) return prev;
             const anyOfficial = prev.some((id) => id && data.units!.some((u) => u.id === id));
             if (anyOfficial) return prev;
             return data.units!.slice(0, 6).map((u) => u.id);
@@ -368,6 +402,108 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
       return next;
     });
     setActiveSlotPicker(null);
+  };
+
+  const swapSlots = (idxA: number, idxB: number) => {
+    if (idxB < 0 || idxB >= 6) return;
+    setSlots((prev) => {
+      const next = [...prev];
+      const tmp = next[idxA] ?? null;
+      next[idxA] = next[idxB] ?? null;
+      next[idxB] = tmp;
+      return next;
+    });
+  };
+
+  const quickAddToTeam = (unitId: string) => {
+    setSlots((prev) => {
+      if (prev.includes(unitId)) return prev;
+      const next = [...prev];
+      const emptyIdx = next.findIndex((s) => !s);
+      next[emptyIdx >= 0 ? emptyIdx : 5] = unitId;
+      return next;
+    });
+    setTab("builder");
+  };
+
+  const bumpStars = (unit: LegendsUnit, delta: number) => {
+    updateBox((prev) => {
+      const cur = prev.owned[unit.id] ?? {
+        stars: unit.rarity === "ULTRA" ? 5 : 6,
+        zenkai: 0,
+        artsBoost: false,
+        equipments: recommendBestEquipmentsForUnit(unit, catalogEquips),
+      };
+      const nextStars = Math.max(1, Math.min(14, cur.stars + delta));
+      return {
+        ...prev,
+        owned: { ...prev.owned, [unit.id]: { ...cur, stars: nextStars } },
+      };
+    });
+  };
+
+  const handleAddSummonPulls = (unitIds: string[]) => {
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const id of unitIds) {
+        const u = unitMap[id];
+        if (!u) continue;
+        const cur = nextOwned[id];
+        if (cur) {
+          nextOwned[id] = { ...cur, stars: Math.min(14, cur.stars + 1) };
+        } else {
+          nextOwned[id] = {
+            stars: u.rarity === "ULTRA" ? 5 : u.rarity === "LL" ? 3 : 2,
+            zenkai: 0,
+            artsBoost: false,
+            equipments: recommendBestEquipmentsForUnit(u, catalogEquips),
+          };
+        }
+      }
+      return { ...prev, owned: nextOwned };
+    });
+  };
+
+  const copyShareLink = () => {
+    if (typeof window === "undefined") return;
+    const code = encodeTeamShare({ name: teamName, slots });
+    const url = `${window.location.origin}/legends?team=${code}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2200);
+  };
+
+  const handleExportPng = () => {
+    exportTeamBannerPng({
+      game: "legends",
+      teamName,
+      headlineMetric: `Bonus Cap. ${analysis.abilityBonusPct.toLocaleString("fr-FR")} %`,
+      subMetric: `Score ${analysis.totalScore.toLocaleString("fr-FR")} · ${analysis.zenkaiBuffCount} Zenkai`,
+      cards: slots.map((uid, idx) => {
+        const u = uid ? unitMap[uid] : null;
+        if (!u) {
+          return {
+            slotLabel: idx === 0 ? "★ LEADER" : idx < 3 ? `CORE #${idx + 1}` : `BANC #${idx + 1}`,
+            name: "Vide",
+            badge: "—",
+            starsText: "",
+            statLine: "",
+            accentColor: "#64748b",
+          };
+        }
+        const ent = boxState.owned[u.id];
+        const st = computeLegendsUnitStats(u, ent, equipMap);
+        const s = ent?.stars ?? (u.rarity === "ULTRA" ? 5 : 6);
+        return {
+          slotLabel: idx === 0 ? "★ LEADER" : idx < 3 ? `CORE #${idx + 1}` : `BANC #${idx + 1}`,
+          name: u.name,
+          badge: `${u.rarity} ${u.element}`,
+          starsText: s > 7 ? `${"★".repeat(s - 7)}R (${s}★)` : `${"★".repeat(s)}`,
+          statLine: `PV ${fmtStat(st.hp)} · ATK ${fmtStat(Math.max(st.strikeAtk, st.blastAtk))}`,
+          accentColor: LEGENDS_ELEMENTS[u.element].color,
+        };
+      }),
+    });
   };
 
   const toggleElemFilter = (el: LegendsElement) => {
@@ -606,6 +742,30 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     </>
   );
 
+  const boxAdvice = useMemo(
+    () => getLegendsBoxAdvice(boxState.owned, unitMap),
+    [boxState.owned, unitMap],
+  );
+
+  const summonPool = useMemo<SummonUnitView[]>(
+    () =>
+      fullRoster.map((u) => ({
+        id: u.id,
+        name: u.name,
+        rarity: u.rarity,
+        isTopPull: u.rarity === "ULTRA" || u.rarity === "LL",
+        imageUrl: u.imageUrl,
+        badgeIconUrl: DBL_ELEMENT_ICON[u.element],
+        rarityIconUrl: DBL_RARITY_ICON[u.rarity],
+      })),
+    [fullRoster],
+  );
+
+  const runCounterAi = () => {
+    if (enemyTrio.length === 0) return;
+    setCounterResult(buildLegendsCounterTeam(enemyTrio, boxState.owned, fullRoster, catalogEquips));
+  };
+
   const configUnit = configUnitId ? unitMap[configUnitId] ?? null : null;
   const configEntry = configUnitId ? boxState.owned[configUnitId] : undefined;
   const cropTargetUnit = cropUnitId ? unitMap[cropUnitId] ?? null : null;
@@ -693,7 +853,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             [
               { id: "builder", label: "Équipe (6 Slots)" },
               { id: "box", label: `Ma Box (${ownedCount}/${fullRoster.length})` },
-              { id: "ai", label: "IA Optimiseur PvP" },
+              { id: "ai", label: "IA & Contre-PvP" },
+              { id: "summon", label: "Invocations ×10" },
+              { id: "community", label: "Communauté & Top Box" },
             ] as const
           ).map((t) => (
             <button
@@ -738,6 +900,20 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 className="min-h-10 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
               >
                 Auto-Équiper (IA)
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPng}
+                className="min-h-10 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+              >
+                Exporter PNG
+              </button>
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className="min-h-10 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+              >
+                {shareCopied ? "Lien copié ✓" : "Partager lien"}
               </button>
               <button
                 type="button"
@@ -815,7 +991,25 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         >
                           {isLeader ? "★ LEAD" : isBench ? `BANC ${idx + 1}` : `CORE ${idx + 1}`}
                         </span>
-                        <LegendsStarsRow stars={stars} />
+                        <div className="inline-flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => bumpStars(unit, -1)}
+                            title="-1 étoile"
+                            className="rounded bg-black/70 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
+                          >
+                            −
+                          </button>
+                          <LegendsStarsRow stars={stars} />
+                          <button
+                            type="button"
+                            onClick={() => bumpStars(unit, 1)}
+                            title="+1 étoile"
+                            className="rounded bg-black/70 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
 
                       <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
@@ -874,6 +1068,16 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
                       {/* Quick action bar */}
                       <div className="flex items-center gap-1 pt-0.5">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => swapSlots(idx, idx - 1)}
+                            title="Déplacer à gauche (vers Leader)"
+                            className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-amber-400 cursor-pointer"
+                          >
+                            ◀
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setActiveSlotPicker(idx)}
@@ -881,6 +1085,16 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         >
                           Changer
                         </button>
+                        {idx < 5 && (
+                          <button
+                            type="button"
+                            onClick={() => swapSlots(idx, idx + 1)}
+                            title="Déplacer à droite"
+                            className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-amber-400 cursor-pointer"
+                          >
+                            ▶
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setConfigUnitId(unit.id)}
@@ -901,7 +1115,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           type="button"
                           onClick={() => assignSlot(idx, null)}
                           title="Retirer"
-                          className="rounded bg-black/75 border border-red-400/30 px-1.5 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
+                          className="rounded bg-black/75 border border-red-400/30 px-1 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
                         >
                           ✕
                         </button>
@@ -1048,6 +1262,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               )}
             </div>
           </div>
+
+          <GameBoxAdvisorStrip
+            title="Assistant Priorités Multi-Pouvoir Z & Zenkai (Ta Box)"
+            items={boxAdvice}
+          />
         </section>
       )}
 
@@ -1279,15 +1498,37 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     {renderOfficialBadges(unit, entry?.zenkai ?? 0)}
                   </div>
 
-                  {/* Bottom: Name, Saga, Visual 7-Star Row, Live Stats & Quick Buttons */}
+                  {/* Bottom: Name, Saga, Visual 7-Star Row with Direct -/+, Live Stats & Quick Buttons */}
                   <div className="relative z-10 mt-auto space-y-1">
                     <div className="flex items-center justify-between gap-1">
                       <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
                         {unit.episode}
                       </span>
-                      <LegendsStarsRow
-                        stars={entry ? entry.stars : unit.rarity === "ULTRA" ? 5 : 0}
-                      />
+                      <div className="inline-flex items-center gap-0.5">
+                        {isOwned && (
+                          <button
+                            type="button"
+                            onClick={() => bumpStars(unit, -1)}
+                            title="-1 étoile"
+                            className="rounded bg-black/75 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
+                          >
+                            −
+                          </button>
+                        )}
+                        <LegendsStarsRow
+                          stars={entry ? entry.stars : unit.rarity === "ULTRA" ? 5 : 0}
+                        />
+                        {isOwned && (
+                          <button
+                            type="button"
+                            onClick={() => bumpStars(unit, 1)}
+                            title="+1 étoile"
+                            className="rounded bg-black/75 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
@@ -1312,6 +1553,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         }`}
                       >
                         {isOwned ? "✓ Box" : "+ Box"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => quickAddToTeam(unit.id)}
+                        title="Ajouter à l'équipe active"
+                        className="rounded bg-black/75 border border-purple-400/40 px-1.5 py-1 text-[9px] font-bold text-purple-200 hover:bg-purple-500/25 cursor-pointer"
+                      >
+                        +Éq
                       </button>
                       {isOwned && (
                         <button
@@ -1484,7 +1733,106 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               </ul>
             </div>
           )}
+
+          {/* PVP COUNTER-TEAM MATCHUP ENGINE */}
+          <div className="rounded-2xl border border-rose-400/35 bg-zinc-950/85 p-5 space-y-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-base font-extrabold text-white">
+                  Mode Contre-Équipe PvP (Matchup)
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Choisis le trio adverse que tu affrontes en PvP : l&apos;IA génère la meilleure
+                  contre-équipe (avantage couleur + banc Zenkai) depuis ta Box.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={runCounterAi}
+                className="min-h-10 rounded-xl bg-rose-500 px-4 text-xs font-black text-white hover:bg-rose-400 cursor-pointer"
+              >
+                Générer la Contre-Équipe ⚔
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[0, 1, 2].map((eIdx) => (
+                <select
+                  key={eIdx}
+                  value={enemyTrio[eIdx] ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEnemyTrio((prev) => {
+                      const next = [...prev];
+                      next[eIdx] = val;
+                      return next;
+                    });
+                  }}
+                  className="min-h-10 rounded-xl border border-rose-400/35 bg-black/60 px-3 text-xs font-bold text-white"
+                >
+                  <option value="">— Adversaire #{eIdx + 1} —</option>
+                  {fullRoster.slice(0, 100).map((u) => (
+                    <option key={u.id} value={u.id}>
+                      [{u.element}] {u.rarity} {u.name}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            </div>
+
+            {counterResult && (
+              <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-emerald-300">
+                    Contre-Équipe prête · Bonus Capacité{" "}
+                    {counterResult.analysis.abilityBonusPct.toLocaleString("fr-FR")} %
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSlots(counterResult.slotIds);
+                      setTeamName("Contre-Équipe PvP IA");
+                      setTab("builder");
+                    }}
+                    className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-black text-zinc-950 cursor-pointer"
+                  >
+                    Charger dans le Builder ✓
+                  </button>
+                </div>
+                <ul className="space-y-1 text-xs text-zinc-200">
+                  {counterResult.reasons.map((r, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-rose-400 font-black">⚔</span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </section>
+      )}
+
+      {/* TAB 4: SUMMON SIMULATOR */}
+      {tab === "summon" && (
+        <GameSummonSimulator
+          game="legends"
+          pool={summonPool}
+          onAddPullsToBox={handleAddSummonPulls}
+        />
+      )}
+
+      {/* TAB 5: COMMUNITY GALLERY & BOX LEADERBOARD */}
+      {tab === "community" && (
+        <GameCommunityPanel
+          game="legends"
+          unitLookup={unitMap}
+          onLoadTeam={(t) => {
+            setSlots(t.slotIds);
+            setTeamName(t.name);
+            setTab("builder");
+          }}
+        />
       )}
 
       {/* UNIT CONFIG MODAL (Stars, Zenkai, Arts Boost, 3 Official Equipments) */}
