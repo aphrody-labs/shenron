@@ -45,6 +45,7 @@ import {
   buildLegendsEffectiveOwned,
   computeLegendsInGameBuffs,
   getLegendsMaxEntry,
+  runBestInGameLegendsAi,
   suggestLegendsSlotReplacements,
 } from "@/lib/game-lab";
 import {
@@ -136,7 +137,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   );
 
   const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
-  const [maxStatsMode, setMaxStatsMode] = useState(false);
+  const hasInitialSavedTeam = Boolean(initialState.teams[0]?.slotIds?.some(Boolean));
+  const [maxStatsMode, setMaxStatsMode] = useState(!hasInitialSavedTeam);
   const [aiScope, setAiScope] = useState<"box" | "all">("box");
   const [shareCopied, setShareCopied] = useState(false);
   const [enemyTrio, setEnemyTrio] = useState<string[]>([]);
@@ -150,11 +152,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   }));
   const [slots, setSlots] = useState<(string | null)[]>(() => {
     const first = initialState.teams[0]?.slotIds;
-    if (first && first.length === 6) return first;
-    return fullRoster.slice(0, 6).map((u) => u.id);
+    if (first && first.length === 6 && first.some(Boolean)) return first;
+    return [null, null, null, null, null, null];
   });
   const [teamName, setTeamName] = useState(
-    initialState.teams[0]?.name ?? "Équipe PvP Principale",
+    initialState.teams[0]?.name ?? "Meilleure Équipe du Jeu (Core + Banc Zenkai)",
   );
 
   // Modals
@@ -228,9 +230,13 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               Boolean(new URLSearchParams(window.location.search).get("team"));
             const hasSaved = initialState.teams[0]?.slotIds?.some(Boolean);
             if (hasSaved || hasUrlTeam) return prev;
-            const anyOfficial = prev.some((id) => id && data.units!.some((u) => u.id === id));
-            if (anyOfficial) return prev;
-            return data.units!.slice(0, 6).map((u) => u.id);
+            if (prev.some(Boolean)) return prev;
+            // Compute the single BEST team in the entire game (3 Core fighters + 3 Zenkai/Cap.Z Bench boosters)
+            const best = runBestInGameLegendsAi(
+              data.units!,
+              data.equipments?.length ? data.equipments : LEGENDS_EQUIPMENTS,
+            );
+            return Array.from({ length: 6 }, (_, i) => best.slotIds[i] ?? null);
           });
         },
       )
@@ -322,24 +328,16 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
   const patchOwned = (unitId: string, patch: Partial<LegendsOwnedEntry>) => {
     updateBox((prev) => {
-      const cur = prev.owned[unitId] ?? {
-        stars: 6,
-        zenkai: 0,
-        artsBoost: false,
-        equipments: [null, null, null],
-      };
+      const cur = prev.owned[unitId];
+      if (!cur) return prev; // Never auto-register an unowned unit into the user's Box
       return { ...prev, owned: { ...prev.owned, [unitId]: { ...cur, ...patch } } };
     });
   };
 
   const setEquipSlot = (unitId: string, slotIndex: number, slotValue: LegendsEquippedSlot | null) => {
     updateBox((prev) => {
-      const cur = prev.owned[unitId] ?? {
-        stars: 6,
-        zenkai: 0,
-        artsBoost: false,
-        equipments: [null, null, null],
-      };
+      const cur = prev.owned[unitId];
+      if (!cur) return prev; // Never auto-register an unowned unit into the user's Box
       const equips: (LegendsEquippedSlot | null)[] = [
         cur.equipments?.[0] ?? null,
         cur.equipments?.[1] ?? null,
@@ -358,16 +356,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     updateBox((prev) => {
       const nextOwned = { ...prev.owned };
       for (const id of slots) {
-        if (!id) continue;
+        if (!id || !nextOwned[id]) continue; // Only equip units the user actually owns in their Box
         const unit = unitMap[id];
         if (!unit) continue;
-        const cur = nextOwned[id] ?? {
-          stars: unit.rarity === "ULTRA" ? 5 : 6,
-          zenkai: unit.zenkaiEligible ? 7 : 0,
-          artsBoost: false,
-        };
         nextOwned[id] = {
-          ...cur,
+          ...nextOwned[id]!,
           equipments: recommendBestEquipmentsForUnit(unit, catalogEquips),
         };
       }
@@ -444,12 +437,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
   const bumpStars = (unit: LegendsUnit, delta: number) => {
     updateBox((prev) => {
-      const cur = prev.owned[unit.id] ?? {
-        stars: unit.rarity === "ULTRA" ? 5 : 6,
-        zenkai: 0,
-        artsBoost: false,
-        equipments: recommendBestEquipmentsForUnit(unit, catalogEquips),
-      };
+      const cur = prev.owned[unit.id];
+      if (!cur) return prev; // Only modify stars for units explicitly in the user's Box
       const nextStars = Math.max(1, Math.min(14, cur.stars + delta));
       return {
         ...prev,
@@ -2312,8 +2301,19 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     </div>
                   </div>
 
-                  {/* Stars + Zenkai + Arts Boost */}
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-3.5">
+                  {/* Stars + Zenkai + Arts Boost (only editable once in user's Box) */}
+                  {!configEntry && (
+                    <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+                      Ce personnage n&apos;est pas encore dans ta Box. Clique sur{" "}
+                      <strong>« + Ajouter à Ma Box »</strong> ci-dessus pour enregistrer ses étoiles,
+                      son Zenkai et ses équipements.
+                    </div>
+                  )}
+                  <div
+                    className={`space-y-3 rounded-xl border border-white/10 bg-black/40 p-3.5 ${
+                      !configEntry ? "opacity-55 pointer-events-none" : ""
+                    }`}
+                  >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-zinc-200">Étoiles (1★ à 14★)</span>
                       <span

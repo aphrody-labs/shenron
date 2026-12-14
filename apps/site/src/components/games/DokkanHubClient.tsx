@@ -43,6 +43,7 @@ import {
   buildDokkanEffectiveOwned,
   computeDokkanInGameBuffs,
   getDokkanMaxEntry,
+  runBestInGameDokkanAi,
   suggestDokkanSlotReplacements,
 } from "@/lib/game-lab";
 import {
@@ -107,7 +108,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   );
 
   const [tab, setTab] = useState<"builder" | "box" | "ai" | "summon" | "community">("builder");
-  const [maxStatsMode, setMaxStatsMode] = useState(false);
+  const hasInitialSavedTeam = Boolean(initialState.teams[0]?.slotIds?.some(Boolean));
+  const [maxStatsMode, setMaxStatsMode] = useState(!hasInitialSavedTeam);
   const [aiScope, setAiScope] = useState<"box" | "all">("box");
   const [shareCopied, setShareCopied] = useState(false);
   const [selectedBossId, setSelectedBossId] = useState<string>(DOKKAN_BOSSES[0]!.id);
@@ -122,11 +124,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   }));
   const [slots, setSlots] = useState<(string | null)[]>(() => {
     const first = initialState.teams[0]?.slotIds;
-    if (first && first.length === 6) return first;
-    return fullRoster.slice(0, 6).map((u) => u.id);
+    if (first && first.length === 6 && first.some(Boolean)) return first;
+    return [null, null, null, null, null, null];
   });
   const [teamName, setTeamName] = useState(
-    initialState.teams[0]?.name ?? "Super Héros 200 %",
+    initialState.teams[0]?.name ?? "Meilleure Équipe du Jeu (200 % Méta)",
   );
   const [supportMemoryId, setSupportMemoryId] = useState<string>(
     initialState.teams[0]?.supportMemoryId ?? initialState.supportMemoryId ?? "mem-super-hero",
@@ -193,9 +195,10 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             Boolean(new URLSearchParams(window.location.search).get("team"));
           const hasSaved = initialState.teams[0]?.slotIds?.some(Boolean);
           if (hasSaved || hasUrlTeam) return prev;
-          const anyOfficial = prev.some((id) => id && data.units!.some((u) => u.id === id));
-          if (anyOfficial) return prev;
-          return data.units!.slice(0, 6).map((u) => u.id);
+          if (prev.some(Boolean)) return prev;
+          // Compute the single BEST 200% team in the entire Dokkan catalogue
+          const best = runBestInGameDokkanAi(data.units!);
+          return Array.from({ length: 6 }, (_, i) => best.slotIds[i] ?? null);
         });
       })
       .catch(() => {});
@@ -292,7 +295,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
   const patchOwned = (unitId: string, patch: Partial<DokkanOwnedEntry>) => {
     updateBox((prev) => {
-      const cur = prev.owned[unitId] ?? { dupePct: 55, eza: false, linkLevel: 5 };
+      const cur = prev.owned[unitId];
+      if (!cur) return prev; // Never auto-register an unowned card into the user's Box
       return { ...prev, owned: { ...prev.owned, [unitId]: { ...cur, ...patch } } };
     });
   };
@@ -303,7 +307,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     orbId: string | null,
   ) => {
     updateBox((prev) => {
-      const cur = prev.owned[unitId] ?? { dupePct: 55, eza: false, linkLevel: 5 };
+      const cur = prev.owned[unitId];
+      if (!cur) return prev; // Never auto-register an unowned card into the user's Box
       return {
         ...prev,
         owned: {
@@ -387,12 +392,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
   const cycleDupePct = (unit: DokkanUnit) => {
     updateBox((prev) => {
-      const cur = prev.owned[unit.id] ?? {
-        dupePct: 55 as DokkanDupePct,
-        eza: Boolean(unit.ezaAvailable),
-        seza: Boolean(unit.sezaAvailable),
-        linkLevel: 10,
-      };
+      const cur = prev.owned[unit.id];
+      if (!cur) return prev; // Only cycle dupes for cards explicitly in the user's Box
       const curIdx = DUPE_OPTIONS.indexOf(cur.dupePct);
       const nextDupe = DUPE_OPTIONS[(curIdx + 1) % DUPE_OPTIONS.length]!;
       return { ...prev, owned: { ...prev.owned, [unit.id]: { ...cur, dupePct: nextDupe } } };
@@ -2158,8 +2159,19 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     </div>
                   </div>
 
-                  {/* Hidden Potential + Link Level + EZA/SEZA */}
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-3.5">
+                  {/* Hidden Potential + Link Level + EZA/SEZA (only editable once in user's Box) */}
+                  {!configEntry && (
+                    <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+                      Cette carte n&apos;est pas encore dans ta Box. Clique sur{" "}
+                      <strong>« + Ajouter à Ma Box »</strong> ci-dessus pour enregistrer son
+                      Potentiel, ses Liens et ses Sphères.
+                    </div>
+                  )}
+                  <div
+                    className={`space-y-3 rounded-xl border border-white/10 bg-black/40 p-3.5 ${
+                      !configEntry ? "opacity-55 pointer-events-none" : ""
+                    }`}
+                  >
                     <div className="text-xs font-bold text-zinc-200">Potentiel Caché</div>
                     <div className="flex flex-wrap gap-1.5">
                       {DUPE_OPTIONS.map((pct) => (

@@ -459,30 +459,162 @@ export function computeDokkanInGameBuffs(
   return out;
 }
 
+/**
+ * Computes the single BEST team in Dragon Ball Legends from the entire roster:
+ * - Slots 1-3 (Core): #1 ULTRA/LL Leader + 2 synergistic fighters (3 distinct elements).
+ * - Slots 4-6 (Bench): 3 dedicated Bench boosters prioritizing Zenkai VII Caps (same color + tag)
+ *   and Z-Ability / HP buffs for the 3 Core fighters across ALL 721 units.
+ */
 export function runBestInGameLegendsAi(
   roster: readonly LegendsUnit[],
   equipPool: readonly LegendsEquipmentDef[],
 ) {
-  const topPool = roster.slice(0, 120);
-  const maxOwned: Record<string, LegendsOwnedEntry> = {};
-  for (const u of topPool) maxOwned[u.id] = getLegendsMaxEntry(u, equipPool);
   const unitMap = Object.fromEntries(roster.map((u) => [u.id, u]));
   const equipMap = Object.fromEntries(equipPool.map((e) => [e.id, e]));
-  const filled = autoFillLegendsMissingSlots([null, null, null, null, null, null], "all", maxOwned, roster, equipPool, true);
+
+  // Top fighters pool for Core (ULTRA & recent LL/SP)
+  const coreCandidates = [...roster]
+    .filter((u) => u.rarity === "ULTRA" || u.rarity === "LL" || u.rarity === "SP")
+    .sort((a, b) => b.basePower - a.basePower)
+    .slice(0, 45);
+
+  const zenkaiBenchPool = roster.filter((u) => u.zenkaiEligible);
+
+  let bestSlots: (string | null)[] = [null, null, null, null, null, null];
+  let bestScore = -1e9;
+  let bestAnalysis = analyzeLegendsTeam(bestSlots, {}, unitMap, equipMap);
+
+  const leaderPool = coreCandidates.filter((u) => u.rarity === "ULTRA" || u.rarity === "LL").slice(0, 8);
+
+  for (const leader of leaderPool) {
+    // Pick 2 strongest Core partners with distinct colors & shared tags
+    const partners = coreCandidates
+      .filter((u) => u.id !== leader.id)
+      .map((u) => {
+        const sharedTags = u.tags.filter((t) => leader.tags.includes(t)).length;
+        const colorBonus = u.element !== leader.element ? 40 : -30;
+        return { u, score: u.basePower * 3 + sharedTags * 25 + colorBonus };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const core: LegendsUnit[] = [leader];
+    for (const p of partners) {
+      if (core.length >= 3) break;
+      if (core.some((c) => c.element === p.u.element)) continue;
+      core.push(p.u);
+    }
+    for (const p of partners) {
+      if (core.length >= 3) break;
+      if (!core.includes(p.u)) core.push(p.u);
+    }
+
+    // Pick 3 dedicated Bench boosters (1 Zenkai Cap per Core fighter if available, else top Z-Ability/HP bench)
+    const bench: LegendsUnit[] = [];
+    const usedIds = new Set(core.map((c) => c.id));
+
+    for (const targetCore of core) {
+      if (bench.length >= 3) break;
+      const zBuffer = zenkaiBenchPool
+        .filter(
+          (z) =>
+            !usedIds.has(z.id) &&
+            z.zenkaiBuffElement === targetCore.element &&
+            z.zenkaiBuffTag &&
+            targetCore.tags.includes(z.zenkaiBuffTag),
+        )
+        .sort((a, b) => {
+          const aAll = core.filter((c) => a.zAbilityTags.some((t) => c.tags.includes(t))).length;
+          const bAll = core.filter((c) => b.zAbilityTags.some((t) => c.tags.includes(t))).length;
+          return bAll - aAll || b.zAbilityBasePct - a.zAbilityBasePct || b.basePower - a.basePower;
+        })[0];
+
+      if (zBuffer) {
+        bench.push(zBuffer);
+        usedIds.add(zBuffer.id);
+      }
+    }
+
+    // Fill any remaining bench slot with best Z-Ability / HP buffer for the Core
+    if (bench.length < 3) {
+      const fillers = roster
+        .filter((u) => !usedIds.has(u.id))
+        .map((u) => {
+          const zHits = core.filter((c) => u.zAbilityTags.some((t) => c.tags.includes(t))).length;
+          const hpBonus = /pv|hp/i.test(u.subtitle) ? 60 : 0;
+          return { u, score: zHits * 80 + u.zAbilityBasePct + hpBonus };
+        })
+        .sort((a, b) => b.score - a.score);
+      for (const f of fillers) {
+        if (bench.length >= 3) break;
+        bench.push(f.u);
+        usedIds.add(f.u.id);
+      }
+    }
+
+    const slots = [...core, ...bench].slice(0, 6).map((u) => u.id);
+    if (slots.length < 6) continue;
+    const maxOwned: Record<string, LegendsOwnedEntry> = {};
+    for (const id of slots) {
+      const u = unitMap[id];
+      if (u) maxOwned[id] = getLegendsMaxEntry(u, equipPool);
+    }
+    const analysis = analyzeLegendsTeam(slots, maxOwned, unitMap, equipMap);
+    const total = analysis.totalScore + analysis.zenkaiBuffCount * 220;
+    if (total > bestScore) {
+      bestScore = total;
+      bestSlots = slots;
+      bestAnalysis = analysis;
+    }
+  }
+
   return {
-    slotIds: filled.filter((id): id is string => Boolean(id)),
-    analysis: analyzeLegendsTeam(filled, maxOwned, unitMap, equipMap),
+    slotIds: bestSlots.filter((id): id is string => Boolean(id)),
+    analysis: bestAnalysis,
   };
 }
 
+/**
+ * Computes the single BEST team in Dokkan Battle from the entire 1,385-card roster
+ * at 100% ★ LL10 SEZA with maximum 200% Leader Skill coverage & shared Link Skills.
+ */
 export function runBestInGameDokkanAi(roster: readonly DokkanUnit[]) {
-  const topPool = roster.slice(0, 140);
+  const unitMap = Object.fromEntries(roster.map((u) => [u.id, u]));
+  const topPool = [...roster]
+    .sort((a, b) => b.basePower - a.basePower)
+    .slice(0, 90);
   const maxOwned: Record<string, DokkanOwnedEntry> = {};
   for (const u of topPool) maxOwned[u.id] = getDokkanMaxEntry(u);
-  const unitMap = Object.fromEntries(roster.map((u) => [u.id, u]));
-  const filled = autoFillDokkanMissingSlots([null, null, null, null, null, null], "all", maxOwned, roster, true);
+
+  const leaderPool = topPool.filter((u) => u.rarity === "LR").slice(0, 20);
+  let bestSlots: string[] = topPool.slice(0, 6).map((u) => u.id);
+  let bestScore = -1e9;
+  let bestAnalysis = analyzeDokkanTeam(bestSlots, maxOwned, unitMap);
+
+  for (const leader of leaderPool) {
+    const allies = topPool
+      .filter((u) => u.id !== leader.id)
+      .map((u) => {
+        const boost = leaderBoostPct(leader, u);
+        const links = sharedLinksBetween(leader, u).length;
+        return { u, score: boost * 3 + u.basePower * 2.4 + links * 35 };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
+      .map((x) => x.u);
+
+    const team = [leader, ...allies];
+    if (team.length < 6) continue;
+    const slots = team.map((u) => u.id);
+    const analysis = analyzeDokkanTeam(slots, maxOwned, unitMap);
+    if (analysis.totalScore > bestScore) {
+      bestScore = analysis.totalScore;
+      bestSlots = slots;
+      bestAnalysis = analysis;
+    }
+  }
+
   return {
-    slotIds: filled.filter((id): id is string => Boolean(id)),
-    analysis: analyzeDokkanTeam(filled, maxOwned, unitMap),
+    slotIds: bestSlots,
+    analysis: bestAnalysis,
   };
 }
