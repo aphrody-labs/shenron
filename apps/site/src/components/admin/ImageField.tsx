@@ -286,7 +286,7 @@ export function ImageField({
               key={preview}
               src={preview}
               alt=""
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = "none";
               }}

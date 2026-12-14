@@ -92,12 +92,17 @@ export function ImageCropDialog({
     };
   }, [aspect, measureViewport]);
 
-  const baseScale = Math.max(
-    size.width / Math.max(natural.width, 1),
-    size.height / Math.max(natural.height, 1),
-  );
-  const imageWidth = natural.width * baseScale * zoom;
-  const imageHeight = natural.height * baseScale * zoom;
+  const fitScale =
+    natural.width > 0 && natural.height > 0 && size.width > 0 && size.height > 0
+      ? Math.min(size.width / natural.width, size.height / natural.height)
+      : 0;
+  const coverScale =
+    natural.width > 0 && natural.height > 0 && size.width > 0 && size.height > 0
+      ? Math.max(size.width / natural.width, size.height / natural.height)
+      : 0;
+  const coverZoom = fitScale > 0 ? Math.min(4, Math.max(1, coverScale / fitScale)) : 1;
+  const imageWidth = natural.width * fitScale * zoom;
+  const imageHeight = natural.height * fitScale * zoom;
 
   useEffect(() => {
     if (!natural.width || !size.width) return;
@@ -126,23 +131,30 @@ export function ImageCropDialog({
       setError(t("cropFailed"));
       return;
     }
-    const scale =
-      Math.max(measuredSize.width / natural.width, measuredSize.height / natural.height) * zoom;
-    const left = (measuredSize.width - natural.width * scale) / 2 + pan.x;
-    const top = (measuredSize.height - natural.height * scale) / 2 + pan.y;
-    const sx = Math.max(0, Math.min(natural.width - 1, -left / scale));
-    const sy = Math.max(0, Math.min(natural.height - 1, -top / scale));
-    const sw = Math.max(1, Math.min(natural.width - sx, measuredSize.width / scale));
-    const sh = Math.max(1, Math.min(natural.height - sy, measuredSize.height / scale));
-    const outputScale = Math.min(1, 1800 / Math.max(sw, sh));
-    canvas.width = Math.max(1, Math.round(sw * outputScale));
-    canvas.height = Math.max(1, Math.round(sh * outputScale));
+    const vw = measuredSize.width;
+    const vh = measuredSize.height;
+    const currentFit = Math.min(vw / natural.width, vh / natural.height);
+    const drawW = natural.width * currentFit * zoom;
+    const drawH = natural.height * currentFit * zoom;
+    const viewAspect = vw / vh;
+    const maxOutput = 1600;
+    const outW = viewAspect >= 1 ? maxOutput : Math.max(1, Math.round(maxOutput * viewAspect));
+    const outH = viewAspect >= 1 ? Math.max(1, Math.round(maxOutput / viewAspect)) : maxOutput;
+    canvas.width = outW;
+    canvas.height = outH;
     const context = canvas.getContext("2d");
     if (!context) {
       setError(t("cropFailed"));
       return;
     }
-    context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    const k = outW / vw;
+    const dx = ((vw - drawW) / 2 + pan.x) * k;
+    const dy = ((vh - drawH) / 2 + pan.y) * k;
+    const dw = drawW * k;
+    const dh = drawH * k;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, dx, dy, dw, dh);
     const emitBlob = (blob: Blob | null) => {
       if (!blob) {
         setError(t("cropFailed"));
@@ -223,28 +235,30 @@ export function ImageCropDialog({
         <div className="flex min-h-[220px] items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black/60 p-3">
           <div
             ref={viewportRef}
-            className="relative w-full max-w-[420px] touch-none overflow-hidden rounded-lg bg-dbz-bg ring-1 ring-white/25"
-            style={{ aspectRatio: String(aspect) }}
+            className="relative touch-none overflow-hidden rounded-lg bg-dbz-bg ring-1 ring-white/25"
+            style={{
+              aspectRatio: String(aspect),
+              height: aspect < 1 ? "min(46vh, 420px)" : undefined,
+              width: aspect >= 1 ? "min(100%, 420px)" : "auto",
+              maxWidth: "100%",
+              maxHeight: "46vh",
+            }}
             onPointerDown={(event) => {
               event.currentTarget.setPointerCapture(event.pointerId);
               dragRef.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
             }}
             onPointerMove={(event) => {
               if (!dragRef.current) return;
+              const maxPanX = Math.max(0, (imageWidth - size.width) / 2);
+              const maxPanY = Math.max(0, (imageHeight - size.height) / 2);
               setPan({
                 x: Math.max(
-                  -(imageWidth - size.width) / 2,
-                  Math.min(
-                    (imageWidth - size.width) / 2,
-                    dragRef.current.panX + event.clientX - dragRef.current.x,
-                  ),
+                  -maxPanX,
+                  Math.min(maxPanX, dragRef.current.panX + event.clientX - dragRef.current.x),
                 ),
                 y: Math.max(
-                  -(imageHeight - size.height) / 2,
-                  Math.min(
-                    (imageHeight - size.height) / 2,
-                    dragRef.current.panY + event.clientY - dragRef.current.y,
-                  ),
+                  -maxPanY,
+                  Math.min(maxPanY, dragRef.current.panY + event.clientY - dragRef.current.y),
                 ),
               });
             }}
@@ -273,12 +287,15 @@ export function ImageCropDialog({
                 onError={() => {
                   setError(t("cropFailed"));
                 }}
-                className="pointer-events-none absolute max-w-none select-none"
+                className="pointer-events-none absolute select-none"
                 style={
                   imageWidth > 0 && imageHeight > 0
                     ? {
-                        width: imageWidth,
-                        height: imageHeight,
+                        width: `${imageWidth}px`,
+                        height: `${imageHeight}px`,
+                        maxWidth: "none",
+                        maxHeight: "none",
+                        objectFit: "contain",
                         left: `calc(50% + ${pan.x}px)`,
                         top: `calc(50% + ${pan.y}px)`,
                         transform: "translate(-50%, -50%)",
@@ -296,7 +313,7 @@ export function ImageCropDialog({
           </div>
         </div>
 
-        <label className="flex items-center gap-3 text-xs text-white/70">
+        <div className="flex items-center gap-3 text-xs text-white/70">
           <span className="shrink-0">{t("zoom")}</span>
           <input
             type="range"
@@ -309,7 +326,17 @@ export function ImageCropDialog({
             onChange={(event) => setZoom(Number(event.target.value))}
           />
           <span className="w-10 text-right font-mono">{zoom.toFixed(1)}×</span>
-        </label>
+          <button
+            type="button"
+            onClick={() => {
+              setZoom(Number(coverZoom.toFixed(2)));
+              setPan({ x: 0, y: 0 });
+            }}
+            className="shrink-0 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/80 hover:border-dbz-orange hover:text-dbz-orange"
+          >
+            Remplir
+          </button>
+        </div>
         <p className="flex items-center gap-2 text-xs text-white/50">
           <Move className="size-4 shrink-0" />{" "}
           {t(file.type === "image/gif" ? "cropGifNote" : "cropDragHint")}

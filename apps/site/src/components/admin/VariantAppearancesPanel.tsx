@@ -56,6 +56,7 @@ export function VariantAppearancesPanel({
   const [transformationId, setTransformationId] = useState("");
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [didInitTarget, setDidInitTarget] = useState(false);
 
@@ -179,7 +180,7 @@ export function VariantAppearancesPanel({
   }, [didInitTarget, hasPersistedVariant, initialAppearance, listQuery.isLoading, rows]);
 
   const save = async () => {
-    if (!image.trim() || saving) return;
+    if (!image.trim() || saving || uploading) return;
     setSaving(true);
     setStatus(null);
     try {
@@ -296,11 +297,12 @@ export function VariantAppearancesPanel({
               </button>
               <button
                 type="button"
-                disabled={!image.trim() || saving}
+                disabled={!image.trim() || saving || uploading}
                 onClick={() => void save()}
                 className="btn btn-primary h-8 px-3 text-xs"
               >
-                <Enregistrer className="h-3.5 w-3.5" /> {saving ? tw("loading") : tw("save")}
+                <Enregistrer className="h-3.5 w-3.5" />{" "}
+                {uploading ? "Envoi…" : saving ? tw("loading") : tw("save")}
               </button>
             </div>
           </div>
@@ -325,6 +327,7 @@ export function VariantAppearancesPanel({
           <ImageField
             value={image}
             onChange={setImage}
+            onUploadStateChange={setUploading}
             subdir="characters"
             column="image"
             cropAspect="portrait"
@@ -342,11 +345,12 @@ export function VariantAppearancesPanel({
             </button>
             <button
               type="button"
-              disabled={!image.trim() || saving}
+              disabled={!image.trim() || saving || uploading}
               onClick={() => void save()}
               className="btn btn-primary text-xs"
             >
-              <Enregistrer className="h-3.5 w-3.5" /> {tw("save")}
+              <Enregistrer className="h-3.5 w-3.5" />{" "}
+              {uploading ? "Envoi…" : saving ? tw("loading") : tw("save")}
             </button>
           </div>
         </div>

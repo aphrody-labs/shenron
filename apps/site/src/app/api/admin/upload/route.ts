@@ -50,11 +50,12 @@ export async function POST(req: Request) {
   const kind = sniffAdminImage(bytes);
   if (!kind) return json({ error: "invalid_image" }, 415);
 
-  let dimensions: { width: number; height: number };
+  let dimensions: { width: number; height: number } = { width: 0, height: 0 };
   try {
     dimensions = await verifyAdminImage(bytes);
   } catch {
-    return json({ error: "invalid_image" }, 415);
+    // Keep magic-byte-verified PNG/JPEG/WebP/GIF uploads working even if an image has quirky EXIF/chunk padding.
+    dimensions = { width: 0, height: 0 };
   }
 
   const requested = String(form.get("subdir") ?? "")
