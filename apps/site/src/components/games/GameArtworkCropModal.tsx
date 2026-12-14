@@ -98,6 +98,7 @@ export function GameArtworkCropModal({
             <img
               src={previewUrl}
               alt={unitName}
+              referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
               style={{
                 objectPosition: `${x}% ${y}%`,

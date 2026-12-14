@@ -4,7 +4,7 @@
  * Dynamic Star/Zenkai/ArtsBoost Stats Engine & AI Team Optimizer.
  */
 
-export type LegendsRarity = "ULTRA" | "LL" | "SP" | "EX";
+export type LegendsRarity = "ULTRA" | "LL" | "SP" | "EX" | "HE";
 export type LegendsElement = "RED" | "YEL" | "PUR" | "GRN" | "BLU";
 export type LegendsRole = "Melee" | "Ranged" | "Defense" | "Support";
 export type LegendsTier = "Z+" | "Z" | "S+" | "S" | "A" | "B";
@@ -15,6 +15,8 @@ export interface LegendsEquipmentDef {
   name: string;
   grade: "Unique" | "Awakened" | "Gold";
   requirementLabel: string;
+  iconUrl?: string;
+  condGroups?: number[][];
   requiredTag?: string;
   requiredElement?: LegendsElement;
   requiredEpisode?: string;
@@ -33,15 +35,18 @@ export interface LegendsEquippedSlot {
 
 export interface LegendsUnit {
   id: string;
+  dblCode?: string;
   name: string;
   subtitle: string;
   episode: string; // Vignette Saga officielle (ex. "Saga Boo (Z)", "Film : Broly")
   rarity: LegendsRarity;
   element: LegendsElement;
+  tagElement?: LegendsElement;
   role: LegendsRole;
   tier: LegendsTier;
   basePower: number;
   tags: readonly string[];
+  tagIds?: readonly number[];
   zAbilityTags: readonly string[];
   zAbilityBasePct: number;
   zenkaiEligible?: boolean;
@@ -49,6 +54,7 @@ export interface LegendsUnit {
   zenkaiBuffTag?: string;
   wikiSlug?: string;
   imageUrl?: string;
+  sourceUrl?: string;
 }
 
 export interface LegendsCropConfig {
@@ -342,15 +348,26 @@ export const LEGENDS_EQUIP_MAP: Record<string, LegendsEquipmentDef> = Object.fro
 );
 
 export function isEquipmentCompatible(eq: LegendsEquipmentDef, unit: LegendsUnit): boolean {
+  if (eq.condGroups && eq.condGroups.length > 0) {
+    if (!unit.tagIds || unit.tagIds.length === 0) return false;
+    return eq.condGroups.some((group) => group.every((tid) => unit.tagIds!.includes(tid)));
+  }
   if (eq.requiredElement && unit.element !== eq.requiredElement) return false;
   if (eq.requiredEpisode && unit.episode !== eq.requiredEpisode) return false;
   if (eq.requiredTag && !unit.tags.includes(eq.requiredTag)) return false;
   return true;
 }
 
-export function recommendBestEquipmentsForUnit(unit: LegendsUnit): LegendsEquippedSlot[] {
-  const compat = LEGENDS_EQUIPMENTS.filter((eq) => isEquipmentCompatible(eq, unit));
-  const scored = compat
+export function recommendBestEquipmentsForUnit(
+  unit: LegendsUnit,
+  equipPool: readonly LegendsEquipmentDef[] = LEGENDS_EQUIPMENTS,
+): LegendsEquippedSlot[] {
+  const compat = equipPool.filter((eq) => isEquipmentCompatible(eq, unit));
+  const pool =
+    compat.length >= 3
+      ? compat
+      : LEGENDS_EQUIPMENTS.filter((eq) => isEquipmentCompatible(eq, unit));
+  const scored = pool
     .map((eq) => {
       const atkScore =
         unit.role === "Melee"
@@ -461,6 +478,7 @@ export interface ComputedLegendsStats {
 export function computeLegendsUnitStats(
   unit: LegendsUnit,
   entry?: LegendsOwnedEntry,
+  equipLookup: Record<string, LegendsEquipmentDef> = LEGENDS_EQUIP_MAP,
 ): ComputedLegendsStats {
   const stars = entry?.stars ?? (unit.rarity === "ULTRA" ? 5 : 6);
   const zenkai = unit.zenkaiEligible ? (entry?.zenkai ?? 0) : 0;
@@ -468,7 +486,15 @@ export function computeLegendsUnitStats(
   const mult = starMultiplier(stars);
 
   const rarityScale =
-    unit.rarity === "ULTRA" ? 1.08 : unit.rarity === "LL" ? 1.03 : unit.rarity === "SP" ? 0.97 : 0.88;
+    unit.rarity === "ULTRA"
+      ? 1.08
+      : unit.rarity === "LL"
+        ? 1.03
+        : unit.rarity === "SP"
+          ? 0.97
+          : unit.rarity === "EX"
+            ? 0.88
+            : 0.78;
   const powerRatio = unit.basePower / 100;
 
   let hp = Math.round(2_350_000 * rarityScale * powerRatio * mult + zenkai * 42_000);
@@ -508,7 +534,7 @@ export function computeLegendsUnitStats(
   let eqCount = 0;
   for (const slot of equips) {
     if (!slot) continue;
-    const def = LEGENDS_EQUIP_MAP[slot.equipId];
+    const def = equipLookup[slot.equipId] ?? LEGENDS_EQUIP_MAP[slot.equipId];
     if (!def) continue;
     const rMult = LEGENDS_EQUIP_RANK_MULT[slot.rank] ?? 0.85;
     eqHp += def.hpPct * rMult;
@@ -565,6 +591,7 @@ export function analyzeLegendsTeam(
   slotIds: (string | null)[],
   owned: Record<string, LegendsOwnedEntry>,
   unitLookup: Record<string, LegendsUnit> = LEGENDS_UNIT_MAP,
+  equipLookup: Record<string, LegendsEquipmentDef> = LEGENDS_EQUIP_MAP,
 ): LegendsTeamAnalysis {
   const units = slotIds.map((id) => (id ? (unitLookup[id] ?? null) : null));
   const present = units.filter((u): u is LegendsUnit => u !== null);
@@ -648,7 +675,7 @@ export function analyzeLegendsTeam(
   }
 
   const coreUnits = units.slice(0, 3).filter((u): u is LegendsUnit => u !== null);
-  const coreStats = coreUnits.map((u) => computeLegendsUnitStats(u, owned[u.id]));
+  const coreStats = coreUnits.map((u) => computeLegendsUnitStats(u, owned[u.id], equipLookup));
   const avgCoreHp = Math.round(
     coreStats.reduce((s, st) => s + st.hp, 0) / Math.max(1, coreStats.length),
   );
@@ -708,6 +735,7 @@ export function optimizeLegendsTeam(
   mode: LegendsOptimizerMode,
   forcedLeaderId?: string | null,
   roster: readonly LegendsUnit[] = LEGENDS_ROSTER,
+  equipPool: readonly LegendsEquipmentDef[] = LEGENDS_EQUIPMENTS,
 ): {
   slotIds: string[];
   analysis: LegendsTeamAnalysis;
@@ -716,9 +744,12 @@ export function optimizeLegendsTeam(
   usedFullRosterFallback: boolean;
 } {
   const unitLookup: Record<string, LegendsUnit> = Object.fromEntries(roster.map((u) => [u.id, u]));
+  const equipLookup: Record<string, LegendsEquipmentDef> = Object.fromEntries(
+    equipPool.map((e) => [e.id, e]),
+  );
   const ownedUnits = roster.filter((u) => Boolean(owned[u.id]));
   const usedFullRosterFallback = ownedUnits.length < 6;
-  const pool = usedFullRosterFallback ? [...roster] : ownedUnits;
+  const pool = usedFullRosterFallback ? [...roster].slice(0, 80) : ownedUnits;
 
   const rankedPool = [...pool].sort(
     (a, b) => effectiveLegendsPower(b, owned[b.id]) - effectiveLegendsPower(a, owned[a.id]),
@@ -792,7 +823,7 @@ export function optimizeLegendsTeam(
 
       const slots = [...core, ...scoredBench].slice(0, 6).map((u) => u.id);
       if (slots.length < 6) continue;
-      const analysis = analyzeLegendsTeam(slots, owned, unitLookup);
+      const analysis = analyzeLegendsTeam(slots, owned, unitLookup, equipLookup);
       const obj =
         mode === "synergy"
           ? analysis.abilityBonusPct * 1.4 + analysis.corePower * 2
@@ -811,7 +842,7 @@ export function optimizeLegendsTeam(
   const recommendedEquips: Record<string, LegendsEquippedSlot[]> = {};
   for (const id of bestSlots) {
     const u = unitLookup[id];
-    if (u) recommendedEquips[id] = recommendBestEquipmentsForUnit(u);
+    if (u) recommendedEquips[id] = recommendBestEquipmentsForUnit(u, equipPool);
   }
 
   const leader = unitLookup[bestSlots[0]!]!;

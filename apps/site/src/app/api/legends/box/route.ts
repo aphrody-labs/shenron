@@ -89,7 +89,7 @@ function sanitizeLegendsState(raw: unknown): LegendsBoxState {
         if (!slot || typeof slot !== "object") return null;
         const sObj = slot as Record<string, unknown>;
         const equipId = typeof sObj.equipId === "string" ? sObj.equipId : "";
-        if (!LEGENDS_EQUIP_MAP[equipId]) return null;
+        if (!LEGENDS_EQUIP_MAP[equipId] && !/^eq-\d{1,8}$/.test(equipId)) return null;
         const rank: LegendsEquipRank = VALID_EQUIP_RANKS.includes(sObj.rank as LegendsEquipRank)
           ? (sObj.rank as LegendsEquipRank)
           : "Z+";

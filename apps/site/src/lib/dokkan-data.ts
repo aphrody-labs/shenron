@@ -42,6 +42,7 @@ export interface DokkanCropConfig {
 
 export interface DokkanUnit {
   id: string;
+  cardId?: number;
   name: string;
   subtitle: string;
   saga?: string;
@@ -60,6 +61,8 @@ export interface DokkanUnit {
   sezaAvailable?: boolean;
   wikiSlug?: string;
   imageUrl?: string;
+  fallbackImageUrl?: string;
+  sourceUrl?: string;
 }
 
 export interface DokkanOwnedEntry {

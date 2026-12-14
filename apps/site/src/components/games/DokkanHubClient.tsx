@@ -47,11 +47,39 @@ function fmtStat(n: number): string {
 }
 
 export function DokkanHubClient({ initialAuthenticated, initialState, roster }: Props) {
-  const fullRoster = roster && roster.length > 0 ? roster : DOKKAN_ROSTER;
+  const [catalogUnits, setCatalogUnits] = useState<DokkanUnit[]>(() =>
+    roster && roster.length > 0 ? roster : [...DOKKAN_ROSTER],
+  );
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+
+  const fullRoster = catalogUnits;
   const unitMap = useMemo<Record<string, DokkanUnit>>(
     () => Object.fromEntries(fullRoster.map((u) => [u.id, u])),
     [fullRoster],
   );
+
+  // Load full official dokkanbattle.net catalogue (1,385 official LR/TUR cards)
+  useEffect(() => {
+    let active = true;
+    fetch("/data/dokkan-catalog.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { units?: DokkanUnit[] } | null) => {
+        if (!active || !data?.units?.length) return;
+        setCatalogUnits(data.units);
+        setCatalogLoaded(true);
+        setSlots((prev) => {
+          const hasSaved = initialState.teams[0]?.slotIds?.some(Boolean);
+          if (hasSaved) return prev;
+          const anyOfficial = prev.some((id) => id && data.units!.some((u) => u.id === id));
+          if (anyOfficial) return prev;
+          return data.units!.slice(0, 6).map((u) => u.id);
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialState.teams]);
 
   const [tab, setTab] = useState<"builder" | "box" | "ai">("builder");
   const [boxState, setBoxState] = useState<DokkanBoxState>(() => ({
@@ -366,6 +394,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           alt=""
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            if (unit.fallbackImageUrl && e.currentTarget.src !== unit.fallbackImageUrl) {
+              e.currentTarget.src = unit.fallbackImageUrl;
+            }
+          }}
           style={{
             objectPosition: `${x}% ${y}%`,
             transform: `scale(${zoom / 100})`,
@@ -389,7 +423,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 Dokkan Battle
               </span>
               <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                {fullRoster.length} Personnages · Orbes · Mémoires · 200 % Lead
+                {fullRoster.length} Cartes LR/TUR · Orbes · Mémoires ·{" "}
+                {catalogLoaded ? "Base officielle dokkanbattle.net" : "Chargement base…"}
               </span>
             </div>
             <h1 className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">

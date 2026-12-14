@@ -19,6 +19,7 @@ import {
   type LegendsCropConfig,
   type LegendsElement,
   type LegendsEquipRank,
+  type LegendsEquipmentDef,
   type LegendsEquippedSlot,
   type LegendsOptimizerMode,
   type LegendsOwnedEntry,
@@ -57,11 +58,61 @@ function equipRankClass(rank: LegendsEquipRank): string {
 }
 
 export function LegendsHubClient({ initialAuthenticated, initialState, roster }: Props) {
-  const fullRoster = roster && roster.length > 0 ? roster : LEGENDS_ROSTER;
+  const [catalogUnits, setCatalogUnits] = useState<LegendsUnit[]>(() =>
+    roster && roster.length > 0 ? roster : [...LEGENDS_ROSTER],
+  );
+  const [catalogEquips, setCatalogEquips] = useState<LegendsEquipmentDef[]>(() => [
+    ...LEGENDS_EQUIPMENTS,
+  ]);
+  const [catalogEpisodes, setCatalogEpisodes] = useState<string[]>(() => [...LEGENDS_EPISODES]);
+  const [catalogTags, setCatalogTags] = useState<string[]>(() => [...LEGENDS_TAGS]);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+
+  const fullRoster = catalogUnits;
   const unitMap = useMemo<Record<string, LegendsUnit>>(
     () => Object.fromEntries(fullRoster.map((u) => [u.id, u])),
     [fullRoster],
   );
+  const equipMap = useMemo<Record<string, LegendsEquipmentDef>>(
+    () => Object.fromEntries([...LEGENDS_EQUIPMENTS, ...catalogEquips].map((e) => [e.id, e])),
+    [catalogEquips],
+  );
+
+  // Load full official fr.dblegends.net catalogue (721 units + 879 equipments + 24 French Sagas)
+  useEffect(() => {
+    let active = true;
+    fetch("/data/legends-catalog.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          data: {
+            units?: LegendsUnit[];
+            equipments?: LegendsEquipmentDef[];
+            episodes?: string[];
+            tags?: string[];
+          } | null,
+        ) => {
+          if (!active || !data?.units?.length) return;
+          setCatalogUnits(data.units);
+          if (data.equipments?.length) setCatalogEquips(data.equipments);
+          if (data.episodes?.length) setCatalogEpisodes(data.episodes);
+          if (data.tags?.length) setCatalogTags(data.tags);
+          setCatalogLoaded(true);
+          setSlots((prev) => {
+            // If still on default fallback IDs not present in the official catalogue, switch to top 6 official units
+            const hasSaved = initialState.teams[0]?.slotIds?.some(Boolean);
+            if (hasSaved) return prev;
+            const anyOfficial = prev.some((id) => id && data.units!.some((u) => u.id === id));
+            if (anyOfficial) return prev;
+            return data.units!.slice(0, 6).map((u) => u.id);
+          });
+        },
+      )
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialState.teams]);
 
   const [tab, setTab] = useState<"builder" | "box" | "ai">("builder");
   const [boxState, setBoxState] = useState<LegendsBoxState>(() => ({
@@ -183,7 +234,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           stars: unit.rarity === "ULTRA" ? 5 : unit.rarity === "LL" ? 6 : 7,
           zenkai: unit.zenkaiEligible ? 7 : 0,
           artsBoost: false,
-          equipments: recommendBestEquipmentsForUnit(unit),
+          equipments: recommendBestEquipmentsForUnit(unit, catalogEquips),
         };
       }
       return { ...prev, owned: nextOwned };
@@ -227,7 +278,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   };
 
   const autoEquipUnit = (unit: LegendsUnit) => {
-    const best = recommendBestEquipmentsForUnit(unit);
+    const best = recommendBestEquipmentsForUnit(unit, catalogEquips);
     patchOwned(unit.id, { equipments: best });
   };
 
@@ -245,7 +296,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         };
         nextOwned[id] = {
           ...cur,
-          equipments: recommendBestEquipmentsForUnit(unit),
+          equipments: recommendBestEquipmentsForUnit(unit, catalogEquips),
         };
       }
       return { ...prev, owned: nextOwned };
@@ -301,8 +352,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   };
 
   const analysis = useMemo(
-    () => analyzeLegendsTeam(slots, boxState.owned, unitMap),
-    [slots, boxState.owned, unitMap],
+    () => analyzeLegendsTeam(slots, boxState.owned, unitMap, equipMap),
+    [slots, boxState.owned, unitMap, equipMap],
   );
 
   const ownedCount = Object.keys(boxState.owned).length;
@@ -356,6 +407,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
       aiMode,
       aiMode === "leader" ? aiForcedLeader : undefined,
       fullRoster,
+      catalogEquips,
     );
     setAiResult(res);
   };
@@ -399,6 +451,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           alt=""
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
           style={{
             objectPosition: `${x}% ${y}%`,
             transform: `scale(${zoom / 100})`,
@@ -422,7 +475,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 Dragon Ball Legends
               </span>
               <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200">
-                {fullRoster.length} Personnages · Équipements · Stats Dynamiques
+                {fullRoster.length} Personnages · {catalogEquips.length} Équipements ·{" "}
+                {catalogLoaded ? "Base officielle fr.dblegends.net" : "Chargement base…"}
               </span>
             </div>
             <h1 className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
@@ -570,7 +624,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               const elem = unit ? LEGENDS_ELEMENTS[unit.element] : null;
               const stars = entry?.stars ?? (unit?.rarity === "ULTRA" ? 5 : 6);
               const sb = renderStarsBadge(stars);
-              const stats = unit ? computeLegendsUnitStats(unit, entry) : null;
+              const stats = unit ? computeLegendsUnitStats(unit, entry, equipMap) : null;
               const equips = entry?.equipments ?? [null, null, null];
 
               return (
@@ -699,7 +753,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       <div className="flex items-center gap-1.5">
                         {[0, 1, 2].map((eIdx) => {
                           const eq = equips[eIdx];
-                          const def = eq ? LEGENDS_EQUIP_MAP[eq.equipId] : null;
+                          const def = eq ? (equipMap[eq.equipId] ?? LEGENDS_EQUIP_MAP[eq.equipId]) : null;
                           return (
                             <button
                               key={eIdx}
@@ -714,6 +768,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             >
                               {def && eq ? (
                                 <div className="flex items-center gap-1">
+                                  {def.iconUrl && (
+                                    <img
+                                      src={def.iconUrl}
+                                      alt=""
+                                      referrerPolicy="no-referrer"
+                                      className="h-4 w-4 shrink-0 rounded object-cover"
+                                    />
+                                  )}
                                   <span
                                     className={`shrink-0 rounded px-1 text-[9px] font-black ${equipRankClass(eq.rank)}`}
                                   >
@@ -902,8 +964,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               onChange={(e) => setFilterEpisode(e.target.value)}
               className="min-h-11 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
             >
-              <option value="ALL">Toutes les Sagas</option>
-              {LEGENDS_EPISODES.map((ep) => (
+              <option value="ALL">Toutes les Sagas ({catalogEpisodes.length})</option>
+              {catalogEpisodes.map((ep) => (
                 <option key={ep} value={ep}>
                   {ep}
                 </option>
@@ -931,14 +993,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               <option value="LL">Legends Limited (LL)</option>
               <option value="SP">Sparking (SP)</option>
               <option value="EX">Extreme (EX)</option>
+              <option value="HE">Hero (HE)</option>
             </select>
             <select
               value={filterTag}
               onChange={(e) => setFilterTag(e.target.value)}
               className="min-h-11 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
             >
-              <option value="ALL">Tous Tags</option>
-              {LEGENDS_TAGS.map((tg) => (
+              <option value="ALL">Tous Tags ({catalogTags.length})</option>
+              {catalogTags.map((tg) => (
                 <option key={tg} value={tg}>
                   {tg}
                 </option>
@@ -966,10 +1029,12 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               const isOwned = Boolean(entry);
               const elem = LEGENDS_ELEMENTS[unit.element];
               const sb = entry ? renderStarsBadge(entry.stars) : null;
-              const stats = computeLegendsUnitStats(unit, entry);
+              const stats = computeLegendsUnitStats(unit, entry, equipMap);
               const equips = entry?.equipments ?? [null, null, null];
               const isEquipOpen = expandedEquipUnitId === unit.id;
-              const compatEquips = LEGENDS_EQUIPMENTS.filter((eq) => isEquipmentCompatible(eq, unit));
+              const compatEquips = isEquipOpen
+                ? catalogEquips.filter((eq) => isEquipmentCompatible(eq, unit)).slice(0, 80)
+                : [];
 
               return (
                 <div
@@ -1320,13 +1385,21 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         <div className="mt-2 flex flex-wrap gap-1">
                           {recEq.map((eq, ei) => {
                             if (!eq) return null;
-                            const d = LEGENDS_EQUIP_MAP[eq.equipId];
+                            const d = equipMap[eq.equipId] ?? LEGENDS_EQUIP_MAP[eq.equipId];
                             if (!d) return null;
                             return (
                               <span
                                 key={ei}
-                                className="rounded bg-black/70 border border-white/15 px-1.5 py-0.5 text-[9px] text-zinc-200"
+                                className="inline-flex items-center gap-1 rounded bg-black/70 border border-white/15 px-1.5 py-0.5 text-[9px] text-zinc-200"
                               >
+                                {d.iconUrl && (
+                                  <img
+                                    src={d.iconUrl}
+                                    alt=""
+                                    referrerPolicy="no-referrer"
+                                    className="h-3.5 w-3.5 rounded object-cover"
+                                  />
+                                )}
                                 <strong className="text-amber-300">{eq.rank}</strong> {d.name}
                               </span>
                             );
