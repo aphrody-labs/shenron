@@ -29,6 +29,7 @@ export const MOBILE_PRIMARY_DESTINATIONS = [
 const MORE_JOURNEYS: readonly Journey[] = [
   "encyclopedie",
   "oeuvres",
+  "jeux",
   "archives",
   "communaute",
   "participer",

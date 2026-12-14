@@ -774,8 +774,8 @@
       "blurb": "L'éditeur de traduction manga de Shenron"
     },
     "vip": {
-      "label": "Club VIP & Abonnement",
-      "blurb": "Lecture sans publicité et soutien mensuel ou annuel (Stripe & PayPal)"
+      "label": "Club VIP & Dons",
+      "blurb": "Abonnement Club VIP sans publicité et dons ponctuels Genki Dama (Stripe & PayPal)"
     },
     "donations": {
       "label": "Dons & Genki Dama",
@@ -5147,6 +5147,7 @@
       "decouvrir": "Découvrir",
       "encyclopedie": "Encyclopédie",
       "oeuvres": "Œuvres et diffusion",
+      "jeux": "Jeux",
       "archives": "Livres et archives",
       "communaute": "Communauté",
       "participer": "Participer",
@@ -14295,8 +14296,8 @@
       "blurb": "Questions de la communauté et réponses sourcées sur l'œuvre"
     },
     "vip": {
-      "label": "Club VIP & Abonnement",
-      "blurb": "Lecture sans publicité et soutien mensuel ou annuel (Stripe & PayPal)"
+      "label": "Club VIP & Dons",
+      "blurb": "Abonnement Club VIP sans publicité et dons ponctuels Genki Dama (Stripe & PayPal)"
     },
     "donations": {
       "label": "Dons & Genki Dama",

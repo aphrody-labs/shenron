@@ -30,6 +30,7 @@ const JOURNEYS = [
   "decouvrir",
   "encyclopedie",
   "oeuvres",
+  "jeux",
   "archives",
   "communaute",
   "participer",
@@ -59,7 +60,12 @@ const JOURNEY_META: Record<Journey, JourneyMeta> = {
   oeuvres: {
     key: "oeuvres",
     label: "Œuvres & diffusion",
-    blurb: "Ce qui se regarde : épisodes, films, jeux, et la chronologie qui les relie.",
+    blurb: "Ce qui se regarde : épisodes, films, musiques et la chronologie qui les relie.",
+  },
+  jeux: {
+    key: "jeux",
+    label: "Jeux",
+    blurb: "Catalogue des jeux vidéo Dragon Ball, QG Dragon Ball Legends et Dokkan Battle.",
   },
   archives: {
     key: "archives",
@@ -80,7 +86,7 @@ const JOURNEY_META: Record<Journey, JourneyMeta> = {
   espace: {
     key: "espace",
     label: "Mon espace",
-    blurb: "Profil, watchlist, favoris, progression, abonnements et réglages du compte.",
+    blurb: "Profil, watchlist, favoris, boutique, contribuer, abonnements et réglages du compte.",
   },
   legal: {
     key: "legal",
@@ -122,7 +128,19 @@ const GROUP_TO_JOURNEY: Record<string, Journey> = {
 };
 
 /** Rubriques du registre qui relèvent de la participation, pas de la détente. */
-const PARTICIPATION_KEYS = new Set(["modifications", "contribuer", "corriger", "tools"]);
+const PARTICIPATION_KEYS = new Set(["modifications", "corriger", "tools"]);
+
+/** Rubriques déplacées dans le groupe Jeux. */
+const JEUX_KEYS = new Set(["games"]);
+
+/** Rubriques déplacées dans Mon espace (Boutique & Contribuer). */
+const ESPACE_KEYS = new Set(["shop", "contribute", "contribuer"]);
+
+/** Rubriques du registre cachées du public mais accessibles aux admins. */
+const ADMIN_HIDDEN_ENTRY_KEYS = new Set(["sagas", "toriyama-archives", "feed"]);
+
+/** Rubriques retirées du menu car fusionnées ailleurs (`donations` -> `/vip`). */
+const MERGED_HIDDEN_KEYS = new Set(["donations"]);
 
 /** Destinations hors registre : elles ne sont pas refermables, donc pas gatables. */
 const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
@@ -131,27 +149,24 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     label: getReferenceTranslations("categories")("gallery.label"),
     blurb: getReferenceTranslations("categories")("gallery.blurb"),
     journey: "oeuvres",
-    audience: "public",
-    priority: 0.8,
-    changeFrequency: "weekly",
+    audience: "staff",
+    priority: 0,
   },
   {
     href: "/assets",
     label: getReferenceTranslations("categories")("assets.label"),
     blurb: getReferenceTranslations("categories")("assets.blurb"),
     journey: "archives",
-    audience: "public",
-    priority: 0.8,
-    changeFrequency: "weekly",
+    audience: "staff",
+    priority: 0,
   },
   {
     href: "/catalog",
     label: getReferenceTranslations("catalog")("title"),
     blurb: getReferenceTranslations("catalog")("description"),
     journey: "archives",
-    audience: "public",
-    priority: 0.7,
-    changeFrequency: "daily",
+    audience: "staff",
+    priority: 0,
   },
   {
     href: "/",
@@ -195,7 +210,7 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     href: "/legends",
     label: "Dragon Ball Legends",
     blurb: "Ma Box (1★–14★, Zenkai), Team Builder 6 slots et Optimiseur IA d'équipes PvP.",
-    journey: "communaute",
+    journey: "jeux",
     audience: "public",
     priority: 0.85,
     changeFrequency: "weekly",
@@ -204,7 +219,7 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     href: "/dokkan",
     label: "Dokkan Battle",
     blurb: "Ma Box (55 %–100 % ★, ZLR/SEZA), Team Builder 200 %, Rotations et Optimiseur IA.",
-    journey: "communaute",
+    journey: "jeux",
     audience: "public",
     priority: 0.85,
     changeFrequency: "weekly",
@@ -214,9 +229,8 @@ const EXTRA_DESTINATIONS: readonly SiteDestination[] = [
     label: "Fil d'actualité",
     blurb: "Les parutions de la rédaction et les discussions, dans l'ordre où elles arrivent.",
     journey: "communaute",
-    audience: "public",
-    priority: 0.7,
-    changeFrequency: "daily",
+    audience: "staff",
+    priority: 0,
   },
   {
     href: "/dashboard",
@@ -327,6 +341,8 @@ function priorityFor(entry: LaunchCategory): number {
 }
 
 function journeyFor(entry: LaunchCategory): Journey {
+  if (JEUX_KEYS.has(entry.key)) return "jeux";
+  if (ESPACE_KEYS.has(entry.key)) return "espace";
   if (PARTICIPATION_KEYS.has(entry.key)) return "participer";
   const group = entry.group ? GROUP_TO_JOURNEY[entry.group] : undefined;
   if (group) return group;
@@ -341,8 +357,9 @@ type LaunchEntryMessage = Parameters<typeof launchEntries>[0];
 
 /** Destination dérivée d'une entrée du registre d'accès. */
 function fromEntry(entry: LaunchCategory): SiteDestination | null {
-  if (!entry.href) return null;
+  if (!entry.href || MERGED_HIDDEN_KEYS.has(entry.key)) return null;
   const blurb = `${entry.key}.blurb` as LaunchEntryMessage;
+  const isStaffOnly = ADMIN_HIDDEN_ENTRY_KEYS.has(entry.key) || entry.defaultMode === "admin";
   return {
     href: entry.href,
     label: launchEntries(`${entry.key}.label` as LaunchEntryMessage),
@@ -351,14 +368,13 @@ function fromEntry(entry: LaunchCategory): SiteDestination | null {
     // Une entrée dont le défaut est `admin`/`members` reste annoncée comme telle :
     // l'appelant filtrera sur l'accès RÉEL, mais la carte ne doit pas prétendre
     // qu'une rubrique fermée par défaut est publique.
-    audience:
-      entry.defaultMode === "admin"
-        ? "staff"
-        : entry.defaultMode === "members" || entry.defaultMode === "roles"
-          ? "member"
-          : "public",
+    audience: isStaffOnly
+      ? "staff"
+      : entry.defaultMode === "members" || entry.defaultMode === "roles"
+        ? "member"
+        : "public",
     entryKey: entry.key,
-    priority: priorityFor(entry),
+    priority: isStaffOnly ? 0 : priorityFor(entry),
     changeFrequency: entry.key === "news" ? "daily" : "weekly",
   };
 }

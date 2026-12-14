@@ -60,6 +60,7 @@ const JOURNEY_ICONS: Partial<Record<Journey, ReactNode>> = {
   decouvrir: <Maison size={18} />,
   encyclopedie: <DragonRadar size={18} />,
   oeuvres: <Tv size={18} />,
+  jeux: <Kame size={18} />,
   archives: <PlancheManga size={18} />,
   communaute: <Kame size={18} />,
   participer: <Crayon size={18} />,
@@ -176,7 +177,9 @@ export function SiteShellClient({
       id: journey.key,
       label: dico.shell.journeys[journey.key as keyof typeof dico.shell.journeys] ?? journey.label,
       icon: JOURNEY_ICONS[journey.key],
-      items: journey.items.filter((item) => !item.member || me?.authenticated).map(translate),
+      items: journey.items
+        .filter((item) => (!item.member || me?.authenticated) && (!item.staff || me?.isAdmin))
+        .map(translate),
     }));
     return out.filter((section) => section.items.length > 0);
   }, [journeys, me, dico, rubrique]);

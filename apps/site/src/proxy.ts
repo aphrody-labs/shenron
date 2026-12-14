@@ -124,7 +124,9 @@ function handleTvSubdomain(request: NextRequest): NextResponse {
   if (path.startsWith("/watch/") || path.startsWith("/series/")) return rewriteTo(`/tv${path}`);
   if (path === "/movies" || path.startsWith("/movies/")) return rewriteTo(`/tv${path}`);
   if (path === "/timeline" || path.startsWith("/timeline/")) return rewriteTo(`/tv${path}`);
-  if (path === "/gallery" || path.startsWith("/gallery/")) return rewriteTo(`/tv${path}`);
+  if (path === "/gallery" || path.startsWith("/gallery/")) {
+    return rewriteTo(`/tv${path}`);
+  }
 
   // Non-TV routes (e.g. `/wiki/characters`, `/games`) bounce cleanly to the apex site.
   const apex = new URL(path, CANONICAL_URL);
@@ -259,11 +261,41 @@ function hasAuthCredentials(request: NextRequest): boolean {
 }
 
 /**
- * Outils staff hors `/admin` : l'atelier (`/workshop/…`) et toute ancienne adresse
- * staff (`/atelier/traduction`…), gardée AVANT son 308 pour qu'un anonyme n'apprenne rien.
+ * Pages cachées du public mais accessibles aux administrateurs :
+ * Galerie, Assets, Explorer les catalogues, Canon, Sagas, Fil d'actualité.
+ */
+const ADMIN_ONLY_HIDDEN_PREFIXES: readonly string[] = [
+  "/gallery",
+  "/galerie",
+  "/tv/gallery",
+  "/assets",
+  "/catalog",
+  "/wiki/canon",
+  "/wiki/sagas",
+  "/wiki/arcs",
+  "/wiki/events",
+  "/news/feed",
+  "/wiki/modifications",
+];
+
+function isAdminOnlyHiddenPath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return ADMIN_ONLY_HIDDEN_PREFIXES.some(
+    (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Outils staff hors `/admin` : l'atelier (`/workshop/…`), les pages cachées
+ * réservées aux admins, et toute ancienne adresse staff (`/atelier/traduction`…),
+ * gardée AVANT son 308 pour qu'un anonyme n'apprenne rien.
  */
 function isStaffPath(pathname: string): boolean {
-  return isWorkshopStaffPath(pathname) || staffLegacyRedirect(pathname) !== null;
+  return (
+    isAdminOnlyHiddenPath(pathname) ||
+    isWorkshopStaffPath(pathname) ||
+    staffLegacyRedirect(pathname) !== null
+  );
 }
 
 const ANONYMOUS: Visitor = { isAdmin: false, authenticated: false, discordId: null };
@@ -370,6 +402,19 @@ export async function proxy(request: NextRequest) {
     normalizedHost === TV_HOSTNAME || normalizedHost === `tv.dev.${CANONICAL_HOSTNAME}`;
 
   if (isTvHost) {
+    const tvCleanPath =
+      request.nextUrl.pathname.replace(/^\/(?:fr|en|ja)(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+    if (
+      tvCleanPath === "/gallery" ||
+      tvCleanPath.startsWith("/gallery/") ||
+      tvCleanPath === "/galerie" ||
+      tvCleanPath.startsWith("/galerie/")
+    ) {
+      const visitor = await visitorOf(request);
+      if (!visitor.isAdmin) {
+        return NextResponse.redirect(new URL("/", CANONICAL_URL));
+      }
+    }
     return handleTvSubdomain(request);
   }
 

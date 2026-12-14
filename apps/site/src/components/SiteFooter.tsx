@@ -29,7 +29,7 @@ const FOOTER_COLUMNS: Array<{
 }> = [
   {
     titleKey: "footer.columns.explore",
-    journeys: ["encyclopedie", "oeuvres", "archives"],
+    journeys: ["encyclopedie", "oeuvres", "jeux", "archives"],
   },
   {
     titleKey: "footer.columns.community",

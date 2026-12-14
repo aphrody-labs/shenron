@@ -16,11 +16,22 @@ import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-
 export const SIDEBAR_JOURNEYS: readonly Journey[] = [
   "encyclopedie",
   "oeuvres",
+  "jeux",
   "archives",
   "communaute",
   "participer",
   "espace",
 ];
+
+/** Admin-only pages hidden from public visitors but kept in the sidebar for admins. */
+const ADMIN_SIDEBAR_HREFS: ReadonlySet<string> = new Set([
+  "https://tv.dragonballfr.com/gallery",
+  "/assets",
+  "/catalog",
+  "/wiki/canon",
+  "/wiki/sagas",
+  "/news/feed",
+]);
 
 /**
  * Internal or staff-facing destinations kept out of the public navigation: production tools
@@ -45,7 +56,7 @@ export function isAdminHref(href: string): boolean {
 export interface ShellJourney {
   key: Journey;
   label: string;
-  items: { href: string; label: string; description?: string; member: boolean }[];
+  items: { href: string; label: string; description?: string; member: boolean; staff?: boolean }[];
 }
 
 /** The public sidebar sections for a launch configuration (`null`: everything open). */
@@ -54,7 +65,7 @@ export function publicShellJourneys(
 ): ShellJourney[] {
   const isOpen = (href: string) => (cfg ? isPathPublic(href, cfg) : true);
   const rank = new Map((cfg?.order ?? []).map((key, index) => [key, index]));
-  return buildSiteMap({ isOpen, includeMember: true, includeStaff: false })
+  return buildSiteMap({ isOpen, includeMember: true, includeStaff: true })
     .filter((group) => SIDEBAR_JOURNEYS.includes(group.journey.key))
     .map((group) => ({
       key: group.journey.key,
@@ -69,7 +80,7 @@ export function publicShellJourneys(
         .filter(
           ({ item }) =>
             !item.external &&
-            item.audience !== "staff" &&
+            (item.audience !== "staff" || ADMIN_SIDEBAR_HREFS.has(item.href)) &&
             !SHELL_HIDDEN_HREFS.has(item.href) &&
             !isAdminHref(item.href),
         )
@@ -78,6 +89,7 @@ export function publicShellJourneys(
           label: item.label,
           description: item.blurb,
           member: item.audience === "member",
+          ...(item.audience === "staff" ? { staff: true } : {}),
         })),
     }))
     .filter((journey) => journey.items.length > 0);
