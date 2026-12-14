@@ -6,6 +6,10 @@ import { escapeLike } from "@aphrody/shenron-db/repos/wiki";
 import { db } from "@/lib/db";
 import { tierlists, tierlistVotes, type TierlistItem, type TierlistTier } from "@/db/schema";
 import { botCharacters } from "@/db/bot-schema";
+import {
+  buildSagaVersionTierlistPool,
+  buildTransformationTierlistPool,
+} from "@/lib/character-tierlist-pools";
 
 export type { TierlistItem, TierlistTier };
 
@@ -20,8 +24,8 @@ export interface TierlistTemplate {
   key: string;
   title: string;
   description: string;
-  /** Source du pool d'images : personnages du wiki, ou `none` (page blanche). */
-  source: "characters" | "none";
+  /** Source du pool d'images : personnages, versions par saga, transformations, ou `none` (page blanche). */
+  source: "characters" | "saga-variants" | "transformations" | "none";
   /** Filtre optionnel sur la race (ex: Saiyans). */
   race?: RegExp;
   /** Nombre max d'items dans le pool (les plus canoniques d'abord). */
@@ -35,6 +39,22 @@ export const TIERLIST_TEMPLATES: TierlistTemplate[] = [
     description: "Classe les héros, dieux et vilains de toute la saga.",
     source: "characters",
     limit: 60,
+  },
+  {
+    key: "versions-sagas",
+    title: "Versions & Sagas (Manga)",
+    description:
+      "Distingue chaque moment de l'histoire (DB, DBZ, DBS, Daima, GT : Vegeta Enfant, Namek, Majin Vegeta, Goku SSJ3…) avec sa planche manga dédiée.",
+    source: "saga-variants",
+    limit: 220,
+  },
+  {
+    key: "transformations",
+    title: "Transformations par Saga",
+    description:
+      "Classe les formes et transformations des personnages à leur moment précis (SSJ Namek, Gohan SSJ2, Ultra Ego, Gohan Beast, Orange Piccolo…).",
+    source: "transformations",
+    limit: 160,
   },
   {
     key: "saiyans",
@@ -104,10 +124,16 @@ export function emptyTiers(): TierlistTier[] {
   }));
 }
 
-/** Charge le pool d'images d'un template depuis le wiki (Neon `bot.*`). */
+/** Charge le pool d'images d'un template depuis le wiki (Neon `bot.*` ou variantes saga). */
 export async function getTierlistPool(templateKey: string): Promise<TierlistItem[]> {
   const tpl = getTierlistTemplate(templateKey);
-  if (!tpl || tpl.source !== "characters") return [];
+  if (!tpl || tpl.source === "none") return [];
+  if (tpl.source === "saga-variants") {
+    return buildSagaVersionTierlistPool(tpl.limit ?? 220);
+  }
+  if (tpl.source === "transformations") {
+    return buildTransformationTierlistPool(tpl.limit ?? 160);
+  }
   try {
     const rows = await db
       .select({

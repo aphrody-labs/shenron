@@ -8,6 +8,11 @@
  * Never overrides existing DB rows; only fills missing sagas or empty rubrics.
  */
 import type { CharacterRelationItem, CharacterVariant, WikiSource } from "@/lib/shenron";
+import {
+  buildCuratedImageEvidence,
+  resolveCharacterSagaVisual,
+} from "@/lib/character-manga-panels";
+import { verifiedCharacterVariantImage } from "@/lib/wiki-image-evidence";
 
 export interface SupplementalCharacterTechnique {
   id: number;
@@ -1581,15 +1586,26 @@ export function isKidBuuCharacter(character: { id: number; slug: string; name: s
   );
 }
 
+function withGokuCuratedVisual(variant: CharacterVariant): CharacterVariant {
+  if (verifiedCharacterVariantImage(variant.image, variant.evidence)) return variant;
+  const visual = resolveCharacterSagaVisual(variant.slug, 1, variant.sagaSlug);
+  if (!visual) return variant;
+  return {
+    ...variant,
+    image: visual.image,
+    evidence: buildCuratedImageEvidence(visual.image, visual.sourceTitle),
+  };
+}
+
 /**
  * Appends missing canonical sagas (Bardock, GT, Daima) for Son Goku when they
- * are not yet present in `bot.db_character_variants`.
+ * are not yet present in `bot.db_character_variants`, and attaches verified
+ * manga panel visuals to any Goku saga variant lacking a verified image.
  */
 export function enrichSonGokuVariants(loadedVariants: CharacterVariant[]): CharacterVariant[] {
   const existingSagaSlugs = new Set(loadedVariants.map((v) => v.sagaSlug));
   const missing = GOKU_SUPPLEMENTAL_SAGAS.filter(
     ({ sagaSlug }) => !existingSagaSlugs.has(sagaSlug),
   ).map(({ variant }) => variant);
-  if (missing.length === 0) return loadedVariants;
-  return [...loadedVariants, ...missing];
+  return [...loadedVariants, ...missing].map(withGokuCuratedVisual);
 }

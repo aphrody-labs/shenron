@@ -80,6 +80,7 @@ import { pickBestImage } from "@/lib/image-variants";
 import { getLocale } from "next-intl/server";
 import { getWikiCharacterVersionText } from "@/lib/wiki-character-version-messages";
 import { verifiedCharacterVariantImage } from "@/lib/wiki-image-evidence";
+import { resolveCharacterSagaVisual } from "@/lib/character-manga-panels";
 import {
   createGokuPreviewVariants,
   filterGokuVariantsByTimeline,
@@ -780,8 +781,31 @@ export default async function CharacterPage({
       ? activeVariant.image
       : verifiedCharacterVariantImage(activeVariant.image, activeVariant.evidence)
     : null;
+  const curatedSagaVisual =
+    !showcasePreview && activeVariant
+      ? resolveCharacterSagaVisual(activeVariant.slug, character.id, activeVariant.sagaSlug)
+      : null;
+  if (activeVariant && curatedSagaVisual?.appearances?.length) {
+    curatedSagaVisual.appearances.forEach((appearance, index) => {
+      if (!activePortraitAppearances.some((item) => item.image === appearance.image)) {
+        activePortraitAppearances.push({
+          id: -9200 - index,
+          variantId: activeVariant.id,
+          transformationId: null,
+          transformationName: appearance.label,
+          image: appearance.image,
+          altText: appearance.altText,
+          sourceUrl: null,
+          sortOrder: 100 + index,
+        });
+      }
+    });
+  }
+  const isMangaPanelSagaImage = Boolean(sagaImage && /\/assets\/manga\//.test(sagaImage));
   const transformedSagaImage =
-    activeVariant && isTransformedCharacterForm(activeVariant.form) ? sagaImage : null;
+    activeVariant && !isMangaPanelSagaImage && isTransformedCharacterForm(activeVariant.form)
+      ? sagaImage
+      : null;
   if (
     activeVariant?.form &&
     transformedSagaImage &&
@@ -799,7 +823,9 @@ export default async function CharacterPage({
     });
   }
   const heroImage =
-    (activeVariant && !isTransformedCharacterForm(activeVariant.form) ? sagaImage : null) ??
+    (activeVariant && (isMangaPanelSagaImage || !isTransformedCharacterForm(activeVariant.form))
+      ? sagaImage
+      : null) ??
     character.image ??
     character.portraitXv2;
   const pageCharacterName = isSummaryVersion ? versionT("gokuSummary") : character.name;
