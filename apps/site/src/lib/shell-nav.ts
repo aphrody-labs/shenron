@@ -28,6 +28,7 @@ export const SIDEBAR_JOURNEYS: readonly Journey[] = [
  * the bot's own pages (personas, commands). Each one keeps its page and its own entry points.
  */
 export const SHELL_HIDDEN_HREFS: ReadonlySet<string> = new Set([
+  "/wiki/sagas",
   "/workshop",
   "/studio",
   "/sources/dragon-ball",

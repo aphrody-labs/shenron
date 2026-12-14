@@ -37,12 +37,7 @@ function readUint32LE(b: Uint8Array, offset: number): number {
 
 function parsePngDimensions(bytes: Uint8Array): { width: number; height: number } | null {
   if (bytes.length < 45) return null;
-  if (
-    bytes[12] !== 0x49 ||
-    bytes[13] !== 0x48 ||
-    bytes[14] !== 0x44 ||
-    bytes[15] !== 0x52
-  ) {
+  if (bytes[12] !== 0x49 || bytes[13] !== 0x48 || bytes[14] !== 0x44 || bytes[15] !== 0x52) {
     return null;
   }
   const width = readUint32BE(bytes, 16);
@@ -97,11 +92,7 @@ function parseJpegDimensions(bytes: Uint8Array): { width: number; height: number
       break;
     }
     const isSof =
-      marker >= 0xc0 &&
-      marker <= 0xcf &&
-      marker !== 0xc4 &&
-      marker !== 0xc8 &&
-      marker !== 0xcc;
+      marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
     if (isSof) {
       if (len < 7 || offset + 7 > bytes.length) return null;
       dims = {
@@ -130,7 +121,11 @@ function parseWebpDimensions(bytes: Uint8Array): { width: number; height: number
     const payload = offset + 8;
     if (payload + chunkSize > bytes.length) return null;
     if (fourcc === "VP8 " && payload + 10 <= bytes.length) {
-      if (bytes[payload + 3] === 0x9d && bytes[payload + 4] === 0x01 && bytes[payload + 5] === 0x2a) {
+      if (
+        bytes[payload + 3] === 0x9d &&
+        bytes[payload + 4] === 0x01 &&
+        bytes[payload + 5] === 0x2a
+      ) {
         return {
           width: readUint16LE(bytes, payload + 6) & 0x3fff,
           height: readUint16LE(bytes, payload + 8) & 0x3fff,

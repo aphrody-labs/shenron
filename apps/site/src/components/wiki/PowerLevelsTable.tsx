@@ -10,9 +10,19 @@ import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-
 
 const SOURCE_LABELS: Record<string, string> = {
   ALL: "Toutes les sources",
-  scouter_manga: "Scouter (Manga Canon)",
-  daizenshuu_7: "Daizenshuu 7 (Officiel)",
+  scouter_manga: "Manga (Scouter & Dialogues)",
+  daizenshuu_7: "Daizenshuu 7",
+  seg_story: "Super Exciting Guide",
+  v_jump: "V-Jump",
+  wsj_1989: "Weekly Shōnen Jump (1989)",
+  pamphlet_carddass: "Pamphlet Carddass",
+  game_sbtk: "DBZ: Scouter Battle (SBTK)",
+  game_sagas: "DBZ: Sagas",
+  anime_special: "TV Special",
   kiri_babidi: "Unités Kiri (Babidi)",
+  estimation: "Estimations comparatives",
+  databook: "Databook",
+  manga: "Manga",
 };
 
 /** `access` : instantané de lancement résolu par la page serveur (cf. `ClientGatedWrap`). */
@@ -113,8 +123,9 @@ export function PowerLevelsTable({
             <div className="text-lg font-extrabold text-white mt-1">1 Kiri ≈ 50 000 BP</div>
           </div>
           <p className="text-[11px] text-white/50 mt-2 leading-relaxed">
-            Dispositif magique de Babidi : Yakon = 800 Kiri ; Goku SSJ2 = 3 000 Kiri au minimum. La
-            conversion en BP est une estimation de fans, non canonique.
+            Dispositif magique de Babidi : Yakon = 800 Kiri ; Goku SSJ = 3 000 Kiri au minimum. La
+            conversion en BP reste indicative, l&apos;échelle Kiri n&apos;étant pas strictement
+            linéaire.
           </p>
         </div>
       </div>
@@ -226,8 +237,23 @@ export function PowerLevelsTable({
                   )}
                 </td>
                 <td className="px-4 py-3.5 text-xs">
-                  <div className="font-medium text-white/80">{p.scouter_device ?? "Mesure"}</div>
-                  <div className="text-[11px] text-white/40">{p.source_page}</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium text-white/85">
+                      {p.scouter_device ?? "Mesure"}
+                    </span>
+                    <span
+                      className={
+                        p.source_kind === "estimation"
+                          ? "rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300"
+                          : "rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/65"
+                      }
+                    >
+                      {SOURCE_LABELS[p.source_kind] ?? p.source_kind}
+                    </span>
+                  </div>
+                  {p.source_page && (
+                    <div className="mt-1 text-[11px] text-white/50">{p.source_page}</div>
+                  )}
                 </td>
                 <td className="px-4 py-3.5 text-xs text-white/60 hidden md:table-cell max-w-xs">
                   {p.notes ?? "—"}

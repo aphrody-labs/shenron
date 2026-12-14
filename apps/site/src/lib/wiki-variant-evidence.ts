@@ -3,9 +3,6 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { WikiUpdatePreconditionError, WikiUpdateRequestError } from "./wiki-update-precondition";
 
-const ADMIN_UPLOAD_RE =
-  /^\.\/assets\/wiki\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|webp|gif)$/;
-
 type Row = Record<string, unknown>;
 /**
  * Keys isolated from measured evidence. `imageArtwork` is legacy-only: preserve it long enough to
@@ -133,6 +130,18 @@ function fail(message: string): never {
   throw new WikiUpdateRequestError(message);
 }
 
+const ADMIN_UPLOAD_IMAGE_RE =
+  /^(?:\.?\/?assets\/wiki|\/api\/wiki-assets)\/[a-z0-9-]{1,32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:png|jpg|jpeg|webp|gif|avif)$/i;
+const OWNED_MANGA_OR_FORM_RE =
+  /^(?:\/assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg)|\/dbz\/transformations\/[a-z0-9-]+\.(?:webp|png|jpg)|https:\/\/(?:cdn\.)?dragonballfr\.com\/assets\/manga\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg))$/;
+
+function isOwnedAdminVariantImage(value: unknown): boolean {
+  if (value === null || value === "") return true;
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return ADMIN_UPLOAD_IMAGE_RE.test(trimmed) || OWNED_MANGA_OR_FORM_RE.test(trimmed);
+}
+
 /** Validate the locked current row, never an untrusted HTTP expected snapshot. */
 export function assertVariantEvidenceUpdate(before: Row, patch: Row): void {
   const writesEvidence = Object.hasOwn(patch, "evidence");
@@ -140,21 +149,20 @@ export function assertVariantEvidenceUpdate(before: Row, patch: Row): void {
   const next = writesEvidence ? patch.evidence : current;
   const image = Object.hasOwn(patch, "image") ? patch.image : before.image;
   const imageChanged = Object.hasOwn(patch, "image") && !isDeepStrictEqual(image, before.image);
-  const isAdminUpload = typeof image === "string" && ADMIN_UPLOAD_RE.test(image);
   if (!writesEvidence) {
     if (record(current) && record(current.imageArtwork)) {
-      if (current.imageArtwork.image !== image && !isAdminUpload)
+      if (current.imageArtwork.image !== image)
         fail("Existing generated image and provenance must be removed together");
     }
-    if (imageChanged && !isAdminUpload)
-      fail("Variant image changes require a primary source reference");
     if (generatedNamespace(image)) fail("Generated images are not accepted");
+    if (imageChanged && !isOwnedAdminVariantImage(image))
+      fail("Variant image changes require a primary source reference");
     return;
   }
   if (current === null && next === null) {
-    if (imageChanged && !isAdminUpload)
-      fail("Variant image changes require a primary source reference");
     if (generatedNamespace(image)) fail("Generated images are not accepted");
+    if (imageChanged && !isOwnedAdminVariantImage(image))
+      fail("Variant image changes require a primary source reference");
     return;
   }
   if (!record(current) || !record(next))
@@ -177,7 +185,7 @@ export function assertVariantEvidenceUpdate(before: Row, patch: Row): void {
   if (!parsed.success)
     fail("Invalid primary references; generated artwork provenance is unsupported");
   if (generatedNamespace(image)) fail("Generated images are not accepted");
-  if (imageChanged && image !== null && !isAdminUpload) {
+  if (imageChanged && image !== null) {
     const imageReference = parsed.data.editorialReferences?.find((item) =>
       item.fields.includes("image"),
     );

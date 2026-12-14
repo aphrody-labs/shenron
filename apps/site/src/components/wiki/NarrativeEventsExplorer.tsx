@@ -122,6 +122,7 @@ export function NarrativeEventsExplorer({
   timelineEvents = [],
   sagas = [],
   arcs = [],
+  hideSummaryCards = false,
 }: {
   battles: Battle[];
   tournaments?: TournamentItem[];
@@ -129,6 +130,7 @@ export function NarrativeEventsExplorer({
   sagas?: Array<{ id: number; slug: string; name: string }>;
   arcs?: Array<{ id: number; slug: string; name: string }>;
   fallbackImage?: string;
+  hideSummaryCards?: boolean;
 }) {
   const listUi = useTranslations("wikiExplorer.list");
   const pathname = usePathname();
@@ -148,15 +150,28 @@ export function NarrativeEventsExplorer({
   const [viewMode, setViewMode] = useState<"grid" | "continuity">("grid");
   const [query, setQuery] = useState<string>(initialQuery);
 
-  // Synchronisation URL douce sans rechargement
+  useEffect(() => {
+    setSelectedType(searchParams.get("type") || "all");
+    setSelectedCanon(searchParams.get("canon") || "all");
+    setSelectedSaga(searchParams.get("saga") || "all");
+    setSelectedTimeline(searchParams.get("timeline") || "all");
+    setQuery(searchParams.get("q") || "");
+  }, [searchParams]);
+
+  // Synchronisation URL douce sans rechargement (préserve ?view= si présent)
   const updateUrl = useCallback(
     (typeVal: string, canonVal: string, sagaVal: string, timelineVal: string, qVal: string) => {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams(window.location.search);
       if (typeVal !== "all") params.set("type", typeVal);
+      else params.delete("type");
       if (canonVal !== "all") params.set("canon", canonVal);
+      else params.delete("canon");
       if (sagaVal !== "all") params.set("saga", sagaVal);
+      else params.delete("saga");
       if (timelineVal !== "all") params.set("timeline", timelineVal);
+      else params.delete("timeline");
       if (qVal.trim()) params.set("q", qVal.trim());
+      else params.delete("q");
       const qs = params.toString();
       const newUrl = qs ? `${pathname}?${qs}` : pathname;
       window.history.replaceState(null, "", newUrl);
@@ -326,7 +341,7 @@ export function NarrativeEventsExplorer({
 
       // Filtre Saga / Époque
       if (selectedSaga !== "all") {
-        if (ev.series !== selectedSaga) return false;
+        if (ev.sagaSlug !== selectedSaga && ev.series !== selectedSaga) return false;
       }
 
       // Recherche textuelle
@@ -359,38 +374,40 @@ export function NarrativeEventsExplorer({
   return (
     <div className="space-y-6">
       {/* Cartouches statistiques de l'univers narratif */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-            Total Événements
+      {!hideSummaryCards && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
+              Total Événements
+            </div>
+            <div className="mt-1 font-saiyan text-2xl text-orange-400">{allEvents.length}</div>
           </div>
-          <div className="mt-1 font-saiyan text-2xl text-orange-400">{allEvents.length}</div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-            Combats Légendaires
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
+              Combats Légendaires
+            </div>
+            <div className="mt-1 font-saiyan text-2xl text-white">{battles.length}</div>
           </div>
-          <div className="mt-1 font-saiyan text-2xl text-white">{battles.length}</div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-            Tournois Martiaux
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-white/40">
+              Tournois Martiaux
+            </div>
+            <div className="mt-1 font-saiyan text-2xl text-amber-400">{tournaments.length}</div>
           </div>
-          <div className="mt-1 font-saiyan text-2xl text-amber-400">{tournaments.length}</div>
+          <output
+            className="block rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-white/40">
+              Événements Filtrés
+            </span>
+            <span className="mt-1 block font-saiyan text-2xl text-green-400">
+              {filteredEvents.length}
+            </span>
+          </output>
         </div>
-        <output
-          className="block rounded-xl border border-white/10 bg-black/40 p-3.5 backdrop-blur-md"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-white/40">
-            Événements Filtrés
-          </span>
-          <span className="mt-1 block font-saiyan text-2xl text-green-400">
-            {filteredEvents.length}
-          </span>
-        </output>
-      </div>
+      )}
 
       {/* Panneau de Contrôle & Facettes Combinables */}
       <div className="rounded-2xl border border-white/10 bg-black/60 p-5 backdrop-blur-xl shadow-2xl space-y-4">
@@ -417,6 +434,25 @@ export function NarrativeEventsExplorer({
               </button>
             )}
           </div>
+
+          {/* Sélecteur de Saga */}
+          {sagas.length > 0 && (
+            <select
+              aria-label="Filtrer par saga"
+              value={selectedSaga}
+              onChange={(e) => setSelectedSaga(e.target.value)}
+              className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            >
+              <option value="all" className="bg-zinc-900">
+                Toutes les sagas
+              </option>
+              {sagas.map((s) => (
+                <option key={s.id} value={s.slug} className="bg-zinc-900">
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Sélecteur de mode de vue */}
           <div className="flex rounded-xl bg-white/5 p-1 border border-white/10 shrink-0 self-stretch sm:self-auto justify-center">

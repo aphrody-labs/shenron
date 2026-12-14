@@ -59,6 +59,14 @@ export async function GET(req: Request) {
   const limitBrut = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : NaN;
   const limit = Number.isFinite(limitBrut) && limitBrut > 0 ? limitBrut : undefined;
   const cible = url.searchParams.get("databook");
+  const parseYear = (param: string | null): number | undefined => {
+    if (!param) return undefined;
+    const n = Number(param);
+    return Number.isInteger(n) && n >= 1980 && n <= 2100 ? n : undefined;
+  };
+  const yearFrom = parseYear(url.searchParams.get("from"));
+  const yearTo = parseYear(url.searchParams.get("to"));
+  const category = url.searchParams.get("category")?.trim() || undefined;
   // Un administrateur connecté n'envoie pas d'en-tête `Authorization` : sans ce
   // second chemin, `includeHidden=1` était ignoré depuis le navigateur alors
   // que l'écran de recherche annonce inclure les fiches masquées.
@@ -72,6 +80,9 @@ export async function GET(req: Request) {
       limit,
       includeHidden: inclureMasquees,
       databookId: cible ? (parseDatabookId(cible) ?? undefined) : undefined,
+      yearFrom,
+      yearTo,
+      category,
     });
     return NextResponse.json(
       { q: terme, ...r },

@@ -18,7 +18,7 @@ const routes: Record<(typeof PAGE_HERO_KEYS)[number], string> = {
   jeux: "../src/app/wiki/games/(index)/page.tsx",
   manga: "../src/app/wiki/manga/page.tsx",
   databooks: "../src/app/wiki/databooks/(index)/page.tsx",
-  combats: "../src/app/wiki/events/page.tsx",
+  combats: "../src/app/wiki/sagas/(index)/page.tsx",
   dragons: "../src/app/wiki/dragons/page.tsx",
   lieux: "../src/app/wiki/locations/page.tsx",
   musiques: "../src/app/wiki/music/page.tsx",

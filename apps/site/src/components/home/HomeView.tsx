@@ -74,7 +74,7 @@ export function homeCommunityTops(tops: CommunityTopsPayload | null): CommunityT
       ...board,
       entries: board.entries
         .filter((entry) => entry.count >= HOME_TOPS_MIN_ENTRY_VOTES)
-        .map((entry, index) => Object.assign({}, entry, { rank: (index + 1) as 1 | 2 | 3 })),
+        .map((entry, index) => Object.assign({}, entry, { rank: index + 1 })),
     }))
     .filter((board) => board.entries.length > 0);
   return boards.length > 0 ? { ...tops, boards } : null;
@@ -85,7 +85,7 @@ const OMITTED: ReadonlySet<string> = new Set(["universe"]);
 const FIXED: ReadonlySet<string> = new Set(["news", "pantheon", "community"]);
 
 const card =
-  "cursor-pointer rounded-xl border border-white/[0.08] bg-dbz-card/80 transition-[border-color,background-color,color,scale,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange";
+  "cursor-pointer rounded-xl border border-white/[0.1] bg-dbz-card/85 transition-[border-color,background-color,color,box-shadow,scale,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-[var(--brand-gold,#d3bf69)] hover:shadow-[3px_3px_0_rgb(0_0_0_/_85%)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange,#fe8648)]";
 
 const label = (s: HomeSectionConfig, fallback: string) =>
   s.title.trim() || s.navLabel.trim() || fallback;

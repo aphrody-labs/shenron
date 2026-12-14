@@ -53,7 +53,6 @@ export async function WikiCategoryNav({
             | "races"
             | "transformations"
             | "techniques"
-            | "sagas"
             | "power-levels"
             | "items"
             | "locations"

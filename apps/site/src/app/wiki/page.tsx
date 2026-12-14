@@ -28,7 +28,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "L'univers Dragon Ball",
   description:
-    "Le sommaire de l'encyclopédie : personnages, sagas, planètes, races, techniques, films, épisodes, manga et databooks.",
+    "Le sommaire de l'encyclopédie : personnages, planètes, races, techniques, films, épisodes, manga et databooks.",
   alternates: { canonical: "/wiki" },
 };
 
@@ -387,12 +387,12 @@ async function WikiIndexContent() {
         <StreamRow
           title="Combats Légendaires"
           count={c.battles}
-          seeAllHref={ouvert("/wiki/events") ? "/wiki/events" : undefined}
+          seeAllHref={ouvert("/wiki/sagas") ? "/wiki/sagas?view=events&type=battles" : undefined}
         >
           {battlesList.slice(0, 10).map((b) => (
             <Link
               key={b.slug}
-              href={`/wiki/events?type=battles#event-battle-${b.slug}`}
+              href={`/wiki/sagas?view=events&type=battles#event-battle-${b.slug}`}
               className="group/card relative block w-[240px] sm:w-[280px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-4 transition-all duration-300 hover:-translate-y-1 hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20"
             >
               <div className="flex items-center justify-between gap-2 text-[10px] uppercase font-bold tracking-wider text-red-400">
@@ -464,12 +464,14 @@ async function WikiIndexContent() {
         <StreamRow
           title="Tournois d'Arts Martiaux"
           count={c.tournaments}
-          seeAllHref={ouvert("/wiki/events") ? "/wiki/events" : undefined}
+          seeAllHref={
+            ouvert("/wiki/sagas") ? "/wiki/sagas?view=events&type=tournaments" : undefined
+          }
         >
           {tournamentsList.slice(0, 6).map((t) => (
             <Link
               key={t.slug}
-              href={`/wiki/events?type=tournaments#event-tournament-${t.slug}`}
+              href={`/wiki/sagas?view=events&type=tournaments#event-tournament-${t.slug}`}
               className="group/card relative block w-[220px] sm:w-[260px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-4 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/50 hover:shadow-lg hover:shadow-orange-950/20"
             >
               <div className="flex items-center justify-between text-[10px] uppercase font-bold tracking-wider text-orange-400">

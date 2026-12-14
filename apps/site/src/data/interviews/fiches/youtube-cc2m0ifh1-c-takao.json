@@ -1,1 +1,34 @@
-{"slug":"youtube-cc2m0ifh1-c-takao","titleFr":"Takao Koyama — Entretien exclusif sur Broly et Dragon Ball Super : Broly","titleEn":"Takao Koyama — Interview exclusive sur Broly & Dragon Ball Super: Broly","titleJa":null,"publication":"YouTube — Geekdom101","publicationType":"Video","sourceCategory":"video","date":"1 janvier 2019","year":2019,"month":1,"decade":"2010s","participants":[{"name":"Takao Koyama","role":"animateur"}],"primaryRole":"animateur","topics":["Vidéo YouTube","Takao Koyama","Staff & Scénaristes"],"summaryFr":"Retrouvez l'intégralité de cet entretien en vidéo sur YouTube (Geekdom101) : Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive].","summaryEn":"Video interview on YouTube (Geekdom101): Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive].","youtubeUrl":"https://www.youtube.com/watch?v=CC2M0iFH1-c","localVideoUrl":null,"image":"https://img.youtube.com/vi/CC2M0iFH1-c/hqdefault.jpg","hasJa":false,"hasEn":true,"hasFr":true,"sources":[{"label":"YouTube — Geekdom101","url":"https://www.youtube.com/watch?v=CC2M0iFH1-c","kind":"video"}],"textJa":null,"textEn":"Watch the full video interview on YouTube (Geekdom101): Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive]\n\nDirect video link: https://www.youtube.com/watch?v=CC2M0iFH1-c","textFr":"Retrouvez l'intégralité de cet entretien en vidéo sur YouTube (Geekdom101) : Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive]."}
+{
+  "slug": "youtube-cc2m0ifh1-c-takao",
+  "titleFr": "Takao Koyama — Entretien exclusif sur Broly et Dragon Ball Super : Broly",
+  "titleEn": "Takao Koyama — Interview exclusive sur Broly & Dragon Ball Super: Broly",
+  "titleJa": null,
+  "publication": "YouTube — Geekdom101",
+  "publicationType": "Video",
+  "sourceCategory": "video",
+  "date": "1 janvier 2019",
+  "year": 2019,
+  "month": 1,
+  "decade": "2010s",
+  "participants": [{ "name": "Takao Koyama", "role": "animateur" }],
+  "primaryRole": "animateur",
+  "topics": ["Vidéo YouTube", "Takao Koyama", "Staff & Scénaristes"],
+  "summaryFr": "Retrouvez l'intégralité de cet entretien en vidéo sur YouTube (Geekdom101) : Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive].",
+  "summaryEn": "Video interview on YouTube (Geekdom101): Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive].",
+  "youtubeUrl": "https://www.youtube.com/watch?v=CC2M0iFH1-c",
+  "localVideoUrl": null,
+  "image": "https://img.youtube.com/vi/CC2M0iFH1-c/hqdefault.jpg",
+  "hasJa": false,
+  "hasEn": true,
+  "hasFr": true,
+  "sources": [
+    {
+      "label": "YouTube — Geekdom101",
+      "url": "https://www.youtube.com/watch?v=CC2M0iFH1-c",
+      "kind": "video"
+    }
+  ],
+  "textJa": null,
+  "textEn": "Watch the full video interview on YouTube (Geekdom101): Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive]\n\nDirect video link: https://www.youtube.com/watch?v=CC2M0iFH1-c",
+  "textFr": "Retrouvez l'intégralité de cet entretien en vidéo sur YouTube (Geekdom101) : Original Broly Creator SPEAKS on Dragon Ball Super Broly [Exclusive]."
+}

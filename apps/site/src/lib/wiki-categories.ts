@@ -48,13 +48,6 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     group: "encyclopedia",
   },
   {
-    key: "sagas",
-    label: "Sagas & Événements",
-    href: "/wiki/sagas",
-    countKey: "sagas",
-    group: "encyclopedia",
-  },
-  {
     key: "power-levels",
     label: "Puissances & Scouter",
     href: "/wiki/power-levels",

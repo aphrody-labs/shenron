@@ -1,0 +1,77 @@
+- generic [active] [ref=e1]:
+  - link "Aller au contenu" [ref=e2] [cursor=pointer]:
+    - /url: "#contenu"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - link "Dragon Ball France, accueil" [ref=e6] [cursor=pointer]:
+          - /url: /
+        - complementary "Navigation du site" [ref=e35]:
+          - navigation "Navigation du site" [ref=e36]:
+            - list [ref=e37]:
+              - listitem [ref=e38]:
+                - button "Œuvres et diffusion" [ref=e39]
+              - listitem [ref=e43]:
+                - button "Livres et archives" [expanded] [ref=e44]
+                - list [ref=e48]:
+                  - listitem [ref=e49]:
+                    - link "Manga" [ref=e50] [cursor=pointer]:
+                      - /url: /wiki/manga
+                  - listitem [ref=e52]:
+                    - link "Cartes officielles" [ref=e53] [cursor=pointer]:
+                      - /url: /wiki/cards
+                  - listitem [ref=e55]:
+                    - link "Canon" [ref=e56] [cursor=pointer]:
+                      - /url: /wiki/canon
+                  - listitem [ref=e58]:
+                    - link "Interviews" [ref=e59] [cursor=pointer]:
+                      - /url: /wiki/interviews
+                  - listitem [ref=e61]:
+                    - link "Les mots de Toriyama" [ref=e62] [cursor=pointer]:
+                      - /url: /wiki/toriyama
+                  - listitem [ref=e64]:
+                    - link "Staff & Contributeurs" [ref=e65] [cursor=pointer]:
+                      - /url: /wiki/staff
+                  - listitem [ref=e67]:
+                    - link "Explorer les catalogues" [ref=e68] [cursor=pointer]:
+                      - /url: /catalog
+              - listitem [ref=e70]:
+                - button "Communauté" [ref=e71]
+        - navigation "Fil d’Ariane" [ref=e76]:
+          - list [ref=e77]:
+            - listitem [ref=e78]:
+              - generic [ref=e79]: Livres et archives
+            - listitem [ref=e80]:
+              - generic [aria-hidden] [ref=e81]: /
+              - generic [ref=e82]: Cartes officielles
+        - button "Rechercher (Ctrl K)" [ref=e83]
+        - generic [ref=e87]:
+          - generic "Choisir le thème" [ref=e88]:
+            - combobox "Choisir le thème" [ref=e90] [cursor=pointer]:
+              - option "Neutre" [selected]
+              - option "Beerus · Sombre"
+              - option "Goku SSJ · Clair"
+          - 'button "Langue : Français" [ref=e92]'
+          - group [ref=e96]:
+            - generic "Installer DBFR" [ref=e97] [cursor=pointer]
+    - generic [ref=e102]:
+      - main [ref=e103]:
+        - generic [ref=e105]:
+          - generic [ref=e108]:
+            - paragraph [ref=e109]: Série
+            - heading "Cartes Dragon Ball officielles" [level=1] [ref=e111]
+            - paragraph [ref=e112]: Catalogue éditorial de cartes Dragon Ball officielles, avec séries, sorties et références vérifiables.
+          - status [ref=e117]: Le catalogue de cartes est temporairement indisponible.
+        - button "Signaler une erreur" [ref=e119]
+      - contentinfo [ref=e122]:
+        - group [ref=e124]:
+          - generic "Navigation, sources et informations légales" [ref=e125] [cursor=pointer]
+        - generic [ref=e129]:
+          - paragraph [ref=e130]:
+            - text: © 2026 DBFR — site communautaire de fans. Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball Daima et tous les personnages associés sont © Bird Studio / Shueisha / Toei Animation. Marque déposée Toei Animation.
+            - link "Voir crédits et sources" [ref=e131] [cursor=pointer]:
+              - /url: /credits
+            - text: .
+          - 'button "Langue : Français" [ref=e134]':
+            - generic [ref=e135]: FR
+  - button "Open Next.js Dev Tools" [ref=e143] [cursor=pointer]

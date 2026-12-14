@@ -1,5 +1,7 @@
 "use client";
 /* oxlint-disable react/exhaustive-effect-dependencies, react/set-state-in-effect -- reviewed: legacy patterns, behavior preserved */
+import "@aphrody/shenron-ui/reader-styles.css";
+import "@aphrody/shenron-ui/reader-dragon-ball.css";
 import { LoadingText } from "@/components/LoadingText";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";

@@ -211,9 +211,16 @@ export default async function TransformationPage({
 
       {supplement && (
         <section className="wiki-content-card space-y-5">
-          <div>
-            <h2 className="font-saiyan text-2xl text-white tracking-wider">{supplement.title}</h2>
-            <p className="mt-1 text-xs text-white/65 leading-relaxed">{supplement.subtitle}</p>
+          <div className="flex items-center gap-4">
+            <div className="h-7 w-1.5 rounded-full bg-dbz-orange shrink-0" />
+            <div>
+              <h2 className="font-saiyan text-2xl sm:text-3xl text-white tracking-wider">
+                {supplement.title}
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-white/65 leading-relaxed">
+                {supplement.subtitle}
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -222,50 +229,80 @@ export default async function TransformationPage({
               return (
                 <article
                   key={item.name}
-                  className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-2.5"
+                  className="group overflow-hidden rounded-xl border border-white/10 bg-black/50 transition-colors hover:border-dbz-orange/50 flex flex-col"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="rounded bg-dbz-orange/15 border border-dbz-orange/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
-                      {item.tag}
-                    </span>
-                    <span
-                      className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${badge.className}`}
-                    >
-                      {badge.shortLabel}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-base font-bold text-white">{item.name}</h3>
-                    {item.nameJa && (
-                      <p className="font-jp text-[11px] text-white/50">{item.nameJa}</p>
-                    )}
-                  </div>
-
-                  {item.multiplier && (
-                    <p className="font-scouter text-xs font-bold text-amber-300">
-                      Puissance : {item.multiplier}
-                    </p>
-                  )}
-
-                  <p className="text-xs leading-relaxed text-white/75">{item.summary}</p>
-
-                  {item.users && item.users.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {item.users.map((u) => (
-                        <span
-                          key={u}
-                          className="rounded bg-white/5 px-2 py-0.5 text-[10px] text-white/75"
-                        >
-                          {u}
+                  {item.image && (
+                    <div className="relative h-40 w-full overflow-hidden border-b border-white/10 bg-zinc-950">
+                      <WikiImg
+                        src={item.image}
+                        alt={item.name}
+                        sizes="(max-width: 768px) 100vw, 420px"
+                        className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                      <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                        <span className="rounded bg-black/75 border border-dbz-orange/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur-sm">
+                          {item.tag}
                         </span>
-                      ))}
+                        <span
+                          className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase backdrop-blur-sm ${badge.className}`}
+                        >
+                          {badge.shortLabel}
+                        </span>
+                      </div>
                     </div>
                   )}
 
-                  <p className="pt-1 border-t border-white/5 text-[10px] text-white/45">
-                    Source : {item.source}
-                  </p>
+                  <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
+                    <div className="space-y-2">
+                      {!item.image && (
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="rounded bg-dbz-orange/15 border border-dbz-orange/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
+                            {item.tag}
+                          </span>
+                          <span
+                            className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${badge.className}`}
+                          >
+                            {badge.shortLabel}
+                          </span>
+                        </div>
+                      )}
+
+                      <div>
+                        <h3 className="text-base font-bold text-white">{item.name}</h3>
+                        {item.nameJa && (
+                          <p className="font-jp text-[11px] text-white/50">{item.nameJa}</p>
+                        )}
+                      </div>
+
+                      {item.multiplier && (
+                        <p className="font-scouter text-xs font-bold text-amber-300">
+                          Puissance : {item.multiplier}
+                        </p>
+                      )}
+
+                      <p className="text-xs leading-relaxed text-white/80">{item.summary}</p>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      {item.users && item.users.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {item.users.map((u) => (
+                            <span
+                              key={u}
+                              className="rounded bg-white/8 px-2 py-0.5 text-[10px] font-medium text-white/80"
+                            >
+                              {u}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <p className="pt-1.5 border-t border-white/10 text-[10px] text-white/50">
+                        Source : {item.source}
+                      </p>
+                    </div>
+                  </div>
                 </article>
               );
             })}

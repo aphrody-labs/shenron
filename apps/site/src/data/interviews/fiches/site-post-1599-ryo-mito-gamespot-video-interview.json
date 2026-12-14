@@ -1,1 +1,41 @@
-{"slug":"site-post-1599-ryo-mito-gamespot-video-interview","titleFr":"GameSpot : entretien vidéo avec Ryo Mito sur Sparking! NEO","titleEn":"GameSpot : entretien vidéo avec Ryo Mito sur Sparking! NEO","titleJa":null,"publication":"Kanzenshuu, billet WP1599","publicationType":"Website post describing an interview","sourceCategory":"web","date":"3 mai 2006","year":2006,"month":5,"decade":"2000s","participants":[{"name":"Ryo Mito","role":"autre"}],"primaryRole":"autre","topics":["Directe : entretien annoncé sur un jeu Dragon Ball."],"summaryFr":"GameSpot.com a une tonne de nouvelles choses pour « Sparking! NEO » , y compris une interview avec Ryo Mito et plus de séquences de gameplay.","summaryEn":"Kanzenshuu signale un entretien vidéo GameSpot avec Ryo Mito au sujet de Dragon Ball Z: Budokai Tenkaichi 2 (Sparking! NEO), accompagné de séquences de jeu. La capture locale ne contient ni questions ni réponses; seul le sujet est établi.","youtubeUrl":null,"localVideoUrl":null,"image":null,"hasJa":false,"hasEn":true,"hasFr":true,"sources":[{"label":"Kanzenshuu — Kanzenshuu, billet WP1599","url":"https://www.kanzenshuu.com/2006/05/03/gamespot-com-sparking-neo-content/","kind":"english_translation"},{"label":"fonts.googleapis.com","url":"https://fonts.googleapis.com","kind":"archive"},{"label":"fonts.gstatic.com","url":"https://fonts.gstatic.com","kind":"archive"},{"label":"fonts.googleapis.com","url":"https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,500;1,700;1,900&family=Roboto+Slab:wght@400;600;700;900&display=swap","kind":"archive"}],"textJa":null,"textEn":"GameSpot.com has a ton of new stuff up for « Sparking! NEO » , including an interview with Ryo Mito and more gameplay footage.\n\n### Write a Reply or Comment Cancel reply\n\nYou must be logged in to post a comment.","textFr":"GameSpot.com a une tonne de nouvelles choses pour « Sparking! NEO » , y compris une interview avec Ryo Mito et plus de séquences de gameplay.\n\n### Écrire un commentaire ou un commentaire Annuler la réponse\n\nVous devez être connecté pour publier un commentaire."}
+{
+  "slug": "site-post-1599-ryo-mito-gamespot-video-interview",
+  "titleFr": "GameSpot : entretien vidéo avec Ryo Mito sur Sparking! NEO",
+  "titleEn": "GameSpot : entretien vidéo avec Ryo Mito sur Sparking! NEO",
+  "titleJa": null,
+  "publication": "Kanzenshuu, billet WP1599",
+  "publicationType": "Website post describing an interview",
+  "sourceCategory": "web",
+  "date": "3 mai 2006",
+  "year": 2006,
+  "month": 5,
+  "decade": "2000s",
+  "participants": [{ "name": "Ryo Mito", "role": "autre" }],
+  "primaryRole": "autre",
+  "topics": ["Directe : entretien annoncé sur un jeu Dragon Ball."],
+  "summaryFr": "GameSpot.com a une tonne de nouvelles choses pour « Sparking! NEO » , y compris une interview avec Ryo Mito et plus de séquences de gameplay.",
+  "summaryEn": "Kanzenshuu signale un entretien vidéo GameSpot avec Ryo Mito au sujet de Dragon Ball Z: Budokai Tenkaichi 2 (Sparking! NEO), accompagné de séquences de jeu. La capture locale ne contient ni questions ni réponses; seul le sujet est établi.",
+  "youtubeUrl": null,
+  "localVideoUrl": null,
+  "image": null,
+  "hasJa": false,
+  "hasEn": true,
+  "hasFr": true,
+  "sources": [
+    {
+      "label": "Kanzenshuu — Kanzenshuu, billet WP1599",
+      "url": "https://www.kanzenshuu.com/2006/05/03/gamespot-com-sparking-neo-content/",
+      "kind": "english_translation"
+    },
+    { "label": "fonts.googleapis.com", "url": "https://fonts.googleapis.com", "kind": "archive" },
+    { "label": "fonts.gstatic.com", "url": "https://fonts.gstatic.com", "kind": "archive" },
+    {
+      "label": "fonts.googleapis.com",
+      "url": "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;700;900&family=Noto+Sans+TC:wght@400;500&family=Noto+Sans+JP:wght@300;400;500;700;900&family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,500;1,700;1,900&family=Roboto+Slab:wght@400;600;700;900&display=swap",
+      "kind": "archive"
+    }
+  ],
+  "textJa": null,
+  "textEn": "GameSpot.com has a ton of new stuff up for « Sparking! NEO » , including an interview with Ryo Mito and more gameplay footage.\n\n### Write a Reply or Comment Cancel reply\n\nYou must be logged in to post a comment.",
+  "textFr": "GameSpot.com a une tonne de nouvelles choses pour « Sparking! NEO » , y compris une interview avec Ryo Mito et plus de séquences de gameplay.\n\n### Écrire un commentaire ou un commentaire Annuler la réponse\n\nVous devez être connecté pour publier un commentaire."
+}

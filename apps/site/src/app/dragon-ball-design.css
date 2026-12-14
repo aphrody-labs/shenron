@@ -44,10 +44,26 @@ html:root[lang="ja"] {
 [data-shell-variant="site"] {
   background: var(--background);
 }
+/* Restore Dragon Ball warmth on focal interactive elements without overriding custom episode or admin themes. */
+[data-shell-variant="site"]:not([data-episode-theme]) .dbz-panel {
+  border-color: color-mix(in srgb, var(--brand-orange, #fe8648) 22%, var(--border));
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+[data-shell-variant="site"]:not([data-episode-theme]) .dbz-panel:hover {
+  border-color: color-mix(in srgb, var(--brand-gold, #d3bf69) 55%, var(--border));
+}
+[data-shell-variant="site"]:not([data-episode-theme]) :is(.dbz-button, .btn-primary) {
+  border-color: color-mix(in srgb, var(--brand-orange, #fe8648) 65%, var(--brand-ink, #04050d));
+}
+[data-shell-variant="site"]:not([data-episode-theme]) :is(.dbz-button, .btn-primary):hover {
+  border-color: var(--brand-gold, #d3bf69);
+}
 [data-shell-variant="site"] [data-shell-header="site"],
 [data-shell-variant="site"] > [data-shell-navigation="horizontal"] {
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 92%, var(--brand-ink, #04050d));
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-orange, #fe8648) 20%, var(--border));
   backdrop-filter: blur(12px);
 }
 [data-shell-variant="site"] [data-shell-header="site"]::after {

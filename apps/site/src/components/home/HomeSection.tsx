@@ -33,7 +33,10 @@ export function HomeSection({
           <div
             className={`flex min-h-11 items-center gap-3 text-foreground ${moreHref && moreLabel ? "pr-14" : ""}`}
           >
-            <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-primary" />
+            <span
+              aria-hidden="true"
+              className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-[var(--brand-orange,#fe8648)] to-[var(--brand-gold,#d3bf69)]"
+            />
             <h2 id={titleId} className={`min-w-0 flex-1 ${blockTitle}`}>
               {title}
             </h2>
@@ -49,7 +52,7 @@ export function HomeSection({
           <Link
             href={moreHref}
             aria-describedby={titleId}
-            className={`group absolute right-0 top-0 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-os/14 bg-dbz-card/80 text-primary ${tactilePress} hover:border-dbz-gold hover:bg-secondary hover:text-secondary-foreground active:scale-90 ${focusRing}`}
+            className={`group absolute right-0 top-0 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-os/14 bg-dbz-card/80 text-[var(--brand-orange,#fe8648)] ${tactilePress} hover:border-[var(--brand-gold,#d3bf69)] hover:bg-secondary hover:text-secondary-foreground active:scale-90 ${focusRing}`}
           >
             <span className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
               <FlecheDroite size={22} />

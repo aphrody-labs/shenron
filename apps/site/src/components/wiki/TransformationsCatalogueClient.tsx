@@ -6,7 +6,6 @@ import { Search, Sparkles } from "lucide-react";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import {
   CANON_BADGE_META,
-  FAMILY_LABELS,
   type TransformationCanonStatus,
   type TransformationFamily,
 } from "@/lib/transformations-lore";
@@ -24,21 +23,14 @@ export interface TransformationCatalogueItem {
   members: Array<{ id: number; slug: string; name: string; image: string | null }>;
 }
 
-const CANON_FILTERS: Array<{ value: "all" | TransformationCanonStatus; label: string }> = [
-  { value: "all", label: "Toutes" },
-  { value: "canon", label: "Canon Manga" },
-  { value: "supervised", label: "Canon Supervisé" },
-  { value: "anime_filler", label: "Anime / Filler" },
-  { value: "non_canon", label: "Dérivé / GT & Jeux" },
-];
+type SummaryFilter = "all" | "saiyan" | "divine" | "fusion_size" | "other";
 
-const FAMILY_FILTERS: Array<{ value: "all" | TransformationFamily; label: string }> = [
-  { value: "all", label: "Toutes les familles" },
-  { value: "saiyan", label: FAMILY_LABELS.saiyan },
-  { value: "divine", label: FAMILY_LABELS.divine },
-  { value: "size_shape", label: FAMILY_LABELS.size_shape },
-  { value: "fusion_absorption", label: FAMILY_LABELS.fusion_absorption },
-  { value: "other", label: FAMILY_LABELS.other },
+const SUMMARY_FILTERS: Array<{ value: SummaryFilter; label: string }> = [
+  { value: "all", label: "Tout" },
+  { value: "saiyan", label: "Lignée Saiyan" },
+  { value: "divine", label: "Ki Divin & Suprême" },
+  { value: "fusion_size", label: "Fusions & Formes" },
+  { value: "other", label: "Autres & Dérivés" },
 ];
 
 export function TransformationsCatalogueClient({
@@ -47,8 +39,7 @@ export function TransformationsCatalogueClient({
   items: TransformationCatalogueItem[];
 }) {
   const [query, setQuery] = useState("");
-  const [canonFilter, setCanonFilter] = useState<"all" | TransformationCanonStatus>("all");
-  const [familyFilter, setFamilyFilter] = useState<"all" | TransformationFamily>("all");
+  const [filter, setFilter] = useState<SummaryFilter>("all");
 
   const filtered = useMemo(() => {
     const q = query
@@ -58,8 +49,16 @@ export function TransformationsCatalogueClient({
       .trim();
 
     return items.filter((item) => {
-      if (canonFilter !== "all" && item.canon !== canonFilter) return false;
-      if (familyFilter !== "all" && item.family !== familyFilter) return false;
+      if (filter === "saiyan" && item.family !== "saiyan") return false;
+      if (filter === "divine" && item.family !== "divine") return false;
+      if (
+        filter === "fusion_size" &&
+        item.family !== "fusion_absorption" &&
+        item.family !== "size_shape"
+      ) {
+        return false;
+      }
+      if (filter === "other" && item.family !== "other") return false;
       if (!q) return true;
       const inName = item.displayName
         .normalize("NFD")
@@ -75,7 +74,7 @@ export function TransformationsCatalogueClient({
           .includes(q),
       );
     });
-  }, [items, query, canonFilter, familyFilter]);
+  }, [items, query, filter]);
 
   return (
     <div className="space-y-6">
@@ -104,49 +103,26 @@ export function TransformationsCatalogueClient({
           </label>
         </div>
 
-        {/* Filtres Canon & Famille */}
-        <div className="mt-4 flex flex-col gap-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            {CANON_FILTERS.map((f) => {
-              const active = canonFilter === f.value;
-              return (
-                <button
-                  key={f.value}
-                  type="button"
-                  onClick={() => setCanonFilter(f.value)}
-                  aria-pressed={active}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                    active
-                      ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
-                      : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {FAMILY_FILTERS.map((f) => {
-              const active = familyFilter === f.value;
-              return (
-                <button
-                  key={f.value}
-                  type="button"
-                  onClick={() => setFamilyFilter(f.value)}
-                  aria-pressed={active}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    active
-                      ? "border-amber-400/60 bg-amber-500/15 text-amber-200"
-                      : "border-white/5 bg-white/[0.02] text-white/55 hover:border-white/20 hover:text-white"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
+        {/* Sommaire condensé : 5 boutons maximum (« Tout » inclus) */}
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {SUMMARY_FILTERS.map((f) => {
+            const active = filter === f.value;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setFilter(f.value)}
+                aria-pressed={active}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
+                    : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

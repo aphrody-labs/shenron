@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CardCatalogArtwork } from "@/components/wiki/CardCatalogArtwork";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { getPublicCardCatalog, getPublishedCardCount } from "@/lib/card-catalog";
 
@@ -42,6 +43,41 @@ function currency(value: string, code: string, locale: string) {
   }).format(Number(value));
 }
 
+function rarityStyle(rarity: string | null | undefined) {
+  const code = rarity?.trim().toUpperCase() ?? "";
+  if (/^(LR|SEC|SCR|UR|GOD|GDR|PRISM)/.test(code)) {
+    return {
+      cardBorder:
+        "border-[var(--brand-gold)]/40 hover:border-[var(--brand-gold)] hover:shadow-[0_14px_32px_-10px_color-mix(in_srgb,var(--brand-gold)_40%,transparent)]",
+      badge: "border-[var(--brand-gold)]/50 bg-[var(--brand-gold)]/15 text-[var(--brand-gold)]",
+      accent: "from-[var(--brand-gold)]/25 via-[var(--brand-orange)]/10 to-transparent",
+    };
+  }
+  if (/^(SR|SP|PR|CP)/.test(code)) {
+    return {
+      cardBorder:
+        "border-[var(--brand-blue)]/35 hover:border-[var(--brand-blue)] hover:shadow-[0_14px_32px_-10px_color-mix(in_srgb,var(--brand-blue)_35%,transparent)]",
+      badge: "border-[var(--brand-blue)]/45 bg-[var(--brand-blue)]/15 text-[var(--brand-blue)]",
+      accent: "from-[var(--brand-blue)]/25 via-transparent to-[var(--brand-orange)]/10",
+    };
+  }
+  if (/^(R|UC)/.test(code)) {
+    return {
+      cardBorder:
+        "border-[var(--brand-orange)]/35 hover:border-[var(--brand-orange)] hover:shadow-[0_14px_32px_-10px_color-mix(in_srgb,var(--brand-orange)_35%,transparent)]",
+      badge:
+        "border-[var(--brand-orange)]/45 bg-[var(--brand-orange)]/15 text-[var(--brand-orange)]",
+      accent: "from-[var(--brand-orange)]/25 via-transparent to-[var(--brand-gold)]/10",
+    };
+  }
+  return {
+    cardBorder:
+      "border-border/80 hover:border-[var(--brand-orange)]/60 hover:shadow-[0_14px_32px_-10px_color-mix(in_srgb,var(--brand-orange)_28%,transparent)]",
+    badge: "border-border bg-muted/70 text-foreground",
+    accent: "from-[var(--brand-orange)]/20 via-transparent to-[var(--brand-gold)]/15",
+  };
+}
+
 function dateLabel(value: string | null, locale: string, precision?: string | null) {
   if (!value) return null;
   const parsed = new Date(`${value}T12:00:00.000Z`);
@@ -75,17 +111,24 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
       title={t("title")}
       lead={t("description")}
       crumbs={[{ label: t("title") }]}
+      width="wide"
     >
       {data && data.total > 0 && (
-        <p className="mb-5 text-sm text-muted-foreground">
-          {t("results", { count: data.total.toLocaleString(locale) })}
-        </p>
+        <div className="mb-5 flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--brand-orange)] shadow-[0_0_10px_var(--brand-orange)]"
+          />
+          <p className="text-sm font-medium text-foreground/90">
+            {t("results", { count: data.total.toLocaleString(locale) })}
+          </p>
+        </div>
       )}
 
       {data && (data.total > 0 || activeFilters) && (
         <form
           method="get"
-          className="mb-7 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5"
+          className="mb-7 grid gap-3 rounded-2xl border border-[var(--brand-orange)]/25 bg-gradient-to-br from-card via-card to-[var(--brand-orange)]/[0.04] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5"
         >
           <label className="grid gap-1 text-sm text-muted-foreground">
             <span>{t("search")}</span>
@@ -144,13 +187,13 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
           </label>
           <div className="flex items-end gap-2">
             <button
-              className="min-h-11 flex-1 rounded-md bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="min-h-11 flex-1 rounded-md bg-gradient-to-r from-[var(--brand-orange)] to-[var(--brand-gold)] px-4 font-semibold text-[var(--brand-ink)] shadow-xs transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
               type="submit"
             >
               {t("searchAction")}
             </button>
             <Link
-              className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm transition-colors hover:border-[var(--brand-gold)]/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               href="/wiki/cards"
             >
               {t("reset")}
@@ -194,7 +237,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
             {data.rows.map(({ card, set, series }, index) => {
               const valuation = data.latestValuations.get(card.id);
               const frenchName = card.nameFr ?? (card.language === "fr" ? card.name : null);
@@ -214,71 +257,59 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                 locale,
                 set.releaseDatePrecision,
               );
+              const style = rarityStyle(card.rarity);
               return (
                 <article
                   key={card.id}
-                  className="group overflow-hidden rounded-xl border border-border bg-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none"
+                  style={{ animationDelay: `${Math.min(index, 27) * 25}ms` }}
+                  className={`group relative min-w-0 overflow-hidden rounded-xl border bg-gradient-to-b from-card to-background/95 transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-1.5 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both motion-reduce:animate-none motion-reduce:transform-none motion-reduce:transition-none ${style.cardBorder}`}
                 >
-                  <div className="h-full">
-                    {card.frontImageUrl ? (
-                      <div
-                        className="relative w-full overflow-hidden border-b border-border/70 bg-background"
-                        style={{
-                          aspectRatio:
-                            card.frontImageWidth && card.frontImageHeight
-                              ? `${card.frontImageWidth} / ${card.frontImageHeight}`
-                              : "3 / 4",
-                        }}
-                      >
-                        <img
-                          src={card.frontImageUrl}
-                          alt={`${displayName} — ${t("front")}`}
-                          width={card.frontImageWidth ?? undefined}
-                          height={card.frontImageHeight ?? undefined}
-                          loading={index < 20 ? "eager" : "lazy"}
-                          decoding="async"
-                          className="absolute inset-0 h-full w-full object-contain"
-                        />
-                      </div>
-                    ) : (
-                      <div className="grid aspect-[3/4] place-items-center border-b border-border/70 bg-muted/30 p-6 text-center">
-                        <span className="rounded-lg border border-border bg-card px-4 py-3 font-mono text-sm font-semibold tracking-wide text-muted-foreground shadow-sm">
-                          {card.cardNumber}
-                        </span>
-                      </div>
-                    )}
-                    <div className="space-y-2 p-4">
-                      <p className="line-clamp-1 text-xs uppercase tracking-wide text-muted-foreground">
+                  <div className="flex h-full flex-col">
+                    <CardCatalogArtwork
+                      src={card.frontImageUrl}
+                      alt={`${displayName} — ${t("front")}`}
+                      cardNumber={card.cardNumber}
+                      rarity={card.rarity}
+                      width={card.frontImageWidth}
+                      height={card.frontImageHeight}
+                      priority={index < 21}
+                      accentGradient={style.accent}
+                    />
+                    <div className="flex flex-1 flex-col gap-1.5 p-3">
+                      <p className="line-clamp-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                         {series.name} · {set.name}
                       </p>
-                      <h2 className="line-clamp-2 min-h-14 text-lg font-semibold text-foreground">
+                      <h2 className="line-clamp-2 min-h-10 text-sm font-bold leading-snug text-foreground transition-colors duration-200 group-hover:text-[var(--brand-gold)]">
                         {displayName}
                       </h2>
                       {frenchName && japaneseName && (
-                        <p className="space-y-1 text-xs text-muted-foreground">
-                          <span className="block">
-                            {t("nameJa")}: {japaneseName}
-                          </span>
-                          <span className="block">
-                            {t("nameFr")}: {frenchName}
-                          </span>
+                        <p className="line-clamp-1 text-[11px] text-muted-foreground/90">
+                          {locale === "ja" ? frenchName : japaneseName}
                         </p>
                       )}
-                      <p className="text-sm text-muted-foreground">
-                        {t("number")}: {card.cardNumber}
-                        {card.rarity ? ` · ${card.rarity}` : ""}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
+                      <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1.5">
+                        <span className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground/90">
+                          {card.cardNumber}
+                        </span>
+                        {card.rarity && (
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${style.badge}`}
+                          >
+                            {card.rarity}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
                         {editionLabel}
                         {releaseDate ? ` · ${releaseDate}` : ""}
                       </p>
                       {valuation && (
-                        <p className="text-sm text-primary">
+                        <p className="rounded-md bg-[var(--brand-gold)]/10 px-2 py-1 text-[11px] font-medium text-[var(--brand-gold)]">
                           {t("estimateRange", {
                             min: currency(valuation.valueMin, valuation.currency, locale),
                             max: currency(valuation.valueMax, valuation.currency, locale),
                           })}{" "}
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-[10px] text-muted-foreground">
                             {valuation.observedAt}
                           </span>
                         </p>

@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { prettyDocument, resolveToriyamaHref } from "../src/lib/toriyama-shared";
+import {
+  isToriyamaInterviewBook,
+  prettyDocument,
+  resolveToriyamaHref,
+} from "../src/lib/toriyama-shared";
 
 describe("nommage des documents du corpus Toriyama", () => {
   /**
@@ -59,5 +63,26 @@ describe("nommage des documents du corpus Toriyama", () => {
       "/wiki/databooks/7#planche-1",
     );
     expect(resolveToriyamaHref("/wiki/canon", null)).toBe("/wiki/canon");
+  });
+
+  test("un databook dont la description mentionne un entretien reste un databook", () => {
+    expect(
+      isToriyamaInterviewBook({
+        kind: "databook",
+        title: "TV Anime Guide: Dragon Ball Z Son Goku Densetsu",
+        author: "Shueisha",
+        description:
+          "L’ouvrage comprend également un entretien entre Akira Toriyama et Katsuyoshi Nakatsuru.",
+      }),
+    ).toBe(false);
+
+    expect(
+      isToriyamaInterviewBook({
+        kind: "interview",
+        title: "WIRED Japan 1997 #1: “Issue 3.01”",
+        author: "Akira Toriyama",
+        description: null,
+      }),
+    ).toBe(true);
   });
 });

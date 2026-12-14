@@ -83,8 +83,64 @@ function TopEntryCard({
   );
 }
 
+function TopRunnerUpRow({ entry }: { entry: CommunityTopBoard["entries"][number] }) {
+  return (
+    <li>
+      <Link
+        href={entry.href}
+        className={`group flex items-center gap-3 rounded-lg border border-white/10 bg-dbz-card/60 px-3 py-2 transition-colors hover:border-dbz-orange/60 hover:bg-dbz-card ${FOCUS}`}
+      >
+        <span className="inline-flex h-7 w-8 shrink-0 items-center justify-center rounded-md bg-white/8 text-xs font-bold tabular-nums text-white/80">
+          #{entry.rank}
+        </span>
+        <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded bg-dbz-bg">
+          {entry.image ? (
+            <WikiImg
+              src={entry.image}
+              alt=""
+              sizes="40px"
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-white/20">
+              <Trophee className="h-4 w-4" aria-hidden />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-white group-hover:text-dbz-orange">
+            {entry.title}
+          </p>
+          {entry.subtitle && (
+            <p className="truncate text-[0.75rem] text-white/55">{entry.subtitle}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
+            <Etoile className="h-3.5 w-3.5 fill-current text-dbz-orange" aria-hidden />
+            {entry.average.toFixed(1)}
+          </span>
+          <span className="text-[0.6875rem] font-medium text-white/65">
+            <T
+              k={
+                entry.count > 1
+                  ? "communaute.classements.votesMany"
+                  : "communaute.classements.votesOne"
+              }
+              values={{ count: entry.count }}
+            />
+          </span>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
 function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: boolean }) {
-  const free = 3 - board.entries.length;
+  const top3 = board.entries.filter((e) => e.rank <= 3);
+  const rest = board.entries.filter((e) => e.rank > 3);
+  const free = Math.max(0, 3 - top3.length);
   return (
     <div className="space-y-6">
       <div className="border-b border-white/12 pb-3">
@@ -128,18 +184,26 @@ function BoardPodium({ board, compact }: { board: CommunityTopBoard; compact: bo
         )}
       </div>
 
-      {compact && board.entries.length < 3 ? (
+      {compact && top3.length < 3 ? (
         // Fewer than three ranked entries on the home: a podium would leave its empty steps
         // as blank columns around one card, so the cards sit left-aligned in a plain row.
         <ol className="flex flex-wrap items-start gap-3 sm:gap-5">
-          {board.entries.map((entry) => (
+          {top3.map((entry) => (
             <li key={entry.rank} className="w-[10.5rem] min-w-0 sm:w-[12.5rem]">
-              <TopEntryCard board={board} rank={entry.rank} compact={compact} />
+              <TopEntryCard board={board} rank={entry.rank as PodiumRank} compact={compact} />
             </li>
           ))}
         </ol>
       ) : (
         <Podium render={(rank) => <TopEntryCard board={board} rank={rank} compact={compact} />} />
+      )}
+
+      {rest.length > 0 && (
+        <ol start={4} className="grid gap-2 sm:grid-cols-2">
+          {rest.map((entry) => (
+            <TopRunnerUpRow key={`${entry.rank}-${entry.id}`} entry={entry} />
+          ))}
+        </ol>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -180,7 +244,7 @@ export function CommunityTops({
   const baseId = useId();
   const firstWithVotes = boards.findIndex((b) => b.entries.length > 0);
   const [active, setActive] = useState(
-    firstWithVotes >= 0 ? boards[firstWithVotes]!.def.id : (boards[0]?.def.id ?? "episodes-dbz"),
+    firstWithVotes >= 0 ? boards[firstWithVotes]!.def.id : (boards[0]?.def.id ?? "global"),
   );
 
   const board = useMemo(
@@ -196,11 +260,11 @@ export function CommunityTops({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] font-[850] leading-tight tracking-[-0.02em] text-white">
-              Les Top 3 de la communauté
+              Les Top 10 de la communauté
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-white/65">
               Épisodes, films et jeux classés par vos notes. Note ton favori pour le faire entrer —
-              ou rester — sur le podium.
+              ou rester — dans le top 10.
               {data.globalVotes > 0 && (
                 <>
                   {" "}
@@ -218,13 +282,13 @@ export function CommunityTops({
         </div>
       )}
 
-      {/* Mobile : une rangée qui défile dans son cadre (neuf onglets sur quatre
+      {/* Mobile : une rangée qui défile dans son cadre (onglets sur plusieurs
 			    lignes repoussaient le podium sous la ligne de flottaison). */}
       <div
         tabIndex={0}
         className="-mx-[var(--shell-pad,1.5rem)] flex gap-2 overflow-x-auto px-[var(--shell-pad,1.5rem)] pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
         role="tablist"
-        aria-label="Choisir un top 3"
+        aria-label="Choisir un top 10"
         onKeyDown={onTablistKeyDown}
       >
         {boards.map((b) => {

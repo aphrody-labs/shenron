@@ -1,4 +1,6 @@
 "use client";
+import "@aphrody/shenron-ui/reader-styles.css";
+import "@aphrody/shenron-ui/reader-dragon-ball.css";
 import { useCallback, useState } from "react";
 import { StudioSourceLink } from "@/components/studio/StudioSourceLink";
 import {

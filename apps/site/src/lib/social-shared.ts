@@ -10,7 +10,7 @@
  */
 
 /** Surfaces commentables / « likables ». Doit rester alignée sur le schéma. */
-const SOCIAL_KINDS = ["post", "wiki", "databook", "tierlist", "comment"] as const;
+const SOCIAL_KINDS = ["post", "faq", "wiki", "databook", "tierlist", "comment"] as const;
 export type SocialKind = (typeof SOCIAL_KINDS)[number];
 
 function isSocialKind(value: unknown): value is SocialKind {
@@ -79,6 +79,7 @@ export function parseWikiTargetId(id: string): { table: string; rowId: string } 
 /** Libellé humain d'une surface (fil de modération, notifications). */
 export const SOCIAL_KIND_LABELS: Record<SocialKind, string> = {
   post: "Article",
+  faq: "FAQ",
   wiki: "Fiche wiki",
   databook: "Databook",
   tierlist: "Tier list",

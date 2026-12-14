@@ -14,6 +14,8 @@ import {
 } from "../src/lib/character-manga-panels";
 import { enrichSonGokuVariants } from "../src/lib/character-saga-enrichment";
 import { verifiedCharacterVariantImage } from "../src/lib/wiki-image-evidence";
+import { assertVariantEvidenceUpdate } from "../src/lib/wiki-variant-evidence";
+import { isSyntheticVariantId } from "../src/lib/wiki-curated-variant-seed";
 import {
   buildSagaVersionTierlistPool,
   buildTransformationTierlistPool,
@@ -116,5 +118,33 @@ describe("character multi-era & saga versions with manga illustrations", () => {
     expect(formPool.some((item) => /Gohan Beast/i.test(item.label))).toBe(true);
     expect(formPool.some((item) => /Orange Piccolo/i.test(item.label))).toBe(true);
     expect(new Set(formPool.map((item) => item.id)).size).toBe(formPool.length);
+  });
+
+  test("Allows admin-uploaded portrait images on variants without manual evidence JSON while blocking external/generated URLs", () => {
+    const before = {
+      id: 2133,
+      image: null,
+      evidence: { methode: "ocr-manga", tomes: [38], planches: 5, graphies: ["vegeta"], mesureAt: 1 },
+    };
+    const uploaded = "./assets/wiki/character-variants/dcef5d29-0fd6-4ecc-9fb0-f8a31fb70bc2.png";
+    expect(() => assertVariantEvidenceUpdate(before, { image: uploaded })).not.toThrow();
+    expect(verifiedCharacterVariantImage(uploaded, null)).toBe(uploaded);
+
+    const mangaPanel = "https://cdn.dragonballfr.com/assets/manga/DB/regular/vol21/032.webp";
+    expect(() => assertVariantEvidenceUpdate(before, { image: mangaPanel })).not.toThrow();
+
+    expect(() => assertVariantEvidenceUpdate(before, { image: null })).not.toThrow();
+    expect(() =>
+      assertVariantEvidenceUpdate(before, { image: "https://static.wikia.nocookie.net/foo.png" }),
+    ).toThrow();
+    expect(() =>
+      assertVariantEvidenceUpdate(before, {
+        image: "https://cdn.dragonballfr.com/assets/wiki/generated-portraits/test.png",
+      }),
+    ).toThrow();
+
+    expect(isSyntheticVariantId(-10200)).toBe(true);
+    expect(isSyntheticVariantId(0)).toBe(true);
+    expect(isSyntheticVariantId(2133)).toBe(false);
   });
 });

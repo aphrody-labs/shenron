@@ -496,8 +496,12 @@ interface PlateHit {
   /** Plate number inside its databook. */
   number: number;
   image: string | null;
-  /** Full transcription of the plate. */
+  /** Full transcription of the plate (Japanese / OCR). */
   text: string;
+  /** French translation of the plate when available. */
+  textFr: string | null;
+  /** Publication timestamp in seconds when available. */
+  publishedAt: number | null;
   /** @deprecated Former name of `title`. */
   titre: string;
   /** @deprecated Former name of `category`. */
@@ -532,7 +536,14 @@ export interface PlateSearchResult {
  */
 export async function chercherDansPlanches(
   terme: string,
-  opts: { limit?: number; includeHidden?: boolean; databookId?: number } = {},
+  opts: {
+    limit?: number;
+    includeHidden?: boolean;
+    databookId?: number;
+    yearFrom?: number;
+    yearTo?: number;
+    category?: string;
+  } = {},
 ): Promise<PlateSearchResult> {
   const cible = terme.trim();
   if (!cible) return { items: [], total: 0, databookCount: 0, fiches: 0 };
@@ -541,35 +552,61 @@ export async function chercherDansPlanches(
   const motif = `%${escapeLike(cible)}%`;
   const visibles = opts.includeHidden ? sql`true` : sql`coalesce(d.visible, true)`;
   const uneFiche = opts.databookId ? sql`AND d.id = ${opts.databookId}` : sql``;
+  const fromSec =
+    opts.yearFrom != null && Number.isFinite(opts.yearFrom)
+      ? Math.floor(Date.UTC(Math.trunc(opts.yearFrom), 0, 1) / 1000)
+      : null;
+  const toSec =
+    opts.yearTo != null && Number.isFinite(opts.yearTo)
+      ? Math.floor(Date.UTC(Math.trunc(opts.yearTo), 11, 31, 23, 59, 59) / 1000)
+      : null;
+  const filtreDateDebut = fromSec !== null ? sql`AND d.published_at >= ${fromSec}` : sql``;
+  const filtreDateFin = toSec !== null ? sql`AND d.published_at <= ${toSec}` : sql``;
+  const cat = opts.category?.trim();
+  const filtreCategorie =
+    cat && cat !== "all"
+      ? cat === "Autre"
+        ? sql`AND (d.category IS NULL OR btrim(d.category) = '' OR d.category = 'Autre')`
+        : sql`AND d.category = ${cat}`
+      : sql``;
 
   const rows = await db.execute<{
     id: string;
     title: string;
     category: string | null;
     cover: string | null;
+    published_at: string | number | null;
     plate_number: number;
     image: string | null;
-    plate_text: string;
+    plate_text: string | null;
+    plate_text_fr: string | null;
     total: number;
     databook_count: number;
   }>(sql`
 		WITH candidats AS (
-			-- Filtre porté par l'index trigramme : ne déroule les planches que des
-			-- fiches qui contiennent réellement le terme.
-			SELECT d.id, d.title, d.category, d.cover, d.pages
+			-- Filtre porté par les index trigrammes : ne déroule les planches que des
+			-- fiches qui contiennent réellement le terme (Japonais ou traduction FR).
+			SELECT d.id, d.title, d.category, d.cover, d.published_at, d.pages
 			FROM bot.db_databooks d
 			WHERE ${visibles}
 			  ${uneFiche}
-			  AND bot.databook_pages_text(d.pages) ILIKE ${motif}
+			  ${filtreDateDebut}
+			  ${filtreDateFin}
+			  ${filtreCategorie}
+			  AND (
+				bot.databook_pages_text(d.pages) ILIKE ${motif}
+				OR bot.databook_pages_text_fr(d.pages) ILIKE ${motif}
+			  )
 		),
 		trouvees AS (
-			SELECT c.id, c.title, c.category, c.cover,
+			SELECT c.id, c.title, c.category, c.cover, c.published_at,
 			       coalesce((p ->> 'number')::int, ord::int) AS plate_number,
 			       nullif(btrim(p ->> 'image'), '') AS image,
-			       p ->> 'text' AS plate_text
+			       nullif(btrim(p ->> 'text'), '') AS plate_text,
+			       nullif(btrim(p ->> 'text_fr'), '') AS plate_text_fr
 			FROM candidats c,
 			     LATERAL jsonb_array_elements(c.pages) WITH ORDINALITY AS t(p, ord)
-			WHERE p ->> 'text' ILIKE ${motif}
+			WHERE (p ->> 'text' ILIKE ${motif} OR p ->> 'text_fr' ILIKE ${motif})
 		),
 		-- count(DISTINCT ...) OVER () n'existe pas en fenêtre sous PostgreSQL :
 		-- les totaux passent par un CTE d'agrégat joint à chaque ligne.
@@ -586,6 +623,7 @@ export async function chercherDansPlanches(
   return {
     items: rows.map((r) => {
       const number = Number(r.plate_number);
+      const text = r.plate_text ?? "";
       return {
         databookId: Number(r.id),
         title: r.title,
@@ -593,11 +631,13 @@ export async function chercherDansPlanches(
         cover: r.cover,
         number,
         image: r.image,
-        text: r.plate_text,
+        text,
+        textFr: r.plate_text_fr ?? null,
+        publishedAt: r.published_at != null ? Number(r.published_at) : null,
         titre: r.title,
         categorie: r.category,
         numero: number,
-        texte: r.plate_text,
+        texte: text,
       };
     }),
     total: rows.length > 0 ? Number(rows[0].total) : 0,

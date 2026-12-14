@@ -50,6 +50,36 @@ export function resolveToriyamaHref(
   return refHref ?? null;
 }
 
+export const EXCLUDED_MARKERS = [
+  "special anime",
+  "the world special",
+  "carddass",
+  "perfect file",
+  "shin budokai",
+  "flying postman",
+];
+
+/** Book explicitly catalogued as a Toriyama interview. */
+export function isToriyamaInterviewBook(book: {
+  kind: string;
+  title: string | null;
+  author: string | null;
+  description: string | null;
+}): boolean {
+  const title = (book.title ?? "").toLowerCase();
+  const author = (book.author ?? "").toLowerCase();
+  const header = `${title} ${author}`;
+  const all = `${header} ${book.description ?? ""}`.toLowerCase();
+  if (EXCLUDED_MARKERS.some((m) => all.includes(m))) return false;
+  if (book.kind === "interview") return true;
+  // Do not inspect `description`: a databook whose summary mentions an included
+  // interview (e.g. Son Goku Densetsu, Chōzenshū 1) is still a databook.
+  return (
+    /toriyama|鳥山明/.test(header) &&
+    /interview|entretien|ask akira|q\s*&\s*a|wired japan/.test(header)
+  );
+}
+
 const DOCUMENT_TITLES: Record<string, string> = {
   "toriyama_toriyama-interviews.md": "Interviews d'Akira Toriyama",
   "toriyama_akira-toriyama-tankobon-introductions.md":

@@ -23,12 +23,13 @@ import { formatZeni } from "@aphrody/shenron-config/zeni";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Classements — Top 3 & Panthéon des Guerriers",
+  title: "Classements — Top 10 & Panthéon des Guerriers",
   description:
-    "Top 3 épisodes DB, DBZ, Super, GT, Daima, Kai, films, jeux et Panthéon des Guerriers du serveur DBFR — classés par les votes et le Ki de la communauté.",
+    "Top 10 global, épisodes DB, DBZ, Super, Super: Beerus, DBGT, Daima, Kai, arcs, films, jeux et Panthéon des Guerriers du serveur DBFR — classés par les votes et le Ki de la communauté.",
   ...ogMeta({
-    title: "Classements — Top 3 & Panthéon des Guerriers",
-    description: "Les Top 3 œuvres et le Panthéon des combattants de la communauté Dragon Ball FR.",
+    title: "Classements — Top 10 & Panthéon des Guerriers",
+    description:
+      "Les Top 10 œuvres et le Panthéon des combattants de la communauté Dragon Ball FR.",
     type: "website",
     canonical: "/rankings",
   }),

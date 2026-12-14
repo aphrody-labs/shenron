@@ -1,0 +1,459 @@
+- generic [active] [ref=e1]:
+  - link "Aller au contenu" [ref=e2] [cursor=pointer]:
+    - /url: "#contenu"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - link "Dragon Ball France, accueil" [ref=e6] [cursor=pointer]:
+          - /url: /
+        - complementary "Navigation du site" [ref=e35]:
+          - navigation "Navigation du site" [ref=e36]:
+            - list [ref=e37]:
+              - listitem [ref=e38]:
+                - button "Œuvres et diffusion" [ref=e39]
+              - listitem [ref=e43]:
+                - button "Livres et archives" [ref=e44]
+              - listitem [ref=e48]:
+                - button "Communauté" [ref=e49]
+        - button "Rechercher (Ctrl K)" [ref=e53]
+        - generic [ref=e57]:
+          - generic "Choisir le thème" [ref=e58]:
+            - combobox "Choisir le thème" [ref=e60] [cursor=pointer]:
+              - option "Neutre" [selected]
+              - option "Beerus · Sombre"
+              - option "Goku SSJ · Clair"
+          - 'button "Langue : Français" [ref=e62]'
+          - group [ref=e66]:
+            - generic "Installer DBFR" [ref=e67] [cursor=pointer]
+    - generic [ref=e72]:
+      - main [ref=e73]:
+        - article [ref=e74]:
+          - generic [ref=e75]:
+            - button "Proposer une correction" [ref=e76]
+            - link "Comment contribuer ?" [ref=e80] [cursor=pointer]:
+              - /url: /wiki/contribute
+          - generic [ref=e81]:
+            - heading "Son Goku" [level=1] [ref=e82]
+            - generic [ref=e83]:
+              - generic [ref=e84]: 孫悟空
+              - generic [ref=e85]: Son Gokuu
+            - generic [ref=e86]:
+              - link "Saiyan" [ref=e87] [cursor=pointer]:
+                - /url: /wiki/races/saiyan
+              - generic [ref=e89]: Guerriers Z
+          - generic [ref=e91]:
+            - complementary [ref=e92]:
+              - generic [ref=e93]:
+                - generic [ref=e94]: DONNÉES OFFICIELLES //
+                - generic [ref=e95]:
+                  - img "Son Goku" [ref=e97]
+                  - group "Apparence":
+                    - generic [ref=e98]:
+                      - button "Super Saiyan 3" [ref=e99]
+                      - button "Super Saiyan" [ref=e100]
+                      - button "Super Saiyan 2" [ref=e101]
+                - generic [ref=e102]:
+                  - generic [ref=e103]:
+                    - text: Version du personnage
+                    - combobox "Version du personnage" [ref=e104]:
+                      - option "Goku DB"
+                      - option "Goku DBZ" [selected]
+                      - option "Goku DBS"
+                      - option "Goku GT"
+                      - option "Xeno Goku"
+                      - option "Goku CC"
+                      - option "Goku 4D"
+                      - option "Goku JumpForce"
+                      - option "Goku"
+                  - generic [ref=e105]:
+                    - generic [ref=e106]: Saga
+                    - combobox "Saga" [ref=e107]:
+                      - option "DBZ · Saga des Saiyans"
+                      - option "DBZ · Saga Freezer"
+                      - option "DBZ · Saga Cell"
+                      - option "DBZ · Saga Majin Buu" [selected]
+                - generic [ref=e108]:
+                  - generic [ref=e109]:
+                    - generic [ref=e110]: Nom officiel
+                    - generic [ref=e111]: Son Goku
+                  - generic [ref=e112]:
+                    - generic [ref=e113]: Japonais
+                    - generic [ref=e114]: 孫悟空
+                  - generic [ref=e115]:
+                    - generic [ref=e116]: Romaji
+                    - generic [ref=e117]: Son Gokuu
+                  - generic [ref=e118]:
+                    - generic [ref=e119]: Race
+                    - link "Saiyan" [ref=e120] [cursor=pointer]:
+                      - /url: /wiki/races/saiyan
+                  - generic [ref=e121]:
+                    - generic [ref=e122]: Affiliation
+                    - generic [ref=e123]: Guerriers Z
+                  - generic [ref=e124]:
+                    - generic [ref=e125]: Âge
+                    - generic [ref=e126]: 37 ans
+            - generic [ref=e128]:
+              - generic [ref=e129]:
+                - navigation "Sommaire" [ref=e131]:
+                  - button "Tout" [pressed] [ref=e132]
+                  - button "Histoire — aperçu visuel" [ref=e133]
+                  - button "Relations de Son Goku" [ref=e134]
+                  - button "Pouvoirs et formes" [ref=e135]
+                  - button "Informations complémentaires" [ref=e136]
+                  - button "PWS" [ref=e137]
+                - generic [ref=e138]:
+                  - generic [ref=e140]:
+                    - generic [ref=e141]:
+                      - generic [ref=e142]:
+                        - generic [ref=e143]:
+                          - paragraph [ref=e144]: DBZ
+                          - heading "Saga Majin Buu" [level=2] [ref=e145]
+                        - generic "Cette section n'est pas ouverte" [ref=e146]:
+                          - text: Saga Majin Buu →
+                          - generic: fermée
+                      - paragraph [ref=e148]: Données de démonstration pour tester le rendu · Goku DBZ · Saga Majin Buu.
+                      - generic [ref=e149]:
+                        - generic [ref=e150]:
+                          - term [ref=e151]: Forme atteinte
+                          - definition [ref=e152]: Super Saiyan 3
+                        - generic [ref=e153]:
+                          - term [ref=e154]: Âge
+                          - definition [ref=e155]: 37 ans
+                        - generic [ref=e156]:
+                          - term [ref=e157]: Affiliation
+                          - definition [ref=e158]: Guerriers Z
+                    - generic [ref=e159]:
+                      - paragraph [ref=e160]: Exemple de mise en page — contenu de démonstration à relire et compléter dans le dashboard.
+                      - paragraph [ref=e161]: Au Tenkaichi Budokai, Goku retrouve sa famille et ses amis après sept années passées dans l’au-delà. Les événements le conduisent bientôt au vaisseau de Babidi, où l’énergie des combattants est mesurée pour libérer Majin Boo.
+                      - article [ref=e162]:
+                        - generic:
+                          - 'img "Illustration indicative du combat : Goku contre Yakon"'
+                        - generic [ref=e163]:
+                          - paragraph [ref=e164]: "DBZ · Vaisseau de Babidi· Issue: Goku"
+                          - heading "Goku contre Yakon" [level=3] [ref=e165]
+                          - paragraph [ref=e166]: Goku révèle le Super Saiyan 2 face au monstre de Babidi.
+                      - paragraph [ref=e167]: Après l’affrontement, Goku comprend que Vegeta a volontairement laissé Babidi l’ensorceler. Leur duel détourne l’attention du réveil de Boo, mais ne l’empêche pas. Plus tard, Goku révèle le Super Saiyan 3 à Boo et aux enfants, puis repart dans l’autre monde, laissant la relève agir.
+                      - article [ref=e168]:
+                        - generic:
+                          - 'img "Illustration indicative du combat : Goku contre Majin Vegeta"'
+                        - generic [ref=e169]:
+                          - paragraph [ref=e170]: "DBZ · Terre· Issue: Aucun"
+                          - heading "Goku contre Majin Vegeta" [level=3] [ref=e171]
+                          - paragraph [ref=e172]: Le duel entre les deux rivaux reprend sous l'influence de Babidi.
+                      - paragraph [ref=e173]: Le duel s’achève lorsque Goku accepte de s’arrêter pour empêcher Vegeta de mettre des innocents en danger. Plus tard, face à Boo, il révèle le Super Saiyan 3 aux enfants. Il repart ensuite dans l’autre monde, laissant la relève agir.
+                      - paragraph [ref=e174]: Lorsque Goku revient sur Terre, la menace a changé de forme. Avec Vegeta, il tente d’arrêter Boo tandis que les alliés cherchent une occasion de reprendre l’avantage.
+                      - article [ref=e175]:
+                        - generic:
+                          - 'img "Illustration indicative du combat : Goku contre Kid Buu"'
+                        - generic [ref=e176]:
+                          - paragraph [ref=e177]: "DBZ · Planète des Kaiō· Issue: Goku et ses alliés"
+                          - heading "Goku contre Kid Buu" [level=3] [ref=e178]
+                          - paragraph [ref=e179]: Une Genki Dama conclut le combat contre Kid Buu.
+                      - paragraph [ref=e180]: La Genki Dama ne peut être lancée qu’avec l’aide de Vegeta, de Mr. Satan et des habitants de la Terre. Une fois l’énergie rassemblée, Goku parvient à vaincre Boo et à protéger la planète.
+                  - generic [ref=e184]:
+                    - generic [ref=e185]:
+                      - generic [ref=e186]: PWS
+                      - heading "Force de Frappe" [level=2] [ref=e188]
+                    - paragraph [ref=e189]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e193]:
+                    - generic [ref=e194]:
+                      - generic [ref=e195]: PWS
+                      - heading "Puissance Potentiel" [level=2] [ref=e197]
+                    - paragraph [ref=e198]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e202]:
+                    - generic [ref=e203]:
+                      - generic [ref=e204]: PWS
+                      - heading "Force de Soulever" [level=2] [ref=e206]
+                    - paragraph [ref=e207]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e211]:
+                    - generic [ref=e212]:
+                      - generic [ref=e213]: PWS
+                      - heading "Vitesse de Combat" [level=2] [ref=e215]
+                    - paragraph [ref=e216]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e220]:
+                    - generic [ref=e221]:
+                      - generic [ref=e222]: PWS
+                      - heading "Vitesse de Déplacement" [level=2] [ref=e224]
+                    - paragraph [ref=e225]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e229]:
+                    - generic [ref=e230]:
+                      - generic [ref=e231]: PWS
+                      - heading "Durabilité" [level=2] [ref=e233]
+                    - paragraph [ref=e234]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e238]:
+                    - generic [ref=e239]:
+                      - generic [ref=e240]: PWS
+                      - heading "Portée d'Attaque" [level=2] [ref=e242]
+                    - paragraph [ref=e243]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e247]:
+                    - generic [ref=e248]:
+                      - generic [ref=e249]: PWS
+                      - heading "Intelligence" [level=2] [ref=e251]
+                    - paragraph [ref=e252]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e256]:
+                    - generic [ref=e257]:
+                      - generic [ref=e258]: PWS
+                      - heading "Faiblesse" [level=2] [ref=e260]
+                    - paragraph [ref=e261]: Section power scaling à compléter — éditable dans le studio (Pack PWS).
+                  - generic [ref=e263]:
+                    - generic [ref=e264]:
+                      - heading "Relations de Son Goku" [level=2] [ref=e265]
+                      - paragraph [ref=e266]: Famille, amis et ennemis répertoriés.
+                    - generic [ref=e267]:
+                      - heading "Famille" [level=3] [ref=e268]
+                      - generic [ref=e269]:
+                        - link "Chichi Chichi Épouse チチ" [ref=e270] [cursor=pointer]:
+                          - /url: /wiki/characters/chichi
+                          - img "Chichi" [ref=e272]
+                          - generic [ref=e277]:
+                            - paragraph [ref=e278]: Chichi
+                            - paragraph [ref=e279]:
+                              - generic [ref=e280]:
+                                - generic [ref=e281]: Épouse
+                                - generic [ref=e282]: チチ
+                        - link "Son Gohan Son Gohan Fils aîné 孫悟飯" [ref=e283] [cursor=pointer]:
+                          - /url: /wiki/characters/son-gohan
+                          - img "Son Gohan" [ref=e285]
+                          - generic [ref=e290]:
+                            - paragraph [ref=e291]: Son Gohan
+                            - paragraph [ref=e292]:
+                              - generic [ref=e293]:
+                                - generic [ref=e294]: Fils aîné
+                                - generic [ref=e295]: 孫悟飯
+                        - link "Son Goten Son Goten Fils cadet 孫悟天" [ref=e296] [cursor=pointer]:
+                          - /url: /wiki/characters/son-goten
+                          - img "Son Goten" [ref=e298]
+                          - generic [ref=e303]:
+                            - paragraph [ref=e304]: Son Goten
+                            - paragraph [ref=e305]:
+                              - generic [ref=e306]:
+                                - generic [ref=e307]: Fils cadet
+                                - generic [ref=e308]: 孫悟天
+                    - generic [ref=e309]:
+                      - heading "Amis et alliés" [level=3] [ref=e310]
+                      - generic [ref=e311]:
+                        - link "Krillin Krillin Meilleur ami クリリン" [ref=e312] [cursor=pointer]:
+                          - /url: /wiki/characters/krillin
+                          - img "Krillin" [ref=e314]
+                          - generic [ref=e319]:
+                            - paragraph [ref=e320]: Krillin
+                            - paragraph [ref=e321]:
+                              - generic [ref=e322]:
+                                - generic [ref=e323]: Meilleur ami
+                                - generic [ref=e324]: クリリン
+                        - link "Piccolo Piccolo Allié ピッコロ" [ref=e325] [cursor=pointer]:
+                          - /url: /wiki/characters/piccolo
+                          - img "Piccolo" [ref=e327]
+                          - generic [ref=e332]:
+                            - paragraph [ref=e333]: Piccolo
+                            - paragraph [ref=e334]:
+                              - generic [ref=e335]:
+                                - generic [ref=e336]: Allié
+                                - generic [ref=e337]: ピッコロ
+                        - link "Vegeta Vegeta Rival et allié ベジータ" [ref=e338] [cursor=pointer]:
+                          - /url: /wiki/characters/vegeta
+                          - img "Vegeta" [ref=e340]
+                          - generic [ref=e345]:
+                            - paragraph [ref=e346]: Vegeta
+                            - paragraph [ref=e347]:
+                              - generic [ref=e348]:
+                                - generic [ref=e349]: Rival et allié
+                                - generic [ref=e350]: ベジータ
+                    - generic [ref=e351]:
+                      - heading "Ennemis" [level=3] [ref=e352]
+                      - link "Kid Buu Kid Buu Ennemi 魔人ブウ（純粋）" [ref=e354] [cursor=pointer]:
+                        - /url: /wiki/characters/kid-buu
+                        - img "Kid Buu" [ref=e356]
+                        - generic [ref=e361]:
+                          - paragraph [ref=e362]: Kid Buu
+                          - paragraph [ref=e363]:
+                            - generic [ref=e364]:
+                              - generic [ref=e365]: Ennemi
+                              - generic [ref=e366]: 魔人ブウ（純粋）
+                  - region "Son Goku — Saga Majin Buu" [ref=e370]:
+                    - region "Échelle de puissance de Son Goku — Saga Majin Buu" [ref=e373]:
+                      - generic [ref=e379]:
+                        - paragraph [ref=e380]: Saga Majin Buu
+                        - heading "Pouvoirs et formes" [level=3] [ref=e381]
+                        - paragraph [ref=e382]: Transformations, maîtrise des techniques et repères de puissance pour cette saga.
+                      - region "Transformations de Son Goku — Saga Majin Buu" [ref=e383]:
+                        - heading "Transformations de cet arc" [level=4] [ref=e388]
+                        - generic "Transformations de cet arc" [ref=e390]:
+                          - article [ref=e391]:
+                            - generic [ref=e392]:
+                              - img "Super Saiyan" [ref=e394]
+                              - generic [ref=e395]: "01"
+                            - generic [ref=e396]:
+                              - heading "超サイヤ人" [level=3] [ref=e397]
+                              - paragraph [ref=e398]: Super Saiyan
+                              - paragraph [ref=e399]: "Obtenue pour la première fois : Saga Freezer"
+                          - article [ref=e400]:
+                            - generic [ref=e401]:
+                              - img "Super Saiyan 2" [ref=e403]
+                              - generic [ref=e404]: "02"
+                            - generic [ref=e405]:
+                              - heading "超サイヤ人2" [level=3] [ref=e406]
+                              - paragraph [ref=e407]: Super Saiyan 2
+                              - paragraph [ref=e408]: "Obtenue pour la première fois : Saga Majin Buu"
+                          - article [ref=e409]:
+                            - generic [ref=e410]:
+                              - img "Super Saiyan 3" [ref=e412]
+                              - generic [ref=e413]: "03"
+                            - generic [ref=e414]:
+                              - heading "超サイヤ人3" [level=3] [ref=e415]
+                              - paragraph [ref=e416]: Super Saiyan 3
+                              - paragraph [ref=e417]: "Obtenue pour la première fois : Saga Majin Buu"
+                      - generic [ref=e418]:
+                        - region "Techniques de Son Goku — Saga Majin Buu" [ref=e419]:
+                          - heading "Techniques de cet arc" [level=4] [ref=e423]
+                          - generic [ref=e425]:
+                            - generic [ref=e426]:
+                              - group [ref=e427]:
+                                - heading "Kamehameha" [level=4] [ref=e432] [cursor=pointer]
+                              - group [ref=e433]:
+                                - heading "Genki Dama" [level=4] [ref=e438] [cursor=pointer]
+                              - group [ref=e439]:
+                                - heading "Transmission instantanée" [level=4] [ref=e444] [cursor=pointer]
+                            - group [ref=e445]:
+                              - generic "Déjà connues, sans occurrence relevée dans cet arc" [ref=e446] [cursor=pointer]
+                        - complementary "Repères de puissance — Saga Majin Buu" [ref=e449]:
+                          - heading "Repères de puissance — Saga Majin Buu" [level=4] [ref=e454]
+                          - paragraph [ref=e455]: Aucun repère de puissance n’est enregistré pour cette version.
+                  - generic [ref=e457]:
+                    - generic [ref=e463]:
+                      - heading "Informations complémentaires" [level=2] [ref=e464]
+                      - paragraph [ref=e465]: Anecdotes, interprètes et autres repères pour mieux connaître le personnage.
+                    - generic [ref=e466]:
+                      - generic [ref=e468]:
+                        - paragraph [ref=e469]: Exemple de mise en page — contenu de démonstration à relire et compléter dans le dashboard.
+                        - generic [ref=e470]:
+                          - article [ref=e471]:
+                            - paragraph [ref=e472]: "01"
+                            - heading "Le retour au Tenkaichi Budokai" [level=3] [ref=e473]
+                            - paragraph [ref=e474]: Goku revient temporairement parmi les vivants pour participer au tournoi et retrouver les siens. Cette journée prend une autre tournure lorsque l’énergie des combattants attire l’attention des hommes de Babidi.
+                          - article [ref=e475]:
+                            - paragraph [ref=e476]: "02"
+                            - heading "Une transformation gardée secrète" [level=3] [ref=e477]
+                            - paragraph [ref=e478]: Le Super Saiyan 3 n’est révélé qu’au cours de cette saga. Goku explique ensuite que cette forme consomme énormément d’énergie, ce qui limite le temps qu’il peut passer dans le monde des vivants.
+                          - article [ref=e479]:
+                            - paragraph [ref=e480]: "03"
+                            - heading "La victoire collective" [level=3] [ref=e481]
+                            - paragraph [ref=e482]: "La conclusion ne repose pas sur Goku seul : l’énergie donnée par les habitants de la Terre permet de former la Genki Dama qui met fin au combat contre Boo."
+                          - article [ref=e483]:
+                            - paragraph [ref=e484]: "04"
+                            - heading "L’origine du nom" [level=3] [ref=e485]
+                            - paragraph [ref=e486]: Son Goku (孫悟空) reprend la lecture japonaise du nom de Sun Wukong, le Roi des singes du récit chinois La Pérégrination vers l’Ouest.
+                            - link "Source officielle — Dragon Ball" [ref=e487] [cursor=pointer]:
+                              - /url: https://en.dragon-ball-official.com/news/01_93.html
+                      - generic [ref=e489]:
+                        - heading "Interprètes" [level=2] [ref=e490]
+                        - list [ref=e491]:
+                          - listitem [ref=e492]:
+                            - img "Masako Nozawa" [ref=e493]
+                            - generic [ref=e494]:
+                              - paragraph [ref=e495]: Seiyū japonais
+                              - generic [ref=e496]:
+                                - link "Masako Nozawa" [ref=e497] [cursor=pointer]:
+                                  - /url: /wiki/contributors/masako-nozawa
+                                - text: 野沢 雅子
+                              - paragraph [ref=e498]: Voix japonaise de Goku.
+                          - listitem [ref=e499]:
+                            - img "Patrick Borg" [ref=e500]
+                            - generic [ref=e501]:
+                              - paragraph [ref=e502]: Voix française
+                              - link "Patrick Borg" [ref=e504] [cursor=pointer]:
+                                - /url: /wiki/contributors/patrick-borg
+                              - paragraph [ref=e505]: Voix française principale de Goku dans Dragon Ball Z.
+                      - generic [ref=e507]:
+                        - generic [ref=e508]:
+                          - heading "Les équipes d’animation des combats" [level=2] [ref=e509]
+                          - paragraph [ref=e510]: Ces cartes associent des combats marquants aux crédits de supervision d’animation de leur épisode. Les génériques créditent une équipe à l’échelle de l’épisode ; ils ne permettent pas d’attribuer chaque plan à un animateur précis. Les images illustrent l’épisode, pas les personnes créditées.
+                        - generic [ref=e511]:
+                          - article [ref=e512]:
+                            - img "Illustration de l’épisode 223 de Dragon Ball Z" [ref=e513]
+                            - generic [ref=e515]:
+                              - paragraph [ref=e516]: Épisode 223
+                              - heading "Goku face à Yakon" [level=3] [ref=e517]
+                              - paragraph [ref=e518]:
+                                - text: "Supervision de l’animation:"
+                                - link "Masayuki Uchiyama" [ref=e519] [cursor=pointer]:
+                                  - /url: /wiki/contributors/masayuki-uchiyama
+                              - paragraph [ref=e520]: "Animation clé créditée: Last House · Tai’ichirō Ohara"
+                              - generic [ref=e521]:
+                                - link "Notice Toei" [ref=e522] [cursor=pointer]:
+                                  - /url: https://lineup.toei.co.jp/ja/tv/dragonz/episode/223/
+                                - link "Crédits détaillés" [ref=e523] [cursor=pointer]:
+                                  - /url: https://www.kanzenshuu.com/wiki/Dragon_Ball_Z_Episode_223
+                          - article [ref=e524]:
+                            - img "Illustration de l’épisode 229 de Dragon Ball Z" [ref=e525]
+                            - generic [ref=e527]:
+                              - paragraph [ref=e528]: Épisode 229
+                              - heading "Le duel contre Majin Vegeta" [level=3] [ref=e529]
+                              - paragraph [ref=e530]:
+                                - text: "Supervision de l’animation:"
+                                - link "Shingo Ishikawa" [ref=e531] [cursor=pointer]:
+                                  - /url: /wiki/contributors/shingo-ishikawa
+                              - paragraph [ref=e532]: "Animation clé créditée: K-Production · Atsushi Matsumoto · Shigeki Satō · Miyako Jingū · Mizue Ogawa · Hiroyuki Yokota"
+                              - generic [ref=e533]:
+                                - link "Notice Toei" [ref=e534] [cursor=pointer]:
+                                  - /url: https://lineup.toei.co.jp/ja/tv/dragonz/episode/229/
+                                - link "Crédits détaillés" [ref=e535] [cursor=pointer]:
+                                  - /url: https://www.kanzenshuu.com/wiki/Dragon_Ball_Z_Episode_229
+                          - article [ref=e536]:
+                            - img "Illustration de l’épisode 245 de Dragon Ball Z" [ref=e537]
+                            - generic [ref=e539]:
+                              - paragraph [ref=e540]: Épisode 245
+                              - heading "Goku révèle le Super Saiyan 3 face à Boo" [level=3] [ref=e541]
+                              - paragraph [ref=e542]:
+                                - text: "Supervision de l’animation:"
+                                - link "Ichio Hayashi" [ref=e543] [cursor=pointer]:
+                                  - /url: /wiki/staff
+                              - paragraph [ref=e544]: "Animation clé créditée: Kino Production · Yasunari Hayashi · Naoaki Hōjō · Takashi Inaba"
+                              - generic [ref=e545]:
+                                - link "Notice Toei" [ref=e546] [cursor=pointer]:
+                                  - /url: https://lineup.toei.co.jp/ja/tv/dragonz/episode/245/
+                                - link "Crédits détaillés" [ref=e547] [cursor=pointer]:
+                                  - /url: https://www.kanzenshuu.com/wiki/Dragon_Ball_Z_Episode_245
+                          - article [ref=e548]:
+                            - img "Illustration de l’épisode 285–286 de Dragon Ball Z" [ref=e549]
+                            - generic [ref=e551]:
+                              - paragraph [ref=e552]: Épisode 285–286
+                              - heading "Le combat final et la Genki Dama" [level=3] [ref=e553]
+                              - paragraph [ref=e554]:
+                                - text: "Supervision de l’animation:"
+                                - link "Tadayoshi Yamamuro · Yūji Hakamada" [ref=e555] [cursor=pointer]:
+                                  - /url: /wiki/contributors/tadayoshi-yamamuro
+                              - paragraph [ref=e556]: "Animation clé créditée: Shindō Production · Noriko Shibata · Akemi Ueda · Studio Carpenter · Shin’ichirō Fukushima · Shingo Ishikawa"
+                              - generic [ref=e557]:
+                                - link "Notice Toei" [ref=e558] [cursor=pointer]:
+                                  - /url: https://lineup.toei.co.jp/ja/tv/dragonz/episode/285/
+                                - link "Crédits détaillés" [ref=e559] [cursor=pointer]:
+                                  - /url: https://www.kanzenshuu.com/wiki/Dragon_Ball_Z_Episode_285
+              - generic [ref=e560]:
+                - generic [ref=e561]:
+                  - button "0 J'aime Son Goku" [disabled] [ref=e562]:
+                    - generic [ref=e565]: "0"
+                    - generic [ref=e566]: J'aime Son Goku
+                  - link "Proposer une correction" [ref=e567] [cursor=pointer]:
+                    - /url: /wiki/corrections?table=db_characters&row=-9900&col=article&returnTo=%2Fwiki%2Fcharacters%2Fson-goku
+                  - paragraph [ref=e568]: Une question, une incohérence ? La discussion est juste en dessous.
+                - generic [ref=e569]:
+                  - generic [ref=e571]:
+                    - paragraph [ref=e572]: Participer
+                    - heading "Discussion · 0" [level=2] [ref=e573]:
+                      - text: Discussion
+                      - generic [ref=e574]: · 0
+                  - paragraph [ref=e577]: Chargement de la discussion…
+      - contentinfo [ref=e578]:
+        - group [ref=e580]:
+          - generic "Navigation, sources et informations légales" [ref=e581] [cursor=pointer]
+        - generic [ref=e585]:
+          - paragraph [ref=e586]:
+            - text: © 2026 DBFR — site communautaire de fans. Dragon Ball, Dragon Ball Z, Dragon Ball Super, Dragon Ball Daima et tous les personnages associés sont © Bird Studio / Shueisha / Toei Animation. Marque déposée Toei Animation.
+            - link "Voir crédits et sources" [ref=e587] [cursor=pointer]:
+              - /url: /credits
+            - text: .
+          - 'button "Langue : Français" [ref=e590]':
+            - generic [ref=e591]: FR
+  - button "Signaler une erreur" [ref=e594]
+  - button "Open Next.js Dev Tools" [ref=e602] [cursor=pointer]

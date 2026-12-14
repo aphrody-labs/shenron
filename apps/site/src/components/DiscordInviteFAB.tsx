@@ -25,10 +25,14 @@ export function DiscordInviteFAB({ inline = false }: { inline?: boolean }) {
   const [folded, setFolded] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setFolded(window.scrollY > FOLD_AT);
+    const onScroll = () => setFolded(window.innerWidth < 768 || window.scrollY > FOLD_AT);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   // `localStorage` LÈVE une exception, il ne rend pas `null`, quand le stockage
