@@ -38,6 +38,7 @@ import {
   exportTeamBannerPng,
   getDokkanBoxAdvice,
   matchesGameSearch,
+  scoreGameSearch,
 } from "@/lib/game-extras";
 import {
   autoFillDokkanMissingSlots,
@@ -164,6 +165,13 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [catMatchMode, setCatMatchMode] = useState<"all" | "any">("all");
   const [catsPanelOpen, setCatsPanelOpen] = useState(false);
+  const [catSearch, setCatSearch] = useState("");
+  const [catalogCategories, setCatalogCategories] = useState<string[]>(() => [...DOKKAN_CATEGORIES]);
+  const [catalogLinks, setCatalogLinks] = useState<string[]>([]);
+  const [selectedLinks, setSelectedLinks] = useState<string[]>([]);
+  const [linkMatchMode, setLinkMatchMode] = useState<"all" | "any">("all");
+  const [linksPanelOpen, setLinksPanelOpen] = useState(false);
+  const [linkSearch, setLinkSearch] = useState("");
   const [onlyEza, setOnlyEza] = useState(false);
   const [onlySeza, setOnlySeza] = useState(false);
   const [ownedFilter, setOwnedFilter] = useState<"all" | "owned" | "missing">("all");
@@ -198,9 +206,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     let active = true;
     fetch("/data/dokkan-catalog.json")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { units?: DokkanUnit[] } | null) => {
+      .then((data: { units?: DokkanUnit[]; categories?: string[]; links?: string[] } | null) => {
         if (!active || !data?.units?.length) return;
         setCatalogUnits(data.units);
+        if (data.categories?.length) setCatalogCategories(data.categories);
+        if (data.links?.length) setCatalogLinks(data.links);
         setCatalogLoaded(true);
         setAiForcedLeader((cur) => cur || data.units![0]!.id);
         setSlots((prev) => {
@@ -543,12 +553,19 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     );
   };
 
+  const toggleLinkFilter = (lnk: string) => {
+    setSelectedLinks((prev) =>
+      prev.includes(lnk) ? prev.filter((x) => x !== lnk) : [...prev, lnk],
+    );
+  };
+
   const activeFilterCount =
     selectedTypes.length +
     selectedRarities.length +
     (filterAlign !== "ALL" ? 1 : 0) +
     (filterSaga !== "ALL" ? 1 : 0) +
     selectedCats.length +
+    selectedLinks.length +
     (onlyEza ? 1 : 0) +
     (onlySeza ? 1 : 0) +
     (ownedFilter !== "all" ? 1 : 0) +
@@ -561,6 +578,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     setFilterAlign("ALL");
     setFilterSaga("ALL");
     setSelectedCats([]);
+    setSelectedLinks([]);
+    setCatSearch("");
+    setLinkSearch("");
     setOnlyEza(false);
     setOnlySeza(false);
     setOwnedFilter("all");
@@ -599,36 +619,49 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const rainbowCount = Object.values(boxState.owned).filter((e) => e.dupePct === 100).length;
 
   const filteredBox = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = fullRoster.filter((u) => {
+    const q = search.trim();
+    const scored: Array<{ u: DokkanUnit; score: number }> = [];
+    for (const u of fullRoster) {
       const isOwned = Boolean(boxState.owned[u.id]);
-      if (ownedFilter === "owned" && !isOwned) return false;
-      if (ownedFilter === "missing" && isOwned) return false;
-      if (selectedTypes.length > 0 && !selectedTypes.includes(u.type)) return false;
-      if (selectedRarities.length > 0 && !selectedRarities.includes(u.rarity)) return false;
-      if (filterAlign !== "ALL" && u.alignment !== filterAlign) return false;
-      if (filterSaga !== "ALL" && getDokkanUnitSaga(u) !== filterSaga) return false;
+      if (ownedFilter === "owned" && !isOwned) continue;
+      if (ownedFilter === "missing" && isOwned) continue;
+      if (selectedTypes.length > 0 && !selectedTypes.includes(u.type)) continue;
+      if (selectedRarities.length > 0 && !selectedRarities.includes(u.rarity)) continue;
+      if (filterAlign !== "ALL" && u.alignment !== filterAlign) continue;
+      if (filterSaga !== "ALL" && getDokkanUnitSaga(u) !== filterSaga) continue;
       if (selectedCats.length > 0) {
         const matches =
           catMatchMode === "all"
             ? selectedCats.every((c) => u.categories.includes(c))
             : selectedCats.some((c) => u.categories.includes(c));
-        if (!matches) return false;
+        if (!matches) continue;
       }
-      if (onlyEza && !u.ezaAvailable) return false;
-      if (onlySeza && !u.sezaAvailable) return false;
-      if (
-        q &&
-        !matchesGameSearch(
+      if (selectedLinks.length > 0) {
+        const matchesL =
+          linkMatchMode === "all"
+            ? selectedLinks.every((l) => u.links.includes(l))
+            : selectedLinks.some((l) => u.links.includes(l));
+        if (!matchesL) continue;
+      }
+      if (onlyEza && !u.ezaAvailable) continue;
+      if (onlySeza && !u.sezaAvailable) continue;
+      let score = 0;
+      if (q) {
+        score = scoreGameSearch(
           q,
-          `${u.name} ${getDokkanUnitSaga(u)} ${u.categories.join(" ")} ${u.links.join(" ")}`,
-        )
-      ) {
-        return false;
+          u.name,
+          `${u.subtitle} ${u.cardId ?? ""} ${u.rarity} ${u.type} ${u.alignment} ${getDokkanUnitSaga(u)} ${u.categories.join(" ")} ${u.links.join(" ")}`,
+        );
+        if (score < 0) continue;
       }
-      return true;
-    });
+      scored.push({ u, score });
+    }
 
+    if (q) {
+      scored.sort((a, b) => b.score - a.score || b.u.basePower - a.u.basePower);
+      return scored.map((x) => x.u);
+    }
+    const list = scored.map((x) => x.u);
     if (sortBy === "power") return [...list].sort((a, b) => b.basePower - a.basePower);
     if (sortBy === "rarity") {
       return [...list].sort(
@@ -653,6 +686,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     filterSaga,
     selectedCats,
     catMatchMode,
+    selectedLinks,
+    linkMatchMode,
     onlyEza,
     onlySeza,
     ownedFilter,
@@ -670,6 +705,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     filterSaga,
     selectedCats,
     catMatchMode,
+    selectedLinks,
+    linkMatchMode,
     onlyEza,
     onlySeza,
     ownedFilter,
@@ -678,16 +715,22 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
   const pickerCandidatesAll = useMemo(() => {
     const q = pickerSearch.trim();
-    return fullRoster.filter((u) => {
-      if (pickerOnlyOwned && !boxState.owned[u.id]) return false;
-      if (
-        q &&
-        !matchesGameSearch(q, `${u.name} ${getDokkanUnitSaga(u)} ${u.categories.join(" ")}`)
-      ) {
-        return false;
+    const scored: Array<{ u: DokkanUnit; score: number }> = [];
+    for (const u of fullRoster) {
+      if (pickerOnlyOwned && !boxState.owned[u.id]) continue;
+      let score = 0;
+      if (q) {
+        score = scoreGameSearch(
+          q,
+          u.name,
+          `${u.subtitle} ${u.cardId ?? ""} ${u.rarity} ${u.type} ${getDokkanUnitSaga(u)} ${u.categories.join(" ")} ${u.links.join(" ")}`,
+        );
+        if (score < 0) continue;
       }
-      return true;
-    });
+      scored.push({ u, score });
+    }
+    if (q) scored.sort((a, b) => b.score - a.score || b.u.basePower - a.u.basePower);
+    return scored.map((x) => x.u);
   }, [fullRoster, pickerSearch, pickerOnlyOwned, boxState.owned]);
   const pickerCandidates = useMemo(
     () => pickerCandidatesAll.slice(0, pickerLimit),
@@ -1676,9 +1719,25 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     : "border-white/15 bg-black/60 text-zinc-200"
                 }`}
               >
-                Catégories {selectedCats.length > 0 ? `(${selectedCats.length})` : ""}{" "}
+                Catégories ({catalogCategories.length})
+                {selectedCats.length > 0 ? ` · ${selectedCats.length}` : ""}{" "}
                 {catsPanelOpen ? "▴" : "▾"}
               </button>
+              {catalogLinks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setLinksPanelOpen((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    selectedLinks.length > 0 || linksPanelOpen
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                      : "border-white/15 bg-black/60 text-zinc-200"
+                  }`}
+                >
+                  Liens ({catalogLinks.length})
+                  {selectedLinks.length > 0 ? ` · ${selectedLinks.length}` : ""}{" "}
+                  {linksPanelOpen ? "▴" : "▾"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setOnlyEza((v) => !v)}
@@ -1740,12 +1799,114 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               </div>
             )}
 
+            {/* Quick Search Chips */}
+            <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                Accès rapide :
+              </span>
+              {["Goku", "Vegeta", "Gohan", "Beast", "Broly", "Gogeta", "Vegetto", "Freezer", "Boo", "UI", "SSJ4", "DAIMA"].map(
+                (chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setSearch((cur) => (cur.toLowerCase() === chip.toLowerCase() ? "" : chip))}
+                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                      search.toLowerCase() === chip.toLowerCase()
+                        ? "border-amber-400 bg-amber-400 text-zinc-950"
+                        : "border-white/12 bg-white/5 text-zinc-300 hover:border-amber-400/50"
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                ),
+              )}
+            </div>
+
+            {selectedLinks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedLinks.map((lnk) => (
+                  <button
+                    key={lnk}
+                    type="button"
+                    onClick={() => toggleLinkFilter(lnk)}
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/30 cursor-pointer"
+                  >
+                    <span>🔗 {lnk}</span>
+                    <span className="text-emerald-300">✕</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {linksPanelOpen && catalogLinks.length > 0 && (
+              <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    type="search"
+                    value={linkSearch}
+                    onChange={(e) => setLinkSearch(e.target.value)}
+                    placeholder={`Rechercher parmi les ${catalogLinks.length} liens (Fierce Battle, Big Bad Bosses...)`}
+                    className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                  <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setLinkMatchMode("all")}
+                      className={`rounded px-2 py-1 cursor-pointer ${
+                        linkMatchMode === "all" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
+                      }`}
+                    >
+                      ET (tous)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLinkMatchMode("any")}
+                      className={`rounded px-2 py-1 cursor-pointer ${
+                        linkMatchMode === "any" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
+                      }`}
+                    >
+                      OU (au moins 1)
+                    </button>
+                  </div>
+                </div>
+                <div className="max-h-48 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
+                  {catalogLinks
+                    .filter((l) => !linkSearch.trim() || matchesGameSearch(linkSearch, l))
+                    .map((l) => {
+                      const checked = selectedLinks.includes(l);
+                      return (
+                        <label
+                          key={l}
+                          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                            checked
+                              ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                              : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleLinkFilter(l)}
+                            className="accent-emerald-400"
+                          />
+                          <span className="truncate">{l}</span>
+                        </label>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
             {catsPanelOpen && (
               <div className="rounded-xl border border-red-400/30 bg-black/60 p-3 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-zinc-300">
-                    Coche une ou plusieurs catégories :
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    type="search"
+                    value={catSearch}
+                    onChange={(e) => setCatSearch(e.target.value)}
+                    placeholder={`Rechercher parmi les ${catalogCategories.length} catégories (Saiyan pur, Fusion, Divin...)`}
+                    className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-red-400 focus:outline-none"
+                  />
                   <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
                     <button
                       type="button"
@@ -1767,28 +1928,30 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
-                  {DOKKAN_CATEGORIES.map((c) => {
-                    const checked = selectedCats.includes(c);
-                    return (
-                      <label
-                        key={c}
-                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
-                          checked
-                            ? "border-red-400 bg-red-500/20 text-red-100"
-                            : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleCatFilter(c)}
-                          className="accent-red-500"
-                        />
-                        <span className="truncate">{c}</span>
-                      </label>
-                    );
-                  })}
+                <div className="max-h-52 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
+                  {catalogCategories
+                    .filter((c) => !catSearch.trim() || matchesGameSearch(catSearch, c))
+                    .map((c) => {
+                      const checked = selectedCats.includes(c);
+                      return (
+                        <label
+                          key={c}
+                          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                            checked
+                              ? "border-red-400 bg-red-500/20 text-red-100"
+                              : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCatFilter(c)}
+                            className="accent-red-500"
+                          />
+                          <span className="truncate">{c}</span>
+                        </label>
+                      );
+                    })}
                 </div>
               </div>
             )}

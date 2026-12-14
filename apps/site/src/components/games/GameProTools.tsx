@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { sharedLinksBetween, type DokkanUnit } from "@/lib/dokkan-data";
+import { scoreGameSearch } from "@/lib/game-extras";
 
 /* =========================================================
  * 1. DOKKAN TURN-BY-TURN ROTATION SIMULATOR
@@ -216,10 +217,14 @@ export function GameTierListBuilder({
   };
 
   const candidates = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
+    if (!q) return units.slice(0, 24);
     return units
-      .filter((u) => !q || u.name.toLowerCase().includes(q))
-      .slice(0, 24);
+      .map((u) => ({ u, score: scoreGameSearch(q, u.name) }))
+      .filter((x) => x.score >= 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 24)
+      .map((x) => x.u);
   }, [units, search]);
 
   return (

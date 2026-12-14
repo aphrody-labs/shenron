@@ -57,6 +57,7 @@ export interface DokkanUnit {
   bonusCategories: readonly string[];
   categories: readonly string[];
   links: readonly string[];
+  banners?: ReadonlyArray<{ id: number; name: string; date?: string }>;
   ezaAvailable?: boolean;
   sezaAvailable?: boolean;
   wikiSlug?: string;

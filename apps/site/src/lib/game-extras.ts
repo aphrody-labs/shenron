@@ -37,32 +37,75 @@ export interface SharedTeamPayload {
 }
 
 const SEARCH_ALIASES: ReadonlyArray<readonly string[]> = [
-  ["freezer", "frieza"],
+  ["freezer", "frieza", "frizer"],
   ["boo", "buu", "majin buu", "majin boo"],
-  ["vegetto", "vegito"],
-  ["krilin", "krillin"],
+  ["petit boo", "kid buu", "boo petit", "buu kid"],
+  ["super boo", "super buu"],
+  ["vegetto", "vegito", "bejito"],
+  ["gogeta", "gojeta"],
+  ["krilin", "krillin", "kuririn"],
   ["tenshinhan", "tien"],
   ["chaozu", "chiaotzu"],
-  ["c 17", "c17", "android 17", "android #17"],
-  ["c 18", "c18", "android 18", "android #18"],
-  ["c 16", "c16", "android 16", "android #16"],
-  ["c 13", "c13", "android 13", "android #13"],
-  ["c 21", "c21", "android 21", "android #21"],
-  ["ssj4", "super saiyan 4"],
-  ["ssj3", "super saiyan 3"],
-  ["ssj2", "super saiyan 2"],
-  ["ssj", "super saiyan"],
-  ["ssb", "ssgss", "super saiyan blue", "super saiyan god ss"],
-  ["ui", "migatte", "ultra instinct"],
-  ["tortue geniale", "master roshi", "roshi"],
+  ["c 17", "c17", "android 17", "android #17", "cyborg 17"],
+  ["c 18", "c18", "android 18", "android #18", "cyborg 18"],
+  ["c 16", "c16", "android 16", "android #16", "cyborg 16"],
+  ["c 13", "c13", "android 13", "android #13", "cyborg 13"],
+  ["c 21", "c21", "android 21", "android #21", "cyborg 21"],
+  ["ssj4", "ss4", "super saiyan 4"],
+  ["ssj3", "ss3", "super saiyan 3"],
+  ["ssj2", "ss2", "super saiyan 2"],
+  ["ssj", "ss1", "super saiyan"],
+  ["ssg", "ssjg", "super saiyan god", "super saiyan divin"],
+  ["ssb", "ssgss", "ssj blue", "super saiyan blue", "super saiyan god ss", "super saiyan divin ss"],
+  ["ui", "migatte", "ultra instinct", "signe de l ultra instinct"],
+  ["mui", "mastered ultra instinct", "ultra instinct maitrise"],
+  ["ue", "ultra ego"],
+  ["beast", "gohan beast", "bestial"],
+  ["tortue geniale", "master roshi", "roshi", "kame sennin"],
   ["thales", "turles"],
   ["sangoku", "son goku", "goku"],
   ["sangohan", "son gohan", "gohan"],
   ["sangoten", "son goten", "goten"],
-  ["mister satan", "hercule", "satan"],
+  ["mister satan", "mr satan", "hercule", "satan"],
   ["bojack", "boujack"],
   ["paikuhan", "pikkon"],
-  ["li shenron", "omega shenron"],
+  ["li shenron", "omega shenron", "yi shenron"],
+  ["cooler", "coola"],
+  ["zamasu", "zamas"],
+  ["goku black", "black goku", "black rose"],
+  ["rose", "super saiyan rose"],
+  ["lf", "ll", "legends limited"],
+  ["ul", "ultra"],
+  ["zlr", "ztur", "eza", "z battle"],
+  ["seza", "super eza"],
+  ["agi", "agl"],
+  ["tec", "teq"],
+  ["pui", "str"],
+  ["end", "phy"],
+  ["rouge", "red", "rou"],
+  ["jaune", "yel", "jau"],
+  ["violet", "pur", "vio"],
+  ["vert", "grn", "ver"],
+  ["bleu", "blu", "ble"],
+  ["saiyan pur", "pure saiyans"],
+  ["saiyan metis", "hybrid saiyans"],
+  ["divin", "ki divin", "realm of gods", "god ki"],
+  ["heros des films", "movie heroes", "saga des films"],
+  ["boss des films", "movie bosses"],
+  ["famille de goku", "famille goku", "goku s family", "son family"],
+  ["famille de vegeta", "lignee royale vegeta", "vegeta s family"],
+  ["lignee diabolique", "armee de freezer", "wicked bloodline"],
+  ["survie de l univers", "universal survival saga", "tournoi du pouvoir"],
+  ["saga de boo", "majin buu saga", "saga boo"],
+  ["saga du futur", "future saga", "saga futur"],
+  ["guerrier fusionne", "fused fighters", "fusion"],
+  ["potalas", "potara"],
+  ["forme geante", "giant form"],
+  ["transformation fortifiante", "transformation boost"],
+  ["pouvoir des voeux", "power of wishes"],
+  ["heros super", "super heroes"],
+  ["boss super", "super bosses"],
+  ["combattants de la terre", "earth bred fighters"],
 ];
 
 function normText(s: string): string {
@@ -74,31 +117,118 @@ function normText(s: string): string {
     .trim();
 }
 
-/**
- * Accent-insensitive FR <-> EN Dragon Ball search matcher so French queries
- * ("Freezer", "Boo", "Vegetto", "C-17", "Krilin", "SSJ4") find both FR and EN cards.
- */
-export function matchesGameSearch(query: string, haystack: string): boolean {
-  const q = normText(query);
-  if (!q) return true;
-  const h = normText(haystack);
-  if (h.includes(q)) return true;
+function isOneEditAway(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+  }
+  return true;
+}
 
-  const expandedVariants = new Set<string>([q]);
+function tokenMatchesHaystack(token: string, h: string, hWords: string[]): boolean {
+  if (h.includes(token)) return true;
+  if (token.length >= 5) {
+    for (const w of hWords) {
+      if (w.length >= 4 && isOneEditAway(token, w)) return true;
+    }
+  }
+  return false;
+}
+
+function expandTokenAliases(token: string): string[] {
+  const alts = new Set<string>([token]);
+  for (const group of SEARCH_ALIASES) {
+    if (group.includes(token)) {
+      for (const alt of group) alts.add(alt);
+    }
+  }
+  return [...alts];
+}
+
+/**
+ * Computes a relevance score (>= 0 means match, -1 means no match) for Dragon Ball queries.
+ * Supports multi-word FR <-> EN aliases simultaneously ("goku ssj4", "freezer golden",
+ * "petit boo", "c17", "agi", "saiyan pur") plus light typo tolerance.
+ */
+export function scoreGameSearch(
+  query: string,
+  primaryName: string,
+  secondaryHaystack = "",
+): number {
+  const q = normText(query);
+  if (!q) return 0;
+
+  const pNorm = normText(primaryName);
+  const fullNorm = secondaryHaystack ? `${pNorm} ${normText(secondaryHaystack)}` : pNorm;
+
+  // Fast exact / prefix / substring hits on primary name
+  if (pNorm === q) return 1000;
+  if (pNorm.startsWith(q)) return 850;
+  if (pNorm.includes(q)) return 700;
+
+  // Check phrase-level alias matches first (e.g. "super saiyan 4", "saiyan pur", "petit boo")
+  const phraseVariants = new Set<string>([q]);
   for (const group of SEARCH_ALIASES) {
     for (const term of group) {
-      if (q.includes(term)) {
+      if (term.includes(" ") && q.includes(term)) {
         for (const alt of group) {
-          expandedVariants.add(q.replace(term, alt));
+          phraseVariants.add(q.replace(term, alt));
         }
       }
     }
   }
-  for (const variant of expandedVariants) {
-    const tokens = variant.split(" ").filter(Boolean);
-    if (tokens.length > 0 && tokens.every((t) => h.includes(t))) return true;
+
+  for (const variant of phraseVariants) {
+    if (pNorm.includes(variant)) return 650;
+    if (fullNorm.includes(variant)) return 450;
   }
-  return false;
+
+  // Multi-token expansion: EVERY query token (or one of its FR<->EN aliases) must match
+  const tokens = q.split(" ").filter(Boolean);
+  if (tokens.length === 0) return 0;
+
+  const pWords = pNorm.split(" ").filter(Boolean);
+  const fullWords = fullNorm.split(" ").filter(Boolean);
+
+  let score = 0;
+  for (const tok of tokens) {
+    const alts = expandTokenAliases(tok);
+    let bestTokScore = -1;
+    for (const alt of alts) {
+      const subTokens = alt.split(" ").filter(Boolean);
+      if (subTokens.every((st) => tokenMatchesHaystack(st, pNorm, pWords))) {
+        bestTokScore = Math.max(bestTokScore, alt === tok ? 140 : 120);
+      } else if (subTokens.every((st) => tokenMatchesHaystack(st, fullNorm, fullWords))) {
+        bestTokScore = Math.max(bestTokScore, alt === tok ? 70 : 55);
+      }
+    }
+    if (bestTokScore < 0) return -1;
+    score += bestTokScore;
+  }
+
+  return score;
+}
+
+/**
+ * Accent-insensitive FR <-> EN Dragon Ball search matcher so French queries
+ * ("Freezer", "Boo", "Vegetto", "C-17", "Krilin", "SSJ4", "Saiyan pur") find both FR and EN cards.
+ */
+export function matchesGameSearch(query: string, haystack: string): boolean {
+  return scoreGameSearch(query, haystack) >= 0;
 }
 
 export function encodeTeamShare(payload: SharedTeamPayload): string {

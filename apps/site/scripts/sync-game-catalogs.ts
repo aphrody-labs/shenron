@@ -402,7 +402,6 @@ async function buildLegendsCatalog() {
 
   const topTags = [...tagCounts.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 45)
     .map(([label]) => label);
 
   const topTraits = [...traitCounts.entries()]
@@ -498,14 +497,136 @@ function inferDokkanMeta(name: string, alignment: "Super" | "Extreme") {
   };
 }
 
+async function fetchPool<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      results[idx] = await worker(items[idx]!);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function fetchOfficialDokkanTaxonomies() {
+  const [catsIndexHtml, linksIndexHtml, gachasIndexHtml] = await Promise.all([
+    fetch("https://dokkanbattle.net/categories", { headers: { "user-agent": "Mozilla/5.0" } })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => ""),
+    fetch("https://dokkanbattle.net/links", { headers: { "user-agent": "Mozilla/5.0" } })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => ""),
+    fetch("https://dokkanbattle.net/gachas", { headers: { "user-agent": "Mozilla/5.0" } })
+      .then((r) => (r.ok ? r.text() : ""))
+      .catch(() => ""),
+  ]);
+
+  const catPaths = [...new Set([...catsIndexHtml.matchAll(/href="(\/category\/\d+)"/gi)].map((m) => m[1]!))];
+  const linkPaths = [...new Set([...linksIndexHtml.matchAll(/href="(\/link\/\d+)"/gi)].map((m) => m[1]!))];
+  const gachaPaths = [...new Set([...gachasIndexHtml.matchAll(/href="(\/gacha\/\d+)"/gi)].map((m) => m[1]!))].slice(0, 140);
+
+  const catsByCard = new Map<number, string[]>();
+  const allCategoryNames: string[] = [];
+
+  await fetchPool(catPaths, 12, async (path) => {
+    try {
+      const r = await fetch(`https://dokkanbattle.net${path}`, {
+        headers: { "user-agent": "Mozilla/5.0" },
+      });
+      if (!r.ok) return;
+      const h = await r.text();
+      const rawTitle = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim();
+      if (!rawTitle) return;
+      const title = decodeHtml(rawTitle);
+      allCategoryNames.push(title);
+      const cids = [...new Set([...h.matchAll(/\/card\/(\d+)/g)].map((m) => Number(m[1])))];
+      for (const cid of cids) {
+        const arr = catsByCard.get(cid);
+        if (arr) arr.push(title);
+        else catsByCard.set(cid, [title]);
+      }
+    } catch {
+      // ignore individual fetch error
+    }
+  });
+
+  const linksByCard = new Map<number, string[]>();
+  const allLinkNames: string[] = [];
+
+  await fetchPool(linkPaths, 12, async (path) => {
+    try {
+      const r = await fetch(`https://dokkanbattle.net${path}`, {
+        headers: { "user-agent": "Mozilla/5.0" },
+      });
+      if (!r.ok) return;
+      const h = await r.text();
+      const rawTitle = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim();
+      if (!rawTitle) return;
+      const title = decodeHtml(rawTitle);
+      allLinkNames.push(title);
+      const cids = [...new Set([...h.matchAll(/\/card\/(\d+)/g)].map((m) => Number(m[1])))];
+      for (const cid of cids) {
+        const arr = linksByCard.get(cid);
+        if (arr) arr.push(title);
+        else linksByCard.set(cid, [title]);
+      }
+    } catch {
+      // ignore
+    }
+  });
+
+  const bannersByCard = new Map<number, Array<{ id: number; name: string; date?: string }>>();
+  await fetchPool(gachaPaths, 12, async (path) => {
+    try {
+      const r = await fetch(`https://dokkanbattle.net${path}`, {
+        headers: { "user-agent": "Mozilla/5.0" },
+      });
+      if (!r.ok) return;
+      const h = await r.text();
+      const gid = Number(path.split("/").pop());
+      const rawTitle =
+        h.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s*-\s*Dokkan Battle Database.*$/i, "").trim() ??
+        `Portail #${gid}`;
+      const name = decodeHtml(rawTitle);
+      const dateMatch = h.match(/20\d{2}-\d{2}-\d{2}/);
+      const date = dateMatch?.[0];
+      const cids = [...new Set([...h.matchAll(/\/card\/(\d+)/g)].map((m) => Number(m[1])))];
+      for (const cid of cids) {
+        const arr = bannersByCard.get(cid) ?? [];
+        if (arr.length < 12) {
+          arr.push({ id: gid, name, ...(date ? { date } : {}) });
+          bannersByCard.set(cid, arr);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  });
+
+  return {
+    allCategories: [...new Set(allCategoryNames)].sort((a, b) => a.localeCompare(b, "en")),
+    allLinks: [...new Set(allLinkNames)].sort((a, b) => a.localeCompare(b, "en")),
+    catsByCard,
+    linksByCard,
+    bannersByCard,
+  };
+}
+
 async function buildDokkanCatalog() {
-  const [html, jpHtml] = await Promise.all([
+  const [html, jpHtml, taxo] = await Promise.all([
     loadPage("https://dokkanbattle.net/cards", "dokkan-cards.html"),
     fetch("https://jp.dokkanbattle.net/cards", {
       headers: { "user-agent": "Mozilla/5.0" },
     })
       .then((r) => (r.ok ? r.text() : ""))
       .catch(() => ""),
+    fetchOfficialDokkanTaxonomies(),
   ]);
   const match = html.match(/window\.DK_CARDS\s*=\s*(\[[\s\S]*?\]);/);
   if (!match?.[1]) throw new Error("window.DK_CARDS not found on dokkanbattle.net/cards");
@@ -569,6 +690,20 @@ async function buildDokkanCatalog() {
     if (c.seza) subtitleParts.push("Super EZA");
     else if (c.eza) subtitleParts.push("EZA");
 
+    const officialCats = taxo.catsByCard.get(c.id);
+    const officialLinks = taxo.linksByCard.get(c.id);
+    const mergedCats =
+      officialCats && officialCats.length > 0
+        ? Array.from(new Set(officialCats))
+        : meta.categories;
+    const mergedLinks =
+      officialLinks && officialLinks.length > 0
+        ? Array.from(new Set(officialLinks)).slice(0, 7)
+        : rarity === "LR"
+          ? Array.from(new Set([...meta.links.slice(0, 6), "Legendary Power"]))
+          : meta.links;
+    const cardBanners = taxo.bannersByCard.get(c.id);
+
     return {
       id: `dk-${c.id}`,
       cardId: c.id,
@@ -580,10 +715,11 @@ async function buildDokkanCatalog() {
       alignment,
       tier,
       basePower,
-      leaderCategories: meta.categories.slice(0, 2),
-      bonusCategories: meta.categories.slice(2, 4),
-      categories: meta.categories,
-      links: rarity === "LR" ? Array.from(new Set([...meta.links.slice(0, 6), "Legendary Power"])) : meta.links,
+      leaderCategories: mergedCats.slice(0, 3),
+      bonusCategories: mergedCats.slice(3, 5),
+      categories: mergedCats,
+      links: mergedLinks,
+      ...(cardBanners && cardBanners.length > 0 ? { banners: cardBanners } : {}),
       ezaAvailable: Boolean(c.eza),
       sezaAvailable: Boolean(c.seza),
       imageUrl: `https://dokkanbattle.net/assets/character/thumb/card_${thumbBaseId}_thumb.webp`,
@@ -595,6 +731,8 @@ async function buildDokkanCatalog() {
   return {
     source: "https://dokkanbattle.net",
     updatedAt: new Date().toISOString(),
+    categories: taxo.allCategories,
+    links: taxo.allLinks,
     units,
   };
 }

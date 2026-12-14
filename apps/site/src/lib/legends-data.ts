@@ -35,6 +35,7 @@ export interface LegendsEquippedSlot {
 
 export interface LegendsUnit {
   id: string;
+  numId?: number;
   dblCode?: string;
   name: string;
   subtitle: string;

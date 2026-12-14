@@ -40,6 +40,7 @@ import {
   exportTeamBannerPng,
   getLegendsBoxAdvice,
   matchesGameSearch,
+  scoreGameSearch,
 } from "@/lib/game-extras";
 import {
   autoFillLegendsMissingSlots,
@@ -658,46 +659,55 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const llCount = Object.keys(boxState.owned).filter((id) => unitMap[id]?.rarity === "LL").length;
 
   const filteredBox = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = fullRoster.filter((u) => {
+    const q = search.trim();
+    const scored: Array<{ u: LegendsUnit; score: number }> = [];
+    for (const u of fullRoster) {
       const isOwned = Boolean(boxState.owned[u.id]);
-      if (ownedFilter === "owned" && !isOwned) return false;
-      if (ownedFilter === "missing" && isOwned) return false;
+      if (ownedFilter === "owned" && !isOwned) continue;
+      if (ownedFilter === "missing" && isOwned) continue;
       if (
         selectedElems.length > 0 &&
         !selectedElems.includes(u.element) &&
         !(u.tagElement && selectedElems.includes(u.tagElement))
       ) {
-        return false;
+        continue;
       }
-      if (selectedRarities.length > 0 && !selectedRarities.includes(u.rarity)) return false;
-      if (filterEpisode !== "ALL" && u.episode !== filterEpisode) return false;
+      if (selectedRarities.length > 0 && !selectedRarities.includes(u.rarity)) continue;
+      if (filterEpisode !== "ALL" && u.episode !== filterEpisode) continue;
       if (selectedTags.length > 0) {
         const matches =
           tagMatchMode === "all"
             ? selectedTags.every((tg) => u.tags.includes(tg))
             : selectedTags.some((tg) => u.tags.includes(tg));
-        if (!matches) return false;
+        if (!matches) continue;
       }
-      if (onlyZenkai && !u.zenkaiEligible) return false;
-      if (onlyTagSwitch && !u.isTagSwitch && !u.tagElement) return false;
+      if (onlyZenkai && !u.zenkaiEligible) continue;
+      if (onlyTagSwitch && !u.isTagSwitch && !u.tagElement) continue;
       if (onlySeasonBoost) {
         const boost = getLegendsSeasonBoost(u, activeSeason);
-        if (boost.tier !== "Vedette" && boost.tier !== "Tier Z") return false;
+        if (boost.tier !== "Vedette" && boost.tier !== "Tier Z") continue;
       }
       if (selectedTraits.length > 0) {
         const unitTraits = u.traits ?? [];
-        if (!selectedTraits.every((tr) => unitTraits.includes(tr))) return false;
+        if (!selectedTraits.every((tr) => unitTraits.includes(tr))) continue;
       }
-      if (
-        q &&
-        !matchesGameSearch(q, `${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`)
-      ) {
-        return false;
+      let score = 0;
+      if (q) {
+        score = scoreGameSearch(
+          q,
+          u.name,
+          `${u.subtitle} ${u.dblCode ?? ""} ${u.rarity} ${u.element} ${u.tagElement ?? ""} ${u.episode} ${u.tags.join(" ")} ${(u.traits ?? []).join(" ")}`,
+        );
+        if (score < 0) continue;
       }
-      return true;
-    });
+      scored.push({ u, score });
+    }
 
+    if (q) {
+      scored.sort((a, b) => b.score - a.score || b.u.basePower - a.u.basePower);
+      return scored.map((x) => x.u);
+    }
+    const list = scored.map((x) => x.u);
     if (sortBy === "power") {
       return [...list].sort((a, b) => b.basePower - a.basePower);
     }
@@ -754,16 +764,22 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
   const pickerCandidatesAll = useMemo(() => {
     const q = pickerSearch.trim();
-    return fullRoster.filter((u) => {
-      if (pickerOnlyOwned && !boxState.owned[u.id]) return false;
-      if (
-        q &&
-        !matchesGameSearch(q, `${u.name} ${u.dblCode ?? ""} ${u.episode} ${u.tags.join(" ")}`)
-      ) {
-        return false;
+    const scored: Array<{ u: LegendsUnit; score: number }> = [];
+    for (const u of fullRoster) {
+      if (pickerOnlyOwned && !boxState.owned[u.id]) continue;
+      let score = 0;
+      if (q) {
+        score = scoreGameSearch(
+          q,
+          u.name,
+          `${u.subtitle} ${u.dblCode ?? ""} ${u.rarity} ${u.element} ${u.episode} ${u.tags.join(" ")} ${(u.traits ?? []).join(" ")}`,
+        );
+        if (score < 0) continue;
       }
-      return true;
-    });
+      scored.push({ u, score });
+    }
+    if (q) scored.sort((a, b) => b.score - a.score || b.u.basePower - a.u.basePower);
+    return scored.map((x) => x.u);
   }, [fullRoster, pickerSearch, pickerOnlyOwned, boxState.owned]);
   const pickerCandidates = useMemo(
     () => pickerCandidatesAll.slice(0, pickerLimit),
@@ -1765,6 +1781,29 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               )}
             </div>
 
+            {/* Quick Search Chips */}
+            <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                Accès rapide :
+              </span>
+              {["Goku", "Vegeta", "Gohan", "Beast", "Broly", "Gogeta", "Vegetto", "Freezer", "Boo", "UI", "SSJ4", "DAIMA"].map(
+                (chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setSearch((cur) => (cur.toLowerCase() === chip.toLowerCase() ? "" : chip))}
+                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                      search.toLowerCase() === chip.toLowerCase()
+                        ? "border-amber-400 bg-amber-400 text-zinc-950"
+                        : "border-white/12 bg-white/5 text-zinc-300 hover:border-amber-400/50"
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                ),
+              )}
+            </div>
+
             <div className={`${mobileFiltersOpen ? "space-y-2.5" : "hidden sm:block sm:space-y-3"}`}>
             {/* Row 2: Clickable Official Element Orbs + Official Rarity Badges */}
             <div className="flex flex-wrap items-center gap-3">
@@ -1860,7 +1899,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     : "border-white/15 bg-black/60 text-zinc-200"
                 }`}
               >
-                Tags {selectedTags.length > 0 ? `(${selectedTags.length})` : ""}{" "}
+                Tags ({catalogTags.length}){selectedTags.length > 0 ? ` · ${selectedTags.length}` : ""}{" "}
                 {tagsPanelOpen ? "▴" : "▾"}
               </button>
 
