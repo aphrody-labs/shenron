@@ -2,6 +2,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { botApiBaseUrl } from "@/lib/config";
 import { isAdminOrToken } from "@/lib/admin-guard";
 import {
   computeExponentialRoleMultipliers,
@@ -33,34 +35,97 @@ function readNum(settings: Map<string, string>, key: string, fallback: number): 
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+async function fetchBotLevelsConfig(): Promise<{
+  overrides?: Record<string, string>;
+  thresholds?: XpThresholdRow[];
+} | null> {
+  const token = env.SHENRON_ADMIN_TOKEN ?? "";
+  if (!token) return null;
+  try {
+    const res = await fetch(`${botApiBaseUrl()}/api/levels/config`, {
+      headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as {
+      overrides?: Record<string, string>;
+      thresholds?: XpThresholdRow[];
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function pushSettingToBot(
+  key: string,
+  value: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const token = env.SHENRON_ADMIN_TOKEN ?? "";
+  if (!token) return { ok: false, error: "missing SHENRON_ADMIN_TOKEN" };
+  try {
+    const res = await fetch(`${botApiBaseUrl()}/api/services/settings/set`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({ key, value }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => `HTTP ${res.status}`);
+      return { ok: false, error: `${key}: ${txt.slice(0, 120)}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: `${key}: ${err instanceof Error ? err.message : "network error"}` };
+  }
+}
+
 async function buildLivePlan(targetMessagesPerLevel: number) {
-  const [settingsRes, raceRolesRes, roleNamesRes] = await Promise.all([
+  const [settingsRes, raceRolesRes, roleNamesRes, botConfig] = await Promise.all([
     db.execute(sql`SELECT key, value FROM bot.guild_settings`).catch(() => []),
     db
       .execute(sql`SELECT race, level, role_id FROM bot.race_level_roles ORDER BY race, level`)
       .catch(() => []),
     db.execute(sql`SELECT role_id, name FROM bot.discord_roles`).catch(() => []),
+    fetchBotLevelsConfig(),
   ]);
 
   const settings = new Map<string, string>();
   for (const r of toRows<{ key: string; value: string }>(settingsRes)) {
     if (r.key) settings.set(r.key, String(r.value ?? ""));
   }
+  // Overlay live SQLite overrides from the bot REST API (authoritative source of truth)
+  if (botConfig?.overrides) {
+    for (const [k, v] of Object.entries(botConfig.overrides)) {
+      settings.set(k, String(v ?? ""));
+    }
+  }
 
   let thresholds: XpThresholdRow[] = [];
-  const rawThresholds = settings.get("xp.thresholds");
-  if (rawThresholds) {
-    try {
-      const parsed = JSON.parse(rawThresholds);
-      if (Array.isArray(parsed)) {
-        thresholds = parsed
-          .map((t: { level?: unknown; xp?: unknown }) => ({
-            level: Number(t.level),
-            xp: Number(t.xp),
-          }))
-          .filter((t) => Number.isFinite(t.level) && Number.isFinite(t.xp));
-      }
-    } catch {}
+  if (Array.isArray(botConfig?.thresholds) && botConfig.thresholds.length > 0) {
+    thresholds = botConfig.thresholds
+      .map((t) => ({ level: Number(t.level), xp: Number(t.xp) }))
+      .filter((t) => Number.isFinite(t.level) && Number.isFinite(t.xp));
+  } else {
+    const rawThresholds = settings.get("xp.thresholds");
+    if (rawThresholds) {
+      try {
+        const parsed = JSON.parse(rawThresholds);
+        if (Array.isArray(parsed)) {
+          thresholds = parsed
+            .map((t: { level?: unknown; xp?: unknown }) => ({
+              level: Number(t.level),
+              xp: Number(t.xp),
+            }))
+            .filter((t) => Number.isFinite(t.level) && Number.isFinite(t.xp));
+        }
+      } catch {}
+    }
   }
 
   const msgMin = readNum(settings, "xp.message.min", 15);
@@ -156,8 +221,16 @@ export async function POST(req: NextRequest) {
   const applyRoles = body.applyRoles !== false;
 
   const plan = await buildLivePlan(target);
-  const now = Date.now();
   const writes: Array<[string, string]> = [];
+
+  // Write cumulative cap FIRST so subsequent role boost writes are never rejected by cap checks
+  if (applyRoles) {
+    writes.push(
+      ["xp.multiplier.max", String(plan.recommendedMaxMultiplier)],
+      ["xp.gain.max_single", "0"],
+      ["xp.gain.max_per_minute", "0"],
+    );
+  }
 
   if (applyBase) {
     writes.push(
@@ -188,32 +261,54 @@ export async function POST(req: NextRequest) {
   }
 
   if (applyRoles) {
-    writes.push(
-      ["xp.multiplier.max", String(plan.recommendedMaxMultiplier)],
-      ["xp.gain.max_single", "0"],
-      ["xp.gain.max_per_minute", "0"],
-      ...plan.roles.map((r): [string, string] => [
-        `xp.boost.role.${r.roleId}`,
-        String(r.recommendedMultiplier),
-      ]),
-    );
+    for (const r of plan.roles) {
+      writes.push([`xp.boost.role.${r.roleId}`, String(r.recommendedMultiplier)]);
+    }
   }
 
+  // 1. Push authoritatively to the live Discord bot REST API (SQLite + immediate cache refresh)
+  let botAppliedCount = 0;
+  const botErrors: string[] = [];
+
+  // Send the cap & base first sequentially so cap is active before role boosts
+  const head = writes.slice(0, 3);
+  const tail = writes.slice(3);
+  for (const [key, value] of head) {
+    const r = await pushSettingToBot(key, value);
+    if (r.ok) botAppliedCount++;
+    else if (r.error && botErrors.length < 10) botErrors.push(r.error);
+  }
+
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < tail.length; i += BATCH_SIZE) {
+    const batch = tail.slice(i, i + BATCH_SIZE);
+    const results = await Promise.all(batch.map(([k, v]) => pushSettingToBot(k, v)));
+    for (const r of results) {
+      if (r.ok) botAppliedCount++;
+      else if (r.error && botErrors.length < 10) botErrors.push(r.error);
+    }
+  }
+
+  // 2. Mirror into PostgreSQL bot.guild_settings for immediate site read-back
+  const now = Date.now();
   for (const [key, value] of writes) {
-    await db.execute(sql`
-      INSERT INTO bot.guild_settings (key, value, updated_at)
-      VALUES (${key}, ${value}, ${now})
-      ON CONFLICT (key) DO UPDATE
-      SET value = ${value}, updated_at = ${now}
-    `);
+    await db
+      .execute(sql`
+        INSERT INTO bot.guild_settings (key, value, updated_at)
+        VALUES (${key}, ${value}, ${now})
+        ON CONFLICT (key) DO UPDATE
+        SET value = ${value}, updated_at = ${now}
+      `)
+      .catch(() => {});
   }
 
-  // Recompute plan with newly persisted values so the UI reflects live state
   const updatedPlan = await buildLivePlan(target);
 
   return NextResponse.json({
-    ok: true,
+    ok: botErrors.length === 0 || botAppliedCount > 0,
     appliedCount: writes.length,
+    botAppliedCount,
+    botErrors,
     plan: updatedPlan,
   });
 }
