@@ -105,7 +105,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
       "Quel événement déclenche la toute première transformation de Son Goku en Super Saiyan sur Namek ?",
     options: [
       "La mort de Piccolo",
-      "La mort de Krilin tué par Freezer",
+      "La mort de Krilin",
       "La destruction de la Terre",
       "La mort de Vegeta",
     ],
@@ -766,7 +766,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question: "Quelle technique de Yardrat Vegeta apprend-il auprès de Pybara pour contrer Moro ?",
     options: [
       "Le clonage parfait",
-      "La Fission Spirituelle Forcée (Forced Spirit Fission)",
+      "La Fission Spirituelle Forcée",
       "Le Gigantisme Spirituel",
       "Le Saut Dimensionnel",
     ],
@@ -823,7 +823,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
       "Quel est le nom de la technique de Goku consistant à utiliser son pied pour projeter un Kamehameha contre Piccolo Jr. ?",
     options: [
       "Ashi-Kamehameha",
-      "Kamehameha des Pieds (Foot Kamehameha)",
+      "Kamehameha des Pieds",
       "Shunkan Kamehameha",
       "Super Kamehameha",
     ],
@@ -840,10 +840,10 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question:
       "Combien de fois maximum une personne pouvait-elle entrer dans la Salle de l'Esprit et du Temps dans le manga original ?",
     options: [
-      "1 fois (1 an)",
-      "2 jours au total (2 ans sur toute une vie)",
-      "3 jours au total",
-      "Illimité dès l'arc Cell",
+      "1 jour (1 an)",
+      "2 jours (2 ans)",
+      "3 jours (3 ans)",
+      "Aucune limite",
     ],
     correctIndex: 1,
     explanation:
@@ -903,7 +903,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
       "Comment s'appelle la technique de Vegeta développée dans DBS (arc Granola) alimentée par son instinct de destruction ?",
     options: [
       "Ultra Instinct",
-      "Ultra Ego (Wagamama no Gokui)",
+      "Ultra Ego",
       "Super Saiyan Royal",
       "Hakai Shin Mode",
     ],
@@ -944,7 +944,12 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     timeLimitSec: 10,
     question:
       "Dans le manga original, qui porte le coup qui fait exploser le corps de Cell Parfait sur la planète de Kaiō ?",
-    options: ["Son Goku", "Cell s'autodétruit volontairement", "Son Gohan", "Vegeta"],
+    options: [
+      "Son Goku avec un Kamehameha",
+      "Personne : Cell s'autodétruit",
+      "Son Gohan avec un Masenko",
+      "Vegeta avec un Final Flash",
+    ],
     correctIndex: 1,
     explanation:
       "Acculé par Gohan SSJ2 après avoir recraché C-18, Cell gonfle pour s'autodétruire et Goku se téléporte avec lui chez Kaiō.",
@@ -972,8 +977,8 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
       "Quel objet Bulma utilise-t-elle pour faire croire au Général Blue qu'elle a des Dragon Balls ?",
     options: [
       "Des billes de verre",
-      "Un diamant caché dans son maillot",
-      "Une montre GPS",
+      "Un gros diamant",
+      "Une montre lumineuse",
       "Une fausse boule en plastique",
     ],
     correctIndex: 1,
@@ -1051,7 +1056,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     category: "Questions Pièges",
     timeLimitSec: 12,
     question: "PIÈGE : Qui détruit la Lune en premier dans le manga Dragon Ball ?",
-    options: ["Piccolo", "Jackie Chun (Kame Sennin)", "Vegeta", "Son Goku Ōzaru"],
+    options: ["Piccolo", "Jackie Chun", "Vegeta", "Son Goku Ōzaru"],
     correctIndex: 1,
     explanation:
       "Jackie Chun détruit la Lune d'un Kamehameha Max au 21e Tenkaichi Budōkai (T.5). Kami la recrée ensuite, puis Piccolo la détruit une seconde fois pendant l'entraînement de Gohan (T.18) !",
@@ -1077,10 +1082,10 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question:
       "PIÈGE : Dans le manga original, Vegeta a-t-il déjà remporté un combat officiel en 1 contre 1 contre Son Goku ?",
     options: [
-      "Non, jamais",
-      "Oui, sur Terre en Ōzaru (Goku était incapable de bouger)",
-      "Oui, uniquement dans Dragon Ball GT",
-      "Ils ne se sont jamais affrontés en 1v1",
+      "Non, jamais en un contre un",
+      "Oui, sur Terre face à Goku",
+      "Oui, lors de la saga Majin Boo",
+      "Oui, uniquement sur Namek",
     ],
     correctIndex: 1,
     explanation:
@@ -1095,8 +1100,8 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question:
       "PIÈGE : Quel est le véritable nom du « Super Saiyan 2 » lorsqu'il apparaît pour la première fois chez Gohan ?",
     options: [
-      "Super Saiyan 2 (nommé immédiatement par Goku)",
-      "Il n'est pas encore nommé « Super Saiyan 2 » (ce nom n'est donné que 7 ans plus tard dans l'arc Boo)",
+      "Super Saiyan 2",
+      "Aucun nom officiel à ce moment",
       "Super Saiyan Ultime",
       "Super Saiyan Full Power",
     ],
@@ -1111,17 +1116,17 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     category: "Questions Pièges",
     timeLimitSec: 12,
     question:
-      "PIÈGE : Pourquoi Vegetto se sépare-t-il en Goku et Vegeta dans le manga Dragon Ball Super ?",
+      "PIÈGE : Qu'est-ce qui provoque la séparation de Vegetto dans le corps de Majin Boo, confirmé dans les databooks et dans Dragon Ball Daima ?",
     options: [
-      "À cause de l'air toxique dans le ventre de Boo",
-      "Parce que pour des mortels (non-Kaiōshin), la fusion Potara ne dure qu'une heure (et moins en Blue)",
-      "Parce que Zamasu brise les boucles Potara",
-      "Parce que Whis annule la fusion",
+      "La limite d'une heure des Potaras",
+      "Le gaz spécial dans le corps de Majin Boo",
+      "L'épuisement de leur énergie en Super Saiyan",
+      "La rupture des boucles d'oreilles Potara",
     ],
     correctIndex: 1,
     explanation:
-      "Gowasu révèle dans DBS que la fusion Potara n'est permanente que si au moins un des deux participants est un Kaiōshin ; pour des mortels, elle dure 1 heure max.",
-    source: "Manga Dragon Ball Super, Tome 4, Chapitre 23",
+      "Le Daizenshuu 7, le Chōzenshū et Dragon Ball Daima (ép. 1, où Shin et Kibito se font volontairement avaler par Majin Boo pour défusionner) confirment que c'est bien le gaz / l'atmosphère particulière dans le corps de Majin Boo qui a provoqué la séparation.",
+    source: "Manga Dragon Ball, Tome 42 / Daizenshuu 7 / Dragon Ball Daima, ép. 1",
   },
   {
     id: "q083",
@@ -1142,13 +1147,8 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     timeLimitSec: 12,
     question:
       "PIÈGE : Combien de formes Freezer possède-t-il dans le manga original de 42 tomes (hors Golden/Black) ?",
-    options: [
-      "3 formes",
-      "4 formes (plus 100 % et Mécha-Freezer)",
-      "5 formes (avec Cooler)",
-      "2 formes",
-    ],
-    correctIndex: 1,
+    options: ["2 formes", "3 formes", "4 formes", "5 formes"],
+    correctIndex: 2,
     explanation:
       "Freezer a 4 formes dans les 42 tomes : 1re forme, 2e forme (taureau), 3e forme (allongée) et sa véritable forme originelle (la 4e), qu'il pousse à 100 %, puis reconstruite en Mécha-Freezer.",
     source: "Manga Dragon Ball, Tomes 25 à 28",
@@ -1188,7 +1188,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     options: [
       "Oui, contre Freezer",
       "Oui, contre Cell",
-      "Non, jamais dans le manga original (le Super Kaiō-ken contre Paikuhan est un filler d'anime)",
+      "Non, jamais dans les 42 tomes",
       "Oui, contre Majin Boo",
     ],
     correctIndex: 2,
@@ -1202,7 +1202,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     category: "Questions Pièges",
     timeLimitSec: 12,
     question: "PIÈGE : Comment s'appelle le maître de Mr. Popo ?",
-    options: ["Maître Karin", "Le Tout-Puissant (Kami / puis Dendé)", "Kaiō du Nord", "Son Gohan"],
+    options: ["Maître Karin", "Le Dieu de la Terre", "Kaiō du Nord", "Enma-daiō"],
     correctIndex: 1,
     explanation:
       "Mr. Popo est l'assistant éternel du Dieu de la Terre au Sanctuaire (Kami, puis Dendé).",
@@ -1215,12 +1215,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     timeLimitSec: 12,
     question:
       "PIÈGE : Dans le manga original, quel personnage a le plus grand nombre de victoires en finale du Tenkaichi Budōkai ?",
-    options: [
-      "Son Goku (3 victoires)",
-      "Mr. Satan (plusieurs titres)",
-      "Ten Shin Han (2 victoires)",
-      "Krilin (1 victoire)",
-    ],
+    options: ["Son Goku", "Mr. Satan", "Ten Shin Han", "Jackie Chun"],
     correctIndex: 1,
     explanation:
       "Piège ! Son Goku n'a remporté qu'UN seul Tenkaichi Budōkai (le 23e !). Mr. Satan, lui, a gagné le 24e, le 25e (par arrangement avec C-18), puis les 26e et 27e !",
@@ -1234,10 +1229,10 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question:
       "PIÈGE : Dans le manga original, Goku embrasse-t-il Chichi lorsqu'ils se retrouvent avant le Cell Game ?",
     options: [
-      "Oui, sur une double page",
-      "Non, cette scène n'existe pas dans le manga original (ajout d'anime / DBS confirme même que Goku n'a jamais embrassé)",
+      "Oui, juste avant le Cell Game",
+      "Non, cette scène n'existe pas",
       "Oui, au 23e Tenkaichi Budōkai",
-      "Oui, sur la planète Namek",
+      "Oui, à son retour de Namek",
     ],
     correctIndex: 1,
     explanation:
@@ -1252,9 +1247,9 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question: "PIÈGE : Quel est le vrai statut du « Kaiō-ken ×100 » ?",
     options: [
       "Utilisé dans le manga contre Freezer",
-      "Non-canon : mentionné uniquement dans la brochure promotionnelle du film Lord Slug (Toei Anime Fair '91)",
+      "Mentionné dans une brochure du film Lord Slug",
       "Utilisé dans Dragon Ball Super contre Jiren",
-      "Invention totale des fans",
+      "Créé pour Dragon Ball GT",
     ],
     correctIndex: 1,
     explanation:
@@ -1269,9 +1264,9 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question: "PIÈGE : Dans le manga original, le Genkidama a-t-il tué Freezer ?",
     options: [
       "Oui, Freezer meurt sur le coup",
-      "Non, Freezer survit au Genkidama (seul Kid Boo est détruit par un Genkidama dans le manga original !)",
-      "Oui, mais Polunga le ressuscite",
-      "Goku n'utilise pas le Genkidama sur Namek",
+      "Non, Freezer y survit",
+      "Oui, puis Polunga le ressuscite",
+      "Goku ne l'utilise pas sur Namek",
     ],
     correctIndex: 1,
     explanation:
@@ -1285,12 +1280,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     timeLimitSec: 12,
     question:
       "PIÈGE : Quelle est la couleur des cheveux de Trunks dans le manga original dessiné par Akira Toriyama ?",
-    options: [
-      "Toujours bleu vif comme dans DBS",
-      "Lilas / lavande (comme ceux de Bulma dans la plupart des pages couleur du manga)",
-      "Blond en forme de base",
-      "Noir comme Vegeta",
-    ],
+    options: ["Bleu vif", "Lilas / lavande", "Blond", "Noir"],
     correctIndex: 1,
     explanation:
       "Dans les planches couleur du manga original d'Akira Toriyama, Trunks a les cheveux lilas/lavande (et Bulma passe du violet/lilas au turquoise selon les illustrations).",
@@ -1304,10 +1294,10 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question:
       "PIÈGE : Dans le manga original, Goku a-t-il donné un Senzu à Cell avant que Gohan ne le combatte ?",
     options: [
-      "Non, c'est un mythe d'Internet",
-      "Oui, Goku jette lui-même un Senzu à Cell pour que le combat contre Gohan soit équitable",
-      "C'est Krilin qui le lui donne par erreur",
-      "Cell vole le sac de Senzu",
+      "Non, c'est un ajout de l'anime",
+      "Oui, Goku lui lance un Senzu",
+      "C'est Krilin qui le lui donne",
+      "Cell vole le sac de Senzus",
     ],
     correctIndex: 1,
     explanation:
@@ -1321,7 +1311,7 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     timeLimitSec: 12,
     question:
       "PIÈGE : Combien de doigts Piccolo a-t-il par main dans le manga original d'Akira Toriyama ?",
-    options: ["5 doigts", "4 doigts (3 doigts + 1 pouce)", "3 doigts", "6 doigts"],
+    options: ["5 doigts", "4 doigts", "3 doigts", "6 doigts"],
     correctIndex: 1,
     explanation:
       "Dans le manga original, Piccolo (et les Nameks) ont 4 doigts par main ! L'anime leur en a ajouté un 5e pour des raisons de censure/standardisation télévisée.",
@@ -1335,9 +1325,9 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question: "PIÈGE : Dans le manga original, Vegeta a-t-il déjà atteint le Super Saiyan 3 ?",
     options: [
       "Oui, contre Kid Boo",
-      "Non, jamais dans les 42 tomes (il n'atteint le SSJ3 pour la première fois que dans Dragon Ball Daima)",
-      "Oui, dans la Salle de l'Esprit et du Temps",
-      "Oui, dans Battle of Gods",
+      "Non, jamais dans les 42 tomes",
+      "Oui, dans la Salle du Temps",
+      "Oui, contre Majin Boo",
     ],
     correctIndex: 1,
     explanation:
@@ -1351,10 +1341,10 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     timeLimitSec: 12,
     question: "PIÈGE : Qui brise la Z-Sword lors de l'entraînement de Son Gohan au Kaiōshinkai ?",
     options: [
-      "Majin Boo",
-      "Son Goku qui lance un bloc de Kachi Katchin sur l'épée tenue par Gohan",
-      "Dabra",
-      "Vegeta",
+      "Majin Boo d'un coup de poing",
+      "Son Goku avec un bloc de Kachi Katchin",
+      "Dabra avec sa lame démoniaque",
+      "Vegeta lors d'un entraînement",
     ],
     correctIndex: 1,
     explanation:
@@ -1370,9 +1360,9 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
       "PIÈGE : Dans le manga original, quel vœu précis permet de ressusciter les victimes de Vegeta au stade du 25e Tenkaichi Budōkai ?",
     options: [
       "« Ressuscite tout le monde sur Terre »",
-      "« Ressuscite toutes les personnes mortes aujourd'hui, sauf les très méchants »",
-      "« Efface la mémoire du tournoi »",
-      "Aucun, elles ne sont ressuscitées qu'à la fin contre Kid Boo",
+      "« Ressuscite les morts d'aujourd'hui, sauf les très méchants »",
+      "« Ressuscite uniquement les spectateurs du stade »",
+      "« Ressuscite toutes les victimes de Babidi »",
     ],
     correctIndex: 1,
     explanation:
@@ -1400,10 +1390,10 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
     question:
       "PIÈGE : Dans le manga Dragon Ball Super, quelle est la vraie raison pour laquelle Goku demande l'organisation du Tournoi du Pouvoir à Zeno ?",
     options: [
-      "Pour détruire les univers faibles",
-      "Parce qu'il voulait affronter des combattants forts, sans savoir que Zeno projetait déjà d'effacer les univers faibles (le tournoi leur a donné une chance de survie !)",
-      "Sur ordre de Beerus",
-      "Pour venger Freezer",
+      "Pour éliminer les univers faibles",
+      "Pour affronter des combattants forts",
+      "Sur ordre direct de Beerus",
+      "Pour tester l'Ultra Instinct",
     ],
     correctIndex: 1,
     explanation:
