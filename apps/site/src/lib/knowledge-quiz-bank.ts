@@ -35,7 +35,7 @@ export const QUIZ_SUBJECTS: readonly QuizSubjectMeta[] = [
   { id: "dbgt", label: "Dragon Ball GT", shortLabel: "DBGT", desc: "Baby, Super C-17, Dragons Maléfiques, Super Saiyan 4" },
   { id: "daima", label: "Dragon Ball Daima", shortLabel: "Daima", desc: "Royaume des Démons, Tamagami, Neva, Gomah, Glind" },
   { id: "spin_offs", label: "Dr. Slump, Jaco & Neko Majin", shortLabel: "Spin-offs", desc: "Arale, Village Pingouin, Jaco, Neko Majin, Crossovers" },
-  { id: "sdbh", label: "SDBH & Univers Étendu", shortLabel: "SDBH", desc: "Super Dragon Ball Heroes, Xeno, Time Patrol, DBO, Jeux" },
+  { id: "sdbh", label: "Jeux Vidéo & SDBH", shortLabel: "Jeux / SDBH", desc: "Budokai, Tenkaichi, Sparking! ZERO, FighterZ, Xenoverse, Kakarot, Dokkan, Legends, SDBH" },
   { id: "interviews", label: "Interviews & Coulisses", shortLabel: "Interviews", desc: "Akira Toriyama, éditeurs, animateurs, seiyū, compositeurs" },
   { id: "databooks", label: "Databooks, WSJ & V-Jump", shortLabel: "Databooks", desc: "Daizenshuu, Chōzenshū, SEG, WSJ, V-Jump, lexique japonais" },
 ] as const;
