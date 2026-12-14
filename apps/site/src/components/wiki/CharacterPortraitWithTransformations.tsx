@@ -1,13 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { Pencil, Plus } from "lucide-react";
 import { ViewTransition } from "@aphrody/shenron-ui/layout/ViewTransition";
 import { WikiImg } from "@/components/wiki/WikiImg";
+import { useAdminEditMode } from "@/components/wiki/AdminInlineEditButton";
+import { AdminQuickEditDrawer } from "@/components/wiki/AdminQuickEditDrawer";
+import { useMe } from "@/lib/use-me";
+import type { CuratedVariantSeed } from "@/lib/wiki-curated-variant-seed";
 
-interface PortraitAppearance {
+export interface PortraitAppearance {
   id: number;
   image: string;
   label: string;
+}
+
+export interface PortraitEditContext {
+  characterId: number;
+  variantId: number;
+  variantTitle: string;
+  variantSeed?: CuratedVariantSeed;
 }
 
 export function CharacterPortraitWithTransformations({
@@ -18,6 +30,7 @@ export function CharacterPortraitWithTransformations({
   appearanceLabel,
   officialLabel,
   viewTransitionName,
+  editContext,
 }: {
   src: string;
   fallback?: string | null;
@@ -26,8 +39,13 @@ export function CharacterPortraitWithTransformations({
   appearanceLabel: string;
   officialLabel: string;
   viewTransitionName: string;
+  editContext?: PortraitEditContext;
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [editTarget, setEditTarget] = useState<PortraitAppearance | "new" | "list" | null>(null);
+  const me = useMe();
+  const editMode = useAdminEditMode();
+  const canEditForms = Boolean(me?.isAdmin && editMode && editContext);
   const selected = appearances.find((appearance) => appearance.id === selectedId);
 
   return (
@@ -46,37 +64,104 @@ export function CharacterPortraitWithTransformations({
           />
         </ViewTransition>
 
-        {appearances.length > 0 && (
+        {canEditForms && (
+          <div className="pointer-events-auto absolute bottom-2 left-2 z-30 flex flex-wrap gap-1.5">
+            {selected ? (
+              <button
+                type="button"
+                onClick={() => setEditTarget(selected)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange bg-dbz-orange px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-md transition-all hover:brightness-110"
+              >
+                <Pencil className="h-3 w-3 shrink-0" aria-hidden />
+                <span>Modifier cette forme</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditTarget(appearances.length > 0 ? "list" : "new")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/70 bg-black/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange shadow-md backdrop-blur-sm transition-all hover:bg-dbz-orange hover:text-black"
+              >
+                <Pencil className="h-3 w-3 shrink-0" aria-hidden />
+                <span>{appearances.length > 0 ? "Formes du portrait" : "+ Photo de forme"}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {(appearances.length > 0 || canEditForms) && (
           <fieldset
             aria-label={appearanceLabel}
             className="pointer-events-none absolute inset-0 z-20 min-w-0"
           >
             <div className="pointer-events-auto absolute bottom-2 right-2 flex max-h-[calc(100%-1rem)] flex-col gap-1.5 overflow-y-auto">
               {appearances.map((appearance) => (
-                <button
-                  key={appearance.id}
-                  type="button"
-                  aria-label={appearance.label}
-                  aria-pressed={selected?.id === appearance.id}
-                  onClick={() =>
-                    setSelectedId((current) => (current === appearance.id ? null : appearance.id))
-                  }
-                  className={`group/appearance relative size-10 shrink-0 overflow-hidden rounded-lg border-2 bg-black/75 p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${selected?.id === appearance.id ? "border-dbz-orange" : "border-white/50 hover:border-white"}`}
-                >
-                  <WikiImg
-                    src={appearance.image}
-                    alt=""
-                    sizes="40px"
-                    loading="lazy"
-                    className="object-cover transition-transform group-hover/appearance:scale-110"
-                    placeholderClassName="absolute inset-0 flex items-center justify-center rounded-md bg-dbz-card"
-                  />
-                </button>
+                <div key={appearance.id} className="relative">
+                  <button
+                    type="button"
+                    aria-label={appearance.label}
+                    aria-pressed={selected?.id === appearance.id}
+                    onClick={() =>
+                      setSelectedId((current) =>
+                        current === appearance.id ? null : appearance.id,
+                      )
+                    }
+                    className={`group/appearance relative size-10 shrink-0 overflow-hidden rounded-lg border-2 bg-black/75 p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${selected?.id === appearance.id ? "border-dbz-orange" : "border-white/50 hover:border-white"}`}
+                  >
+                    <WikiImg
+                      src={appearance.image}
+                      alt=""
+                      sizes="40px"
+                      loading="lazy"
+                      className="object-cover transition-transform group-hover/appearance:scale-110"
+                      placeholderClassName="absolute inset-0 flex items-center justify-center rounded-md bg-dbz-card"
+                    />
+                  </button>
+                  {canEditForms && (
+                    <button
+                      type="button"
+                      title={`Modifier la photo : ${appearance.label}`}
+                      aria-label={`Modifier la photo : ${appearance.label}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedId(appearance.id);
+                        setEditTarget(appearance);
+                      }}
+                      className="absolute -left-1.5 -top-1.5 z-30 flex size-5 items-center justify-center rounded-full border border-black bg-dbz-orange text-black shadow transition-transform hover:scale-110"
+                    >
+                      <Pencil className="size-2.5" aria-hidden />
+                    </button>
+                  )}
+                </div>
               ))}
+              {canEditForms && (
+                <button
+                  type="button"
+                  title="Ajouter une photo de forme"
+                  aria-label="Ajouter une photo de forme"
+                  onClick={() => setEditTarget("new")}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-dbz-orange/70 bg-black/75 text-dbz-orange transition-colors hover:border-dbz-orange hover:bg-dbz-orange hover:text-black"
+                >
+                  <Plus className="size-4" aria-hidden />
+                </button>
+              )}
             </div>
           </fieldset>
         )}
       </div>
+
+      {editTarget && editContext && (
+        <AdminQuickEditDrawer
+          table="db_character_variants"
+          id={editContext.variantId}
+          characterId={editContext.characterId}
+          variantSeed={editContext.variantSeed}
+          displayedAppearances={appearances}
+          initialAppearance={editTarget === "list" ? null : editTarget}
+          title={`Formes · ${editContext.variantTitle}`}
+          panel="variant-appearances"
+          onClose={() => setEditTarget(null)}
+        />
+      )}
     </>
   );
 }

@@ -794,8 +794,24 @@ export default async function CharacterPage({
       ? resolveCharacterSagaVisual(activeVariant.slug, character.id, activeVariant.sagaSlug)
       : null;
   if (activeVariant && curatedSagaVisual?.appearances?.length) {
+    const normAppLabel = (s: string | null | undefined) =>
+      (s ?? "")
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    const existingLabels = new Set(
+      activePortraitAppearances.flatMap((item) =>
+        [normAppLabel(item.transformationName), normAppLabel(item.altText)].filter(Boolean),
+      ),
+    );
     curatedSagaVisual.appearances.forEach((appearance, index) => {
-      if (!activePortraitAppearances.some((item) => item.image === appearance.image)) {
+      const labelKey = normAppLabel(appearance.label);
+      if (
+        !activePortraitAppearances.some((item) => item.image === appearance.image) &&
+        (!labelKey || !existingLabels.has(labelKey))
+      ) {
         activePortraitAppearances.push({
           id: -9200 - index,
           variantId: activeVariant.id,
@@ -2628,6 +2644,55 @@ export default async function CharacterPage({
     firstVolume != null ||
     firstEpisode != null;
 
+  const portraitAppearanceItems = activePortraitAppearances.map((appearance) => ({
+    id: appearance.id,
+    image: appearance.image,
+    label: appearance.transformationName || appearance.altText.trim() || versionT("appearance"),
+  }));
+  const activeVariantSeedForEdit = activeVariant
+    ? {
+        characterId: character.id,
+        slug: activeVariant.slug,
+        sagaId: activeVariant.sagaId > 0 ? activeVariant.sagaId : null,
+        sagaSlug: activeVariant.sagaSlug,
+        sagaName: activeVariant.sagaName,
+        sagaSeries: activeVariant.sagaSeries,
+        label: activeVariant.label,
+        displayName: activeVariant.displayName,
+        nameJa: activeVariant.nameJa,
+        form: activeVariant.form,
+        image: activeVariant.image,
+        age: activeVariant.age,
+        powerLevel: activeVariant.powerLevel,
+        ki: activeVariant.ki,
+        maxKi: activeVariant.maxKi,
+        role: activeVariant.role,
+        affiliation: activeVariant.affiliation,
+        summary: activeVariant.summary,
+        article: activeVariant.article,
+      }
+    : {
+        characterId: character.id,
+        slug: `${character.slug}-base`,
+        sagaId: character.debutSagaId ?? null,
+        sagaSlug: null,
+        sagaName: pageCharacterName,
+        sagaSeries: null,
+        label: pageCharacterName,
+        displayName: pageCharacterName,
+        nameJa: character.nameJa,
+        form: "Base",
+        image: heroImage ?? null,
+        age: null,
+        powerLevel: null,
+        ki: character.ki,
+        maxKi: character.maxKi,
+        role: null,
+        affiliation: character.affiliation,
+        summary: character.description,
+        article: null,
+      };
+
   const infobox = (
     <div className="wiki-infobox">
       <AdminEditModeOnly>
@@ -2657,69 +2722,47 @@ export default async function CharacterPage({
             }}
           />
           <div className="flex flex-wrap items-center gap-1.5">
-            {activeVariant && (() => {
-              const activeVariantSeed = {
-                characterId: character.id,
-                slug: activeVariant.slug,
-                sagaId: activeVariant.sagaId > 0 ? activeVariant.sagaId : null,
-                sagaSlug: activeVariant.sagaSlug,
-                sagaName: activeVariant.sagaName,
-                sagaSeries: activeVariant.sagaSeries,
-                label: activeVariant.label,
-                displayName: activeVariant.displayName,
-                nameJa: activeVariant.nameJa,
-                form: activeVariant.form,
-                image: activeVariant.image,
-                age: activeVariant.age,
-                powerLevel: activeVariant.powerLevel,
-                ki: activeVariant.ki,
-                maxKi: activeVariant.maxKi,
-                role: activeVariant.role,
-                affiliation: activeVariant.affiliation,
-                summary: activeVariant.summary,
-                article: activeVariant.article,
-              };
-              return (
-                <>
-                  <AdminInlineEditButton
-                    href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                    label={tw("variant")}
-                    drawer={{
-                      table: "db_character_variants",
-                      id: activeVariant.id,
-                      characterId: character.id,
-                      variantSeed: activeVariantSeed,
-                      title: `Variante · ${activeVariant.sagaName}`,
-                      fields: [
-                        "image",
-                        "label",
-                        "displayName",
-                        "form",
-                        "age",
-                        "powerLevel",
-                        "ki",
-                        "maxKi",
-                        "role",
-                        "affiliation",
-                        "summary",
-                      ],
-                    }}
-                  />
-                  <AdminInlineEditButton
-                    href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
-                    label={tw("appearances")}
-                    drawer={{
-                      table: "db_character_variants",
-                      id: activeVariant.id,
-                      characterId: character.id,
-                      variantSeed: activeVariantSeed,
-                      title: `Apparences · ${activeVariant.sagaName}`,
-                      panel: "variant-appearances",
-                    }}
-                  />
-                </>
-              );
-            })()}
+            {activeVariant && (
+              <>
+                <AdminInlineEditButton
+                  href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                  label={tw("variant")}
+                  drawer={{
+                    table: "db_character_variants",
+                    id: activeVariant.id,
+                    characterId: character.id,
+                    variantSeed: activeVariantSeedForEdit,
+                    title: `Variante · ${activeVariant.sagaName}`,
+                    fields: [
+                      "image",
+                      "label",
+                      "displayName",
+                      "form",
+                      "age",
+                      "powerLevel",
+                      "ki",
+                      "maxKi",
+                      "role",
+                      "affiliation",
+                      "summary",
+                    ],
+                  }}
+                />
+                <AdminInlineEditButton
+                  href={`/admin/wiki/studio/db_character_variants/${activeVariant.id}`}
+                  label={tw("appearances")}
+                  drawer={{
+                    table: "db_character_variants",
+                    id: activeVariant.id,
+                    characterId: character.id,
+                    variantSeed: activeVariantSeedForEdit,
+                    displayedAppearances: portraitAppearanceItems,
+                    title: `Apparences · ${activeVariant.sagaName}`,
+                    panel: "variant-appearances",
+                  }}
+                />
+              </>
+            )}
             <AdminInlineEditButton
               href={`/admin/wiki/studio/db_characters/${character.id}`}
               label={tw("arcs")}
@@ -2763,15 +2806,16 @@ export default async function CharacterPage({
         src={heroImage}
         fallback={heroImage === character.image ? character.portraitXv2 : character.image}
         alt={pageCharacterName}
-        appearances={activePortraitAppearances.map((appearance) => ({
-          id: appearance.id,
-          image: appearance.image,
-          label:
-            appearance.transformationName || appearance.altText.trim() || versionT("appearance"),
-        }))}
+        appearances={portraitAppearanceItems}
         appearanceLabel={versionT("appearance")}
         officialLabel={versionT("officialData")}
         viewTransitionName={`character-img-${character.id}`}
+        editContext={{
+          characterId: character.id,
+          variantId: activeVariant?.id ?? -99000 - character.id,
+          variantTitle: activeVariant?.sagaName ?? pageCharacterName,
+          variantSeed: activeVariantSeedForEdit,
+        }}
       />
 
       <CharacterPageSelectors

@@ -21,6 +21,7 @@ export interface AdminDrawerTarget {
   panel?: QuickEditPanelKind;
   characterId?: string | number;
   variantSeed?: CuratedVariantSeed;
+  displayedAppearances?: Array<{ id: number; image: string; label: string }>;
 }
 
 // ── Store partagé du mode édition sur les fiches publiques ───────────────────
@@ -201,6 +202,7 @@ export function AdminInlineEditButton({
             panel={drawer.panel}
             characterId={drawer.characterId}
             variantSeed={drawer.variantSeed}
+            displayedAppearances={drawer.displayedAppearances}
             onClose={() => setOpen(false)}
             onSaved={onSaved}
           />

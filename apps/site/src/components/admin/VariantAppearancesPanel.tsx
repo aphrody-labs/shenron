@@ -17,14 +17,33 @@ import {
 
 type Row = Record<string, unknown>;
 
+interface DisplayedAppearance {
+  id: number;
+  image: string;
+  label: string;
+}
+
+function normLabel(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 export function VariantAppearancesPanel({
   variantId,
   characterId,
   variantSeed,
+  displayedAppearances = [],
+  initialAppearance = null,
 }: {
   variantId: string;
   characterId: string;
   variantSeed?: CuratedVariantSeed;
+  displayedAppearances?: DisplayedAppearance[];
+  initialAppearance?: DisplayedAppearance | "new" | null;
 }) {
   const tw = useTranslations("wikiAdminUi");
   const router = useRouter();
@@ -38,6 +57,7 @@ export function VariantAppearancesPanel({
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [didInitTarget, setDidInitTarget] = useState(false);
 
   useEffect(() => {
     setResolvedVariantId(variantId);
@@ -81,12 +101,52 @@ export function VariantAppearancesPanel({
     [transfos],
   );
 
+  const matchTransfoId = (label: string): string => {
+    const wanted = normLabel(label);
+    if (!wanted) return "";
+    const exact = transfos.find((t) => normLabel(String(t.name ?? "")) === wanted);
+    if (exact) return String(exact.id);
+    const partial = transfos.find((t) => {
+      const n = normLabel(String(t.name ?? ""));
+      return n.length >= 3 && (wanted.includes(n) || n.includes(wanted));
+    });
+    return partial ? String(partial.id) : "";
+  };
+
+  const curatedOnlyAppearances = useMemo(() => {
+    const dbLabels = new Set(
+      rows.map((r) => {
+        const tid = r.transformationId != null ? Number(r.transformationId) : null;
+        return normLabel(
+          (tid != null ? transfoNameMap.get(tid) : null) || (r.altText ? String(r.altText) : ""),
+        );
+      }),
+    );
+    const dbImages = new Set(rows.map((r) => String(r.image ?? "").trim()));
+    return displayedAppearances.filter((app) => {
+      if (app.id > 0 && rows.some((r) => Number(r.id) === app.id)) return false;
+      if (dbImages.has(app.image.trim())) return false;
+      const n = normLabel(app.label);
+      if (n && dbLabels.has(n)) return false;
+      return true;
+    });
+  }, [displayedAppearances, rows, transfoNameMap]);
+
   const startEdit = (row: Row) => {
     setEditingId(Number(row.id));
     setImage(row.image != null ? String(row.image) : "");
     setAltText(row.altText != null ? String(row.altText) : "");
     setTransformationId(row.transformationId != null ? String(row.transformationId) : "");
     setAdding(false);
+    setStatus(null);
+  };
+
+  const startCuratedOverride = (app: DisplayedAppearance) => {
+    setAdding(true);
+    setEditingId(null);
+    setImage(app.image);
+    setAltText(app.label);
+    setTransformationId(matchTransfoId(app.label));
     setStatus(null);
   };
 
@@ -98,6 +158,25 @@ export function VariantAppearancesPanel({
     setTransformationId("");
     setStatus(null);
   };
+
+  useEffect(() => {
+    if (didInitTarget || !initialAppearance) return;
+    if (initialAppearance === "new") {
+      setDidInitTarget(true);
+      startNew();
+      return;
+    }
+    if (hasPersistedVariant && listQuery.isLoading) return;
+    setDidInitTarget(true);
+    if (initialAppearance.id > 0) {
+      const match = rows.find((r) => Number(r.id) === initialAppearance.id);
+      if (match) {
+        startEdit(match);
+        return;
+      }
+    }
+    startCuratedOverride(initialAppearance);
+  }, [didInitTarget, hasPersistedVariant, initialAppearance, listQuery.isLoading, rows]);
 
   const save = async () => {
     if (!image.trim() || saving) return;
@@ -150,7 +229,7 @@ export function VariantAppearancesPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-white/65">
-          {tw("variantAppearancesIntro", { count: rows.length })}
+          {tw("variantAppearancesIntro", { count: rows.length + curatedOnlyAppearances.length })}
         </p>
         <button type="button" onClick={startNew} className="btn btn-primary h-8 px-3 text-xs">
           <Plus className="h-3.5 w-3.5" /> {tw("addAppearance")}
@@ -259,6 +338,28 @@ export function VariantAppearancesPanel({
               </div>
             );
           })}
+          {curatedOnlyAppearances.map((app) => (
+            <div
+              key={`curated-${app.id}`}
+              className="overflow-hidden rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-2 space-y-2"
+            >
+              <div className="aspect-[3/4] overflow-hidden rounded-lg bg-black/40">
+                <img
+                  src={assetUrl(app.image)}
+                  alt={app.label}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <p className="truncate text-xs font-semibold text-white">{app.label}</p>
+              <button
+                type="button"
+                onClick={() => startCuratedOverride(app)}
+                className="w-full rounded border border-dbz-orange/40 bg-dbz-orange/15 py-1 text-[10px] font-bold uppercase text-dbz-orange hover:bg-dbz-orange hover:text-black"
+              >
+                {tw("edit")}
+              </button>
+            </div>
+          ))}
         </div>
       )}
     </div>

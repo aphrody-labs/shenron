@@ -42,6 +42,8 @@ export interface QuickEditDrawerProps {
   panel?: QuickEditPanelKind;
   characterId?: string | number;
   variantSeed?: CuratedVariantSeed;
+  displayedAppearances?: Array<{ id: number; image: string; label: string }>;
+  initialAppearance?: { id: number; image: string; label: string } | "new" | null;
   onClose: () => void;
   onSaved?: (row: Record<string, unknown>) => void;
 }
@@ -62,6 +64,8 @@ function AdminQuickEditDrawerInner({
   panel,
   characterId,
   variantSeed,
+  displayedAppearances,
+  initialAppearance,
   onClose,
   onSaved,
 }: QuickEditDrawerProps) {
@@ -279,6 +283,8 @@ function AdminQuickEditDrawerInner({
               variantId={String(resolvedId)}
               characterId={effectiveCharacterId}
               variantSeed={variantSeed}
+              displayedAppearances={displayedAppearances}
+              initialAppearance={initialAppearance}
             />
           ) : panel === "variant-battles" ? (
             <VariantExtrasPanel variantId={String(id)} mode="battles" />
