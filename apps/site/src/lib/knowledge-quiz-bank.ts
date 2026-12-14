@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
+import { KNOWLEDGE_QUIZ_BANK_EXTENDED } from "./knowledge-quiz-bank-extended";
 
 /**
- * Banque de 100 questions canoniques & questions pièges Dragon Ball.
+ * Banque de plus de 1 200 questions canoniques & questions pièges Dragon Ball.
  * Strictly server-only : les index de réponses ne sont JAMAIS exposés au bundle client.
- * Sources : 42 tomes du manga original d'Akira Toriyama, DBS, films supervisés et databooks officiels.
+ * Sources : 42 tomes du manga original d'Akira Toriyama, DBS, Daima, films supervisés et databooks officiels.
  */
 
 export type QuizDifficulty = "easy" | "medium" | "hard" | "trap";
@@ -27,7 +28,7 @@ export interface QuizQuestion {
   source: string;
 }
 
-export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
+export const KNOWLEDGE_QUIZ_BANK_CORE: readonly QuizQuestion[] = [
   // ── NIVEAU APPRENTI (EASY · 15s · 25 questions) ─────────────────────────
   {
     id: "q001",
@@ -1400,6 +1401,11 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
       "Le Grand Prêtre révèle que Zeno comptait déjà effacer les 8 univers les plus faibles : en proposant le tournoi, Goku leur a involontairement offert une chance d'être sauvés !",
     source: "Manga Dragon Ball Super, Tome 6, Chapitre 28",
   },
+];
+
+export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
+  ...KNOWLEDGE_QUIZ_BANK_CORE,
+  ...KNOWLEDGE_QUIZ_BANK_EXTENDED,
 ];
 
 export const KNOWLEDGE_QUIZ_MAP: Record<string, QuizQuestion> = Object.fromEntries(

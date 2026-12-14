@@ -18,11 +18,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Épreuve de Connaissance — Quizz Dragon Ball Infini | DBFR",
   description:
-    "Teste tes connaissances sur Dragon Ball sans arrêt (100 questions sourcées & pièges avec compte à rebours anti-triche), obtiens ta note de 1 à 10 sur ton profil et grimpe dans le classement communautaire.",
+    "Teste tes connaissances sur Dragon Ball sans arrêt (plus de 1 200 questions sourcées & pièges avec compte à rebours anti-triche), obtiens ta note de 1 à 10 sur ton profil et grimpe dans le classement communautaire.",
   ...ogMeta({
     title: "Épreuve de Connaissance — Quizz Dragon Ball Infini",
     description:
-      "100 questions canoniques & pièges, chrono anti-triche, note /10 sur ton profil et classement des érudits Dragon Ball FR.",
+      "Plus de 1 200 questions canoniques & pièges, chrono anti-triche, note /10 sur ton profil et classement des érudits Dragon Ball FR.",
     canonical: "/quiz",
   }),
 };

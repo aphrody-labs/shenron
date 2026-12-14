@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   ...ogMeta({
     title: "Épreuve de Connaissance — Quizz Dragon Ball",
     description:
-      "100 questions canoniques & pièges, chrono anti-triche, note /10 sur ton profil et classement communautaire.",
+      "Plus de 1 200 questions canoniques & pièges, chrono anti-triche, note /10 sur ton profil et classement communautaire.",
     canonical: "/quiz",
   }),
 };

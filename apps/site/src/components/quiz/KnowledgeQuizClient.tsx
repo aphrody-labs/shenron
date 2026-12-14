@@ -180,7 +180,7 @@ export function KnowledgeQuizClient({
           body: JSON.stringify({
             action: "next",
             difficulty: diff,
-            excludeIds: seenIds.slice(-90),
+            excludeIds: seenIds.slice(-500),
           }),
         });
         const data = (await res.json().catch(() => null)) as {
@@ -199,7 +199,7 @@ export function KnowledgeQuizClient({
         setTotalMs(ms);
         setTimeLeftMs(ms);
         deadlineRef.current = Date.now() + ms;
-        setSeenIds((prev) => [...prev.slice(-90), data.question!.id]);
+        setSeenIds((prev) => [...prev.slice(-500), data.question!.id]);
       } finally {
         setLoadingNext(false);
       }

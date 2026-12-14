@@ -51,7 +51,7 @@ export async function POST(req: Request) {
         ? rawDiff
         : "mixed";
     const excludeIds = Array.isArray(body.excludeIds)
-      ? body.excludeIds.filter((x): x is string => typeof x === "string").slice(-95)
+      ? body.excludeIds.filter((x): x is string => typeof x === "string").slice(-500)
       : [];
 
     const q = pickNextQuizQuestion(difficulty, excludeIds);
