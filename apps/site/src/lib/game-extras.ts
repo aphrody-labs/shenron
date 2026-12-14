@@ -79,10 +79,29 @@ export function decodeTeamShare(param: string | null | undefined): SharedTeamPay
   }
 }
 
+function loadImageSafe(src?: string): Promise<HTMLImageElement | null> {
+  if (!src || typeof Image === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timer = setTimeout(() => resolve(null), 3500);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    const isExternal = src.startsWith("https://");
+    img.src = isExternal ? `/api/games/art-proxy?url=${encodeURIComponent(src)}` : src;
+  });
+}
+
 /**
- * Generates and downloads a crisp 1200x420 PNG team card directly in the browser.
+ * Generates and downloads a crisp 1200x460 e-sport PNG team card with REAL official artworks & element/type orbs.
  */
-export function exportTeamBannerPng(opts: {
+export async function exportTeamBannerPng(opts: {
   game: "legends" | "dokkan";
   teamName: string;
   headlineMetric: string;
@@ -94,23 +113,33 @@ export function exportTeamBannerPng(opts: {
     starsText: string;
     statLine: string;
     accentColor: string;
+    imageUrl?: string;
+    orbUrl?: string;
   }>;
-}): void {
+}): Promise<void> {
   if (typeof document === "undefined") return;
   const W = 1200;
-  const H = 430;
+  const H = 460;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
+  // Preload all 6 artworks + orbs in parallel
+  const loadedArts = await Promise.all(
+    opts.cards.slice(0, 6).map(async (c) => ({
+      art: await loadImageSafe(c?.imageUrl),
+      orb: await loadImageSafe(c?.orbUrl),
+    })),
+  );
+
   // Background gradient
   const bg = ctx.createLinearGradient(0, 0, W, H);
   if (opts.game === "legends") {
     bg.addColorStop(0, "#121026");
-    bg.addColorStop(0.55, "#0d1326");
-    bg.addColorStop(1, "#1a1029");
+    bg.addColorStop(0.55, "#0b1122");
+    bg.addColorStop(1, "#1c102d");
   } else {
     bg.addColorStop(0, "#240e16");
     bg.addColorStop(0.55, "#111322");
@@ -119,111 +148,137 @@ export function exportTeamBannerPng(opts: {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle top accent bar
+  // Top accent bar
   ctx.fillStyle = opts.game === "legends" ? "#fbbf24" : "#ef4444";
   ctx.fillRect(0, 0, W, 6);
 
   // Header
   ctx.fillStyle = opts.game === "legends" ? "#fbbf24" : "#f87171";
-  ctx.font = "bold 14px system-ui, sans-serif";
+  ctx.font = "bold 13px system-ui, sans-serif";
   ctx.fillText(
     opts.game === "legends"
-      ? "DRAGON BALL LEGENDS · TEAM CARD · DRAGONBALLFR.COM"
-      : "DOKKAN BATTLE · TEAM CARD · DRAGONBALLFR.COM",
+      ? "DRAGON BALL LEGENDS · CARTE D'ÉQUIPE · DRAGONBALLFR.COM"
+      : "DOKKAN BATTLE · CARTE D'ÉQUIPE · DRAGONBALLFR.COM",
     36,
-    40,
+    38,
   );
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 30px system-ui, sans-serif";
-  ctx.fillText(opts.teamName.slice(0, 42), 36, 78);
+  ctx.fillText(opts.teamName.slice(0, 42), 36, 76);
 
   ctx.fillStyle = "#38bdf8";
   ctx.font = "bold 18px system-ui, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText(opts.headlineMetric, W - 36, 52);
+  ctx.fillText(opts.headlineMetric, W - 36, 50);
   ctx.fillStyle = "#cbd5e1";
   ctx.font = "600 14px system-ui, sans-serif";
-  ctx.fillText(opts.subMetric, W - 36, 76);
+  ctx.fillText(opts.subMetric, W - 36, 74);
   ctx.textAlign = "left";
 
-  // 6 Square cards in a single row
+  // 6 Square artwork cards in a single row
   const padX = 36;
   const gap = 14;
-  const cardSize = Math.floor((W - padX * 2 - gap * 5) / 6); // ~176px square!
-  const startY = 112;
+  const cardSize = Math.floor((W - padX * 2 - gap * 5) / 6); // 176px square
+  const cardH = cardSize + 84;
+  const startY = 104;
 
   for (let i = 0; i < 6; i++) {
     const c = opts.cards[i];
+    const media = loadedArts[i];
     const x = padX + i * (cardSize + gap);
     const y = startY;
 
-    // Card box
-    ctx.fillStyle = "rgba(15, 20, 36, 0.92)";
-    ctx.strokeStyle = i === 0 ? (opts.game === "legends" ? "#fbbf24" : "#ef4444") : "rgba(255,255,255,0.18)";
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, cardSize, cardH, 14);
+    ctx.clip();
+
+    // Base fill
+    ctx.fillStyle = "#0e1322";
+    ctx.fillRect(x, y, cardSize, cardH);
+
+    // Real character artwork in top square!
+    if (media?.art) {
+      const iw = media.art.naturalWidth || 1;
+      const ih = media.art.naturalHeight || 1;
+      const scale = Math.max(cardSize / iw, cardSize / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = x + (cardSize - dw) / 2;
+      const dy = y + (cardSize - dh) * 0.2;
+      ctx.drawImage(media.art, dx, dy, dw, dh);
+
+      // Subtle bottom fade over artwork
+      const fade = ctx.createLinearGradient(x, y + cardSize * 0.45, x, y + cardSize);
+      fade.addColorStop(0, "rgba(10,14,26,0)");
+      fade.addColorStop(1, "rgba(10,14,26,0.96)");
+      ctx.fillStyle = fade;
+      ctx.fillRect(x, y + cardSize * 0.45, cardSize, cardSize * 0.55);
+    }
+
+    if (c) {
+      // Slot pill top-left
+      ctx.fillStyle = i === 0 ? (opts.game === "legends" ? "#fbbf24" : "#ef4444") : "rgba(0,0,0,0.72)";
+      ctx.beginPath();
+      ctx.roundRect(x + 8, y + 8, 66, 20, 6);
+      ctx.fill();
+      ctx.fillStyle = i === 0 ? (opts.game === "legends" ? "#09090b" : "#ffffff") : "#e2e8f0";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.fillText(c.slotLabel, x + 14, y + 21);
+
+      // Official Element/Type Orb top-right
+      if (media?.orb) {
+        ctx.drawImage(media.orb, x + cardSize - 36, y + 6, 30, 30);
+      } else {
+        ctx.fillStyle = c.accentColor;
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(c.badge, x + cardSize - 10, y + 22);
+        ctx.textAlign = "left";
+      }
+
+      // Stars row on artwork bottom
+      ctx.fillStyle = c.starsText.includes("R") ? "#fb7185" : "#facc15";
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.fillText(c.starsText, x + 10, y + cardSize - 8);
+
+      // Footer info box
+      ctx.fillStyle = "#0a0e1a";
+      ctx.fillRect(x, y + cardSize, cardSize, cardH - cardSize);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px system-ui, sans-serif";
+      const words = c.name.split(" ");
+      let line1 = "";
+      let line2 = "";
+      for (const w of words) {
+        if ((line1 + " " + w).trim().length <= 18) line1 = (line1 + " " + w).trim();
+        else line2 = (line2 + " " + w).trim();
+      }
+      ctx.fillText(line1, x + 10, y + cardSize + 22);
+      if (line2) ctx.fillText(line2.slice(0, 19), x + 10, y + cardSize + 39);
+
+      ctx.fillStyle = "#6ee7b7";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.fillText(c.statLine, x + 10, y + cardH - 12);
+    }
+
+    ctx.restore();
+
+    // Card border
+    ctx.strokeStyle =
+      i === 0 ? (opts.game === "legends" ? "#fbbf24" : "#ef4444") : "rgba(255,255,255,0.22)";
     ctx.lineWidth = i === 0 ? 3 : 1.5;
     ctx.beginPath();
-    ctx.roundRect(x, y, cardSize, cardSize + 52, 14);
-    ctx.fill();
+    ctx.roundRect(x, y, cardSize, cardH, 14);
     ctx.stroke();
-
-    if (!c) {
-      ctx.fillStyle = "#64748b";
-      ctx.font = "600 13px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Emplacement vide", x + cardSize / 2, y + cardSize / 2);
-      ctx.textAlign = "left";
-      continue;
-    }
-
-    // Accent strip inside card
-    ctx.fillStyle = c.accentColor;
-    ctx.fillRect(x + 12, y + 12, cardSize - 24, 4);
-
-    // Slot label
-    ctx.fillStyle = i === 0 ? "#fbbf24" : "#94a3b8";
-    ctx.font = "bold 11px system-ui, sans-serif";
-    ctx.fillText(c.slotLabel, x + 12, y + 34);
-
-    // Badge (element/rarity)
-    ctx.fillStyle = c.accentColor;
-    ctx.font = "bold 12px system-ui, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(c.badge, x + cardSize - 12, y + 34);
-    ctx.textAlign = "left";
-
-    // Stars
-    ctx.fillStyle = c.starsText.includes("R") ? "#fb7185" : "#facc15";
-    ctx.font = "bold 15px system-ui, sans-serif";
-    ctx.fillText(c.starsText, x + 12, y + 66);
-
-    // Character Name (wrapped 2 lines)
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 15px system-ui, sans-serif";
-    const words = c.name.split(" ");
-    let line1 = "";
-    let line2 = "";
-    for (const w of words) {
-      if ((line1 + " " + w).trim().length <= 16) line1 = (line1 + " " + w).trim();
-      else line2 = (line2 + " " + w).trim();
-    }
-    ctx.fillText(line1, x + 12, y + 106);
-    if (line2) ctx.fillText(line2.slice(0, 17), x + 12, y + 126);
-
-    // Stats footer
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.beginPath();
-    ctx.roundRect(x + 8, y + cardSize - 2, cardSize - 16, 44, 8);
-    ctx.fill();
-    ctx.fillStyle = "#6ee7b7";
-    ctx.font = "bold 11px system-ui, sans-serif";
-    ctx.fillText(c.statLine, x + 14, y + cardSize + 24);
   }
 
   // Footer watermark
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fillStyle = "rgba(255,255,255,0.48)";
   ctx.font = "600 12px system-ui, sans-serif";
-  ctx.fillText("Généré sur dragonballfr.com — Partage ton équipe avec la communauté !", 36, H - 18);
+  ctx.fillText("dragonballfr.com — QG Dragon Ball Legends & Dokkan Battle", 36, H - 18);
 
   const link = document.createElement("a");
   link.download = `dbfr-${opts.game}-${opts.teamName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24) || "team"}.png`;

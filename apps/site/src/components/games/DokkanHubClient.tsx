@@ -40,10 +40,14 @@ import {
 } from "@/lib/game-extras";
 import {
   GameBoxAdvisorStrip,
+  GameBoxStatsDashboard,
   GameCommunityPanel,
   GameSummonSimulator,
+  GameTacticalGuide,
+  GameTeamComparator,
   type SummonUnitView,
 } from "@/components/games/GameExtrasPanels";
+import { DokkanUnitInspectorModal } from "@/components/games/GameUnitInspectorModal";
 import { GameArtworkCropModal } from "@/components/games/GameArtworkCropModal";
 
 interface Props {
@@ -124,7 +128,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const [pickerSearch, setPickerSearch] = useState("");
   const [pickerOnlyOwned, setPickerOnlyOwned] = useState(false);
   const [configUnitId, setConfigUnitId] = useState<string | null>(null);
+  const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
   const [cropUnitId, setCropUnitId] = useState<string | null>(null);
+  const [compareTeamId, setCompareTeamId] = useState<string>("");
 
   // Enhanced visual filters
   const [search, setSearch] = useState("");
@@ -419,7 +425,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   };
 
   const handleExportPng = () => {
-    exportTeamBannerPng({
+    void exportTeamBannerPng({
       game: "dokkan",
       teamName,
       headlineMetric: `${analysis.covered200}/6 à 200 % · PV ${analysis.totalTeamHp.toLocaleString("fr-FR")}`,
@@ -447,8 +453,54 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           starsText: `★ ${dupe}%`,
           statLine: `PV ${fmtStat(st.hp)} · ATQ ${fmtStat(st.atk)}`,
           accentColor: DOKKAN_TYPES[u.type].color,
+          imageUrl: boxState.crops?.[u.id]?.customUrl || u.imageUrl,
+          orbUrl: getDokkanTypeIcon(u.type, u.alignment),
         };
       }),
+    });
+  };
+
+  const handleExportBoxJson = () => {
+    const blob = new Blob([JSON.stringify(boxState, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dbfr-dokkan-box-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBoxJson = (file: File) => {
+    file
+      .text()
+      .then((txt) => {
+        const parsed = JSON.parse(txt) as Partial<DokkanBoxState>;
+        if (!parsed || typeof parsed !== "object") return;
+        updateBox((prev) => ({
+          owned: { ...prev.owned, ...(parsed.owned ?? {}) },
+          teams: Array.isArray(parsed.teams) && parsed.teams.length > 0 ? parsed.teams : prev.teams,
+          crops: { ...(prev.crops ?? {}), ...(parsed.crops ?? {}) },
+          supportMemoryId: parsed.supportMemoryId ?? prev.supportMemoryId,
+        }));
+      })
+      .catch(() => {});
+  };
+
+  const handleBulkAddVisible = () => {
+    const slice = filteredBox.slice(0, visibleCount);
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const u of slice) {
+        if (!nextOwned[u.id]) {
+          nextOwned[u.id] = {
+            dupePct: 55,
+            eza: Boolean(u.ezaAvailable),
+            seza: Boolean(u.sezaAvailable),
+            linkLevel: 10,
+          };
+        }
+      }
+      return { ...prev, owned: nextOwned };
     });
   };
 
@@ -678,6 +730,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         id: u.id,
         name: u.name,
         rarity: u.rarity,
+        episode: getDokkanUnitSaga(u),
         isTopPull: u.rarity === "LR",
         imageUrl: u.imageUrl,
         badgeIconUrl: getDokkanTypeIcon(u.type, u.alignment),
@@ -685,6 +738,42 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
       })),
     [fullRoster],
   );
+
+  const sagaProgress = useMemo(() => {
+    const map = new Map<string, { owned: number; total: number }>();
+    for (const u of fullRoster) {
+      const sg = getDokkanUnitSaga(u);
+      const cur = map.get(sg) ?? { owned: 0, total: 0 };
+      cur.total += 1;
+      if (boxState.owned[u.id]) cur.owned += 1;
+      map.set(sg, cur);
+    }
+    return [...map.entries()]
+      .map(([saga, v]) => ({ saga, ...v }))
+      .sort((a, b) => b.total - a.total);
+  }, [fullRoster, boxState.owned]);
+
+  const compareTeamSummary = useMemo(() => {
+    if (!compareTeamId) return null;
+    const saved = boxState.teams.find((t) => t.id === compareTeamId);
+    if (!saved) return null;
+    const res = analyzeDokkanTeam(
+      saved.slotIds,
+      boxState.owned,
+      unitMap,
+      saved.supportMemoryId ?? null,
+    );
+    return {
+      name: saved.name,
+      score: res.totalScore,
+      hp: res.totalTeamHp,
+      atk: res.avgUnitAtk,
+      synergyLabel: "Unités 200 %",
+      synergyValue: res.covered200,
+    };
+  }, [compareTeamId, boxState.teams, boxState.owned, unitMap]);
+
+  const inspectUnit = inspectUnitId ? unitMap[inspectUnitId] ?? null : null;
 
   const runBossCounter = () => {
     const boss = DOKKAN_BOSSES.find((b) => b.id === selectedBossId) ?? DOKKAN_BOSSES[0]!;
@@ -926,9 +1015,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         </button>
                       </div>
 
-                      <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                      <button
+                        type="button"
+                        onClick={() => setInspectUnitId(unit.id)}
+                        title="Ouvrir la fiche complète (courbe Potentiel & meilleurs partenaires de liens)"
+                        className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
+                      >
                         {unit.name}
-                      </div>
+                      </button>
                       <div className="truncate text-[9px] font-semibold text-amber-200/90">
                         {getDokkanUnitSaga(unit)}
                       </div>
@@ -1148,16 +1242,42 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             </div>
           </div>
 
+          <GameTeamComparator
+            teamA={{
+              name: teamName,
+              score: analysis.totalScore,
+              hp: analysis.totalTeamHp,
+              atk: analysis.avgUnitAtk,
+              synergyLabel: "Unités 200 %",
+              synergyValue: analysis.covered200,
+            }}
+            teamB={compareTeamSummary}
+            savedTeams={boxState.teams}
+            selectedCompareId={compareTeamId}
+            onSelectCompareId={setCompareTeamId}
+          />
+
           <GameBoxAdvisorStrip
             title="Assistant Priorités Link Leveling, EZA & Pièces Dokkan"
             items={boxAdvice}
           />
+
+          <GameTacticalGuide game="dokkan" />
         </section>
       )}
 
       {/* TAB 2: MA BOX (6 CARDS PER ROW + VISUAL ASSET FILTERS) */}
       {tab === "box" && (
         <section className="space-y-4">
+          <GameBoxStatsDashboard
+            totalUnits={fullRoster.length}
+            ownedCount={ownedCount}
+            sagaProgress={sagaProgress}
+            onExportJson={handleExportBoxJson}
+            onImportJson={handleImportBoxJson}
+            onBulkAddVisible={handleBulkAddVisible}
+            visibleCount={Math.min(visibleCount, filteredBox.length)}
+          />
           {/* Pro Visual Filter Panel */}
           <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-4 space-y-3">
             {/* Row 1: Search + Sort + Reset */}
@@ -1399,9 +1519,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       </button>
                     </div>
 
-                    <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                    <button
+                      type="button"
+                      onClick={() => setInspectUnitId(unit.id)}
+                      title="Ouvrir la fiche complète (meilleurs partenaires de liens)"
+                      className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
+                    >
                       {unit.name}
-                    </div>
+                    </button>
 
                     <div className="flex items-center justify-between text-[9px] font-bold">
                       <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
@@ -1956,6 +2081,19 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             </div>
           </div>
         </div>
+      )}
+
+      {/* UNIT INSPECTOR MODAL */}
+      {inspectUnit && (
+        <DokkanUnitInspectorModal
+          unit={inspectUnit}
+          entry={boxState.owned[inspectUnit.id]}
+          roster={fullRoster}
+          owned={boxState.owned}
+          onClose={() => setInspectUnitId(null)}
+          onAddToTeam={() => quickAddToTeam(inspectUnit.id)}
+          onOpenConfig={() => setConfigUnitId(inspectUnit.id)}
+        />
       )}
 
       {/* ARTWORK CROP MODAL */}

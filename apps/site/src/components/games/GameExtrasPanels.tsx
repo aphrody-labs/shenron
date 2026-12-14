@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { BoxAdviceItem } from "@/lib/game-extras";
 
@@ -9,11 +9,73 @@ export interface SummonUnitView {
   id: string;
   name: string;
   rarity: string;
+  episode?: string;
   isTopPull: boolean;
   imageUrl?: string;
   badgeIconUrl?: string;
   rarityIconUrl?: string;
 }
+
+interface ThemedBanner {
+  id: string;
+  label: string;
+  desc: string;
+  filter: (u: SummonUnitView) => boolean;
+}
+
+const LEGENDS_BANNERS: readonly ThemedBanner[] = [
+  {
+    id: "ultra",
+    label: "Portail ULTRA Vedette",
+    desc: "Taux ULTRA boostés · Pity garantie au 50e tirage",
+    filter: (u) => u.rarity === "ULTRA" || u.rarity === "LL",
+  },
+  {
+    id: "festival",
+    label: "Legends Festival (LL ×2)",
+    desc: "Tous les Legends Limited & Sparking récents",
+    filter: (u) => u.rarity === "LL",
+  },
+  {
+    id: "boo-fusion",
+    label: "Saga Boo & Guerriers Fusion",
+    desc: "Spécial Saga Boo, Gogeta, Vegetto & Gotenks",
+    filter: (u) => /boo|buu|gogeta|vegetto|vegito|gotenks/i.test(`${u.name} ${u.episode ?? ""}`),
+  },
+  {
+    id: "all",
+    label: "Portail Général (721 persos)",
+    desc: "L'intégralité du catalogue Dragon Ball Legends",
+    filter: (u) => u.isTopPull,
+  },
+];
+
+const DOKKAN_BANNERS: readonly ThemedBanner[] = [
+  {
+    id: "anniv",
+    label: "Portail Anniversaire LR",
+    desc: "Têtes d'affiche LR Dokkan Fest · Pity au 50e tirage",
+    filter: (u) => u.rarity === "LR",
+  },
+  {
+    id: "super-hero",
+    label: "Super Héros & Survie U7",
+    desc: "Beast Gohan, Ultra Instinct, Gogeta Blue, Gammas",
+    filter: (u) => /beast|ultra instinct|gogeta|gamma|jiren|vegeta|broly/i.test(`${u.name} ${u.episode ?? ""}`),
+  },
+  {
+    id: "extreme",
+    label: "Portail Boss & Extrême",
+    desc: "Broly, Cell, Freezer, Zamasu, Boo & Cooler",
+    filter: (u) => /broly|cell|frieza|freezer|zamasu|buu|boo|cooler|janemba|black/i.test(u.name),
+  },
+  {
+    id: "all",
+    label: "Portail Général (1 385 cartes)",
+    desc: "L'intégralité du catalogue Dokkan Battle",
+    filter: (u) => u.isTopPull,
+  },
+];
 
 export function GameSummonSimulator({
   game,
@@ -24,30 +86,46 @@ export function GameSummonSimulator({
   pool: SummonUnitView[];
   onAddPullsToBox: (unitIds: string[]) => void;
 }) {
+  const banners = game === "legends" ? LEGENDS_BANNERS : DOKKAN_BANNERS;
+  const [bannerId, setBannerId] = useState(banners[0]!.id);
   const [results, setResults] = useState<SummonUnitView[]>([]);
+  const [history, setHistory] = useState<Array<{ multiNum: number; banner: string; tops: string[] }>>(
+    [],
+  );
   const [bannerMsg, setBannerMsg] = useState<string>("");
   const [spent, setSpent] = useState(0);
+  const [totalPulls, setTotalPulls] = useState(0);
+  const [pityCounter, setPityCounter] = useState(0);
   const [totalTopPulls, setTotalTopPulls] = useState(0);
   const [addedToast, setAddedToast] = useState(false);
 
+  const activeBanner = banners.find((b) => b.id === bannerId) ?? banners[0]!;
   const currency = game === "legends" ? "Cristaux du Temps" : "Pierres du Dragon";
   const multiCost = game === "legends" ? 1000 : 50;
 
   const rollMulti = () => {
     if (pool.length === 0) return;
-    const topUnits = pool.filter((u) => u.isTopPull);
+    const featuredPool = pool.filter(activeBanner.filter);
+    const topUnits = featuredPool.length > 0 ? featuredPool : pool.filter((u) => u.isTopPull);
     const midUnits = pool.filter((u) => !u.isTopPull);
     const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
     const pulls: SummonUnitView[] = [];
     let topHits = 0;
+    let nextPity = pityCounter;
+
     for (let i = 0; i < 10; i++) {
+      nextPity++;
       const r = Math.random();
+      const hitPity = nextPity >= 50;
       const guaranteedSlot = i === 9;
-      const topRate = game === "legends" ? (guaranteedSlot ? 0.14 : 0.06) : guaranteedSlot ? 0.18 : 0.08;
-      if (topUnits.length > 0 && r < topRate) {
+      const topRate =
+        game === "legends" ? (guaranteedSlot ? 0.16 : 0.065) : guaranteedSlot ? 0.2 : 0.085;
+
+      if (topUnits.length > 0 && (hitPity || r < topRate)) {
         pulls.push(pick(topUnits));
         topHits++;
+        nextPity = 0;
       } else if (midUnits.length > 0) {
         pulls.push(pick(midUnits));
       } else {
@@ -57,20 +135,34 @@ export function GameSummonSimulator({
 
     setResults(pulls);
     setSpent((s) => s + multiCost);
+    setTotalPulls((n) => n + 10);
+    setPityCounter(nextPity);
     setTotalTopPulls((t) => t + topHits);
     setAddedToast(false);
+
+    const topNames = pulls.filter((p) => p.isTopPull || activeBanner.filter(p)).map((p) => p.name);
+    setHistory((prev) =>
+      [
+        {
+          multiNum: Math.floor((totalPulls + 10) / 10),
+          banner: activeBanner.label,
+          tops: topNames.slice(0, 3),
+        },
+        ...prev,
+      ].slice(0, 6),
+    );
 
     if (topHits >= 2) {
       setBannerMsg(
         game === "legends"
-          ? "🔥 CIEL ROUGE + SHENRON + BROLY ! DOUBLE TIRAGE ULTRA / LL !"
-          : "🔥 WHIS REWIND + ZENO ! DOUBLE TIRAGE LR GARANTI !",
+          ? "🔥 CIEL ROUGE + SHENRON + BROLY ! DOUBLE TIRAGE VEDETTE !"
+          : "🔥 WHIS REWIND + ZENO ! DOUBLE TIRAGE LR VEDETTE !",
       );
     } else if (topHits === 1) {
       setBannerMsg(
         game === "legends"
-          ? "⚡ CRAQUAGE D'ÉCRAN ! Un combattant ULTRA / Legends Limited apparaît !"
-          : "⚡ FUSION VEGITO BLUE ! Un LR Dokkan Fest rejoint le tirage !",
+          ? "⚡ CRAQUAGE D'ÉCRAN ! Une Vedette du portail apparaît !"
+          : "⚡ FUSION VEGITO BLUE ! Un LR Vedette rejoint le tirage !",
       );
     } else {
       setBannerMsg(
@@ -96,15 +188,39 @@ export function GameSummonSimulator({
             : "border-red-400/40 bg-gradient-to-br from-red-500/12 via-zinc-950 to-amber-500/12"
         }`}
       >
+        {/* Banner Selector */}
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {banners.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => setBannerId(b.id)}
+              className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                bannerId === b.id
+                  ? game === "legends"
+                    ? "border-amber-400 bg-amber-400/20"
+                    : "border-red-400 bg-red-500/20"
+                  : "border-white/12 bg-black/45 hover:border-white/25"
+              }`}
+            >
+              <div className="text-xs font-extrabold text-white">{b.label}</div>
+              <div className="mt-0.5 text-[10px] text-zinc-300 leading-snug">{b.desc}</div>
+            </button>
+          ))}
+        </div>
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-extrabold text-white">
-              Simulateur d&apos;Invocations {game === "legends" ? "Legends" : "Dokkan"} (Multi ×10)
-            </h2>
-            <p className="text-xs text-zinc-300 mt-0.5">
-              Teste ta chance sur tout le catalogue officiel ({pool.length} personnages) et ajoute
-              tes tirages directement dans ta Box !
-            </p>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+            <span className="rounded-lg border border-white/10 bg-black/45 px-3 py-1.5">
+              Dépensés : <strong className="text-amber-300">{spent.toLocaleString("fr-FR")}</strong>{" "}
+              {currency}
+            </span>
+            <span className="rounded-lg border border-white/10 bg-black/45 px-3 py-1.5">
+              Vedettes : <strong className="text-emerald-300">{totalTopPulls}</strong>
+            </span>
+            <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-sky-200">
+              Pity : <strong>{pityCounter}/50</strong>
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -131,21 +247,11 @@ export function GameSummonSimulator({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
-          <span className="rounded-lg border border-white/10 bg-black/45 px-3 py-1.5">
-            Dépensés : <strong className="text-amber-300">{spent.toLocaleString("fr-FR")}</strong>{" "}
-            {currency}
-          </span>
-          <span className="rounded-lg border border-white/10 bg-black/45 px-3 py-1.5">
-            {game === "legends" ? "ULTRA / LL obtenus" : "LR obtenus"} :{" "}
-            <strong className="text-emerald-300">{totalTopPulls}</strong>
-          </span>
-          {bannerMsg && (
-            <span className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-3 py-1.5 font-bold text-amber-200">
-              {bannerMsg}
-            </span>
-          )}
-        </div>
+        {bannerMsg && (
+          <div className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200">
+            {bannerMsg}
+          </div>
+        )}
 
         {results.length > 0 && (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
@@ -194,7 +300,7 @@ export function GameSummonSimulator({
                 <div className="relative z-10 mt-auto">
                   {u.isTopPull && (
                     <span className="inline-block rounded bg-amber-400 px-1.5 py-0.5 text-[8px] font-black text-zinc-950 mb-0.5">
-                      ★ JACKPOT
+                      ★ VEDETTE
                     </span>
                   )}
                   <div className="truncate text-[11px] font-extrabold text-white drop-shadow">
@@ -205,7 +311,274 @@ export function GameSummonSimulator({
             ))}
           </div>
         )}
+
+        {history.length > 0 && (
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3 space-y-1.5">
+            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
+              Historique de la session
+            </div>
+            {history.map((h) => (
+              <div key={h.multiNum} className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-zinc-400">
+                  Multi #{h.multiNum} · {h.banner}
+                </span>
+                <span className="truncate font-bold text-amber-200">
+                  {h.tops.length > 0 ? h.tops.join(", ") : "Tirage standard"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
+
+export interface CompareTeamSummary {
+  name: string;
+  score: number;
+  hp: number;
+  atk: number;
+  synergyLabel: string;
+  synergyValue: number;
+}
+
+export function GameTeamComparator({
+  teamA,
+  teamB,
+  savedTeams,
+  selectedCompareId,
+  onSelectCompareId,
+}: {
+  teamA: CompareTeamSummary;
+  teamB: CompareTeamSummary | null;
+  savedTeams: Array<{ id: string; name: string }>;
+  selectedCompareId: string;
+  onSelectCompareId: (id: string) => void;
+}) {
+  if (savedTeams.length === 0) return null;
+
+  const renderBar = (label: string, valA: number, valB: number, suffix = "") => {
+    const max = Math.max(1, valA, valB);
+    const pctA = Math.round((valA / max) * 100);
+    const pctB = Math.round((valB / max) * 100);
+    return (
+      <div className="space-y-1">
+        <div className="flex justify-between text-[11px] font-bold">
+          <span className={valA >= valB ? "text-emerald-300" : "text-zinc-400"}>
+            {valA.toLocaleString("fr-FR")}
+            {suffix}
+          </span>
+          <span className="text-zinc-400 uppercase text-[10px]">{label}</span>
+          <span className={valB >= valA ? "text-sky-300" : "text-zinc-400"}>
+            {valB.toLocaleString("fr-FR")}
+            {suffix}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5 h-2">
+          <div className="flex justify-end rounded-full bg-white/10 overflow-hidden">
+            <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${pctA}%` }} />
+          </div>
+          <div className="rounded-full bg-white/10 overflow-hidden">
+            <div className="h-full bg-sky-400 rounded-full" style={{ width: `${pctB}%` }} />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="rounded-2xl border border-sky-400/30 bg-zinc-950/85 p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold text-white">
+          Comparateur d&apos;Équipes (Duel côte à côte)
+        </h3>
+        <select
+          value={selectedCompareId}
+          onChange={(e) => onSelectCompareId(e.target.value)}
+          className="min-h-9 rounded-xl border border-sky-400/40 bg-black/60 px-3 text-xs font-bold text-sky-200"
+        >
+          <option value="">— Choisir une équipe sauvegardée à comparer —</option>
+          {savedTeams.map((t) => (
+            <option key={t.id} value={t.id}>
+              vs {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {teamB && (
+        <div className="space-y-2.5 rounded-xl border border-white/10 bg-black/45 p-3.5">
+          <div className="flex items-center justify-between text-xs font-black">
+            <span className="text-emerald-300 truncate">{teamA.name} (Active)</span>
+            <span className="text-zinc-500">VS</span>
+            <span className="text-sky-300 truncate">{teamB.name}</span>
+          </div>
+          {renderBar("Score Global", teamA.score, teamB.score)}
+          {renderBar("PV", teamA.hp, teamB.hp)}
+          {renderBar("Attaque", teamA.atk, teamB.atk)}
+          {renderBar(teamA.synergyLabel, teamA.synergyValue, teamB.synergyValue)}
+          <div className="pt-1 text-center text-xs font-extrabold text-amber-300">
+            Verdict :{" "}
+            {teamA.score > teamB.score
+              ? `« ${teamA.name} » domine (+${(teamA.score - teamB.score).toLocaleString("fr-FR")} pts)`
+              : teamB.score > teamA.score
+                ? `« ${teamB.name} » est plus solide (+${(teamB.score - teamA.score).toLocaleString("fr-FR")} pts)`
+                : "Égalité parfaite entre les deux compositions !"}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function GameBoxStatsDashboard({
+  totalUnits,
+  ownedCount,
+  sagaProgress,
+  onExportJson,
+  onImportJson,
+  onBulkAddVisible,
+  visibleCount,
+}: {
+  totalUnits: number;
+  ownedCount: number;
+  sagaProgress: Array<{ saga: string; owned: number; total: number }>;
+  onExportJson: () => void;
+  onImportJson: (file: File) => void;
+  onBulkAddVisible: () => void;
+  visibleCount: number;
+}) {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const pct = totalUnits > 0 ? Math.round((ownedCount / totalUnits) * 100) : 0;
+  const topSagas = useMemo(() => sagaProgress.slice(0, 6), [sagaProgress]);
+
+  return (
+    <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-extrabold text-white">
+            Avancement de Ma Box ({pct} % — {ownedCount} / {totalUnits})
+          </div>
+          <div className="mt-1 h-2 w-56 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onBulkAddVisible}
+            className="min-h-9 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+          >
+            + Tout ajouter ({visibleCount} affichés)
+          </button>
+          <button
+            type="button"
+            onClick={onExportJson}
+            className="min-h-9 rounded-xl border border-white/15 bg-white/5 px-3 text-[11px] font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
+          >
+            Backup JSON ↓
+          </button>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="min-h-9 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
+          >
+            Importer JSON ↑
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onImportJson(f);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      </div>
+
+      {topSagas.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {topSagas.map((s) => {
+            const sp = s.total > 0 ? Math.round((s.owned / s.total) * 100) : 0;
+            return (
+              <div key={s.saga} className="rounded-xl border border-white/10 bg-black/45 p-2">
+                <div className="truncate text-[10px] font-bold text-zinc-200">{s.saga}</div>
+                <div className="mt-0.5 flex items-center justify-between text-[10px] text-amber-300 font-black">
+                  <span>
+                    {s.owned}/{s.total}
+                  </span>
+                  <span>{sp}%</span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-amber-400" style={{ width: `${sp}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function GameTacticalGuide({ game }: { game: "legends" | "dokkan" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-2xl border border-white/12 bg-zinc-950/75 p-3.5">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between text-left text-xs font-extrabold text-amber-200 cursor-pointer"
+      >
+        <span>
+          📘 Mémo Tactique {game === "legends" ? "Dragon Ball Legends" : "Dokkan Battle"} (Roue des
+          couleurs, règles de construction & astuces)
+        </span>
+        <span>{open ? "▾ Masquer" : "▸ Ouvrir"}</span>
+      </button>
+      {open && (
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-[11px] text-zinc-300">
+          {game === "legends" ? (
+            <>
+              <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
+                <div className="font-black text-amber-300">1. Roue des Éléments</div>
+                <p>RED &gt; YEL &gt; PUR &gt; GRN &gt; BLU &gt; RED. Vise 3 couleurs distinctes sur ton Core (Slots 1–3).</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
+                <div className="font-black text-sky-300">2. Règle du Leader Slot (#1)</div>
+                <p>Le Leader reçoit toutes les Capacités Z de l&apos;équipe et donne la sienne à tout le monde — idéal pour un ULTRA hors-tag !</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
+                <div className="font-black text-purple-300">3. Banc Zenkai & Paliers ★</div>
+                <p>Les 3 unités du Banc (Slots 4–6) doivent booster le Core par Zenkai (même couleur + tag) ou par bonus PV. Paliers clés : 6★ et 9★.</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
+                <div className="font-black text-red-300">1. Roue des Types</div>
+                <p>AGI &gt; PUI &gt; END &gt; INT &gt; TEC &gt; AGI. Les unités Super infligent plus aux Extrêmes et inversement.</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
+                <div className="font-black text-amber-300">2. Double Leader 200 %</div>
+                <p>Base +170 % (catégorie principale) + bonus +30 % (catégorie secondaire). Vérifie que 6/6 de ton équipe est couverte !</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
+                <div className="font-black text-emerald-300">3. Rotations & Floaters</div>
+                <p>Les emplacements 1 &amp; 2 reviennent tous les 2 tours (tes duos à 4–7 liens communs). L&apos;emplacement 3 (Floater) revient tous les 3 tours.</p>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -234,7 +607,11 @@ export function GameCommunityPanel({
 }: {
   game: "legends" | "dokkan";
   unitLookup: Record<string, { name: string; imageUrl?: string }>;
-  onLoadTeam: (team: { name: string; slotIds: (string | null)[]; supportMemoryId?: string | null }) => void;
+  onLoadTeam: (team: {
+    name: string;
+    slotIds: (string | null)[];
+    supportMemoryId?: string | null;
+  }) => void;
 }) {
   const [loading, setLoading] = useState(true);
   const [leaderboard, setLeaderboard] = useState<CommunityLeader[]>([]);
@@ -375,14 +752,12 @@ export function GameCommunityPanel({
                   <div className="min-w-0">
                     <div className="truncate text-xs font-bold text-white">{m.displayName}</div>
                     <div className="text-[10px] text-zinc-400">
-                      {m.highlightCount}{" "}
-                      {game === "legends" ? "14★/Z7" : "100% ★"} · {m.teamCount} éq.
+                      {m.highlightCount} {game === "legends" ? "14★/Z7" : "100% ★"} · {m.teamCount}{" "}
+                      éq.
                     </div>
                   </div>
                 </div>
-                <span className="shrink-0 text-xs font-black text-amber-300">
-                  {m.ownedCount}
-                </span>
+                <span className="shrink-0 text-xs font-black text-amber-300">{m.ownedCount}</span>
               </Link>
             ))}
           </div>

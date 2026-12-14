@@ -42,10 +42,14 @@ import {
 } from "@/lib/game-extras";
 import {
   GameBoxAdvisorStrip,
+  GameBoxStatsDashboard,
   GameCommunityPanel,
   GameSummonSimulator,
+  GameTacticalGuide,
+  GameTeamComparator,
   type SummonUnitView,
 } from "@/components/games/GameExtrasPanels";
+import { LegendsUnitInspectorModal } from "@/components/games/GameUnitInspectorModal";
 import { GameArtworkCropModal } from "@/components/games/GameArtworkCropModal";
 
 interface Props {
@@ -149,7 +153,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const [pickerSearch, setPickerSearch] = useState("");
   const [pickerOnlyOwned, setPickerOnlyOwned] = useState(false);
   const [configUnitId, setConfigUnitId] = useState<string | null>(null);
+  const [inspectUnitId, setInspectUnitId] = useState<string | null>(null);
   const [cropUnitId, setCropUnitId] = useState<string | null>(null);
+  const [compareTeamId, setCompareTeamId] = useState<string>("");
 
   // Enhanced visual filters
   const [search, setSearch] = useState("");
@@ -474,7 +480,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   };
 
   const handleExportPng = () => {
-    exportTeamBannerPng({
+    void exportTeamBannerPng({
       game: "legends",
       teamName,
       headlineMetric: `Bonus Cap. ${analysis.abilityBonusPct.toLocaleString("fr-FR")} %`,
@@ -501,8 +507,53 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           starsText: s > 7 ? `${"★".repeat(s - 7)}R (${s}★)` : `${"★".repeat(s)}`,
           statLine: `PV ${fmtStat(st.hp)} · ATK ${fmtStat(Math.max(st.strikeAtk, st.blastAtk))}`,
           accentColor: LEGENDS_ELEMENTS[u.element].color,
+          imageUrl: boxState.crops?.[u.id]?.customUrl || u.imageUrl,
+          orbUrl: DBL_ELEMENT_ICON[u.element],
         };
       }),
+    });
+  };
+
+  const handleExportBoxJson = () => {
+    const blob = new Blob([JSON.stringify(boxState, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dbfr-legends-box-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBoxJson = (file: File) => {
+    file
+      .text()
+      .then((txt) => {
+        const parsed = JSON.parse(txt) as Partial<LegendsBoxState>;
+        if (!parsed || typeof parsed !== "object") return;
+        updateBox((prev) => ({
+          owned: { ...prev.owned, ...(parsed.owned ?? {}) },
+          teams: Array.isArray(parsed.teams) && parsed.teams.length > 0 ? parsed.teams : prev.teams,
+          crops: { ...(prev.crops ?? {}), ...(parsed.crops ?? {}) },
+        }));
+      })
+      .catch(() => {});
+  };
+
+  const handleBulkAddVisible = () => {
+    const slice = filteredBox.slice(0, visibleCount);
+    updateBox((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const u of slice) {
+        if (!nextOwned[u.id]) {
+          nextOwned[u.id] = {
+            stars: u.rarity === "ULTRA" ? 5 : u.rarity === "LL" ? 6 : 7,
+            zenkai: u.zenkaiEligible ? 7 : 0,
+            artsBoost: false,
+            equipments: recommendBestEquipmentsForUnit(u, catalogEquips),
+          };
+        }
+      }
+      return { ...prev, owned: nextOwned };
     });
   };
 
@@ -753,6 +804,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         id: u.id,
         name: u.name,
         rarity: u.rarity,
+        episode: u.episode,
         isTopPull: u.rarity === "ULTRA" || u.rarity === "LL",
         imageUrl: u.imageUrl,
         badgeIconUrl: DBL_ELEMENT_ICON[u.element],
@@ -760,6 +812,36 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
       })),
     [fullRoster],
   );
+
+  const sagaProgress = useMemo(() => {
+    const map = new Map<string, { owned: number; total: number }>();
+    for (const u of fullRoster) {
+      const cur = map.get(u.episode) ?? { owned: 0, total: 0 };
+      cur.total += 1;
+      if (boxState.owned[u.id]) cur.owned += 1;
+      map.set(u.episode, cur);
+    }
+    return [...map.entries()]
+      .map(([saga, v]) => ({ saga, ...v }))
+      .sort((a, b) => b.total - a.total);
+  }, [fullRoster, boxState.owned]);
+
+  const compareTeamSummary = useMemo(() => {
+    if (!compareTeamId) return null;
+    const saved = boxState.teams.find((t) => t.id === compareTeamId);
+    if (!saved) return null;
+    const res = analyzeLegendsTeam(saved.slotIds, boxState.owned, unitMap, equipMap);
+    return {
+      name: saved.name,
+      score: res.totalScore,
+      hp: res.avgCoreHp,
+      atk: res.avgCoreAtk,
+      synergyLabel: "Bonus Cap. Z %",
+      synergyValue: res.abilityBonusPct,
+    };
+  }, [compareTeamId, boxState.teams, boxState.owned, unitMap, equipMap]);
+
+  const inspectUnit = inspectUnitId ? unitMap[inspectUnitId] ?? null : null;
 
   const runCounterAi = () => {
     if (enemyTrio.length === 0) return;
@@ -1012,9 +1094,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         </div>
                       </div>
 
-                      <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                      <button
+                        type="button"
+                        onClick={() => setInspectUnitId(unit.id)}
+                        title="Ouvrir la fiche complète (courbe ★, Zenkai, équipements)"
+                        className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
+                      >
                         {unit.name}
-                      </div>
+                      </button>
                       <div className="truncate text-[9px] font-semibold text-amber-200/90">
                         {unit.episode}
                       </div>
@@ -1263,16 +1350,42 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             </div>
           </div>
 
+          <GameTeamComparator
+            teamA={{
+              name: teamName,
+              score: analysis.totalScore,
+              hp: analysis.avgCoreHp,
+              atk: analysis.avgCoreAtk,
+              synergyLabel: "Bonus Cap. Z %",
+              synergyValue: analysis.abilityBonusPct,
+            }}
+            teamB={compareTeamSummary}
+            savedTeams={boxState.teams}
+            selectedCompareId={compareTeamId}
+            onSelectCompareId={setCompareTeamId}
+          />
+
           <GameBoxAdvisorStrip
             title="Assistant Priorités Multi-Pouvoir Z & Zenkai (Ta Box)"
             items={boxAdvice}
           />
+
+          <GameTacticalGuide game="legends" />
         </section>
       )}
 
       {/* TAB 2: MA BOX (6 CARDS PER ROW + VISUAL ASSET FILTERS) */}
       {tab === "box" && (
         <section className="space-y-4">
+          <GameBoxStatsDashboard
+            totalUnits={fullRoster.length}
+            ownedCount={ownedCount}
+            sagaProgress={sagaProgress}
+            onExportJson={handleExportBoxJson}
+            onImportJson={handleImportBoxJson}
+            onBulkAddVisible={handleBulkAddVisible}
+            visibleCount={Math.min(visibleCount, filteredBox.length)}
+          />
           {/* Pro Visual Filter Panel */}
           <div className="rounded-2xl border border-white/12 bg-zinc-950/85 p-4 space-y-3">
             {/* Row 1: Search + Sort + Reset */}
@@ -1531,9 +1644,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       </div>
                     </div>
 
-                    <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                    <button
+                      type="button"
+                      onClick={() => setInspectUnitId(unit.id)}
+                      title="Ouvrir la fiche complète"
+                      className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
+                    >
                       {unit.name}
-                    </div>
+                    </button>
 
                     <div className="flex items-center justify-between text-[9px] font-bold text-zinc-200">
                       <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
@@ -2125,6 +2243,21 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             </div>
           </div>
         </div>
+      )}
+
+      {/* UNIT INSPECTOR MODAL */}
+      {inspectUnit && (
+        <LegendsUnitInspectorModal
+          unit={inspectUnit}
+          entry={boxState.owned[inspectUnit.id]}
+          roster={fullRoster}
+          owned={boxState.owned}
+          equipPool={catalogEquips}
+          equipMap={equipMap}
+          onClose={() => setInspectUnitId(null)}
+          onAddToTeam={() => quickAddToTeam(inspectUnit.id)}
+          onOpenConfig={() => setConfigUnitId(inspectUnit.id)}
+        />
       )}
 
       {/* ARTWORK CROP MODAL */}
