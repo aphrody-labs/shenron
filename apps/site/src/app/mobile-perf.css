@@ -112,9 +112,11 @@ input[type="button"] {
     display: none !important;
   }
 
-  /* Désactive les `backdrop-blur` sur les cartes qui défilent (cause n°1 de saccades mobiles) */
-  .dbz-panel,
-  [class*="backdrop-blur"] {
+  /* Neutralise TOUS les `backdrop-blur` / `backdrop-filter` Tailwind v4 sur téléphone
+     (cause n°1 des saccades au scroll : 58+ couches GPU sur /dashboard et /wiki/characters) */
+  body *:not([role="dialog"]) {
+    --tw-backdrop-blur: initial !important;
+    --tw-backdrop-saturate: initial !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -123,6 +125,20 @@ input[type="button"] {
   .dbz-panel {
     background-color: color-mix(in srgb, var(--color-dbz-card, #11131b) 96%, transparent);
     box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Accessibilité tactile téléphone (WCAG / Apple HIG) : cibles confortables et listes aérées */
+  #contenu [role="tab"],
+  .mobile-scroll-x > a,
+  .mobile-scroll-x > button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  #contenu ul li,
+  #contenu ol li {
+    line-height: 1.65;
   }
 
   /* Modales & dialogues toujours scrollables et adaptés au clavier / barre d'adresse mobile */

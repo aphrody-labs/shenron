@@ -111,6 +111,9 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
   const [flash, setFlash] = useState<{ key: string; ok: boolean; msg: string } | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(items[0]?.key ?? null);
   const [filter, setFilter] = useState<ShopItem["type"] | "all">("all");
+  const [expandedTypes, setExpandedTypes] = useState<Partial<Record<ShopItem["type"], boolean>>>(
+    {},
+  );
   const [query, setQuery] = useState("");
   /** Le solde n'a pas pu être lu alors qu'on ne sait rien de la session. */
   const [soldeIndisponible, setSoldeIndisponible] = useState(false);
@@ -631,7 +634,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
           tabIndex={0}
-          className="flex flex-wrap gap-2"
+          className="mobile-scroll-x flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           role="tablist"
           aria-label={t("filterLabel")}
           onKeyDown={onTablistKeyDown}
@@ -644,7 +647,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
               aria-selected={filter === type}
               tabIndex={filter === type ? 0 : -1}
               onClick={() => setFilter(type)}
-              className={`cible-44 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`cible-44 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
                 filter === type
                   ? "border-dbz-yellow bg-dbz-yellow/15 text-dbz-yellow"
                   : "border-white/10 text-white/55 hover:border-dbz-yellow/60 hover:text-white"
@@ -667,133 +670,150 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("searchPlaceholder")}
-          className="h-10 rounded-xl border border-white/10 bg-dbz-card px-4 text-sm text-white outline-none placeholder:text-white/30 focus:border-dbz-yellow sm:w-64"
+          className="min-h-11 rounded-xl border border-white/10 bg-dbz-card px-4 text-sm text-white outline-none placeholder:text-white/30 focus:border-dbz-yellow sm:w-64"
         />
       </div>
       {visibleItems.length === 0 && <VieEmpty kind="shop" />}
 
       {/* ── Catalogue ────────────────────────────────────────────────── */}
-      {TYPE_ORDER.filter((kind) => grouped[kind]?.length).map((type) => (
-        <section key={type} aria-labelledby={`shop-${type}`}>
-          <h2
-            id={`shop-${type}`}
-            className="mb-5 flex items-center gap-2 border-b border-white/10 pb-2 font-saiyan text-2xl uppercase text-dbz-orange"
-          >
-            <span aria-hidden className="text-dbz-yellow/70">
-              {TYPE_KANJI[type]}
-            </span>
-            {t(`section.${type}`, { count: grouped[type]!.length })}
-          </h2>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {grouped[type]!.map((it) => {
-              const isOwned = owns(it);
-              const isEquipped = equipped(it);
-              const canAfford = (state?.balance ?? 0) >= priceOf(it);
-              const isBusy = busy === it.key;
-              const f = flash?.key === it.key ? flash : null;
-              return (
-                <article
-                  key={it.key}
-                  className={`vie-glow group flex flex-col overflow-hidden rounded-xl border bg-dbz-card transition-colors hover:border-dbz-yellow ${
-                    selected?.key === it.key ? "border-dbz-yellow/70" : "border-white/10"
-                  }`}
-                >
-                  {/* L'aperçu est le point d'entrée clavier de la sélection. */}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKey(it.key)}
-                    aria-pressed={selected?.key === it.key}
-                    aria-label={t("previewItem", { name: it.name })}
-                    className="block w-full text-left"
+      {TYPE_ORDER.filter((kind) => grouped[kind]?.length).map((type) => {
+        const list = grouped[type]!;
+        const shouldTruncate =
+          filter === "all" && !query.trim() && !expandedTypes[type] && list.length > 8;
+        const displayed = shouldTruncate ? list.slice(0, 8) : list;
+        return (
+          <section key={type} aria-labelledby={`shop-${type}`}>
+            <h2
+              id={`shop-${type}`}
+              className="mb-5 flex items-center gap-2 border-b border-white/10 pb-2 font-saiyan text-2xl uppercase text-dbz-orange"
+            >
+              <span aria-hidden className="text-dbz-yellow/70">
+                {TYPE_KANJI[type]}
+              </span>
+              {t(`section.${type}`, { count: list.length })}
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              {displayed.map((it) => {
+                const isOwned = owns(it);
+                const isEquipped = equipped(it);
+                const canAfford = (state?.balance ?? 0) >= priceOf(it);
+                const isBusy = busy === it.key;
+                const f = flash?.key === it.key ? flash : null;
+                return (
+                  <article
+                    key={it.key}
+                    className={`vie-glow group flex flex-col overflow-hidden rounded-xl border bg-dbz-card transition-colors hover:border-dbz-yellow ${
+                      selected?.key === it.key ? "border-dbz-yellow/70" : "border-white/10"
+                    }`}
                   >
-                    <ItemPreview item={it} />
-                  </button>
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="text-base font-bold leading-tight text-white">{it.name}</h3>
-                    {it.description && (
-                      <p className="mt-1 line-clamp-2 text-xs text-white/50">{it.description}</p>
-                    )}
-                    <PriceBlock item={it} canon={canon} />
-                    <div className="mt-auto pt-3">
-                      {loggedIn !== true ? (
-                        <div className="rounded-xl border border-white/10 p-2 text-center text-[11px] text-white/50">
-                          {loggedIn === null && soldeIndisponible
-                            ? t("purchaseUnavailable")
-                            : t("signInRequired")}
-                        </div>
-                      ) : isEquipped ? (
-                        // Un objet équipé restait figé sur un badge « Équipé » : impossible
-                        // de revenir en arrière (vécu sur les bannières). Le badge est un
-                        // bouton de retrait, l'état « équipé » reste lisible.
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void unequip(it)}
-                          aria-label={t("unequipItem", { name: it.name })}
-                          className="group/eq flex w-full items-center justify-center gap-1 rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-2 text-sm font-bold text-emerald-300 transition-colors hover:border-red-400/60 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
-                        >
-                          {isBusy ? (
-                            <Chargement className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <>
-                              <Coche className="h-4 w-4 group-hover/eq:hidden" />
-                              <span className="group-hover/eq:hidden">{t("equipped")}</span>
-                              <span className="hidden group-hover/eq:inline">{t("unequip")}</span>
-                            </>
-                          )}
-                        </button>
-                      ) : isOwned ? (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void equip(it)}
-                          className="dbz-button w-full justify-center disabled:opacity-50"
-                        >
-                          {isBusy ? <Chargement className="h-4 w-4 animate-spin" /> : t("equip")}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isBusy || !canAfford}
-                          onClick={() => void buy(it)}
-                          className="dbz-button w-full justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          {isBusy ? (
-                            <Chargement className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <>
-                              <Sac className="h-4 w-4" />
-                              {canAfford ? t("buy") : t("insufficient")}
-                            </>
-                          )}
-                        </button>
+                    {/* L'aperçu est le point d'entrée clavier de la sélection. */}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedKey(it.key)}
+                      aria-pressed={selected?.key === it.key}
+                      aria-label={t("previewItem", { name: it.name })}
+                      className="block w-full text-left"
+                    >
+                      <ItemPreview item={it} />
+                    </button>
+                    <div className="flex flex-1 flex-col p-4">
+                      <h3 className="text-base font-bold leading-tight text-white">{it.name}</h3>
+                      {it.description && (
+                        <p className="mt-1 line-clamp-2 text-xs text-white/50">{it.description}</p>
                       )}
-                      {loggedIn && state && (
-                        <button
-                          type="button"
-                          onClick={() => setGiftItem(it)}
-                          className="mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
-                        >
-                          <Gift className="h-3 w-3 shrink-0" aria-hidden />
-                          <span>{t("giftToMember")}</span>
-                        </button>
-                      )}
-                      {f && (
-                        <p
-                          role="status"
-                          className={`mt-1.5 text-center text-[11px] ${f.ok ? "text-emerald-300" : "text-red-300"}`}
-                        >
-                          {f.msg}
-                        </p>
-                      )}
+                      <PriceBlock item={it} canon={canon} />
+                      <div className="mt-auto pt-3">
+                        {loggedIn !== true ? (
+                          <div className="rounded-xl border border-white/10 p-2 text-center text-[11px] text-white/50">
+                            {loggedIn === null && soldeIndisponible
+                              ? t("purchaseUnavailable")
+                              : t("signInRequired")}
+                          </div>
+                        ) : isEquipped ? (
+                          // Un objet équipé restait figé sur un badge « Équipé » : impossible
+                          // de revenir en arrière (vécu sur les bannières). Le badge est un
+                          // bouton de retrait, l'état « équipé » reste lisible.
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void unequip(it)}
+                            aria-label={t("unequipItem", { name: it.name })}
+                            className="group/eq flex min-h-11 w-full items-center justify-center gap-1 rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-2 text-sm font-bold text-emerald-300 transition-colors hover:border-red-400/60 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
+                          >
+                            {isBusy ? (
+                              <Chargement className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Coche className="h-4 w-4 group-hover/eq:hidden" />
+                                <span className="group-hover/eq:hidden">{t("equipped")}</span>
+                                <span className="hidden group-hover/eq:inline">{t("unequip")}</span>
+                              </>
+                            )}
+                          </button>
+                        ) : isOwned ? (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void equip(it)}
+                            className="dbz-button w-full justify-center disabled:opacity-50"
+                          >
+                            {isBusy ? <Chargement className="h-4 w-4 animate-spin" /> : t("equip")}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy || !canAfford}
+                            onClick={() => void buy(it)}
+                            className="dbz-button w-full justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {isBusy ? (
+                              <Chargement className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Sac className="h-4 w-4" />
+                                {canAfford ? t("buy") : t("insufficient")}
+                              </>
+                            )}
+                          </button>
+                        )}
+                        {loggedIn && state && (
+                          <button
+                            type="button"
+                            onClick={() => setGiftItem(it)}
+                            className="mt-1.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                          >
+                            <Gift className="h-3 w-3 shrink-0" aria-hidden />
+                            <span>{t("giftToMember")}</span>
+                          </button>
+                        )}
+                        {f && (
+                          <p
+                            role="status"
+                            className={`mt-1.5 text-center text-[11px] ${f.ok ? "text-emerald-300" : "text-red-300"}`}
+                          >
+                            {f.msg}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+                  </article>
+                );
+              })}
+            </div>
+            {shouldTruncate && (
+              <div className="mt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setExpandedTypes((prev) => ({ ...prev, [type]: true }))}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dbz-orange/45 bg-dbz-orange/15 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-dbz-orange/25"
+                >
+                  + {list.length - displayed.length} ({list.length})
+                </button>
+              </div>
+            )}
+          </section>
+        );
+      })}
 
       {/* ── Galerie d'images d'épisodes (GIF), Databooks & Tomes Manga ── */}
       <section className={`${surface} space-y-5 p-5 md:p-7`}>

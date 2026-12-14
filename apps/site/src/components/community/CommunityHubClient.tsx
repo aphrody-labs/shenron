@@ -508,9 +508,9 @@ export function CommunityHubClient({
         </div>
         <div
           aria-hidden="true"
-          className="sanctuary-float-slow pointer-events-none absolute -right-10 -top-10 opacity-20 sm:opacity-25"
+          className="sanctuary-float-slow pointer-events-none absolute right-2 top-2 hidden opacity-20 sm:block sm:opacity-25"
         >
-          <ShenronSilhouette size={240} color="#10b981" decorative />
+          <ShenronSilhouette size={220} color="#10b981" decorative />
         </div>
 
         <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">

@@ -108,3 +108,15 @@
     0 18px 40px -22px rgba(0, 0, 0, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
+
+/* Mobile & accessibilité mouvement : zéro animation continue sur téléphone */
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .toriyama-cloud-drift,
+  .toriyama-cloud-drift-slow,
+  .toriyama-orb-float,
+  .toriyama-aura-breathe,
+  .toriyama-sparkle,
+  .toriyama-gold-shimmer {
+    animation: none !important;
+  }
+}

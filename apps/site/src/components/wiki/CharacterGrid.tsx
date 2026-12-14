@@ -606,7 +606,7 @@ export function CharacterGrid({
               meta={v.form}
               image={v.image ?? v.characterImage}
               width="full"
-              loading={index < 12 ? "eager" : "lazy"}
+              loading={index < 4 ? "eager" : "lazy"}
               access={access}
             />
           ))}
@@ -629,7 +629,7 @@ export function CharacterGrid({
                 image={c.image}
                 fallback={c.portraitXv2}
                 width="full"
-                loading={index < 12 ? "eager" : "lazy"}
+                loading={index < 4 ? "eager" : "lazy"}
                 access={access}
                 richnessPct={
                   typeof c.completudePct === "number"
