@@ -64,6 +64,32 @@ function equipRankClass(rank: LegendsEquipRank): string {
   return "bg-zinc-600 text-white";
 }
 
+function LegendsStarsRow({ stars }: { stars: number }) {
+  const s = Math.max(0, Math.min(14, Math.round(stars)));
+  const redCount = s > 7 ? s - 7 : 0;
+  const goldCount = s > 7 ? 7 - redCount : s;
+  return (
+    <span
+      className="inline-flex items-center gap-[1px] text-[10px] leading-none tracking-tighter"
+      title={s > 7 ? `${redCount}★ Rouge (${s}★)` : `${s}★`}
+    >
+      {Array.from({ length: 7 }, (_, i) => {
+        const cls =
+          i < redCount
+            ? "dbl-star-red"
+            : i < redCount + goldCount
+              ? "dbl-star-gold"
+              : "dbl-star-empty";
+        return (
+          <span key={i} className={cls}>
+            ★
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 export function LegendsHubClient({ initialAuthenticated, initialState, roster }: Props) {
   const [catalogUnits, setCatalogUnits] = useState<LegendsUnit[]>(() =>
     roster && roster.length > 0 ? roster : [...LEGENDS_ROSTER],
@@ -789,13 +815,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         >
                           {isLeader ? "★ LEAD" : isBench ? `BANC ${idx + 1}` : `CORE ${idx + 1}`}
                         </span>
-                        <span
-                          className={`text-[10px] font-black drop-shadow ${
-                            stars > 7 ? "text-rose-400" : "text-amber-300"
-                          }`}
-                        >
-                          {stars > 7 ? `${stars - 7}★R` : `${stars}★`}
-                        </span>
+                        <LegendsStarsRow stars={stars} />
                       </div>
 
                       <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
@@ -1259,21 +1279,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     {renderOfficialBadges(unit, entry?.zenkai ?? 0)}
                   </div>
 
-                  {/* Bottom: Name, Saga, Stars, Live Stats & Quick Buttons */}
+                  {/* Bottom: Name, Saga, Visual 7-Star Row, Live Stats & Quick Buttons */}
                   <div className="relative z-10 mt-auto space-y-1">
                     <div className="flex items-center justify-between gap-1">
                       <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
                         {unit.episode}
                       </span>
-                      {entry && (
-                        <span
-                          className={`shrink-0 text-[10px] font-black drop-shadow ${
-                            entry.stars > 7 ? "text-rose-400" : "text-amber-300"
-                          }`}
-                        >
-                          {entry.stars > 7 ? `${entry.stars - 7}★R` : `${entry.stars}★`}
-                        </span>
-                      )}
+                      <LegendsStarsRow
+                        stars={entry ? entry.stars : unit.rarity === "ULTRA" ? 5 : 0}
+                      />
                     </div>
 
                     <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">

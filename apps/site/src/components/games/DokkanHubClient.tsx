@@ -56,6 +56,19 @@ function fmtStat(n: number): string {
   return String(n);
 }
 
+function DokkanPotentialStar({ dupePct }: { dupePct: number }) {
+  const paths = dupePct >= 100 ? 4 : dupePct >= 90 ? 3 : dupePct >= 79 ? 2 : dupePct >= 69 ? 1 : 0;
+  return (
+    <span
+      className="inline-flex items-center gap-0.5 text-[10px] font-black leading-none drop-shadow"
+      title={`Potentiel ${dupePct}% (${paths}/4 doublons)`}
+    >
+      <span className={dupePct >= 100 ? "rainbow-star text-xs" : "dbl-star-gold text-xs"}>★</span>
+      <span className={dupePct >= 100 ? "rainbow-star" : "text-amber-200"}>{dupePct}%</span>
+    </span>
+  );
+}
+
 export function DokkanHubClient({ initialAuthenticated, initialState, roster }: Props) {
   const [catalogUnits, setCatalogUnits] = useState<DokkanUnit[]>(() =>
     roster && roster.length > 0 ? roster : [...DOKKAN_ROSTER],
@@ -723,13 +736,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         >
                           {isLeader ? "★ LEAD" : boost > 0 ? `+${boost}%` : "HORS LEAD"}
                         </span>
-                        <span
-                          className={`text-[10px] font-black drop-shadow ${
-                            dupe === 100 ? "rainbow-star" : "text-amber-300"
-                          }`}
-                        >
-                          {dupe}%{dupe === 100 ? " ★" : ""}
-                        </span>
+                        <DokkanPotentialStar dupePct={dupe} />
                       </div>
 
                       <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
@@ -1170,15 +1177,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       <span className="truncate rounded bg-black/65 px-1 py-0.5 text-[8px] font-bold text-amber-200">
                         {getDokkanUnitSaga(unit)}
                       </span>
-                      {entry && (
-                        <span
-                          className={`shrink-0 text-[10px] font-black drop-shadow ${
-                            entry.dupePct === 100 ? "rainbow-star" : "text-amber-300"
-                          }`}
-                        >
-                          {entry.dupePct}%{entry.dupePct === 100 ? "★" : ""}
-                        </span>
-                      )}
+                      <DokkanPotentialStar dupePct={entry?.dupePct ?? 55} />
                     </div>
 
                     <div className="truncate text-xs font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
