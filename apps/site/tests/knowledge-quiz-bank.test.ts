@@ -35,14 +35,18 @@ function normalizeText(s: string): string {
     .trim();
 }
 
-describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
-  it("contains at least 5,000 verified questions across all 9 subjects", () => {
+describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
+  it("has the exact same number of playable questions (100) in every single one of the 9 subjects", () => {
     expect(KNOWLEDGE_QUIZ_BANK_CORE.length).toBe(100);
-    expect(KNOWLEDGE_QUIZ_BANK.length).toBeGreaterThanOrEqual(5000);
+    expect(KNOWLEDGE_QUIZ_BANK.length).toBe(1000);
     expect(Object.keys(KNOWLEDGE_QUIZ_MAP).length).toBe(KNOWLEDGE_QUIZ_BANK.length);
 
+    const perSubjectCounts = QUIZ_SUBJECT_IDS.map((subj) => KNOWLEDGE_QUIZ_SUBJECT_COUNTS[subj]);
+    const uniqueCounts = new Set(perSubjectCounts);
+    expect(uniqueCounts.size).toBe(1);
+    expect(perSubjectCounts[0]).toBe(100);
     for (const subj of QUIZ_SUBJECT_IDS) {
-      expect(KNOWLEDGE_QUIZ_SUBJECT_COUNTS[subj]).toBeGreaterThanOrEqual(40);
+      expect(getQuizPool("mixed", subj).length).toBe(100);
     }
   });
 

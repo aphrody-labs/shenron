@@ -22,23 +22,24 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10 | DBFR",
   description:
-    "Plus de 5 000 questions sourcées sur toute l'œuvre (DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, SDBH, interviews, databooks, WSJ & V-Jump), bulletin de sous-notes /10 par matière et classements.",
+    "1 000 questions triées et sourcées (100 par matière : DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, Jeux & SDBH, interviews, databooks), bulletin /10 et classements.",
   ...ogMeta({
     title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
     description:
-      "Plus de 5 000 questions sur tout l'univers Dragon Ball, 9 matières notées /10, moyenne générale et classements communautaires.",
+      "1 000 questions vérifiées (100 par matière), 9 matières notées /10, moyenne générale et classements communautaires.",
     canonical: "/quiz",
   }),
 };
 
 export default async function QuizPage() {
-  const [session, leaderboard] = await Promise.all([
-    getSessionUser().catch(() => null),
-    readKnowledgeLeaderboard(30, "all").catch(() => []),
-  ]);
-  const stats = session?.discordId
-    ? await readMemberKnowledgeRating(session.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS }))
-    : null;
+  const session = await getSessionUser().catch(() => null);
+  const authenticated = Boolean(session?.discordId);
+  const [leaderboard, stats] = authenticated
+    ? await Promise.all([
+        readKnowledgeLeaderboard(30, "all").catch(() => []),
+        readMemberKnowledgeRating(session!.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS })),
+      ])
+    : [[], null];
 
   const subjects = QUIZ_SUBJECTS.map((s) => ({
     ...s,

@@ -22,11 +22,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10 | DBFR",
   description:
-    "Examen de connaissance globale sur Dragon Ball (5 000+ questions : DB, DBZ, DBS, DBGT, Daima, Dr. Slump, SDBH, interviews, databooks, WSJ/V-Jump), bulletin par matière /10 et classements.",
+    "Examen de connaissance globale sur Dragon Ball (1 000 questions vérifiées — 100 par matière), bulletin /10 et classements.",
   ...ogMeta({
     title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
     description:
-      "Plus de 5 000 questions sur tout l'univers Dragon Ball, 9 matières notées /10, moyenne générale et classements communautaires.",
+      "1 000 questions vérifiées (100 par matière), 9 matières notées /10, moyenne générale et classements communautaires.",
     canonical: "/quiz",
   }),
 };
@@ -35,13 +35,14 @@ export const metadata: Metadata = {
  * Remplace l'ancienne page Canon (/wiki/canon) par l'Examen Général Dragon Ball.
  */
 export default async function CanonReplacedByQuizPage() {
-  const [session, leaderboard] = await Promise.all([
-    getSessionUser().catch(() => null),
-    readKnowledgeLeaderboard(30, "all").catch(() => []),
-  ]);
-  const stats = session?.discordId
-    ? await readMemberKnowledgeRating(session.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS }))
-    : null;
+  const session = await getSessionUser().catch(() => null);
+  const authenticated = Boolean(session?.discordId);
+  const [leaderboard, stats] = authenticated
+    ? await Promise.all([
+        readKnowledgeLeaderboard(30, "all").catch(() => []),
+        readMemberKnowledgeRating(session!.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS })),
+      ])
+    : [[], null];
 
   const subjects = QUIZ_SUBJECTS.map((s) => ({
     ...s,

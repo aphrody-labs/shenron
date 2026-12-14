@@ -1058,7 +1058,7 @@ export function KnowledgeQuizClient({
           )}
         </section>
 
-        {/* Colonne Droite : Classement Général & par Matière */}
+        {/* Colonne Droite : Classement Général & par Matière (connecté uniquement) */}
         <section
           id="knowledge-leaderboard"
           className="scroll-mt-4 rounded-2xl border border-cyan-400/30 bg-dbz-card p-4 shadow-xl sm:rounded-3xl sm:p-6 lg:col-span-5"
@@ -1069,9 +1069,11 @@ export function KnowledgeQuizClient({
                 Panthéon des Érudits
               </p>
               <h2 className="mt-0.5 text-lg font-bold text-white sm:text-xl">
-                {leaderboardSubject === "all"
-                  ? "Classement Général"
-                  : `Classement · ${subjectById[leaderboardSubject]?.shortLabel ?? leaderboardSubject}`}
+                {!initialAuthenticated
+                  ? "Classement des Connaissances"
+                  : leaderboardSubject === "all"
+                    ? "Classement Général"
+                    : `Classement · ${subjectById[leaderboardSubject]?.shortLabel ?? leaderboardSubject}`}
               </h2>
             </div>
             <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-cyan-200">
@@ -1079,8 +1081,24 @@ export function KnowledgeQuizClient({
             </span>
           </div>
 
-          {/* Bascule All-Time vs Saison du mois */}
-          <div className="mt-3 flex items-center gap-1.5">
+          {!initialAuthenticated ? (
+            <div className="mt-5 rounded-2xl border border-amber-400/30 bg-black/50 p-6 text-center">
+              <p className="font-saiyan text-2xl text-amber-300">Classement réservé aux membres</p>
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-zinc-300 sm:text-sm">
+                Connecte-toi à ton compte sur le site pour consulter le classement général, les 9
+                classements par matière, ton radar de compétences et le comparateur 1v1.
+              </p>
+              <Link
+                href="/signin"
+                className="quiz-touch-btn mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-5 text-xs font-black uppercase tracking-wider text-black transition hover:brightness-110 sm:w-auto"
+              >
+                Se connecter pour voir le classement
+              </Link>
+            </div>
+          ) : (
+            <>
+              {/* Bascule All-Time vs Saison du mois */}
+              <div className="mt-3 flex items-center gap-1.5">
             <button
               type="button"
               aria-pressed={leaderboardScope === "all_time"}
@@ -1284,6 +1302,8 @@ export function KnowledgeQuizClient({
                 );
               })}
             </div>
+          )}
+            </>
           )}
 
           <div className="mt-4 lg:hidden">

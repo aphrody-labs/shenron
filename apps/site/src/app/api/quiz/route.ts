@@ -43,16 +43,18 @@ export async function GET(req: Request) {
   const subject = parseSubjectParam(url.searchParams.get("subject"));
   const scope = parseScopeParam(url.searchParams.get("scope"));
 
-  const [session, leaderboard] = await Promise.all([
-    getSessionUser().catch(() => null),
-    readKnowledgeLeaderboard(30, subject, scope).catch(() => []),
-  ]);
-  const stats = session?.discordId
-    ? await readMemberKnowledgeRating(session.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS }))
-    : null;
+  const session = await getSessionUser().catch(() => null);
+  const authenticated = Boolean(session?.discordId);
+  const [leaderboard, stats] = authenticated
+    ? await Promise.all([
+        readKnowledgeLeaderboard(30, subject, scope).catch(() => []),
+        readMemberKnowledgeRating(session!.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS })),
+      ])
+    : [[], null];
 
   return NextResponse.json({
-    authenticated: Boolean(session?.discordId),
+    authenticated,
+    leaderboardLocked: !authenticated,
     discordId: session?.discordId ?? null,
     totalQuestions: KNOWLEDGE_QUIZ_BANK.length,
     subjectCounts: KNOWLEDGE_QUIZ_SUBJECT_COUNTS,
