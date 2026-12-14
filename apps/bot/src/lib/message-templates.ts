@@ -298,6 +298,50 @@ export const EVENTS: readonly EventDef[] = [
     ],
     embed: true,
   },
+  {
+    event: "streak_milestone",
+    description: "Palier de série quotidienne atteint (7j, 14j, 30j, 60j, 100j, 365j)",
+    defaultTemplate:
+      "🔥 {user} atteint le palier **{label}** (**{streak} jours** consécutifs) et remporte **{zeni} Ƶ** + **{senzu} Haricot(s) Senzu** !",
+    defaultChannelKey: "channel.zeni",
+    variables: [
+      { name: "user", description: "Mention du membre" },
+      { name: "streak", description: "Nombre de jours consécutifs" },
+      { name: "label", description: "Nom du palier atteint" },
+      { name: "zeni", description: "Bonus Zénis offert" },
+      { name: "senzu", description: "Haricots Senzu offerts" },
+    ],
+    embed: true,
+  },
+  {
+    event: "server_boost",
+    description: "Remerciement automatique lors d'un Boost Discord du serveur",
+    defaultTemplate:
+      "🚀 Merci {user} pour ton **Boost serveur** ! Tu reçois **{zeni} Ƶ** et le trophée **Héros du Peuple**.",
+    defaultChannelKey: "channel.announce",
+    variables: [
+      { name: "user", description: "Mention du booster" },
+      { name: "zeni", description: "Bonus Zénis offert" },
+    ],
+    embed: true,
+  },
+  {
+    event: "capsule_drop",
+    description: "Largage interactif d'une Capsule Corp dans le salon",
+    defaultTemplate:
+      "💊 Une **Capsule Corp** contenant **{zeni} Ƶ** vient d'atterrir ! Cliquez vite pour la récupérer.",
+    defaultChannelKey: "channel.zeni",
+    variables: [{ name: "zeni", description: "Montant total de la capsule" }],
+    embed: true,
+  },
+  {
+    event: "weekly_recap",
+    description: "Récapitulatif hebdomadaire du serveur (Top guerriers & Guerre des Races)",
+    defaultTemplate: "📊 **Bilan hebdomadaire du Sanctuaire** — {summary}",
+    defaultChannelKey: "channel.announce",
+    variables: [{ name: "summary", description: "Résumé du top de la semaine" }],
+    embed: true,
+  },
 ] as const;
 
 export function findEvent(event: string): EventDef | undefined {

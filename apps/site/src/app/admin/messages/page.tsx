@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/admin-api";
 import { PlainField } from "@/components/editor/PlainField";
+import { RewardsNotificationsPanel } from "@/components/admin/RewardsNotificationsPanel";
 
 interface EventVariable {
   name: string;
@@ -89,6 +90,8 @@ export default function MessagesPage() {
           {t("meta", { count: events.length, seconds: BOT_TEMPLATES_CACHE_SECONDS })}
         </p>
       </header>
+
+      <RewardsNotificationsPanel />
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Liste des événements */}

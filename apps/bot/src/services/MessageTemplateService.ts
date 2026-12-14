@@ -15,6 +15,7 @@ import {
   type EventDef,
 } from "~/lib/message-templates";
 import { brandedEmbed, EMBED_LIMITS, truncate } from "~/lib/embeds";
+import { buildV2Notification } from "~/lib/notifications-v2";
 import { logger } from "~/lib/logger";
 import { env } from "~/lib/env";
 import { tryT, type BotLang } from "~/lib/i18n";
@@ -184,7 +185,35 @@ export class MessageTemplateService {
     const content = renderTemplate(tmpl?.template ?? defaultTemplateFor(def, lang), vars);
     try {
       if (def.embed) {
-        // brandedEmbed bounds the description: a long admin template must not fail the send.
+        const style = (await this.settings.getString("notif.style", "v2")).toLowerCase();
+        if (style === "v2") {
+          const userId =
+            typeof vars.userId === "string"
+              ? vars.userId
+              : typeof vars.user === "string"
+                ? (vars.user.match(/^<@!?(\d+)>$/)?.[1] ?? null)
+                : null;
+          const avatarUrl = typeof vars.avatarUrl === "string" ? vars.avatarUrl : null;
+          const showKi =
+            Boolean(userId) &&
+            (event === "level_up" ||
+              event === "achievement_unlocked" ||
+              event === "first_message" ||
+              event === "streak_milestone" ||
+              event === "server_boost");
+          const payload = buildV2Notification({
+            event,
+            title: this.guessTitle(def, lang),
+            body: truncate(content, 3_500),
+            avatarUrl,
+            userId,
+            showKiButton: showKi,
+            showProfileButton: Boolean(userId),
+            footer: "Sanctuaire Shenron · dragonballfr.com · /notifs pour tes préférences",
+          });
+          return await channel.send(payload);
+        }
+        // Fallback classic Embed when admin explicitly selects `notif.style = embed`.
         const userMention = typeof vars.user === "string" ? vars.user : undefined;
         return await channel.send({
           content: userMention,

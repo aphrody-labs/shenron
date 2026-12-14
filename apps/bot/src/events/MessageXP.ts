@@ -21,6 +21,11 @@ import {
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { ModerationService } from "~/services/ModerationService";
 import { SettingsService } from "~/services/SettingsService";
+import { RewardsProgressionService } from "~/services/RewardsProgressionService";
+import { resolveDailyClaim } from "~/lib/daily-rewards";
+import { buildBundledActivityV2, buildCapsuleDropV2 } from "~/lib/notifications-v2";
+import { RARITY_META } from "~/lib/achievements-catalog";
+import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { logger } from "~/lib/logger";
 import { achievementName } from "~/lib/achievement-names";
 import { tn } from "~/lib/i18n";
@@ -37,6 +42,7 @@ export class MessageXPEvent {
     @inject(AchievementService) private achievements: AchievementService,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
     @inject(SettingsService) private settings: SettingsService,
+    @inject(RewardsProgressionService) private rewards: RewardsProgressionService,
   ) {}
 
   @On({ event: "messageCreate" })
@@ -117,64 +123,181 @@ export class MessageXPEvent {
 
     const today = new Date(now).setHours(0, 0, 0, 0);
     const lastQuest = toMs(user.lastDailyQuestAt);
+    const avatarUrl = message.author.displayAvatarURL({ extension: "png", size: 128 });
+    const bundleEnabled = await this.settings.getBool("notif.bundle_same_message", true);
+    const bundledSections: Array<{ heading: string; detail: string }> = [];
+    const lang = await this.msg.lang();
+
+    let activeStreak = user.dailyStreak ?? 0;
     if (lastQuest < today) {
-      const yesterday = new Date(now);
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayDelta = today - yesterday.setHours(0, 0, 0, 0);
-      const streak = lastQuest >= today - yesterdayDelta ? (user.dailyStreak ?? 0) + 1 : 1;
-      if (await this.claim(userId, "lastDailyQuestAt", today, now, { dailyStreak: streak })) {
-        const dailyZeni = applyZeniRace(
-          user.race,
-          await this.settings.getInt("zeni.daily_quest", ZENI_DAILY_QUEST),
-        );
+      const senzuAvailable = await this.rewards.getSenzuCount(userId);
+      const baseDaily = await this.settings.getInt("zeni.daily_quest", ZENI_DAILY_QUEST);
+      const claimRes = resolveDailyClaim({
+        lastClaimMs: lastQuest,
+        nowMs: now,
+        previousStreak: activeStreak,
+        senzuAvailable,
+        baseDailyZeni: baseDaily,
+      });
+
+      if (
+        await this.claim(userId, "lastDailyQuestAt", today, now, {
+          dailyStreak: claimRes.newStreak,
+        })
+      ) {
+        activeStreak = claimRes.newStreak;
+        if (claimRes.senzuUsed) await this.rewards.addSenzu(userId, -1);
+        if (claimRes.senzuAwarded > 0) await this.rewards.addSenzu(userId, claimRes.senzuAwarded);
+
+        const dailyZeni = applyZeniRace(user.race, claimRes.totalBaseZeni);
         await this.eco.addZeni(userId, dailyZeni, { source: "daily", applyRace: false });
+        await this.rewards.incrementQuest(userId, "daily_claim", 1, now).catch(() => {});
         await this.backend.moderation
-          .logAction({ type: "ZENI_DAILY", userId, details: { amount: dailyZeni } })
+          .logAction({
+            type: "ZENI_DAILY",
+            userId,
+            details: { amount: dailyZeni, streak: claimRes.newStreak, cycleDay: claimRes.cycleDay },
+          })
           .catch(() => null);
-        const lang = await this.msg.lang();
+
+        const senzuNote = claimRes.senzuUsed
+          ? " · 🌿 *Senzu utilisé (série sauvée !)*"
+          : claimRes.senzuAwarded > 0
+            ? ` · 🌿 **+${claimRes.senzuAwarded} Senzu**`
+            : "";
+        if (bundleEnabled) {
+          bundledSections.push({
+            heading: `🎁 Quotidien Jour ${claimRes.cycleDay}/7 (×${claimRes.cycleMultiplier})`,
+            detail: `<@${userId}> gagne **${formatZeni(dailyZeni, "fr")}** · 🔥 Série : **${tn(lang, "plural.days", claimRes.newStreak)}**${senzuNote}`,
+          });
+        } else {
+          await this.msg.publish(
+            "daily_quest",
+            {
+              user: `<@${userId}>`,
+              userId,
+              avatarUrl,
+              zeni: dailyZeni,
+              streak: claimRes.newStreak,
+              streakDays: tn(lang, "plural.days", claimRes.newStreak),
+            },
+            message.client,
+          );
+        }
+
+        if (claimRes.milestone) {
+          await this.msg.publish(
+            "streak_milestone",
+            {
+              user: `<@${userId}>`,
+              userId,
+              avatarUrl,
+              streak: claimRes.newStreak,
+              label: claimRes.milestone.label,
+              zeni: formatZeni(claimRes.milestone.bonusZeni, "fr"),
+              senzu: claimRes.milestone.senzuBonus,
+            },
+            message.client,
+          );
+        }
+      }
+    }
+
+    // Succès regex (secrets) + succès d'activité automatiques avec récompenses Zénis
+    const grantedRegex = await this.achievements.checkMessage(userId, message.content);
+    const nextMsgCount = (user.messageCount ?? 0) + 1;
+    const activityGranted = await this.rewards
+      .evaluateAndGrantActivity(userId, {
+        messageCount: nextMsgCount,
+        voiceMinutes: Math.round(
+          ((user as { voiceSeconds?: number; voiceTime?: number }).voiceSeconds ??
+            (user as { voiceTime?: number }).voiceTime ??
+            0) / 60,
+        ),
+        level: levelFromXp(user.xp),
+        dailyStreak: activeStreak,
+        zeni: user.zeni ?? 0,
+        booster: message.member?.premiumSince ? 1 : 0,
+      })
+      .catch(() => []);
+
+    for (const unlock of activityGranted) {
+      const r = RARITY_META[unlock.rarity];
+      const name = unlock.def?.name ?? achievementName(lang, unlock.code);
+      const rewardStr =
+        unlock.zeniAwarded > 0 ? ` · **+${formatZeni(unlock.zeniAwarded, "fr")}**` : "";
+      if (bundleEnabled) {
+        bundledSections.push({
+          heading: `🏆 Succès ${r.emoji} ${r.label} débloqué !`,
+          detail: `**${name}**${rewardStr} · *Détenu par ${unlock.holderPercent} % des guerriers*`,
+        });
+      } else {
         await this.msg.publish(
-          "daily_quest",
+          unlock.code === "FIRST_MESSAGE" ? "first_message" : "achievement_unlocked",
           {
             user: `<@${userId}>`,
-            zeni: dailyZeni,
-            streak,
-            streakDays: tn(lang, "plural.days", streak),
+            userId,
+            avatarUrl,
+            userName: message.author.username,
+            code: unlock.code,
+            name,
+            description: `${unlock.def?.description ?? ""}${rewardStr}`,
           },
           message.client,
         );
       }
     }
 
-    // Succès — résolution lazy via le template service (gère canal + texte).
-    // Le premier message n'est annoncé qu'à l'attribution effective du succès :
-    // deux messages simultanés ne l'annoncent plus deux fois.
-    const granted = await this.achievements.checkMessage(userId, message.content);
-    // Members read the localized name of an achievement, never its technical code.
-    const lang = await this.msg.lang();
-    if (user.messageCount === 0 && (await this.eco.grantAchievement(userId, "FIRST_MESSAGE"))) {
-      await this.msg.publish(
-        "first_message",
-        {
-          user: `<@${userId}>`,
-          userName: message.author.username,
-          name: achievementName(lang, "FIRST_MESSAGE"),
-        },
-        message.client,
-      );
+    for (const code of grantedRegex) {
+      const zeniBonus = await this.rewards.rewardForRarity("rare", RARITY_META.rare.defaultZeni);
+      if (zeniBonus > 0) await this.eco.addZeni(userId, zeniBonus, { source: "other" });
+      const name = achievementName(lang, code);
+      if (bundleEnabled) {
+        bundledSections.push({
+          heading: `🕵️ Succès Secret débloqué !`,
+          detail: `**${name}** · **+${formatZeni(zeniBonus, "fr")}**`,
+        });
+      } else {
+        await this.msg.publish(
+          "achievement_unlocked",
+          {
+            user: `<@${userId}>`,
+            userId,
+            avatarUrl,
+            userName: message.author.username,
+            code,
+            name,
+            description: this.achievements.descriptionOf(code) ?? "",
+          },
+          message.client,
+        );
+      }
     }
-    for (const code of granted) {
-      await this.msg.publish(
-        "achievement_unlocked",
-        {
-          user: `<@${userId}>`,
-          userName: message.author.username,
-          code,
-          name: achievementName(lang, code),
-          description: this.achievements.descriptionOf(code) ?? "",
-        },
-        message.client,
-      );
+
+    // Flush bundled notifications as ONE clean V2 card (zero spam)
+    if (bundleEnabled && bundledSections.length > 0) {
+      const prefs = await this.rewards.getNotifPrefs(userId);
+      const mode =
+        prefs.achievements === "silent" && prefs.daily === "silent" ? "silent" : prefs.daily;
+      if (mode !== "silent") {
+        const card = buildBundledActivityV2({
+          userId,
+          userName: message.author.displayName ?? message.author.username,
+          avatarUrl,
+          sections: bundledSections,
+        });
+        if (mode === "dm") {
+          await message.author.send(card).catch(() => {});
+        } else {
+          const target = await this.msg.resolveTarget("daily_quest", message.client);
+          if (target?.enabled && target.channel) {
+            await target.channel.send(card).catch(() => {});
+          }
+        }
+      }
     }
+
+    await this.rewards.incrementQuest(userId, "messages", 1, now).catch(() => {});
     await this.backend.rpc("xp.incrementMessageCount", { userId }).catch(() => null);
 
     if (!(await this.settings.getBool("features.message_xp", true))) return;
@@ -199,13 +322,30 @@ export class MessageXPEvent {
     if (dropChance > 0 && Math.random() < dropChance) {
       const dropMin = await this.settings.getInt("zeni.message_drop_min", 5);
       const dropMax = await this.settings.getInt("zeni.message_drop_max", 25);
-      const drop = applyZeniRace(user.race, randomInt(dropMin, dropMax));
-      if (drop > 0) {
-        await this.eco.addZeni(userId, drop, { source: "drop", applyRace: false });
-        await this.backend.moderation
-          .logAction({ type: "ZENI_DROP", userId, details: { amount: drop } })
-          .catch(() => null);
-        await this.msg.publish("zeni_drop", { user: `<@${userId}>`, zeni: drop }, message.client);
+      const capsulesEnabled = await this.settings.getBool("notif.capsules_enabled", true);
+      if (capsulesEnabled && "send" in message.channel) {
+        const poolAmount = Math.max(75, randomInt(dropMin, dropMax) * 3);
+        const cap = this.rewards.createCapsule(poolAmount, 3);
+        const card = buildCapsuleDropV2({
+          dropId: cap.dropId,
+          zeniAmount: cap.zeniAmount,
+          maxClaimers: cap.maxClaimers,
+          claimers: cap.claimers,
+        });
+        await message.channel.send(card).catch(() => {});
+      } else {
+        const drop = applyZeniRace(user.race, randomInt(dropMin, dropMax));
+        if (drop > 0) {
+          await this.eco.addZeni(userId, drop, { source: "drop", applyRace: false });
+          await this.backend.moderation
+            .logAction({ type: "ZENI_DROP", userId, details: { amount: drop } })
+            .catch(() => null);
+          await this.msg.publish(
+            "zeni_drop",
+            { user: `<@${userId}>`, userId, avatarUrl, zeni: drop },
+            message.client,
+          );
+        }
       }
     }
 
