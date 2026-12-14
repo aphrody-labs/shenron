@@ -1470,9 +1470,43 @@ export const KNOWLEDGE_QUIZ_BANK: readonly QuizQuestion[] = [
   ...KNOWLEDGE_QUIZ_BANK_EXTENDED,
 ];
 
+const SUBJECT_ANSWER_LEAK_RE: Record<QuizSubject, RegExp> = {
+  db: /^dragon ball(\s*\((1986|enfance|tankōbon)\))?$/i,
+  dbz: /^dragon ball z(\s*anime comics)?$/i,
+  dbs: /^dragon ball super(\s*anime comics)?$/i,
+  dbgt: /^dragon ball gt(\s*anime comics)?$/i,
+  daima: /^dragon ball daima$/i,
+  spin_offs: /^(dr\.?\s*slump|jaco le patrouilleur galactique|neko majin|dragon ball gaiden)/i,
+  sdbh: /^super dragon ball heroes/i,
+  interviews: /^interview\s*\//i,
+  databooks: /^(guide officiel|artbook|magazine|dragon ball (kanzenban|sōshūhen|sd)|light novels)/i,
+};
+
+/**
+ * Returns true if the question asks to identify the series/collection/category itself
+ * or if its correct answer trivially equals the subject filter name.
+ * Such questions are reserved for "Toutes les matières" (Épreuve Générale) so they
+ * never become obvious giveaways when a player filters a specific matière (e.g. DBGT).
+ */
+export function isGeneralOnlyQuestion(q: QuizQuestion): boolean {
+  const txt = q.question;
+  if (
+    /^À quelle série animée Dragon Ball appartient/i.test(txt) ||
+    /^Dans quelle série ou période de la licence se déroule/i.test(txt) ||
+    /^À quelle collection officielle appartient/i.test(txt) ||
+    /^À quelle catégorie d'ouvrage officiel appartient/i.test(txt)
+  ) {
+    return true;
+  }
+  const subj = resolveQuestionSubject(q);
+  const ans = String(q.options[q.correctIndex] ?? "").trim();
+  return SUBJECT_ANSWER_LEAK_RE[subj].test(ans);
+}
+
 export const KNOWLEDGE_QUIZ_SUBJECT_COUNTS: Record<QuizSubject, number> = (() => {
   const counts = Object.fromEntries(QUIZ_SUBJECT_IDS.map((s) => [s, 0])) as Record<QuizSubject, number>;
   for (const q of KNOWLEDGE_QUIZ_BANK) {
+    if (isGeneralOnlyQuestion(q)) continue;
     const s = resolveQuestionSubject(q);
     counts[s] = (counts[s] ?? 0) + 1;
   }

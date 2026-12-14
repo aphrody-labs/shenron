@@ -40,7 +40,7 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
     expect(Object.keys(KNOWLEDGE_QUIZ_MAP).length).toBe(KNOWLEDGE_QUIZ_BANK.length);
 
     for (const subj of QUIZ_SUBJECT_IDS) {
-      expect(KNOWLEDGE_QUIZ_SUBJECT_COUNTS[subj]).toBeGreaterThanOrEqual(50);
+      expect(KNOWLEDGE_QUIZ_SUBJECT_COUNTS[subj]).toBeGreaterThanOrEqual(40);
     }
   });
 
@@ -202,5 +202,18 @@ describe("KNOWLEDGE_QUIZ_BANK 5,000+ integrity & 9 matières", () => {
     expect(botReport.level).toBe("critical");
     expect(botReport.score).toBeGreaterThanOrEqual(60);
     expect(botReport.reasons.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("excludes series/collection giveaway questions when filtering by a specific matière", () => {
+    const dbgtPool = getQuizPool("mixed", "dbgt");
+    expect(dbgtPool.length).toBeGreaterThanOrEqual(80);
+    for (const q of dbgtPool) {
+      expect(q.question).not.toMatch(/^À quelle série animée Dragon Ball appartient/i);
+      expect(q.question).not.toMatch(/^Dans quelle série ou période de la licence se déroule/i);
+      expect(q.options[q.correctIndex]).not.toMatch(/^Dragon Ball GT$/i);
+    }
+    // General mode ("all") still includes the full 5,000+ bank including series questions
+    const allPool = getQuizPool("mixed", "all");
+    expect(allPool.length).toBe(KNOWLEDGE_QUIZ_BANK.length);
   });
 });

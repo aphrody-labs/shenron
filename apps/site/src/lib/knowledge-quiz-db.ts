@@ -9,6 +9,7 @@ import {
   KNOWLEDGE_QUIZ_SUBJECT_COUNTS,
   QUIZ_SUBJECT_IDS,
   QUIZ_SUBJECTS,
+  isGeneralOnlyQuestion,
   resolveQuestionSubject,
   type QuizDifficulty,
   type QuizQuestion,
@@ -515,7 +516,12 @@ export function getQuizPool(
 ): readonly QuizQuestion[] {
   return KNOWLEDGE_QUIZ_BANK.filter((q) => {
     if (difficulty !== "mixed" && q.difficulty !== difficulty) return false;
-    if (subject !== "all" && resolveQuestionSubject(q) !== subject) return false;
+    if (subject !== "all") {
+      if (resolveQuestionSubject(q) !== subject) return false;
+      // Exclude series/collection-identification questions when filtering a single subject
+      // so the selected matière never gives away the answer.
+      if (isGeneralOnlyQuestion(q)) return false;
+    }
     return true;
   });
 }
