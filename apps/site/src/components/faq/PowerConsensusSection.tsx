@@ -40,6 +40,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Swords,
@@ -50,9 +51,9 @@ import {
   Trophy,
   Undo2,
   X,
+  Zap,
 } from "lucide-react";
 import type {
-  PowerConsensusContinuityId,
   PowerConsensusCustomEntry,
   PowerConsensusEntryOverride,
   PowerConsensusFeatTag,
@@ -63,6 +64,7 @@ import type {
   PowerConsensusScalingLink,
   PowerConsensusSnapshot,
   PowerConsensusTierId,
+  PwsSpeedTier,
   ResolvedPowerConsensusEntry,
 } from "@/lib/power-consensus";
 import {
@@ -72,14 +74,16 @@ import {
   deriveDefaultTierId,
   detectScalingContradictions,
   getTierMeta,
-  POWER_CONSENSUS_CONTINUITIES,
   POWER_CONSENSUS_FEATS,
-  POWER_CONSENSUS_TIERS,
   POWER_GAP_PRESETS,
+  PWS_MAJOR_TIER_GROUPS,
+  PWS_SPEED_TIERS,
+  PWS_TIERING_SYSTEM,
   formatPowerGapRatio,
   hasOfficialNumericBp,
   parsePowerGapInput,
   runPwsConsistencyAudit,
+  type PwsMajorTierGroup,
   type ScalingContradiction,
 } from "@/lib/power-consensus-shared";
 import {
@@ -93,10 +97,11 @@ import {
   exportTop10Png,
   GlobalCurveModal,
   SnapshotsModal,
+  TieringGuideModal,
 } from "@/components/faq/PowerConsensusAdvancedPanels";
 
 type SagaFilter = "ALL" | PowerConsensusSagaId;
-type TierFilter = "ALL" | PowerConsensusTierId;
+type TierFilter = "ALL" | PwsMajorTierGroup | PowerConsensusTierId;
 type FeatFilter = "ALL" | PowerConsensusFeatTag;
 type DisplayMode = "general_list" | "by_saga" | "compact_table" | "tier_list";
 type ScopeFilter = "all" | "curated" | "variants" | "official_bp" | "tied" | "hot_debates" | "needs_review";
@@ -133,7 +138,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
     return (
       <span
         title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-        className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 px-1.5 text-[11px] font-black tabular-nums text-black shadow-sm shadow-amber-400/40"
+        className="inline-flex h-9 min-w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 px-2 text-xs font-black tabular-nums text-black shadow-md shadow-amber-400/40"
       >
         {label}
       </span>
@@ -143,7 +148,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
     return (
       <span
         title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-        className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-200 via-sky-300 to-indigo-300 px-1.5 text-[11px] font-black tabular-nums text-black shadow-sm shadow-cyan-400/35"
+        className="inline-flex h-9 min-w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-200 via-sky-300 to-indigo-300 px-2 text-xs font-black tabular-nums text-black shadow-md shadow-cyan-400/35"
       >
         {label}
       </span>
@@ -153,7 +158,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
     return (
       <span
         title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-        className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-gradient-to-br from-orange-300 via-amber-400 to-rose-400 px-1.5 text-[11px] font-black tabular-nums text-black shadow-sm shadow-orange-400/35"
+        className="inline-flex h-9 min-w-11 items-center justify-center rounded-xl bg-gradient-to-br from-orange-300 via-amber-400 to-rose-400 px-2 text-xs font-black tabular-nums text-black shadow-md shadow-orange-400/35"
       >
         {label}
       </span>
@@ -162,10 +167,10 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
   return (
     <span
       title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-      className={`inline-flex h-7 min-w-9 items-center justify-center rounded-lg border px-1.5 text-[11px] font-extrabold tabular-nums ${
+      className={`inline-flex h-9 min-w-11 items-center justify-center rounded-xl border px-2 text-xs font-black tabular-nums ${
         isTied
-          ? "border-emerald-400/55 bg-emerald-500/20 text-emerald-200"
-          : "border-white/15 bg-white/[0.06] text-white/85"
+          ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
+          : "border-white/20 bg-white/[0.08] text-white"
       }`}
     >
       {label}
@@ -226,8 +231,8 @@ function ConsensusPortrait({
 
   const dimCls =
     size === "row"
-      ? "h-11 w-11 sm:h-12 sm:w-12 rounded-lg"
-      : "h-14 w-14 sm:h-16 sm:w-16 rounded-lg";
+      ? "h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem] rounded-xl shadow-lg shadow-black/50"
+      : "h-20 w-20 sm:h-24 sm:w-24 rounded-xl shadow-lg shadow-black/50";
 
   const initials = entry.name
     .split(" ")
@@ -316,23 +321,24 @@ export function PowerConsensusSection({
   );
 
   const [displayMode, setDisplayMode] = useState<DisplayMode>("general_list");
-  const [continuityFilter, setContinuityFilter] = useState<PowerConsensusContinuityId>("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("ALL");
   const [featFilter, setFeatFilter] = useState<FeatFilter>("ALL");
   const [charFilter, setCharFilter] = useState<string>("ALL");
   const [activeSaga, setActiveSaga] = useState<SagaFilter>("ALL");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
   const [search, setSearch] = useState("");
+  const [showFiltersDrawer, setShowFiltersDrawer] = useState(false);
   const [showMethod, setShowMethod] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [presentationMode, setPresentationMode] = useState(false);
 
-  // Studio tools: Duel Sorter, 1v1 Comparator, Audit, Snapshots, Progression, Batch & Undo/Redo
+  // Studio tools: Duel Sorter, 1v1 Comparator, Audit, Snapshots, Progression, Tiering Guide, Batch & Undo/Redo
   const [duelChallenger, setDuelChallenger] = useState<ResolvedPowerConsensusEntry | null>(null);
   const [comparePair, setComparePair] = useState<{ leftId: string; rightId: string } | null>(null);
   const [showAuditModal, setShowAuditModal] = useState(false);
   const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
   const [showGlobalCurveModal, setShowGlobalCurveModal] = useState(false);
+  const [showTieringGuideModal, setShowTieringGuideModal] = useState(false);
   const [progressionSlug, setProgressionSlug] = useState<string | null>(null);
   const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -1096,6 +1102,7 @@ export function PowerConsensusSection({
         tiedWithPrev: updated.tiedWithPrev ?? false,
         tieGroupLabel: updated.tieGroupLabel ?? "",
         tierId: updated.tierId,
+        speedTier: updated.speedTier,
         feats: updated.feats,
         reviewNote: updated.reviewNote ?? "",
         needsReview: updated.needsReview ?? false,
@@ -1268,25 +1275,17 @@ export function PowerConsensusSection({
     }
   }
 
-  const continuityAllowedSagas = useMemo(() => {
-    const meta = POWER_CONSENSUS_CONTINUITIES.find((c) => c.id === continuityFilter);
-    return meta?.sagas ? new Set<PowerConsensusSagaId>(meta.sagas) : null;
-  }, [continuityFilter]);
-
-  const visibleSagas = useMemo(() => {
-    if (!continuityAllowedSagas) return sagas;
-    return sagas.filter((s) => continuityAllowedSagas.has(s.id));
-  }, [sagas, continuityAllowedSagas]);
+  const visibleSagas = sagas;
 
   const filteredEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
     return visibleRoster.filter((entry) => {
-      if (continuityAllowedSagas && !continuityAllowedSagas.has(entry.sagaId)) return false;
       if (activeSaga !== "ALL" && entry.sagaId !== activeSaga) return false;
       if (charFilter !== "ALL" && entry.wikiSlug !== charFilter) return false;
       if (tierFilter !== "ALL") {
         const effectiveTier = entry.tierId ?? deriveDefaultTierId(entry);
-        if (effectiveTier !== tierFilter) return false;
+        const meta = getTierMeta(effectiveTier);
+        if (effectiveTier !== tierFilter && meta.group !== tierFilter) return false;
       }
       if (featFilter !== "ALL") {
         const effectiveFeats = entry.feats ?? deriveDefaultFeats(entry);
@@ -1305,12 +1304,12 @@ export function PowerConsensusSection({
         entry.formLabel.toLowerCase().includes(q) ||
         entry.justification.toLowerCase().includes(q) ||
         entry.source.toLowerCase().includes(q) ||
+        (entry.tierId?.toLowerCase().includes(q) ?? false) ||
         (saga?.title.toLowerCase().includes(q) ?? false)
       );
     });
   }, [
     visibleRoster,
-    continuityAllowedSagas,
     activeSaga,
     charFilter,
     tierFilter,
@@ -1332,20 +1331,23 @@ export function PowerConsensusSection({
   }, [visibleSagas, filteredEntries]);
 
   const groupedByTier = useMemo(() => {
-    return POWER_CONSENSUS_TIERS.map((tier) => ({
+    return PWS_MAJOR_TIER_GROUPS.map((tier) => ({
       tier,
-      items: filteredEntries.filter((e) => (e.tierId ?? deriveDefaultTierId(e)) === tier.id),
+      items: filteredEntries.filter((e) => {
+        const code = e.tierId ?? deriveDefaultTierId(e);
+        return getTierMeta(code).group === tier.id;
+      }),
     })).filter((g) => g.items.length > 0);
   }, [filteredEntries]);
 
+  const activeAdvancedFilterCount =
+    (tierFilter !== "ALL" ? 1 : 0) +
+    (featFilter !== "ALL" ? 1 : 0) +
+    (charFilter !== "ALL" ? 1 : 0) +
+    (scopeFilter !== "all" ? 1 : 0);
+
   const isSearchingOrFiltered =
-    Boolean(search.trim()) ||
-    activeSaga !== "ALL" ||
-    charFilter !== "ALL" ||
-    continuityFilter !== "all" ||
-    tierFilter !== "ALL" ||
-    featFilter !== "ALL" ||
-    scopeFilter !== "all";
+    Boolean(search.trim()) || activeSaga !== "ALL" || activeAdvancedFilterCount > 0;
 
   return (
     <section
@@ -1378,9 +1380,10 @@ export function PowerConsensusSection({
               </span>
             </h1>
 
-            <p className="text-xs leading-relaxed text-white/75">
-              Classement général unifié de toutes les sagas et transformations — avec écarts relatifs,
-              ex-æquo, paliers T0–T6, chaînes de scaling et comparateur 1v1.
+            <p className="text-xs leading-relaxed text-slate-200">
+              Classement général unifié de toutes les sagas et transformations — Tiering complet{" "}
+              <strong className="text-amber-200">0 → 11-C</strong>, vitesse, cosmologie Dragon Ball,
+              écarts relatifs et comparateur 1v1.
             </p>
           </div>
 
@@ -1403,6 +1406,14 @@ export function PowerConsensusSection({
               </button>
             )}
             <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowTieringGuideModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/55 bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-black text-amber-100 transition hover:bg-amber-500/30"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                Tiering &amp; Cosmologie
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1434,7 +1445,7 @@ export function PowerConsensusSection({
               <button
                 type="button"
                 onClick={() => exportTop10Png(entries, sagaMap)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-[11px] font-bold text-white/85 transition hover:border-amber-400/50 hover:text-amber-200"
               >
                 <Download className="h-3.5 w-3.5" />
                 Top 10 PNG
@@ -1453,15 +1464,6 @@ export function PowerConsensusSection({
               >
                 <MonitorPlay className="h-3.5 w-3.5" />
                 {presentationMode ? "Quitter Live" : "Live"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowMethod((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-bold text-white/75 transition hover:border-amber-400/50 hover:text-amber-200"
-              >
-                <Scale className="h-3.5 w-3.5" />
-                Méthode
-                {showMethod ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
               </button>
               <Link
                 href="/faq"
@@ -1788,270 +1790,225 @@ export function PowerConsensusSection({
         />
       )}
 
-      {/* Primary Mode Switcher + Scope Filter + Search */}
+      {/* Ultra-Compact Single-Bar Filter & View Switcher (No Continuity filter) */}
       {!presentationMode && (
-      <div className="space-y-2 rounded-2xl border border-white/12 bg-gradient-to-r from-white/[0.04] via-white/[0.025] to-white/[0.04] p-3 backdrop-blur-md">
-        <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
-          <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/50 p-0.5 xl:w-auto">
+      <div className="space-y-2 rounded-2xl border border-white/12 bg-[#0d1019]/90 px-3 py-2.5 backdrop-blur-md">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          {/* 4 View Mode Tabs */}
+          <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/55 p-0.5 lg:w-auto">
             <button
               type="button"
               onClick={() => setDisplayMode("general_list")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
                 displayMode === "general_list"
                   ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 text-black shadow-sm"
-                  : "text-white/70 hover:text-white"
+                  : "text-white/75 hover:text-white"
               }`}
             >
               <ListOrdered className="h-3.5 w-3.5" />
-              Classement Général ({visibleRoster.length})
+              Général ({visibleRoster.length})
             </button>
             <button
               type="button"
               onClick={() => setDisplayMode("by_saga")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
                 displayMode === "by_saga"
                   ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-black shadow-sm"
-                  : "text-white/70 hover:text-white"
+                  : "text-white/75 hover:text-white"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
-              Par Saga ({sagas.length})
+              Par Saga
             </button>
             <button
               type="button"
               onClick={() => setDisplayMode("tier_list")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
                 displayMode === "tier_list"
                   ? "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-amber-300 text-black shadow-sm"
-                  : "text-white/70 hover:text-white"
+                  : "text-white/75 hover:text-white"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              Tier List (T0–T6)
+              Tier List (0–11)
             </button>
             <button
               type="button"
               onClick={() => setDisplayMode("compact_table")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
                 displayMode === "compact_table"
                   ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-sm"
-                  : "text-white/70 hover:text-white"
+                  : "text-white/75 hover:text-white"
               }`}
             >
               <Table2 className="h-3.5 w-3.5" />
-              Tableau Compact
+              Tableau
             </button>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="inline-flex flex-wrap rounded-xl border border-white/12 bg-black/45 p-0.5 text-[11px] font-bold">
-              <button
-                type="button"
-                onClick={() => setScopeFilter("all")}
-                className={`rounded-lg px-2 py-1.5 transition ${
-                  scopeFilter === "all" ? "bg-white text-black" : "text-white/65 hover:text-white"
-                }`}
-              >
-                Tout
-              </button>
-              <button
-                type="button"
-                onClick={() => setScopeFilter("curated")}
-                className={`rounded-lg px-2 py-1.5 transition ${
-                  scopeFilter === "curated"
-                    ? "bg-amber-400 text-black"
-                    : "text-white/65 hover:text-white"
-                }`}
-              >
-                Sourcés ({curatedCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setScopeFilter("official_bp")}
-                className={`rounded-lg px-2 py-1.5 transition ${
-                  scopeFilter === "official_bp"
-                    ? "bg-emerald-400 text-black"
-                    : "text-white/65 hover:text-white"
-                }`}
-              >
-                BP officiels ({bpCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setScopeFilter("tied")}
-                className={`rounded-lg px-2 py-1.5 transition ${
-                  scopeFilter === "tied"
-                    ? "bg-cyan-400 text-black"
-                    : "text-white/65 hover:text-white"
-                }`}
-              >
-                Ex-æquo (=)
-              </button>
-              <button
-                type="button"
-                onClick={() => setScopeFilter("hot_debates")}
-                className={`rounded-lg px-2 py-1.5 transition ${
-                  scopeFilter === "hot_debates"
-                    ? "bg-orange-400 text-black"
-                    : "text-white/65 hover:text-white"
-                }`}
-              >
-                Débats
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setScopeFilter("needs_review")}
-                  className={`rounded-lg px-2 py-1.5 transition ${
-                    scopeFilter === "needs_review"
-                      ? "bg-rose-400 text-black"
-                      : "text-white/65 hover:text-white"
-                  }`}
-                >
-                  À revérifier ({reviewCount})
-                </button>
-              )}
-            </div>
-
-            <div className="relative flex-1 sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+          {/* Compact Search + Saga Select + Advanced Filters Toggle */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative min-w-[11rem] flex-1 sm:w-52 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/50" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher personnage, version..."
+                placeholder="Rechercher perso, tier (2-C, 3-A)..."
                 aria-label="Filtrer le classement de puissance"
-                className="w-full rounded-xl border border-white/15 bg-black/45 py-2 pl-9 pr-3 text-xs text-white placeholder:text-white/45 focus:border-cyan-400/70 focus:outline-none"
+                className="w-full rounded-lg border border-white/15 bg-black/60 py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-white/45 focus:border-cyan-400/70 focus:outline-none"
               />
             </div>
-          </div>
-        </div>
 
-        {/* Continuity + Tier Filters */}
-        <div className="flex flex-col gap-2 border-t border-white/10 pt-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div
-            role="group"
-            aria-label="Filtrer par continuité"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-white/50">
-              Continuité :
-            </span>
-            {POWER_CONSENSUS_CONTINUITIES.map((cont) => {
-              const active = continuityFilter === cont.id;
-              return (
-                <button
-                  key={cont.id}
-                  type="button"
-                  onClick={() => {
-                    setContinuityFilter(cont.id);
-                    setActiveSaga("ALL");
-                  }}
-                  aria-pressed={active}
-                  className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                    active
-                      ? "border-cyan-300 bg-cyan-400 text-black shadow-sm"
-                      : "border-white/12 bg-white/[0.03] text-white/75 hover:border-white/30 hover:text-white"
-                  }`}
-                >
-                  {cont.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
             <select
-              value={tierFilter}
-              onChange={(ev) => setTierFilter(ev.target.value as TierFilter)}
-              aria-label="Filtrer par palier de puissance"
-              className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-[11px] font-bold text-white focus:border-amber-400 focus:outline-none"
+              value={activeSaga}
+              onChange={(ev) => {
+                const v = ev.target.value as SagaFilter;
+                setActiveSaga(v);
+                if (v !== "ALL") setExpandedSagas((prev) => ({ ...prev, [v]: true }));
+              }}
+              aria-label="Filtrer par saga"
+              className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
             >
-              <option value="ALL">Tous les Paliers (T0–T6)</option>
-              {POWER_CONSENSUS_TIERS.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
+              <option value="ALL">Toutes les Sagas ({visibleSagas.length})</option>
+              {visibleSagas.map((saga) => (
+                <option key={saga.id} value={saga.id}>
+                  {saga.shortLabel} ({visibleRoster.filter((e) => e.sagaId === saga.id).length})
                 </option>
               ))}
             </select>
-            <select
-              value={featFilter}
-              onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
-              aria-label="Filtrer par exploit PWS"
-              className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-[11px] font-bold text-white focus:border-fuchsia-400 focus:outline-none"
-            >
-              <option value="ALL">Tous les Exploits</option>
-              {POWER_CONSENSUS_FEATS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={charFilter}
-              onChange={(ev) => setCharFilter(ev.target.value)}
-              aria-label="Filtrer toutes les versions d'un personnage"
-              className="max-w-[13rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-[11px] font-bold text-white focus:border-cyan-400 focus:outline-none"
-            >
-              <option value="ALL">Tous les personnages</option>
-              {characterChoices.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.name} ({c.count} versions)
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
 
-        {/* Compact Saga Filter Strip */}
-        <div
-          role="group"
-          aria-label="Filtrer par saga"
-          className="flex flex-wrap items-center gap-1 pt-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveSaga("ALL")}
-            aria-pressed={activeSaga === "ALL"}
-            className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
-              activeSaga === "ALL"
-                ? "border-amber-300 bg-gradient-to-r from-amber-400 to-orange-400 text-black shadow-sm"
-                : "border-white/12 bg-white/[0.03] text-white/70 hover:border-white/30 hover:text-white"
-            }`}
-          >
-            Toutes ({visibleSagas.length})
-          </button>
-          {visibleSagas.map((saga) => {
-            const count = visibleRoster.filter((e) => e.sagaId === saga.id).length;
-            const active = activeSaga === saga.id;
-            return (
+            <button
+              type="button"
+              onClick={() => setShowFiltersDrawer((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                showFiltersDrawer || activeAdvancedFilterCount > 0
+                  ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                  : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/35 hover:text-white"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filtres
+              {activeAdvancedFilterCount > 0 && (
+                <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">
+                  {activeAdvancedFilterCount}
+                </span>
+              )}
+            </button>
+
+            {isSearchingOrFiltered && (
               <button
-                key={saga.id}
                 type="button"
                 onClick={() => {
-                  setActiveSaga(saga.id);
-                  setExpandedSagas((prev) => ({ ...prev, [saga.id]: true }));
+                  setActiveSaga("ALL");
+                  setTierFilter("ALL");
+                  setFeatFilter("ALL");
+                  setCharFilter("ALL");
+                  setScopeFilter("all");
+                  setSearch("");
                 }}
-                aria-pressed={active}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
-                  active
-                    ? `${saga.pillCls} border-transparent shadow-sm`
-                    : "border-white/12 bg-white/[0.03] text-white/75 hover:border-white/30 hover:text-white"
-                }`}
+                title="Réinitialiser tous les filtres"
+                className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
               >
-                {!active && (
-                  <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: saga.accentHex }}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{saga.shortLabel}</span>
-                <span className="text-[10px] opacity-65">({count})</span>
+                <X className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
+
+        {/* Collapsible Advanced Filters Drawer (only takes space when opened!) */}
+        {showFiltersDrawer && (
+          <div className="space-y-2.5 border-t border-white/10 pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={tierFilter}
+                onChange={(ev) => setTierFilter(ev.target.value as TierFilter)}
+                aria-label="Filtrer par Tier PWS"
+                className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+              >
+                <option value="ALL">Tous les Tiers (0 → 11-C)</option>
+                <optgroup label="Grands Paliers (Tier 0 → 11)">
+                  {PWS_MAJOR_TIER_GROUPS.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Tiers exacts">
+                  {PWS_TIERING_SYSTEM.map((t) => (
+                    <option key={t.code} value={t.code}>
+                      {t.code} — {t.nameFr}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+
+              <select
+                value={featFilter}
+                onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
+                aria-label="Filtrer par exploit PWS"
+                className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
+              >
+                <option value="ALL">Tous les Exploits</option>
+                {POWER_CONSENSUS_FEATS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={charFilter}
+                onChange={(ev) => setCharFilter(ev.target.value)}
+                aria-label="Filtrer toutes les versions d'un personnage"
+                className="max-w-[13rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-cyan-400 focus:outline-none"
+              >
+                <option value="ALL">Tous les personnages</option>
+                {characterChoices.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name} ({c.count} versions)
+                  </option>
+                ))}
+              </select>
+
+              <div className="inline-flex flex-wrap rounded-lg border border-white/12 bg-black/50 p-0.5 text-[11px] font-bold">
+                {(
+                  [
+                    ["all", "Tout"],
+                    ["curated", `Sourcés (${curatedCount})`],
+                    ["official_bp", `BP officiels (${bpCount})`],
+                    ["tied", "Ex-æquo (=)"],
+                    ["hot_debates", "Débats"],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setScopeFilter(k)}
+                    className={`rounded-md px-2 py-1 transition ${
+                      scopeFilter === k ? "bg-amber-400 text-black" : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setScopeFilter("needs_review")}
+                    className={`rounded-md px-2 py-1 transition ${
+                      scopeFilter === "needs_review"
+                        ? "bg-rose-400 text-black"
+                        : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    À revérifier ({reviewCount})
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
       )}
 
@@ -2065,7 +2022,6 @@ export function PowerConsensusSection({
             type="button"
             onClick={() => {
               setActiveSaga("ALL");
-              setContinuityFilter("all");
               setTierFilter("ALL");
               setFeatFilter("ALL");
               setCharFilter("ALL");
@@ -2479,14 +2435,14 @@ export function PowerConsensusSection({
                       setDragEntryId(null);
                       setDragOverEntryId(null);
                     }}
-                    className={`pws-list-row group flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:px-4 ${
+                    className={`pws-list-row group flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-5 ${
                       entry.hidden ? "opacity-45" : ""
                     } ${isSelected ? "bg-cyan-500/12" : ""} ${
                       isDragOver ? "ring-2 ring-inset ring-cyan-400 bg-cyan-400/15" : ""
                     }`}
-                    style={{ borderLeft: `3px solid ${saga.accentHex}` }}
+                    style={{ borderLeft: `4px solid ${saga.accentHex}` }}
                   >
-                    <div className="flex items-center gap-2.5 sm:w-[22rem] sm:shrink-0">
+                    <div className="flex items-center gap-3.5 sm:w-[25rem] sm:shrink-0">
                       {isAdmin && editMode && (
                         <>
                           <button
@@ -2494,7 +2450,7 @@ export function PowerConsensusSection({
                             onClick={() => toggleSelectId(entry.id)}
                             title="Sélectionner pour action groupée"
                             className={`shrink-0 rounded p-0.5 transition ${
-                              isSelected ? "text-cyan-300" : "text-white/35 hover:text-white/80"
+                              isSelected ? "text-cyan-300" : "text-white/40 hover:text-white/90"
                             }`}
                           >
                             {isSelected ? (
@@ -2504,27 +2460,39 @@ export function PowerConsensusSection({
                             )}
                           </button>
                           <GripVertical
-                            className="h-4 w-4 shrink-0 cursor-grab text-white/40 hover:text-cyan-300 active:cursor-grabbing"
+                            className="h-4 w-4 shrink-0 cursor-grab text-white/45 hover:text-cyan-300 active:cursor-grabbing"
                             aria-hidden="true"
                           />
                         </>
                       )}
                       <RankMedallion rank={entry.rank} isTied={isTied} />
                       <ConsensusPortrait entry={entry} saga={saga} size="row" isTied={isTied} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 sm:text-[0.95rem]">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="truncate text-[15px] font-black leading-snug text-white group-hover:text-amber-300 sm:text-base">
                           {entry.name}
                         </p>
-                        <p className="truncate text-xs font-medium text-white/70">
+                        <p
+                          className="truncate text-xs font-bold sm:text-[13px]"
+                          style={{ color: saga.accentHex }}
+                        >
                           {entry.formLabel}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-black tracking-tight ${tier.badgeCls}`}
                             title={tier.label}
                           >
                             {tier.shortLabel}
                           </span>
+                          {entry.speedTier && (
+                            <span
+                              className="inline-flex items-center gap-0.5 rounded-md border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200"
+                              title={`Vitesse de combat : ${entry.speedTier}`}
+                            >
+                              <Zap className="h-2.5 w-2.5" />
+                              {entry.speedTier}
+                            </span>
+                          )}
                           <span
                             className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
                           >
@@ -2582,12 +2550,12 @@ export function PowerConsensusSection({
                       </div>
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="line-clamp-1 text-[11px] leading-snug text-white/80">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-slate-200 sm:text-[13px]">
                         {entry.justification}
                       </p>
-                      <p className="flex items-center gap-1 text-[10px] text-white/50">
-                        <BookOpen className="h-2.5 w-2.5 shrink-0 text-amber-300/85" />
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                        <BookOpen className="h-3 w-3 shrink-0 text-amber-300/90" />
                         <span className="truncate">{entry.source}</span>
                       </p>
                     </div>
@@ -2892,7 +2860,7 @@ export function PowerConsensusSection({
                   </div>
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                   {visibleItems.map((entry) => {
                     const isCardDragOver =
                       dragOverEntryId === entry.id && dragEntryId !== entry.id;
@@ -2922,7 +2890,7 @@ export function PowerConsensusSection({
                           setDragEntryId(null);
                           setDragOverEntryId(null);
                         }}
-                        className={`pws-card group flex flex-col justify-between overflow-hidden rounded-xl border p-3 hover:border-white/30 ${
+                        className={`pws-card group flex flex-col justify-between overflow-hidden rounded-2xl border p-4 hover:border-white/30 ${
                           isSelected
                             ? "border-cyan-400/70 bg-cyan-500/10"
                             : "border-white/12"
@@ -3477,9 +3445,9 @@ export function PowerConsensusSection({
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Palier de Puissance (Tier)</span>
+                  <span className="font-semibold text-white/80">Tier PWS (0 → 11-C)</span>
                   <select
                     value={editingEntry.tierId ?? deriveDefaultTierId(editingEntry)}
                     onChange={(ev) =>
@@ -3490,9 +3458,29 @@ export function PowerConsensusSection({
                     }
                     className="w-full rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
                   >
-                    {POWER_CONSENSUS_TIERS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
+                    {PWS_TIERING_SYSTEM.map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {t.code} · {t.nameFr}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Vitesse de combat</span>
+                  <select
+                    value={editingEntry.speedTier ?? "MFTL+"}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        speedTier: ev.target.value as PwsSpeedTier,
+                      })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-2 text-white focus:border-sky-400 focus:outline-none"
+                  >
+                    {PWS_SPEED_TIERS.map((s) => (
+                      <option key={s.tier} value={s.tier}>
+                        {s.tier} ({s.range})
                       </option>
                     ))}
                   </select>
@@ -3507,7 +3495,7 @@ export function PowerConsensusSection({
                     }
                     className="h-4 w-4 accent-emerald-400"
                   />
-                  <span>Ex-æquo (=) avec le rang au-dessus</span>
+                  <span>Ex-æquo (=)</span>
                 </label>
               </div>
 
@@ -4114,23 +4102,23 @@ export function PowerConsensusSection({
           >
             TOP
           </a>
-          {POWER_CONSENSUS_TIERS.map((t) => (
+          {PWS_MAJOR_TIER_GROUPS.slice(1, 10).map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => {
                 setTierFilter(tierFilter === t.id ? "ALL" : t.id);
-                window.scrollTo({ top: 320, behavior: "smooth" });
+                window.scrollTo({ top: 240, behavior: "smooth" });
               }}
               title={t.label}
-              className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
+              className={`rounded-lg px-1.5 py-1 text-[10px] font-black transition ${
                 tierFilter === t.id
                   ? "bg-amber-400 text-black"
                   : "text-white/75 hover:bg-white/10 hover:text-white"
               }`}
               style={tierFilter === t.id ? undefined : { color: t.accentHex }}
             >
-              {t.shortLabel}
+              {t.shortLabel.replace("Tier ", "T")}
             </button>
           ))}
         </nav>
@@ -4179,6 +4167,11 @@ export function PowerConsensusSection({
           sagaMap={sagaMap}
           onClose={() => setShowGlobalCurveModal(false)}
         />
+      )}
+
+      {/* ── MODAL 10: COMPLETE TIERING SYSTEM, SPEED & COSMOLOGY GUIDE ── */}
+      {showTieringGuideModal && (
+        <TieringGuideModal onClose={() => setShowTieringGuideModal(false)} />
       )}
     </section>
   );

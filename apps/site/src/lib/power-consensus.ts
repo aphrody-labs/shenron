@@ -13,27 +13,29 @@ import {
   applyDenseTiedRanks,
   deriveDefaultFeats,
   deriveDefaultTierId,
+  deriveDragonBallSpeed,
   isFullAngelEntry,
+  normalizePwsTierCode,
   VALID_FEAT_TAGS,
   VALID_SCALING_OPS,
   VALID_TIER_IDS,
-  type PowerConsensusContinuityId,
   type PowerConsensusFeatTag,
   type PowerConsensusSagaId,
   type PowerConsensusScalingLink,
   type PowerConsensusScalingOp,
   type PowerConsensusSnapshot,
   type PowerConsensusTierId,
+  type PwsSpeedTier,
 } from "@/lib/power-consensus-shared";
 
 export type {
-  PowerConsensusContinuityId,
   PowerConsensusFeatTag,
   PowerConsensusSagaId,
   PowerConsensusScalingLink,
   PowerConsensusScalingOp,
   PowerConsensusSnapshot,
   PowerConsensusTierId,
+  PwsSpeedTier,
 };
 
 function toRows<T>(res: unknown): T[] {
@@ -79,6 +81,7 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   tiedWithPrev?: boolean;
   tieGroupLabel?: string;
   tierId?: PowerConsensusTierId;
+  speedTier?: PwsSpeedTier;
   feats?: PowerConsensusFeatTag[];
   reviewNote?: string;
   needsReview?: boolean;
@@ -106,6 +109,7 @@ export interface PowerConsensusEntryOverride {
   tiedWithPrev?: boolean;
   tieGroupLabel?: string;
   tierId?: PowerConsensusTierId;
+  speedTier?: PwsSpeedTier;
   feats?: PowerConsensusFeatTag[];
   reviewNote?: string;
   needsReview?: boolean;
@@ -4442,7 +4446,11 @@ export async function savePowerConsensusConfig(
       if (typeof ov.tieGroupLabel === "string") {
         cleaned.tieGroupLabel = ov.tieGroupLabel.trim().slice(0, 80);
       }
-      if (ov.tierId && VALID_TIER_IDS.has(ov.tierId)) cleaned.tierId = ov.tierId;
+      const normalizedTier = normalizePwsTierCode(ov.tierId);
+      if (normalizedTier && VALID_TIER_IDS.has(normalizedTier)) cleaned.tierId = normalizedTier;
+      if (typeof ov.speedTier === "string" && ov.speedTier.trim()) {
+        cleaned.speedTier = ov.speedTier.trim().slice(0, 40) as PwsSpeedTier;
+      }
       if (Array.isArray(ov.feats)) {
         cleaned.feats = ov.feats
           .filter((f): f is PowerConsensusFeatTag => VALID_FEAT_TAGS.has(f))
@@ -5430,7 +5438,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       hidden: ov.hidden ?? false,
       tiedWithPrev: ov.tiedWithPrev,
       tieGroupLabel: ov.tieGroupLabel || undefined,
-      tierId: ov.tierId,
+      tierId: normalizePwsTierCode(ov.tierId),
+      speedTier: ov.speedTier,
       feats: ov.feats,
       reviewNote: ov.reviewNote || undefined,
       needsReview: ov.needsReview ?? false,
@@ -5808,10 +5817,12 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   });
 
   finalEntries = applyDenseTiedRanks(finalEntries).map((entry) => {
-    const tierId = entry.tierId ?? deriveDefaultTierId(entry);
+    const tierId = normalizePwsTierCode(entry.tierId) ?? deriveDefaultTierId(entry);
+    const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel}`.toLowerCase();
     return {
       ...entry,
       tierId,
+      speedTier: entry.speedTier ?? deriveDragonBallSpeed(tierId, entry.sagaId, hay),
       feats: entry.feats && entry.feats.length > 0 ? entry.feats : deriveDefaultFeats({ ...entry, tierId }),
     };
   });

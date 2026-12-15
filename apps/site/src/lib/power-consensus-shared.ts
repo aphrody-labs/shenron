@@ -5,6 +5,44 @@
  * and Ex-aequo rank computation for Dragon Ball FR Power Scaling (/pws).
  */
 
+import {
+  deriveDragonBallPwsTier,
+  deriveDragonBallSpeed,
+  DRAGON_BALL_COSMOLOGY_LAYERS,
+  getPwsTierDefinition,
+  normalizePwsTierCode,
+  PWS_MAJOR_TIER_GROUPS,
+  PWS_SPEED_TIERS,
+  PWS_TIER_MAP,
+  PWS_TIERING_SYSTEM,
+  VALID_PWS_TIER_CODES,
+  type PwsMajorTierGroup,
+  type PwsSpeedTier,
+  type PwsTierCode,
+  type PwsTierDefinition,
+  type PwsTierGroupMeta,
+} from "@/lib/pws-tiering-system";
+
+export {
+  deriveDragonBallPwsTier,
+  deriveDragonBallSpeed,
+  DRAGON_BALL_COSMOLOGY_LAYERS,
+  getPwsTierDefinition,
+  normalizePwsTierCode,
+  PWS_MAJOR_TIER_GROUPS,
+  PWS_SPEED_TIERS,
+  PWS_TIER_MAP,
+  PWS_TIERING_SYSTEM,
+  VALID_PWS_TIER_CODES,
+};
+export type {
+  PwsMajorTierGroup,
+  PwsSpeedTier,
+  PwsTierCode,
+  PwsTierDefinition,
+  PwsTierGroupMeta,
+};
+
 export type PowerConsensusSagaId =
   | "sdbh-xenoverse"
   | "black-frieza-super-hero"
@@ -26,21 +64,7 @@ export type PowerConsensusSagaId =
   | "db-classique"
   | "hors-serie";
 
-export type PowerConsensusTierId =
-  | "tier-0-cosmique"
-  | "tier-1-divin"
-  | "tier-2-universel"
-  | "tier-3-galactique"
-  | "tier-4-solaire"
-  | "tier-5-planetaire"
-  | "tier-6-martial";
-
-export type PowerConsensusContinuityId =
-  | "all"
-  | "manga-canon"
-  | "anime-toei"
-  | "dbgt"
-  | "sdbh-jeux";
+export type PowerConsensusTierId = PwsTierCode;
 
 export type PowerConsensusScalingOp = ">" | ">=" | "≈" | "≫" | "one-shot";
 
@@ -143,69 +167,7 @@ export interface PowerConsensusSnapshot {
   entryCount: number;
 }
 
-export interface PowerConsensusTierMeta {
-  id: PowerConsensusTierId;
-  shortLabel: string;
-  label: string;
-  badgeCls: string;
-  accentHex: string;
-}
-
-export const POWER_CONSENSUS_TIERS: readonly PowerConsensusTierMeta[] = [
-  {
-    id: "tier-0-cosmique",
-    shortLabel: "T0",
-    label: "Tier 0 · Multiversel (12 Univers)",
-    badgeCls: "border-amber-300/60 bg-amber-400/20 text-amber-200",
-    accentHex: "#fbbf24",
-  },
-  {
-    id: "tier-1-divin",
-    shortLabel: "T1",
-    label: "Tier 1 · Divin / Macrocosme+",
-    badgeCls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
-    accentHex: "#e879f9",
-  },
-  {
-    id: "tier-2-universel",
-    shortLabel: "T2",
-    label: "Tier 2 · Macrocosme (Univers 7)",
-    badgeCls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
-    accentHex: "#22d3ee",
-  },
-  {
-    id: "tier-3-galactique",
-    shortLabel: "T3",
-    label: "Tier 3 · Universel+ / Autre Monde",
-    badgeCls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
-    accentHex: "#a78bfa",
-  },
-  {
-    id: "tier-4-solaire",
-    shortLabel: "T4",
-    label: "Tier 4 · Univers Mortel (Fini · JGS 5)",
-    badgeCls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
-    accentHex: "#34d399",
-  },
-  {
-    id: "tier-5-planetaire",
-    shortLabel: "T5",
-    label: "Tier 5 · Planétaire / Stellaire",
-    badgeCls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
-    accentHex: "#fb923c",
-  },
-  {
-    id: "tier-6-martial",
-    shortLabel: "T6",
-    label: "Tier 6 · Martial / Terrien",
-    badgeCls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
-    accentHex: "#38bdf8",
-  },
-];
-
-export const VALID_TIER_IDS = new Set<PowerConsensusTierId>(
-  POWER_CONSENSUS_TIERS.map((t) => t.id),
-);
+export const VALID_TIER_IDS = VALID_PWS_TIER_CODES;
 
 export const VALID_SCALING_OPS = new Set<PowerConsensusScalingOp>([
   ">",
@@ -214,75 +176,6 @@ export const VALID_SCALING_OPS = new Set<PowerConsensusScalingOp>([
   "≫",
   "one-shot",
 ]);
-
-export interface PowerConsensusContinuityMeta {
-  id: PowerConsensusContinuityId;
-  label: string;
-  shortLabel: string;
-  sagas: readonly PowerConsensusSagaId[] | null;
-}
-
-export const POWER_CONSENSUS_CONTINUITIES: readonly PowerConsensusContinuityMeta[] = [
-  {
-    id: "all",
-    label: "Global (Toute l'œuvre)",
-    shortLabel: "Global",
-    sagas: null,
-  },
-  {
-    id: "manga-canon",
-    label: "Manga + Daima + DBS",
-    shortLabel: "Manga & DBS",
-    sagas: [
-      "db-classique",
-      "saiyan",
-      "namek",
-      "cell",
-      "majin-buu",
-      "daima",
-      "battle-of-gods",
-      "resurrection-f",
-      "champa",
-      "goku-black",
-      "tdp",
-      "broly-dbs",
-      "moro",
-      "granola",
-      "black-frieza-super-hero",
-    ],
-  },
-  {
-    id: "anime-toei",
-    label: "Anime & Films DBZ",
-    shortLabel: "Anime Toei",
-    sagas: [
-      "db-classique",
-      "saiyan",
-      "namek",
-      "cell",
-      "majin-buu",
-      "films-dbz",
-      "battle-of-gods",
-      "resurrection-f",
-      "champa",
-      "goku-black",
-      "tdp",
-      "broly-dbs",
-    ],
-  },
-  {
-    id: "dbgt",
-    label: "Dragon Ball GT",
-    shortLabel: "DBGT",
-    sagas: ["dbgt"],
-  },
-  {
-    id: "sdbh-jeux",
-    label: "SDBH, Xenoverse & Hors-série",
-    shortLabel: "SDBH & Jeux",
-    sagas: ["sdbh-xenoverse", "hors-serie"],
-  },
-];
 
 export const SCALING_OP_LABELS: Record<
   PowerConsensusScalingOp,
@@ -459,7 +352,7 @@ export function isFullAngelEntry(entry: { wikiSlug: string; name: string; formLa
 }
 
 /**
- * Automatically derives a Power Tier from rank & metadata if no manual tierId override is set.
+ * Automatically derives an exact PWS Tier (11-C to 1-C) from cosmology & multi-source feats.
  */
 export function deriveDefaultTierId(entry: {
   rank: number;
@@ -468,69 +361,28 @@ export function deriveDefaultTierId(entry: {
   wikiSlug: string;
   name: string;
   formLabel: string;
+  officialPowerNote?: string;
 }): PowerConsensusTierId {
-  const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel}`.toLowerCase();
-  if (
-    /\b(zeno|zen-o|daishinkan|grand-pretre|super-shenron|zalama)\b/.test(hay) ||
-    isFullAngelEntry(entry)
-  ) {
-    return "tier-0-cosmique";
-  }
-  if (
-    /\b(beerus|bills|champa|vermoudh|belmod|quitela|liquir|iwan|heles|moscow|mosco|arak|sidra|rhumush|rumsshi|geene|merus|black-freezer|black freezer|gohan beast|ultra instinct|ultra ego|moro|granola|gas|jiren|broly)\b/.test(
-      hay,
-    ) ||
-    (entry.rank > 0 && entry.rank <= 45)
-  ) {
-    return "tier-1-divin";
-  }
-  if (
-    entry.sagaId === "sdbh-xenoverse" ||
-    entry.sagaId === "black-frieza-super-hero" ||
-    entry.sagaId === "granola" ||
-    entry.sagaId === "broly-dbs" ||
-    entry.sagaId === "moro" ||
-    entry.sagaId === "tdp" ||
-    entry.sagaId === "goku-black" ||
-    entry.sagaId === "champa" ||
-    entry.sagaId === "resurrection-f" ||
-    entry.sagaId === "battle-of-gods" ||
-    entry.sagaId === "dbgt" ||
-    entry.sagaId === "daima"
-  ) {
-    if (entry.rank > 0 && entry.rank <= 260) return "tier-2-universel";
-  }
-  if (entry.sagaId === "majin-buu" || entry.sagaId === "films-dbz") {
-    if (entry.rank > 0 && entry.rank <= 420) return "tier-3-galactique";
-  }
-  if (entry.sagaId === "cell") {
-    if (entry.rank > 0 && entry.rank <= 560) return "tier-4-solaire";
-  }
-  // Namek: Freezer 2nd Form (>= 1M BP) & above are cited as threatening the finite Living Universe (DBZ Ep. 82 & Jump Gold Selection 5)
-  if (entry.sagaId === "namek") {
-    if (
-      /\b(freezer|frieza|goku.*ssj|super saiyan|piccolo.*nail|vegeta.*zenkai final)\b/.test(hay) &&
-      !/1[eè]re forme|premi[eè]re forme|530/.test(hay)
-    ) {
-      return "tier-4-solaire";
-    }
-    if (entry.rank > 0 && entry.rank <= 700) return "tier-5-planetaire";
-  }
-  if (entry.sagaId === "saiyan") {
-    if (entry.rank > 0 && entry.rank <= 700) return "tier-5-planetaire";
-  }
-  if (entry.rank > 0 && entry.rank <= 180) return "tier-2-universel";
-  if (entry.rank > 0 && entry.rank <= 340) return "tier-3-galactique";
-  if (entry.rank > 0 && entry.rank <= 480) return "tier-4-solaire";
-  if (entry.rank > 0 && entry.rank <= 640) return "tier-5-planetaire";
-  return "tier-6-martial";
+  return deriveDragonBallPwsTier(entry);
 }
 
-export function getTierMeta(tierId: PowerConsensusTierId): PowerConsensusTierMeta {
-  return (
-    POWER_CONSENSUS_TIERS.find((t) => t.id === tierId) ??
-    POWER_CONSENSUS_TIERS[POWER_CONSENSUS_TIERS.length - 1]!
-  );
+export function getTierMeta(tierId: PowerConsensusTierId): {
+  id: PowerConsensusTierId;
+  shortLabel: string;
+  label: string;
+  badgeCls: string;
+  accentHex: string;
+  group: PwsMajorTierGroup;
+} {
+  const def = getPwsTierDefinition(normalizePwsTierCode(tierId) ?? "8-C");
+  return {
+    id: def.code,
+    shortLabel: def.code,
+    label: `${def.code} · ${def.nameFr}`,
+    badgeCls: def.badgeCls,
+    accentHex: def.accentHex,
+    group: def.group,
+  };
 }
 
 export function deriveDefaultFeats(entry: {
@@ -542,15 +394,16 @@ export function deriveDefaultFeats(entry: {
 }): PowerConsensusFeatTag[] {
   const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel} ${entry.justification}`.toLowerCase();
   const tags: PowerConsensusFeatTag[] = [];
-  if (entry.tierId === "tier-0-cosmique") tags.push("multiversel");
-  else if (
-    entry.tierId === "tier-1-divin" ||
-    entry.tierId === "tier-2-universel" ||
-    entry.tierId === "tier-3-galactique" ||
-    entry.tierId === "tier-4-solaire"
-  ) {
+  const def = entry.tierId ? getPwsTierDefinition(normalizePwsTierCode(entry.tierId) ?? "8-C") : null;
+  if (def && (def.group === "tier-0" || def.group === "tier-1" || def.code === "2-A" || def.code === "2-B" || def.code === "2-C")) {
+    tags.push("multiversel");
+  } else if (def && (def.code === "Low 2-C" || def.code === "High 3-A" || def.code === "3-A")) {
     tags.push("universel");
-  } else if (entry.tierId === "tier-5-planetaire") {
+  } else if (def && (def.code === "3-B" || def.code === "3-C")) {
+    tags.push("galactique");
+  } else if (def && def.group === "tier-4") {
+    tags.push("solaire");
+  } else if (def && def.group === "tier-5") {
     tags.push("planetaire");
   }
 
@@ -564,8 +417,7 @@ export function deriveDefaultFeats(entry: {
     tags.push("regeneration");
   }
   if (
-    entry.tierId === "tier-0-cosmique" ||
-    entry.tierId === "tier-1-divin" ||
+    (def && (def.group === "tier-0" || def.group === "tier-1" || def.group === "tier-2")) ||
     /\b(dyspo|whis|vados|instant|t[eé]l[eé]portation|ultra instinct)\b/.test(hay)
   ) {
     tags.push("vitesse-mftl");

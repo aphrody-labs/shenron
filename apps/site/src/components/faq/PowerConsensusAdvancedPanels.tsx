@@ -27,9 +27,12 @@ import {
   computeHypotheticalLogPowers,
   deriveDefaultTierId,
   detectOfficialMultiplier,
+  DRAGON_BALL_COSMOLOGY_LAYERS,
   formatHypotheticalBp,
   formatPowerGapRatio,
   getTierMeta,
+  PWS_SPEED_TIERS,
+  PWS_TIERING_SYSTEM,
   type PowerConsensusSagaId,
   type PwsAuditIssue,
 } from "@/lib/power-consensus-shared";
@@ -935,6 +938,141 @@ export function GlobalCurveModal({
             })}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── 5. COMPLETE TIERING SYSTEM, SPEED & COSMOLOGY GUIDE MODAL ── */
+
+export function TieringGuideModal({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<"tiers" | "cosmology" | "speed">("tiers");
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Guide du Tiering System et Cosmologie Dragon Ball"
+    >
+      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <h3 className="text-base font-black text-white">
+              Système de Tiering PWS (Tier 0 → 11-C), Vitesse &amp; Cosmologie Dragon Ball
+            </h3>
+            <p className="text-xs text-white/65">
+              Échelle complète d&apos;Attack Potency, Dimensionalité, Vitesse et structure cosmologique Dragon Ball.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setTab("tiers")}
+            className={`rounded-xl border px-3.5 py-1.5 transition ${
+              tab === "tiers"
+                ? "border-amber-300 bg-amber-400 text-black"
+                : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
+            }`}
+          >
+            Tiering System (0 → 11-C)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("cosmology")}
+            className={`rounded-xl border px-3.5 py-1.5 transition ${
+              tab === "cosmology"
+                ? "border-cyan-300 bg-cyan-400 text-black"
+                : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
+            }`}
+          >
+            Cosmologie Dragon Ball
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("speed")}
+            className={`rounded-xl border px-3.5 py-1.5 transition ${
+              tab === "speed"
+                ? "border-fuchsia-300 bg-fuchsia-400 text-black"
+                : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
+            }`}
+          >
+            Échelle de Vitesse
+          </button>
+        </div>
+
+        {tab === "tiers" && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {PWS_TIERING_SYSTEM.map((t) => (
+              <div
+                key={t.code}
+                className="rounded-xl border border-white/10 bg-black/50 p-3 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-md border px-2 py-0.5 text-[11px] font-black ${t.badgeCls}`}>
+                      {t.code}
+                    </span>
+                    <span className="font-black text-white">{t.nameFr}</span>
+                  </div>
+                  {(t.dimension || t.energyRange) && (
+                    <span className="text-[10px] font-bold text-cyan-300">
+                      {t.dimension ?? t.energyRange}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{t.summary}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "cosmology" && (
+          <div className="mt-4 space-y-2.5">
+            {DRAGON_BALL_COSMOLOGY_LAYERS.map((layer) => (
+              <div
+                key={layer.layer}
+                className="rounded-xl border border-cyan-400/25 bg-black/55 p-3.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-black text-white">{layer.layer}</span>
+                  <span className="rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[11px] font-black text-amber-200">
+                    {layer.tier}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">{layer.desc}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "speed" && (
+          <div className="mt-4 space-y-2">
+            {PWS_SPEED_TIERS.map((s) => (
+              <div
+                key={s.tier}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <span className="font-black text-fuchsia-200">{s.tier}</span>
+                  <p className="text-[11px] text-slate-300">{s.note}</p>
+                </div>
+                <span className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] font-bold tabular-nums text-cyan-200">
+                  {s.range}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
