@@ -2316,16 +2316,64 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     rank: 80,
     sagaId: "namek",
     name: "Son Goku (Kaioken ×20)",
-    formLabel: "Base 3 000 000 × 20",
+    formLabel: "Base 3 000 000 × 20 · Contre Freezer 50 %",
     wikiSlug: "son-goku",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1014370_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "60 000 000 (Daizenshuu 7)",
+    officialPowerNote: "60 000 000 BP (Daizenshuu 7)",
     justification:
       "Pic maximal de Goku avant le Super Saiyan : blesse brièvement Freezer 50 % mais épuise son corps.",
-    source: "Manga DB T.27 Ch. 313 · Daizenshuu 7",
+    source: "Manga DB T.27 Ch. 313 · Daizenshuu 7 p. 83",
+  },
+  {
+    id: "pws-goku-kk10-namek",
+    rank: 80,
+    sagaId: "namek",
+    name: "Son Goku (Kaioken ×10)",
+    formLabel: "Base 3 000 000 × 10 · Contre Freezer Forme Finale",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0742_Goku_742.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "30 000 000 BP (Manga T.27 · Daizenshuu 7)",
+    justification:
+      "Utilisé en continu face à Freezer Forme Finale avant que ce dernier ne révèle n'utiliser que la moitié de sa force.",
+    source: "Manga DB T.27 Ch. 312 · Daizenshuu 7 p. 83",
+  },
+  {
+    id: "pws-goku-namek-3m",
+    rank: 80,
+    sagaId: "namek",
+    name: "Son Goku (Zenkai Cuve de Soin · Base)",
+    formLabel: "Zenkai post-Ginyu · Avant Kaioken",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0677_Goku_677.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "3 000 000 BP (Daizenshuu 7 · SEG)",
+    justification:
+      "Zenkai monumental après sa guérison dans la cuve de Freezer : passe de 90 000 à 3 000 000 en base et rivalise avec Freezer Forme Finale retenu.",
+    source: "Manga DB T.26 Ch. 306-310 · Daizenshuu 7 p. 83 · SEG",
+  },
+  {
+    id: "pws-vegeta-namek-final",
+    rank: 80,
+    sagaId: "namek",
+    name: "Vegeta (4ème Zenkai · Post-Dende)",
+    formLabel: "Soigné par Dende · Contre Freezer Forme Finale",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0651_Vegeta_651.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "> 1 000 000 BP (Supérieur à Piccolo-Nail · Manga T.26)",
+    justification:
+      "Ultime Zenkai sur Namek après s'être fait blesser par Krilin puis soigner par Dende : seul guerrier capable de suivre du regard les rayons mortels de Freezer Forme Finale.",
+    source: "Manga DB T.26 Ch. 303-306",
   },
   {
     id: "pws-freezer-form3",
@@ -2375,19 +2423,180 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     source: "Manga DB T.24 Ch. 286",
   },
   {
+    id: "pws-vegeta-namek-250k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Vegeta (3ème Zenkai · Post-Recoome)",
+    formLabel: "Après Senzu · Rivalise avec Freezer 1ère Forme",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0400_Vegeta_400.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "250 000 BP (V-Jump · Daizenshuu)",
+    justification:
+      "Élimine Jeice sans effort après son Zenkai post-Recoome, puis force Freezer 1ère Forme (530 000) à passer en 2ème Forme.",
+    source: "Manga DB T.24-T.25 (Ch. 288-296) · V-Jump",
+  },
+  {
+    id: "pws-gohan-namek-200k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Son Gohan (Zenkai Post-Recoome · Contre Freezer)",
+    formLabel: "Soigné par Senzu & Dende · Blesse Freezer 2ème Forme",
+    wikiSlug: "son-gohan",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0564_GohanKid_564.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "200 000 BP (V-Jump)",
+    justification:
+      "Après ses blessures contre Recoome puis Freezer, ses éclats de colère repoussent brièvement Freezer 2ème et 3ème Forme.",
+    source: "Manga DB T.25-T.26 (Ch. 298-303) · V-Jump",
+  },
+  {
+    id: "pws-goku-namek-180k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Son Goku (Kaioken ×2 · Contre Ginyu)",
+    formLabel: "90 000 × 2 · Scouter du Capitaine Ginyu",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0559_Goku_559.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "180 000 BP (Manga T.24 Ch. 284 · Daizenshuu 7)",
+    justification:
+      "Terrifie le Capitaine Ginyu (120 000) en atteignant 180 000 unités sous son Scouter, poussant Ginyu à utiliser l'Échange de Corps.",
+    source: "Manga DB T.24 Ch. 284 · Daizenshuu 7 p. 83",
+  },
+  {
     id: "pws-ginyu",
     rank: 82,
     sagaId: "namek",
     name: "Capitaine Ginyu",
-    formLabel: "Chef du Commando Ginyu · Namek",
+    formLabel: "Chef du Commando Ginyu",
     wikiSlug: "ginyu",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1023770_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0560_Ginyu_560.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "120 000 (Manga T.24 Ch. 284)",
+    officialPowerNote: "120 000 BP (Manga T.24 Ch. 284 · Daizenshuu 7)",
     justification:
       "Soldat d'élite le plus puissant de l'Armée de Freezer hors sa famille. Surpassé par Goku Kaioken (180 000), il tente alors l'Échange de Corps.",
-    source: "Manga DB T.24 Ch. 284-288",
+    source: "Manga DB T.24 Ch. 284-288 · Daizenshuu 7 p. 83",
+  },
+  {
+    id: "pws-goku-namek-90k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Son Goku (Arrivée Namek · 100G)",
+    formLabel: "Entraînement à 100G · Base contre Recoome, Burter & Jeice",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0629_Goku_629.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "90 000 BP (Daizenshuu 7 p. 83)",
+    justification:
+      "Atterrit sur Namek après 6 jours d'entraînement à gravité ×100 : neutralise Recoome d'un seul coup et ridiculise Burter et Jeice sans effort.",
+    source: "Manga DB T.24 Ch. 279-283 · Daizenshuu 7 p. 83",
+  },
+  {
+    id: "pws-krilin-namek-75k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Krilin (Fin Namek · Contre Freezer)",
+    formLabel: "Potentiel libéré en croissance continue",
+    wikiSlug: "krilin",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0564_Krillin_564.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "75 000 BP (V-Jump)",
+    justification:
+      "Son potentiel libéré par le Grand Chef continue de croître jusqu'au combat contre Freezer 2ème Forme, dont il tranche la queue avec le Kienzan.",
+    source: "Manga DB T.25 Ch. 299 · V-Jump",
+  },
+  {
+    id: "pws-vegeta-namek-30k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Vegeta (2ème Zenkai · Post-Zabon)",
+    formLabel: "Guéri sur le vaisseau de Freezer · Contre Zabon & Recoome",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0378_Vegeta_378.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "~30 000 BP (Scouter de Jeice · Manga T.23 Ch. 275)",
+    justification:
+      "Prend sa revanche sur Zabon Forme Monstre et élimine Guldo, avant d'être submergé par la résistance de Recoome.",
+    source: "Manga DB T.23 Ch. 268-276 · Daizenshuu 7",
+  },
+  {
+    id: "pws-vegeta-namek-24k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Vegeta (1er Zenkai · Arrivée Namek)",
+    formLabel: "Zenkai post-Terre · Contre Kiwi & Dodoria",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0678_Vegeta_678.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "24 000 BP (Manga T.21 Ch. 249 · Daizenshuu 7)",
+    justification:
+      "Sa guérison après son combat sur Terre le fait passer de 18 000 à 24 000 : il pulvérise Kiwi (18 000) et Dodoria (22 000) avant de céder face à Zabon Monstre.",
+    source: "Manga DB T.21-T.22 (Ch. 249-260) · Daizenshuu 7",
+  },
+  {
+    id: "pws-ginyu-goku",
+    rank: 82,
+    sagaId: "namek",
+    name: "Ginyu (dans le corps de Goku)",
+    formLabel: "Échange de Corps · Ne maîtrise pas le Ki de Goku",
+    wikiSlug: "ginyu",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0560_GinyuGoku_560.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "23 000 BP (Scouter de Jeice · Manga T.24 Ch. 289)",
+    justification:
+      "Incapable d'harmoniser son esprit avec le corps de Goku, il tombe à 23 000 unités et se fait dominer par Gohan, Krilin puis Vegeta.",
+    source: "Manga DB T.24 Ch. 289-290",
+  },
+  {
+    id: "pws-gohan-namek-14k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Son Gohan (Potentiel débloqué · Grand Chef)",
+    formLabel: "Éveil par Saichōrō · Contre le Commando Ginyu",
+    wikiSlug: "son-gohan",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0407_GohanKid_407.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "14 000+ BP (Scouter de Ginyu · Manga T.23 Ch. 273)",
+    justification:
+      "Dépasse immédiatement les 14 000 unités après l'intervention du Grand Chef Saichōrō face à Guldo et Recoome.",
+    source: "Manga DB T.23 Ch. 273",
+  },
+  {
+    id: "pws-krilin-namek-13k",
+    rank: 82,
+    sagaId: "namek",
+    name: "Krilin (Potentiel débloqué · Grand Chef)",
+    formLabel: "Éveil par Saichōrō · Contre le Commando Ginyu",
+    wikiSlug: "krilin",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0480_Krillin_480.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "13 000+ BP (Scouter de Ginyu · Manga T.23 Ch. 273)",
+    justification:
+      "Son potentiel éveillé par le Grand Chef multiplie sa puissance de combat et lui permet d'affronter Guldo aux côtés de Gohan.",
+    source: "Manga DB T.23 Ch. 273",
   },
 
   // ── SAGA SAIYAN (FORMES DISSOCIÉES) ──
@@ -2410,7 +2619,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     id: "pws-goku-kk4-saiyan",
     rank: 84,
     sagaId: "saiyan",
-    name: "Son Goku (Kaioken ×4 · Saiyan)",
+    name: "Son Goku (Kaioken ×4)",
     formLabel: "Duel contre le Canon Garric · Tome 19",
     wikiSlug: "son-goku",
     variantHint: "Kaioken",
@@ -2418,16 +2627,32 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "32 000+ (8 000+ × 4)",
+    officialPowerNote: "32 000+ BP (8 000+ × 4 · Daizenshuu 7)",
     justification:
       "Repousse le Canon Garric de Vegeta au prix de blessures musculaires extrêmes.",
     source: "Manga DB T.19 Ch. 231 · Daizenshuu 7",
   },
   {
+    id: "pws-goku-kk3-saiyan",
+    rank: 84,
+    sagaId: "saiyan",
+    name: "Son Goku (Kaioken ×3)",
+    formLabel: "Domine Vegeta · Scouter de Bulma explose (> 21 000)",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0705_Goku_705.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "24 000+ BP (8 000+ × 3 · Manga T.19 Ch. 230)",
+    justification:
+      "Dépasse nettement Vegeta (18 000) et fait exploser le Scouter de Bulma au-delà de 21 000 unités.",
+    source: "Manga DB T.19 Ch. 230",
+  },
+  {
     id: "pws-vegeta-saiyan",
     rank: 85,
     sagaId: "saiyan",
-    name: "Vegeta (Base · Saga Saiyan)",
+    name: "Vegeta (Base)",
     formLabel: "Prince des Saiyans · Arrivée sur Terre",
     wikiSlug: "vegeta",
     variantHint: "Saiyan",
@@ -2435,22 +2660,39 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "18 000 (Daizenshuu 7)",
+    officialPowerNote: "18 000 BP (Daizenshuu 7 p. 82)",
     justification:
       "Domine Goku base et Kaioken ×2 ; ne cède que face au Kaioken ×3 et ×4 avant de recourir à l'Oozaru.",
     source: "Manga DB T.19 Ch. 228-232 · Daizenshuu 7",
   },
   {
+    id: "pws-goku-kk2-saiyan",
+    rank: 85,
+    sagaId: "saiyan",
+    name: "Son Goku (Kaioken ×2)",
+    formLabel: "8 000+ × 2 · Premiers échanges contre Vegeta",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0632_Goku_632.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "16 000+ BP (8 000+ × 2 · Manga T.19)",
+    justification:
+      "Permet à Goku de neutraliser Nappa en un éclair et de résister aux premiers assauts de Vegeta avant de monter au Kaioken ×3.",
+    source: "Manga DB T.19 Ch. 227-229",
+  },
+  {
     id: "pws-goku-base-saiyan",
     rank: 86,
     sagaId: "saiyan",
-    name: "Son Goku (Base · Saga Saiyan)",
-    formLabel: "Retour de chez Kaio du Nord · Tome 19",
+    name: "Son Goku (Base · Retour de chez Kaio)",
+    formLabel: "Entraînement à 10G chez Kaio · Tome 19",
     wikiSlug: "son-goku",
-    tempGameArtUrl: "",
-    tempGameArtLabel: null,
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0583_Goku_583.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "Plus de 8 000 (Manga T.19 Ch. 224)",
+    officialPowerNote: "8 000+ BP (Manga T.19 Ch. 224 · Daizenshuu 7)",
     justification:
       "Domine aisément Nappa sans même recourir au Kaioken avant d'affronter Vegeta.",
     source: "Manga DB T.19 Ch. 224-227",
@@ -2462,10 +2704,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     name: "Nappa",
     formLabel: "Général Saiyan · Invasion de la Terre",
     wikiSlug: "nappa",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1024080_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0693_Nappa_693.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "4 000 (Daizenshuu 7)",
+    officialPowerNote: "4 000 BP (Daizenshuu 7 p. 82)",
     justification:
       "Écrase Ten Shin Han, Chaozu, Piccolo et Gohan grâce à sa robustesse exceptionnelle.",
     source: "Manga DB T.18-T.19 (Ch. 214-227) · Daizenshuu 7",
@@ -2477,13 +2720,78 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     name: "Raditz",
     formLabel: "Frère aîné de Goku · Scouter",
     wikiSlug: "raditz",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1024060_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0604_Raditz_604.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
     curated: true,
-    officialPowerNote: "1 500 (Daizenshuu 7)",
+    officialPowerNote: "1 500 BP (Daizenshuu 7 p. 82)",
     justification:
       "Surclasse aisément Goku (416) et Piccolo (408) réunis, ne tombant que sous le Makankosappo après le sacrifice de Goku.",
     source: "Manga DB T.17 Ch. 195-204 · Daizenshuu 7",
+  },
+  {
+    id: "pws-gohan-raditz",
+    rank: 88,
+    sagaId: "saiyan",
+    name: "Son Gohan (Arrivée de Raditz · Colère)",
+    formLabel: "Coup de tête contre Raditz · Pic émotionnel",
+    wikiSlug: "son-gohan",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0354_GohanKid_354.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "1 307 BP (1 calme · 710 pleurs · Manga T.17 Ch. 203)",
+    justification:
+      "Brise la capsule de Raditz et fissure son armure d'un coup de tête à 1 307 unités, stupéfiant Raditz.",
+    source: "Manga DB T.17 Ch. 199-203",
+  },
+  {
+    id: "pws-goku-raditz",
+    rank: 88,
+    sagaId: "saiyan",
+    name: "Son Goku (Arrivée de Raditz)",
+    formLabel: "Avant entraînement chez Kaio · Tome 17",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0479_Goku_479.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "416 BP (334 avec poids · 924 Kamehameha · Manga T.17)",
+    justification:
+      "Mesuré à 334 puis 416 sans ses vêtements lourds par le Scouter de Raditz, montant à 924 lors de son Kamehameha.",
+    source: "Manga DB T.17 Ch. 199-201",
+  },
+  {
+    id: "pws-piccolo-raditz",
+    rank: 88,
+    sagaId: "saiyan",
+    name: "Piccolo (Arrivée de Raditz)",
+    formLabel: "Avant entraînement · Makankosappo",
+    wikiSlug: "piccolo",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0629_Piccolo_629.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "408 BP (322 avec poids · 1 330 Makankosappo · Manga T.17)",
+    justification:
+      "Mesuré à 322 puis 408 sans sa cape lourde ; son Makankosappo concentré atteint 1 330 unités (puis 1 480) et transperce Raditz.",
+    source: "Manga DB T.17 Ch. 199-204",
+  },
+  {
+    id: "pws-krilin-raditz",
+    rank: 88,
+    sagaId: "saiyan",
+    name: "Krilin (Arrivée de Raditz)",
+    formLabel: "Mesuré par le Scouter de Bulma · Tome 18",
+    wikiSlug: "krilin",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0330_Krillin_330.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    officialPowerNote: "206 BP (Scouter de Bulma · Manga T.18 Ch. 209)",
+    justification:
+      "Puissance mesurée à Kame House juste avant son année d'entraînement auprès de Kami qui le fera monter à 1 770 BP.",
+    source: "Manga DB T.18 Ch. 209",
   },
 
   // ── DRAGON BALL CLASSIQUE ──
@@ -2586,10 +2894,25 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1029140_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     curated: true,
-    officialPowerNote: "139 (Scouter de Bulma · Tome 18)",
+    officialPowerNote: "139 BP (Scouter de Bulma · Manga T.18 · Daizenshuu 7)",
     justification:
       "Référence fondatrice des arts martiaux terriens. Détruit la Lune au 21e Tenkaichi Budōkai en forme Max Power.",
-    source: "Manga DB T.5 Ch. 51 · T.18 Ch. 209",
+    source: "Manga DB T.5 Ch. 51 · T.18 Ch. 209 · Daizenshuu 7 p. 82",
+  },
+  {
+    id: "pws-goku-oozaru-pilaf",
+    rank: 91,
+    sagaId: "db-classique",
+    name: "Son Goku (Oozaru · Arc Pilaf)",
+    formLabel: "Gorille Géant · 10 × 10 (Château de Pilaf)",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    officialPowerNote: "100 BP (10 × 10 · Daizenshuu 7 p. 82)",
+    justification:
+      "Première transformation involontaire de Goku à la pleine lune, décuplant sa puissance initiale de 10 à 100 unités pour détruire le château de Pilaf.",
+    source: "Manga DB T.2 Ch. 21-22 · Daizenshuu 7 p. 82",
   },
 ] as const;
 
@@ -3531,6 +3854,20 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
   function extractCanonicalFormToken(name: string, formLabel: string): string {
     const hay = normFormKey(`${name} ${formLabel}`);
+    if (/4eme zenkai|post dende/.test(hay)) return "zenkai-4";
+    if (/3eme zenkai|post recoome/.test(hay) && /vegeta/.test(hay)) return "zenkai-3";
+    if (/2eme zenkai|post zabon/.test(hay)) return "zenkai-2";
+    if (/1er zenkai|arrivee namek/.test(hay) && /vegeta/.test(hay)) return "zenkai-1";
+    if (/cuve de soin|3 000 000/.test(hay)) return "namek-3m";
+    if (/arrivee namek|100g/.test(hay)) return "namek-90k";
+    if (/corps de goku/.test(hay)) return "ginyu-goku";
+    if (/post recoome/.test(hay) && /gohan/.test(hay)) return "gohan-200k";
+    if (/grand chef|saichoro/.test(hay)) return "potential-guru";
+    if (/fin namek/.test(hay) && /krilin/.test(hay)) return "krilin-75k";
+    if (/arrivee de raditz/.test(hay)) return "raditz-arrival";
+    if (/kaioken x10|kaioken 10/.test(hay)) return "kk10";
+    if (/kaioken x3|kaioken 3/.test(hay)) return "kk3";
+    if (/kaioken x2|kaioken 2/.test(hay)) return "kk2";
     if (/100 ans/.test(hay)) return "100-ans-gt";
     if (/syn shenron|sans les 6 autres/.test(hay)) return "syn-shenron";
     if (/super baby 1/.test(hay)) return "super-baby-1";
@@ -3667,6 +4004,9 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     2131, // Goku Cell Game SSJ FP replaced by curated pws-goku-ssj-cell
     2132, // Goku Great Saiyaman (absent / dead)
     2133, // Generic Goku Majin Boo overlapping SSJ2/SSJ3/EoZ anchors
+    2139, // Vegeta Namek replaced by 4 dissociated Namek Zenkai stages (24k, 30k, 250k, >1M)
+    2205, // Gohan Namek replaced by 2 dissociated Namek BP stages (14k+, 200k)
+    2222, // Krilin Namek replaced by 2 dissociated Namek BP stages (13k+, 75k)
     2145, // Generic Vegeta TdP overlapping pws-vegeta-ssjbe
     2146, // Vegeta Cyborg SSJ1 replaced by curated pws-vegeta-ssj1-cell
     2147, // Generic Vegeta Cell overlapping pws-super-vegeta
@@ -3876,7 +4216,6 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         : null;
     const hasUniqueTransfoImg = Boolean(transfoImg && transfoImg !== parentImg);
     const tempArt = !hasUniqueTransfoImg ? matchVerifiedTempGameArt(parent.name, t.name, sagaId) : null;
-    const powerNote = t.ki?.trim() && t.ki.trim() !== "0" ? t.ki.trim() : undefined;
 
     resolved.push({
       id: `wiki-transfo-${t.id}`,
@@ -3887,7 +4226,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       wikiSlug: parent.slug,
       tempGameArtUrl: tempArt?.url ?? "",
       tempGameArtLabel: tempArt?.label ?? null,
-      officialPowerNote: powerNote,
+      officialPowerNote: undefined,
       justification: `Forme ${t.name} de ${parent.name}, classée distinctement selon sa puissance propre.`,
       source: "Wiki DBFR · Transformations",
       curated: false,
@@ -3949,8 +4288,6 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         : null;
     const hasUniqueVarImg = Boolean(varImg && varImg !== parentImg);
     const tempArt = !hasUniqueVarImg ? matchVerifiedTempGameArt(parent.name, formStr, sagaId) : null;
-    const powerNote =
-      v.powerLevel?.trim() || v.maxKi?.trim() || v.ki?.trim() || undefined;
     const cleanSummary =
       v.summary?.trim() ||
       `Version ${v.label} de ${parent.name}${v.sagaName ? ` durant ${v.sagaName}` : ""}.`;
@@ -3969,7 +4306,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       wikiSlug: parent.slug,
       tempGameArtUrl: tempArt?.url ?? "",
       tempGameArtLabel: tempArt?.label ?? null,
-      officialPowerNote: powerNote && powerNote !== "0" ? powerNote : undefined,
+      officialPowerNote: undefined,
       justification:
         cleanSummary.length > 220 ? `${cleanSummary.slice(0, 217)}...` : cleanSummary,
       source: v.sagaName ? `Wiki DBFR · ${v.sagaName}` : "Wiki Personnages DBFR",
@@ -4023,7 +4360,6 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
     const img = c.image ? assetUrl(c.image) : c.portraitXv2 ? assetUrl(c.portraitXv2) : null;
     const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "", sagaId) : null;
-    const powerNote = c.maxKi?.trim() || c.ki?.trim() || undefined;
     const desc =
       c.description?.trim() ||
       [c.race, c.affiliation].filter(Boolean).join(" · ") ||
@@ -4041,7 +4377,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       wikiSlug: c.slug,
       tempGameArtUrl: tempArt?.url ?? "",
       tempGameArtLabel: tempArt?.label ?? null,
-      officialPowerNote: powerNote && powerNote !== "0" ? powerNote : undefined,
+      officialPowerNote: undefined,
       justification: desc.length > 220 ? `${desc.slice(0, 217)}...` : desc,
       source: sagaContextName ? `Wiki DBFR · ${sagaContextName}` : "Wiki Personnages DBFR",
       curated: false,
@@ -4436,10 +4772,46 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
             : `${formLabel} · Évolution n°${ord} dans la saga`;
       }
     }
+    // Authoritative Manga / Anime / Official Databooks Battle Powers ONLY (zero video-game BPs)
+    let officialPowerNote = entry.officialPowerNote;
+    if (!officialPowerNote) {
+      const sl = canonicalSlug(entry.wikiSlug);
+      const hayBp = normFormKey(`${cleanName} ${formLabel}`);
+      if (entry.sagaId === "db-classique") {
+        if (sl === "son-goku" && /pilaf/.test(hayBp)) officialPowerNote = "10 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "son-goku" && /22e/.test(hayBp)) officialPowerNote = "180 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "son-goku" && /piccolo daima/.test(hayBp)) officialPowerNote = "260 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "tenshinhan" && /22e/.test(hayBp)) officialPowerNote = "180 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "tsuru-sennin") officialPowerNote = "120 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "karin") officialPowerNote = "190 BP (WSJ 1989 #31)";
+        else if (sl === "dieu") officialPowerNote = "220 BP (WSJ 1989 #31)";
+        else if (sl === "mr-popo") officialPowerNote = "1 030 BP (WSJ 1989 #31)";
+      } else if (entry.sagaId === "saiyan") {
+        if (sl === "piccolo") officialPowerNote = "3 500 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "son-gohan") officialPowerNote = "981 BP · 2 800 Masenko (Manga T.19 · Daizenshuu 7)";
+        else if (sl === "kaio-du-nord") officialPowerNote = "3 500 BP (WSJ 1989 #31)";
+        else if (sl === "tenshinhan") officialPowerNote = "1 830 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "krilin") officialPowerNote = "1 770 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "yamcha") officialPowerNote = "1 480 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "saibaimen") officialPowerNote = "1 200 BP (Manga T.18 · Daizenshuu 7)";
+        else if (sl === "chaozu") officialPowerNote = "610 BP (Daizenshuu 7 p. 82)";
+        else if (sl === "bardock") officialPowerNote = "~10 000 BP (TV Special DBZ)";
+      } else if (entry.sagaId === "namek") {
+        if (sl === "piccolo") officialPowerNote = "> 1 000 000 BP (Fusion avec Nail · Manga T.25)";
+        else if (sl === "nail") officialPowerNote = "42 000 BP (Manga T.24 Ch. 286 · Daizenshuu 7)";
+        else if (sl === "zabon" && !/metamorphose|monstre/.test(hayBp)) officialPowerNote = "23 000 BP (Daizenshuu 7 p. 83)";
+        else if (sl === "dodoria") officialPowerNote = "22 000 BP (Daizenshuu 7 p. 83)";
+        else if (sl === "kiwi") officialPowerNote = "18 000 BP (Manga T.21 Ch. 249 · Daizenshuu 7)";
+      } else if (entry.sagaId === "majin-buu") {
+        if (sl === "yakon") officialPowerNote = "800 Kili (Babidi · Manga T.38 Ch. 451)";
+      }
+    }
+
     return {
       ...entry,
       name: cleanName,
       formLabel,
+      officialPowerNote,
       rank: idx + 1,
     };
   });
