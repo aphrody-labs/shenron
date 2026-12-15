@@ -3651,20 +3651,50 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     2562, // duplicate Super Buu
     2371, // duplicate C-16 (Retour sur Terre)
     2163, // duplicate Piccolo-Kami (Saga Cell)
+    2160, // Piccolo hatched at end of Piccolo Daimao (not yet a fighter)
+    2162, // Piccolo 23e TB replaced by curated pws-piccolo-23tb
+    2164, // Piccolo Great Saiyaman duplicate of Piccolo Majin Boo
+    2524, // Piccolo Daimao 23e TB (dead)
+    2434, 2435, 2436, 2437, 2438, 2439, // 6 identical Kame Sennin DB Classique variants covered by pws-roshi & pws-roshi-max
+    2110, // Generic Goku Saiyan overlapping pws-goku-base-saiyan & pws-goku-kk4-saiyan
+    2112, // Generic Goku BoG overlapping pws-goku-ssjg-bog
+    2115, // Generic Goku Saga Baby replaced by distinct GT forms
+    2116, // Generic Goku RF overlapping pws-goku-ssjb-rf
+    2119, // Duplicate Goku Super C-17 SSJ4 overlapping pws-goku-ssj4-gt
+    2120, // Generic Goku Univers 6 overlapping pws-goku-ssjb-kk10-u6
+    2124, // Generic Goku Freezer overlapping pws-goku-ssj-namek & pws-goku-kk20-namek
+    2130, // Goku 23e TB replaced by curated pws-goku-23tb
+    2131, // Goku Cell Game SSJ FP replaced by curated pws-goku-ssj-cell
+    2132, // Goku Great Saiyaman (absent / dead)
+    2133, // Generic Goku Majin Boo overlapping SSJ2/SSJ3/EoZ anchors
+    2145, // Generic Vegeta TdP overlapping pws-vegeta-ssjbe
+    2146, // Vegeta Cyborg SSJ1 replaced by curated pws-vegeta-ssj1-cell
+    2147, // Generic Vegeta Cell overlapping pws-super-vegeta
+    2148, // Vegeta Great Saiyaman duplicate of start of Buu saga
+    2149, // Generic Vegeta Majin Boo overlapping pws-majin-vegeta & pws-vegeta-ssj2-buu
+    2216, // Generic Gohan Cell overlapping pws-gohan-ssj1-cell & pws-gohan-ssj2
+    2217, // Gohan Great Saiyaman replaced by curated pws-great-saiyaman
+    2232, // Krillin Great Saiyaman duplicate of Krillin Majin Boo
+    2273, // Generic Trunks Cell Grade 3 replaced by curated pws-super-trunks-g3
+    2274, // Trunks Great Saiyaman duplicate of Trunks Majin Boo
+    2286, // Android 17 Cyborg duplicate of pws-c17
+    2306, // Android 18 Cyborg duplicate of pws-c18
+    2307, // Android 18 Cell duplicate of pws-c18
     2308, // C-18 Great Saiyaman (no power change from Cell)
+    2369, // C-18 Great Saiyaman (no power change from Cell)
+    2370, // C-18 Majin Boo (no power change from Cell)
     2315, // Goten Univers 6 (no power change)
+    2318, // Goten Great Saiyaman duplicate of Goten Majin Boo
     2475, // Fat Buu Saga Baby (no power change)
+    2478, // Majin Boo Great Saiyaman duplicate of pws-fat-buu
     2396, // Dr Gero Super C-17 (no power change)
     2375, // Cell Cyborg replaced by curated pws-cell-imperfect
     2376, // Generic Cell (Cell) overlapping pws-perfect-cell
     2377, // Cell Great Saiyaman (dead / Hell cameo)
     2378, // Cell Majin Boo (dead / Hell cameo)
-    2115, // Generic Goku Saga Baby replaced by distinct GT forms
     2192, // Freezer Retour sur Terre replaced by curated pws-mecha-freezer
-    2130, // Goku 23e TB replaced by curated pws-goku-23tb
-    2131, // Goku Cell Game SSJ FP replaced by curated pws-goku-ssj-cell
-    2132, // Goku Great Saiyaman (absent / dead)
-    2133, // Generic Goku Majin Boo overlapping SSJ2/SSJ3/EoZ anchors
+    2194, // Freezer Cyborg (dead)
+    2195, // Freezer Cell (dead)
     2565, // generic Goku Granolah overlapping pws-goku-tui
     2567, // generic Goku Black Freezer overlapping pws-goku-mui
     2577, // duplicate Goku Xeno SSJ4 Limit Breaker overlapping pws-goku-xeno
@@ -3675,6 +3705,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     4, // duplicate Son Goku (Super Saiyan 4) covered by pws-goku-ssj4-gt & pws-goku-ssj4-daima
     13, // generic "Transformation par absorption (Majin Buu & Cell)"
     10, // generic "Ultra Instinct" overlapping pws-goku-mui & pws-goku-ui-sign
+    27, // duplicate Son Gohan Ultimate covered by pws-gohan-ultime
   ]);
 
   function canonicalSlug(slug: string): string {
@@ -3884,11 +3915,16 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     const formStr = v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label;
     const varFormTok = extractCanonicalFormToken(v.displayName?.trim() || parent.name, formStr);
     const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(cSlug);
-    // Preserve distinct sub-arc power progressions (e.g. DB Classique: Pilaf -> 21e TB -> Red Ribbon -> 22e TB -> Piccolo Daimao -> 23e TB,
-    // Cell: Retour sur Terre -> Cyborgs -> Cell Game, Buu, SDBH), while in DBGT Goku is already at his peak base strength
-    // and his progression is represented by his transformations + Goku 100 ans apres.
+    // Preserve distinct sub-arc power progressions ONLY in genuinely multi-arc sagas
+    // (DB Classique: Pilaf -> 21e TB -> Red Ribbon -> Baba -> 22e TB -> Piccolo Daimao -> 23e TB,
+    // and SDBH arcs), avoiding duplicate "namek" vs "saga_freezer" or "androids" vs "cell" overlaps.
     const arcScope =
-      growsAcrossSagas && sagaId !== "dbgt" && v.sagaSlug ? `${sagaId}:${v.sagaSlug}` : sagaId;
+      growsAcrossSagas &&
+      cSlug !== "tortue-geniale" &&
+      (sagaId === "db-classique" || sagaId === "sdbh-xenoverse") &&
+      v.sagaSlug
+        ? `${sagaId}:${v.sagaSlug}`
+        : sagaId;
     const varDedupKey = `${cSlug}::${arcScope}::${varFormTok}`;
 
     if (seenCharSagaFormKeys.has(varDedupKey)) {
