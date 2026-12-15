@@ -492,7 +492,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── SDBH & XENOVERSE ──
   {
     id: "pws-goku-cc",
-    rank: 8,
+    rank: 9,
     sagaId: "sdbh-xenoverse",
     name: "Son Goku CC (Capsule Corp)",
     formLabel: "Ultra Instinct · Arbre de l'Univers",
@@ -506,7 +506,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-xeno",
-    rank: 9,
+    rank: 10,
     sagaId: "sdbh-xenoverse",
     name: "Son Goku Xeno",
     formLabel: "Super Saiyan 4 Limit Breaker · Patrouille du Temps",
@@ -520,7 +520,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-broly-xeno",
-    rank: 10,
+    rank: 11,
     sagaId: "sdbh-xenoverse",
     name: "Broly (Xeno)",
     formLabel: "Super Saiyan 4 Limit Breaker",
@@ -536,7 +536,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── BLACK FREEZER & SUPER HERO / GRANOLA / BROLY ──
   {
     id: "pws-black-freezer",
-    rank: 11,
+    rank: 12,
     sagaId: "black-frieza-super-hero",
     name: "Black Freezer",
     formLabel: "10 ans en Salle dimensionnelle",
@@ -551,7 +551,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gogeta-blue",
-    rank: 12,
+    rank: 13,
     sagaId: "broly-dbs",
     name: "Gogeta Super Saiyan Blue",
     formLabel: "Fusion Métamol · DBS : Broly",
@@ -567,7 +567,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gohan-beast",
-    rank: 13,
+    rank: 14,
     sagaId: "black-frieza-super-hero",
     name: "Son Gohan Beast",
     formLabel: "Éveil Ultime · Super Hero",
@@ -583,7 +583,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-mui",
-    rank: 14,
+    rank: 15,
     sagaId: "black-frieza-super-hero",
     name: "Son Goku (Ultra Instinct Maîtrisé)",
     formLabel: "MUI · Arc Super Hero (Ch. 102-103)",
@@ -599,7 +599,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-tui",
-    rank: 15,
+    rank: 16,
     sagaId: "granola",
     name: "Son Goku (True Ultra Instinct)",
     formLabel: "UI Émotionnel · Saga Granola",
@@ -614,7 +614,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegeta-ue",
-    rank: 16,
+    rank: 17,
     sagaId: "granola",
     name: "Vegeta (Ultra Ego)",
     formLabel: "Voie de la Destruction · Saga Granola",
@@ -629,7 +629,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-broly-dbs",
-    rank: 17,
+    rank: 18,
     sagaId: "broly-dbs",
     name: "Broly (DBS · Pleine Puissance)",
     formLabel: "Super Saiyan Full Power & Maîtrisé",
@@ -643,7 +643,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gas",
-    rank: 18,
+    rank: 19,
     sagaId: "granola",
     name: "Gas (Heater · Apogée)",
     formLabel: "Vœu Toronbo · Espérance de vie consumée",
@@ -657,7 +657,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-granola",
-    rank: 19,
+    rank: 20,
     sagaId: "granola",
     name: "Granola",
     formLabel: "Survivant Céréalien · Œil Droit Éveillé",
@@ -671,7 +671,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-orange-piccolo",
-    rank: 20,
+    rank: 21,
     sagaId: "black-frieza-super-hero",
     name: "Orange Piccolo",
     formLabel: "Bonus de Shenron · Super Hero",
@@ -685,7 +685,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-cell-max",
-    rank: 21,
+    rank: 22,
     sagaId: "black-frieza-super-hero",
     name: "Cell Max",
     formLabel: "Incomplet · Armée du Ruban Rouge",
@@ -701,7 +701,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── MORO & TOURNOI DU POUVOIR & GOKU BLACK & CHAMPA & RF & BOG ──
   {
     id: "pws-moro-merus",
-    rank: 22,
+    rank: 23,
     sagaId: "moro",
     name: "Moro (Pouvoirs de Merus)",
     formLabel: "7-3 Absorbé + Ultra Instinct copié",
@@ -715,7 +715,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-moro-73",
-    rank: 23,
+    rank: 24,
     sagaId: "moro",
     name: "Moro (7-3 Absorbé)",
     formLabel: "Forme Jeune + Copie de 7-3",
@@ -729,7 +729,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-jiren",
-    rank: 24,
+    rank: 25,
     sagaId: "tdp",
     name: "Jiren (Pleine Puissance)",
     formLabel: "Limites brisées · Univers 11",
@@ -743,7 +743,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegetto-blue",
-    rank: 25,
+    rank: 26,
     sagaId: "goku-black",
     name: "Vegetto Super Saiyan Blue",
     formLabel: "Fusion Potara · Arc Goku Black",
@@ -759,7 +759,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-ui-sign",
-    rank: 26,
+    rank: 27,
     sagaId: "tdp",
     name: "Son Goku (Ultra Instinct Signe)",
     formLabel: "Prémices de l'Ultra Instinct · TdP",
@@ -774,7 +774,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegeta-ssjbe",
-    rank: 27,
+    rank: 28,
     sagaId: "tdp",
     name: "Vegeta (Super Saiyan Blue Évolué)",
     formLabel: "Au-delà du Blue · Tournoi du Pouvoir",
@@ -789,7 +789,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-toppo-god",
-    rank: 28,
+    rank: 29,
     sagaId: "tdp",
     name: "Toppo (Dieu de la Destruction)",
     formLabel: "Énergie Hakai · Univers 11",
@@ -804,7 +804,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-zamasu-fusion",
-    rank: 29,
+    rank: 30,
     sagaId: "goku-black",
     name: "Zamasu Fusionné",
     formLabel: "Fusion Potara Goku Black × Zamasu",
@@ -818,7 +818,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-kefla",
-    rank: 30,
+    rank: 31,
     sagaId: "tdp",
     name: "Kefla (Super Saiyan 2)",
     formLabel: "Fusion Potara Caulifla × Kale",
@@ -832,7 +832,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-golden-freezer-tdp",
-    rank: 31,
+    rank: 32,
     sagaId: "tdp",
     name: "Golden Freezer (Tournoi du Pouvoir)",
     formLabel: "Maîtrise mentale de l'énergie · True Golden",
@@ -846,7 +846,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-black-rose",
-    rank: 32,
+    rank: 33,
     sagaId: "goku-black",
     name: "Goku Black (Super Saiyan Rosé)",
     formLabel: "Forme divine d'un Kaio Shin en corps Saiyan",
@@ -861,7 +861,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-hit",
-    rank: 33,
+    rank: 34,
     sagaId: "champa",
     name: "Hit",
     formLabel: "Assassin de l'Univers 6 · Saut Temporel",
@@ -875,7 +875,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-golden-freezer-rf",
-    rank: 34,
+    rank: 35,
     sagaId: "resurrection-f",
     name: "Golden Freezer (Résurrection 'F')",
     formLabel: "4 mois d'entraînement · Endurance instable",
@@ -890,7 +890,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-ssjb-rf",
-    rank: 35,
+    rank: 36,
     sagaId: "resurrection-f",
     name: "Son Goku Super Saiyan Blue (RF)",
     formLabel: "Super Saiyan God Super Saiyan · Résurrection 'F'",
@@ -905,7 +905,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegeta-ssjb-rf",
-    rank: 36,
+    rank: 37,
     sagaId: "resurrection-f",
     name: "Vegeta Super Saiyan Blue (RF)",
     formLabel: "Super Saiyan God Super Saiyan · Résurrection 'F'",
@@ -920,7 +920,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-ssjg-bog",
-    rank: 37,
+    rank: 38,
     sagaId: "battle-of-gods",
     name: "Son Goku Super Saiyan God",
     formLabel: "Rituel des 6 Saiyans · Battle of Gods",
@@ -937,7 +937,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── DRAGON BALL GT ──
   {
     id: "pws-gogeta-ssj4-gt",
-    rank: 38,
+    rank: 39,
     sagaId: "dbgt",
     name: "Gogeta Super Saiyan 4",
     formLabel: "Fusion Métamol · Dragon Ball GT",
@@ -952,7 +952,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-omega-shenron",
-    rank: 39,
+    rank: 40,
     sagaId: "dbgt",
     name: "Oméga Shenron (Li Shenron)",
     formLabel: "7 Dragon Balls absorbées · Dragon Maléfique",
@@ -966,7 +966,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-ssj4-gt",
-    rank: 40,
+    rank: 41,
     sagaId: "dbgt",
     name: "Son Goku Super Saiyan 4 (GT)",
     formLabel: "Maîtrise de l'Oozaru Doré · GT",
@@ -981,7 +981,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegeta-ssj4-gt",
-    rank: 41,
+    rank: 42,
     sagaId: "dbgt",
     name: "Vegeta Super Saiyan 4 (GT)",
     formLabel: "Ondes Brutz · Arc Dragons Maléfiques",
@@ -996,7 +996,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-super-c17",
-    rank: 42,
+    rank: 43,
     sagaId: "dbgt",
     name: "Super C-17",
     formLabel: "Fusion C-17 × Hell Fighter 17",
@@ -1010,7 +1010,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-baby-vegeta",
-    rank: 43,
+    rank: 44,
     sagaId: "dbgt",
     name: "Baby Vegeta (Super Baby 2)",
     formLabel: "Parasite Tsuful & Oozaru Doré",
@@ -1026,7 +1026,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── DRAGON BALL DAIMA ──
   {
     id: "pws-goku-ssj4-daima",
-    rank: 44,
+    rank: 45,
     sagaId: "daima",
     name: "Son Goku Super Saiyan 4 (Daima)",
     formLabel: "Éveil au-delà du SSJ3 · Dai-Makaï",
@@ -1042,7 +1042,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gomah",
-    rank: 45,
+    rank: 46,
     sagaId: "daima",
     name: "Roi Gomah (Troisième Œil)",
     formLabel: "Roi Suprême des Démons · Evil Third Eye",
@@ -1057,7 +1057,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegeta-ssj3-daima",
-    rank: 46,
+    rank: 47,
     sagaId: "daima",
     name: "Vegeta Super Saiyan 3 (Daima)",
     formLabel: "« Ultra Vegeta 1 » · Forme adulte & mini",
@@ -1073,7 +1073,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-majin-duu",
-    rank: 47,
+    rank: 48,
     sagaId: "daima",
     name: "Majin Duu",
     formLabel: "Création de Marba & Dr. Arinsu",
@@ -1088,7 +1088,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-tamagami-1",
-    rank: 48,
+    rank: 49,
     sagaId: "daima",
     name: "Tamagami Numéro Un",
     formLabel: "Gardien de la Dragon Ball du Premier Monde",
@@ -1104,7 +1104,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── SAGA MAJIN BUU & FILMS DBZ (TOUTES SOURCES : MANGA + ANIME DBZ/KAI + DATABOOKS + DBS CH. 65-66 + JEUX) ──
   {
     id: "pws-vegetto-ssj",
-    rank: 49,
+    rank: 50,
     sagaId: "majin-buu",
     name: "Vegetto (Super Saiyan)",
     formLabel: "Fusion Potara · Sommet de la Saga Buu",
@@ -1120,7 +1120,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-kid-buu",
-    rank: 50,
+    rank: 51,
     sagaId: "majin-buu",
     name: "Kid Buu (Majin Buu Pur)",
     formLabel: "Forme originelle · Mal à l'état pur & Ki Divin du Grand Kaio Shin",
@@ -1133,8 +1133,22 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     source: "Dossier DBFR Kid Buu · Manga T.42 · Anime DBZ/Kai · Daizenshuu 7 · DBS Ch. 65-66 · Daima",
   },
   {
+    id: "pws-buff-buu",
+    rank: 52,
+    sagaId: "majin-buu",
+    name: "Super Buu (Kaio Shin du Sud absorbé · Buff Buu)",
+    formLabel: "Pic de Ki transitoire avant Kid Buu · Tome 42",
+    wikiSlug: "super-buu",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Forme musclée apparue lorsque Goku et Vegeta détachent Gros Buu du corps de Super Buu : Goku et Vegeta constatent immédiatement que son Ki augmente brutalement juste avant qu'il ne régresse en Kid Buu Pur.",
+    source: "Manga DB T.42 Ch. 508 · Anime DBZ Ep. 277",
+  },
+  {
     id: "pws-goku-ssj3",
-    rank: 51,
+    rank: 53,
     sagaId: "majin-buu",
     name: "Son Goku Super Saiyan 3",
     formLabel: "Saga Majin Buu · Duel final contre Kid Buu",
@@ -1150,7 +1164,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gogeta-ssj-dbz",
-    rank: 52,
+    rank: 54,
     sagaId: "films-dbz",
     name: "Gogeta Super Saiyan (Film Fusion)",
     formLabel: "Fusion Métamol · Film DBZ n°12",
@@ -1165,7 +1179,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-super-janemba",
-    rank: 53,
+    rank: 55,
     sagaId: "films-dbz",
     name: "Super Janemba",
     formLabel: "Forme Finale · Film DBZ n°12",
@@ -1179,7 +1193,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-buuhan",
-    rank: 54,
+    rank: 56,
     sagaId: "majin-buu",
     name: "Super Buu (Gohan Absorbé · Buuhan)",
     formLabel: "Gohan Ultime + Piccolo + Goten + Trunks absorbés",
@@ -1194,7 +1208,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-buutenks",
-    rank: 55,
+    rank: 57,
     sagaId: "majin-buu",
     name: "Super Buu (Gotenks Absorbé · Buutenks)",
     formLabel: "Gotenks SSJ3 + Piccolo absorbés",
@@ -1209,7 +1223,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gohan-ultime",
-    rank: 56,
+    rank: 58,
     sagaId: "majin-buu",
     name: "Son Gohan Ultime",
     formLabel: "Potentiel libéré par le Doyen Kaio Shin",
@@ -1220,12 +1234,42 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     preferTempGameArt: true,
     curated: true,
     justification:
-      "Domine totalement Super Buu de base sans effort après la libération de son potentiel par le Doyen Kaio Shin.",
+      "Domine totalement Super Buu de base et Buuccolo sans effort après la libération de son potentiel par le Doyen Kaio Shin.",
     source: "Manga DB T.41 Ch. 496-498 · Anime DBZ · Daizenshuu 7",
   },
   {
+    id: "pws-buuccolo-gt",
+    rank: 59,
+    sagaId: "majin-buu",
+    name: "Super Buu (Buuccolo · Piccolo + Goten & Trunks)",
+    formLabel: "Défusion de Gotenks dans Buutenks · Tome 42 Ch. 502",
+    wikiSlug: "super-buu",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1026430_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Première forme de Buuccolo apparue à l'expiration de la fusion de Gotenks SSJ3 : l'intellect et la cape de Piccolo prennent le dessus, mais il conserve aussi l'apport de Goten et Trunks (supérieur à Super Buu Base, inférieur à Gohan Ultime).",
+    source: "Manga DB T.42 Ch. 502 · Anime DBZ Ep. 267",
+  },
+  {
+    id: "pws-buuccolo-piccolo",
+    rank: 60,
+    sagaId: "majin-buu",
+    name: "Super Buu (Buuccolo · Piccolo seul absorbé)",
+    formLabel: "Forme Piccolo dominante sans Goten & Trunks",
+    wikiSlug: "super-buu",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1026430_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Deuxième état distinct de Buuccolo (Piccolo seul, sans l'apport additionnel de Goten et Trunks) : hérite de la stratégie et de la puissance de Piccolo au-dessus de Super Buu de base, mais en dessous du Buuccolo cumulant Goten & Trunks.",
+    source: "Manga DB T.42 · Anime DBZ · Guides & Jeux officiels",
+  },
+  {
     id: "pws-super-buu-base",
-    rank: 57,
+    rank: 61,
     sagaId: "majin-buu",
     name: "Super Buu (Base)",
     formLabel: "Forme maléfique sans absorption extérieure",
@@ -1239,7 +1283,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-gotenks-ssj3",
-    rank: 58,
+    rank: 62,
     sagaId: "majin-buu",
     name: "Gotenks Super Saiyan 3",
     formLabel: "Fusion Métamol · Salle de l'Esprit et du Temps",
@@ -1254,8 +1298,22 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     source: "Manga DB T.41 Ch. 493-496 · Anime DBZ",
   },
   {
+    id: "pws-evil-buu",
+    rank: 63,
+    sagaId: "majin-buu",
+    name: "Majin Buu Gris (Mal Pur)",
+    formLabel: "Part maléfique expulsée par Gros Buu · Tome 41",
+    wikiSlug: "majin-boo-purement-mauvais",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Emporte la majeure partie de la puissance lors de la scission du Gros Buu et le domine aisément avant de le transformer en chocolat pour devenir Super Buu.",
+    source: "Manga DB T.41 Ch. 485 · Anime DBZ Ep. 255",
+  },
+  {
     id: "pws-majin-vegeta",
-    rank: 59,
+    rank: 64,
     sagaId: "majin-buu",
     name: "Majin Vegeta (Super Saiyan 2)",
     formLabel: "Potentiel libéré par Babidi · Tome 39",
@@ -1270,7 +1328,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-fat-buu",
-    rank: 60,
+    rank: 65,
     sagaId: "majin-buu",
     name: "Majin Buu (Gros Buu)",
     formLabel: "Forme éveillée · Influence du Grand Kaio Shin",
@@ -1285,7 +1343,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-broly-dbz",
-    rank: 61,
+    rank: 66,
     sagaId: "films-dbz",
     name: "Broly (DBZ)",
     formLabel: "Super Saiyan Légendaire · Films 8 & 10",
@@ -1301,7 +1359,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── SAGA CELL & CYBORGS (CELL PARFAIT vs SUPER PERFECT CELL DISSOCIÉS !) ──
   {
     id: "pws-gohan-ssj2",
-    rank: 62,
+    rank: 67,
     sagaId: "cell",
     name: "Son Gohan Super Saiyan 2",
     formLabel: "Cell Game · Tome 34-35",
@@ -1317,7 +1375,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-super-perfect-cell",
-    rank: 63,
+    rank: 68,
     sagaId: "cell",
     name: "Super Perfect Cell",
     formLabel: "Retour post-autodestruction (Zenkai · Niveau SSJ2)",
@@ -1332,7 +1390,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-perfect-cell",
-    rank: 64,
+    rank: 69,
     sagaId: "cell",
     name: "Cell (Forme Parfaite)",
     formLabel: "C-17 & C-18 absorbés · Cell Game initial",
@@ -1348,7 +1406,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-ssj-cell",
-    rank: 65,
+    rank: 70,
     sagaId: "cell",
     name: "Son Goku Super Saiyan Maîtrisé",
     formLabel: "Full Power SSJ · Cell Game",
@@ -1363,7 +1421,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-super-vegeta",
-    rank: 66,
+    rank: 71,
     sagaId: "cell",
     name: "Super Vegeta (SSJ Grade 2)",
     formLabel: "Salle de l'Esprit et du Temps · Tome 32",
@@ -1378,7 +1436,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-cell-semi-perfect",
-    rank: 67,
+    rank: 72,
     sagaId: "cell",
     name: "Cell (Forme Semi-Parfaite)",
     formLabel: "C-17 absorbé · Tome 31-32",
@@ -1392,7 +1450,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-c16",
-    rank: 68,
+    rank: 73,
     sagaId: "cell",
     name: "C-16",
     formLabel: "Androïde mécanique pur · Dr. Gero",
@@ -1406,7 +1464,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-piccolo-kami",
-    rank: 69,
+    rank: 74,
     sagaId: "cell",
     name: "Piccolo (Fusion avec Kami)",
     formLabel: "Namek sans nom · Saga Cyborgs",
@@ -1420,7 +1478,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-c17",
-    rank: 70,
+    rank: 75,
     sagaId: "cell",
     name: "C-17 (Saga Cyborgs)",
     formLabel: "Cyborg à énergie infinie · Dr. Gero",
@@ -1434,7 +1492,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-c18",
-    rank: 71,
+    rank: 76,
     sagaId: "cell",
     name: "C-18 (Saga Cyborgs)",
     formLabel: "Cyborg à énergie infinie · Dr. Gero",
@@ -1450,7 +1508,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── SAGA NAMEK & FREEZER (FORMES DISSOCIÉES) ──
   {
     id: "pws-goku-ssj-namek",
-    rank: 72,
+    rank: 77,
     sagaId: "namek",
     name: "Son Goku Super Saiyan (Namek)",
     formLabel: "Éveil sur Namek · Tome 27",
@@ -1467,7 +1525,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-freezer-100",
-    rank: 73,
+    rank: 78,
     sagaId: "namek",
     name: "Freezer (100 % Pleine Puissance)",
     formLabel: "Forme Finale à 100 % · Namek",
@@ -1484,7 +1542,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-freezer-50",
-    rank: 74,
+    rank: 79,
     sagaId: "namek",
     name: "Freezer (Forme Finale · 50 %)",
     formLabel: "Moitié de sa puissance · Namek",
@@ -1499,7 +1557,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-kk20-namek",
-    rank: 75,
+    rank: 80,
     sagaId: "namek",
     name: "Son Goku (Kaioken ×20 · Namek)",
     formLabel: "Base 3 000 000 × 20 · Namek",
@@ -1515,7 +1573,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-freezer-form1",
-    rank: 76,
+    rank: 81,
     sagaId: "namek",
     name: "Freezer (1ère Forme)",
     formLabel: "Forme de restriction · Namek",
@@ -1530,7 +1588,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-ginyu",
-    rank: 77,
+    rank: 82,
     sagaId: "namek",
     name: "Capitaine Ginyu",
     formLabel: "Chef du Commando Ginyu · Namek",
@@ -1547,7 +1605,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── SAGA SAIYAN (FORMES DISSOCIÉES) ──
   {
     id: "pws-vegeta-oozaru",
-    rank: 78,
+    rank: 83,
     sagaId: "saiyan",
     name: "Vegeta (Oozaru · Gorille Géant)",
     formLabel: "Lune artificielle · ×10 Base Saiyan",
@@ -1562,7 +1620,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-kk4-saiyan",
-    rank: 79,
+    rank: 84,
     sagaId: "saiyan",
     name: "Son Goku (Kaioken ×4 · Saiyan)",
     formLabel: "Duel contre le Canon Garric · Tome 19",
@@ -1579,7 +1637,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vegeta-saiyan",
-    rank: 80,
+    rank: 85,
     sagaId: "saiyan",
     name: "Vegeta (Base · Saga Saiyan)",
     formLabel: "Prince des Saiyans · Arrivée sur Terre",
@@ -1596,7 +1654,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-goku-base-saiyan",
-    rank: 81,
+    rank: 86,
     sagaId: "saiyan",
     name: "Son Goku (Base · Saga Saiyan)",
     formLabel: "Retour de chez Kaio du Nord · Tome 19",
@@ -1611,7 +1669,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-nappa",
-    rank: 82,
+    rank: 87,
     sagaId: "saiyan",
     name: "Nappa",
     formLabel: "Général Saiyan · Invasion de la Terre",
@@ -1626,7 +1684,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-raditz",
-    rank: 83,
+    rank: 88,
     sagaId: "saiyan",
     name: "Raditz",
     formLabel: "Frère aîné de Goku · Scouter",
@@ -1643,7 +1701,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   // ── DRAGON BALL CLASSIQUE ──
   {
     id: "pws-piccolo-daimao",
-    rank: 84,
+    rank: 89,
     sagaId: "db-classique",
     name: "Piccolo Daimaō (Jeune)",
     formLabel: "Roi Démon · Jeunesse retrouvée",
@@ -1658,7 +1716,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-roshi",
-    rank: 85,
+    rank: 90,
     sagaId: "db-classique",
     name: "Tortue Géniale / Jackie Chun",
     formLabel: "Maître de l'École de la Tortue · 21e-22e Tenkaichi",
@@ -2415,7 +2473,31 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     broly: "broly-dbz",
     champa: "champa-dieu-de-la-destruction",
     "zen-o": "zeno",
+    "c-16": "android-16",
+    "majin-boo": "super-buu",
+    kibitoshin: "kibito-shin",
+    chichi: "chi-chi",
+    "dr-gero": "android-20-dr-gero",
   };
+
+  /** Redundant / duplicate variant IDs already covered by curated anchors or zero-growth cameos */
+  const SKIP_VARIANT_IDS = new Set<number>([
+    2562, // duplicate Super Buu
+    2371, // duplicate C-16 (Retour sur Terre)
+    2163, // duplicate Piccolo-Kami (Saga Cell)
+    2308, // C-18 Great Saiyaman (no power change from Cell)
+    2315, // Goten Univers 6 (no power change)
+    2475, // Fat Buu Saga Baby (no power change)
+    2396, // Dr Gero Super C-17 (no power change)
+    2565, // generic Goku Granolah overlapping pws-goku-tui
+    2567, // generic Goku Black Freezer overlapping pws-goku-mui
+  ]);
+
+  /** Generic mechanic or redundant transformation rows */
+  const SKIP_TRANSFO_IDS = new Set<number>([
+    13, // generic "Transformation par absorption (Majin Buu & Cell)"
+    10, // generic "Ultra Instinct" overlapping pws-goku-mui & pws-goku-ui-sign
+  ]);
 
   function canonicalSlug(slug: string): string {
     return CANONICAL_SLUG_ALIAS[slug] ?? slug;
@@ -2517,7 +2599,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
   // 2. Append EVERY Wiki transformation/form (bot.db_transformations) as its own distinct entry
   for (const t of transfoRows) {
-    if (!t.characterId) continue;
+    if (!t.characterId || SKIP_TRANSFO_IDS.has(t.id)) continue;
     const parent = charById.get(t.characterId);
     if (!parent || !parent.slug) continue;
 
@@ -2541,7 +2623,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       sagaId = "daima";
     } else if (/ssj4|super saiyan 4|baby|omega|super c-17/.test(tLower)) {
       sagaId = "dbgt";
-    } else if (/ssj3|super saiyan 3|ultime|ultimate|majin|buuhan|buutenks/.test(tLower)) {
+    } else if (/ssj3|super saiyan 3|ultime|ultimate|majin|buuhan|buutenks/.test(tLower) || (parent.slug === "son-goku" && /ssj2|super saiyan 2/.test(tLower))) {
       sagaId = "majin-buu";
     } else if (/ssj2|super saiyan 2|parfait|perfect|semi-parfait/.test(tLower)) {
       sagaId = "cell";
@@ -2609,7 +2691,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
   // 3. Append ONLY Wiki saga variants that represent a genuine power growth or distinct form
   for (const v of varRows) {
-    if (coveredVariantIds.has(v.id)) continue;
+    if (coveredVariantIds.has(v.id) || SKIP_VARIANT_IDS.has(v.id)) continue;
     const parent = charById.get(v.characterId);
     if (!parent || !parent.slug) continue;
 
@@ -2843,17 +2925,17 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return val;
   }
 
-  /** Maps curated rank (1..86) to its exact canonical power bracket score (1_000_000 -> 45_000) */
+  /** Maps curated rank (1..90) to its exact canonical power bracket score (1_000_000 -> 45_000) */
   function curatedPowerScore(rank: number): number {
     if (rank <= 8) return 1_000_000 - (rank - 1) * 7_500; // Cosmic Deities (Zen'o, Rymus, Grand Priest, Angels, GoDs)
     if (rank <= 21) return 890_000 - (rank - 9) * 9_000; // SDBH + Top DBS Mortals
     if (rank <= 37) return 710_000 - (rank - 22) * 10_000; // Moro / TdP / Black / Champa / RF / BoG
     if (rank <= 48) return 510_000 - (rank - 38) * 10_000; // GT & Daima
-    if (rank <= 61) return 380_000 - (rank - 49) * 8_000; // Majin Buu (Vegetto -> Kid Buu -> Goku SSJ3 -> Buuhan...) & Films DBZ
-    if (rank <= 71) return 260_000 - (rank - 62) * 7_000; // Cell & Cyborgs
-    if (rank <= 77) return 175_000 - (rank - 72) * 7_000; // Namek & Freezer
-    if (rank <= 83) return 115_000 - (rank - 78) * 7_000; // Saiyan
-    return 65_000 - (rank - 84) * 8_000; // DB Classique
+    if (rank <= 65) return 385_000 - (rank - 49) * 6_500; // Majin Buu (Vegetto -> Kid Buu -> Buff Buu -> Goku SSJ3 -> Buuhan -> Buutenks -> Gohan Ultime -> 2x Buuccolo -> Super Buu -> Gotenks SSJ3 -> Evil Buu -> Majin Vegeta -> Fat Buu) & Films DBZ
+    if (rank <= 75) return 260_000 - (rank - 66) * 6_500; // Cell & Cyborgs
+    if (rank <= 81) return 175_000 - (rank - 76) * 6_500; // Namek & Freezer
+    if (rank <= 87) return 115_000 - (rank - 82) * 6_500; // Saiyan
+    return 65_000 - (rank - 88) * 8_000; // DB Classique
   }
 
   function computeGlobalPowerScore(e: ResolvedPowerConsensusEntry): number {
