@@ -1206,7 +1206,9 @@
       "fullShopLink": "Full Shenron Shop",
       "cancel": "Cancel",
       "saving": "Saving…",
-      "saveMyCard": "Save my card"
+      "saveMyCard": "Save my card",
+      "styleBannerOverlay": "Banner overlay & tint",
+      "styleBannerOverlayHelp": "Remove the yellow tint or apply a pure black & white / neutral overlay over the banner."
     },
     "commentKind": {
       "post": "Article",
@@ -1220,7 +1222,24 @@
     "ledgerReply": "↳ reply",
     "badgesLabel": "Role and distinctions",
     "receivedGiftsTitle": "Community gifts received ({count})",
-    "receivedGiftItem": "{item} by {from}{message}"
+    "receivedGiftItem": "{item} by {from}{message}",
+    "favoriteCharacterTitle": "Favorite character",
+    "hatedCharacterTitle": "Most disliked character",
+    "favoriteCharacterEmpty": "No favorite character selected yet.",
+    "hatedCharacterEmpty": "No disliked character selected yet.",
+    "characterChooseBtn": "Choose",
+    "characterChangeBtn": "Change",
+    "characterRemoveBtn": "Remove",
+    "characterPickerFavoriteTitle": "Choose your favorite character",
+    "characterPickerHatedTitle": "Choose your most disliked character",
+    "characterPickerClose": "Close picker",
+    "characterSearchPlaceholder": "Search a wiki character (e.g. Goku, Vegeta, Frieza)...",
+    "characterSearching": "Searching Dragon Ball wiki...",
+    "characterNoResults": "No character matched your search.",
+    "characterWikiTip": "Tip: you can also pick directly from any character wiki page.",
+    "characterBrowseWiki": "Browse wiki",
+    "charactersSaved": "Character saved on your profile and card.",
+    "charactersCleared": "Selection removed from your profile."
   },
   "settings": {
     "eyebrow": "Member account",
@@ -3637,7 +3656,15 @@
       "rankInTierlist": "Rank in tier list →",
       "exportCollectorCard": "Collector Card PNG",
       "exportingCollectorCard": "Exporting…",
-      "tierBadge": "Tier {label}"
+      "tierBadge": "Tier {label}",
+      "affinityFavoriteAction": "Favorite character",
+      "affinityFavoriteActive": "My favorite character",
+      "affinityHatedAction": "Disliked character",
+      "affinityHatedActive": "My disliked character",
+      "affinitySavedFavorite": "{name} is now your favorite character.",
+      "affinitySavedHated": "{name} is now your disliked character.",
+      "affinityCleared": "Selection removed from your profile.",
+      "affinityViewProfile": "View my profile"
     },
     "contributorDetail": {
       "categories": {

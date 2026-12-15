@@ -17,6 +17,7 @@ import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { nowMs } from "@/lib/clock";
 import {
   AVATAR_FRAME_OPTIONS,
+  BANNER_OVERLAY_OPTIONS,
   BG_FILTER_OPTIONS,
   CANON_CARD_QUOTES,
   CARD_LAYOUT_OPTIONS,
@@ -607,6 +608,7 @@ export function ProfileCardCustomizer({
     params.set("layout", draftStyle.layout);
     params.set("frame", draftStyle.avatarFrame);
     params.set("gauge", draftStyle.xpGauge);
+    params.set("overlay", draftStyle.bannerOverlay);
     params.set("stickers", draftStyle.stickers.join(","));
     params.set("stats", draftStyle.stats.join(","));
     params.set("quote", draftStyle.quoteId ?? "");
@@ -1169,6 +1171,36 @@ export function ProfileCardCustomizer({
                     </div>
                   </div>
 
+                  {/* Voile / Filtre par-dessus la bannière */}
+                  <div>
+                    <p className="mb-1 text-xs font-bold uppercase tracking-wider text-amber-200">
+                      {t("styleBannerOverlay")}
+                    </p>
+                    <p className="mb-2 text-[11px] text-zinc-400">
+                      {t("styleBannerOverlayHelp")}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {BANNER_OVERLAY_OPTIONS.map((ov) => (
+                        <button
+                          key={ov.id}
+                          type="button"
+                          onClick={() => updateDraftStyle({ bannerOverlay: ov.id })}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                            draftStyle.bannerOverlay === ov.id
+                              ? "border-amber-400 bg-amber-500/20 text-white"
+                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                          }`}
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-white/25"
+                            style={{ background: ov.swatch }}
+                          />
+                          {ov.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Jauge XP Kikoha */}
                   <div>
                     <p className="mb-2 text-xs font-bold uppercase tracking-wider text-sky-200">
@@ -1491,6 +1523,38 @@ export function ProfileCardCustomizer({
                       {t("emptyBgHelp")}
                     </p>
                   )}
+
+                  {/* Voile / Teinte par-dessus la bannière (accessible aussi depuis Arrière-plan) */}
+                  <div className="rounded-xl border border-white/10 bg-black/35 p-3">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                        {t("styleBannerOverlay")}
+                      </span>
+                      <span className="text-[10px] text-zinc-400">
+                        {t("styleBannerOverlayHelp")}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {BANNER_OVERLAY_OPTIONS.map((ov) => (
+                        <button
+                          key={ov.id}
+                          type="button"
+                          onClick={() => updateDraftStyle({ bannerOverlay: ov.id })}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            draftStyle.bannerOverlay === ov.id
+                              ? "border-amber-400 bg-amber-500/20 text-white"
+                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                          }`}
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-white/25"
+                            style={{ background: ov.swatch }}
+                          />
+                          {ov.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
                   {/* Filtres unifiés & recherche catalogue */}
                   <div className="flex flex-wrap items-center justify-between gap-2">

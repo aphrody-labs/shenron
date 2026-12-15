@@ -3,13 +3,18 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  BANNER_OVERLAY_OPTIONS,
   CANON_CARD_QUOTES,
+  CARD_STAT_OPTIONS,
   CURATED_SHOP_EXTRAS,
   MIN_PAID_SHOP_PRICE,
   enforcePaidShopPrice,
   rarityForPrice,
   resolveShopColorVisual,
+  sanitizeCardStyle,
+  sanitizeProfileCharacters,
 } from "@/lib/profile-card-media";
+import { renderOfficialProfileCardSvg } from "@/lib/profile-card-svg";
 import {
   RARITY_SORT_ORDER,
   buildDailyShopSelection,
@@ -121,5 +126,122 @@ describe("Paid shop catalog, quotes/titles expansion, and daily rotation", () =>
 
     expect(collectLeafKeys(en.shop)).toEqual(collectLeafKeys(fr.shop));
     expect(collectLeafKeys(ja.shop)).toEqual(collectLeafKeys(fr.shop));
+    expect(collectLeafKeys(en.profile)).toEqual(collectLeafKeys(fr.profile));
+    expect(collectLeafKeys(ja.profile)).toEqual(collectLeafKeys(fr.profile));
+    expect(collectLeafKeys(en.wiki.characterDetail)).toEqual(
+      collectLeafKeys(fr.wiki.characterDetail),
+    );
+    expect(collectLeafKeys(ja.wiki.characterDetail)).toEqual(
+      collectLeafKeys(fr.wiki.characterDetail),
+    );
+  });
+});
+
+describe("Profile Card banner overlays, new stats, and favorite/hated characters", () => {
+  const sampleUser = {
+    id: "123456789012345678",
+    username: "SonGoku",
+    level: 42,
+    xp: 125_000,
+    zeni: 95_000,
+    achievements: ["a1", "a2"],
+    inventory: ["i1", "i2", "i3"],
+    equipped: { card: "default", badge: null, color: null, title: null, banner: null },
+  } as Parameters<typeof renderOfficialProfileCardSvg>[0]["user"];
+
+  it("sanitizes bannerOverlay and supports all new stat keys", () => {
+    expect(BANNER_OVERLAY_OPTIONS.some((o) => o.id === "noir")).toBe(true);
+    expect(BANNER_OVERLAY_OPTIONS.some((o) => o.id === "none")).toBe(true);
+
+    const style = sanitizeCardStyle({
+      bannerOverlay: "noir",
+      stats: ["knowledgeScore", "knowledgeRank", "raceRank", "favCharacter"],
+    });
+    expect(style.bannerOverlay).toBe("noir");
+    expect(style.stats).toEqual(["knowledgeScore", "knowledgeRank", "raceRank", "favCharacter"]);
+
+    const ids = new Set(CARD_STAT_OPTIONS.map((s) => s.id));
+    expect(ids.has("knowledgeScore")).toBe(true);
+    expect(ids.has("knowledgeRank")).toBe(true);
+    expect(ids.has("race")).toBe(true);
+    expect(ids.has("raceRank")).toBe(true);
+    expect(ids.has("favCharacter")).toBe(true);
+    expect(ids.has("hatedCharacter")).toBe(true);
+  });
+
+  it("removes yellow aura and theme bleed in Noir & Blanc and Manga modes", () => {
+    const svgNoir = renderOfficialProfileCardSvg({
+      user: sampleUser,
+      theme: "default",
+      rank: 3,
+      style: { bannerOverlay: "noir" },
+    });
+    expect(svgNoir).not.toContain('id="avatarAura"');
+    expect(svgNoir).not.toContain("#F3E603");
+    expect(svgNoir).not.toContain("#D67711");
+    expect(svgNoir).not.toContain("#FDE047");
+
+    const svgMangaAuto = renderOfficialProfileCardSvg({
+      user: sampleUser,
+      theme: "default",
+      rank: 3,
+      style: { layout: "manga", bannerOverlay: "auto" },
+    });
+    expect(svgMangaAuto).not.toContain('id="avatarAura"');
+    expect(svgMangaAuto).not.toContain("#D67711");
+
+    const svgNone = renderOfficialProfileCardSvg({
+      user: sampleUser,
+      theme: "default",
+      style: { bannerOverlay: "none" },
+    });
+    expect(svgNone).not.toContain('id="avatarAura"');
+    expect(svgNone).not.toContain("#D67711");
+  });
+
+  it("renders knowledge score, knowledge rank, race rank, favorite and hated characters on the SVG card", () => {
+    const svg = renderOfficialProfileCardSvg({
+      user: sampleUser,
+      knowledgeScore: 9.4,
+      knowledgeRank: 2,
+      raceLabel: "Saiyan",
+      raceRank: 1,
+      favoriteCharacter: "Son Goku",
+      hatedCharacter: "Freezer",
+      style: {
+        stats: ["knowledgeScore", "knowledgeRank", "raceRank", "favCharacter"],
+      },
+    });
+    expect(svg).toContain("9.4/10");
+    expect(svg).toContain("#2");
+    expect(svg).toContain("#1 Saiyan");
+    expect(svg).toContain("Son Goku");
+
+    const svgHated = renderOfficialProfileCardSvg({
+      user: sampleUser,
+      raceLabel: "Namek",
+      hatedCharacter: "Freezer",
+      style: {
+        stats: ["race", "hatedCharacter", "level", "zeni"],
+      },
+    });
+    expect(svgHated).toContain("Namek");
+    expect(svgHated).toContain("Freezer");
+  });
+
+  it("sanitizes profile favorite and hated characters safely", () => {
+    const parsed = sanitizeProfileCharacters({
+      favorite: { slug: "son-goku", name: "Son Goku", image: "/img/goku.png", race: "Saiyan" },
+      hated: { slug: "freezer", name: "Freezer", image: null },
+    });
+    expect(parsed.favorite?.slug).toBe("son-goku");
+    expect(parsed.favorite?.race).toBe("Saiyan");
+    expect(parsed.hated?.slug).toBe("freezer");
+    expect(parsed.hated?.image).toBeNull();
+
+    expect(sanitizeProfileCharacters({ favorite: { slug: "", name: "" } })).toEqual({
+      favorite: null,
+      hated: null,
+    });
   });
 });

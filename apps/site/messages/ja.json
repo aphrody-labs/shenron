@@ -1206,7 +1206,9 @@
       "fullShopLink": "Shenronショップ全体を見る",
       "cancel": "キャンセル",
       "saving": "保存中…",
-      "saveMyCard": "カードを保存"
+      "saveMyCard": "カードを保存",
+      "styleBannerOverlay": "バナーオーバーレイ・色調フィルター",
+      "styleBannerOverlayHelp": "黄色のフィルターを外したり、純モノクロやニュートラルな陰影を重ねられます。"
     },
     "commentKind": {
       "post": "記事",
@@ -1220,7 +1222,24 @@
     "ledgerReply": "↳ 返信",
     "badgesLabel": "ロールと称号",
     "receivedGiftsTitle": "コミュニティから届いたギフト ({count})",
-    "receivedGiftItem": "{item}（{from}より）{message}"
+    "receivedGiftItem": "{item}（{from}より）{message}",
+    "favoriteCharacterTitle": "推しキャラクター",
+    "hatedCharacterTitle": "苦手なキャラクター",
+    "favoriteCharacterEmpty": "推しキャラクターはまだ設定されていません。",
+    "hatedCharacterEmpty": "苦手なキャラクターはまだ設定されていません。",
+    "characterChooseBtn": "選択",
+    "characterChangeBtn": "変更",
+    "characterRemoveBtn": "解除",
+    "characterPickerFavoriteTitle": "推しキャラクターを選ぶ",
+    "characterPickerHatedTitle": "苦手なキャラクターを選ぶ",
+    "characterPickerClose": "閉じる",
+    "characterSearchPlaceholder": "Wikiキャラクターを検索（例：孫悟空、ベジータ、フリーザ）...",
+    "characterSearching": "ドラゴンボールWikiを検索中...",
+    "characterNoResults": "該当するキャラクターが見つかりません。",
+    "characterWikiTip": "各キャラクターのWikiページからも直接設定できます。",
+    "characterBrowseWiki": "Wikiを見る",
+    "charactersSaved": "プロフィールとカードに保存しました。",
+    "charactersCleared": "プロフィールから解除しました。"
   },
   "settings": {
     "eyebrow": "メンバーアカウント",
@@ -3637,7 +3656,15 @@
       "rankInTierlist": "ティアリストで評価 →",
       "exportCollectorCard": "コレクターカードPNG",
       "exportingCollectorCard": "書き出し中…",
-      "tierBadge": "Tier {label}"
+      "tierBadge": "Tier {label}",
+      "affinityFavoriteAction": "推しキャラにする",
+      "affinityFavoriteActive": "推しキャラ設定中",
+      "affinityHatedAction": "苦手キャラにする",
+      "affinityHatedActive": "苦手キャラ設定中",
+      "affinitySavedFavorite": "{name}を推しキャラクターに設定しました。",
+      "affinitySavedHated": "{name}を苦手なキャラクターに設定しました。",
+      "affinityCleared": "プロフィールから解除しました。",
+      "affinityViewProfile": "プロフィールを見る"
     },
     "contributorDetail": {
       "categories": {

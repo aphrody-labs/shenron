@@ -20,7 +20,9 @@ import { discordDefaultAvatarUrl } from "@aphrody/shenron-config/public-urls";
 import { getShenronUserResult, xpProgressPercent } from "@/lib/shenron";
 import { getSessionUser } from "@/lib/session";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
+import { ProfileFavoriteCharacters } from "@/components/profile/ProfileFavoriteCharacters";
 import { ProfileSocialBar } from "@/components/community/ProfileSocialBar";
+import { readProfileCharacters } from "@/lib/profile-characters-db";
 import { readMemberCommunityState } from "@/lib/community-db";
 import { knowledgeRankTitle, readMemberKnowledgeRating } from "@/lib/knowledge-quiz-db";
 import { readMemberGameShowcase } from "@/lib/game-profile";
@@ -115,6 +117,10 @@ export default async function ProfilePage({
     readMemberGameShowcase(id).catch(() => null),
     getVipTierByDiscordId(id).catch(() => null as VipTierLevel | null),
   ]);
+  const profileCharacters = await readProfileCharacters(id).catch(() => ({
+    favorite: null,
+    hated: null,
+  }));
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
   if (result.status === "unavailable") {
@@ -437,6 +443,10 @@ export default async function ProfilePage({
                   )}
                 </div>
               )}
+              <ProfileFavoriteCharacters
+                initialCharacters={profileCharacters}
+                isOwner={isOwner}
+              />
             </div>
             <ProfileCardCustomizer
               discordId={id}

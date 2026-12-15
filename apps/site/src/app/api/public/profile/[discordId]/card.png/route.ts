@@ -13,6 +13,8 @@ import {
   clampCropConfig,
   parseCardMediaKey,
   sanitizeCardStyle,
+  sanitizeProfileCharacters,
+  type CardBannerOverlayId,
   type CardBgFilter,
   type CardLayoutId,
   type AvatarFrameId,
@@ -20,6 +22,8 @@ import {
   type CardStickerId,
   type CardStatKey,
 } from "@/lib/profile-card-media";
+import { RACE_WAR_META, normalizeRaceKey } from "@/lib/community";
+import { readKnowledgeLeaderboard, readMemberKnowledgeRating } from "@/lib/knowledge-quiz-db";
 import {
   readFreshEquippedFromDb,
   readMergedShopCatalogFromDb,
@@ -241,43 +245,138 @@ async function loadImageAsDataUri(
   }
 }
 
+interface ExtraProfileCardStats {
+  messageCount: number | null;
+  rank: number | null;
+  raceLabel: string | null;
+  raceRank: number | null;
+  raceWarRank: number | null;
+  knowledgeScore: number | null;
+  knowledgeRank: number | null;
+  favoriteCharacter: string | null;
+  hatedCharacter: string | null;
+}
+
 async function readExtraProfileStats(
   discordId: string,
-): Promise<{ messageCount: number | null; rank: number | null }> {
-  try {
-    const raw = await db.execute(sql`
-      SELECT
-        u.message_count,
-        (SELECT COUNT(*) + 1 FROM bot.users o WHERE COALESCE(o.xp, 0) > COALESCE(u.xp, 0)) AS server_rank
-      FROM bot.users u
-      WHERE u.id = ${discordId}
-      LIMIT 1
-    `);
-    const rows = Array.isArray(raw)
-      ? (raw as Array<{
-          message_count?: number | string | null;
-          server_rank?: number | string | null;
-        }>)
+  requestedStats: readonly CardStatKey[],
+): Promise<ExtraProfileCardStats> {
+  const out: ExtraProfileCardStats = {
+    messageCount: null,
+    rank: null,
+    raceLabel: null,
+    raceRank: null,
+    raceWarRank: null,
+    knowledgeScore: null,
+    knowledgeRank: null,
+    favoriteCharacter: null,
+    hatedCharacter: null,
+  };
+  const extractRows = <T,>(raw: unknown): T[] =>
+    Array.isArray(raw)
+      ? (raw as T[])
       : raw &&
           typeof raw === "object" &&
           "rows" in raw &&
           Array.isArray((raw as { rows: unknown }).rows)
-        ? ((raw as { rows: unknown[] }).rows as Array<{
-            message_count?: number | string | null;
-            server_rank?: number | string | null;
-          }>)
+        ? ((raw as { rows: T[] }).rows)
         : [];
-    const r = rows[0];
-    if (!r) return { messageCount: null, rank: null };
-    const mc = Number(r.message_count);
-    const rk = Number(r.server_rank);
-    return {
-      messageCount: Number.isFinite(mc) ? mc : null,
-      rank: Number.isFinite(rk) && rk > 0 ? rk : null,
-    };
+
+  try {
+    const raw = await db.execute(sql`
+      SELECT
+        u.message_count,
+        u.race,
+        (SELECT COUNT(*) + 1 FROM bot.users o WHERE COALESCE(o.xp, 0) > COALESCE(u.xp, 0)) AS server_rank,
+        CASE
+          WHEN NULLIF(TRIM(COALESCE(u.race, '')), '') IS NOT NULL THEN
+            (SELECT COUNT(*) + 1 FROM bot.users o WHERE LOWER(TRIM(COALESCE(o.race, ''))) = LOWER(TRIM(u.race)) AND COALESCE(o.xp, 0) > COALESCE(u.xp, 0))
+          ELSE NULL
+        END AS race_member_rank
+      FROM bot.users u
+      WHERE u.id = ${discordId}
+      LIMIT 1
+    `);
+    const r = extractRows<{
+      message_count?: number | string | null;
+      race?: string | null;
+      server_rank?: number | string | null;
+      race_member_rank?: number | string | null;
+    }>(raw)[0];
+    if (r) {
+      const mc = Number(r.message_count);
+      const rk = Number(r.server_rank);
+      const rr = Number(r.race_member_rank);
+      out.messageCount = Number.isFinite(mc) ? mc : null;
+      out.rank = Number.isFinite(rk) && rk > 0 ? rk : null;
+      out.raceRank = Number.isFinite(rr) && rr > 0 ? rr : null;
+      const rawRace = r.race?.trim() || "";
+      if (rawRace) {
+        const raceKey = normalizeRaceKey(rawRace);
+        out.raceLabel = RACE_WAR_META[raceKey]?.label ?? rawRace;
+      }
+    }
   } catch {
-    return { messageCount: null, rank: null };
+    // keep defaults
   }
+
+  // Only perform additional sequential DB reads when one of the extra stats is active on the card.
+  const needsPrefs =
+    requestedStats.includes("knowledgeScore") ||
+    requestedStats.includes("favCharacter") ||
+    requestedStats.includes("hatedCharacter");
+  if (needsPrefs) {
+    try {
+      const identity = `d:${discordId}`;
+      const prefsRaw = await db.execute(
+        sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      );
+      const row = extractRows<{ prefs?: unknown }>(prefsRaw)[0];
+      const prefsObj =
+        typeof row?.prefs === "string"
+          ? (JSON.parse(row.prefs) as Record<string, unknown>)
+          : row?.prefs && typeof row.prefs === "object"
+            ? (row.prefs as Record<string, unknown>)
+            : {};
+      const chars = sanitizeProfileCharacters(prefsObj.profileCharacters);
+      out.favoriteCharacter = chars.favorite?.name ?? null;
+      out.hatedCharacter = chars.hated?.name ?? null;
+    } catch {
+      // ignore
+    }
+    if (requestedStats.includes("knowledgeScore")) {
+      const kRating = await readMemberKnowledgeRating(discordId).catch(() => null);
+      if (kRating && kRating.totalAnswered > 0) {
+        out.knowledgeScore = kRating.score10;
+      }
+    }
+  }
+
+  if (requestedStats.includes("knowledgeRank")) {
+    const board = await readKnowledgeLeaderboard(200, "all", "all_time").catch(() => []);
+    const idx = board.findIndex((entry) => entry.discordId === discordId);
+    if (idx >= 0) out.knowledgeRank = idx + 1;
+  }
+
+  if (requestedStats.includes("raceRank") && out.raceLabel && !out.raceRank) {
+    try {
+      const raceWarRaw = await db.execute(sql`
+        SELECT LOWER(TRIM(race)) AS rkey, SUM(COALESCE(xp, 0)) AS total_xp
+        FROM bot.users
+        WHERE NULLIF(TRIM(COALESCE(race, '')), '') IS NOT NULL
+        GROUP BY LOWER(TRIM(race))
+        ORDER BY total_xp DESC
+      `);
+      const rows = extractRows<{ rkey?: string | null }>(raceWarRaw);
+      const targetKey = normalizeRaceKey(out.raceLabel);
+      const standing = rows.findIndex((row) => normalizeRaceKey(row.rkey) === targetKey);
+      if (standing >= 0) out.raceWarRank = standing + 1;
+    } catch {
+      // ignore
+    }
+  }
+
+  return out;
 }
 
 /**
@@ -399,6 +498,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     ...(sp.get("layout") ? { layout: sp.get("layout") as CardLayoutId } : {}),
     ...(sp.get("frame") ? { avatarFrame: sp.get("frame") as AvatarFrameId } : {}),
     ...(sp.get("gauge") ? { xpGauge: sp.get("gauge") as XpGaugeStyle } : {}),
+    ...(sp.get("overlay") ? { bannerOverlay: sp.get("overlay") as CardBannerOverlayId } : {}),
     ...(sp.get("stickers") !== null
       ? {
           stickers: (sp.get("stickers") ?? "").split(",").filter(Boolean) as CardStickerId[],
@@ -538,7 +638,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
       ? loadImageAsDataUri(targetBg.imageUrl, reqOrigin, 2_500_000, 5_000)
       : Promise.resolve({ dataUri: null, reason: "no-bg" }),
     loadImageAsDataUri("/brand/dragonballfr-logo-512.png", reqOrigin, 512_000, 2_000),
-    readExtraProfileStats(discordId),
+    readExtraProfileStats(discordId, effectiveStyle.stats),
   ]);
 
   const customBg: RenderProfileCardCustomBg | null =
@@ -565,6 +665,13 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     color: resolvedColorHex ?? rawColor,
     rank: extraStats.rank,
     messageCount: extraStats.messageCount,
+    knowledgeScore: extraStats.knowledgeScore,
+    knowledgeRank: extraStats.knowledgeRank,
+    raceLabel: extraStats.raceLabel,
+    raceRank: extraStats.raceRank,
+    raceWarRank: extraStats.raceWarRank,
+    favoriteCharacter: extraStats.favoriteCharacter,
+    hatedCharacter: extraStats.hatedCharacter,
     avatarDataUri: avatarLoad.dataUri,
     wordmarkDataUri: wordmarkLoad.dataUri,
     customBg,

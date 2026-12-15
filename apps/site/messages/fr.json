@@ -1206,7 +1206,9 @@
       "fullShopLink": "Boutique complète Shenron",
       "cancel": "Annuler",
       "saving": "Enregistrement…",
-      "saveMyCard": "Enregistrer ma carte"
+      "saveMyCard": "Enregistrer ma carte",
+      "styleBannerOverlay": "Voile & filtre sur la bannière",
+      "styleBannerOverlayHelp": "Retire le filtre jaune ou applique un voile neutre / Noir & Blanc pur par-dessus l'arrière-plan."
     },
     "commentKind": {
       "post": "Article",
@@ -1220,7 +1222,24 @@
     "ledgerReply": "↳ réponse",
     "badgesLabel": "Rôle et distinctions",
     "receivedGiftsTitle": "Cadeaux reçus de la communauté ({count})",
-    "receivedGiftItem": "{item} par {from}{message}"
+    "receivedGiftItem": "{item} par {from}{message}",
+    "favoriteCharacterTitle": "Personnage préféré",
+    "hatedCharacterTitle": "Personnage détesté",
+    "favoriteCharacterEmpty": "Aucun personnage préféré choisi pour le moment.",
+    "hatedCharacterEmpty": "Aucun personnage détesté choisi pour le moment.",
+    "characterChooseBtn": "Choisir",
+    "characterChangeBtn": "Changer",
+    "characterRemoveBtn": "Retirer",
+    "characterPickerFavoriteTitle": "Choisir ton personnage préféré",
+    "characterPickerHatedTitle": "Choisir ton personnage détesté",
+    "characterPickerClose": "Fermer le sélecteur",
+    "characterSearchPlaceholder": "Rechercher un personnage du wiki (ex. Goku, Vegeta, Freezer)...",
+    "characterSearching": "Recherche dans le wiki Dragon Ball...",
+    "characterNoResults": "Aucun personnage trouvé pour cette recherche.",
+    "characterWikiTip": "Astuce : tu peux aussi le choisir directement depuis sa fiche wiki.",
+    "characterBrowseWiki": "Parcourir le wiki",
+    "charactersSaved": "Personnage enregistré sur ton profil et ta carte.",
+    "charactersCleared": "Choix retiré de ton profil."
   },
   "settings": {
     "eyebrow": "Compte membre",
@@ -3637,7 +3656,15 @@
       "rankInTierlist": "Classer en tierlist →",
       "exportCollectorCard": "Carte Collector PNG",
       "exportingCollectorCard": "Export…",
-      "tierBadge": "Tier {label}"
+      "tierBadge": "Tier {label}",
+      "affinityFavoriteAction": "Personnage préféré",
+      "affinityFavoriteActive": "Mon personnage préféré",
+      "affinityHatedAction": "Personnage détesté",
+      "affinityHatedActive": "Mon personnage détesté",
+      "affinitySavedFavorite": "{name} est maintenant ton personnage préféré.",
+      "affinitySavedHated": "{name} est maintenant ton personnage détesté.",
+      "affinityCleared": "Choix retiré de ton profil.",
+      "affinityViewProfile": "Voir mon profil"
     },
     "contributorDetail": {
       "categories": {

@@ -21,6 +21,17 @@ export type ShopItemType = "card" | "badge" | "color" | "title" | "banner" | "qu
 export type CardLayoutId = "classic" | "scouter" | "manga" | "carddass" | "cinema";
 export type AvatarFrameId = "none" | "dragonball" | "ssj" | "ultra" | "scouter" | "majin" | "hakai";
 export type CardBgFilter = "none" | "manga" | "retro" | "aura" | "blur";
+export type CardBannerOverlayId =
+  | "auto"
+  | "none"
+  | "noir"
+  | "dark"
+  | "cinema"
+  | "theme"
+  | "blue"
+  | "crimson"
+  | "gold"
+  | "emerald";
 export type XpGaugeStyle = "classic" | "kamehameha" | "finalflash" | "galick" | "kaioken";
 export type CardStickerId =
   | "kame"
@@ -38,7 +49,25 @@ export type CardStatKey =
   | "ki"
   | "achievements"
   | "inventory"
-  | "rank";
+  | "rank"
+  | "knowledgeScore"
+  | "knowledgeRank"
+  | "race"
+  | "raceRank"
+  | "favCharacter"
+  | "hatedCharacter";
+
+export interface ProfileCharacterPick {
+  slug: string;
+  name: string;
+  image: string | null;
+  race?: string | null;
+}
+
+export interface ProfileCharactersPrefs {
+  favorite: ProfileCharacterPick | null;
+  hated: ProfileCharacterPick | null;
+}
 
 export interface CardMediaItem {
   /** Stable inventory key, e.g. `ep:123:0`, `ep-cover:123`, `db:42`, `manga:12`, `theme:goku`. */
@@ -77,6 +106,7 @@ export interface ProfileCardStyleConfig {
   layout: CardLayoutId;
   avatarFrame: AvatarFrameId;
   xpGauge: XpGaugeStyle;
+  bannerOverlay: CardBannerOverlayId;
   stickers: CardStickerId[];
   stats: [CardStatKey, CardStatKey, CardStatKey, CardStatKey];
   quoteId: string | null;
@@ -101,6 +131,7 @@ export const DEFAULT_CARD_STYLE: ProfileCardStyleConfig = {
   layout: "classic",
   avatarFrame: "none",
   xpGauge: "classic",
+  bannerOverlay: "auto",
   stickers: [],
   stats: ["level", "zeni", "messages", "ki"],
   quoteId: null,
@@ -156,6 +187,23 @@ export const BG_FILTER_OPTIONS: ReadonlyArray<{ id: CardBgFilter; label: string 
   { id: "blur", label: "Flou Bokeh" },
 ];
 
+export const BANNER_OVERLAY_OPTIONS: ReadonlyArray<{
+  id: CardBannerOverlayId;
+  label: string;
+  swatch: string;
+}> = [
+  { id: "auto", label: "Auto", swatch: "linear-gradient(135deg,#27272A,#F59E0B)" },
+  { id: "none", label: "Aucun voile", swatch: "linear-gradient(135deg,#18181B,#3F3F46)" },
+  { id: "noir", label: "Noir & Blanc pur", swatch: "linear-gradient(135deg,#09090B,#F4F4F5)" },
+  { id: "dark", label: "Fumée neutre", swatch: "linear-gradient(135deg,#09090B,#27272A)" },
+  { id: "cinema", label: "Cinéma léger", swatch: "linear-gradient(180deg,rgba(255,255,255,0.18),#09090B)" },
+  { id: "theme", label: "Aura du thème", swatch: "linear-gradient(135deg,#F97316,#FACC15)" },
+  { id: "blue", label: "Voile Bleu Ki", swatch: "linear-gradient(135deg,#0284C7,#38BDF8)" },
+  { id: "crimson", label: "Voile Pourpre", swatch: "linear-gradient(135deg,#991B1B,#EF4444)" },
+  { id: "gold", label: "Voile Or SSJ", swatch: "linear-gradient(135deg,#B45309,#FACC15)" },
+  { id: "emerald", label: "Voile Shenron", swatch: "linear-gradient(135deg,#047857,#10B981)" },
+];
+
 export const XP_GAUGE_OPTIONS: ReadonlyArray<{ id: XpGaugeStyle; label: string; color: string }> = [
   { id: "classic", label: "Thème", color: "#F59E0B" },
   { id: "kamehameha", label: "Kamehameha", color: "#38BDF8" },
@@ -188,6 +236,12 @@ export const CARD_STAT_OPTIONS: ReadonlyArray<{ id: CardStatKey; label: string }
   { id: "achievements", label: "Succès" },
   { id: "inventory", label: "Collection" },
   { id: "rank", label: "Rang Serveur" },
+  { id: "knowledgeScore", label: "Note Examen DB" },
+  { id: "knowledgeRank", label: "Rang Connaissance" },
+  { id: "race", label: "Race / Clan" },
+  { id: "raceRank", label: "Rang de Race" },
+  { id: "favCharacter", label: "Perso préféré" },
+  { id: "hatedCharacter", label: "Perso détesté" },
 ];
 
 export interface CanonCardQuote {
@@ -1569,6 +1623,18 @@ export function parseCardMediaKey(key: string | null | undefined): ParsedCardMed
 }
 
 const VALID_FILTERS = new Set<CardBgFilter>(["none", "manga", "retro", "aura", "blur"]);
+const VALID_BANNER_OVERLAYS = new Set<CardBannerOverlayId>([
+  "auto",
+  "none",
+  "noir",
+  "dark",
+  "cinema",
+  "theme",
+  "blue",
+  "crimson",
+  "gold",
+  "emerald",
+]);
 const VALID_LAYOUTS = new Set<CardLayoutId>(["classic", "scouter", "manga", "carddass", "cinema"]);
 const VALID_FRAMES = new Set<AvatarFrameId>([
   "none",
@@ -1604,6 +1670,12 @@ const VALID_STATS = new Set<CardStatKey>([
   "achievements",
   "inventory",
   "rank",
+  "knowledgeScore",
+  "knowledgeRank",
+  "race",
+  "raceRank",
+  "favCharacter",
+  "hatedCharacter",
 ]);
 
 export function clampCropConfig(input: Partial<ProfileCardCropConfig>): {
@@ -1643,6 +1715,10 @@ export function sanitizeCardStyle(
       : DEFAULT_CARD_STYLE.avatarFrame;
   const xpGauge =
     input.xpGauge && VALID_GAUGES.has(input.xpGauge) ? input.xpGauge : DEFAULT_CARD_STYLE.xpGauge;
+  const bannerOverlay: CardBannerOverlayId =
+    input.bannerOverlay && VALID_BANNER_OVERLAYS.has(input.bannerOverlay)
+      ? input.bannerOverlay
+      : DEFAULT_CARD_STYLE.bannerOverlay;
   const stickers = Array.isArray(input.stickers)
     ? [...new Set(input.stickers.filter((s): s is CardStickerId => VALID_STICKERS.has(s)))].slice(
         0,
@@ -1662,7 +1738,29 @@ export function sanitizeCardStyle(
     typeof input.quoteId === "string" && CANON_CARD_QUOTES.some((q) => q.id === input.quoteId)
       ? input.quoteId
       : null;
-  return { layout, avatarFrame, xpGauge, stickers, stats, quoteId };
+  return { layout, avatarFrame, xpGauge, bannerOverlay, stickers, stats, quoteId };
+}
+
+function sanitizeCharacterPick(raw: unknown): ProfileCharacterPick | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const slug = typeof r.slug === "string" ? r.slug.trim() : "";
+  const name = typeof r.name === "string" ? r.name.trim() : "";
+  if (!slug || !name || slug.length > 120 || name.length > 120) return null;
+  const image =
+    typeof r.image === "string" && r.image.trim().length > 0 ? r.image.trim().slice(0, 500) : null;
+  const race =
+    typeof r.race === "string" && r.race.trim().length > 0 ? r.race.trim().slice(0, 80) : null;
+  return { slug, name, image, race };
+}
+
+export function sanitizeProfileCharacters(raw: unknown): ProfileCharactersPrefs {
+  if (!raw || typeof raw !== "object") return { favorite: null, hated: null };
+  const r = raw as Record<string, unknown>;
+  return {
+    favorite: sanitizeCharacterPick(r.favorite),
+    hated: sanitizeCharacterPick(r.hated),
+  };
 }
 
 /**

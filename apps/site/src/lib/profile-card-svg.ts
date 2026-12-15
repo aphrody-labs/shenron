@@ -16,6 +16,7 @@ import {
   computeCardImageViewport,
   sanitizeCardStyle,
   type AvatarFrameId,
+  type CardBannerOverlayId,
   type CardBgFilter,
   type CardStatKey,
   type ProfileCardStyleConfig,
@@ -268,11 +269,136 @@ export interface RenderProfileCardOptions {
   color?: string | null;
   rank?: number | null;
   messageCount?: number | null;
+  knowledgeScore?: number | null;
+  knowledgeRank?: number | null;
+  raceLabel?: string | null;
+  raceRank?: number | null;
+  raceWarRank?: number | null;
+  favoriteCharacter?: string | null;
+  hatedCharacter?: string | null;
   avatarDataUri?: string | null;
   /** Optional embedded site wordmark logo (`data:image/png;base64,...`) drawn bottom-left like the bot. */
   wordmarkDataUri?: string | null;
   customBg?: RenderProfileCardCustomBg | null;
   style?: Partial<ProfileCardStyleConfig> | null;
+}
+
+function resolveOverlayVisuals(
+  overlay: Exclude<CardBannerOverlayId, "auto">,
+  theme: ProfileCardTheme,
+  isCinema: boolean,
+): {
+  bgStart: string;
+  bgMid: string;
+  bgEnd: string;
+  scrimStops: [string, string, string];
+  tintColor: string | null;
+  tintOpacity: string;
+  auraColor: string | null;
+  isPureNoir: boolean;
+} {
+  switch (overlay) {
+    case "none":
+      return {
+        bgStart: "#09090B",
+        bgMid: "#141418",
+        bgEnd: "#050507",
+        scrimStops: ["0.18", "0.08", "0.26"],
+        tintColor: null,
+        tintOpacity: "0",
+        auraColor: null,
+        isPureNoir: false,
+      };
+    case "noir":
+      return {
+        bgStart: "#08080A",
+        bgMid: "#18181B",
+        bgEnd: "#040406",
+        scrimStops: ["0.42", "0.28", "0.56"],
+        tintColor: null,
+        tintOpacity: "0",
+        auraColor: null,
+        isPureNoir: true,
+      };
+    case "dark":
+      return {
+        bgStart: "#09090B",
+        bgMid: "#141418",
+        bgEnd: "#050507",
+        scrimStops: ["0.58", "0.44", "0.68"],
+        tintColor: null,
+        tintOpacity: "0",
+        auraColor: null,
+        isPureNoir: false,
+      };
+    case "cinema":
+      return {
+        bgStart: "#09090B",
+        bgMid: "#141418",
+        bgEnd: "#050507",
+        scrimStops: ["0.26", "0.14", "0.46"],
+        tintColor: null,
+        tintOpacity: "0",
+        auraColor: null,
+        isPureNoir: false,
+      };
+    case "blue":
+      return {
+        bgStart: "#031629",
+        bgMid: "#0C4A6E",
+        bgEnd: "#040B14",
+        scrimStops: ["0.44", "0.32", "0.58"],
+        tintColor: "#0EA5E9",
+        tintOpacity: "0.24",
+        auraColor: "#38BDF8",
+        isPureNoir: false,
+      };
+    case "crimson":
+      return {
+        bgStart: "#28060A",
+        bgMid: "#7F1D1D",
+        bgEnd: "#0E0305",
+        scrimStops: ["0.44", "0.32", "0.58"],
+        tintColor: "#EF4444",
+        tintOpacity: "0.24",
+        auraColor: "#F87171",
+        isPureNoir: false,
+      };
+    case "gold":
+      return {
+        bgStart: "#291A03",
+        bgMid: "#92400E",
+        bgEnd: "#0D0802",
+        scrimStops: ["0.44", "0.32", "0.58"],
+        tintColor: "#F59E0B",
+        tintOpacity: "0.24",
+        auraColor: "#FACC15",
+        isPureNoir: false,
+      };
+    case "emerald":
+      return {
+        bgStart: "#022115",
+        bgMid: "#065F46",
+        bgEnd: "#020F0A",
+        scrimStops: ["0.44", "0.32", "0.58"],
+        tintColor: "#10B981",
+        tintOpacity: "0.24",
+        auraColor: "#34D399",
+        isPureNoir: false,
+      };
+    case "theme":
+    default:
+      return {
+        bgStart: theme.bgStart,
+        bgMid: theme.bgMid,
+        bgEnd: theme.bgEnd,
+        scrimStops: isCinema ? ["0.32", "0.20", "0.50"] : ["0.56", "0.42", "0.66"],
+        tintColor: null,
+        tintOpacity: "0",
+        auraColor: theme.aura,
+        isPureNoir: false,
+      };
+  }
 }
 
 export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): string {
@@ -288,13 +414,28 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
   const isCarddass = style.layout === "carddass";
   const isCinema = style.layout === "cinema";
 
-  const effectiveAccent = isScouter
-    ? "#22C55E"
-    : isCarddass
-      ? "#FACC15"
-      : isManga
-        ? "#F4F4F5"
-        : theme.accent;
+  const requestedFilter: CardBgFilter = opts.customBg?.filter ?? (isManga ? "manga" : "none");
+  const effectiveOverlay: Exclude<CardBannerOverlayId, "auto"> =
+    style.bannerOverlay === "auto"
+      ? isManga || requestedFilter === "manga"
+        ? "noir"
+        : "theme"
+      : style.bannerOverlay;
+  const overlayVis = resolveOverlayVisuals(effectiveOverlay, theme, isCinema);
+  const isPureNoir = overlayVis.isPureNoir;
+
+  const effectiveAccent = isPureNoir
+    ? "#F4F4F5"
+    : isScouter
+      ? "#22C55E"
+      : isCarddass
+        ? "#FACC15"
+        : isManga
+          ? "#F4F4F5"
+          : theme.accent;
+  const effectiveAccentSoft = isPureNoir ? "#E4E4E7" : theme.accentSoft;
+  const effectiveAuraRing = isPureNoir ? "#D4D4D8" : (overlayVis.auraColor ?? effectiveAccent);
+  const rankNumberColor = isPureNoir ? "#FFFFFF" : "#FDE047";
 
   const rawUsername = truncate(user.username || "Guerrier DBFR", 22);
   const displayUsername = rawUsername.toUpperCase();
@@ -319,26 +460,90 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
   const invCount = user.inventory?.length ?? 0;
 
   const resolveStat = (key: CardStatKey): { label: string; value: string; color: string } => {
+    const mono = isPureNoir;
     switch (key) {
       case "level":
-        return { label: "NIVEAU", value: String(level), color: "#FDE047" };
+        return { label: "NIVEAU", value: String(level), color: mono ? "#FFFFFF" : "#FDE047" };
       case "zeni":
-        return { label: "ZÉNI", value: `${formatCompactBot(zeni)} Ƶ`, color: "#FBBF24" };
+        return {
+          label: "ZÉNI",
+          value: `${formatCompactBot(zeni)} Ƶ`,
+          color: mono ? "#E4E4E7" : "#FBBF24",
+        };
       case "messages":
         return typeof opts.messageCount === "number"
           ? { label: "MESSAGES", value: formatCompactBot(opts.messageCount), color: "#FFFFFF" }
           : { label: "SUCCÈS", value: formatCompactBot(achCount), color: "#FFFFFF" };
       case "ki":
-        return { label: "NIVEAU DE KI", value: formatCompactBot(xp), color: "#38BDF8" };
+        return {
+          label: "NIVEAU DE KI",
+          value: formatCompactBot(xp),
+          color: mono ? "#D4D4D8" : "#38BDF8",
+        };
       case "achievements":
-        return { label: "SUCCÈS", value: formatCompactBot(achCount), color: "#F472B6" };
+        return {
+          label: "SUCCÈS",
+          value: formatCompactBot(achCount),
+          color: mono ? "#E4E4E7" : "#F472B6",
+        };
       case "inventory":
-        return { label: "COLLECTION", value: formatCompactBot(invCount), color: "#A78BFA" };
+        return {
+          label: "COLLECTION",
+          value: formatCompactBot(invCount),
+          color: mono ? "#D4D4D8" : "#A78BFA",
+        };
       case "rank":
         return {
           label: "RANG",
           value: opts.rank ? `#${formatSpacedInt(opts.rank)}` : "—",
-          color: "#FDE047",
+          color: mono ? "#FFFFFF" : "#FDE047",
+        };
+      case "knowledgeScore":
+        return {
+          label: "EXAMEN DB",
+          value:
+            typeof opts.knowledgeScore === "number" && opts.knowledgeScore > 0
+              ? `${opts.knowledgeScore.toFixed(1)}/10`
+              : "—",
+          color: mono ? "#FFFFFF" : "#F59E0B",
+        };
+      case "knowledgeRank":
+        return {
+          label: "RANG SAVOIR",
+          value: opts.knowledgeRank ? `#${formatSpacedInt(opts.knowledgeRank)}` : "—",
+          color: mono ? "#E4E4E7" : "#34D399",
+        };
+      case "race":
+        return {
+          label: "RACE",
+          value: opts.raceLabel ? truncate(opts.raceLabel, 15) : "—",
+          color: mono ? "#FFFFFF" : "#FB923C",
+        };
+      case "raceRank": {
+        const rankVal = opts.raceRank
+          ? opts.raceLabel
+            ? `#${formatSpacedInt(opts.raceRank)} ${truncate(opts.raceLabel, 9)}`
+            : `#${formatSpacedInt(opts.raceRank)}`
+          : opts.raceWarRank
+            ? `#${formatSpacedInt(opts.raceWarRank)} Clan`
+            : "—";
+        return {
+          label: "RANG RACE",
+          value: truncate(rankVal, 15),
+          color: mono ? "#E4E4E7" : "#C084FC",
+        };
+      }
+      case "favCharacter":
+        return {
+          label: "PERSO PRÉFÉRÉ",
+          value: opts.favoriteCharacter ? truncate(opts.favoriteCharacter, 15) : "—",
+          color: mono ? "#FFFFFF" : "#FACC15",
+        };
+      case "hatedCharacter":
+        return {
+          label: "PERSO DÉTESTÉ",
+          value: opts.hatedCharacter ? truncate(opts.hatedCharacter, 15) : "—",
+          color: mono ? "#D4D4D8" : "#F87171",
         };
     }
   };
@@ -394,7 +599,8 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     })
     .join("\n  ");
 
-  const activeFilter: CardBgFilter = opts.customBg?.filter ?? (isManga ? "manga" : "none");
+  const activeFilter: CardBgFilter =
+    isPureNoir && requestedFilter === "none" ? "manga" : requestedFilter;
   const filterDef = bgFilterDefs(activeFilter);
   const filterAttr = filterDef ? ' filter="url(#bgFx)"' : "";
 
@@ -408,14 +614,25 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
           PROFILE_CARD_WIDTH,
           PROFILE_CARD_HEIGHT,
         );
-        const opacity = isCinema ? Math.min(0.88, clamped.opacity + 0.18) : clamped.opacity;
+        const opacity =
+          isCinema || effectiveOverlay === "none" || effectiveOverlay === "cinema"
+            ? Math.min(0.92, clamped.opacity + 0.22)
+            : clamped.opacity;
         const flipAttr = clamped.flipX
           ? ` transform="translate(${PROFILE_CARD_WIDTH}, 0) scale(-1, 1)"`
           : "";
-        const tintLayer =
-          activeFilter === "aura"
+        const tintLayer = overlayVis.tintColor
+          ? `<rect width="1000" height="360" fill="${overlayVis.tintColor}" fill-opacity="${overlayVis.tintOpacity}" />`
+          : activeFilter === "aura" && !isPureNoir
             ? `<rect width="1000" height="360" fill="${theme.aura}" fill-opacity="0.28" />`
             : "";
+        const readabilityLayer =
+          effectiveOverlay === "none"
+            ? `<rect x="226" y="262" width="748" height="90" rx="14" fill="#09090B" fill-opacity="0.24" />`
+            : isCinema || effectiveOverlay === "cinema"
+              ? `<rect x="0" y="248" width="1000" height="112" fill="#09090B" fill-opacity="0.54" />`
+              : `<rect x="226" y="16" width="540" height="142" rx="18" fill="#09090B" fill-opacity="0.30" />
+    <rect x="226" y="262" width="748" height="90" rx="14" fill="#09090B" fill-opacity="0.36" />`;
         return `
   <!-- Full-bleed Background Artwork (Theme Banner or Cropped Episode/Databook) -->
   <g clip-path="url(#cardClip)">
@@ -424,12 +641,7 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     </g>
     ${tintLayer}
     <rect width="1000" height="360" fill="url(#shadeScrim)" />
-    ${
-      isCinema
-        ? `<rect x="0" y="248" width="1000" height="112" fill="#090807" fill-opacity="0.58" />`
-        : `<rect x="226" y="16" width="540" height="142" rx="18" fill="#090807" fill-opacity="0.32" />
-    <rect x="226" y="262" width="748" height="90" rx="14" fill="#090807" fill-opacity="0.38" />`
-    }
+    ${readabilityLayer}
   </g>`;
       })()
     : "";
@@ -477,36 +689,49 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     })
     .join("\n  ");
 
-  const [xpC1, xpC2, xpC3] = xpGaugeStops(style.xpGauge, theme);
+  const [xpC1, xpC2, xpC3] =
+    isPureNoir && style.xpGauge === "classic"
+      ? (["#71717A", "#E4E4E7", "#FFFFFF"] as [string, string, string])
+      : xpGaugeStops(style.xpGauge, theme);
   const stats = style.stats.map(resolveStat);
 
   const statsCellsMarkup = stats
     .map((st, idx) => {
       const cx = X0 + cellW * (idx + 0.5);
+      const valLen = st.value.length;
+      const valFontSize = valLen <= 8 ? 30 : valLen <= 11 ? 22 : valLen <= 14 ? 18 : 15;
+      const valY = valLen <= 8 ? 232 : 229;
       return `
-  <text x="${cx}" y="191" text-anchor="middle" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.6">${escapeXml(st.label)}</text>
-  <text x="${cx}" y="232" text-anchor="middle" fill="${st.color}" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="900">${escapeXml(st.value)}</text>`;
+  <text x="${cx}" y="191" text-anchor="middle" fill="#A1A1AA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" letter-spacing="1.4">${escapeXml(st.label)}</text>
+  <text x="${cx}" y="${valY}" text-anchor="middle" fill="${st.color}" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${valFontSize}" font-weight="900">${escapeXml(st.value)}</text>`;
     })
     .join("");
+
+  const avatarAuraDef = overlayVis.auraColor
+    ? `<radialGradient id="avatarAura" cx="12.4%" cy="38.3%" r="28%">
+      <stop offset="0%" stop-color="${overlayVis.auraColor}" stop-opacity="0.44" />
+      <stop offset="65%" stop-color="${overlayVis.auraColor}" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="${overlayVis.auraColor}" stop-opacity="0" />
+    </radialGradient>`
+    : "";
+  const avatarAuraRect = overlayVis.auraColor
+    ? `<rect width="1000" height="360" rx="20" fill="url(#avatarAura)" />`
+    : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" role="img" aria-label="Carte officielle de ${escapeXml(rawUsername)}">
   <defs>
     ${filterDef}
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${theme.bgStart}" />
-      <stop offset="52%" stop-color="${theme.bgMid}" />
-      <stop offset="100%" stop-color="${theme.bgEnd}" />
+      <stop offset="0%" stop-color="${overlayVis.bgStart}" />
+      <stop offset="52%" stop-color="${overlayVis.bgMid}" />
+      <stop offset="100%" stop-color="${overlayVis.bgEnd}" />
     </linearGradient>
     <linearGradient id="shadeScrim" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B0908" stop-opacity="${isCinema ? "0.35" : "0.60"}" />
-      <stop offset="50%" stop-color="#0B0908" stop-opacity="${isCinema ? "0.22" : "0.46"}" />
-      <stop offset="100%" stop-color="#0B0908" stop-opacity="${isCinema ? "0.52" : "0.70"}" />
+      <stop offset="0%" stop-color="#09090B" stop-opacity="${overlayVis.scrimStops[0]}" />
+      <stop offset="50%" stop-color="#09090B" stop-opacity="${overlayVis.scrimStops[1]}" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="${overlayVis.scrimStops[2]}" />
     </linearGradient>
-    <radialGradient id="avatarAura" cx="12.4%" cy="38.3%" r="28%">
-      <stop offset="0%" stop-color="${theme.aura}" stop-opacity="0.48" />
-      <stop offset="65%" stop-color="${theme.aura}" stop-opacity="0.12" />
-      <stop offset="100%" stop-color="${theme.aura}" stop-opacity="0" />
-    </radialGradient>
+    ${avatarAuraDef}
     <linearGradient id="xpFill" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="${xpC1}" />
       <stop offset="78%" stop-color="${xpC2}" />
@@ -526,17 +751,17 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
     </clipPath>
   </defs>
 
-  <!-- Base Gradient + Artwork + Aura -->
+  <!-- Base Gradient + Artwork + Optional Overlay Aura -->
   <rect width="1000" height="360" rx="20" fill="url(#bgGrad)" />${bgMarkup}
   ${layoutOverlay}
-  <rect width="1000" height="360" rx="20" fill="url(#avatarAura)" />
+  ${avatarAuraRect}
 
   <!-- Outer Shell Border -->
   <rect x="6" y="6" width="988" height="348" rx="16" fill="none" stroke="${effectiveAccent}" stroke-opacity="0.80" stroke-width="${isManga ? "4" : "2.5"}" />
   <rect x="12" y="12" width="976" height="336" rx="12" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1" />
 
   <!-- Circular Avatar & Theme Frame -->
-  ${avatarFrameMarkup(style.avatarFrame, effectiveAccent, theme.aura)}
+  ${avatarFrameMarkup(style.avatarFrame, effectiveAccent, effectiveAuraRing)}
   ${avatarMarkup}
   ${badgeMarkup}
 
@@ -552,14 +777,14 @@ export function renderOfficialProfileCardSvg(opts: RenderProfileCardOptions): st
   ${
     hasRank
       ? `<text x="${XR}" y="38" text-anchor="end" fill="#F4F4F5" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="800" letter-spacing="3">RANG</text>
-  <text x="${XR}" y="106" text-anchor="end" fill="#FDE047" stroke="#090807" stroke-width="6" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="900">#${formatSpacedInt(opts.rank!)}</text>`
+  <text x="${XR}" y="106" text-anchor="end" fill="${rankNumberColor}" stroke="#090807" stroke-width="6" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="72" font-weight="900">#${formatSpacedInt(opts.rank!)}</text>`
       : ""
   }
 
   <!-- Equipped Title & Uppercase Username -->
   ${
     equippedTitle
-      ? `<text x="${X0}" y="44" fill="${theme.accentSoft}" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-style="italic" font-weight="700">${escapeXml(truncate(equippedTitle, 36))}</text>`
+      ? `<text x="${X0}" y="44" fill="${effectiveAccentSoft}" stroke="#090807" stroke-width="3.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-style="italic" font-weight="700">${escapeXml(truncate(equippedTitle, 36))}</text>`
       : ""
   }
   <text x="${X0}" y="106" fill="#FFFFFF" stroke="#090807" stroke-width="6.5" paint-order="stroke" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${nameFontSize}" font-weight="900" letter-spacing="-0.5">${escapeXml(displayUsername)}</text>
