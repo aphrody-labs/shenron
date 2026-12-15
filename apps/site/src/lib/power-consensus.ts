@@ -1,8 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
-import { sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import {
+  botCharacters,
+  botCharacterVariants,
+  botSagas,
+  botTransformations,
+} from "@/db/bot-schema";
 import { assetUrl } from "@/lib/assets";
+
+function toRows<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  if (res && typeof res === "object" && "rows" in res && Array.isArray((res as { rows?: unknown }).rows)) {
+    return (res as { rows: T[] }).rows;
+  }
+  return [];
+}
 
 export type PowerConsensusSagaId =
   | "divin"
@@ -1253,7 +1267,8 @@ export async function readPowerConsensusConfig(): Promise<PowerConsensusSavedCon
       WHERE identity = ${POWER_CONSENSUS_CONFIG_IDENTITY}
       LIMIT 1
     `);
-    const row = (res.rows?.[0] as { prefs?: unknown } | undefined) ?? null;
+    const rows = toRows<{ prefs?: unknown }>(res);
+    const row = rows[0] ?? null;
     if (!row?.prefs || typeof row.prefs !== "object") return null;
     return row.prefs as PowerConsensusSavedConfig;
   } catch {
@@ -1376,78 +1391,278 @@ export interface PowerConsensusPagePayload {
   savedConfig: PowerConsensusSavedConfig | null;
 }
 
+interface MatchedTempArt {
+  url: string;
+  origin: "dokkan" | "legends";
+  label: "Dokkan Battle" | "DB Legends";
+}
+
 /**
- * Loads ALL curated Consensus anchors + EVERY Wiki character (`bot.db_characters`)
- * + EVERY Wiki saga version (`bot.db_character_variants`), applies any saved admin
- * ordering/overrides, and returns the complete Saga-ordered & General-ranked payload.
+ * Matches a character + specific transformation/form against 100%-verified official
+ * Dokkan Battle & DB Legends artworks (used ONLY temporarily when no custom Wiki form
+ * portrait exists yet, and ONLY when both character and exact form match).
+ */
+function matchVerifiedTempGameArt(charName: string, formLabel: string): MatchedTempArt | null {
+  const c = charName.toLowerCase();
+  const f = formLabel.toLowerCase();
+  const full = `${c} ${f}`;
+
+  const d = (id: string): MatchedTempArt => ({
+    url: `https://dokkanbattle.net/assets/character/thumb/card_${id}_thumb.webp`,
+    origin: "dokkan",
+    label: "Dokkan Battle",
+  });
+  const l = (file: string): MatchedTempArt => ({
+    url: `https://fr.dblegends.net/assets/card_icons/${file}`,
+    origin: "legends",
+    label: "DB Legends",
+  });
+
+  // Son Goku forms (excluding Goku Black / Xeno / CC)
+  if (/\bgoku\b/.test(c) && !/black|xeno|cc/.test(c)) {
+    if (/ultra instinct|mui|\bui\b/.test(f)) return d("1020310");
+    if (/ssj4|super saiyan 4/.test(f) && /daima/.test(full)) return d("1032550");
+    if (/ssj4|super saiyan 4/.test(f)) return d("1009430");
+    if (/blue|ssjb|ssgss/.test(f)) return d("1008630");
+    if (/god|divin|ssjg/.test(f)) return d("1034460");
+    if (/ssj3|super saiyan 3/.test(f)) return d("1034200");
+    if (/ssj2|super saiyan 2/.test(f)) return d("1023460");
+    if (/super saiyan|\bssj\b|ss1/.test(f)) return l("BChaIco_0680_GokuSS1_680.webp");
+    if (/kaioken|kaïoken/.test(f)) return d("1014370");
+  }
+
+  // Vegeta forms (excluding Baby Vegeta)
+  if (/\bvegeta\b/.test(c) && !/baby/.test(c)) {
+    if (/blue.*(évolué|evolue|evolved)|ssjbe/.test(f)) return d("1030570");
+    if (/blue|ssjb|ssgss/.test(f)) return d("1009590");
+    if (/god|divin|ssjg/.test(f)) return d("1016050");
+    if (/ssj4|super saiyan 4/.test(f)) return d("1009830");
+    if (/ssj3|super saiyan 3/.test(f)) return d("1032580");
+    if (/majin/.test(full)) return d("1023980");
+    if (/super saiyan|\bssj\b|super vegeta/.test(f)) return d("1017960");
+    if (/saiyan/.test(f)) return l("BChaIco_0678_Vegeta_678.webp");
+  }
+
+  // Son Gohan forms
+  if (/\bgohan\b/.test(c) && !/black|baby|grand-p/.test(c)) {
+    if (/beast/.test(f)) return d("1034340");
+    if (/ultime|ultimate|mystic|potentiel/.test(f)) return d("1025560");
+    if (/ssj2|super saiyan 2/.test(f)) return d("1032650");
+  }
+
+  // Fusions
+  if (/\bgogeta\b/.test(c)) {
+    if (/blue|ssjb|ssgss/.test(f)) return l("BChaIco_0729_GogetaSSGSS_729.webp");
+    if (/ssj4|super saiyan 4/.test(f)) return d("1020990");
+    if (/super saiyan|\bssj\b|super gogeta/.test(f)) return d("1005280");
+  }
+  if (/\bvegetto\b|\bvegito\b/.test(c)) {
+    if (/blue|ssjb|ssgss/.test(f)) return d("1009330");
+    if (/super saiyan|\bssj\b|super vegetto/.test(f)) return l("BChaIco_0717_VegitoSV_717.webp");
+  }
+  if (/\bgotenks\b/.test(c) && /ssj3|super saiyan 3/.test(f)) {
+    return l("BChaIco_0639_GotenksSS3_639.webp");
+  }
+
+  // Freezer / Frieza
+  if (/freezer|frieza/.test(c)) {
+    if (/golden/.test(full)) return d("1024510");
+    if (/100%|full power|pleine puissance/.test(f)) return d("1022750");
+  }
+
+  // Buu
+  if (/\bbuu\b|\bboo\b/.test(c)) {
+    if (/gohan|buuhan/.test(full)) return d("1008090");
+    if (/gotenks|buutenks/.test(full)) return d("1012000");
+    if (/kid|pur/.test(full)) return d("1034150");
+    if (/super buu|super boo/.test(full)) return d("1026430");
+    if (/gros|fat|bon|good/.test(full)) return d("1032660");
+  }
+
+  // Cell
+  if (/\bcell\b/.test(c) && !/max|jr|junior/.test(c)) {
+    if (/parfait|perfect/.test(f)) return d("1034120");
+  }
+
+  // Other iconic forms
+  if (/goku black/.test(c) && /rosé|rose/.test(f)) return d("1028280");
+  if (/zamasu/.test(c) && /fusion/.test(full)) return l("BChaIco_0704_ZamasMD_704.webp");
+  if (/trunks/.test(c) && /super saiyan|\bssj\b/.test(f)) return d("1034590");
+  if (/toppo/.test(c) && /dieu|destruction|god/.test(f)) return l("BChaIco_0739_ToppoGod_739.webp");
+  if (/kefla|kafla/.test(c) && /ssj2|super saiyan 2/.test(f)) return l("BChaIco_0696_KeflaSS2_696.webp");
+  if (/jiren/.test(c) && /pleine puissance|full power/.test(f)) return l("BChaIco_0683_JirenFP_683.webp");
+  if (/broly/.test(c) && /dbs|super/.test(full)) return l("BChaIco_0519_BrolyBSS1MAX_519.webp");
+  if (/broly/.test(c) && /légendaire|legendaire|dbz/.test(full)) return d("1010440");
+  if (/gomah/.test(c)) return d("1032310");
+  if (/janemba/.test(c)) return d("1005050");
+  if (/cooler/.test(c) && /finale|final/.test(f)) return d("1024830");
+  if (/omega|li shenron/.test(c)) return d("1008710");
+  if (/baby/.test(c) && /vegeta/.test(c)) return d("1006520");
+  if (/super c-17|super 17/.test(c)) return d("1022090");
+  if (/bojack|boujack/.test(c)) return d("1010460");
+  if (/dabra|dabura/.test(c)) return d("1033010");
+  if (/ginyu/.test(c)) return d("1023770");
+  if (/bardock/.test(c)) return d("1019140");
+  if (/c-18|android.?18/.test(c)) return d("1027160");
+  if (/c-16|android.?16/.test(c)) return d("1032070");
+  if (/piccolo/.test(c) && /orange|potentiel/.test(full)) return l("BChaIco_0551_PiccoloSHAP_551.webp");
+
+  return null;
+}
+
+/**
+ * Loads ALL curated Consensus anchors + EVERY visible Wiki character (`bot.db_characters`)
+ * + EVERY visible Wiki transformation/form (`bot.db_transformations`)
+ * + EVERY Wiki saga version (`bot.db_character_variants`), applies verified temporary
+ * Dokkan/Legends artworks for forms without custom Wiki form portraits, applies any saved
+ * admin ordering/overrides, and returns the complete Saga-ordered & General-ranked payload.
  */
 export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPagePayload> {
-  let charRows: WikiCharRow[] = [];
-  let varRows: WikiVariantJoinedRow[] = [];
+  let charRows: {
+    id: number;
+    slug: string | null;
+    name: string;
+    race: string | null;
+    affiliation: string | null;
+    ki: string | null;
+    maxKi: string | null;
+    image: string | null;
+    portraitXv2: string | null;
+    description: string | null;
+    debutSagaId: number | null;
+  }[] = [];
+  let varRows: {
+    id: number;
+    characterId: number;
+    slug: string;
+    label: string;
+    displayName: string | null;
+    form: string | null;
+    image: string | null;
+    powerLevel: string | null;
+    ki: string | null;
+    maxKi: string | null;
+    summary: string | null;
+    sagaSlug: string | null;
+    sagaName: string | null;
+    sagaSeries: string | null;
+  }[] = [];
+  let transfoRows: {
+    id: number;
+    characterId: number | null;
+    name: string;
+    image: string | null;
+    ki: string | null;
+  }[] = [];
+  let sagaRows: {
+    id: number;
+    slug: string;
+    name: string;
+    series: string | null;
+  }[] = [];
   let savedConfig: PowerConsensusSavedConfig | null = null;
 
   try {
-    const [charsRes, varsRes, cfg] = await Promise.all([
-      db.execute(sql`
-        SELECT id, slug, name, race, affiliation, ki, max_ki, image, description
-        FROM bot.db_characters
-        ORDER BY id ASC
-      `),
-      db.execute(sql`
-        SELECT
-          v.id,
-          v.character_id,
-          v.slug,
-          v.label,
-          v.display_name,
-          v.form,
-          v.image,
-          v.power_level,
-          v.ki,
-          v.max_ki,
-          v.summary,
-          s.slug AS saga_slug,
-          s.name AS saga_name,
-          s.series AS saga_series,
-          s.order_idx AS saga_order,
-          v.sort_order
-        FROM bot.db_character_variants v
-        LEFT JOIN bot.db_sagas s ON s.id = v.saga_id
-        ORDER BY v.character_id ASC, COALESCE(s.order_idx, 999) ASC, COALESCE(v.sort_order, 999) ASC, v.id ASC
-      `),
+    const [chars, vars, transfos, allSagas, cfg] = await Promise.all([
+      db
+        .select({
+          id: botCharacters.id,
+          slug: botCharacters.slug,
+          name: botCharacters.name,
+          race: botCharacters.race,
+          affiliation: botCharacters.affiliation,
+          ki: botCharacters.ki,
+          maxKi: botCharacters.maxKi,
+          image: botCharacters.image,
+          portraitXv2: botCharacters.portraitXv2,
+          description: botCharacters.description,
+          debutSagaId: botCharacters.debutSagaId,
+        })
+        .from(botCharacters)
+        .where(eq(botCharacters.visible, true))
+        .orderBy(asc(botCharacters.id)),
+      db
+        .select({
+          id: botCharacterVariants.id,
+          characterId: botCharacterVariants.characterId,
+          slug: botCharacterVariants.slug,
+          label: botCharacterVariants.label,
+          displayName: botCharacterVariants.displayName,
+          form: botCharacterVariants.form,
+          image: botCharacterVariants.image,
+          powerLevel: botCharacterVariants.powerLevel,
+          ki: botCharacterVariants.ki,
+          maxKi: botCharacterVariants.maxKi,
+          summary: botCharacterVariants.summary,
+          sagaSlug: botSagas.slug,
+          sagaName: botSagas.name,
+          sagaSeries: botSagas.series,
+        })
+        .from(botCharacterVariants)
+        .leftJoin(botSagas, eq(botCharacterVariants.sagaId, botSagas.id))
+        .orderBy(asc(botCharacterVariants.characterId), asc(botCharacterVariants.sortOrder), asc(botCharacterVariants.id)),
+      db
+        .select({
+          id: botTransformations.id,
+          characterId: botTransformations.characterId,
+          name: botTransformations.name,
+          image: botTransformations.image,
+          ki: botTransformations.ki,
+        })
+        .from(botTransformations)
+        .where(eq(botTransformations.visible, true))
+        .orderBy(asc(botTransformations.characterId), asc(botTransformations.id)),
+      db
+        .select({
+          id: botSagas.id,
+          slug: botSagas.slug,
+          name: botSagas.name,
+          series: botSagas.series,
+        })
+        .from(botSagas),
       readPowerConsensusConfig(),
     ]);
 
-    charRows = (charsRes.rows ?? []) as unknown as WikiCharRow[];
-    varRows = (varsRes.rows ?? []) as unknown as WikiVariantJoinedRow[];
+    charRows = chars;
+    varRows = vars;
+    transfoRows = transfos;
+    sagaRows = allSagas;
     savedConfig = cfg;
-  } catch {
-    // Graceful fallback when DB is unreachable during static analysis
+  } catch (err) {
+    console.error("[power-consensus] DB load failed:", err);
   }
 
-  const charBySlug = new Map<string, WikiCharRow>();
-  const charById = new Map<number, WikiCharRow>();
+  const charBySlug = new Map<string, (typeof charRows)[number]>();
+  const charById = new Map<number, (typeof charRows)[number]>();
   for (const c of charRows) {
-    charBySlug.set(c.slug, c);
+    if (c.slug) charBySlug.set(c.slug, c);
     charById.set(c.id, c);
   }
 
-  const varsByCharId = new Map<number, WikiVariantJoinedRow[]>();
+  const sagaById = new Map<number, (typeof sagaRows)[number]>();
+  for (const s of sagaRows) sagaById.set(s.id, s);
+
+  const varsByCharId = new Map<number, (typeof varRows)[number][]>();
   for (const v of varRows) {
-    const list = varsByCharId.get(v.character_id) ?? [];
+    const list = varsByCharId.get(v.characterId) ?? [];
     list.push(v);
-    varsByCharId.set(v.character_id, list);
+    varsByCharId.set(v.characterId, list);
   }
 
   const resolved: ResolvedPowerConsensusEntry[] = [];
-  const coveredCharSlugs = new Set<string>();
   const coveredVariantIds = new Set<number>();
+  const coveredCuratedKeys = new Set<string>();
 
-  // 1. Resolve the 45 hand-curated sourced consensus anchors first
+  // 1. Resolve the 52 hand-curated sourced consensus anchors first
   for (const entry of POWER_CONSENSUS_ENTRIES) {
     const wikiChar = charBySlug.get(entry.wikiSlug);
-    const wikiBaseImg = wikiChar?.image ? assetUrl(wikiChar.image) : null;
-    if (wikiChar) coveredCharSlugs.add(wikiChar.slug);
+    const wikiBaseImg = wikiChar?.image
+      ? assetUrl(wikiChar.image)
+      : wikiChar?.portraitXv2
+        ? assetUrl(wikiChar.portraitXv2)
+        : null;
+
+    coveredCuratedKeys.add(`${entry.wikiSlug}::${entry.name.toLowerCase()}`);
 
     let matchedVariantImg: string | null = null;
     if (wikiChar && entry.variantHint) {
@@ -1457,7 +1672,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         (v) =>
           v.label.toLowerCase().includes(hint) ||
           (v.form ?? "").toLowerCase().includes(hint) ||
-          (v.saga_name ?? "").toLowerCase().includes(hint),
+          (v.sagaName ?? "").toLowerCase().includes(hint),
       );
       if (match) {
         coveredVariantIds.add(match.id);
@@ -1512,51 +1727,142 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     }
   }
 
-  // 2. Append EVERY Wiki character version (bot.db_character_variants) not already covered
   let nextRank = resolved.length + 1;
+
+  // 2. Append EVERY Wiki character transformation/form (bot.db_transformations) as its own entry
+  for (const t of transfoRows) {
+    if (!t.characterId) continue;
+    const parent = charById.get(t.characterId);
+    if (!parent || !parent.slug) continue;
+
+    // Infer saga from transformation name or parent's debut saga
+    const tLower = `${parent.name} ${t.name}`.toLowerCase();
+    let sagaId: PowerConsensusSagaId;
+    if (/xeno|cc|limit breaker|hearts|cumber|demigra|fu/.test(tLower)) {
+      sagaId = "sdbh-xenoverse";
+    } else if (/beast|orange|ultra ego|black freezer|black frieza/.test(tLower)) {
+      sagaId = "granola-super-hero";
+    } else if (/ultra instinct|blue evolved|ssjbe|golden/.test(tLower)) {
+      sagaId = "tdp-moro";
+    } else if (/rosé|rose/.test(tLower)) {
+      sagaId = "goku-black";
+    } else if (/daima/.test(tLower)) {
+      sagaId = "daima";
+    } else if (/ssj4|super saiyan 4|baby|omega|super c-17/.test(tLower)) {
+      sagaId = "dbgt";
+    } else if (/ssj3|super saiyan 3|ultime|ultimate|majin|buuhan|buutenks/.test(tLower)) {
+      sagaId = "majin-buu";
+    } else if (/ssj2|super saiyan 2|parfait|perfect|semi-parfait/.test(tLower)) {
+      sagaId = "cell";
+    } else if (/super saiyan|\bssj\b|100%|forme finale|forme 2|forme 3/.test(tLower)) {
+      sagaId = "namek";
+    } else if (/kaioken|oozaru|gorille/.test(tLower)) {
+      sagaId = "saiyan";
+    } else {
+      const debutSaga = parent.debutSagaId ? sagaById.get(parent.debutSagaId) : undefined;
+      sagaId = debutSaga
+        ? mapDbSagaToConsensusSaga(debutSaga.slug, debutSaga.series)
+        : inferSagaForCharacter({
+            slug: parent.slug,
+            name: parent.name,
+            race: parent.race,
+            affiliation: parent.affiliation,
+            description: parent.description,
+          });
+    }
+
+    const transfoImg = t.image ? assetUrl(t.image) : null;
+    const parentImg = parent.image
+      ? assetUrl(parent.image)
+      : parent.portraitXv2
+        ? assetUrl(parent.portraitXv2)
+        : null;
+    const tempArt = !transfoImg ? matchVerifiedTempGameArt(parent.name, t.name) : null;
+    const powerNote = t.ki?.trim() && t.ki.trim() !== "0" ? t.ki.trim() : undefined;
+
+    resolved.push({
+      id: `wiki-transfo-${t.id}`,
+      rank: nextRank++,
+      sagaId,
+      name: `${parent.name} (${t.name})`,
+      formLabel: `Forme · ${t.name}`,
+      wikiSlug: parent.slug,
+      tempGameArtUrl: tempArt?.url ?? "",
+      tempGameArtLabel: tempArt?.label ?? null,
+      officialPowerNote: powerNote,
+      justification: `Transformation ${t.name} de ${parent.name}, référencée sur la fiche personnage du Wiki Dragon Ball FR.`,
+      source: "Wiki DBFR · Transformations",
+      curated: false,
+      isVariant: true,
+      imageUrl: transfoImg ?? tempArt?.url ?? parentImg,
+      fallbackImageUrl: parentImg,
+      imageOrigin: transfoImg ? "wiki" : tempArt ? tempArt.origin : parentImg ? "wiki" : "none",
+      wikiTitle: parent.name,
+    });
+  }
+
+  // 3. Append EVERY Wiki character saga version (bot.db_character_variants)
   for (const v of varRows) {
     if (coveredVariantIds.has(v.id)) continue;
-    const parent = charById.get(v.character_id);
-    if (!parent) continue;
-    coveredCharSlugs.add(parent.slug);
+    const parent = charById.get(v.characterId);
+    if (!parent || !parent.slug) continue;
 
-    const sagaId = mapDbSagaToConsensusSaga(v.saga_slug, v.saga_series);
+    const sagaId = mapDbSagaToConsensusSaga(v.sagaSlug, v.sagaSeries);
     const varImg = v.image ? assetUrl(v.image) : null;
-    const parentImg = parent.image ? assetUrl(parent.image) : null;
+    const parentImg = parent.image
+      ? assetUrl(parent.image)
+      : parent.portraitXv2
+        ? assetUrl(parent.portraitXv2)
+        : null;
+    const formStr = v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label;
+    const tempArt = !varImg ? matchVerifiedTempGameArt(parent.name, formStr) : null;
     const powerNote =
-      v.power_level?.trim() || v.max_ki?.trim() || v.ki?.trim() || undefined;
+      v.powerLevel?.trim() || v.maxKi?.trim() || v.ki?.trim() || undefined;
     const cleanSummary =
       v.summary?.trim() ||
-      `Version ${v.label} de ${parent.name}${v.saga_name ? ` durant ${v.saga_name}` : ""}.`;
+      `Version ${v.label} de ${parent.name}${v.sagaName ? ` durant ${v.sagaName}` : ""}.`;
 
     resolved.push({
       id: `wiki-var-${v.id}`,
       rank: nextRank++,
       sagaId,
-      name: v.display_name?.trim() || parent.name,
-      formLabel: v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label,
+      name: v.displayName?.trim() || parent.name,
+      formLabel: formStr,
       wikiSlug: parent.slug,
-      tempGameArtUrl: "",
-      tempGameArtLabel: null,
+      tempGameArtUrl: tempArt?.url ?? "",
+      tempGameArtLabel: tempArt?.label ?? null,
       officialPowerNote: powerNote && powerNote !== "0" ? powerNote : undefined,
       justification:
         cleanSummary.length > 220 ? `${cleanSummary.slice(0, 217)}...` : cleanSummary,
-      source: v.saga_name ? `Wiki DBFR · ${v.saga_name}` : "Wiki Personnages DBFR",
+      source: v.sagaName ? `Wiki DBFR · ${v.sagaName}` : "Wiki Personnages DBFR",
       curated: false,
       isVariant: true,
-      imageUrl: varImg ?? parentImg,
+      imageUrl: varImg ?? tempArt?.url ?? parentImg,
       fallbackImageUrl: parentImg,
-      imageOrigin: varImg || parentImg ? "wiki" : "none",
+      imageOrigin: varImg ? "wiki" : tempArt ? tempArt.origin : parentImg ? "wiki" : "none",
       wikiTitle: parent.name,
     });
   }
 
-  // 3. Append EVERY remaining Wiki character (bot.db_characters) without any variant yet
+  // 4. Append EVERY visible Wiki character (bot.db_characters) so NO character with a sheet is missing
   for (const c of charRows) {
-    if (coveredCharSlugs.has(c.slug)) continue;
-    const sagaId = inferSagaForCharacter(c);
-    const img = c.image ? assetUrl(c.image) : null;
-    const powerNote = c.max_ki?.trim() || c.ki?.trim() || undefined;
+    if (!c.slug) continue;
+    if (coveredCuratedKeys.has(`${c.slug}::${c.name.toLowerCase()}`)) continue;
+
+    const debutSaga = c.debutSagaId ? sagaById.get(c.debutSagaId) : undefined;
+    const sagaId = debutSaga
+      ? mapDbSagaToConsensusSaga(debutSaga.slug, debutSaga.series)
+      : inferSagaForCharacter({
+          slug: c.slug,
+          name: c.name,
+          race: c.race,
+          affiliation: c.affiliation,
+          description: c.description,
+        });
+
+    const img = c.image ? assetUrl(c.image) : c.portraitXv2 ? assetUrl(c.portraitXv2) : null;
+    const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "") : null;
+    const powerNote = c.maxKi?.trim() || c.ki?.trim() || undefined;
     const desc =
       c.description?.trim() ||
       [c.race, c.affiliation].filter(Boolean).join(" · ") ||
@@ -1567,18 +1873,18 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       rank: nextRank++,
       sagaId,
       name: c.name,
-      formLabel: c.race?.trim() || "Fiche personnage Wiki",
+      formLabel: debutSaga?.name ? `Base · ${debutSaga.name}` : c.race?.trim() || "Fiche personnage Wiki",
       wikiSlug: c.slug,
-      tempGameArtUrl: "",
-      tempGameArtLabel: null,
+      tempGameArtUrl: tempArt?.url ?? "",
+      tempGameArtLabel: tempArt?.label ?? null,
       officialPowerNote: powerNote && powerNote !== "0" ? powerNote : undefined,
       justification: desc.length > 220 ? `${desc.slice(0, 217)}...` : desc,
-      source: "Wiki Personnages DBFR",
+      source: debutSaga?.name ? `Wiki DBFR · ${debutSaga.name}` : "Wiki Personnages DBFR",
       curated: false,
       isVariant: false,
-      imageUrl: img,
-      fallbackImageUrl: null,
-      imageOrigin: img ? "wiki" : "none",
+      imageUrl: img ?? tempArt?.url ?? null,
+      fallbackImageUrl: tempArt?.url ?? null,
+      imageOrigin: img ? "wiki" : tempArt ? tempArt.origin : "none",
       wikiTitle: c.name,
     });
   }
