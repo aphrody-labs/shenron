@@ -9,6 +9,26 @@ import {
   botTransformations,
 } from "@/db/bot-schema";
 import { assetUrl } from "@/lib/assets";
+import {
+  applyDenseTiedRanks,
+  deriveDefaultTierId,
+  isFullAngelEntry,
+  VALID_SCALING_OPS,
+  VALID_TIER_IDS,
+  type PowerConsensusContinuityId,
+  type PowerConsensusSagaId,
+  type PowerConsensusScalingLink,
+  type PowerConsensusScalingOp,
+  type PowerConsensusTierId,
+} from "@/lib/power-consensus-shared";
+
+export type {
+  PowerConsensusContinuityId,
+  PowerConsensusSagaId,
+  PowerConsensusScalingLink,
+  PowerConsensusScalingOp,
+  PowerConsensusTierId,
+};
 
 function toRows<T>(res: unknown): T[] {
   if (Array.isArray(res)) return res as T[];
@@ -22,27 +42,6 @@ function toRows<T>(res: unknown): T[] {
   }
   return [];
 }
-
-export type PowerConsensusSagaId =
-  | "sdbh-xenoverse"
-  | "black-frieza-super-hero"
-  | "granola"
-  | "broly-dbs"
-  | "moro"
-  | "tdp"
-  | "goku-black"
-  | "champa"
-  | "resurrection-f"
-  | "battle-of-gods"
-  | "dbgt"
-  | "daima"
-  | "majin-buu"
-  | "films-dbz"
-  | "cell"
-  | "namek"
-  | "saiyan"
-  | "db-classique"
-  | "hors-serie";
 
 export interface PowerConsensusEntry {
   id: string;
@@ -71,6 +70,8 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   wikiTitle: string | null;
   hidden?: boolean;
   isCustom?: boolean;
+  tiedWithPrev?: boolean;
+  tierId?: PowerConsensusTierId;
 }
 
 export interface PowerConsensusEntryOverride {
@@ -83,6 +84,8 @@ export interface PowerConsensusEntryOverride {
   imageUrl?: string;
   wikiSlug?: string;
   hidden?: boolean;
+  tiedWithPrev?: boolean;
+  tierId?: PowerConsensusTierId;
 }
 
 export interface PowerConsensusSagaMetaOverride {
@@ -123,6 +126,7 @@ export interface PowerConsensusSavedConfig {
   entryOverrides?: Record<string, PowerConsensusEntryOverride>;
   customEntries?: PowerConsensusCustomEntry[];
   generalOrder?: string[];
+  scalingLinks?: PowerConsensusScalingLink[];
   updatedAt?: string;
 }
 
@@ -4405,6 +4409,8 @@ export async function savePowerConsensusConfig(
       if (typeof ov.wikiSlug === "string" && ov.wikiSlug.trim())
         cleaned.wikiSlug = ov.wikiSlug.trim().slice(0, 120);
       if (typeof ov.hidden === "boolean") cleaned.hidden = ov.hidden;
+      if (typeof ov.tiedWithPrev === "boolean") cleaned.tiedWithPrev = ov.tiedWithPrev;
+      if (ov.tierId && VALID_TIER_IDS.has(ov.tierId)) cleaned.tierId = ov.tierId;
       if (Object.keys(cleaned).length > 0) cleanEntryOverrides[id] = cleaned;
     }
   }
@@ -4452,6 +4458,30 @@ export async function savePowerConsensusConfig(
     }
   }
 
+  const cleanScalingLinks: PowerConsensusScalingLink[] = [];
+  if (Array.isArray(config.scalingLinks)) {
+    const seenLinkIds = new Set<string>();
+    for (const ln of config.scalingLinks.slice(0, 300)) {
+      if (!ln || typeof ln !== "object") continue;
+      if (typeof ln.id !== "string" || !ln.id.trim() || seenLinkIds.has(ln.id.trim())) continue;
+      if (typeof ln.fromId !== "string" || !ln.fromId.trim()) continue;
+      if (typeof ln.toId !== "string" || !ln.toId.trim() || ln.fromId.trim() === ln.toId.trim()) continue;
+      if (!VALID_SCALING_OPS.has(ln.op)) continue;
+      seenLinkIds.add(ln.id.trim());
+      cleanScalingLinks.push({
+        id: ln.id.trim().slice(0, 80),
+        fromId: ln.fromId.trim().slice(0, 100),
+        toId: ln.toId.trim().slice(0, 100),
+        op: ln.op,
+        source: (typeof ln.source === "string" ? ln.source.trim() : "").slice(0, 180) || "Consensus DBFR",
+        note:
+          typeof ln.note === "string" && ln.note.trim()
+            ? ln.note.trim().slice(0, 240)
+            : undefined,
+      });
+    }
+  }
+
   const payload: PowerConsensusSavedConfig = {
     sagaOrder: Array.isArray(config.sagaOrder)
       ? config.sagaOrder.filter((id): id is PowerConsensusSagaId => VALID_SAGA_IDS.has(id))
@@ -4471,6 +4501,7 @@ export async function savePowerConsensusConfig(
     generalOrder: Array.isArray(config.generalOrder)
       ? config.generalOrder.filter((id): id is string => typeof id === "string" && id.length > 0)
       : undefined,
+    scalingLinks: Array.isArray(config.scalingLinks) ? cleanScalingLinks : undefined,
     updatedAt: new Date().toISOString(),
   };
 
@@ -5323,6 +5354,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       imageUrl: nextImg,
       imageOrigin: ov.imageUrl ? ("custom" as const) : e.imageOrigin,
       hidden: ov.hidden ?? false,
+      tiedWithPrev: ov.tiedWithPrev,
+      tierId: ov.tierId,
     };
   });
 
@@ -5577,7 +5610,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     sameSagaCounts.set(k, (sameSagaCounts.get(k) ?? 0) + 1);
   }
   const sameSagaSeen = new Map<string, number>();
-  let activeRankCounter = 0;
+  let prevActiveWasAngel = false;
   finalEntries = finalEntries.map((entry) => {
     const k = `${canonicalSlug(entry.wikiSlug)}::${entry.sagaId}`;
     const totalInSaga = sameSagaCounts.get(k) ?? 1;
@@ -5664,14 +5697,35 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       }
     }
 
+    const isAngel = !entry.hidden && isFullAngelEntry({
+      wikiSlug: entry.wikiSlug,
+      name: cleanName,
+      formLabel,
+    });
+    const explicitTie = entryOverrides[entry.id]?.tiedWithPrev;
+    const tiedWithPrev = entry.hidden
+      ? false
+      : explicitTie !== undefined
+        ? explicitTie
+        : isAngel && prevActiveWasAngel;
+    if (!entry.hidden) {
+      prevActiveWasAngel = isAngel;
+    }
+
     return {
       ...entry,
       name: cleanName,
       formLabel,
       officialPowerNote,
-      rank: entry.hidden ? 0 : ++activeRankCounter,
+      tiedWithPrev,
+      rank: 0,
     };
   });
+
+  finalEntries = applyDenseTiedRanks(finalEntries).map((entry) => ({
+    ...entry,
+    tierId: entry.tierId ?? deriveDefaultTierId(entry),
+  }));
 
   return {
     entries: finalEntries,
