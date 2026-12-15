@@ -2974,6 +2974,10 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     2396, // Dr Gero Super C-17 (no power change)
     2377, // Cell Great Saiyaman (dead / Hell cameo)
     2192, // Freezer Retour sur Terre replaced by curated pws-mecha-freezer
+    2130, // Goku 23e TB replaced by curated pws-goku-23tb
+    2131, // Goku Cell Game SSJ FP replaced by curated pws-goku-ssj-cell
+    2132, // Goku Great Saiyaman (absent / dead)
+    2133, // Generic Goku Majin Boo overlapping SSJ2/SSJ3/EoZ anchors
     2565, // generic Goku Granolah overlapping pws-goku-tui
     2567, // generic Goku Black Freezer overlapping pws-goku-mui
     2577, // duplicate Goku Xeno SSJ4 Limit Breaker overlapping pws-goku-xeno
@@ -2981,6 +2985,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
   /** Generic mechanic or redundant transformation rows */
   const SKIP_TRANSFO_IDS = new Set<number>([
+    4, // duplicate Son Goku (Super Saiyan 4) covered by pws-goku-ssj4-gt & pws-goku-ssj4-daima
     13, // generic "Transformation par absorption (Majin Buu & Cell)"
     10, // generic "Ultra Instinct" overlapping pws-goku-mui & pws-goku-ui-sign
   ]);
@@ -3207,6 +3212,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     }
 
     seenCharSagaFormKeys.add(varDedupKey);
+    seenCharSagaFormKeys.add(`${cSlug}::${sagaId}::${varFormTok}`);
     if (varFormTok === "base") {
       seenBaseCharGlobal.add(cSlug);
     }
@@ -3620,14 +3626,24 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   let finalEntries: ResolvedPowerConsensusEntry[];
   if (savedConfig?.generalOrder && savedConfig.generalOrder.length > 0) {
     const rankPos = new Map(savedConfig.generalOrder.map((id, idx) => [id, idx]));
-    finalEntries = [...entriesWithOverrides].sort((a, b) => {
-      const pa = rankPos.get(a.id);
-      const pb = rankPos.get(b.id);
-      if (pa !== undefined && pb !== undefined) return pa - pb;
-      if (pa !== undefined) return -1;
-      if (pb !== undefined) return 1;
-      return (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
-    });
+    // Keep saved manual order for known entries, and insert newly added entries at their
+    // canonical power-score position (instead of dumping them at the bottom of the list).
+    const savedOrdered = entriesWithOverrides
+      .filter((e) => rankPos.has(e.id))
+      .sort((a, b) => (rankPos.get(a.id) ?? 0) - (rankPos.get(b.id) ?? 0));
+    const newlyAdded = entriesWithOverrides
+      .filter((e) => !rankPos.has(e.id))
+      .sort((a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0));
+
+    finalEntries = [...savedOrdered];
+    for (const entry of newlyAdded) {
+      const targetScore = scoreMap.get(entry.id) ?? 0;
+      const insertAt = finalEntries.findIndex(
+        (existing) => (scoreMap.get(existing.id) ?? 0) < targetScore,
+      );
+      if (insertAt === -1) finalEntries.push(entry);
+      else finalEntries.splice(insertAt, 0, entry);
+    }
   } else {
     finalEntries = [...entriesWithOverrides].sort(
       (a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0),
