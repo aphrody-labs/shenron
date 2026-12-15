@@ -2308,6 +2308,60 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   const coveredVariantIds = new Set<number>();
   const coveredCuratedKeys = new Set<string>();
   const seenCharSagaFormKeys = new Set<string>();
+  const seenBaseCharGlobal = new Set<string>();
+
+  /**
+   * Characters whose power genuinely evolves across multiple sagas.
+   * All other characters (e.g. C-16, Nappa, Raditz, Bulma, Chi-Chi, Mr. Satan, Whis, Beerus,
+   * Ginyu, Dodoria, Dabra, Videl, Kami, Kaio du Nord, etc.) keep ONLY ONE base entry across
+   * the entire ranking (plus any genuine transformations they may have) — zero static duplicates.
+   */
+  const CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH = new Set<string>([
+    "son-goku",
+    "vegeta",
+    "son-gohan",
+    "piccolo",
+    "trunks",
+    "trunks-du-futur",
+    "son-goten",
+    "gotenks",
+    "vegetto",
+    "gogeta",
+    "gogeta-dbs",
+    "gogeta-dbz-gt",
+    "freezer",
+    "golden-freezer",
+    "cell",
+    "super-buu",
+    "broly",
+    "broly-dbs",
+    "broly-dbz",
+    "krilin",
+    "tenshinhan",
+    "yamcha",
+    "tortue-geniale",
+    "android-17",
+    "android-18",
+    "pan",
+    "uub",
+    "moro",
+    "granola",
+    "gas-heater",
+    "hit",
+    "cabba",
+    "caulifla",
+    "kale",
+    "kafla",
+    "goku-black",
+    "son-goku-black",
+    "zamasu",
+    "son-goku-cc",
+    "son-goku-xeno",
+    "broly-xeno",
+    "baby-vegeta",
+    "cooler",
+    "bardock",
+  ]);
 
   function normFormKey(raw: string): string {
     return raw
@@ -2371,6 +2425,9 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     coveredCuratedKeys.add(`${entry.wikiSlug}::${entry.name.toLowerCase()}`);
     const fTok = extractCanonicalFormToken(entry.name, entry.formLabel);
     seenCharSagaFormKeys.add(`${entry.wikiSlug}::${entry.sagaId}::${fTok}`);
+    if (fTok === "base") {
+      seenBaseCharGlobal.add(entry.wikiSlug);
+    }
 
     let matchedVariantImg: string | null = null;
     if (wikiChar && entry.variantHint) {
@@ -2486,7 +2543,14 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
     const transfoFormTok = extractCanonicalFormToken(parent.name, t.name);
     const transfoDedupKey = `${parent.slug}::${sagaId}::${transfoFormTok}`;
-    if (transfoFormTok !== "base" && seenCharSagaFormKeys.has(transfoDedupKey)) {
+    if (seenCharSagaFormKeys.has(transfoDedupKey)) {
+      continue;
+    }
+    if (
+      transfoFormTok === "base" &&
+      !CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(parent.slug) &&
+      seenBaseCharGlobal.has(parent.slug)
+    ) {
       continue;
     }
     seenCharSagaFormKeys.add(transfoDedupKey);
@@ -2521,7 +2585,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     });
   }
 
-  // 3. Append EVERY Wiki character saga version (bot.db_character_variants)
+  // 3. Append ONLY Wiki saga variants that represent a genuine power growth or distinct form
   for (const v of varRows) {
     if (coveredVariantIds.has(v.id)) continue;
     const parent = charById.get(v.characterId);
@@ -2531,10 +2595,23 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     const formStr = v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label;
     const varFormTok = extractCanonicalFormToken(v.displayName?.trim() || parent.name, formStr);
     const varDedupKey = `${parent.slug}::${sagaId}::${varFormTok}`;
-    if (seenCharSagaFormKeys.has(varDedupKey) && !v.summary?.trim()) {
+
+    // Strict same-saga, same-form deduplication (no duplicates like 2x C-16!)
+    if (seenCharSagaFormKeys.has(varDedupKey)) {
       continue;
     }
+
+    // If this character does NOT grow in power across sagas and already has its base entry,
+    // skip redundant saga appearances of the same static base form!
+    const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(parent.slug);
+    if (varFormTok === "base" && !growsAcrossSagas && seenBaseCharGlobal.has(parent.slug)) {
+      continue;
+    }
+
     seenCharSagaFormKeys.add(varDedupKey);
+    if (varFormTok === "base") {
+      seenBaseCharGlobal.add(parent.slug);
+    }
 
     const varImg = v.image ? assetUrl(v.image) : null;
     const parentImg = parent.image
@@ -2596,10 +2673,14 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
             description: c.description,
           });
 
-    // Skip base character duplicate if an identical base entry for this exact character + saga already exists
+    // Skip base character duplicate if an identical base entry already exists
+    // (either in this exact saga, or globally for characters whose power never changes across sagas)
     const baseKey = `${c.slug}::${sagaId}::base`;
+    const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(c.slug);
     if (seenCharSagaFormKeys.has(baseKey)) continue;
+    if (!growsAcrossSagas && seenBaseCharGlobal.has(c.slug)) continue;
     seenCharSagaFormKeys.add(baseKey);
+    seenBaseCharGlobal.add(c.slug);
 
     const img = c.image ? assetUrl(c.image) : c.portraitXv2 ? assetUrl(c.portraitXv2) : null;
     const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "") : null;
