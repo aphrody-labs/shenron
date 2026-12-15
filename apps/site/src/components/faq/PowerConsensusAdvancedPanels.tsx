@@ -24,9 +24,13 @@ import type {
   ResolvedPowerConsensusEntry,
 } from "@/lib/power-consensus";
 import {
+  computeHypotheticalLogPowers,
   deriveDefaultTierId,
   detectOfficialMultiplier,
+  formatHypotheticalBp,
+  formatPowerGapRatio,
   getTierMeta,
+  type PowerConsensusSagaId,
   type PwsAuditIssue,
 } from "@/lib/power-consensus-shared";
 
@@ -254,6 +258,7 @@ export function AuditModal({
     () => ({
       form_inversion: issues.filter((i) => i.kind === "form_inversion").length,
       bp_inversion: issues.filter((i) => i.kind === "bp_inversion").length,
+      multiplier_violation: issues.filter((i) => i.kind === "multiplier_violation").length,
       missing_image: issues.filter((i) => i.kind === "missing_image").length,
       missing_source: issues.filter((i) => i.kind === "missing_source").length,
     }),
@@ -315,6 +320,17 @@ export function AuditModal({
             }`}
           >
             Inversions de BP ({counts.bp_inversion})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("multiplier_violation")}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              filter === "multiplier_violation"
+                ? "border-fuchsia-400 bg-fuchsia-400 text-black"
+                : "border-fuchsia-400/35 bg-fuchsia-500/10 text-fuchsia-200"
+            }`}
+          >
+            Multiplicateurs ({counts.multiplier_violation})
           </button>
           <button
             type="button"
@@ -764,6 +780,160 @@ export function CharacterProgressionModal({
             Ouvrir la fiche Wiki complète
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── 4. GLOBAL / SAGA LOGARITHMIC POWER CURVE MODAL (#5) ── */
+
+export function GlobalCurveModal({
+  entries,
+  sagas,
+  sagaMap,
+  onClose,
+}: {
+  entries: ResolvedPowerConsensusEntry[];
+  sagas: PowerConsensusSagaMeta[];
+  sagaMap: Map<string, PowerConsensusSagaMeta>;
+  onClose: () => void;
+}) {
+  const [scope, setScope] = useState<"top50" | "top100" | PowerConsensusSagaId>("top50");
+
+  const { logPowerById, effectiveGapById, isOfficialAnchorById } = useMemo(
+    () => computeHypotheticalLogPowers(entries),
+    [entries],
+  );
+
+  const curveData = useMemo(() => {
+    const active = entries.filter((e) => !e.hidden && e.rank > 0);
+    let subset: ResolvedPowerConsensusEntry[];
+    if (scope === "top50") subset = active.slice(0, 50);
+    else if (scope === "top100") subset = active.slice(0, 100);
+    else subset = active.filter((e) => e.sagaId === scope).slice(0, 60);
+
+    const ordered = [...subset].reverse(); // weakest -> strongest
+    if (ordered.length === 0) return { points: [], powerWalls: [] };
+
+    const logs = ordered.map((e) => logPowerById.get(e.id) ?? 1);
+    const minL = Math.min(...logs);
+    const maxL = Math.max(...logs);
+    const span = Math.max(0.01, maxL - minL);
+
+    const points = ordered.map((e, i) => {
+      const lp = logs[i]!;
+      const prevLp = i > 0 ? logs[i - 1]! : lp;
+      const stepRatio = i === 0 ? 1 : Math.min(1e12, 10 ** Math.max(0, lp - prevLp));
+      return {
+        entry: e,
+        logPower: lp,
+        heightPct: Math.max(8, Math.round(((lp - minL) / span) * 92 + 8)),
+        stepRatio,
+        isOfficial: Boolean(isOfficialAnchorById.get(e.id)),
+        gap: effectiveGapById.get(e.id) ?? 1,
+      };
+    });
+
+    const powerWalls = [...points]
+      .filter((_, idx) => idx > 0)
+      .sort((a, b) => b.stepRatio - a.stepRatio)
+      .slice(0, 4);
+
+    return { points, powerWalls };
+  }, [entries, scope, logPowerById, effectiveGapById, isOfficialAnchorById]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Courbe globale logarithmique PWS"
+    >
+      <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-black text-white">
+              <TrendingUp className="h-4 w-4 text-amber-300" />
+              Courbe Logarithmique &amp; Murs de Puissance ({curveData.points.length} combattants)
+            </h3>
+            <p className="text-[11px] text-white/60">
+              Vert émeraude = BP officiel verrouillé · Cyan/Ambre = Estimation hypothétique calibrée
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={scope}
+              onChange={(ev) => setScope(ev.target.value as typeof scope)}
+              className="rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+            >
+              <option value="top50">Top 50 Général</option>
+              <option value="top100">Top 100 Général</option>
+              {sagas.map((s) => (
+                <option key={s.id} value={s.id}>
+                  Saga : {s.shortLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Biggest Power Walls */}
+        {curveData.powerWalls.length > 0 && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {curveData.powerWalls.map((w) => (
+              <div
+                key={w.entry.id}
+                className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-2.5 text-xs"
+              >
+                <p className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                  Mur de puissance · {formatPowerGapRatio(w.stepRatio)}
+                </p>
+                <p className="mt-0.5 truncate font-black text-white">
+                  #{w.entry.rank} {w.entry.name}
+                </p>
+                <p className="truncate text-[10px] text-white/60">{w.entry.formLabel}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Logarithmic Bar Chart */}
+        <div className="mt-4 rounded-2xl border border-white/10 bg-black/55 p-4">
+          <div className="flex h-56 items-end gap-1 overflow-x-auto pb-2">
+            {curveData.points.map((pt) => {
+              const saga = sagaMap.get(pt.entry.sagaId);
+              return (
+                <div
+                  key={pt.entry.id}
+                  className="group relative flex h-full min-w-[1.25rem] flex-1 flex-col items-center justify-end"
+                  title={`#${pt.entry.rank} ${pt.entry.name} (${pt.entry.formLabel}) — ${pt.isOfficial ? `BP officiel : ${pt.entry.officialPowerNote}` : `Est. hypoth. ~${formatHypotheticalBp(pt.logPower)}`}`}
+                >
+                  <div
+                    className={`w-full rounded-t-md transition-all group-hover:brightness-125 ${
+                      pt.isOfficial
+                        ? "bg-gradient-to-t from-emerald-600 to-emerald-300"
+                        : "bg-gradient-to-t from-cyan-700 via-sky-400 to-amber-300"
+                    }`}
+                    style={{
+                      height: `${pt.heightPct}%`,
+                      borderTop: saga ? `2px solid ${saga.accentHex}` : undefined,
+                    }}
+                  />
+                  <span className="mt-1 text-[8px] font-bold tabular-nums text-white/50">
+                    #{pt.entry.rank}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

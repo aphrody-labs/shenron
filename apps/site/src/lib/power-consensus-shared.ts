@@ -155,42 +155,42 @@ export const POWER_CONSENSUS_TIERS: readonly PowerConsensusTierMeta[] = [
   {
     id: "tier-0-cosmique",
     shortLabel: "T0",
-    label: "Tier 0 · Cosmique",
+    label: "Tier 0 · Multiversel (12 Univers)",
     badgeCls: "border-amber-300/60 bg-amber-400/20 text-amber-200",
     accentHex: "#fbbf24",
   },
   {
     id: "tier-1-divin",
     shortLabel: "T1",
-    label: "Tier 1 · Divin",
+    label: "Tier 1 · Divin / Macrocosme+",
     badgeCls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
     accentHex: "#e879f9",
   },
   {
     id: "tier-2-universel",
     shortLabel: "T2",
-    label: "Tier 2 · Universel",
+    label: "Tier 2 · Macrocosme (Univers 7)",
     badgeCls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
     accentHex: "#22d3ee",
   },
   {
     id: "tier-3-galactique",
     shortLabel: "T3",
-    label: "Tier 3 · Galactique",
+    label: "Tier 3 · Universel+ / Autre Monde",
     badgeCls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
     accentHex: "#a78bfa",
   },
   {
     id: "tier-4-solaire",
     shortLabel: "T4",
-    label: "Tier 4 · Solaire",
+    label: "Tier 4 · Univers Mortel (Fini · JGS 5)",
     badgeCls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
     accentHex: "#34d399",
   },
   {
     id: "tier-5-planetaire",
     shortLabel: "T5",
-    label: "Tier 5 · Planétaire",
+    label: "Tier 5 · Planétaire / Stellaire",
     badgeCls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
     accentHex: "#fb923c",
   },
@@ -504,10 +504,20 @@ export function deriveDefaultTierId(entry: {
     if (entry.rank > 0 && entry.rank <= 420) return "tier-3-galactique";
   }
   if (entry.sagaId === "cell") {
-    if (entry.rank > 0 && entry.rank <= 520) return "tier-4-solaire";
+    if (entry.rank > 0 && entry.rank <= 560) return "tier-4-solaire";
   }
-  if (entry.sagaId === "namek" || entry.sagaId === "saiyan") {
-    if (entry.rank > 0 && entry.rank <= 680) return "tier-5-planetaire";
+  // Namek: Freezer 2nd Form (>= 1M BP) & above are cited as threatening the finite Living Universe (DBZ Ep. 82 & Jump Gold Selection 5)
+  if (entry.sagaId === "namek") {
+    if (
+      /\b(freezer|frieza|goku.*ssj|super saiyan|piccolo.*nail|vegeta.*zenkai final)\b/.test(hay) &&
+      !/1[eè]re forme|premi[eè]re forme|530/.test(hay)
+    ) {
+      return "tier-4-solaire";
+    }
+    if (entry.rank > 0 && entry.rank <= 700) return "tier-5-planetaire";
+  }
+  if (entry.sagaId === "saiyan") {
+    if (entry.rank > 0 && entry.rank <= 700) return "tier-5-planetaire";
   }
   if (entry.rank > 0 && entry.rank <= 180) return "tier-2-universel";
   if (entry.rank > 0 && entry.rank <= 340) return "tier-3-galactique";
@@ -533,10 +543,16 @@ export function deriveDefaultFeats(entry: {
   const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel} ${entry.justification}`.toLowerCase();
   const tags: PowerConsensusFeatTag[] = [];
   if (entry.tierId === "tier-0-cosmique") tags.push("multiversel");
-  else if (entry.tierId === "tier-1-divin" || entry.tierId === "tier-2-universel") tags.push("universel");
-  else if (entry.tierId === "tier-3-galactique") tags.push("galactique");
-  else if (entry.tierId === "tier-4-solaire") tags.push("solaire");
-  else if (entry.tierId === "tier-5-planetaire") tags.push("planetaire");
+  else if (
+    entry.tierId === "tier-1-divin" ||
+    entry.tierId === "tier-2-universel" ||
+    entry.tierId === "tier-3-galactique" ||
+    entry.tierId === "tier-4-solaire"
+  ) {
+    tags.push("universel");
+  } else if (entry.tierId === "tier-5-planetaire") {
+    tags.push("planetaire");
+  }
 
   if (/\b(hakai|destruction|temps|hit|guldo|babidi|buu|moro|zeno|ange|whis|vados|mafuba|dabra|janemba)\b/.test(hay)) {
     tags.push("hax");
@@ -810,11 +826,35 @@ export function describeCombatGap(ratio: number): {
 }
 
 /**
- * Computes a log10 hypothetical power index for every active (!hidden) entry
- * by chaining the relative `gapOverNext` ratios from bottom (#N) up to top (#1).
- * Using log10 prevents floating-point overflow across 800+ entries while giving
- * exact relative multipliers between any two fighters A and B:
- *   ratio(A / B) = 10 ** (logPower[A] - logPower[B])
+ * Formats a hypothetical estimated power index (derived from official BP anchors)
+ * clearly in scientific/human notation so it is readable across all 800+ entries.
+ */
+export function formatHypotheticalBp(log10Power: number): string {
+  if (!Number.isFinite(log10Power)) return "—";
+  if (log10Power < 6) {
+    return Math.round(10 ** log10Power).toLocaleString("fr-FR");
+  }
+  if (log10Power < 9) {
+    return `${(10 ** (log10Power - 6)).toFixed(1).replace(/\.0$/, "")} M`;
+  }
+  if (log10Power < 12) {
+    return `${(10 ** (log10Power - 9)).toFixed(1).replace(/\.0$/, "")} Md`;
+  }
+  const exp = Math.floor(log10Power);
+  const mant = 10 ** (log10Power - exp);
+  return `${mant.toFixed(1)}×10^${exp}`;
+}
+
+export function hasOfficialNumericBp(officialPowerNote?: string): boolean {
+  return parseOfficialBpNumber(officialPowerNote) !== null;
+}
+
+/**
+ * Computes a log10 hypothetical power index (with min/max uncertainty band) for every
+ * active (!hidden) entry:
+ * - Entries WITH an official numeric BP are LOCKED as exact anchors (`log10(bp)`).
+ * - Entries WITHOUT an official numeric BP chain `gapOverNext` (and optional `gapMin`/`gapMax`)
+ *   upward from the nearest official BP anchor below.
  */
 export function computeHypotheticalLogPowers(
   entries: ReadonlyArray<{
@@ -824,62 +864,170 @@ export function computeHypotheticalLogPowers(
     tiedWithPrev?: boolean;
     tierId?: PowerConsensusTierId;
     gapOverNext?: number;
+    gapMin?: number;
+    gapMax?: number;
     officialPowerNote?: string;
   }>,
 ): {
   logPowerById: Map<string, number>;
+  logMinById: Map<string, number>;
+  logMaxById: Map<string, number>;
   effectiveGapById: Map<string, number>;
+  isOfficialAnchorById: Map<string, boolean>;
 } {
   const active = entries.filter((e) => !e.hidden && e.rank > 0);
   const logPowerById = new Map<string, number>();
+  const logMinById = new Map<string, number>();
+  const logMaxById = new Map<string, number>();
   const effectiveGapById = new Map<string, number>();
-  if (active.length === 0) return { logPowerById, effectiveGapById };
+  const isOfficialAnchorById = new Map<string, boolean>();
+  if (active.length === 0) {
+    return { logPowerById, logMinById, logMaxById, effectiveGapById, isOfficialAnchorById };
+  }
 
-  // Bottom entry starts at log10(10) = 1.0 (anchored on Pilaf / base 10 scale)
-  let currentLog = 1.0;
-  logPowerById.set(active[active.length - 1]!.id, currentLog);
-  effectiveGapById.set(active[active.length - 1]!.id, 1.0);
+  const bottom = active[active.length - 1]!;
+  const bottomBp = parseOfficialBpNumber(bottom.officialPowerNote);
+  let currentLog = bottomBp !== null ? Math.log10(bottomBp) : 1.0;
+  let currentLogMin = currentLog;
+  let currentLogMax = currentLog;
+  logPowerById.set(bottom.id, currentLog);
+  logMinById.set(bottom.id, currentLogMin);
+  logMaxById.set(bottom.id, currentLogMax);
+  effectiveGapById.set(bottom.id, 1.0);
+  isOfficialAnchorById.set(bottom.id, bottomBp !== null);
 
   for (let i = active.length - 2; i >= 0; i--) {
     const cur = active[i]!;
     const below = active[i + 1]!;
-    let ratio = 1.05; // default gentle progression (+5%)
+    const curBp = parseOfficialBpNumber(cur.officialPowerNote);
+    const belowBp = parseOfficialBpNumber(below.officialPowerNote);
+
+    if (curBp !== null) {
+      // Official numeric BP locks the anchor directly (never overridden by gapOverNext)
+      const targetLog = Math.log10(curBp);
+      const stepRatio = belowBp !== null && curBp >= belowBp
+        ? curBp / belowBp
+        : targetLog >= currentLog
+          ? Math.min(1e9, 10 ** (targetLog - currentLog))
+          : 1.0;
+      currentLog = Math.max(currentLog, targetLog);
+      currentLogMin = currentLog;
+      currentLogMax = currentLog;
+      logPowerById.set(cur.id, currentLog);
+      logMinById.set(cur.id, currentLogMin);
+      logMaxById.set(cur.id, currentLogMax);
+      effectiveGapById.set(cur.id, stepRatio);
+      isOfficialAnchorById.set(cur.id, true);
+      continue;
+    }
+
+    isOfficialAnchorById.set(cur.id, false);
+    let ratio = 1.05;
+    let ratioMin = 1.05;
+    let ratioMax = 1.05;
 
     if (below.tiedWithPrev || cur.rank === below.rank) {
       ratio = 1.0;
+      ratioMin = 1.0;
+      ratioMax = 1.0;
     } else if (typeof cur.gapOverNext === "number" && Number.isFinite(cur.gapOverNext) && cur.gapOverNext >= 1) {
       ratio = cur.gapOverNext;
+      ratioMin =
+        typeof cur.gapMin === "number" && Number.isFinite(cur.gapMin) && cur.gapMin >= 1
+          ? Math.min(ratio, cur.gapMin)
+          : ratio;
+      ratioMax =
+        typeof cur.gapMax === "number" && Number.isFinite(cur.gapMax) && cur.gapMax >= ratio
+          ? cur.gapMax
+          : ratio;
+    } else if (cur.tierId && below.tierId && cur.tierId !== below.tierId) {
+      ratio = 1.35;
+      ratioMin = 1.2;
+      ratioMax = 1.5;
     } else {
-      // If both adjacent entries have official numeric BPs, derive the exact official ratio!
-      const bpCur = parseOfficialBpNumber(cur.officialPowerNote);
-      const bpBelow = parseOfficialBpNumber(below.officialPowerNote);
-      if (bpCur !== null && bpBelow !== null && bpCur >= bpBelow && bpBelow > 0) {
-        ratio = Math.min(1000, bpCur / bpBelow);
-      } else if (cur.tierId && below.tierId && cur.tierId !== below.tierId) {
-        ratio = 1.35; // tier boundary step
-      } else {
-        ratio = 1.05;
-      }
+      ratio = 1.05;
+      ratioMin = 1.02;
+      ratioMax = 1.1;
     }
 
     currentLog += Math.log10(Math.max(1, ratio));
+    currentLogMin += Math.log10(Math.max(1, ratioMin));
+    currentLogMax += Math.log10(Math.max(1, ratioMax));
     logPowerById.set(cur.id, currentLog);
+    logMinById.set(cur.id, currentLogMin);
+    logMaxById.set(cur.id, currentLogMax);
     effectiveGapById.set(cur.id, ratio);
   }
 
-  return { logPowerById, effectiveGapById };
+  return { logPowerById, logMinById, logMaxById, effectiveGapById, isOfficialAnchorById };
+}
+
+export interface DuelWinProbabilityResult {
+  leftPct: number;
+  rightPct: number;
+  factors: string[];
+}
+
+/**
+ * Estimates 1v1 combat win probability (%) from relative power ratio + non-raw-power
+ * combat factors (Regeneration, Immortality, Hax/Hakai, Fusion time limit, MFTL+ / UI).
+ */
+export function computeDuelWinProbability(
+  left: { name: string; formLabel: string; feats?: PowerConsensusFeatTag[] },
+  right: { name: string; formLabel: string; feats?: PowerConsensusFeatTag[] },
+  leftOverRightRatio: number,
+): DuelWinProbabilityResult {
+  // Logistic curve on log10(ratio): ratio=1 -> 50%, 1.15 -> ~67%, 1.33 -> ~81%, 2.0 -> ~96%
+  const logR = Math.log10(Math.max(1e-9, Math.min(1e9, leftOverRightRatio)));
+  let prob = 1 / (1 + Math.exp(-11.5 * logR));
+  const factors: string[] = [];
+
+  // Non-raw-power modifiers matter most when the power gap is close (< ×1.6)
+  const closeness = Math.max(0, 1 - Math.abs(logR) / 0.22);
+  if (closeness > 0.1) {
+    const scoreTraits = (e: { name: string; formLabel: string; feats?: PowerConsensusFeatTag[] }) => {
+      let delta = 0;
+      const feats = e.feats ?? [];
+      const hay = `${e.name} ${e.formLabel}`.toLowerCase();
+      if (feats.includes("immortalite")) {
+        delta += 0.08 * closeness;
+        factors.push(`${e.name} : Immortalité`);
+      }
+      if (feats.includes("regeneration")) {
+        delta += 0.04 * closeness;
+        factors.push(`${e.name} : Régénération`);
+      }
+      if (feats.includes("hax")) {
+        delta += 0.04 * closeness;
+        factors.push(`${e.name} : Hax / Technique spéciale`);
+      }
+      if (/\b(vegetto|vegito|gogeta|gotenks|kefla)\b/.test(hay) && !/100 ans/.test(hay)) {
+        delta -= 0.04 * closeness;
+        factors.push(`${e.name} : Limite de temps de fusion`);
+      }
+      if (/ultra instinct/.test(hay)) {
+        delta += 0.03 * closeness;
+        factors.push(`${e.name} : Esquive réflexe (Ultra Instinct)`);
+      }
+      return delta;
+    };
+    prob += scoreTraits(left) - scoreTraits(right);
+  }
+
+  const leftPct = Math.max(1, Math.min(99, Math.round(prob * 100)));
+  return { leftPct, rightPct: 100 - leftPct, factors: factors.slice(0, 4) };
 }
 
 export interface PwsAuditIssue {
   id: string;
-  kind: "form_inversion" | "bp_inversion" | "missing_image" | "missing_source";
+  kind: "form_inversion" | "bp_inversion" | "multiplier_violation" | "missing_image" | "missing_source";
   severity: "high" | "medium" | "low";
   entryId: string;
   otherEntryId?: string;
   message: string;
 }
 
-function parseOfficialBpNumber(raw?: string): number | null {
+export function parseOfficialBpNumber(raw?: string): number | null {
   if (!raw) return null;
   if (/kili/i.test(raw)) return null; // Kili is a different unit than BP
   const cleaned = raw.replace(/\s+/g, "").replace(/,/g, ".");
@@ -987,6 +1135,38 @@ export function runPwsConsistencyAudit(
         });
       }
     }
+  }
+
+  // 2b. Official transformation multiplier checks (e.g. Base -> SSJ >= ×50, SSJ -> SSJ2 >= ×2, SSJ2 -> SSJ3 >= ×4)
+  const { logPowerById } = computeHypotheticalLogPowers(active);
+  for (const group of byCharSaga.values()) {
+    if (group.length < 2) continue;
+    const base = group.find((e) => formLadderLevel(e.formLabel, e.name) === 1);
+    const ssj = group.find((e) => formLadderLevel(e.formLabel, e.name) === 2);
+    const ssj2 = group.find((e) => formLadderLevel(e.formLabel, e.name) === 3);
+    const ssj3 = group.find((e) => formLadderLevel(e.formLabel, e.name) === 4);
+    const checkMult = (
+      low: (typeof active)[number] | undefined,
+      high: (typeof active)[number] | undefined,
+      minRatio: number,
+      label: string,
+    ) => {
+      if (!low || !high || high.rank >= low.rank) return;
+      const ratio = 10 ** ((logPowerById.get(high.id) ?? 1) - (logPowerById.get(low.id) ?? 1));
+      if (ratio < minRatio * 0.85) {
+        issues.push({
+          id: `mult-${high.id}-${low.id}`,
+          kind: "multiplier_violation",
+          severity: "medium",
+          entryId: high.id,
+          otherEntryId: low.id,
+          message: `${high.name} (${high.formLabel}) n'est qu'à ${formatPowerGapRatio(ratio)} de ${low.formLabel} (multiplicateur officiel ${label}).`,
+        });
+      }
+    };
+    checkMult(base, ssj, 50, "SSJ ×50 · Daizenshuu 7 / SEG");
+    checkMult(ssj, ssj2, 2, "SSJ2 ×2 SSJ · SEG");
+    checkMult(ssj2, ssj3, 4, "SSJ3 ×4 SSJ2 · SEG");
   }
 
   // 3. Missing image or source

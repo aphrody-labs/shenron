@@ -83,8 +83,12 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   reviewNote?: string;
   needsReview?: boolean;
   faqSlug?: string;
-  /** Relative power multiplier over the next entry directly below in the list (>= 1.0) */
+  /** Relative power multiplier over the next entry directly below in the list (>= 1.0, only when no official BP) */
   gapOverNext?: number;
+  /** Optional uncertainty range lower bound (>= 1.0) */
+  gapMin?: number;
+  /** Optional uncertainty range upper bound (>= gapOverNext) */
+  gapMax?: number;
   /** Optional custom description for the gap (e.g. "Légèrement supérieur grâce à l'endurance") */
   gapNote?: string;
 }
@@ -107,6 +111,8 @@ export interface PowerConsensusEntryOverride {
   needsReview?: boolean;
   faqSlug?: string;
   gapOverNext?: number;
+  gapMin?: number;
+  gapMax?: number;
   gapNote?: string;
 }
 
@@ -3172,8 +3178,8 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     officialPowerNote: "120 000 000 (Daizenshuu 7)",
     justification:
-      "Pleine puissance maximale sur Namek. Rivalise brièvement avec Goku SSJ avant de s'épuiser rapidement.",
-    source: "Manga DB T.27 Ch. 322-326 · Daizenshuu 7 p. 83",
+      "Pleine puissance maximale sur Namek (120M BP). Rivalise brièvement avec Goku SSJ avant de s'épuiser. L'Anime DBZ et le Jump Gold Selection 5 confirment que sa puissance menace de détruire l'Univers Mortel (de taille finie).",
+    source: "Manga DB T.27 Ch. 322-326 · Daizenshuu 7 p. 83 · Anime DBZ · Jump Gold Selection 5",
   },
   {
     id: "pws-freezer-50",
@@ -3188,8 +3194,8 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     officialPowerNote: "60 000 000 (Daizenshuu 7)",
     justification:
-      "Domine totalement Goku base (3M) et encaisse son Kamehameha Kaioken ×20 d'une seule main.",
-    source: "Manga DB T.26-T.27 (Ch. 312-316) · Daizenshuu 7",
+      "Domine totalement Goku base (3M) et encaisse son Kamehameha Kaioken ×20 d'une seule main. Cité dans l'Anime DBZ et le Jump Gold Selection 5 comme capable de détruire l'Univers Mortel (fini).",
+    source: "Manga DB T.26-T.27 (Ch. 312-316) · Daizenshuu 7 · Anime DBZ · Jump Gold Selection 5",
   },
   {
     id: "pws-goku-kk20-namek",
@@ -3283,8 +3289,8 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     officialPowerNote: "1 000 000+ (Manga T.25 Ch. 296)",
     justification:
-      "Première transformation dépassant le million d'unités. Rivalise avec Piccolo fusionné avec Nail.",
-    source: "Manga DB T.25 Ch. 296-302",
+      "Première transformation dépassant le million d'unités ; rivalise avec Piccolo fusionné avec Nail. Dans l'Anime DBZ (ép. 82) et le Jump Gold Selection 5, il est déjà décrit comme disposant d'une puissance capable de détruire l'Univers Mortel (de taille finie).",
+    source: "Manga DB T.25 Ch. 296-302 · Anime DBZ Ep. 82 · Jump Gold Selection 5",
   },
   {
     id: "pws-freezer-form1",
@@ -4448,6 +4454,12 @@ export async function savePowerConsensusConfig(
       if (typeof ov.gapOverNext === "number" && Number.isFinite(ov.gapOverNext) && ov.gapOverNext >= 1) {
         cleaned.gapOverNext = Math.min(1e9, Math.round(ov.gapOverNext * 1000) / 1000);
       }
+      if (typeof ov.gapMin === "number" && Number.isFinite(ov.gapMin) && ov.gapMin >= 1) {
+        cleaned.gapMin = Math.min(1e9, Math.round(ov.gapMin * 1000) / 1000);
+      }
+      if (typeof ov.gapMax === "number" && Number.isFinite(ov.gapMax) && ov.gapMax >= 1) {
+        cleaned.gapMax = Math.min(1e9, Math.round(ov.gapMax * 1000) / 1000);
+      }
       if (typeof ov.gapNote === "string") cleaned.gapNote = ov.gapNote.trim().slice(0, 160);
       if (Object.keys(cleaned).length > 0) cleanEntryOverrides[id] = cleaned;
     }
@@ -5424,6 +5436,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       needsReview: ov.needsReview ?? false,
       faqSlug: ov.faqSlug || undefined,
       gapOverNext: ov.gapOverNext,
+      gapMin: ov.gapMin,
+      gapMax: ov.gapMax,
       gapNote: ov.gapNote || undefined,
     };
   });

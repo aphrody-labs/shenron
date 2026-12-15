@@ -77,6 +77,7 @@ import {
   POWER_CONSENSUS_TIERS,
   POWER_GAP_PRESETS,
   formatPowerGapRatio,
+  hasOfficialNumericBp,
   parsePowerGapInput,
   runPwsConsistencyAudit,
   type ScalingContradiction,
@@ -90,6 +91,7 @@ import {
   AuditModal,
   CharacterProgressionModal,
   exportTop10Png,
+  GlobalCurveModal,
   SnapshotsModal,
 } from "@/components/faq/PowerConsensusAdvancedPanels";
 
@@ -330,6 +332,7 @@ export function PowerConsensusSection({
   const [comparePair, setComparePair] = useState<{ leftId: string; rightId: string } | null>(null);
   const [showAuditModal, setShowAuditModal] = useState(false);
   const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
+  const [showGlobalCurveModal, setShowGlobalCurveModal] = useState(false);
   const [progressionSlug, setProgressionSlug] = useState<string | null>(null);
   const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -1097,8 +1100,10 @@ export function PowerConsensusSection({
         reviewNote: updated.reviewNote ?? "",
         needsReview: updated.needsReview ?? false,
         faqSlug: updated.faqSlug ?? "",
-        gapOverNext: updated.gapOverNext,
-        gapNote: updated.gapNote ?? "",
+        gapOverNext: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapOverNext,
+        gapMin: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMin,
+        gapMax: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMax,
+        gapNote: hasOfficialNumericBp(updated.officialPowerNote) ? "" : (updated.gapNote ?? ""),
       },
     }));
     if (updated.isCustom) {
@@ -1416,7 +1421,15 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-400/45 bg-fuchsia-500/15 px-2.5 py-1.5 text-[11px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
               >
                 <TrendingUp className="h-3.5 w-3.5" />
-                Courbe
+                Courbe perso
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowGlobalCurveModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/45 bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-bold text-violet-200 transition hover:bg-violet-500/25"
+              >
+                <TrendingUp className="h-3.5 w-3.5" />
+                Courbe Saga / Top
               </button>
               <button
                 type="button"
@@ -2234,7 +2247,14 @@ export function PowerConsensusSection({
                         {entry.officialPowerNote ?? "—"}
                       </td>
                       <td className="px-2.5 py-1.5" onClick={(ev) => ev.stopPropagation()}>
-                        {isAdmin && editMode ? (
+                        {hasOfficialNumericBp(entry.officialPowerNote) ? (
+                          <span
+                            title="Puissance officielle vérifiée — l'écart relatif est réservé aux personnages sans BP officiel"
+                            className="inline-flex rounded-md border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"
+                          >
+                            BP officiel verrouillé
+                          </span>
+                        ) : isAdmin && editMode ? (
                           <div className="flex items-center gap-1">
                             <select
                               value={
@@ -2546,7 +2566,7 @@ export function PowerConsensusSection({
                               {entry.officialPowerNote}
                             </span>
                           )}
-                          {entry.gapOverNext && (
+                          {!hasOfficialNumericBp(entry.officialPowerNote) && entry.gapOverNext && (
                             <span
                               title={
                                 entry.gapNote
@@ -3491,67 +3511,104 @@ export function PowerConsensusSection({
                 </label>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-amber-200">
-                    Écart de puissance vs le personnage juste en dessous
-                  </span>
-                  {editingEntry.gapOverNext && (
-                    <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">
-                      {formatPowerGapRatio(editingEntry.gapOverNext)}
+              {hasOfficialNumericBp(editingEntry.officialPowerNote) ? (
+                <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
+                  <strong>BP officiel verrouillé ({editingEntry.officialPowerNote}) :</strong> la
+                  fonction d&apos;écart relatif hypothétique s&apos;active uniquement lorsqu&apos;un
+                  personnage n&apos;a pas de puissance officielle chiffrée.
+                </div>
+              ) : (
+                <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-amber-200">
+                      Écart de puissance vs le personnage juste en dessous (sans BP officiel)
                     </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {POWER_GAP_PRESETS.map((p) => {
-                    const active =
-                      typeof editingEntry.gapOverNext === "number" &&
-                      Math.abs(editingEntry.gapOverNext - p.ratio) < 0.005;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() =>
-                          setEditingEntry({ ...editingEntry, gapOverNext: p.ratio })
-                        }
-                        title={p.desc}
-                        className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
-                          active
-                            ? "border-amber-300 bg-amber-400 text-black"
-                            : "border-white/15 bg-black/50 text-white/80 hover:border-amber-400/60"
-                        }`}
-                      >
-                        {p.shortLabel}
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditingEntry({ ...editingEntry, gapOverNext: undefined })
-                    }
-                    className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
-                  >
-                    Auto
-                  </button>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    placeholder="Valeur libre : ex. +8%, +12%, 1.25, ×4"
-                    defaultValue={
-                      editingEntry.gapOverNext
-                        ? formatPowerGapRatio(editingEntry.gapOverNext)
-                        : ""
-                    }
-                    onBlur={(ev) => {
-                      const parsed = parsePowerGapInput(ev.target.value);
-                      if (parsed !== null) {
-                        setEditingEntry({ ...editingEntry, gapOverNext: parsed });
+                    {editingEntry.gapOverNext && (
+                      <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">
+                        {formatPowerGapRatio(editingEntry.gapOverNext)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {POWER_GAP_PRESETS.map((p) => {
+                      const active =
+                        typeof editingEntry.gapOverNext === "number" &&
+                        Math.abs(editingEntry.gapOverNext - p.ratio) < 0.005;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() =>
+                            setEditingEntry({ ...editingEntry, gapOverNext: p.ratio })
+                          }
+                          title={p.desc}
+                          className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                            active
+                              ? "border-amber-300 bg-amber-400 text-black"
+                              : "border-white/15 bg-black/50 text-white/80 hover:border-amber-400/60"
+                          }`}
+                        >
+                          {p.shortLabel}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingEntry({
+                          ...editingEntry,
+                          gapOverNext: undefined,
+                          gapMin: undefined,
+                          gapMax: undefined,
+                        })
                       }
-                    }}
-                    className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
-                  />
+                      className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
+                    >
+                      Auto
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      placeholder="Valeur libre : +8%, 1.25, ×4"
+                      defaultValue={
+                        editingEntry.gapOverNext
+                          ? formatPowerGapRatio(editingEntry.gapOverNext)
+                          : ""
+                      }
+                      onBlur={(ev) => {
+                        const parsed = parsePowerGapInput(ev.target.value);
+                        if (parsed !== null) {
+                          setEditingEntry({ ...editingEntry, gapOverNext: parsed });
+                        }
+                      }}
+                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Min incertitude (ex. +5%)"
+                      defaultValue={
+                        editingEntry.gapMin ? formatPowerGapRatio(editingEntry.gapMin) : ""
+                      }
+                      onBlur={(ev) => {
+                        const parsed = parsePowerGapInput(ev.target.value);
+                        setEditingEntry({ ...editingEntry, gapMin: parsed ?? undefined });
+                      }}
+                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Max incertitude (ex. +30%)"
+                      defaultValue={
+                        editingEntry.gapMax ? formatPowerGapRatio(editingEntry.gapMax) : ""
+                      }
+                      onBlur={(ev) => {
+                        const parsed = parsePowerGapInput(ev.target.value);
+                        setEditingEntry({ ...editingEntry, gapMax: parsed ?? undefined });
+                      }}
+                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
                   <input
                     type="text"
                     value={editingEntry.gapNote ?? ""}
@@ -3565,7 +3622,7 @@ export function PowerConsensusSection({
                     className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
                   />
                 </div>
-              </div>
+              )}
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
@@ -4038,6 +4095,9 @@ export function PowerConsensusSection({
           links={scalingLinks}
           initialLeftId={comparePair.leftId}
           initialRightId={comparePair.rightId}
+          isAdmin={isAdmin}
+          editMode={editMode}
+          onQuickGapChange={(id, r) => setEntryGapOverNext(id, r)}
           onClose={() => setComparePair(null)}
         />
       )}
@@ -4108,6 +4168,16 @@ export function PowerConsensusSection({
           sagas={sagas}
           sagaMap={sagaMap}
           onClose={() => setProgressionSlug(null)}
+        />
+      )}
+
+      {/* ── MODAL 9: GLOBAL / SAGA LOGARITHMIC POWER CURVE (#5) ── */}
+      {showGlobalCurveModal && (
+        <GlobalCurveModal
+          entries={entries}
+          sagas={sagas}
+          sagaMap={sagaMap}
+          onClose={() => setShowGlobalCurveModal(false)}
         />
       )}
     </section>
