@@ -971,12 +971,17 @@ export function PowerConsensusSection({
           </div>
         </div>
 
-        {/* Colorful Saga Filter Strip */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        {/* Colorful Saga Filter Strip (wrapped so ALL 19 sagas are always visible & clickable) */}
+        <div
+          role="group"
+          aria-label="Filtrer par saga"
+          className="flex flex-wrap items-center gap-1.5 pt-1"
+        >
           <button
             type="button"
             onClick={() => setActiveSaga("ALL")}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            aria-pressed={activeSaga === "ALL"}
+            className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold transition ${
               activeSaga === "ALL"
                 ? "border-amber-300 bg-gradient-to-r from-amber-400 to-orange-400 text-black shadow-sm"
                 : "border-white/12 bg-white/[0.03] text-white/70 hover:border-white/30 hover:text-white"
@@ -991,8 +996,12 @@ export function PowerConsensusSection({
               <button
                 key={saga.id}
                 type="button"
-                onClick={() => setActiveSaga(saga.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                onClick={() => {
+                  setActiveSaga(saga.id);
+                  setExpandedSagas((prev) => ({ ...prev, [saga.id]: true }));
+                }}
+                aria-pressed={active}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
                   active
                     ? `${saga.pillCls} border-transparent shadow-sm`
                     : "border-white/12 bg-white/[0.03] text-white/75 hover:border-white/30 hover:text-white"
@@ -1000,12 +1009,12 @@ export function PowerConsensusSection({
               >
                 {!active && (
                   <span
-                    className="h-2 w-2 rounded-full"
+                    className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: saga.accentHex }}
                     aria-hidden="true"
                   />
                 )}
-                {saga.shortLabel}
+                <span>{saga.shortLabel}</span>
                 <span className="text-[11px] opacity-70">({count})</span>
               </button>
             );
