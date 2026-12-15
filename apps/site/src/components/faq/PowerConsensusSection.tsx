@@ -75,6 +75,9 @@ import {
   POWER_CONSENSUS_CONTINUITIES,
   POWER_CONSENSUS_FEATS,
   POWER_CONSENSUS_TIERS,
+  POWER_GAP_PRESETS,
+  formatPowerGapRatio,
+  parsePowerGapInput,
   runPwsConsistencyAudit,
   type ScalingContradiction,
 } from "@/lib/power-consensus-shared";
@@ -351,6 +354,7 @@ export function PowerConsensusSection({
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [rankJumpInputs, setRankJumpInputs] = useState<Record<string, string>>({});
+  const [gapCustomInputs, setGapCustomInputs] = useState<Record<string, string>>({});
 
   // Drag & Drop state
   const [dragEntryId, setDragEntryId] = useState<string | null>(null);
@@ -556,6 +560,30 @@ export function PowerConsensusSection({
     setEntryOverrides((prev) => ({
       ...prev,
       [entryId]: { ...prev[entryId], needsReview: nextVal },
+    }));
+    setDirty(true);
+  }
+
+  function setEntryGapOverNext(entryId: string, ratio: number | undefined, note?: string) {
+    pushUndoSnapshot();
+    const cleanRatio =
+      typeof ratio === "number" && Number.isFinite(ratio) && ratio >= 1
+        ? Math.min(1e9, Math.round(ratio * 1000) / 1000)
+        : undefined;
+    setEntries((prev) =>
+      prev.map((e) =>
+        e.id === entryId
+          ? { ...e, gapOverNext: cleanRatio, ...(note !== undefined ? { gapNote: note || undefined } : {}) }
+          : e,
+      ),
+    );
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [entryId]: {
+        ...prev[entryId],
+        gapOverNext: cleanRatio,
+        ...(note !== undefined ? { gapNote: note } : {}),
+      },
     }));
     setDirty(true);
   }
@@ -1069,6 +1097,8 @@ export function PowerConsensusSection({
         reviewNote: updated.reviewNote ?? "",
         needsReview: updated.needsReview ?? false,
         faqSlug: updated.faqSlug ?? "",
+        gapOverNext: updated.gapOverNext,
+        gapNote: updated.gapNote ?? "",
       },
     }));
     if (updated.isCustom) {
@@ -2156,6 +2186,7 @@ export function PowerConsensusSection({
                 <th className="px-2.5 py-2.5">Palier</th>
                 <th className="px-2.5 py-2.5">Saga</th>
                 <th className="px-2.5 py-2.5">BP officiel</th>
+                <th className="px-2.5 py-2.5">Écart vs suivant</th>
                 <th className="px-2.5 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -2228,6 +2259,77 @@ export function PowerConsensusSection({
                       </td>
                       <td className="px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-emerald-200">
                         {entry.officialPowerNote ?? "—"}
+                      </td>
+                      <td className="px-2.5 py-1.5" onClick={(ev) => ev.stopPropagation()}>
+                        {isAdmin && editMode ? (
+                          <div className="flex items-center gap-1">
+                            <select
+                              value={
+                                entry.gapOverNext
+                                  ? String(
+                                      POWER_GAP_PRESETS.find(
+                                        (p) => Math.abs(p.ratio - entry.gapOverNext!) < 0.005,
+                                      )?.ratio ?? "custom",
+                                    )
+                                  : ""
+                              }
+                              onChange={(ev) => {
+                                if (!ev.target.value) setEntryGapOverNext(entry.id, undefined);
+                                else if (ev.target.value !== "custom") {
+                                  setEntryGapOverNext(entry.id, Number(ev.target.value));
+                                }
+                              }}
+                              title="Écart de puissance par rapport au personnage juste en dessous"
+                              className="w-24 rounded-md border border-white/15 bg-[#0b0d14] px-1.5 py-0.5 text-[10px] font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
+                            >
+                              <option value="">Auto (+5%)</option>
+                              {POWER_GAP_PRESETS.map((p) => (
+                                <option key={p.id} value={String(p.ratio)}>
+                                  {p.shortLabel}
+                                </option>
+                              ))}
+                              {entry.gapOverNext &&
+                                !POWER_GAP_PRESETS.some(
+                                  (p) => Math.abs(p.ratio - entry.gapOverNext!) < 0.005,
+                                ) && (
+                                  <option value="custom">
+                                    {formatPowerGapRatio(entry.gapOverNext)}
+                                  </option>
+                                )}
+                            </select>
+                            <form
+                              onSubmit={(ev) => {
+                                ev.preventDefault();
+                                const parsed = parsePowerGapInput(gapCustomInputs[entry.id] ?? "");
+                                if (parsed !== null) {
+                                  setEntryGapOverNext(entry.id, parsed);
+                                  setGapCustomInputs((p) => ({ ...p, [entry.id]: "" }));
+                                }
+                              }}
+                              className="inline-flex items-center gap-0.5"
+                            >
+                              <input
+                                type="text"
+                                value={gapCustomInputs[entry.id] ?? ""}
+                                onChange={(ev) =>
+                                  setGapCustomInputs((p) => ({ ...p, [entry.id]: ev.target.value }))
+                                }
+                                placeholder="+8% / ×2"
+                                title="Saisir un écart libre (ex. +8%, 1.12, ×2.5) puis Entrée"
+                                className="w-16 rounded-md border border-white/15 bg-black/70 px-1.5 py-0.5 text-[10px] text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
+                              />
+                            </form>
+                          </div>
+                        ) : entry.gapOverNext ? (
+                          <span
+                            title={entry.gapNote || "Écart défini par rapport au rang suivant"}
+                            className="inline-flex rounded-md border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-amber-200"
+                          >
+                            {formatPowerGapRatio(entry.gapOverNext)}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-white/35">Auto</span>
+                        )}
                       </td>
                       <td className="px-2.5 py-1.5 text-right">
                         {isAdmin && editMode ? (
@@ -2470,6 +2572,18 @@ export function PowerConsensusSection({
                           {entry.officialPowerNote && (
                             <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
                               {entry.officialPowerNote}
+                            </span>
+                          )}
+                          {entry.gapOverNext && (
+                            <span
+                              title={
+                                entry.gapNote
+                                  ? `${formatPowerGapRatio(entry.gapOverNext)} vs suivant — ${entry.gapNote}`
+                                  : `Écart défini : ${formatPowerGapRatio(entry.gapOverNext)} vs le rang suivant`
+                              }
+                              className="inline-flex items-center rounded-md border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-amber-200"
+                            >
+                              {formatPowerGapRatio(entry.gapOverNext)} vs suivant
                             </span>
                           )}
                         </div>
@@ -3403,6 +3517,82 @@ export function PowerConsensusSection({
                   />
                   <span>Ex-æquo (=) avec le rang au-dessus</span>
                 </label>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-amber-200">
+                    Écart de puissance vs le personnage juste en dessous
+                  </span>
+                  {editingEntry.gapOverNext && (
+                    <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">
+                      {formatPowerGapRatio(editingEntry.gapOverNext)}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {POWER_GAP_PRESETS.map((p) => {
+                    const active =
+                      typeof editingEntry.gapOverNext === "number" &&
+                      Math.abs(editingEntry.gapOverNext - p.ratio) < 0.005;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() =>
+                          setEditingEntry({ ...editingEntry, gapOverNext: p.ratio })
+                        }
+                        title={p.desc}
+                        className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                          active
+                            ? "border-amber-300 bg-amber-400 text-black"
+                            : "border-white/15 bg-black/50 text-white/80 hover:border-amber-400/60"
+                        }`}
+                      >
+                        {p.shortLabel}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingEntry({ ...editingEntry, gapOverNext: undefined })
+                    }
+                    className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
+                  >
+                    Auto
+                  </button>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    placeholder="Valeur libre : ex. +8%, +12%, 1.25, ×4"
+                    defaultValue={
+                      editingEntry.gapOverNext
+                        ? formatPowerGapRatio(editingEntry.gapOverNext)
+                        : ""
+                    }
+                    onBlur={(ev) => {
+                      const parsed = parsePowerGapInput(ev.target.value);
+                      if (parsed !== null) {
+                        setEditingEntry({ ...editingEntry, gapOverNext: parsed });
+                      }
+                    }}
+                    className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={editingEntry.gapNote ?? ""}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        gapNote: ev.target.value || undefined,
+                      })
+                    }
+                    placeholder="Précision (ex. légèrement supérieur en endurance)"
+                    className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">

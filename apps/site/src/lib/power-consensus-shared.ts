@@ -635,6 +635,241 @@ export function detectScalingContradictions(
   return contradictions;
 }
 
+export interface PowerGapPreset {
+  id: string;
+  ratio: number;
+  shortLabel: string;
+  label: string;
+  desc: string;
+  cls: string;
+}
+
+export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
+  {
+    id: "equal",
+    ratio: 1.0,
+    shortLabel: "= 1×",
+    label: "Égal / Ex-æquo (=)",
+    desc: "Strictement au même niveau (0 % d'écart)",
+    cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
+  },
+  {
+    id: "micro",
+    ratio: 1.05,
+    shortLabel: "+5%",
+    label: "Quasi égal · Micro-avantage (+5%)",
+    desc: "Pratiquement égaux, très léger avantage technique ou d'endurance",
+    cls: "border-teal-400/55 bg-teal-500/20 text-teal-200",
+  },
+  {
+    id: "slight",
+    ratio: 1.15,
+    shortLabel: "+15%",
+    label: "Légèrement supérieur (+15%)",
+    desc: "Combat très serré, l'emporte de justesse",
+    cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
+  },
+  {
+    id: "clear",
+    ratio: 1.33,
+    shortLabel: "+33%",
+    label: "Nettement supérieur (+33%)",
+    desc: "Avantage clair et domination des échanges (réf. Vegeta 24k vs Kiwi 18k)",
+    cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
+  },
+  {
+    id: "dominant",
+    ratio: 1.5,
+    shortLabel: "×1.5",
+    label: "Domination franche (×1.5)",
+    desc: "Domine nettement sans forcer",
+    cls: "border-amber-400/55 bg-amber-500/20 text-amber-200",
+  },
+  {
+    id: "double",
+    ratio: 2.0,
+    shortLabel: "×2",
+    label: "Deux fois plus fort (×2)",
+    desc: "Écrase facilement son adversaire",
+    cls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+  },
+  {
+    id: "oneshot",
+    ratio: 3.0,
+    shortLabel: "×3",
+    label: "One-shot / Gouffre (×3)",
+    desc: "Met hors combat en un seul coup",
+    cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
+  },
+  {
+    id: "tier-gap",
+    ratio: 10.0,
+    shortLabel: "×10",
+    label: "Dimension au-dessus (×10)",
+    desc: "Écart de palier majeur (ex. Oozaru ×10, Ange vs GoD)",
+    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+  },
+  {
+    id: "cosmic-gap",
+    ratio: 50.0,
+    shortLabel: "×50",
+    label: "Palier colossal (×50)",
+    desc: "Écart gigantesque (ex. Super Saiyan ×50, Grand Prêtre vs Ange)",
+    cls: "border-purple-400/55 bg-purple-500/20 text-purple-200",
+  },
+];
+
+/**
+ * Formats a relative power ratio (>= 1) cleanly in French:
+ * - 1.00 -> "= 1×"
+ * - 1.01..1.49 -> "+5%", "+15%", "+33%"
+ * - 1.50..999 -> "×1.5", "×2", "×50"
+ * - >= 1000 -> "×1.2 × 10⁴"
+ */
+export function formatPowerGapRatio(ratio: number): string {
+  if (!Number.isFinite(ratio) || ratio <= 1.0005) return "= 1×";
+  if (ratio < 1.5) {
+    const pct = Math.round((ratio - 1) * 1000) / 10;
+    return `+${Number.isInteger(pct) ? pct.toFixed(0) : pct.toFixed(1)}%`;
+  }
+  if (ratio < 10) {
+    const rounded = Math.round(ratio * 100) / 100;
+    return `×${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(2).replace(/0$/, "")}`;
+  }
+  if (ratio < 1000) {
+    const rounded = Math.round(ratio * 10) / 10;
+    return `×${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)}`;
+  }
+  const exp = Math.floor(Math.log10(ratio));
+  const mant = ratio / 10 ** exp;
+  return `×${mant.toFixed(1)}×10^${exp}`;
+}
+
+/**
+ * Parses user input like "+12%", "12%", "1.15", "x2.5", "×50" into a clamped ratio >= 1.
+ */
+export function parsePowerGapInput(raw: string): number | null {
+  const s = raw.trim().replace(/,/g, ".").replace(/\s+/g, "");
+  if (!s) return null;
+  if (s.endsWith("%")) {
+    const pct = Number.parseFloat(s.replace(/^[+]/, "").slice(0, -1));
+    if (!Number.isFinite(pct) || pct < 0) return null;
+    return Math.min(1e9, Math.max(1, 1 + pct / 100));
+  }
+  const cleaned = s.replace(/^[x×]/i, "");
+  const val = Number.parseFloat(cleaned);
+  if (!Number.isFinite(val) || val < 1) return null;
+  return Math.min(1e9, val);
+}
+
+export function describeCombatGap(ratio: number): {
+  label: string;
+  detail: string;
+  cls: string;
+} {
+  if (ratio <= 1.01) {
+    return {
+      label: "Égalité parfaite (50 / 50)",
+      detail: "Aucun avantage chiffré : le combat se joue à la stratégie ou au terrain.",
+      cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+    };
+  }
+  if (ratio <= 1.08) {
+    return {
+      label: "Quasi égaux · Micro-avantage",
+      detail: "Combat extrêmement serré ; le mieux classé a une très légère marge.",
+      cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
+    };
+  }
+  if (ratio <= 1.22) {
+    return {
+      label: "Légèrement supérieur",
+      detail: "Duel disputé, victoire méritée après un affrontement intense.",
+      cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+    };
+  }
+  if (ratio <= 1.45) {
+    return {
+      label: "Avantage net",
+      detail: "Domination claire dans les échanges directs.",
+      cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
+    };
+  }
+  if (ratio <= 2.2) {
+    return {
+      label: "Domination écrasante",
+      detail: "Écart majeur : le plus faible peine à infliger des dégâts sérieux.",
+      cls: "border-amber-400/50 bg-amber-500/15 text-amber-200",
+    };
+  }
+  return {
+    label: "Gouffre / One-shot",
+    detail: "Différence de dimension : l'issue est immédiate sans retenue.",
+    cls: "border-rose-400/50 bg-rose-500/15 text-rose-200",
+  };
+}
+
+/**
+ * Computes a log10 hypothetical power index for every active (!hidden) entry
+ * by chaining the relative `gapOverNext` ratios from bottom (#N) up to top (#1).
+ * Using log10 prevents floating-point overflow across 800+ entries while giving
+ * exact relative multipliers between any two fighters A and B:
+ *   ratio(A / B) = 10 ** (logPower[A] - logPower[B])
+ */
+export function computeHypotheticalLogPowers(
+  entries: ReadonlyArray<{
+    id: string;
+    rank: number;
+    hidden?: boolean;
+    tiedWithPrev?: boolean;
+    tierId?: PowerConsensusTierId;
+    gapOverNext?: number;
+    officialPowerNote?: string;
+  }>,
+): {
+  logPowerById: Map<string, number>;
+  effectiveGapById: Map<string, number>;
+} {
+  const active = entries.filter((e) => !e.hidden && e.rank > 0);
+  const logPowerById = new Map<string, number>();
+  const effectiveGapById = new Map<string, number>();
+  if (active.length === 0) return { logPowerById, effectiveGapById };
+
+  // Bottom entry starts at log10(10) = 1.0 (anchored on Pilaf / base 10 scale)
+  let currentLog = 1.0;
+  logPowerById.set(active[active.length - 1]!.id, currentLog);
+  effectiveGapById.set(active[active.length - 1]!.id, 1.0);
+
+  for (let i = active.length - 2; i >= 0; i--) {
+    const cur = active[i]!;
+    const below = active[i + 1]!;
+    let ratio = 1.05; // default gentle progression (+5%)
+
+    if (below.tiedWithPrev || cur.rank === below.rank) {
+      ratio = 1.0;
+    } else if (typeof cur.gapOverNext === "number" && Number.isFinite(cur.gapOverNext) && cur.gapOverNext >= 1) {
+      ratio = cur.gapOverNext;
+    } else {
+      // If both adjacent entries have official numeric BPs, derive the exact official ratio!
+      const bpCur = parseOfficialBpNumber(cur.officialPowerNote);
+      const bpBelow = parseOfficialBpNumber(below.officialPowerNote);
+      if (bpCur !== null && bpBelow !== null && bpCur >= bpBelow && bpBelow > 0) {
+        ratio = Math.min(1000, bpCur / bpBelow);
+      } else if (cur.tierId && below.tierId && cur.tierId !== below.tierId) {
+        ratio = 1.35; // tier boundary step
+      } else {
+        ratio = 1.05;
+      }
+    }
+
+    currentLog += Math.log10(Math.max(1, ratio));
+    logPowerById.set(cur.id, currentLog);
+    effectiveGapById.set(cur.id, ratio);
+  }
+
+  return { logPowerById, effectiveGapById };
+}
+
 export interface PwsAuditIssue {
   id: string;
   kind: "form_inversion" | "bp_inversion" | "missing_image" | "missing_source";

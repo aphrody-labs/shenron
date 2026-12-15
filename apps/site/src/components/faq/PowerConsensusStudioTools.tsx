@@ -33,7 +33,10 @@ import type {
 } from "@/lib/power-consensus";
 import {
   SCALING_OP_LABELS,
+  computeHypotheticalLogPowers,
+  describeCombatGap,
   detectOfficialMultiplier,
+  formatPowerGapRatio,
   getTierMeta,
   type PowerConsensusScalingLink,
   type PowerConsensusScalingOp,
@@ -682,8 +685,13 @@ export function CompareModal({
   const [slotIds, setSlotIds] = useState<string[]>([initialLeftId, initialRightId]);
   const [queries, setQueries] = useState<Record<number, string>>({});
   const [copiedLink, setCopiedLink] = useState(false);
+  const [chartScale, setChartScale] = useState<"auto" | "linear" | "log">("auto");
 
   const entryMap = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
+  const { logPowerById, effectiveGapById } = useMemo(
+    () => computeHypotheticalLogPowers(entries),
+    [entries],
+  );
   const selectedEntries = useMemo(
     () => slotIds.map((id, i) => entryMap.get(id) ?? entries[i] ?? entries[0]).filter(Boolean) as ResolvedPowerConsensusEntry[],
     [slotIds, entryMap, entries],
@@ -691,6 +699,95 @@ export function CompareModal({
 
   const left = selectedEntries[0];
   const right = selectedEntries[1] ?? selectedEntries[0];
+
+  const duelPowerAnalysis = useMemo(() => {
+    const active = selectedEntries.filter((e) => !e.hidden && e.rank > 0);
+    if (active.length < 2) return null;
+    const sorted = [...active].sort((a, b) => a.rank - b.rank);
+    const strongest = sorted[0]!;
+    const weakest = sorted[sorted.length - 1]!;
+    const maxLog = logPowerById.get(strongest.id) ?? 1;
+    const minLog = logPowerById.get(weakest.id) ?? 1;
+    const logDiff = Math.max(0, maxLog - minLog);
+    const topVsBottomRatio = logDiff > 300 ? Infinity : 10 ** logDiff;
+
+    const effectiveScale: "linear" | "log" =
+      chartScale === "auto" ? (topVsBottomRatio > 6 ? "log" : "linear") : chartScale;
+
+    const bars = sorted.map((e) => {
+      const lp = logPowerById.get(e.id) ?? 1;
+      const ratioToWeakest = Math.min(1e12, 10 ** Math.max(0, lp - minLog));
+      const ratioBelowStrongest = Math.min(1e12, 10 ** Math.max(0, maxLog - lp));
+      let pct = 100;
+      if (effectiveScale === "linear") {
+        pct = topVsBottomRatio > 0 && Number.isFinite(topVsBottomRatio)
+          ? Math.max(4, Math.round((ratioToWeakest / topVsBottomRatio) * 100))
+          : e.id === strongest.id ? 100 : 4;
+      } else {
+        pct = logDiff > 0.0001
+          ? Math.max(12, Math.round(((lp - minLog) / logDiff) * 88 + 12))
+          : 100;
+      }
+      return {
+        entry: e,
+        logPower: lp,
+        ratioToWeakest,
+        ratioBelowStrongest,
+        pct,
+      };
+    });
+
+    // Build step-by-step ladder between weakest and strongest (from lower to higher power)
+    const activeAll = entries.filter((e) => !e.hidden && e.rank > 0);
+    const idxStrong = activeAll.findIndex((e) => e.id === strongest.id);
+    const idxWeak = activeAll.findIndex((e) => e.id === weakest.id);
+    const ladderEntries: ResolvedPowerConsensusEntry[] = [];
+    if (idxStrong >= 0 && idxWeak >= 0 && idxWeak >= idxStrong) {
+      const slice = activeAll.slice(idxStrong, idxWeak + 1).reverse(); // weakest -> strongest
+      if (slice.length <= 12) {
+        ladderEntries.push(...slice);
+      } else {
+        // Sample 10 evenly spaced milestones including exact endpoints
+        const step = (slice.length - 1) / 9;
+        for (let k = 0; k < 10; k++) {
+          const item = slice[Math.round(k * step)];
+          if (item && !ladderEntries.some((x) => x.id === item.id)) {
+            ladderEntries.push(item);
+          }
+        }
+      }
+    }
+
+    const ladderSteps = ladderEntries.map((e, i) => {
+      const lp = logPowerById.get(e.id) ?? 1;
+      const prev = i > 0 ? ladderEntries[i - 1]! : null;
+      const prevLp = prev ? (logPowerById.get(prev.id) ?? 1) : lp;
+      const stepRatio = i === 0 ? 1 : Math.min(1e12, 10 ** Math.max(0, lp - prevLp));
+      const heightPct =
+        logDiff > 0.0001 ? Math.max(14, Math.round(((lp - minLog) / logDiff) * 86 + 14)) : 100;
+      const directGap = effectiveGapById.get(e.id) ?? 1;
+      return {
+        entry: e,
+        stepRatio,
+        directGap,
+        heightPct,
+        isSelected: selectedEntries.some((s) => s.id === e.id),
+      };
+    });
+
+    const combat = describeCombatGap(topVsBottomRatio);
+    return {
+      strongest,
+      weakest,
+      topVsBottomRatio,
+      effectiveScale,
+      bars,
+      ladderSteps,
+      isSampled: idxWeak - idxStrong + 1 > 12,
+      totalSpan: Math.max(0, idxWeak - idxStrong),
+      combat,
+    };
+  }, [selectedEntries, entries, logPowerById, effectiveGapById, chartScale]);
 
   const directLinks = useMemo(() => {
     const idSet = new Set(selectedEntries.map((e) => e.id));
@@ -790,6 +887,145 @@ export function CompareModal({
         {verdict && (
           <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/12 px-4 py-2.5 text-center text-xs font-black text-amber-200">
             {verdict}
+          </div>
+        )}
+
+        {/* ── INTERACTIVE 1V1 POWER RATIO & STEP LADDER GRAPH ── */}
+        {duelPowerAnalysis && (
+          <div className="mt-4 space-y-4 rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/[0.08] via-black/60 to-fuchsia-500/[0.08] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-cyan-200">
+                  Graphique de Rapport de Force (Calcul hypothétique cumulé)
+                </span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-black ${duelPowerAnalysis.combat.cls}`}
+                >
+                  {formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · {duelPowerAnalysis.combat.label}
+                </span>
+              </div>
+              <div className="inline-flex rounded-lg border border-white/15 bg-black/50 p-0.5 text-[10px] font-bold">
+                {(["auto", "linear", "log"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setChartScale(m)}
+                    className={`rounded-md px-2 py-0.5 transition ${
+                      chartScale === m ? "bg-cyan-400 text-black" : "text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {m === "auto" ? "Auto" : m === "linear" ? "Linéaire" : "Log"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-[11px] text-white/70">
+              {duelPowerAnalysis.combat.detail}{" "}
+              <span className="text-white/45">
+                (Échelle {duelPowerAnalysis.effectiveScale === "log" ? "logarithmique" : "linéaire"} · basée sur les écarts définis rang par rang)
+              </span>
+            </p>
+
+            {/* Horizontal comparative bars */}
+            <div className="space-y-2">
+              {duelPowerAnalysis.bars.map((b, i) => (
+                <div key={b.entry.id} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-black text-white">
+                      #{b.entry.rank} {b.entry.name}{" "}
+                      <span className="font-normal text-white/55">({b.entry.formLabel})</span>
+                    </span>
+                    <span className="shrink-0 font-black tabular-nums text-amber-300">
+                      {i === 0
+                        ? duelPowerAnalysis.topVsBottomRatio <= 1.005
+                          ? "= Référence"
+                          : `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} vs ${duelPowerAnalysis.weakest.name}`
+                        : b.ratioBelowStrongest <= 1.005
+                          ? "= Ex-æquo"
+                          : `÷${b.ratioBelowStrongest < 10 ? b.ratioBelowStrongest.toFixed(2).replace(/\.?0+$/, "") : Math.round(b.ratioBelowStrongest)} sous #${duelPowerAnalysis.strongest.rank}`}
+                    </span>
+                  </div>
+                  <div className="h-3.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${b.pct}%`,
+                        background:
+                          i === 0
+                            ? "linear-gradient(90deg, #fbbf24, #f97316, #ec4899)"
+                            : "linear-gradient(90deg, #38bdf8, #818cf8)",
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Step-by-step ladder chart showing how each character surpasses the previous one */}
+            {duelPowerAnalysis.ladderSteps.length >= 2 && (
+              <div className="border-t border-white/10 pt-3">
+                <div className="mb-2 flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-white/80">
+                    Progression palier par palier ({duelPowerAnalysis.weakest.name} → {duelPowerAnalysis.strongest.name})
+                  </span>
+                  {duelPowerAnalysis.isSampled && (
+                    <span className="text-white/50">
+                      Échantillon de 10 paliers sur {duelPowerAnalysis.totalSpan} rangs d&apos;écart
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-end gap-1.5 overflow-x-auto pb-1 pt-5">
+                  {duelPowerAnalysis.ladderSteps.map((step, idx) => (
+                    <div
+                      key={step.entry.id}
+                      className="flex min-w-[4.6rem] flex-1 flex-col items-center gap-1"
+                    >
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 text-[9px] font-black tabular-nums ${
+                          idx === 0
+                            ? "bg-white/10 text-white/65"
+                            : step.stepRatio <= 1.005
+                              ? "bg-emerald-500/20 text-emerald-200"
+                              : step.stepRatio < 1.25
+                                ? "bg-cyan-500/20 text-cyan-200"
+                                : "bg-amber-500/25 text-amber-200"
+                        }`}
+                        title={
+                          idx === 0
+                            ? "Point de départ"
+                            : `${step.entry.name} est ${formatPowerGapRatio(step.stepRatio)} par rapport au palier précédent${step.entry.gapNote ? ` (${step.entry.gapNote})` : ""}`
+                        }
+                      >
+                        {idx === 0 ? "Base" : formatPowerGapRatio(step.stepRatio)}
+                      </span>
+                      <div className="flex h-24 w-full items-end justify-center rounded-lg bg-white/[0.04] p-1">
+                        <div
+                          className={`w-full rounded-md transition-all ${
+                            step.isSelected
+                              ? "bg-gradient-to-t from-amber-500 via-orange-400 to-yellow-300 shadow-md shadow-amber-500/30"
+                              : "bg-gradient-to-t from-cyan-600/70 to-sky-400/80"
+                          }`}
+                          style={{ height: `${step.heightPct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`line-clamp-1 w-full text-center text-[10px] font-bold ${
+                          step.isSelected ? "text-amber-200" : "text-white/75"
+                        }`}
+                        title={`#${step.entry.rank} ${step.entry.name} (${step.entry.formLabel})`}
+                      >
+                        {step.entry.name}
+                      </span>
+                      <span className="text-[9px] tabular-nums text-white/45">
+                        #{step.entry.rank}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

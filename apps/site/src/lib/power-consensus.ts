@@ -83,6 +83,10 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   reviewNote?: string;
   needsReview?: boolean;
   faqSlug?: string;
+  /** Relative power multiplier over the next entry directly below in the list (>= 1.0) */
+  gapOverNext?: number;
+  /** Optional custom description for the gap (e.g. "Légèrement supérieur grâce à l'endurance") */
+  gapNote?: string;
 }
 
 export interface PowerConsensusEntryOverride {
@@ -102,6 +106,8 @@ export interface PowerConsensusEntryOverride {
   reviewNote?: string;
   needsReview?: boolean;
   faqSlug?: string;
+  gapOverNext?: number;
+  gapNote?: string;
 }
 
 export interface PowerConsensusSagaMetaOverride {
@@ -4439,6 +4445,10 @@ export async function savePowerConsensusConfig(
       if (typeof ov.reviewNote === "string") cleaned.reviewNote = ov.reviewNote.trim().slice(0, 300);
       if (typeof ov.needsReview === "boolean") cleaned.needsReview = ov.needsReview;
       if (typeof ov.faqSlug === "string") cleaned.faqSlug = ov.faqSlug.trim().slice(0, 120);
+      if (typeof ov.gapOverNext === "number" && Number.isFinite(ov.gapOverNext) && ov.gapOverNext >= 1) {
+        cleaned.gapOverNext = Math.min(1e9, Math.round(ov.gapOverNext * 1000) / 1000);
+      }
+      if (typeof ov.gapNote === "string") cleaned.gapNote = ov.gapNote.trim().slice(0, 160);
       if (Object.keys(cleaned).length > 0) cleanEntryOverrides[id] = cleaned;
     }
   }
@@ -5413,6 +5423,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       reviewNote: ov.reviewNote || undefined,
       needsReview: ov.needsReview ?? false,
       faqSlug: ov.faqSlug || undefined,
+      gapOverNext: ov.gapOverNext,
+      gapNote: ov.gapNote || undefined,
     };
   });
 
