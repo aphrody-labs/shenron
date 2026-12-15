@@ -92,11 +92,19 @@ function resolveCharacterImage(row: {
 /**
  * Reads the member's Top 5 favorite and Top 5 hated Dragon Ball characters
  * from `public.user_preferences`.
+ *
+ * Uses `clock_timestamp()` (PostgreSQL VOLATILE) so Cloudflare Hyperdrive NEVER
+ * serves a stale 60s cached row during rapid multi-click Top 5 edits or SSR reloads.
  */
 export async function readProfileCharacters(discordId: string): Promise<ProfileCharactersPrefs> {
   const identity = `d:${discordId}`;
   const raw = await db
-    .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+    .execute(sql`
+      SELECT prefs, clock_timestamp() AS _fresh
+      FROM public.user_preferences
+      WHERE identity = ${identity}
+      LIMIT 1
+    `)
     .catch(() => []);
   const rows = toRows<{ prefs?: unknown }>(raw);
   const prefs = parsePrefsObject(rows[0]?.prefs);
@@ -116,14 +124,17 @@ async function persistProfileCharacters(
   const newId = `pc_${discordId}_${Date.now().toString(36)}`;
   const patchJson = JSON.stringify({ profileCharacters: normalized });
 
-  await db.execute(sql`
+  const raw = await db.execute(sql`
     INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
     VALUES (${newId}, ${identity}, ${discordId}, ${patchJson}::jsonb, 0, CURRENT_TIMESTAMP)
     ON CONFLICT (identity) DO UPDATE
     SET prefs = COALESCE(public.user_preferences.prefs, '{}'::jsonb) || ${patchJson}::jsonb,
         "updatedAt" = CURRENT_TIMESTAMP
+    RETURNING prefs
   `);
-  return normalized;
+  const rows = toRows<{ prefs?: unknown }>(raw);
+  const prefs = parsePrefsObject(rows[0]?.prefs);
+  return prefs.profileCharacters ? sanitizeProfileCharacters(prefs.profileCharacters) : normalized;
 }
 
 /**

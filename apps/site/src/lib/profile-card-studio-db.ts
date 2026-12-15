@@ -524,7 +524,7 @@ export async function readProfileCardPrefs(discordId: string): Promise<{
   const identity = `d:${discordId}`;
   const res = await db
     .execute(sql`
-      SELECT prefs
+      SELECT prefs, clock_timestamp() AS _fresh
       FROM public.user_preferences
       WHERE identity = ${identity}
       LIMIT 1
@@ -625,23 +625,23 @@ export async function writeProfileCardPrefs(
 }
 
 /** Ensures a `bot.users` row exists for a signed-in Discord member before updating equipped slots. */
-export async function ensureBotUserRow(discordId: string, username?: string | null): Promise<void> {
+export async function ensureBotUserRow(discordId: string, _username?: string | null): Promise<void> {
   const nowMs = Date.now();
-  const safeName = username?.trim().slice(0, 64) || `Guerrier_${discordId.slice(-4)}`;
   await db.execute(sql`
-    INSERT INTO bot.users (id, username, xp, level, zeni, created_at, updated_at)
-    VALUES (${discordId}, ${safeName}, 0, 1, 0, ${nowMs}, ${nowMs})
+    INSERT INTO bot.users (id, xp, zeni, message_count, total_voice_ms, daily_streak, zeni_frozen, created_at, updated_at)
+    VALUES (${discordId}, 0, 0, 0, 0, 0, 0, ${nowMs}, ${nowMs})
     ON CONFLICT (id) DO NOTHING
   `);
 }
 
-/** Reads fresh equipped cosmetic slots straight from PostgreSQL (bypassing HTTP caches). */
+/** Reads fresh equipped cosmetic slots straight from PostgreSQL (bypassing Hyperdrive SELECT cache). */
 export async function readFreshEquippedFromDb(
   discordId: string,
 ): Promise<StudioEquippedState | null> {
   try {
     const res = await db.execute(sql`
-      SELECT equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner
+      SELECT equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner,
+             clock_timestamp() AS _fresh
       FROM bot.users
       WHERE id = ${discordId}
       LIMIT 1
@@ -788,7 +788,8 @@ export async function readStudioStateFromDb(discordId: string): Promise<{
 }> {
   const userRes = await db
     .execute(sql`
-      SELECT zeni, equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner
+      SELECT zeni, equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner,
+             clock_timestamp() AS _fresh
       FROM bot.users
       WHERE id = ${discordId}
       LIMIT 1
@@ -806,7 +807,7 @@ export async function readStudioStateFromDb(discordId: string): Promise<{
     .catch(() => []);
   const invRes = await db
     .execute(sql`
-      SELECT item_type, item_key
+      SELECT item_type, item_key, clock_timestamp() AS _fresh
       FROM bot.inventory
       WHERE user_id = ${discordId}
       LIMIT 500
@@ -893,7 +894,7 @@ export async function purchaseInventoryItemInDb(opts: {
 
   const existingRes = await db
     .execute(sql`
-      SELECT 1 FROM bot.inventory
+      SELECT 1, clock_timestamp() AS _fresh FROM bot.inventory
       WHERE user_id = ${discordId} AND item_type = ${itemType} AND item_key = ${itemKey}
       LIMIT 1
     `)

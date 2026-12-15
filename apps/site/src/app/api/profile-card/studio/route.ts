@@ -319,7 +319,7 @@ export async function POST(req: NextRequest) {
       style,
     };
 
-    const nextPresets = [...state.presets.filter((p) => p.slot !== slotNum), preset].sort(
+    const nextPresets = [...state.presets.filter((p) => p.slot !== slotNum), preset].toSorted(
       (a, b) => a.slot - b.slot,
     );
 
@@ -450,7 +450,8 @@ export async function POST(req: NextRequest) {
           ...(nextStyle ? { style: nextStyle } : {}),
         });
       }
-    } catch {
+    } catch (err) {
+      console.error("[api/profile-card/studio] save_card DB error:", err);
       return NextResponse.json(
         { error: "Erreur lors de l'enregistrement en base de données. Réessaie." },
         { status: 500 },

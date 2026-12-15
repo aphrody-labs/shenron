@@ -1032,6 +1032,10 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(studioDb).toContain("COALESCE(public.user_preferences.prefs, '{}'::jsonb)");
     expect(studioDb).toContain("ensureBotUserRow");
     expect(studioDb).toContain("readFreshEquippedFromDb");
+    // `bot.users` has NO `username` or `level` columns — ensureBotUserRow must match bot-schema.ts.
+    expect(studioDb).not.toContain("INSERT INTO bot.users (id, username");
+    // Mutable reads bypass Cloudflare Hyperdrive's 60s SELECT cache via volatile `clock_timestamp()`.
+    expect(studioDb).toContain("clock_timestamp()");
 
     // Card renderer reads fresh DB equipped state sequentially (no concurrent Promise.all on Hyperdrive).
     expect(cardRoute).toContain("readFreshEquippedFromDb");
@@ -1040,12 +1044,14 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     // Client editor guards unsaved drafts against late initial fetches.
     expect(customizer).toContain("userDirtyRef");
 
-    // Profile characters persistence uses exact camelCase columns on public.user_preferences.
+    // Profile characters persistence uses exact camelCase columns on public.user_preferences
+    // and bypasses Hyperdrive SELECT caching via `clock_timestamp()` so Top 5 edits never overwrite each other.
     const charsDb = readFileSync(join(SITE_SRC, "lib", "profile-characters-db.ts"), "utf8");
     expect(charsDb).toContain(
       'INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")',
     );
     expect(charsDb).toContain('"updatedAt" = CURRENT_TIMESTAMP');
+    expect(charsDb).toContain("clock_timestamp()");
     expect(charsDb).not.toContain("updated_at");
   });
 });

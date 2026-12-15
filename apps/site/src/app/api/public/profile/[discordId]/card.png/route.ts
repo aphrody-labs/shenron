@@ -329,7 +329,7 @@ async function readExtraProfileStats(
     try {
       const identity = `d:${discordId}`;
       const prefsRaw = await db.execute(
-        sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
       );
       const row = extractRows<{ prefs?: unknown }>(prefsRaw)[0];
       const prefsObj =
