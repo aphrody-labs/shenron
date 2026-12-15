@@ -1736,7 +1736,7 @@ function inferSagaForCharacter(row: {
   // 1. SDBH, Xenoverse & Dragon Ball Online
   if (
     /dragon ball online|dragon ball heroes|xenoverse|jump-force/.test(hay) ||
-    /\b(xeno|cc|sdbh|demigra|towa|mira|fu|cumber|hearts|chronoa|kaio-shin-du-temps|karoly|mechikabura|shroom|salsa|putine|gravy|lagss|oren|kamin|crimson-masked|red pants|paella|narak|aen|pinich)\b/.test(
+    /\b(xeno|cc|sdbh|demigra|towa|mira|fu|cumber|hearts|chronoa|kaio-shin-du-temps|karoly|mechikabura|shroom|salsa|putine|gravy|lagss|oren|kamin|crimson-masked|red pants|paella|narak|aen|pinich|sealas|shallet)\b/.test(
       hay,
     )
   ) {
@@ -1746,7 +1746,7 @@ function inferSagaForCharacter(row: {
   // 2. Films DBZ & OAV
   if (
     /mercenaire de tullece|subalterne de uiro|\bhera\b|neko majin|konats/.test(hay) ||
-    /\b(janemba|cooler|metal-cooler|fooler|bojack|boujack|tapion|hirudegarn|hirudegan|hildegarn|slugh|slug|turles|thalès|thales|tullece|garlick|garlic|broly-dbz|broly-futur|paragus-dbz|android-13|android-14|android-15|c-13|c-14|c-15|bio-broly|wheelo|uiro|dr-willow|dr-kochin|misokattsun|dr-raichi|raichi|hatchiyack|pikkon|paikuhan|gogeta-dbz|tarble|abo|kado|anguila|dorodabo|medamatcha|lucifer|le-valet-de-lucifer|pasta|bongo)\b/.test(
+    /\b(janemba|cooler|metal-cooler|fooler|bojack|boujack|tapion|hirudegarn|hirudegan|hildegarn|slugh|slug|soldats-de-slugg|zeeun|turles|thalès|thales|tullece|garlick|garlic|broly-dbz|broly-futur|paragus-dbz|android-13|android-14|android-15|c-13|c-14|c-15|bio-broly|wheelo|uiro|dr-willow|dr-kochin|misokattsun|dr-raichi|raichi|hatchiyack|pikkon|paikuhan|gogeta-dbz|tarble|abo|kado|anguila|dorodabo|medamatcha|lucifer|le-valet-de-lucifer|pasta|bongo|saike)\b/.test(
       hay,
     )
   ) {
@@ -1765,7 +1765,7 @@ function inferSagaForCharacter(row: {
 
   // 4. Dragon Ball Daima
   if (
-    /\b(daima|tamagami|gomah|goma|arinsu|dr-arinsu|glorio|panzy|pansie|degesu|degasu|neva|majin-kuu|majin-duu|hybis|marba|kadan|rymus)\b/.test(
+    /\b(daima|tamagami|gomah|goma|arinsu|dr-arinsu|glorio|panzy|pansie|degesu|degasu|neva|majin-kuu|majin-duu|hybis|marba|kadan|rymus|warp-sama|soldats-du-royaume-des-demons)\b/.test(
       hay,
     )
   ) {
@@ -1784,7 +1784,7 @@ function inferSagaForCharacter(row: {
   // 6. Saga Granola
   if (
     /heater|cerealien|céréalien/.test(hay) ||
-    /\b(granola|gas-heater|elec|elec-heater|maki|maki-heater|oil|oil-heater|monaito|monite|oatmeel|oatmil|flake)\b/.test(
+    /\b(granola|gas-heater|elec|elec-heater|maki|maki-heater|oil|oil-heater|monaito|monite|oatmeel|oatmil|flake|toronbo)\b/.test(
       hay,
     )
   ) {
@@ -1818,7 +1818,7 @@ function inferSagaForCharacter(row: {
 
   // 11. Saga Univers 6 / Tournoi de Champa
   if (
-    /\b(champa|champa-dieu-de-la-destruction|vados|hit|cabba|cabbe|frost|botamo|magetta|monaka)\b/.test(slug) ||
+    /\b(champa|champa-dieu-de-la-destruction|vados|hit|cabba|cabbe|frost|botamo|magetta|monaka|zuno|zalama)\b/.test(slug) ||
     /univers 6/.test(aff)
   ) {
     return "champa";
@@ -2400,6 +2400,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     gogeta: "gogeta-dbz-gt",
     broly: "broly-dbz",
     champa: "champa-dieu-de-la-destruction",
+    "zen-o": "zeno",
   };
 
   function canonicalSlug(slug: string): string {
@@ -2413,7 +2414,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       return true;
     if (slug === "trunks" && ["db-classique", "saiyan", "namek", "battle-of-gods", "resurrection-f", "champa"].includes(sagaId))
       return true;
-    if (slug === "android-19" && sagaId === "namek") return true;
+    if ((slug === "android-19" || slug === "c-19") && sagaId === "namek") return true;
     if (slug === "videl" && sagaId !== "majin-buu") return true;
     return false;
   }
@@ -2847,21 +2848,34 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     }
 
     const slug = e.wikiSlug.toLowerCase();
-    const hay = `${slug} ${e.name} ${e.formLabel}`.toLowerCase();
+    const nameLower = e.name.toLowerCase();
+    const identity = `${slug} ${nameLower}`;
+    const hay = `${slug} ${nameLower} ${e.formLabel.toLowerCase()}`;
 
     // ── BRACKET 10: Cosmic Deities (Zen'o, Grand Priest, Angels, Gods of Destruction) ──
-    if (/\b(zeno|daishinkan|grand-pretre)\b/.test(hay)) return 995_000;
-    if (/\b(whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|merus)\b/.test(hay) || /\bange\b/.test(hay)) {
-      return /merus/.test(hay) ? 958_000 : 972_000;
+    if (/\b(zeno|zen-o|daishinkan|grand-pretre)\b/.test(slug)) return 995_000;
+    if (
+      /\b(whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|merus)\b/.test(
+        slug,
+      ) ||
+      /\bange\b/.test(e.formLabel.toLowerCase())
+    ) {
+      return /merus/.test(slug) ? 958_000 : 972_000;
     }
-    if (/\b(bills|beerus|champa|vermoudh|belmod|quitela|liquir|liquiir|iwan|heles|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|gin|geene)\b/.test(hay) || /dieu de la destruction/.test(hay)) {
+    if (
+      slug === "gin" ||
+      /\b(bills|beerus|champa|vermoudh|belmod|quitela|liquir|liquiir|iwan|heles|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|geene)\b/.test(
+        slug,
+      ) ||
+      /dieu de la destruction/.test(e.formLabel.toLowerCase())
+    ) {
       return 938_000;
     }
 
-    // ── BRACKET 1 (EXPLICIT CIVILIAN / NON-COMBATANT LOCK across ALL sagas!) ──
+    // ── BRACKET 1 (EXPLICIT CIVILIAN / NON-COMBATANT LOCK — matched on slug + name ONLY, never formLabel!) ──
     if (
-      /\b(lemo|kikono|cheelai|berryblue|angol|flake|monite|monaito|oatmil|oatmeel|maki|oil|elec|sorbet|monaka|bulma|chi-chi|chichi|videl|mr-satan|hercule|panzy|pansie|hybis|marba|dr-arinsu|arinsu|degesu|degasu|neva|oolong|plume|puar|puerh|pilaf|shu|mai|brief|gyumao|lunch|launch|marron|bra|bee|dende|cargo|babidi|bibidi|sharpner|eraser|agent-de-police|narrateur|annonceur|marchand|l-antiquaire|angela|pizza|piroshki|carony|coco|chalk|bongo|pasta|upah|bora|bah|paragus)\b/.test(
-        hay,
+      /\b(lemo|kikono|cheelai|berryblue|angol|flake|monite|monaito|oatmil|oatmeel|maki|oil|elec|sorbet|monaka|bulma|chi-chi|chichi|videl|mr-satan|hercule|panzy|pansie|hybis|marba|dr-arinsu|arinsu|degesu|degasu|neva|oolong|plume|puar|puerh|pilaf|shu|mai|brief|gyumao|lunch|launch|marron|bra|bee|dende|cargo|babidi|bibidi|sharpner|eraser|agent-de-police|narrateur|annonceur|marchand|l-antiquaire|angela|pizza|piroshki|carony|coco|chalk|bongo|pasta|upah|bora|bah|paragus|conseiller|majordome|messager|combattantes-de-l-armee-de-freezer)\b/.test(
+        identity,
       )
     ) {
       return 6_000 + (e.imageUrl ? 100 : 0);
@@ -2910,8 +2924,17 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (/fusion avec nail|super namek/.test(hay)) return 152_000;
 
     // ── BRACKET 3: Saiyan & Early DBZ Movies ──
-    if (/\b(thales|thalès|tullece|slugh|slug|bardock|garlick|garlic|dr-willow|wheelo|uiro|saibaman|kaiwareman|roi-vegeta|kaio-du-nord|grand-roi-enma|gozu|mezu)\b/.test(hay)) {
-      return /slugh|slug|thales|thalès|tullece/.test(hay) ? 102_000 : /bardock|roi-vegeta/.test(hay) ? 94_000 : 76_000;
+    if (
+      slug === "roi-vegeta" ||
+      /\b(thales|thalès|tullece|slugh|slug|bardock|garlick|garlic|dr-willow|wheelo|uiro|saibaman|kaiwareman|kaio-du-nord|grand-roi-enma|gozu|mezu)\b/.test(
+        identity,
+      )
+    ) {
+      return /slugh|slug|thales|thalès|tullece/.test(identity)
+        ? 102_000
+        : slug === "roi-vegeta" || /bardock/.test(identity)
+          ? 94_000
+          : 76_000;
     }
 
     // ── BRACKET 2: Dragon Ball Classique Martial Artists ──
