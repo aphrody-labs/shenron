@@ -262,7 +262,7 @@ export function PowerConsensusSection({
   }>({
     name: "",
     formLabel: "",
-    sagaId: "granola-super-hero",
+    sagaId: "black-frieza-super-hero",
     wikiSlug: "son-goku",
     imageUrl: "",
     officialPowerNote: "",
@@ -521,7 +521,7 @@ export function PowerConsensusSection({
     setNewEntryForm({
       name: "",
       formLabel: "",
-      sagaId: "granola-super-hero",
+      sagaId: "black-frieza-super-hero",
       wikiSlug: "son-goku",
       imageUrl: "",
       officialPowerNote: "",
