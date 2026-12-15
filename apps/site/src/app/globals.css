@@ -193,6 +193,58 @@ time,
   animation: profile-form-crackle 2.5s ease-in-out infinite;
 }
 
+/* Dragon Ball Rankings — Ki Aura, Shimmer Sweep & Floating Energy Particles */
+@keyframes db-ki-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes db-shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes db-ki-orb-float {
+  0% {
+    transform: translateY(0) scale(0.9);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-76px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.db-champion-aura {
+  animation: db-ki-pulse 3.2s ease-in-out infinite;
+}
+
+.db-medal-shimmer {
+  background-size: 220% 100%;
+  animation: db-shimmer-sweep 3.6s linear infinite;
+}
+
+.db-ki-particle {
+  animation: db-ki-orb-float 4.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

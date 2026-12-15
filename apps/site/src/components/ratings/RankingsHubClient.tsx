@@ -28,7 +28,103 @@ import {
 import { scoreGameSearch } from "@/lib/game-extras";
 import { assetUrl } from "@/lib/assets";
 
-type RankingsTab = "works" | "meta" | "characters" | "exam";
+export interface RankedCharacterRow {
+  id: number;
+  slug: string;
+  name: string;
+  nameJa: string | null;
+  image: string | null;
+  race: string;
+  affiliation: string | null;
+  score: number;
+  votes: number;
+  sPercent: number;
+}
+
+export interface RankedTechniqueRow {
+  id: number;
+  slug: string;
+  name: string;
+  nameJa: string | null;
+  type: string;
+  image: string | null;
+  description: string | null;
+  score: number;
+  votes: number;
+  sPercent: number;
+}
+
+type RankingsTab = "works" | "characters" | "techniques" | "meta" | "exam";
+
+const TAB_THEMES: Record<
+  RankingsTab,
+  {
+    heroBorder: string;
+    heroBg: string;
+    glowA: string;
+    glowB: string;
+    orbColor: string;
+    pillActive: string;
+    badge: string;
+    subtitle: string;
+  }
+> = {
+  works: {
+    heroBorder: "border-amber-400/50",
+    heroBg: "from-[#251506] via-[#10111a] to-[#1a0d1c]",
+    glowA: "bg-amber-500/25",
+    glowB: "bg-orange-600/20",
+    orbColor: "#fbbf24",
+    pillActive:
+      "bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-zinc-950 shadow-[0_0_26px_rgba(251,191,36,0.5)]",
+    badge: "border-amber-400/60 bg-amber-500/20 text-amber-200",
+    subtitle: "Aura Goku · Top 10 des épisodes, films et jeux vidéo",
+  },
+  characters: {
+    heroBorder: "border-yellow-400/55",
+    heroBg: "from-[#271a04] via-[#140e12] to-[#23090e]",
+    glowA: "bg-yellow-400/25",
+    glowB: "bg-rose-500/22",
+    orbColor: "#facc15",
+    pillActive:
+      "bg-gradient-to-r from-yellow-300 via-amber-400 to-rose-500 text-zinc-950 shadow-[0_0_26px_rgba(250,204,21,0.5)]",
+    badge: "border-yellow-400/60 bg-yellow-500/20 text-yellow-200",
+    subtitle: "Aura Super Saiyan · Classement & votes en direct des personnages",
+  },
+  techniques: {
+    heroBorder: "border-cyan-400/55",
+    heroBg: "from-[#061d2e] via-[#0b1120] to-[#140b2e]",
+    glowA: "bg-cyan-400/28",
+    glowB: "bg-indigo-500/25",
+    orbColor: "#38bdf8",
+    pillActive:
+      "bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 text-zinc-950 shadow-[0_0_26px_rgba(56,189,248,0.55)]",
+    badge: "border-cyan-400/60 bg-cyan-500/20 text-cyan-200",
+    subtitle: "Vague Kamehameha · Classement des techniques légendaires",
+  },
+  meta: {
+    heroBorder: "border-fuchsia-400/50",
+    heroBg: "from-[#1e0b2b] via-[#100e1a] to-[#290a10]",
+    glowA: "bg-fuchsia-500/25",
+    glowB: "bg-red-500/22",
+    orbColor: "#e879f9",
+    pillActive:
+      "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-red-500 text-white shadow-[0_0_26px_rgba(217,70,239,0.5)]",
+    badge: "border-fuchsia-400/60 bg-fuchsia-500/20 text-fuchsia-200",
+    subtitle: "Ultra Instinct & Dokkan · Méta saisonnière 100 % automatique",
+  },
+  exam: {
+    heroBorder: "border-emerald-400/50",
+    heroBg: "from-[#062118] via-[#0b1316] to-[#1c1708]",
+    glowA: "bg-emerald-400/25",
+    glowB: "bg-amber-400/20",
+    orbColor: "#34d399",
+    pillActive:
+      "bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400 text-zinc-950 shadow-[0_0_26px_rgba(52,211,153,0.45)]",
+    badge: "border-emerald-400/60 bg-emerald-500/20 text-emerald-200",
+    subtitle: "Aura Shenron · Les 10 matières de l'Examen Dragon Ball",
+  },
+};
 
 const EXAM_SUBJECTS = [
   {
@@ -37,8 +133,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Modéré",
     levelPct: 45,
-    accent: "from-amber-500/20 to-orange-500/5 border-amber-400/40",
-    pill: "bg-amber-400/20 text-amber-200 border-amber-400/40",
+    accent: "from-amber-500/25 to-orange-500/5 border-amber-400/45",
+    pill: "bg-amber-400/20 text-amber-200 border-amber-400/45",
     bar: "bg-amber-400",
     blurb: "Quête des Dragon Balls, Red Ribbon, Tenkaichi Budokai et Piccolo Daimaō.",
   },
@@ -48,8 +144,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Modéré",
     levelPct: 55,
-    accent: "from-orange-500/20 to-red-500/5 border-orange-400/40",
-    pill: "bg-orange-400/20 text-orange-200 border-orange-400/40",
+    accent: "from-orange-500/25 to-red-500/5 border-orange-400/45",
+    pill: "bg-orange-400/20 text-orange-200 border-orange-400/45",
     bar: "bg-orange-400",
     blurb: "Saiyans, Namek, Cyborgs, Cell Games et Saga Majin Boo.",
   },
@@ -59,8 +155,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Difficile",
     levelPct: 72,
-    accent: "from-cyan-500/20 to-sky-500/5 border-cyan-400/40",
-    pill: "bg-cyan-400/20 text-cyan-200 border-cyan-400/40",
+    accent: "from-cyan-500/25 to-sky-500/5 border-cyan-400/45",
+    pill: "bg-cyan-400/20 text-cyan-200 border-cyan-400/45",
     bar: "bg-cyan-400",
     blurb: "Dieux de la Destruction, Univers 6, Goku Black, Tournoi du Pouvoir, Moro & Granola.",
   },
@@ -70,8 +166,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Difficile",
     levelPct: 70,
-    accent: "from-emerald-500/20 to-teal-500/5 border-emerald-400/40",
-    pill: "bg-emerald-400/20 text-emerald-200 border-emerald-400/40",
+    accent: "from-emerald-500/25 to-teal-500/5 border-emerald-400/45",
+    pill: "bg-emerald-400/20 text-emerald-200 border-emerald-400/45",
     bar: "bg-emerald-400",
     blurb: "Royaume des Démons (Dai-Makaï), Tamagami, Neva, Glinds et Gomah.",
   },
@@ -81,8 +177,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Difficile",
     levelPct: 74,
-    accent: "from-pink-500/20 to-rose-500/5 border-pink-400/40",
-    pill: "bg-pink-400/20 text-pink-200 border-pink-400/40",
+    accent: "from-pink-500/25 to-rose-500/5 border-pink-400/45",
+    pill: "bg-pink-400/20 text-pink-200 border-pink-400/45",
     bar: "bg-pink-400",
     blurb: "Dragon Balls aux étoiles noires, Baby, Super C-17 et Dragons Maléfiques.",
   },
@@ -92,8 +188,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Expert",
     levelPct: 86,
-    accent: "from-fuchsia-500/20 to-purple-500/5 border-fuchsia-400/40",
-    pill: "bg-fuchsia-400/20 text-fuchsia-200 border-fuchsia-400/40",
+    accent: "from-fuchsia-500/25 to-purple-500/5 border-fuchsia-400/45",
+    pill: "bg-fuchsia-400/20 text-fuchsia-200 border-fuchsia-400/45",
     bar: "bg-fuchsia-400",
     blurb: "Village Pingouin, Arale, Senbei Norimaki et apparitions chez Toriyama.",
   },
@@ -103,8 +199,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Difficile",
     levelPct: 76,
-    accent: "from-violet-500/20 to-indigo-500/5 border-violet-400/40",
-    pill: "bg-violet-400/20 text-violet-200 border-violet-400/40",
+    accent: "from-violet-500/25 to-indigo-500/5 border-violet-400/45",
+    pill: "bg-violet-400/20 text-violet-200 border-violet-400/45",
     bar: "bg-violet-400",
     blurb: "Budokai Tenkaichi, FighterZ, Xenoverse, Kakarot, Legends & Dokkan.",
   },
@@ -114,8 +210,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Maître Kaiō",
     levelPct: 92,
-    accent: "from-yellow-500/20 to-amber-500/5 border-yellow-400/40",
-    pill: "bg-yellow-400/20 text-yellow-200 border-yellow-400/40",
+    accent: "from-yellow-500/25 to-amber-500/5 border-yellow-400/45",
+    pill: "bg-yellow-400/20 text-yellow-200 border-yellow-400/45",
     bar: "bg-yellow-400",
     blurb: "Déclarations directes, coulisses d'édition, Saikyō Jump et Q&A officiels.",
   },
@@ -125,8 +221,8 @@ const EXAM_SUBJECTS = [
     questions: 100,
     difficulty: "Maître Kaiō",
     levelPct: 94,
-    accent: "from-red-500/20 to-amber-500/5 border-red-400/40",
-    pill: "bg-red-400/20 text-red-200 border-red-400/40",
+    accent: "from-red-500/25 to-amber-500/5 border-red-400/45",
+    pill: "bg-red-400/20 text-red-200 border-red-400/45",
     bar: "bg-red-400",
     blurb: "Daizenshuu 1–7, Chōzenshū 1–4, Super Exciting Guide et Landmark/Forever.",
   },
@@ -136,12 +232,45 @@ const EXAM_SUBJECTS = [
     questions: 1000,
     difficulty: "Ultime",
     levelPct: 100,
-    accent: "from-amber-400/25 to-rose-500/10 border-amber-300/60",
+    accent: "from-amber-400/30 to-rose-500/10 border-amber-300/65",
     pill: "bg-amber-400 text-zinc-950 border-amber-300",
     bar: "bg-gradient-to-r from-amber-400 to-rose-500",
     blurb: "Épreuve complète notée sur 10 avec questions pièges et chronomètre.",
   },
 ] as const;
+
+const PODIUM_STYLES = {
+  1: {
+    ring: "border-amber-400 shadow-[0_0_45px_rgba(251,191,36,0.34)]",
+    badge:
+      "db-medal-shimmer bg-gradient-to-r from-amber-300 via-yellow-100 via-amber-400 to-orange-400 text-zinc-950",
+    label: "1er · OR",
+    bar: "bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-500",
+    cardBg: "from-[#281c06] via-[#131119] to-[#0c0e16]",
+    pedestal:
+      "h-12 bg-gradient-to-b from-amber-400/40 via-amber-500/20 to-amber-950/10 border-t-2 border-amber-300 text-amber-200",
+  },
+  2: {
+    ring: "border-slate-300/75 shadow-[0_0_28px_rgba(203,213,225,0.2)]",
+    badge:
+      "db-medal-shimmer bg-gradient-to-r from-slate-300 via-white via-slate-300 to-slate-400 text-zinc-950",
+    label: "2e · ARGENT",
+    bar: "bg-gradient-to-r from-slate-200 to-slate-400",
+    cardBg: "from-[#1a1f2d] via-[#11141e] to-[#0c0e15]",
+    pedestal:
+      "h-9 bg-gradient-to-b from-slate-300/35 via-slate-400/15 to-slate-950/10 border-t-2 border-slate-200 text-slate-200",
+  },
+  3: {
+    ring: "border-orange-500/75 shadow-[0_0_28px_rgba(249,115,22,0.22)]",
+    badge:
+      "db-medal-shimmer bg-gradient-to-r from-orange-400 via-amber-200 via-orange-400 to-amber-700 text-zinc-950",
+    label: "3e · BRONZE",
+    bar: "bg-gradient-to-r from-orange-400 to-amber-600",
+    cardBg: "from-[#261409] via-[#141118] to-[#0c0e15]",
+    pedestal:
+      "h-6 bg-gradient-to-b from-orange-500/35 via-orange-600/15 to-orange-950/10 border-t-2 border-orange-400 text-orange-200",
+  },
+} as const;
 
 function entrySubtitleText(entry: CommunityTopEntry): string {
   const s = entry.subtitle;
@@ -156,48 +285,56 @@ function safeBoardHref(board: CommunityTopBoard): string {
   return board.def.browseHref;
 }
 
-const PODIUM_STYLES = {
-  1: {
-    ring: "border-amber-400/80 shadow-[0_0_40px_rgba(251,191,36,0.28)]",
-    badge: "bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 text-zinc-950",
-    label: "1er · OR",
-    bar: "bg-gradient-to-r from-amber-300 to-orange-400",
-    cardBg: "from-[#22190a] via-[#121016] to-[#0d0f16]",
-  },
-  2: {
-    ring: "border-slate-300/60 shadow-[0_0_24px_rgba(203,213,225,0.16)]",
-    badge: "bg-gradient-to-r from-slate-200 to-slate-400 text-zinc-950",
-    label: "2e · ARGENT",
-    bar: "bg-gradient-to-r from-slate-200 to-slate-400",
-    cardBg: "from-[#181b24] via-[#11131b] to-[#0c0e14]",
-  },
-  3: {
-    ring: "border-orange-500/60 shadow-[0_0_24px_rgba(249,115,22,0.18)]",
-    badge: "bg-gradient-to-r from-orange-400 to-amber-600 text-zinc-950",
-    label: "3e · BRONZE",
-    bar: "bg-gradient-to-r from-orange-400 to-amber-600",
-    cardBg: "from-[#21140d] via-[#131118] to-[#0c0e14]",
-  },
-} as const;
+const LOCAL_VOTES_KEY = "shenron.rankings.funvotes.v1";
 
 export function RankingsHubClient({
   tops,
   consensus,
+  characters,
+  techniques,
 }: {
   tops: CommunityTopsPayload;
   consensus: TierlistConsensusResult;
+  characters: RankedCharacterRow[];
+  techniques: RankedTechniqueRow[];
 }) {
   const tb = useTranslations("communaute.classements.boards");
 
   const [tab, setTab] = useState<RankingsTab>("works");
   const [selectedBoardId, setSelectedBoardId] = useState<string>(tops.boards[0]?.def.id ?? "global");
+  const [raceFilter, setRaceFilter] = useState<string>("ALL");
+  const [techTypeFilter, setTechTypeFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
+  const [funVotes, setFunVotes] = useState<Record<string, boolean>>({});
   const [legendsMeta, setLegendsMeta] = useState<LegendsUnit[]>([]);
   const [dokkanMeta, setDokkanMeta] = useState<DokkanUnit[]>([]);
   const [metaLoaded, setMetaLoaded] = useState(false);
 
   const legendsSeason = useMemo(() => getActiveLegendsPvpSeason(), []);
   const dokkanSeason = useMemo(() => getActiveDokkanMetaSeason(), []);
+  const theme = TAB_THEMES[tab];
+
+  // Restore local fun votes
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LOCAL_VOTES_KEY);
+      if (raw) setFunVotes(JSON.parse(raw) as Record<string, boolean>);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleFunVote = (key: string) => {
+    setFunVotes((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem(LOCAL_VOTES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (metaLoaded) return;
@@ -252,11 +389,53 @@ export function RankingsHubClient({
     return entries.filter((e) => scoreGameSearch(q, e.title, entrySubtitleText(e)) >= 0);
   }, [activeBoard, search]);
 
-  const filteredConsensus = useMemo(() => {
+  const characterRaces = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of characters) counts.set(c.race, (counts.get(c.race) ?? 0) + 1);
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([r]) => r);
+  }, [characters]);
+
+  const rankedCharacters = useMemo(() => {
     const q = search.trim();
-    if (!q) return consensus.topFavorites;
-    return consensus.topFavorites.filter((c) => scoreGameSearch(q, c.label) >= 0);
-  }, [consensus.topFavorites, search]);
+    return characters
+      .map((c) => {
+        const bonus = funVotes[`char:${c.id}`] ? 1 : 0;
+        return { ...c, liveVotes: c.votes + bonus, voted: Boolean(bonus) };
+      })
+      .filter((c) => {
+        if (raceFilter !== "ALL" && c.race !== raceFilter) return false;
+        if (q && scoreGameSearch(q, c.name, `${c.race} ${c.affiliation ?? ""}`) < 0) return false;
+        return true;
+      })
+      .sort((a, b) => b.liveVotes - a.liveVotes || b.score - a.score || a.id - b.id);
+  }, [characters, funVotes, raceFilter, search]);
+
+  const techniqueTypes = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tk of techniques) counts.set(tk.type, (counts.get(tk.type) ?? 0) + 1);
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([tp]) => tp);
+  }, [techniques]);
+
+  const rankedTechniques = useMemo(() => {
+    const q = search.trim();
+    return techniques
+      .map((tk) => {
+        const bonus = funVotes[`tech:${tk.id}`] ? 1 : 0;
+        return { ...tk, liveVotes: tk.votes + bonus, voted: Boolean(bonus) };
+      })
+      .filter((tk) => {
+        if (techTypeFilter !== "ALL" && tk.type !== techTypeFilter) return false;
+        if (q && scoreGameSearch(q, tk.name, `${tk.type} ${tk.description ?? ""}`) < 0) return false;
+        return true;
+      })
+      .sort((a, b) => b.liveVotes - a.liveVotes || b.score - a.score || a.id - b.id);
+  }, [techniques, funVotes, techTypeFilter, search]);
 
   const filteredLegends = useMemo(() => {
     const q = search.trim();
@@ -279,41 +458,65 @@ export function RankingsHubClient({
     [tops.boards],
   );
 
-  // Olympic podium visual order on desktop: #2 left, #1 center (elevated), #3 right
-  const podiumTop3 = filteredBoardEntries.slice(0, 3);
-
   return (
-    <div className="space-y-6 pb-10">
-      {/* HERO CINÉMATIQUE DRAGON BALL */}
-      <section className="relative overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#191124] via-[#0d1019] to-[#1e1207] p-5 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.6)]">
-        {/* Ambient Ki Glows */}
+    <div className="space-y-7 pb-10">
+      {/* HERO CINÉMATIQUE À PALETTE DYNAMIQUE + PARTICULES KI */}
+      <section
+        className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br p-5 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.65)] transition-colors duration-500 ${theme.heroBorder} ${theme.heroBg}`}
+      >
+        {/* Dynamic Ki Glows */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl"
+          className={`pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl transition-colors duration-500 ${theme.glowA}`}
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -left-20 -bottom-24 h-64 w-64 rounded-full bg-orange-600/15 blur-3xl"
+          className={`pointer-events-none absolute -left-24 -bottom-24 h-64 w-64 rounded-full blur-3xl transition-colors duration-500 ${theme.glowB}`}
         />
+        {/* Floating Ki Energy Particles */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {[
+            { left: "12%", bottom: "8%", delay: "0s", size: 6 },
+            { left: "34%", bottom: "14%", delay: "1.1s", size: 5 },
+            { left: "58%", bottom: "6%", delay: "2.2s", size: 7 },
+            { left: "78%", bottom: "16%", delay: "0.7s", size: 5 },
+            { left: "91%", bottom: "10%", delay: "1.8s", size: 6 },
+          ].map((p, i) => (
+            <span
+              key={i}
+              className="db-ki-particle absolute rounded-full"
+              style={{
+                left: p.left,
+                bottom: p.bottom,
+                width: p.size,
+                height: p.size,
+                backgroundColor: theme.orbColor,
+                boxShadow: `0 0 12px ${theme.orbColor}`,
+                animationDelay: p.delay,
+              }}
+            />
+          ))}
+        </div>
 
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/55 bg-amber-500/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-200">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-colors duration-300 ${theme.badge}`}
+              >
                 <DragonBall stars={4} size={14} />
                 Palais des Classements
               </span>
-              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-3 py-1 text-[10px] font-bold text-sky-200">
-                Saison PvP #{legendsSeason.seasonNumber} · Auto
+              <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1 text-[10px] font-bold text-zinc-200">
+                {theme.subtitle}
               </span>
             </div>
             <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-white">
               Classements Dragon Ball
             </h1>
             <p className="max-w-2xl text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Podiums des meilleurs épisodes, films et jeux vidéo votés sur DBFR, Méta auto-actualisée
-              DB Legends &amp; Dokkan Battle, Consensus des Tier Lists de personnages et Matières de
-              l&apos;Examen.
+              Podiums 3D des meilleurs épisodes, films, jeux vidéo, personnages et techniques
+              légendaires, plus la Méta auto-actualisée DB Legends &amp; Dokkan Battle.
             </p>
           </div>
 
@@ -322,15 +525,15 @@ export function RankingsHubClient({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un épisode, film, jeu, personnage..."
-              className="min-h-11 w-full rounded-2xl border border-white/15 bg-black/60 px-4 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+              placeholder="Rechercher un perso, une technique, un épisode..."
+              className="min-h-11 w-full rounded-2xl border border-white/20 bg-black/60 px-4 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
             />
           </div>
         </div>
 
         {/* Scouter KPI Strip */}
         <div className="relative z-10 mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="rounded-2xl border border-amber-400/20 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-amber-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
             <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               Votes Œuvres
             </div>
@@ -338,42 +541,43 @@ export function RankingsHubClient({
               {tops.globalVotes.toLocaleString("fr-FR")}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-yellow-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
             <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Fiches classées
+              Personnages classés
             </div>
-            <div className="text-lg sm:text-2xl font-black text-white tabular-nums">
-              {totalRatedWorks.toLocaleString("fr-FR")}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-emerald-400/20 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Tier Lists agrégées
-            </div>
-            <div className="text-lg sm:text-2xl font-black text-emerald-300 tabular-nums">
-              {consensus.totalLists.toLocaleString("fr-FR")}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-sky-400/20 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Saison PvP Active
-            </div>
-            <div className="text-lg sm:text-2xl font-black text-sky-300 tabular-nums">
-              #{legendsSeason.seasonNumber}{" "}
+            <div className="text-lg sm:text-2xl font-black text-yellow-300 tabular-nums">
+              {characters.length}{" "}
               <span className="text-xs font-semibold text-zinc-400">
-                ({legendsSeason.daysRemaining}j)
+                ({consensus.totalLists} lists)
               </span>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-cyan-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Techniques classées
+            </div>
+            <div className="text-lg sm:text-2xl font-black text-cyan-300 tabular-nums">
+              {techniques.length}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-fuchsia-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Œuvres notées
+            </div>
+            <div className="text-lg sm:text-2xl font-black text-fuchsia-300 tabular-nums">
+              {totalRatedWorks.toLocaleString("fr-FR")}
             </div>
           </div>
         </div>
 
-        {/* 4 Main Tabs */}
+        {/* 5 Colorful Tabs */}
         <div className="relative z-10 mt-5 flex overflow-x-auto no-scrollbar gap-2 pb-0.5">
           {(
             [
-              { id: "works", label: "Œuvres & TV (Top 10)" },
+              { id: "works", label: "Œuvres & TV" },
+              { id: "characters", label: "Personnages 🔥" },
+              { id: "techniques", label: "Techniques ⚡" },
               { id: "meta", label: "Méta Legends & Dokkan" },
-              { id: "characters", label: "Consensus Personnages" },
               { id: "exam", label: "Matières Examen" },
             ] as const
           ).map((t) => (
@@ -381,10 +585,10 @@ export function RankingsHubClient({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`shrink-0 min-h-10 rounded-xl px-4 text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+              className={`shrink-0 min-h-10 rounded-xl px-4 text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
                 tab === t.id
-                  ? "bg-gradient-to-r from-amber-400 to-orange-400 text-zinc-950 shadow-[0_0_24px_rgba(251,191,36,0.45)]"
-                  : "border border-white/15 bg-white/[0.05] text-zinc-200 hover:border-amber-400/40 hover:bg-white/10"
+                  ? TAB_THEMES[t.id].pillActive
+                  : "border border-white/15 bg-black/35 text-zinc-200 hover:border-white/35 hover:bg-white/10"
               }`}
             >
               {t.label}
@@ -393,10 +597,9 @@ export function RankingsHubClient({
         </div>
       </section>
 
-      {/* TAB 1: ŒUVRES & TV — VRAI PODIUM 16:9 PLEINE CLARTÉ */}
+      {/* TAB 1: ŒUVRES & TV — PODIUM 3D ÉTAGÉ 16:9 */}
       {tab === "works" && activeBoard && (
         <section className="space-y-6">
-          {/* Board switcher */}
           <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-1">
             {tops.boards.map((board) => {
               const active = board.def.id === activeBoard.def.id;
@@ -407,7 +610,7 @@ export function RankingsHubClient({
                   onClick={() => setSelectedBoardId(board.def.id)}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                     active
-                      ? "border-amber-400 bg-amber-400/20 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.3)]"
+                      ? "border-amber-400 bg-amber-400/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,0.35)]"
                       : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30 hover:text-white"
                   }`}
                 >
@@ -453,79 +656,78 @@ export function RankingsHubClient({
             </div>
           ) : (
             <>
-              {/* PODIUM TOP 3 — IMAGES 16:9 PLEINE LUMINOSITÉ AU-DESSUS DU CARTOUCHE */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end">
-                {podiumTop3.map((entry, idx) => {
+              {/* 3D STAGED OLYMPIC PODIUM */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-2">
+                {filteredBoardEntries.slice(0, 3).map((entry, idx) => {
                   const pos = (idx + 1) as 1 | 2 | 3;
                   const st = PODIUM_STYLES[pos];
-                  // On desktop: #2 left (order-1), #1 center & taller (order-2), #3 right (order-3)
                   const orderClass =
-                    pos === 1
-                      ? "md:order-2 md:-translate-y-2"
-                      : pos === 2
-                        ? "md:order-1"
-                        : "md:order-3";
+                    pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
                   const pct = Math.min(100, Math.round((entry.average / 5) * 100));
 
                   return (
-                    <Link
-                      key={entry.id}
-                      href={entry.href}
-                      className={`group overflow-hidden rounded-2xl border bg-gradient-to-b transition-all duration-200 hover:-translate-y-1.5 ${st.cardBg} ${st.ring} ${orderClass}`}
-                    >
-                      {/* Full-clarity 16:9 visual — ZERO dark wash over the image */}
-                      <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
-                        {entry.image ? (
-                          <img
-                            src={assetUrl(entry.image)}
-                            alt={entry.title || entrySubtitleText(entry)}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-zinc-950 text-xs font-bold text-zinc-500">
-                            {entrySubtitleText(entry)}
-                          </div>
-                        )}
-                        {/* Crisp corner pills only */}
-                        <span
-                          className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${st.badge}`}
-                        >
-                          {st.label}
-                        </span>
-                        <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/60 bg-black/80 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg">
-                          ★ {entry.average.toFixed(2)}
-                        </span>
-                      </div>
-
-                      {/* Clean readable footer below the image */}
-                      <div className="p-3.5 sm:p-4 space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
-                          <span className="truncate">{entrySubtitleText(entry)}</span>
-                          <span className="shrink-0 text-zinc-400 font-mono">
-                            {entry.count} vote{entry.count > 1 ? "s" : ""}
+                    <div key={entry.id} className={`relative flex flex-col ${orderClass}`}>
+                      {pos === 1 && (
+                        <div
+                          aria-hidden
+                          className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-amber-400/15 blur-xl"
+                        />
+                      )}
+                      <Link
+                        href={entry.href}
+                        className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b transition-all duration-200 hover:-translate-y-1 ${st.cardBg} ${st.ring}`}
+                      >
+                        <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+                          {entry.image ? (
+                            <img
+                              src={assetUrl(entry.image)}
+                              alt={entry.title || entrySubtitleText(entry)}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-zinc-950 text-xs font-bold text-zinc-500">
+                              {entrySubtitleText(entry)}
+                            </div>
+                          )}
+                          <span
+                            className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${st.badge}`}
+                          >
+                            {st.label}
+                          </span>
+                          <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/65 bg-black/80 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg">
+                            ★ {entry.average.toFixed(2)}
                           </span>
                         </div>
-                        <h3
-                          className={`line-clamp-2 font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug ${
-                            pos === 1 ? "text-base sm:text-lg" : "text-sm sm:text-base"
-                          }`}
-                        >
-                          {entry.title || entrySubtitleText(entry)}
-                        </h3>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className={`h-full rounded-full ${st.bar}`}
-                            style={{ width: `${pct}%` }}
-                          />
+                        <div className="p-3.5 sm:p-4 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
+                            <span className="truncate">{entrySubtitleText(entry)}</span>
+                            <span className="shrink-0 text-zinc-400 font-mono">
+                              {entry.count} vote{entry.count > 1 ? "s" : ""}
+                            </span>
+                          </div>
+                          <h3 className="line-clamp-2 text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
+                            {entry.title || entrySubtitleText(entry)}
+                          </h3>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className={`h-full rounded-full ${st.bar}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
                         </div>
+                      </Link>
+                      {/* Engraved 3D Pedestal Step (desktop) */}
+                      <div
+                        className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-xl font-black tracking-widest ${st.pedestal}`}
+                      >
+                        {pos}
                       </div>
-                    </Link>
+                    </div>
                   );
                 })}
               </div>
 
-              {/* RANKS #4 -> #10 — VIGNETTES 16:9 NETTES + BARRE DE NOTE */}
               {filteredBoardEntries.length > 3 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {filteredBoardEntries.slice(3).map((entry) => {
@@ -580,7 +782,371 @@ export function RankingsHubClient({
         </section>
       )}
 
-      {/* TAB 2: MÉTA AUTO-ACTUALISÉE (DB LEGENDS & DOKKAN BATTLE) */}
+      {/* TAB 2: CLASSEMENT DES PERSONNAGES — PODIUM 3D + VOTE DIRECT 🔥 */}
+      {tab === "characters" && (
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-white">
+                Classement des Personnages Dragon Ball
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Basé sur le Consensus des Tier Lists ({consensus.totalLists} lists) et tes coups de
+                cœur 🔥 en direct !
+              </p>
+            </div>
+            <Link
+              href="/tierlists"
+              className="inline-flex min-h-10 items-center rounded-xl bg-gradient-to-r from-yellow-400 to-rose-500 px-4 text-xs font-black text-zinc-950 hover:brightness-110 transition-all"
+            >
+              Créer ma Tier List →
+            </Link>
+          </div>
+
+          {/* Race filter chips */}
+          <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-1">
+            <button
+              type="button"
+              onClick={() => setRaceFilter("ALL")}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                raceFilter === "ALL"
+                  ? "border-yellow-400 bg-yellow-400/20 text-yellow-100"
+                  : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30"
+              }`}
+            >
+              Toutes les races ({characters.length})
+            </button>
+            {characterRaces.map((race) => (
+              <button
+                key={race}
+                type="button"
+                onClick={() => setRaceFilter(race)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  raceFilter === race
+                    ? "border-yellow-400 bg-yellow-400/20 text-yellow-100"
+                    : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30"
+                }`}
+              >
+                {race}
+              </button>
+            ))}
+          </div>
+
+          {/* Top 3 Characters 3D Podium */}
+          {rankedCharacters.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-2">
+              {rankedCharacters.slice(0, 3).map((c, idx) => {
+                const pos = (idx + 1) as 1 | 2 | 3;
+                const st = PODIUM_STYLES[pos];
+                const orderClass =
+                  pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
+                return (
+                  <div key={c.id} className={`relative flex flex-col ${orderClass}`}>
+                    {pos === 1 && (
+                      <div
+                        aria-hidden
+                        className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-yellow-400/20 blur-xl"
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b ${st.cardBg} ${st.ring}`}
+                    >
+                      <Link
+                        href={`/wiki/characters/${c.slug}`}
+                        className="relative block aspect-[4/3] w-full overflow-hidden bg-zinc-900"
+                      >
+                        {c.image && (
+                          <img
+                            src={assetUrl(c.image)}
+                            alt={c.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                          />
+                        )}
+                        <span
+                          className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase shadow-lg ${st.badge}`}
+                        >
+                          {st.label}
+                        </span>
+                        {c.sPercent > 0 && (
+                          <span className="absolute right-2.5 top-2.5 rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black text-white shadow-lg">
+                            {Math.round(c.sPercent)}% Rang S
+                          </span>
+                        )}
+                      </Link>
+                      <div className="p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full border border-yellow-400/35 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-bold text-yellow-200">
+                            {c.race}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleFunVote(`char:${c.id}`)}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black transition-all cursor-pointer ${
+                              c.voted
+                                ? "border-rose-400 bg-rose-500 text-white scale-105 shadow-[0_0_12px_rgba(244,63,94,0.6)]"
+                                : "border-white/20 bg-white/5 text-zinc-200 hover:border-rose-400 hover:text-rose-200"
+                            }`}
+                          >
+                            <span>🔥</span>
+                            <span>{c.liveVotes}</span>
+                          </button>
+                        </div>
+                        <Link
+                          href={`/wiki/characters/${c.slug}`}
+                          className="block truncate text-base font-black text-white hover:text-yellow-300"
+                        >
+                          {c.name}
+                        </Link>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className={`h-full rounded-full ${st.bar}`}
+                            style={{ width: `${Math.min(100, Math.round(c.score * 100))}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-xl font-black tracking-widest ${st.pedestal}`}
+                    >
+                      {pos}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Grid #4 -> #36 */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            {rankedCharacters.slice(3).map((c, idx) => (
+              <div
+                key={c.id}
+                className="group overflow-hidden rounded-2xl border border-white/12 bg-zinc-950/90 hover:border-yellow-400/60 transition-all hover:-translate-y-0.5"
+              >
+                <Link
+                  href={`/wiki/characters/${c.slug}`}
+                  className="relative block aspect-square w-full overflow-hidden bg-zinc-900"
+                >
+                  {c.image && (
+                    <img
+                      src={assetUrl(c.image)}
+                      alt={c.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                    />
+                  )}
+                  <span className="absolute left-1.5 top-1.5 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-black text-yellow-300">
+                    #{idx + 4}
+                  </span>
+                </Link>
+                <div className="p-2.5 space-y-1.5">
+                  <Link
+                    href={`/wiki/characters/${c.slug}`}
+                    className="block truncate text-xs font-extrabold text-white hover:text-yellow-300"
+                  >
+                    {c.name}
+                  </Link>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate text-[9px] font-semibold text-zinc-400">{c.race}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleFunVote(`char:${c.id}`)}
+                      className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-black transition-all cursor-pointer ${
+                        c.voted
+                          ? "border-rose-400 bg-rose-500 text-white"
+                          : "border-white/15 bg-white/5 text-zinc-300 hover:border-rose-400"
+                      }`}
+                    >
+                      🔥 {c.liveVotes}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 3: CLASSEMENT DES TECHNIQUES — PODIUM 3D KAMEHAMEHA + VOTE DIRECT ⚡ */}
+      {tab === "techniques" && (
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-white">
+                Classement des Techniques Légendaires
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Vote en 1 clic ⚡ pour propulser tes attaques préférées (Kamehameha, Final Flash,
+                Genki Dama, Hakai…) sur le Podium !
+              </p>
+            </div>
+            <Link
+              href="/wiki/techniques"
+              className="inline-flex min-h-10 items-center rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-4 text-xs font-black text-zinc-950 hover:brightness-110 transition-all"
+            >
+              Voir toutes les Techniques →
+            </Link>
+          </div>
+
+          {/* Technique type chips */}
+          <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-1">
+            <button
+              type="button"
+              onClick={() => setTechTypeFilter("ALL")}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                techTypeFilter === "ALL"
+                  ? "border-cyan-400 bg-cyan-400/20 text-cyan-100"
+                  : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30"
+              }`}
+            >
+              Tous les types ({techniques.length})
+            </button>
+            {techniqueTypes.map((tp) => (
+              <button
+                key={tp}
+                type="button"
+                onClick={() => setTechTypeFilter(tp)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  techTypeFilter === tp
+                    ? "border-cyan-400 bg-cyan-400/20 text-cyan-100"
+                    : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30"
+                }`}
+              >
+                {tp}
+              </button>
+            ))}
+          </div>
+
+          {/* Top 3 Techniques 3D Podium */}
+          {rankedTechniques.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-2">
+              {rankedTechniques.slice(0, 3).map((tk, idx) => {
+                const pos = (idx + 1) as 1 | 2 | 3;
+                const st = PODIUM_STYLES[pos];
+                const orderClass =
+                  pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
+                return (
+                  <div key={tk.id} className={`relative flex flex-col ${orderClass}`}>
+                    {pos === 1 && (
+                      <div
+                        aria-hidden
+                        className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-cyan-400/20 blur-xl"
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b ${st.cardBg} ${st.ring}`}
+                    >
+                      <Link
+                        href={`/wiki/techniques/${tk.slug}`}
+                        className="relative block aspect-video w-full overflow-hidden bg-zinc-900"
+                      >
+                        {tk.image && (
+                          <img
+                            src={assetUrl(tk.image)}
+                            alt={tk.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        )}
+                        <span
+                          className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase shadow-lg ${st.badge}`}
+                        >
+                          {st.label}
+                        </span>
+                        <span className="absolute right-2.5 top-2.5 rounded-full border border-cyan-300/60 bg-black/80 px-2.5 py-0.5 text-[10px] font-black text-cyan-200 backdrop-blur-sm">
+                          {tk.type}
+                        </span>
+                      </Link>
+                      <div className="p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Link
+                            href={`/wiki/techniques/${tk.slug}`}
+                            className="truncate text-base font-black text-white hover:text-cyan-300"
+                          >
+                            {tk.name}
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => toggleFunVote(`tech:${tk.id}`)}
+                            className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black transition-all cursor-pointer ${
+                              tk.voted
+                                ? "border-cyan-300 bg-cyan-400 text-zinc-950 scale-105 shadow-[0_0_14px_rgba(56,189,248,0.65)]"
+                                : "border-white/20 bg-white/5 text-zinc-200 hover:border-cyan-400 hover:text-cyan-200"
+                            }`}
+                          >
+                            <span>⚡</span>
+                            <span>{tk.liveVotes}</span>
+                          </button>
+                        </div>
+                        {tk.description && (
+                          <p className="line-clamp-2 text-[11px] text-zinc-300/85 leading-relaxed">
+                            {tk.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div
+                      className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-xl font-black tracking-widest ${st.pedestal}`}
+                    >
+                      {pos}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Grid #4 -> #36 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {rankedTechniques.slice(3).map((tk, idx) => (
+              <div
+                key={tk.id}
+                className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-950/90 p-2.5 hover:border-cyan-400/60 hover:bg-zinc-900/90 transition-all"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-950/40 font-mono text-xs font-black text-cyan-300">
+                  #{idx + 4}
+                </span>
+                {tk.image && (
+                  <Link
+                    href={`/wiki/techniques/${tk.slug}`}
+                    className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900"
+                  >
+                    <img
+                      src={assetUrl(tk.image)}
+                      alt={tk.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </Link>
+                )}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <Link
+                    href={`/wiki/techniques/${tk.slug}`}
+                    className="block truncate text-sm font-extrabold text-white hover:text-cyan-300"
+                  >
+                    {tk.name}
+                  </Link>
+                  <div className="truncate text-[10px] font-semibold text-cyan-200/80">{tk.type}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleFunVote(`tech:${tk.id}`)}
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black transition-all cursor-pointer ${
+                    tk.voted
+                      ? "border-cyan-300 bg-cyan-400 text-zinc-950"
+                      : "border-white/15 bg-white/5 text-zinc-200 hover:border-cyan-400"
+                  }`}
+                >
+                  ⚡ {tk.liveVotes}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 4: MÉTA AUTO-ACTUALISÉE (DB LEGENDS & DOKKAN BATTLE) */}
       {tab === "meta" && (
         <section className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           {/* DB Legends */}
@@ -616,7 +1182,7 @@ export function RankingsHubClient({
                       href="/legends"
                       className={`group overflow-hidden rounded-2xl border bg-zinc-900/90 transition-all hover:-translate-y-0.5 ${
                         isTop3
-                          ? "border-amber-400/75 shadow-[0_0_16px_rgba(251,191,36,0.2)]"
+                          ? "border-amber-400/75 shadow-[0_0_16px_rgba(251,191,36,0.22)]"
                           : "border-white/12 hover:border-amber-400/50"
                       }`}
                     >
@@ -679,7 +1245,9 @@ export function RankingsHubClient({
                 <span className="text-[10px] font-black uppercase tracking-widest text-red-300">
                   Méta Célébration Active · Auto
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-white">Top 12 Méta Dokkan Battle</h2>
+                <h2 className="text-lg sm:text-xl font-black text-white">
+                  Top 12 Méta Dokkan Battle
+                </h2>
                 <p className="text-xs text-zinc-400">{dokkanSeason.title}</p>
               </div>
               <Link
@@ -769,108 +1337,7 @@ export function RankingsHubClient({
         </section>
       )}
 
-      {/* TAB 3: CONSENSUS PERSONNAGES — PORTRAITS NETS & LUMINEUX */}
-      {tab === "characters" && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-white">
-                Consensus DBFR — Personnages les mieux classés
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Agrégé automatiquement depuis {consensus.totalLists} tier lists publiées (
-                {consensus.totalVotes.toLocaleString("fr-FR")} placements).
-              </p>
-            </div>
-            <Link
-              href="/tierlists"
-              className="inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-4 text-xs font-black text-zinc-950 hover:bg-amber-300"
-            >
-              Créer ma Tier List →
-            </Link>
-          </div>
-
-          {filteredConsensus.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-10 text-center space-y-3">
-              <p className="text-sm text-zinc-300">
-                Aucune tier list publiée ne correspond à cette recherche pour le moment.
-              </p>
-              <Link
-                href="/tierlists"
-                className="inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-5 text-xs font-black text-zinc-950"
-              >
-                Ouvrir les Tier Lists →
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {filteredConsensus.slice(0, 20).map((entry, idx) => {
-                const isTop3 = idx < 3;
-                return (
-                  <div
-                    key={entry.id}
-                    className={`group overflow-hidden rounded-2xl border bg-zinc-950/90 transition-all hover:-translate-y-0.5 ${
-                      idx === 0
-                        ? "border-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.22)]"
-                        : isTop3
-                          ? "border-orange-400/50"
-                          : "border-white/12 hover:border-amber-400/50"
-                    }`}
-                  >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-900">
-                      {entry.image ? (
-                        <img
-                          src={assetUrl(entry.image)}
-                          alt={entry.label}
-                          loading="lazy"
-                          className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-500">
-                          {entry.label}
-                        </div>
-                      )}
-                      <span
-                        className={`absolute left-2 top-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow ${
-                          idx === 0
-                            ? "bg-amber-400 text-zinc-950"
-                            : "bg-black/80 text-amber-300 border border-white/15"
-                        }`}
-                      >
-                        #{idx + 1}
-                      </span>
-                      <span className="absolute right-2 top-2 rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black text-white shadow">
-                        {Math.round(entry.sPercent)}% S
-                      </span>
-                    </div>
-                    <div className="p-3 space-y-1.5">
-                      <div className="truncate text-sm font-extrabold text-white">
-                        {entry.label}
-                      </div>
-                      <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                        <span>
-                          {entry.votes} classement{entry.votes > 1 ? "s" : ""}
-                        </span>
-                        <span className="font-mono font-bold text-amber-300">
-                          {(entry.score * 10).toFixed(1)}/10
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500"
-                          style={{ width: `${Math.min(100, Math.round(entry.score * 100))}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* TAB 4: MATIÈRES DE L'EXAMEN DRAGON BALL */}
+      {/* TAB 5: MATIÈRES DE L'EXAMEN DRAGON BALL */}
       {tab === "exam" && (
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -885,7 +1352,7 @@ export function RankingsHubClient({
             </div>
             <Link
               href="/quiz"
-              className="inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-4 text-xs font-black text-zinc-950 hover:bg-amber-300"
+              className="inline-flex min-h-10 items-center rounded-xl bg-gradient-to-r from-emerald-400 to-amber-400 px-4 text-xs font-black text-zinc-950 hover:brightness-110"
             >
               Passer l&apos;Examen /10 →
             </Link>
