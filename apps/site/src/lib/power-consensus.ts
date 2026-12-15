@@ -6,16 +6,18 @@ import { assetUrl } from "@/lib/assets";
 
 export type PowerConsensusSagaId =
   | "divin"
+  | "sdbh-xenoverse"
   | "granola-super-hero"
   | "tdp-moro"
   | "goku-black"
+  | "dbgt"
   | "daima"
   | "majin-buu"
+  | "films-dbz"
   | "cell"
   | "namek"
   | "saiyan"
   | "db-classique"
-  | "dbgt"
   | "hors-serie";
 
 export interface PowerConsensusEntry {
@@ -48,8 +50,41 @@ export interface PowerConsensusEntry {
 export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   imageUrl: string | null;
   fallbackImageUrl: string | null;
-  imageOrigin: "wiki" | "dokkan" | "legends" | "none";
+  imageOrigin: "wiki" | "dokkan" | "legends" | "custom" | "none";
   wikiTitle: string | null;
+  hidden?: boolean;
+  isCustom?: boolean;
+}
+
+export interface PowerConsensusEntryOverride {
+  name?: string;
+  formLabel?: string;
+  sagaId?: PowerConsensusSagaId;
+  officialPowerNote?: string;
+  justification?: string;
+  source?: string;
+  imageUrl?: string;
+  wikiSlug?: string;
+  hidden?: boolean;
+}
+
+export interface PowerConsensusSagaMetaOverride {
+  shortLabel?: string;
+  title?: string;
+  subtitle?: string;
+  accentHex?: string;
+}
+
+export interface PowerConsensusCustomEntry {
+  id: string;
+  sagaId: PowerConsensusSagaId;
+  name: string;
+  formLabel: string;
+  wikiSlug: string;
+  imageUrl?: string;
+  officialPowerNote?: string;
+  justification: string;
+  source: string;
 }
 
 export interface PowerConsensusSagaMeta {
@@ -67,8 +102,14 @@ export interface PowerConsensusSagaMeta {
 export interface PowerConsensusSavedConfig {
   /** Custom ordering of sagas (used as model when adapting General Ranking to Saga order) */
   sagaOrder?: PowerConsensusSagaId[];
+  /** Per-saga title/subtitle/color edits */
+  sagaMetaOverrides?: Partial<Record<PowerConsensusSagaId, PowerConsensusSagaMetaOverride>>;
   /** Per-entry saga overrides (entry.id -> sagaId) */
   sagaOverrides?: Record<string, PowerConsensusSagaId>;
+  /** Full per-entry editable field overrides (name, form, image, power note, justification, source, hidden) */
+  entryOverrides?: Record<string, PowerConsensusEntryOverride>;
+  /** Admin-created custom entries */
+  customEntries?: PowerConsensusCustomEntry[];
   /** Custom general ranking order (ordered list of entry IDs) */
   generalOrder?: string[];
   updatedAt?: string;
@@ -88,6 +129,18 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     tagCls: "border-amber-400/45 bg-amber-400/15 text-amber-200",
     ringCls: "ring-amber-400/60 group-hover:ring-amber-300",
     accentHex: "#fbbf24",
+  },
+  {
+    id: "sdbh-xenoverse",
+    shortLabel: "SDBH & Xenoverse",
+    title: "Super Dragon Ball Heroes & Xenoverse",
+    subtitle: "Goku CC, Patrouille du Temps (Xeno), Fu, Hearts, Cumber, Demigra et guerriers spatio-temporels",
+    bannerCls:
+      "from-indigo-500/30 via-blue-500/15 to-amber-400/10 border-indigo-400/50 shadow-[0_12px_36px_-18px_rgba(129,140,248,0.55)]",
+    pillCls: "bg-gradient-to-r from-indigo-400 to-amber-300 text-black",
+    tagCls: "border-indigo-400/45 bg-indigo-400/15 text-indigo-200",
+    ringCls: "ring-indigo-400/60 group-hover:ring-indigo-300",
+    accentHex: "#818cf8",
   },
   {
     id: "granola-super-hero",
@@ -200,8 +253,8 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
   {
     id: "dbgt",
     shortLabel: "Dragon Ball GT",
-    title: "Dragon Ball GT (Continuité Dérivée · Non-canon)",
-    subtitle: "Black Star Dragon Balls, Baby Vegeta, Super C-17 et Dragons Maléfiques",
+    title: "Saga Dragon Ball GT",
+    subtitle: "Black Star Dragon Balls, Baby Vegeta, Super C-17, Super Saiyan 4 et Dragons Maléfiques",
     bannerCls:
       "from-red-500/28 via-amber-500/15 to-yellow-500/10 border-red-400/50 shadow-[0_12px_36px_-18px_rgba(248,113,113,0.45)]",
     pillCls: "bg-gradient-to-r from-red-400 to-amber-400 text-black",
@@ -210,16 +263,28 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     accentHex: "#f87171",
   },
   {
-    id: "hors-serie",
-    shortLabel: "Films, SDBH & Autres",
-    title: "Films DBZ, SDBH, Jeux & Personnages Annexes",
-    subtitle: "Continuités parallèles (Films Toei 1986-1995, SDBH, Xeno) et personnages secondaires du Wiki",
+    id: "films-dbz",
+    shortLabel: "Films DBZ & OAV",
+    title: "Films Dragon Ball Z & OAV",
+    subtitle: "Gogeta SSJ, Janemba, Hirudegarn, Broly DBZ, Bojack, Cooler, C-13, Slug et Thalès",
     bannerCls:
-      "from-teal-400/25 via-indigo-500/15 to-slate-500/10 border-teal-400/45 shadow-[0_12px_36px_-18px_rgba(45,212,191,0.45)]",
-    pillCls: "bg-gradient-to-r from-teal-300 to-indigo-400 text-black",
+      "from-teal-400/28 via-emerald-500/15 to-cyan-500/10 border-teal-400/50 shadow-[0_12px_36px_-18px_rgba(45,212,191,0.5)]",
+    pillCls: "bg-gradient-to-r from-teal-300 to-emerald-400 text-black",
     tagCls: "border-teal-400/45 bg-teal-400/15 text-teal-200",
     ringCls: "ring-teal-400/60 group-hover:ring-teal-300",
     accentHex: "#2dd4bf",
+  },
+  {
+    id: "hors-serie",
+    shortLabel: "Autres & Univers étendu",
+    title: "Autres Personnages & Univers Étendu",
+    subtitle: "Personnages secondaires, récits spéciaux et autres apparitions de l'encyclopédie Dragon Ball FR",
+    bannerCls:
+      "from-slate-400/25 via-indigo-500/15 to-purple-500/10 border-slate-400/45 shadow-[0_12px_36px_-18px_rgba(148,163,184,0.45)]",
+    pillCls: "bg-gradient-to-r from-slate-300 to-indigo-300 text-black",
+    tagCls: "border-slate-400/45 bg-slate-400/15 text-slate-200",
+    ringCls: "ring-slate-400/60 group-hover:ring-slate-300",
+    accentHex: "#94a3b8",
   },
 ] as const;
 
@@ -924,9 +989,112 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
       "Référence fondatrice des arts martiaux terriens. Détruit la Lune au 21e Tenkaichi Budōkai en forme Max Power et démontre encore une maîtrise martiale remarquable dans DBS.",
     source: "Manga DB T.5 Ch. 51 · T.18 Ch. 209 · Manga DBS Ch. 39",
   },
+  // ── 11. SDBH & XENOVERSE ──
+  {
+    id: "pws-goku-cc",
+    rank: 46,
+    sagaId: "sdbh-xenoverse",
+    name: "Son Goku CC (Capsule Corp)",
+    formLabel: "Ultra Instinct Maîtrisé · Univers Arbre",
+    wikiSlug: "son-goku-cc",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Version Super Dragon Ball Heroes de Goku ayant absorbé l'énergie de l'Arbre de l'Univers. Surclasse Fu Roi des Ténèbres et rivalise avec les menaces multiverselles de SDBH.",
+    source: "Super Dragon Ball Heroes (Big Bang Mission / Ultra God Mission)",
+  },
+  {
+    id: "pws-goku-xeno",
+    rank: 47,
+    sagaId: "sdbh-xenoverse",
+    name: "Son Goku Xeno",
+    formLabel: "Super Saiyan 4 Limit Breaker · Patrouille du Temps",
+    wikiSlug: "son-goku-xeno",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Agent d'élite de la Patrouille du Temps maîtrisant le Super Saiyan 4 Limit Breaker, capable de tenir tête aux dieux démons et aux anomalies temporelles de SDBH / Xenoverse.",
+    source: "Super Dragon Ball Heroes · Dragon Ball Xenoverse",
+  },
+  {
+    id: "pws-broly-xeno",
+    rank: 48,
+    sagaId: "sdbh-xenoverse",
+    name: "Broly (Xeno)",
+    formLabel: "Super Saiyan 4 Limit Breaker",
+    wikiSlug: "broly-xeno",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Évolution extrême de Broly dans SDBH, forçant l'intervention conjointe de Vegetto Blue et Vegetto Xeno SSJ4 Limit Breaker.",
+    source: "Super Dragon Ball Heroes (Big Bang Mission)",
+  },
+
+  // ── 12. DRAGON BALL GT ──
+  {
+    id: "pws-gogeta-ssj4-gt",
+    rank: 49,
+    sagaId: "dbgt",
+    name: "Gogeta Super Saiyan 4",
+    formLabel: "Fusion Métamol · Dragon Ball GT",
+    wikiSlug: "gogeta-dbz-gt",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Sommet absolu de Dragon Ball GT. Domine et ridiculise Oméga Shenron (les 7 Dragon Balls absorbées) sans combattre sérieusement jusqu'à la fin prématurée de la fusion.",
+    source: "Dragon Ball GT (Ep. 60)",
+  },
+  {
+    id: "pws-super-c17",
+    rank: 50,
+    sagaId: "dbgt",
+    name: "Super C-17",
+    formLabel: "Fusion C-17 × Hell Fighter 17",
+    wikiSlug: "super-c-17",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Absorbe le Ki des attaques adverses dont le Kamehameha ×10 de Goku SSJ4. Vaincu uniquement grâce à la diversion de C-18 et au Poing du Dragon de Goku.",
+    source: "Dragon Ball GT (Ep. 44-47)",
+  },
+  {
+    id: "pws-baby-vegeta",
+    rank: 51,
+    sagaId: "dbgt",
+    name: "Baby Vegeta",
+    formLabel: "Super Baby 2 & Oozaru Doré",
+    wikiSlug: "baby-vegeta",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Parasite Tsuful ayant pris possession du corps de Vegeta. Surclasse Goku SSJ3 et pousse ce dernier à éveiller le Super Saiyan 4 avant de riposter en Oozaru Doré.",
+    source: "Dragon Ball GT (Ep. 29-39)",
+  },
+
+  // ── 13. FILMS DBZ & OAV ──
+  {
+    id: "pws-broly-dbz",
+    rank: 52,
+    sagaId: "films-dbz",
+    name: "Broly (DBZ)",
+    formLabel: "Super Saiyan Légendaire · Films 8 & 10",
+    wikiSlug: "broly-dbz",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Force brute légendaire qui écrase Goku, Vegeta, Gohan, Trunks et Piccolo réunis dans le Film 8, puis revient encore plus fort face à Gohan adulte dans le Film 10.",
+    source: "Films DBZ n°8 (Broly le Super Guerrier) & n°10 (Rivaux Dangereux)",
+  },
 ] as const;
 
-/** Maps a bot.db_sagas slug + series to one of the 12 Consensus Saga strata */
+/** Maps a bot.db_sagas slug + series to one of the Consensus Saga strata */
 function mapDbSagaToConsensusSaga(
   sagaSlug: string | null | undefined,
   sagaSeries: string | null | undefined,
@@ -934,6 +1102,21 @@ function mapDbSagaToConsensusSaga(
   const s = (sagaSlug ?? "").toLowerCase();
   const ser = (sagaSeries ?? "").toUpperCase();
 
+  if (
+    ser === "SDBH" ||
+    ser === "GAME" ||
+    [
+      "super-dragon-ball-heroes",
+      "prison-planet",
+      "universe-creation",
+      "new-space-time-war",
+      "big-bang-mission",
+      "time-kaioshin",
+      "jump-force",
+    ].includes(s)
+  ) {
+    return "sdbh-xenoverse";
+  }
   if (["black-frieza", "super-hero", "granolah", "broly"].includes(s)) return "granola-super-hero";
   if (["moro", "galactic-patrol", "tournament-of-power", "champa", "god", "golden-frieza"].includes(s))
     return "tdp-moro";
@@ -974,11 +1157,18 @@ function inferSagaForCharacter(row: {
   const hay = `${row.slug} ${row.name} ${row.race ?? ""} ${row.affiliation ?? ""}`.toLowerCase();
 
   if (
-    /\b(xeno|cc|heroes|sdbh|jump-force|demigra|towa|mira|fu|cumber|hearts|chronoa|karoly|janemba|cooler|bojack|tapion|hirudegarn|slug|turles|thalès|thales|garlick|broly-dbz|gogeta-dbz)\b/.test(
+    /\b(xeno|cc|heroes|sdbh|xenoverse|jump-force|demigra|towa|mira|fu|cumber|hearts|chronoa|karoly|aen|mechikabura|shroom|salsa|putine|gravy|lagss|oren|kamin|crimson-masked)\b/.test(
       hay,
     )
   ) {
-    return "hors-serie";
+    return "sdbh-xenoverse";
+  }
+  if (
+    /\b(janemba|cooler|bojack|tapion|hirudegarn|slug|turles|thalès|thales|garlick|broly-dbz|android-13|android-14|android-15|c-13|bio-broly|wheelo|dr-willow|hatchiyack|pikkon|paikuhan)\b/.test(
+      hay,
+    )
+  ) {
+    return "films-dbz";
   }
   if (/\b(gt|baby|omega|li-shenron|syn-shenron|nova-shenron|eis-shenron|super-c-17|giru|riildo|majuub|uub-gt)\b/.test(hay)) {
     return "dbgt";
@@ -1074,10 +1264,75 @@ export async function readPowerConsensusConfig(): Promise<PowerConsensusSavedCon
 export async function savePowerConsensusConfig(
   config: PowerConsensusSavedConfig,
 ): Promise<boolean> {
+  const cleanEntryOverrides: Record<string, PowerConsensusEntryOverride> = {};
+  if (config.entryOverrides && typeof config.entryOverrides === "object") {
+    for (const [id, ov] of Object.entries(config.entryOverrides)) {
+      if (!id || !ov || typeof ov !== "object") continue;
+      const cleaned: PowerConsensusEntryOverride = {};
+      if (typeof ov.name === "string" && ov.name.trim()) cleaned.name = ov.name.trim().slice(0, 120);
+      if (typeof ov.formLabel === "string") cleaned.formLabel = ov.formLabel.trim().slice(0, 160);
+      if (ov.sagaId && VALID_SAGA_IDS.has(ov.sagaId)) cleaned.sagaId = ov.sagaId;
+      if (typeof ov.officialPowerNote === "string")
+        cleaned.officialPowerNote = ov.officialPowerNote.trim().slice(0, 100);
+      if (typeof ov.justification === "string")
+        cleaned.justification = ov.justification.trim().slice(0, 500);
+      if (typeof ov.source === "string") cleaned.source = ov.source.trim().slice(0, 180);
+      if (typeof ov.imageUrl === "string") cleaned.imageUrl = ov.imageUrl.trim().slice(0, 500);
+      if (typeof ov.wikiSlug === "string" && ov.wikiSlug.trim())
+        cleaned.wikiSlug = ov.wikiSlug.trim().slice(0, 120);
+      if (typeof ov.hidden === "boolean") cleaned.hidden = ov.hidden;
+      if (Object.keys(cleaned).length > 0) cleanEntryOverrides[id] = cleaned;
+    }
+  }
+
+  const cleanSagaMetaOverrides: Partial<Record<PowerConsensusSagaId, PowerConsensusSagaMetaOverride>> =
+    {};
+  if (config.sagaMetaOverrides && typeof config.sagaMetaOverrides === "object") {
+    for (const [id, ov] of Object.entries(config.sagaMetaOverrides)) {
+      if (!VALID_SAGA_IDS.has(id as PowerConsensusSagaId) || !ov || typeof ov !== "object") continue;
+      const cleaned: PowerConsensusSagaMetaOverride = {};
+      if (typeof ov.shortLabel === "string" && ov.shortLabel.trim())
+        cleaned.shortLabel = ov.shortLabel.trim().slice(0, 60);
+      if (typeof ov.title === "string" && ov.title.trim())
+        cleaned.title = ov.title.trim().slice(0, 140);
+      if (typeof ov.subtitle === "string") cleaned.subtitle = ov.subtitle.trim().slice(0, 260);
+      if (typeof ov.accentHex === "string" && /^#[0-9a-fA-F]{6}$/.test(ov.accentHex.trim()))
+        cleaned.accentHex = ov.accentHex.trim();
+      if (Object.keys(cleaned).length > 0) {
+        cleanSagaMetaOverrides[id as PowerConsensusSagaId] = cleaned;
+      }
+    }
+  }
+
+  const cleanCustomEntries: PowerConsensusCustomEntry[] = [];
+  if (Array.isArray(config.customEntries)) {
+    for (const ce of config.customEntries.slice(0, 200)) {
+      if (!ce || typeof ce !== "object" || typeof ce.id !== "string" || !ce.id.trim()) continue;
+      if (typeof ce.name !== "string" || !ce.name.trim()) continue;
+      if (!VALID_SAGA_IDS.has(ce.sagaId)) continue;
+      cleanCustomEntries.push({
+        id: ce.id.trim().slice(0, 80),
+        sagaId: ce.sagaId,
+        name: ce.name.trim().slice(0, 120),
+        formLabel: (ce.formLabel ?? "").trim().slice(0, 160) || "Forme personnalisée",
+        wikiSlug: (ce.wikiSlug ?? "").trim().slice(0, 120) || "son-goku",
+        imageUrl: typeof ce.imageUrl === "string" ? ce.imageUrl.trim().slice(0, 500) : undefined,
+        officialPowerNote:
+          typeof ce.officialPowerNote === "string" && ce.officialPowerNote.trim()
+            ? ce.officialPowerNote.trim().slice(0, 100)
+            : undefined,
+        justification: (ce.justification ?? "").trim().slice(0, 500) || "Entrée ajoutée par l'administrateur.",
+        source: (ce.source ?? "").trim().slice(0, 180) || "Consensus DBFR",
+      });
+    }
+  }
+
   const payload: PowerConsensusSavedConfig = {
     sagaOrder: Array.isArray(config.sagaOrder)
       ? config.sagaOrder.filter((id): id is PowerConsensusSagaId => VALID_SAGA_IDS.has(id))
       : undefined,
+    sagaMetaOverrides:
+      Object.keys(cleanSagaMetaOverrides).length > 0 ? cleanSagaMetaOverrides : undefined,
     sagaOverrides:
       config.sagaOverrides && typeof config.sagaOverrides === "object"
         ? Object.fromEntries(
@@ -1086,6 +1341,8 @@ export async function savePowerConsensusConfig(
             ),
           )
         : undefined,
+    entryOverrides: Object.keys(cleanEntryOverrides).length > 0 ? cleanEntryOverrides : undefined,
+    customEntries: cleanCustomEntries.length > 0 ? cleanCustomEntries : undefined,
     generalOrder: Array.isArray(config.generalOrder)
       ? config.generalOrder.filter((id): id is string => typeof id === "string" && id.length > 0)
       : undefined,
@@ -1326,7 +1583,32 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     });
   }
 
-  // 4. Apply saved Admin saga order & per-entry saga overrides
+  // 4. Append Admin custom entries
+  for (const ce of savedConfig?.customEntries ?? []) {
+    resolved.push({
+      id: ce.id,
+      rank: nextRank++,
+      sagaId: ce.sagaId,
+      name: ce.name,
+      formLabel: ce.formLabel,
+      wikiSlug: ce.wikiSlug,
+      tempGameArtUrl: "",
+      tempGameArtLabel: null,
+      officialPowerNote: ce.officialPowerNote,
+      justification: ce.justification,
+      source: ce.source,
+      curated: true,
+      isVariant: false,
+      isCustom: true,
+      imageUrl: ce.imageUrl || null,
+      fallbackImageUrl: null,
+      imageOrigin: ce.imageUrl ? "custom" : "none",
+      wikiTitle: ce.name,
+    });
+  }
+
+  // 5. Apply saved Admin saga order & per-saga metadata overrides
+  const sagaMetaOverrides = savedConfig?.sagaMetaOverrides ?? {};
   const orderedSagas: PowerConsensusSagaMeta[] = (() => {
     const byId = new Map(POWER_CONSENSUS_SAGAS.map((s) => [s.id, s]));
     const out: PowerConsensusSagaMeta[] = [];
@@ -1334,29 +1616,139 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     for (const id of savedConfig?.sagaOrder ?? []) {
       const s = byId.get(id);
       if (s && !seen.has(id)) {
-        out.push(s);
+        const ov = sagaMetaOverrides[id];
+        out.push(ov ? { ...s, ...ov } : s);
         seen.add(id);
       }
     }
     for (const s of POWER_CONSENSUS_SAGAS) {
-      if (!seen.has(s.id)) out.push(s);
+      if (!seen.has(s.id)) {
+        const ov = sagaMetaOverrides[s.id];
+        out.push(ov ? { ...s, ...ov } : s);
+      }
     }
     return out;
   })();
 
+  // 6. Apply per-entry overrides (saga, name, form, power note, justification, source, image, hidden)
   const sagaOverrides = savedConfig?.sagaOverrides ?? {};
-  const entriesWithSaga = resolved.map((e) => {
-    const override = sagaOverrides[e.id];
-    return override && VALID_SAGA_IDS.has(override) ? { ...e, sagaId: override } : e;
+  const entryOverrides = savedConfig?.entryOverrides ?? {};
+  const entriesWithOverrides = resolved.map((e) => {
+    const sagaOv = sagaOverrides[e.id];
+    const ov = entryOverrides[e.id];
+    const nextSaga =
+      ov?.sagaId && VALID_SAGA_IDS.has(ov.sagaId)
+        ? ov.sagaId
+        : sagaOv && VALID_SAGA_IDS.has(sagaOv)
+          ? sagaOv
+          : e.sagaId;
+
+    if (!ov) {
+      return nextSaga !== e.sagaId ? { ...e, sagaId: nextSaga } : e;
+    }
+
+    const nextImg = ov.imageUrl ? ov.imageUrl : e.imageUrl;
+    return {
+      ...e,
+      sagaId: nextSaga,
+      name: ov.name ?? e.name,
+      formLabel: ov.formLabel ?? e.formLabel,
+      officialPowerNote:
+        ov.officialPowerNote !== undefined ? ov.officialPowerNote || undefined : e.officialPowerNote,
+      justification: ov.justification ?? e.justification,
+      source: ov.source ?? e.source,
+      wikiSlug: ov.wikiSlug ?? e.wikiSlug,
+      imageUrl: nextImg,
+      imageOrigin: ov.imageUrl ? ("custom" as const) : e.imageOrigin,
+      hidden: ov.hidden ?? false,
+    };
   });
 
-  // 5. Apply saved Admin general ranking order if present; otherwise default to Saga-aligned order
+  // 7. Compute intelligent canonical default score for every non-curated Wiki character & version
+  //    so the ENTIRE roster is coherently ranked from #1 down to civilians inside every Saga.
+  function parseOfficialNumber(raw?: string): number {
+    if (!raw) return 0;
+    const cleaned = raw.replace(/\s+/g, "").replace(/,/g, ".");
+    const m = cleaned.match(/(\d+(?:\.\d+)?)/);
+    if (!m) return 0;
+    let val = Number(m[1]);
+    if (!Number.isFinite(val) || val <= 0) return 0;
+    const lower = raw.toLowerCase();
+    if (lower.includes("milliard") || lower.includes("billion")) val *= 1e9;
+    else if (lower.includes("million")) val *= 1e6;
+    return val;
+  }
+
+  function computeCanonicalWithinSagaScore(e: ResolvedPowerConsensusEntry): number {
+    // Hand-curated anchors always stay at the top of their saga in exact curated rank order
+    if (e.curated && !e.isCustom) {
+      return 100_000 - e.rank * 100;
+    }
+
+    const hay = `${e.wikiSlug} ${e.name} ${e.formLabel}`.toLowerCase();
+    let score = 5_000;
+
+    // Transformation / form hierarchy bonus
+    if (/ultra instinct|ultra ego|beast|black freezer|black frieza/.test(hay)) score += 3_200;
+    else if (/super saiyan blue|ssjb|ssgss|rosé|rose|orange piccolo|god of destruction|dieu de la destruction/.test(hay))
+      score += 2_600;
+    else if (/super saiyan 4|ssj4|super saiyan god|ssjg|divin|golden/.test(hay)) score += 2_200;
+    else if (/super saiyan 3|ssj3|ultime|ultimate|mystic|fusion|vegetto|gogeta|kefla|kafla|gotenks|zamasu fusion|omega|li shenron|super c-17|super 17|janemba|hirudegarn/.test(hay))
+      score += 1_800;
+    else if (/super saiyan 2|ssj2|super parfait|perfect cell|cell parfait|majin vegeta|dabra|dabura|super buu|kid buu|bojack|broly|cooler/.test(hay))
+      score += 1_400;
+    else if (/super saiyan|ssj|100%|forme finale|final form|full power|pleine puissance|c-16|c-17|c-18|android-16|android-17|android-18|piccolo.*kami/.test(hay))
+      score += 1_050;
+    else if (/oozaru|gorille|kaioken|ginyu|recoome|burter|jeice|zarbon|dodoria|nail|c-19|c-20|gero|bardock|slug|thalès|thales/.test(hay))
+      score += 700;
+
+    // Major fighter priors (ranks key canon fighters above minor background characters)
+    const fighterPriors: [RegExp, number][] = [
+      [/\b(zeno|daishinkan|grand-pretre)\b/, 4_000],
+      [/\b(whis|vados|marcarita|cus|awamo|sour|camparri|cognac|korn|mojito|martinu|merus|ange)\b/, 3_400],
+      [/\b(beerus|champa|belmod|quitela|liquiir|iwan|heles|mosco|arack|sidra|rumsshi|geene)\b/, 3_000],
+      [/\b(vegetto|gogeta|goku|vegeta|gohan|broly|jiren|moro|granola|gas|freezer|frieza)\b/, 950],
+      [/\b(piccolo|hit|toppo|kefla|kafla|zamasu|goku-black|gamma|cell-max|gomah|tamagami|majin-duu|majin-kuu|gotenks|buu|cell)\b/, 800],
+      [/\b(trunks|goten|c-17|c-18|c-16|android-17|android-18|android-16|dabra|dabura|dyspo|cabba|caulifla|kale|frost|baby|omega|uub|majuub|pan)\b/, 620],
+      [/\b(krilin|krillin|ten-shin-han|tenshinhan|yamcha|tortue-geniale|roshi|jackie-chun|kami|popo|nappa|raditz|ginyu|recoome|burter|jeice|guldo|zarbon|dodoria|nail|bardock)\b/, 420],
+      [/\b(tao-pai-pai|general-blue|tambourine|cymbal|drum|saibaman|chaozu|yajirobe|videl|karin|glorio|arale)\b/, 240],
+      [/\b(bulma|chichi|oolong|plume|puar|pilaf|shu|mai|mr-satan|hercule|marron|bra|brief|gyumao|launch|upah|bora|babidi|monaka|panzy|hybis|dend[eé]|cargo)\b/, -1_800],
+    ];
+    for (const [rx, pts] of fighterPriors) {
+      if (rx.test(hay)) {
+        score += pts;
+        break;
+      }
+    }
+
+    // Penalize kid/mini/civilian versions slightly relative to adult/combat versions of the same character
+    if (/\b(enfant|kid|mini|bébé|bebe|jeune|base|civil)\b/.test(hay) && !/kid buu|buu pur/.test(hay)) {
+      score -= 180;
+    }
+
+    // Official numeric battle power bonus (log10 scale so 150M > 18000 > 1500 > 260 > 139)
+    const num = parseOfficialNumber(e.officialPowerNote);
+    if (num > 0) {
+      score += Math.round(Math.log10(num + 1) * 140);
+    }
+
+    // Variants with dedicated portraits & summaries rank slightly ahead of bare wiki stubs
+    if (e.isVariant) score += 120;
+    if (e.imageUrl) score += 60;
+
+    return score;
+  }
+
+  // 8. Apply saved Admin general ranking order if present; otherwise use Saga order + canonical within-saga score
   const sagaIndexMap = new Map(orderedSagas.map((s, idx) => [s.id, idx]));
+  const scoreMap = new Map(
+    entriesWithOverrides.map((e) => [e.id, computeCanonicalWithinSagaScore(e)]),
+  );
 
   let finalEntries: ResolvedPowerConsensusEntry[];
   if (savedConfig?.generalOrder && savedConfig.generalOrder.length > 0) {
     const rankPos = new Map(savedConfig.generalOrder.map((id, idx) => [id, idx]));
-    finalEntries = [...entriesWithSaga].sort((a, b) => {
+    finalEntries = [...entriesWithOverrides].sort((a, b) => {
       const pa = rankPos.get(a.id);
       const pb = rankPos.get(b.id);
       if (pa !== undefined && pb !== undefined) return pa - pb;
@@ -1365,18 +1757,14 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       const sa = sagaIndexMap.get(a.sagaId) ?? 99;
       const sb = sagaIndexMap.get(b.sagaId) ?? 99;
       if (sa !== sb) return sa - sb;
-      if (a.curated && !b.curated) return -1;
-      if (!a.curated && b.curated) return 1;
-      return a.rank - b.rank;
+      return (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
     });
   } else {
-    finalEntries = [...entriesWithSaga].sort((a, b) => {
+    finalEntries = [...entriesWithOverrides].sort((a, b) => {
       const sa = sagaIndexMap.get(a.sagaId) ?? 99;
       const sb = sagaIndexMap.get(b.sagaId) ?? 99;
       if (sa !== sb) return sa - sb;
-      if (a.curated && !b.curated) return -1;
-      if (!a.curated && b.curated) return 1;
-      return a.rank - b.rank;
+      return (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
     });
   }
 

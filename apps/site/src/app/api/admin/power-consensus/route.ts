@@ -5,7 +5,10 @@ import {
   readPowerConsensusConfig,
   resetPowerConsensusConfig,
   savePowerConsensusConfig,
+  type PowerConsensusCustomEntry,
+  type PowerConsensusEntryOverride,
   type PowerConsensusSagaId,
+  type PowerConsensusSagaMetaOverride,
 } from "@/lib/power-consensus";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +32,10 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     action?: "save" | "reset";
     sagaOrder?: PowerConsensusSagaId[];
+    sagaMetaOverrides?: Partial<Record<PowerConsensusSagaId, PowerConsensusSagaMetaOverride>>;
     sagaOverrides?: Record<string, PowerConsensusSagaId>;
+    entryOverrides?: Record<string, PowerConsensusEntryOverride>;
+    customEntries?: PowerConsensusCustomEntry[];
     generalOrder?: string[];
   } | null;
 
@@ -48,7 +54,10 @@ export async function POST(req: NextRequest) {
 
     await savePowerConsensusConfig({
       sagaOrder: body.sagaOrder,
+      sagaMetaOverrides: body.sagaMetaOverrides,
       sagaOverrides: body.sagaOverrides,
+      entryOverrides: body.entryOverrides,
+      customEntries: body.customEntries,
       generalOrder: body.generalOrder,
     });
 

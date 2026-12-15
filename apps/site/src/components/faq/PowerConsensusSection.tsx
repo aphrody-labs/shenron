@@ -12,10 +12,15 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronsUp,
+  Eye,
+  EyeOff,
+  GripVertical,
   Info,
   Layers,
   ListOrdered,
+  Palette,
   Pencil,
+  Plus,
   RefreshCw,
   RotateCcw,
   Save,
@@ -23,12 +28,16 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Trophy,
   X,
 } from "lucide-react";
 import type {
+  PowerConsensusCustomEntry,
+  PowerConsensusEntryOverride,
   PowerConsensusSagaId,
   PowerConsensusSagaMeta,
+  PowerConsensusSagaMetaOverride,
   PowerConsensusSavedConfig,
   ResolvedPowerConsensusEntry,
 } from "@/lib/power-consensus";
@@ -39,6 +48,21 @@ type ScopeFilter = "all" | "curated" | "variants";
 
 const INITIAL_SAGA_PREVIEW = 12;
 const INITIAL_LIST_PAGE = 80;
+
+const ACCENT_PRESETS = [
+  "#fbbf24",
+  "#22d3ee",
+  "#a78bfa",
+  "#e879f9",
+  "#fb7185",
+  "#f472b6",
+  "#34d399",
+  "#c084fc",
+  "#fb923c",
+  "#38bdf8",
+  "#f87171",
+  "#2dd4bf",
+];
 
 function RankMedallion({ rank }: { rank: number }) {
   if (rank === 1) {
@@ -78,11 +102,23 @@ function ConsensusPortrait({
   saga: PowerConsensusSagaMeta;
   size?: "card" | "row";
 }) {
-  const [src, setSrc] = useState<string | null>(entry.imageUrl);
-  const [usedFallback, setUsedFallback] = useState(false);
+  const [failedPrimary, setFailedPrimary] = useState(false);
+  const [failedFallback, setFailedFallback] = useState(false);
+
+  const activeSrc = !failedPrimary
+    ? entry.imageUrl
+    : !failedFallback
+      ? entry.fallbackImageUrl
+      : null;
 
   const originBadge = useMemo(() => {
-    if (!usedFallback && entry.imageOrigin === "wiki") {
+    if (!failedPrimary && entry.imageOrigin === "custom") {
+      return {
+        label: "Image perso",
+        cls: "border-fuchsia-400/45 bg-fuchsia-950/90 text-fuchsia-200",
+      };
+    }
+    if (!failedPrimary && entry.imageOrigin === "wiki") {
       return {
         label: entry.isVariant ? "Wiki · Version" : "Wiki",
         cls: "border-emerald-400/45 bg-emerald-950/90 text-emerald-200",
@@ -104,7 +140,7 @@ function ConsensusPortrait({
       label: "Wiki",
       cls: "border-white/20 bg-black/70 text-white/70",
     };
-  }, [entry.imageOrigin, entry.isVariant, entry.tempGameArtLabel, usedFallback]);
+  }, [entry.imageOrigin, entry.isVariant, entry.tempGameArtLabel, failedPrimary]);
 
   const dimCls =
     size === "row"
@@ -123,19 +159,15 @@ function ConsensusPortrait({
       <div
         className={`relative overflow-hidden bg-black/75 ring-2 transition ${dimCls} ${saga.ringCls}`}
       >
-        {src ? (
+        {activeSrc ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={src}
+            src={activeSrc}
             alt={`${entry.name} — ${entry.formLabel}`}
             loading="lazy"
             onError={() => {
-              if (!usedFallback && entry.fallbackImageUrl && src !== entry.fallbackImageUrl) {
-                setUsedFallback(true);
-                setSrc(entry.fallbackImageUrl);
-              } else {
-                setSrc(null);
-              }
+              if (!failedPrimary) setFailedPrimary(true);
+              else setFailedFallback(true);
             }}
             className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
           />
@@ -156,11 +188,6 @@ function ConsensusPortrait({
       {size === "card" && (
         <span
           className={`mt-1.5 inline-flex w-full items-center justify-center truncate rounded-md border px-1 py-0.5 text-[10px] font-semibold tracking-tight ${originBadge.cls}`}
-          title={
-            originBadge.label.startsWith("Wiki")
-              ? "Portrait issu du Wiki Personnages DBFR"
-              : "Visuel temporaire issu de Dokkan Battle / DB Legends en attendant le portrait dédié sur le Wiki"
-          }
         >
           {originBadge.label}
         </span>
@@ -185,14 +212,24 @@ export function PowerConsensusSection({
   const [sagaOverrides, setSagaOverrides] = useState<Record<string, PowerConsensusSagaId>>(
     initialSavedConfig?.sagaOverrides ?? {},
   );
+  const [entryOverrides, setEntryOverrides] = useState<Record<string, PowerConsensusEntryOverride>>(
+    initialSavedConfig?.entryOverrides ?? {},
+  );
+  const [sagaMetaOverrides, setSagaMetaOverrides] = useState<
+    Partial<Record<PowerConsensusSagaId, PowerConsensusSagaMetaOverride>>
+  >(initialSavedConfig?.sagaMetaOverrides ?? {});
+  const [customEntries, setCustomEntries] = useState<PowerConsensusCustomEntry[]>(
+    initialSavedConfig?.customEntries ?? [],
+  );
 
   const [displayMode, setDisplayMode] = useState<DisplayMode>("by_saga");
   const [activeSaga, setActiveSaga] = useState<SagaFilter>("ALL");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
   const [search, setSearch] = useState("");
   const [showMethod, setShowMethod] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
 
-  // Progressive rendering state for 700-1000+ roster performance
+  // Progressive rendering state
   const [listLimit, setListLimit] = useState(INITIAL_LIST_PAGE);
   const [expandedSagas, setExpandedSagas] = useState<Record<string, boolean>>({});
 
@@ -203,36 +240,64 @@ export function PowerConsensusSection({
   const [saveNotice, setSaveNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [rankJumpInputs, setRankJumpInputs] = useState<Record<string, string>>({});
 
+  // Drag & Drop state
+  const [dragEntryId, setDragEntryId] = useState<string | null>(null);
+  const [dragOverEntryId, setDragOverEntryId] = useState<string | null>(null);
+  const [dragSagaId, setDragSagaId] = useState<PowerConsensusSagaId | null>(null);
+  const [dragOverSagaId, setDragOverSagaId] = useState<PowerConsensusSagaId | null>(null);
+
+  // Modals: Edit Entry, Edit Saga, Add Custom Entry
+  const [editingEntry, setEditingEntry] = useState<ResolvedPowerConsensusEntry | null>(null);
+  const [editingSaga, setEditingSaga] = useState<PowerConsensusSagaMeta | null>(null);
+  const [addingCustom, setAddingCustom] = useState(false);
+  const [newEntryForm, setNewEntryForm] = useState<{
+    name: string;
+    formLabel: string;
+    sagaId: PowerConsensusSagaId;
+    wikiSlug: string;
+    imageUrl: string;
+    officialPowerNote: string;
+    justification: string;
+    source: string;
+  }>({
+    name: "",
+    formLabel: "",
+    sagaId: "granola-super-hero",
+    wikiSlug: "son-goku",
+    imageUrl: "",
+    officialPowerNote: "",
+    justification: "",
+    source: "Consensus DBFR",
+  });
+
   const sagaMap = useMemo(() => {
     const map = new Map<PowerConsensusSagaId, PowerConsensusSagaMeta>();
     for (const s of sagas) map.set(s.id, s);
     return map;
   }, [sagas]);
 
-  const curatedCount = useMemo(() => entries.filter((e) => e.curated).length, [entries]);
-  const variantCount = useMemo(() => entries.filter((e) => e.isVariant).length, [entries]);
+  const hiddenCount = useMemo(() => entries.filter((e) => e.hidden).length, [entries]);
+  const visibleRoster = useMemo(
+    () => (isAdmin && editMode && showHidden ? entries : entries.filter((e) => !e.hidden)),
+    [entries, isAdmin, editMode, showHidden],
+  );
+  const curatedCount = useMemo(() => visibleRoster.filter((e) => e.curated).length, [visibleRoster]);
+  const variantCount = useMemo(() => visibleRoster.filter((e) => e.isVariant).length, [visibleRoster]);
   const wikiCount = useMemo(
-    () => entries.filter((e) => e.imageOrigin === "wiki").length,
-    [entries],
+    () => visibleRoster.filter((e) => e.imageOrigin === "wiki").length,
+    [visibleRoster],
   );
 
-  // Re-index ranks sequentially 1..N
   function withSequentialRanks(list: ResolvedPowerConsensusEntry[]): ResolvedPowerConsensusEntry[] {
     return list.map((item, idx) => ({ ...item, rank: idx + 1 }));
   }
 
-  /**
-   * Adapts the General Ranking order directly from the current Saga order
-   * (using the Sagas and their internal ordering as a model).
-   */
   function adaptGeneralToSagaOrder() {
     const sagaIdx = new Map(sagas.map((s, idx) => [s.id, idx]));
     const adapted = [...entries].sort((a, b) => {
       const sa = sagaIdx.get(a.sagaId) ?? 99;
       const sb = sagaIdx.get(b.sagaId) ?? 99;
       if (sa !== sb) return sa - sb;
-      if (a.curated && !b.curated) return -1;
-      if (!a.curated && b.curated) return 1;
       return a.rank - b.rank;
     });
     setEntries(withSequentialRanks(adapted));
@@ -241,7 +306,7 @@ export function PowerConsensusSection({
       setDirty(true);
       setSaveNotice({
         ok: true,
-        text: "Classement général adapté à l'ordre des Sagas ! Tu peux maintenant l'ajuster puis cliquer sur Enregistrer.",
+        text: "Classement général adapté à l'ordre des Sagas ! Tu peux maintenant glisser-déposer ou ajuster les rangs puis cliquer sur Enregistrer.",
       });
     } else {
       setSaveNotice({
@@ -264,6 +329,20 @@ export function PowerConsensusSection({
     setDirty(true);
   }
 
+  function dropSagaOnto(sourceId: PowerConsensusSagaId, targetId: PowerConsensusSagaId) {
+    if (sourceId === targetId) return;
+    setSagas((prev) => {
+      const from = prev.findIndex((s) => s.id === sourceId);
+      const to = prev.findIndex((s) => s.id === targetId);
+      if (from < 0 || to < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+    setDirty(true);
+  }
+
   function moveEntry(entryId: string, delta: number) {
     setEntries((prev) => {
       const idx = prev.findIndex((e) => e.id === entryId);
@@ -273,6 +352,26 @@ export function PowerConsensusSection({
       const next = [...prev];
       const [moved] = next.splice(idx, 1);
       next.splice(target, 0, moved);
+      return withSequentialRanks(next);
+    });
+    setDirty(true);
+  }
+
+  function dropEntryOnto(sourceId: string, targetId: string) {
+    if (sourceId === targetId) return;
+    setEntries((prev) => {
+      const from = prev.findIndex((e) => e.id === sourceId);
+      const to = prev.findIndex((e) => e.id === targetId);
+      if (from < 0 || to < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      // When dropping inside "by_saga" mode onto an entry in another saga, adopt target's saga too
+      const targetSaga = next[to > from ? to - 1 : to]?.sagaId;
+      if (displayMode === "by_saga" && targetSaga && targetSaga !== moved.sagaId) {
+        moved.sagaId = targetSaga;
+        setSagaOverrides((p) => ({ ...p, [moved.id]: targetSaga }));
+      }
+      next.splice(to, 0, moved);
       return withSequentialRanks(next);
     });
     setDirty(true);
@@ -297,7 +396,143 @@ export function PowerConsensusSection({
       prev.map((e) => (e.id === entryId ? { ...e, sagaId: newSagaId } : e)),
     );
     setSagaOverrides((prev) => ({ ...prev, [entryId]: newSagaId }));
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [entryId]: { ...prev[entryId], sagaId: newSagaId },
+    }));
     setDirty(true);
+  }
+
+  function toggleEntryHidden(entryId: string) {
+    setEntries((prev) =>
+      prev.map((e) => (e.id === entryId ? { ...e, hidden: !e.hidden } : e)),
+    );
+    const current = entries.find((e) => e.id === entryId);
+    const nextHidden = !(current?.hidden ?? false);
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [entryId]: { ...prev[entryId], hidden: nextHidden },
+    }));
+    setDirty(true);
+  }
+
+  function applyEntryEdit(updated: ResolvedPowerConsensusEntry) {
+    setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+    setSagaOverrides((prev) => ({ ...prev, [updated.id]: updated.sagaId }));
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [updated.id]: {
+        name: updated.name,
+        formLabel: updated.formLabel,
+        sagaId: updated.sagaId,
+        officialPowerNote: updated.officialPowerNote ?? "",
+        justification: updated.justification,
+        source: updated.source,
+        imageUrl: updated.imageUrl ?? "",
+        wikiSlug: updated.wikiSlug,
+        hidden: updated.hidden ?? false,
+      },
+    }));
+    if (updated.isCustom) {
+      setCustomEntries((prev) =>
+        prev.map((c) =>
+          c.id === updated.id
+            ? {
+                id: updated.id,
+                sagaId: updated.sagaId,
+                name: updated.name,
+                formLabel: updated.formLabel,
+                wikiSlug: updated.wikiSlug,
+                imageUrl: updated.imageUrl ?? undefined,
+                officialPowerNote: updated.officialPowerNote,
+                justification: updated.justification,
+                source: updated.source,
+              }
+            : c,
+        ),
+      );
+    }
+    setEditingEntry(null);
+    setDirty(true);
+  }
+
+  function deleteCustomEntry(entryId: string) {
+    setEntries((prev) => withSequentialRanks(prev.filter((e) => e.id !== entryId)));
+    setCustomEntries((prev) => prev.filter((c) => c.id !== entryId));
+    setEditingEntry(null);
+    setDirty(true);
+  }
+
+  function applySagaEdit(updated: PowerConsensusSagaMeta) {
+    setSagas((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    setSagaMetaOverrides((prev) => ({
+      ...prev,
+      [updated.id]: {
+        shortLabel: updated.shortLabel,
+        title: updated.title,
+        subtitle: updated.subtitle,
+        accentHex: updated.accentHex,
+      },
+    }));
+    setEditingSaga(null);
+    setDirty(true);
+  }
+
+  function handleCreateCustomEntry(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newEntryForm.name.trim()) return;
+    const id = `custom-${Date.now().toString(36)}`;
+    const custom: PowerConsensusCustomEntry = {
+      id,
+      sagaId: newEntryForm.sagaId,
+      name: newEntryForm.name.trim(),
+      formLabel: newEntryForm.formLabel.trim() || "Forme personnalisée",
+      wikiSlug: newEntryForm.wikiSlug.trim() || "son-goku",
+      imageUrl: newEntryForm.imageUrl.trim() || undefined,
+      officialPowerNote: newEntryForm.officialPowerNote.trim() || undefined,
+      justification: newEntryForm.justification.trim() || "Entrée ajoutée au consensus DBFR.",
+      source: newEntryForm.source.trim() || "Consensus DBFR",
+    };
+
+    const resolvedNew: ResolvedPowerConsensusEntry = {
+      id,
+      rank: 1,
+      sagaId: custom.sagaId,
+      name: custom.name,
+      formLabel: custom.formLabel,
+      wikiSlug: custom.wikiSlug,
+      tempGameArtUrl: "",
+      tempGameArtLabel: null,
+      officialPowerNote: custom.officialPowerNote,
+      justification: custom.justification,
+      source: custom.source,
+      curated: true,
+      isVariant: false,
+      isCustom: true,
+      imageUrl: custom.imageUrl ?? null,
+      fallbackImageUrl: null,
+      imageOrigin: custom.imageUrl ? "custom" : "none",
+      wikiTitle: custom.name,
+    };
+
+    setCustomEntries((prev) => [custom, ...prev]);
+    setEntries((prev) => withSequentialRanks([resolvedNew, ...prev]));
+    setAddingCustom(false);
+    setNewEntryForm({
+      name: "",
+      formLabel: "",
+      sagaId: "granola-super-hero",
+      wikiSlug: "son-goku",
+      imageUrl: "",
+      officialPowerNote: "",
+      justification: "",
+      source: "Consensus DBFR",
+    });
+    setDirty(true);
+    setSaveNotice({
+      ok: true,
+      text: `« ${custom.name} » ajouté en tête du classement. Glisse-le à sa place puis clique sur Enregistrer.`,
+    });
   }
 
   async function handleSaveConsensus() {
@@ -310,7 +545,10 @@ export function PowerConsensusSection({
         body: JSON.stringify({
           action: "save",
           sagaOrder: sagas.map((s) => s.id),
+          sagaMetaOverrides,
           sagaOverrides,
+          entryOverrides,
+          customEntries,
           generalOrder: entries.map((e) => e.id),
         }),
       });
@@ -325,7 +563,7 @@ export function PowerConsensusSection({
       setDirty(false);
       setSaveNotice({
         ok: true,
-        text: "Consensus enregistré ! Tous les visiteurs voient désormais ton ordre officiel.",
+        text: "Consensus enregistré ! Tous les visiteurs voient désormais ton classement officiel.",
       });
     } catch {
       setSaveNotice({ ok: false, text: "Erreur réseau lors de l'enregistrement." });
@@ -357,7 +595,7 @@ export function PowerConsensusSection({
 
   const filteredEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return entries.filter((entry) => {
+    return visibleRoster.filter((entry) => {
       if (activeSaga !== "ALL" && entry.sagaId !== activeSaga) return false;
       if (scopeFilter === "curated" && !entry.curated) return false;
       if (scopeFilter === "variants" && !entry.isVariant) return false;
@@ -371,7 +609,7 @@ export function PowerConsensusSection({
         (saga?.title.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [entries, activeSaga, scopeFilter, search, sagaMap]);
+  }, [visibleRoster, activeSaga, scopeFilter, search, sagaMap]);
 
   const groupedBySaga = useMemo(() => {
     return sagas
@@ -401,7 +639,7 @@ export function PowerConsensusSection({
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1 text-[11px] font-semibold text-cyan-200">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Intégrale du Wiki : Tous les personnages &amp; versions par Saga
+                Classement complet pré-rempli · Tous les personnages &amp; versions
               </span>
             </div>
 
@@ -417,16 +655,10 @@ export function PowerConsensusSection({
 
             <p className="text-sm leading-relaxed text-white/80 sm:text-[0.98rem]">
               Référentiel complet établi par Dragon Ball FR pour préparer le futur module{" "}
-              <strong className="font-semibold text-white">Power Scaling (PWS)</strong>. Retrouve{" "}
-              <strong className="font-semibold text-amber-200">
-                chaque personnage et chacune de ses versions
-              </strong>{" "}
-              répartis par <strong className="font-semibold text-fuchsia-200">Saga</strong> ou dans
-              un{" "}
-              <strong className="font-semibold text-cyan-200">
-                Classement Général unifié en liste
-              </strong>{" "}
-              adaptable en un clic à l&apos;ordre des Sagas.
+              <strong className="font-semibold text-white">Power Scaling (PWS)</strong>. L&apos;ensemble
+              des personnages et de leurs versions du Wiki y est classé de façon cohérente{" "}
+              <strong className="font-semibold text-amber-200">par Saga</strong> et en{" "}
+              <strong className="font-semibold text-cyan-200">Classement Général unifié</strong>.
             </p>
           </div>
 
@@ -445,7 +677,7 @@ export function PowerConsensusSection({
                 }`}
               >
                 {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                {editMode ? "Quitter le mode Édition" : "Modifier le classement (Admin)"}
+                {editMode ? "Quitter l'Atelier Admin" : "Ouvrir l'Atelier Admin"}
               </button>
             )}
             <a
@@ -471,24 +703,24 @@ export function PowerConsensusSection({
           </div>
         </div>
 
-        {/* Vibrant telemetry strip */}
+        {/* Telemetry strip */}
         <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 border-t border-white/15 pt-5 sm:grid-cols-4">
           <div className="rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-400/12 to-black/45 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-wider text-amber-200/75">
               Total classés
             </p>
             <p className="mt-0.5 text-lg font-black tabular-nums text-white">
-              {entries.length}{" "}
+              {visibleRoster.length}{" "}
               <span className="text-xs font-medium text-white/60">sur {sagas.length} sagas</span>
             </p>
           </div>
           <div className="rounded-xl border border-cyan-400/25 bg-gradient-to-br from-cyan-400/12 to-black/45 px-3.5 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-wider text-cyan-200/75">
-              Repères sourcés
+              Paliers sourcés
             </p>
             <p className="mt-0.5 text-lg font-black tabular-nums text-cyan-300">
               {curatedCount}{" "}
-              <span className="text-xs font-medium text-white/60">paliers canon</span>
+              <span className="text-xs font-medium text-white/60">repères canon</span>
             </p>
           </div>
           <div className="rounded-xl border border-fuchsia-400/25 bg-gradient-to-br from-fuchsia-400/12 to-black/45 px-3.5 py-2.5">
@@ -511,21 +743,20 @@ export function PowerConsensusSection({
           </div>
         </div>
 
-        {/* Collapsible Methodology & Sources Panel */}
+        {/* Collapsible Methodology */}
         {showMethod && (
           <div className="relative z-10 mt-5 grid gap-4 rounded-2xl border border-white/15 bg-black/60 p-5 text-xs leading-relaxed text-white/80 backdrop-blur-md md:grid-cols-3">
             <div className="space-y-1.5">
               <p className="flex items-center gap-1.5 font-bold text-amber-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                1. Hiérarchie des sources
+                1. Intégralité officielle de l&apos;œuvre
               </p>
               <p>
-                <strong className="text-white">Canon Absolu :</strong> les 42 tomes du manga
-                original d&apos;Akira Toriyama priment sur toute adaptation.{" "}
-                <strong className="text-white">Canon Supervisé :</strong> manga DBS, films{" "}
-                <em>Broly</em> / <em>Super Hero</em> et <em>Dragon Ball Daima</em>.{" "}
-                <strong className="text-white">Dérivés :</strong> DBGT, Films DBZ et SDBH sont
-                isolés dans leurs strates dédiées.
+                Sur Dragon Ball FR, <strong className="text-white">toutes les continuités officielles</strong>{" "}
+                sont intégrées au classement : Manga original (42 tomes), Anime,{" "}
+                <em>Dragon Ball Super</em> (Manga &amp; Films), <em>Dragon Ball Daima</em>,{" "}
+                <em>Dragon Ball GT</em>, Films DBZ, <em>Super Dragon Ball Heroes</em> et{" "}
+                <em>Xenoverse</em>.
               </p>
             </div>
             <div className="space-y-1.5">
@@ -535,9 +766,9 @@ export function PowerConsensusSection({
               </p>
               <p>
                 Le bouton <strong className="text-white">« Adapter à l&apos;ordre des Sagas »</strong>{" "}
-                prend l&apos;ordre exact des strates de Sagas comme modèle pour bâtir le Classement
-                Général unifié. L&apos;administrateur peut ensuite ajuster librement le rang de
-                chaque personnage ou version et enregistrer le consensus officiel.
+                prend l&apos;ordre exact des strates de Sagas comme modèle pour générer le
+                Classement Général unifié. L&apos;administrateur peut tout retoucher (glisser-déposer,
+                rang exact, textes, images, couleurs et sagas).
               </p>
             </div>
             <div className="space-y-1.5">
@@ -546,23 +777,23 @@ export function PowerConsensusSection({
                 3. Portraits Wiki &amp; visuels temporaires
               </p>
               <p>
-                Tous les personnages et leurs versions de saga du Wiki Personnages DBFR sont
-                automatiquement présents. Les visuels officiels <em>Dokkan Battle</em> /{" "}
-                <em>DB Legends</em> servent uniquement de repère temporaire pour les formes récentes
-                sans portrait personnalisé sur le Wiki.
+                Tous les personnages et leurs versions du Wiki DBFR sont classés automatiquement par
+                ordre de puissance canonique (transformations, puissances officielles et rôle), avec
+                des visuels vérifiés <em>Dokkan Battle</em> / <em>DB Legends</em> en repère temporaire
+                pour les formes sans portrait dédié sur le Wiki.
               </p>
             </div>
           </div>
         )}
       </div>
 
-      {/* Admin Editing Bar (when editMode is active) */}
+      {/* Sticky Admin Studio Bar */}
       {isAdmin && editMode && (
-        <div className="sticky top-16 z-30 flex flex-col gap-3 rounded-2xl border border-emerald-400/50 bg-[#0c1118]/95 p-4 shadow-2xl shadow-emerald-500/20 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between">
+        <div className="sticky top-16 z-30 flex flex-col gap-3 rounded-2xl border border-emerald-400/55 bg-[#0b1018]/95 p-4 shadow-2xl shadow-emerald-500/20 backdrop-blur-md xl:flex-row xl:items-center xl:justify-between">
           <div className="space-y-0.5">
-            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-300">
+            <p className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-300">
               <Pencil className="h-3.5 w-3.5" />
-              Mode Édition Admin — Consensus PWS
+              Atelier Admin — Glisser-Déposer &amp; Édition Totale
               {dirty && (
                 <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">
                   Modifications non enregistrées
@@ -570,20 +801,45 @@ export function PowerConsensusSection({
               )}
             </p>
             <p className="text-xs text-white/70">
-              Utilise « Adapter à l&apos;ordre des Sagas » comme modèle, puis réordonne les Sagas ou
-              chaque personnage/version avant d&apos;enregistrer.
+              Glisse les cartes/lignes ou les bannières de Sagas pour réordonner, clique sur{" "}
+              <strong className="text-white">Modifier</strong> pour éditer nom/image/source/puissance,
+              ou ajoute une entrée.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => setAddingCustom(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/30"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Ajouter une entrée
+            </button>
+
+            <button
+              type="button"
               onClick={adaptGeneralToSagaOrder}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/50 bg-cyan-400/15 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-400/25"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/50 bg-cyan-400/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-400/25"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Adapter le Général à l&apos;ordre des Sagas
+              Adapter le Général aux Sagas
             </button>
+
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowHidden((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  showHidden
+                    ? "border-amber-400/60 bg-amber-400/20 text-amber-200"
+                    : "border-white/15 bg-white/[0.05] text-white/75"
+                }`}
+              >
+                {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                Masqués ({hiddenCount})
+              </button>
+            )}
 
             <button
               type="button"
@@ -592,17 +848,18 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 text-xs font-black text-black shadow-md transition hover:brightness-110 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              {saving ? "Enregistrement..." : "Enregistrer le Consensus"}
+              {saving ? "Enregistrement..." : "Enregistrer"}
             </button>
 
             <button
               type="button"
               onClick={handleResetConsensus}
               disabled={saving}
+              title="Réinitialiser le classement par défaut"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white/75 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Réinitialiser
+              Reset
             </button>
           </div>
         </div>
@@ -634,7 +891,6 @@ export function PowerConsensusSection({
       {/* Primary Mode Switcher + Scope Filter + Search */}
       <div className="space-y-3 rounded-2xl border border-white/12 bg-gradient-to-r from-white/[0.04] via-white/[0.025] to-white/[0.04] p-4 backdrop-blur-md">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          {/* Two clear prominent view buttons */}
           <div className="inline-flex w-full rounded-xl border border-white/15 bg-black/50 p-1 xl:w-auto">
             <button
               type="button"
@@ -658,11 +914,10 @@ export function PowerConsensusSection({
               }`}
             >
               <ListOrdered className="h-4 w-4" />
-              Classement Général · Liste ({entries.length})
+              Classement Général · Liste ({visibleRoster.length})
             </button>
           </div>
 
-          {/* Scope chips + Search */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="inline-flex rounded-xl border border-white/12 bg-black/45 p-0.5 text-[11px] font-bold">
               <button
@@ -672,7 +927,7 @@ export function PowerConsensusSection({
                   scopeFilter === "all" ? "bg-white text-black" : "text-white/65 hover:text-white"
                 }`}
               >
-                Tout ({entries.length})
+                Tout ({visibleRoster.length})
               </button>
               <button
                 type="button"
@@ -723,10 +978,10 @@ export function PowerConsensusSection({
                 : "border-white/12 bg-white/[0.03] text-white/70 hover:border-white/30 hover:text-white"
             }`}
           >
-            Toutes les Sagas ({entries.length})
+            Toutes les Sagas ({visibleRoster.length})
           </button>
           {sagas.map((saga) => {
-            const count = entries.filter((e) => e.sagaId === saga.id).length;
+            const count = visibleRoster.filter((e) => e.sagaId === saga.id).length;
             const active = activeSaga === saga.id;
             return (
               <button
@@ -773,7 +1028,7 @@ export function PowerConsensusSection({
           </button>
         </div>
       ) : displayMode === "general_list" ? (
-        /* ── UNIFIED GENERAL RANKING LIST (ALL CHARACTERS & VERSIONS TOGETHER) ── */
+        /* ── UNIFIED GENERAL RANKING LIST ── */
         <div className="overflow-hidden rounded-3xl border border-cyan-400/35 bg-black/45 shadow-2xl">
           <div className="flex flex-col gap-3 border-b border-white/12 bg-gradient-to-r from-cyan-500/20 via-violet-500/15 to-amber-500/15 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -781,8 +1036,8 @@ export function PowerConsensusSection({
                 Classement Général Unifié — Tous les personnages &amp; versions ({filteredEntries.length})
               </h2>
               <p className="text-xs text-white/75">
-                Liste globale continue du rang #1 au rang #{entries.length}. Prends l&apos;ordre des
-                Sagas comme modèle en un clic, puis ajuste-le librement en mode Admin.
+                Liste globale continue pré-classée du rang #1 au rang #{visibleRoster.length}. Prends
+                l&apos;ordre des Sagas comme modèle en un clic, puis retouche librement en mode Admin.
               </p>
             </div>
 
@@ -802,142 +1057,178 @@ export function PowerConsensusSection({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-black transition hover:brightness-110"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  Modifier l&apos;ordre
+                  Modifier tout
                 </button>
               )}
             </div>
           </div>
 
           <ol className="divide-y divide-white/8">
-            {filteredEntries.slice(0, isSearchingOrFiltered ? filteredEntries.length : listLimit).map((entry) => {
-              const saga = sagaMap.get(entry.sagaId) ?? sagas[0];
-              return (
-                <li
-                  key={entry.id}
-                  className="pws-list-row group flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
-                  style={{ borderLeft: `4px solid ${saga.accentHex}` }}
-                >
-                  {/* Rank + Portrait + Identity */}
-                  <div className="flex items-center gap-3 sm:w-80 sm:shrink-0">
-                    <RankMedallion rank={entry.rank} />
-                    <ConsensusPortrait entry={entry} saga={saga} size="row" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 sm:text-[0.95rem]">
-                        {entry.name}
-                      </p>
-                      <p className="truncate text-xs font-medium text-white/70">
-                        {entry.formLabel}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
-                        >
-                          {saga.shortLabel}
-                        </span>
-                        {entry.curated && (
-                          <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                            Sourcé
+            {filteredEntries
+              .slice(0, isSearchingOrFiltered ? filteredEntries.length : listLimit)
+              .map((entry) => {
+                const saga = sagaMap.get(entry.sagaId) ?? sagas[0];
+                const isDragOver = dragOverEntryId === entry.id && dragEntryId !== entry.id;
+                return (
+                  <li
+                    key={entry.id}
+                    draggable={isAdmin && editMode}
+                    onDragStart={() => setDragEntryId(entry.id)}
+                    onDragOver={(ev) => {
+                      if (!isAdmin || !editMode || !dragEntryId) return;
+                      ev.preventDefault();
+                      setDragOverEntryId(entry.id);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverEntryId === entry.id) setDragOverEntryId(null);
+                    }}
+                    onDrop={(ev) => {
+                      ev.preventDefault();
+                      if (dragEntryId) dropEntryOnto(dragEntryId, entry.id);
+                      setDragEntryId(null);
+                      setDragOverEntryId(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragEntryId(null);
+                      setDragOverEntryId(null);
+                    }}
+                    className={`pws-list-row group flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5 ${
+                      entry.hidden ? "opacity-45" : ""
+                    } ${isDragOver ? "ring-2 ring-inset ring-cyan-400 bg-cyan-400/15" : ""}`}
+                    style={{ borderLeft: `4px solid ${saga.accentHex}` }}
+                  >
+                    <div className="flex items-center gap-3 sm:w-80 sm:shrink-0">
+                      {isAdmin && editMode && (
+                        <GripVertical
+                          className="h-4 w-4 shrink-0 cursor-grab text-white/40 hover:text-cyan-300 active:cursor-grabbing"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <RankMedallion rank={entry.rank} />
+                      <ConsensusPortrait entry={entry} saga={saga} size="row" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 sm:text-[0.95rem]">
+                          {entry.name}
+                        </p>
+                        <p className="truncate text-xs font-medium text-white/70">
+                          {entry.formLabel}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
+                          >
+                            {saga.shortLabel}
                           </span>
-                        )}
-                        {entry.officialPowerNote && (
-                          <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
-                            {entry.officialPowerNote}
-                          </span>
-                        )}
+                          {entry.curated && (
+                            <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                              Sourcé
+                            </span>
+                          )}
+                          {entry.officialPowerNote && (
+                            <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
+                              {entry.officialPowerNote}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Justification + Source */}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="line-clamp-2 text-xs leading-relaxed text-white/80">
-                      {entry.justification}
-                    </p>
-                    <p className="flex items-center gap-1.5 text-[11px] text-white/50">
-                      <BookOpen className="h-3 w-3 shrink-0 text-amber-300/85" />
-                      <span className="truncate">{entry.source}</span>
-                    </p>
-                  </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-white/80">
+                        {entry.justification}
+                      </p>
+                      <p className="flex items-center gap-1.5 text-[11px] text-white/50">
+                        <BookOpen className="h-3 w-3 shrink-0 text-amber-300/85" />
+                        <span className="truncate">{entry.source}</span>
+                      </p>
+                    </div>
 
-                  {/* Admin Controls OR Wiki Link */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end sm:shrink-0">
-                    {isAdmin && editMode ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => jumpEntryToRank(entry.id, 1)}
-                          title="Monter au rang #1"
-                          className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-amber-400 hover:text-amber-300"
+                    <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end sm:shrink-0">
+                      {isAdmin && editMode ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingEntry(entry)}
+                            title="Modifier tous les détails de cette entrée"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Éditer
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleEntryHidden(entry.id)}
+                            title={entry.hidden ? "Réafficher" : "Masquer du classement"}
+                            className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/75 hover:border-amber-400 hover:text-amber-300"
+                          >
+                            {entry.hidden ? (
+                              <Eye className="h-3.5 w-3.5" />
+                            ) : (
+                              <EyeOff className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpEntryToRank(entry.id, 1)}
+                            title="Monter #1"
+                            className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-amber-400 hover:text-amber-300"
+                          >
+                            <ChevronsUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveEntry(entry.id, -1)}
+                            title="Monter d'un rang"
+                            className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveEntry(entry.id, 1)}
+                            title="Descendre d'un rang"
+                            className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <form
+                            onSubmit={(ev) => {
+                              ev.preventDefault();
+                              const n = Number(rankJumpInputs[entry.id]);
+                              if (Number.isFinite(n) && n >= 1) {
+                                jumpEntryToRank(entry.id, Math.round(n));
+                                setRankJumpInputs((p) => ({ ...p, [entry.id]: "" }));
+                              }
+                            }}
+                            className="inline-flex items-center"
+                          >
+                            <input
+                              type="number"
+                              min={1}
+                              max={entries.length}
+                              value={rankJumpInputs[entry.id] ?? ""}
+                              onChange={(ev) =>
+                                setRankJumpInputs((p) => ({ ...p, [entry.id]: ev.target.value }))
+                              }
+                              placeholder={`#${entry.rank}`}
+                              title="Taper un rang exact puis Entrée"
+                              className="w-16 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
+                            />
+                          </form>
+                        </div>
+                      ) : (
+                        <Link
+                          href={`/wiki/characters/${entry.wikiSlug}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
                         >
-                          <ChevronsUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveEntry(entry.id, -1)}
-                          title="Monter d'un rang"
-                          className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveEntry(entry.id, 1)}
-                          title="Descendre d'un rang"
-                          className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                        <form
-                          onSubmit={(ev) => {
-                            ev.preventDefault();
-                            const n = Number(rankJumpInputs[entry.id]);
-                            if (Number.isFinite(n) && n >= 1) {
-                              jumpEntryToRank(entry.id, Math.round(n));
-                              setRankJumpInputs((p) => ({ ...p, [entry.id]: "" }));
-                            }
-                          }}
-                          className="inline-flex items-center gap-1"
-                        >
-                          <input
-                            type="number"
-                            min={1}
-                            max={entries.length}
-                            value={rankJumpInputs[entry.id] ?? ""}
-                            onChange={(ev) =>
-                              setRankJumpInputs((p) => ({ ...p, [entry.id]: ev.target.value }))
-                            }
-                            placeholder={`#${entry.rank}`}
-                            className="w-16 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
-                          />
-                        </form>
-                        <select
-                          value={entry.sagaId}
-                          onChange={(ev) =>
-                            changeEntrySaga(entry.id, ev.target.value as PowerConsensusSagaId)
-                          }
-                          aria-label={`Saga de ${entry.name}`}
-                          className="rounded-lg border border-white/20 bg-[#10121c] px-2 py-1 text-[11px] text-white focus:border-amber-400 focus:outline-none"
-                        >
-                          {sagas.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.shortLabel}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ) : (
-                      <Link
-                        href={`/wiki/characters/${entry.wikiSlug}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
-                      >
-                        Fiche Wiki
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+                          Fiche Wiki
+                          <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
           </ol>
 
           {!isSearchingOrFiltered && filteredEntries.length > listLimit && (
@@ -960,7 +1251,7 @@ export function PowerConsensusSection({
           )}
         </div>
       ) : (
-        /* ── STRATA BY SAGA (COLORFUL CARDS FOR ALL CHARACTERS & VERSIONS) ── */
+        /* ── STRATA BY SAGA (DRAG-AND-DROP & FULL EDITABLE CARDS) ── */
         <div className="space-y-8">
           {groupedBySaga.map(({ saga, items }, sagaIdx) => {
             const isExpanded =
@@ -968,16 +1259,46 @@ export function PowerConsensusSection({
               Boolean(expandedSagas[saga.id]) ||
               items.length <= INITIAL_SAGA_PREVIEW;
             const visibleItems = isExpanded ? items : items.slice(0, INITIAL_SAGA_PREVIEW);
+            const isSagaDragOver = dragOverSagaId === saga.id && dragSagaId !== saga.id;
 
             return (
               <div key={saga.id} className="space-y-4">
-                {/* Vibrant Saga Banner */}
+                {/* Vibrant Saga Banner (draggable in editMode) */}
                 <div
-                  className={`flex flex-col gap-2 rounded-2xl border bg-gradient-to-r px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between ${saga.bannerCls}`}
+                  draggable={isAdmin && editMode}
+                  onDragStart={() => setDragSagaId(saga.id)}
+                  onDragOver={(ev) => {
+                    if (!isAdmin || !editMode || !dragSagaId) return;
+                    ev.preventDefault();
+                    setDragOverSagaId(saga.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverSagaId === saga.id) setDragOverSagaId(null);
+                  }}
+                  onDrop={(ev) => {
+                    ev.preventDefault();
+                    if (dragSagaId) dropSagaOnto(dragSagaId, saga.id);
+                    setDragSagaId(null);
+                    setDragOverSagaId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragSagaId(null);
+                    setDragOverSagaId(null);
+                  }}
+                  className={`flex flex-col gap-2 rounded-2xl border bg-gradient-to-r px-5 py-3.5 transition sm:flex-row sm:items-center sm:justify-between ${saga.bannerCls} ${
+                    isSagaDragOver ? "ring-2 ring-amber-300 scale-[1.01]" : ""
+                  }`}
                 >
                   <div className="flex items-center gap-3">
+                    {isAdmin && editMode && (
+                      <GripVertical
+                        className="h-4 w-4 shrink-0 cursor-grab text-white/60 hover:text-white active:cursor-grabbing"
+                        aria-hidden="true"
+                      />
+                    )}
                     <span
-                      className={`inline-flex shrink-0 items-center rounded-xl px-3 py-1 text-xs font-black uppercase tracking-wider ${saga.pillCls}`}
+                      className="inline-flex shrink-0 items-center rounded-xl px-3 py-1 text-xs font-black uppercase tracking-wider text-black"
+                      style={{ backgroundColor: saga.accentHex }}
                     >
                       {saga.shortLabel}
                     </span>
@@ -990,6 +1311,15 @@ export function PowerConsensusSection({
                   <div className="flex items-center gap-2">
                     {isAdmin && editMode && (
                       <div className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-black/50 p-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSaga(saga)}
+                          title="Modifier le titre, sous-titre ou la couleur de cette Saga"
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-200 hover:bg-white/10"
+                        >
+                          <Palette className="h-3.5 w-3.5" />
+                          Éditer Saga
+                        </button>
                         <button
                           type="button"
                           onClick={() => moveSaga(saga.id, -1)}
@@ -1017,104 +1347,158 @@ export function PowerConsensusSection({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {visibleItems.map((entry) => (
-                    <article
-                      key={entry.id}
-                      className="pws-card group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/12 p-4 hover:border-white/30"
-                      style={{ borderTop: `3px solid ${saga.accentHex}` }}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <ConsensusPortrait entry={entry} saga={saga} size="card" />
+                  {visibleItems.map((entry) => {
+                    const isCardDragOver =
+                      dragOverEntryId === entry.id && dragEntryId !== entry.id;
+                    return (
+                      <article
+                        key={entry.id}
+                        draggable={isAdmin && editMode}
+                        onDragStart={() => setDragEntryId(entry.id)}
+                        onDragOver={(ev) => {
+                          if (!isAdmin || !editMode || !dragEntryId) return;
+                          ev.preventDefault();
+                          setDragOverEntryId(entry.id);
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverEntryId === entry.id) setDragOverEntryId(null);
+                        }}
+                        onDrop={(ev) => {
+                          ev.preventDefault();
+                          if (dragEntryId) dropEntryOnto(dragEntryId, entry.id);
+                          setDragEntryId(null);
+                          setDragOverEntryId(null);
+                        }}
+                        onDragEnd={() => {
+                          setDragEntryId(null);
+                          setDragOverEntryId(null);
+                        }}
+                        className={`pws-card group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/12 p-4 hover:border-white/30 ${
+                          entry.hidden ? "opacity-45" : ""
+                        } ${isCardDragOver ? "ring-2 ring-cyan-400 scale-[1.01]" : ""}`}
+                        style={{ borderTop: `3px solid ${saga.accentHex}` }}
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <ConsensusPortrait entry={entry} saga={saga} size="card" />
 
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <div>
-                            <h3 className="truncate text-base font-extrabold leading-tight text-white group-hover:text-amber-300">
-                              {entry.name}
-                            </h3>
-                            <p
-                              className="mt-0.5 truncate text-xs font-semibold"
-                              style={{ color: saga.accentHex }}
-                            >
-                              {entry.formLabel}
-                            </p>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {entry.curated && (
-                              <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                                Consensus sourcé
-                              </span>
-                            )}
-                            {entry.officialPowerNote && (
-                              <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
-                                {entry.officialPowerNote}
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="line-clamp-3 text-xs leading-relaxed text-white/75">
-                            {entry.justification}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                        {isAdmin && editMode ? (
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => moveEntry(entry.id, -1)}
-                                title="Monter"
-                                className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
-                              >
-                                <ArrowUp className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveEntry(entry.id, 1)}
-                                title="Descendre"
-                                className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
-                              >
-                                <ArrowDown className="h-3 w-3" />
-                              </button>
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h3 className="truncate text-base font-extrabold leading-tight text-white group-hover:text-amber-300">
+                                  {entry.name}
+                                </h3>
+                                <p
+                                  className="mt-0.5 truncate text-xs font-semibold"
+                                  style={{ color: saga.accentHex }}
+                                >
+                                  {entry.formLabel}
+                                </p>
+                              </div>
+                              {isAdmin && editMode && (
+                                <GripVertical
+                                  className="h-4 w-4 shrink-0 cursor-grab text-white/40 hover:text-cyan-300 active:cursor-grabbing"
+                                  aria-hidden="true"
+                                />
+                              )}
                             </div>
-                            <select
-                              value={entry.sagaId}
-                              onChange={(ev) =>
-                                changeEntrySaga(entry.id, ev.target.value as PowerConsensusSagaId)
-                              }
-                              aria-label={`Changer la saga de ${entry.name}`}
-                              className="max-w-[11rem] rounded-lg border border-white/20 bg-[#10121c] px-2 py-1 text-[11px] text-white focus:border-amber-400 focus:outline-none"
-                            >
-                              {sagas.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {s.shortLabel}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ) : (
-                          <>
-                            <p
-                              className="flex min-w-0 items-center gap-1.5 truncate text-[11px] text-white/55"
-                              title={entry.source}
-                            >
-                              <BookOpen className="h-3 w-3 shrink-0 text-amber-300/85" />
-                              <span className="truncate">{entry.source}</span>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {entry.curated && (
+                                <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                                  Consensus sourcé
+                                </span>
+                              )}
+                              {entry.officialPowerNote && (
+                                <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
+                                  {entry.officialPowerNote}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="line-clamp-3 text-xs leading-relaxed text-white/75">
+                              {entry.justification}
                             </p>
-                            <Link
-                              href={`/wiki/characters/${entry.wikiSlug}`}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
-                            >
-                              Fiche Wiki
-                              <ArrowUpRight className="h-3 w-3" />
-                            </Link>
-                          </>
-                        )}
-                      </div>
-                    </article>
-                  ))}
+                          </div>
+                        </div>
+
+                        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                          {isAdmin && editMode ? (
+                            <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingEntry(entry)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  Éditer
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleEntryHidden(entry.id)}
+                                  title={entry.hidden ? "Réafficher" : "Masquer"}
+                                  className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/75 hover:border-amber-400 hover:text-amber-300"
+                                >
+                                  {entry.hidden ? (
+                                    <Eye className="h-3 w-3" />
+                                  ) : (
+                                    <EyeOff className="h-3 w-3" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveEntry(entry.id, -1)}
+                                  title="Monter"
+                                  className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveEntry(entry.id, 1)}
+                                  title="Descendre"
+                                  className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </button>
+                              </div>
+                              <select
+                                value={entry.sagaId}
+                                onChange={(ev) =>
+                                  changeEntrySaga(entry.id, ev.target.value as PowerConsensusSagaId)
+                                }
+                                aria-label={`Changer la saga de ${entry.name}`}
+                                className="max-w-[9.5rem] rounded-lg border border-white/20 bg-[#10121c] px-2 py-1 text-[11px] text-white focus:border-amber-400 focus:outline-none"
+                              >
+                                {sagas.map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.shortLabel}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : (
+                            <>
+                              <p
+                                className="flex min-w-0 items-center gap-1.5 truncate text-[11px] text-white/55"
+                                title={entry.source}
+                              >
+                                <BookOpen className="h-3 w-3 shrink-0 text-amber-300/85" />
+                                <span className="truncate">{entry.source}</span>
+                              </p>
+                              <Link
+                                href={`/wiki/characters/${entry.wikiSlug}`}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
+                              >
+                                Fiche Wiki
+                                <ArrowUpRight className="h-3 w-3" />
+                              </Link>
+                            </>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
 
                 {!isExpanded && items.length > INITIAL_SAGA_PREVIEW && (
@@ -1134,6 +1518,467 @@ export function PowerConsensusSection({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* ── MODAL 1: EDIT ENTRY (ALL FIELDS) ── */}
+      {editingEntry && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Modifier une entrée du classement"
+        >
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-base font-black text-white">
+                Modifier : {editingEntry.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingEntry(null)}
+                className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                applyEntryEdit(editingEntry);
+              }}
+              className="mt-4 space-y-3.5 text-xs"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Nom du personnage</span>
+                  <input
+                    required
+                    value={editingEntry.name}
+                    onChange={(ev) =>
+                      setEditingEntry({ ...editingEntry, name: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Forme / Version</span>
+                  <input
+                    value={editingEntry.formLabel}
+                    onChange={(ev) =>
+                      setEditingEntry({ ...editingEntry, formLabel: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Saga</span>
+                  <select
+                    value={editingEntry.sagaId}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        sagaId: ev.target.value as PowerConsensusSagaId,
+                      })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
+                  >
+                    {sagas.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Puissance officielle (optionnel)</span>
+                  <input
+                    value={editingEntry.officialPowerNote ?? ""}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        officialPowerNote: ev.target.value || undefined,
+                      })
+                    }
+                    placeholder="ex. 150 000 000 (Daizenshuu 7)"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-[1fr_5rem] sm:items-end">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">URL de l&apos;image (Wiki, Dokkan, Legends ou perso)</span>
+                  <input
+                    value={editingEntry.imageUrl ?? ""}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        imageUrl: ev.target.value || null,
+                        imageOrigin: ev.target.value ? "custom" : editingEntry.imageOrigin,
+                      })
+                    }
+                    placeholder="https://..."
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+                <div className="h-14 w-14 overflow-hidden rounded-xl border border-white/15 bg-black/60">
+                  {editingEntry.imageUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={editingEntry.imageUrl}
+                      alt="Aperçu"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  )}
+                </div>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-white/80">Justification canonique</span>
+                <textarea
+                  rows={3}
+                  value={editingEntry.justification}
+                  onChange={(ev) =>
+                    setEditingEntry({ ...editingEntry, justification: ev.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
+                />
+              </label>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Source</span>
+                  <input
+                    value={editingEntry.source}
+                    onChange={(ev) =>
+                      setEditingEntry({ ...editingEntry, source: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Slug Fiche Wiki</span>
+                  <input
+                    value={editingEntry.wikiSlug}
+                    onChange={(ev) =>
+                      setEditingEntry({ ...editingEntry, wikiSlug: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/10 pt-4">
+                {editingEntry.isCustom ? (
+                  <button
+                    type="button"
+                    onClick={() => deleteCustomEntry(editingEntry.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 font-bold text-rose-200 hover:bg-rose-500/25"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Supprimer
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingEntry({ ...editingEntry, hidden: !editingEntry.hidden })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 font-semibold text-white/80 hover:border-amber-400"
+                  >
+                    {editingEntry.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {editingEntry.hidden ? "Réafficher" : "Masquer"}
+                  </button>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingEntry(null)}
+                    className="rounded-xl border border-white/15 px-3.5 py-2 font-semibold text-white/75 hover:text-white"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 font-black text-black hover:brightness-110"
+                  >
+                    Appliquer
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 2: EDIT SAGA (TITLE, SUBTITLE, COLOR) ── */}
+      {editingSaga && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Modifier une Saga"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-base font-black text-white">
+                Modifier la Saga : {editingSaga.shortLabel}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingSaga(null)}
+                className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                applySagaEdit(editingSaga);
+              }}
+              className="mt-4 space-y-3.5 text-xs"
+            >
+              <label className="block space-y-1">
+                <span className="font-semibold text-white/80">Badge court</span>
+                <input
+                  required
+                  value={editingSaga.shortLabel}
+                  onChange={(ev) =>
+                    setEditingSaga({ ...editingSaga, shortLabel: ev.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-white/80">Titre complet</span>
+                <input
+                  required
+                  value={editingSaga.title}
+                  onChange={(ev) =>
+                    setEditingSaga({ ...editingSaga, title: ev.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-white/80">Sous-titre</span>
+                <textarea
+                  rows={2}
+                  value={editingSaga.subtitle}
+                  onChange={(ev) =>
+                    setEditingSaga({ ...editingSaga, subtitle: ev.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+
+              <div className="space-y-2">
+                <span className="font-semibold text-white/80">Couleur d&apos;accent</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="color"
+                    value={editingSaga.accentHex}
+                    onChange={(ev) =>
+                      setEditingSaga({ ...editingSaga, accentHex: ev.target.value })
+                    }
+                    className="h-8 w-10 cursor-pointer rounded border border-white/20 bg-transparent"
+                  />
+                  {ACCENT_PRESETS.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setEditingSaga({ ...editingSaga, accentHex: hex })}
+                      className={`h-6 w-6 rounded-full border-2 transition ${
+                        editingSaga.accentHex === hex ? "border-white scale-110" : "border-transparent"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                      aria-label={`Choisir la couleur ${hex}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingSaga(null)}
+                  className="rounded-xl border border-white/15 px-3.5 py-2 font-semibold text-white/75 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-2 font-black text-black hover:brightness-110"
+                >
+                  Appliquer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 3: ADD CUSTOM ENTRY ── */}
+      {addingCustom && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ajouter un personnage ou une forme au classement"
+        >
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-base font-black text-white">
+                Ajouter un personnage / une forme au Consensus
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAddingCustom(false)}
+                className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCustomEntry} className="mt-4 space-y-3.5 text-xs">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Nom *</span>
+                  <input
+                    required
+                    value={newEntryForm.name}
+                    onChange={(ev) =>
+                      setNewEntryForm({ ...newEntryForm, name: ev.target.value })
+                    }
+                    placeholder="ex. Son Goku Super Saiyan God"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Forme / Version</span>
+                  <input
+                    value={newEntryForm.formLabel}
+                    onChange={(ev) =>
+                      setNewEntryForm({ ...newEntryForm, formLabel: ev.target.value })
+                    }
+                    placeholder="ex. Battle of Gods · Rituel"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Saga</span>
+                  <select
+                    value={newEntryForm.sagaId}
+                    onChange={(ev) =>
+                      setNewEntryForm({
+                        ...newEntryForm,
+                        sagaId: ev.target.value as PowerConsensusSagaId,
+                      })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                  >
+                    {sagas.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Puissance officielle (optionnel)</span>
+                  <input
+                    value={newEntryForm.officialPowerNote}
+                    onChange={(ev) =>
+                      setNewEntryForm({ ...newEntryForm, officialPowerNote: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-white/80">URL d&apos;image</span>
+                <input
+                  value={newEntryForm.imageUrl}
+                  onChange={(ev) =>
+                    setNewEntryForm({ ...newEntryForm, imageUrl: ev.target.value })
+                  }
+                  placeholder="https://..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-white/80">Justification</span>
+                <textarea
+                  rows={3}
+                  value={newEntryForm.justification}
+                  onChange={(ev) =>
+                    setNewEntryForm({ ...newEntryForm, justification: ev.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                />
+              </label>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Source</span>
+                  <input
+                    value={newEntryForm.source}
+                    onChange={(ev) =>
+                      setNewEntryForm({ ...newEntryForm, source: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Slug Fiche Wiki</span>
+                  <input
+                    value={newEntryForm.wikiSlug}
+                    onChange={(ev) =>
+                      setNewEntryForm({ ...newEntryForm, wikiSlug: ev.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setAddingCustom(false)}
+                  className="rounded-xl border border-white/15 px-3.5 py-2 font-semibold text-white/75 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-gradient-to-r from-fuchsia-400 to-cyan-400 px-4 py-2 font-black text-black hover:brightness-110"
+                >
+                  Ajouter au classement
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </section>
