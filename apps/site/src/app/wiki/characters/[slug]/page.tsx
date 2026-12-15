@@ -17,6 +17,7 @@ import { computeBattleRecord } from "@/lib/character-battle-record";
 import { getCharacterTierlistStanding } from "@/lib/tierlists";
 import { CharacterCollectorCardButton } from "@/components/wiki/CharacterCollectorCardButton";
 import { CharacterAffinityButtons } from "@/components/wiki/CharacterAffinityButtons";
+import { CharacterPwsBadge } from "@/components/wiki/CharacterPwsBadge";
 import { CharacterHistoryTimeline } from "@/components/wiki/CharacterHistoryTimeline";
 import {
   buildChronologicalHistory,
@@ -3211,6 +3212,7 @@ export default async function CharacterPage({
           />
         </div>
         <CharacterAffinityButtons slug={character.slug} name={pageCharacterName} />
+        <CharacterPwsBadge slug={character.slug} />
       </div>
     </div>
   );

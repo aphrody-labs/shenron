@@ -11,22 +11,28 @@ import {
 import { assetUrl } from "@/lib/assets";
 import {
   applyDenseTiedRanks,
+  deriveDefaultFeats,
   deriveDefaultTierId,
   isFullAngelEntry,
+  VALID_FEAT_TAGS,
   VALID_SCALING_OPS,
   VALID_TIER_IDS,
   type PowerConsensusContinuityId,
+  type PowerConsensusFeatTag,
   type PowerConsensusSagaId,
   type PowerConsensusScalingLink,
   type PowerConsensusScalingOp,
+  type PowerConsensusSnapshot,
   type PowerConsensusTierId,
 } from "@/lib/power-consensus-shared";
 
 export type {
   PowerConsensusContinuityId,
+  PowerConsensusFeatTag,
   PowerConsensusSagaId,
   PowerConsensusScalingLink,
   PowerConsensusScalingOp,
+  PowerConsensusSnapshot,
   PowerConsensusTierId,
 };
 
@@ -71,7 +77,12 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   hidden?: boolean;
   isCustom?: boolean;
   tiedWithPrev?: boolean;
+  tieGroupLabel?: string;
   tierId?: PowerConsensusTierId;
+  feats?: PowerConsensusFeatTag[];
+  reviewNote?: string;
+  needsReview?: boolean;
+  faqSlug?: string;
 }
 
 export interface PowerConsensusEntryOverride {
@@ -85,7 +96,12 @@ export interface PowerConsensusEntryOverride {
   wikiSlug?: string;
   hidden?: boolean;
   tiedWithPrev?: boolean;
+  tieGroupLabel?: string;
   tierId?: PowerConsensusTierId;
+  feats?: PowerConsensusFeatTag[];
+  reviewNote?: string;
+  needsReview?: boolean;
+  faqSlug?: string;
 }
 
 export interface PowerConsensusSagaMetaOverride {
@@ -127,6 +143,7 @@ export interface PowerConsensusSavedConfig {
   customEntries?: PowerConsensusCustomEntry[];
   generalOrder?: string[];
   scalingLinks?: PowerConsensusScalingLink[];
+  snapshots?: PowerConsensusSnapshot[];
   updatedAt?: string;
 }
 
@@ -4410,7 +4427,18 @@ export async function savePowerConsensusConfig(
         cleaned.wikiSlug = ov.wikiSlug.trim().slice(0, 120);
       if (typeof ov.hidden === "boolean") cleaned.hidden = ov.hidden;
       if (typeof ov.tiedWithPrev === "boolean") cleaned.tiedWithPrev = ov.tiedWithPrev;
+      if (typeof ov.tieGroupLabel === "string") {
+        cleaned.tieGroupLabel = ov.tieGroupLabel.trim().slice(0, 80);
+      }
       if (ov.tierId && VALID_TIER_IDS.has(ov.tierId)) cleaned.tierId = ov.tierId;
+      if (Array.isArray(ov.feats)) {
+        cleaned.feats = ov.feats
+          .filter((f): f is PowerConsensusFeatTag => VALID_FEAT_TAGS.has(f))
+          .slice(0, 6);
+      }
+      if (typeof ov.reviewNote === "string") cleaned.reviewNote = ov.reviewNote.trim().slice(0, 300);
+      if (typeof ov.needsReview === "boolean") cleaned.needsReview = ov.needsReview;
+      if (typeof ov.faqSlug === "string") cleaned.faqSlug = ov.faqSlug.trim().slice(0, 120);
       if (Object.keys(cleaned).length > 0) cleanEntryOverrides[id] = cleaned;
     }
   }
@@ -4478,6 +4506,29 @@ export async function savePowerConsensusConfig(
           typeof ln.note === "string" && ln.note.trim()
             ? ln.note.trim().slice(0, 240)
             : undefined,
+        evidenceUrl:
+          typeof ln.evidenceUrl === "string" && ln.evidenceUrl.trim()
+            ? ln.evidenceUrl.trim().slice(0, 300)
+            : undefined,
+      });
+    }
+  }
+
+  const cleanSnapshots: PowerConsensusSnapshot[] = [];
+  if (Array.isArray(config.snapshots)) {
+    for (const snap of config.snapshots.slice(0, 15)) {
+      if (!snap || typeof snap !== "object" || typeof snap.id !== "string" || !snap.id.trim()) continue;
+      if (typeof snap.label !== "string" || !snap.label.trim()) continue;
+      if (!Array.isArray(snap.generalOrder)) continue;
+      cleanSnapshots.push({
+        id: snap.id.trim().slice(0, 60),
+        label: snap.label.trim().slice(0, 80),
+        createdAt: typeof snap.createdAt === "string" ? snap.createdAt : new Date().toISOString(),
+        generalOrder: snap.generalOrder.filter((id): id is string => typeof id === "string" && id.length > 0),
+        tiedEntryIds: Array.isArray(snap.tiedEntryIds)
+          ? snap.tiedEntryIds.filter((id): id is string => typeof id === "string" && id.length > 0)
+          : [],
+        entryCount: Number.isFinite(snap.entryCount) ? snap.entryCount : snap.generalOrder.length,
       });
     }
   }
@@ -4502,6 +4553,7 @@ export async function savePowerConsensusConfig(
       ? config.generalOrder.filter((id): id is string => typeof id === "string" && id.length > 0)
       : undefined,
     scalingLinks: Array.isArray(config.scalingLinks) ? cleanScalingLinks : undefined,
+    snapshots: cleanSnapshots.length > 0 ? cleanSnapshots : undefined,
     updatedAt: new Date().toISOString(),
   };
 
@@ -5355,7 +5407,12 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       imageOrigin: ov.imageUrl ? ("custom" as const) : e.imageOrigin,
       hidden: ov.hidden ?? false,
       tiedWithPrev: ov.tiedWithPrev,
+      tieGroupLabel: ov.tieGroupLabel || undefined,
       tierId: ov.tierId,
+      feats: ov.feats,
+      reviewNote: ov.reviewNote || undefined,
+      needsReview: ov.needsReview ?? false,
+      faqSlug: ov.faqSlug || undefined,
     };
   });
 
@@ -5718,14 +5775,20 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       formLabel,
       officialPowerNote,
       tiedWithPrev,
+      tieGroupLabel:
+        entry.tieGroupLabel ?? (isAngel ? "Palier des 12 Anges" : undefined),
       rank: 0,
     };
   });
 
-  finalEntries = applyDenseTiedRanks(finalEntries).map((entry) => ({
-    ...entry,
-    tierId: entry.tierId ?? deriveDefaultTierId(entry),
-  }));
+  finalEntries = applyDenseTiedRanks(finalEntries).map((entry) => {
+    const tierId = entry.tierId ?? deriveDefaultTierId(entry);
+    return {
+      ...entry,
+      tierId,
+      feats: entry.feats && entry.feats.length > 0 ? entry.feats : deriveDefaultFeats({ ...entry, tierId }),
+    };
+  });
 
   return {
     entries: finalEntries,

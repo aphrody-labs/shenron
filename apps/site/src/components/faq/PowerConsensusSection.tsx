@@ -14,14 +14,21 @@ import {
   ChevronUp,
   ChevronsDown,
   ChevronsUp,
+  Download,
   Equal,
   Eye,
   EyeOff,
+  FileText,
+  Flag,
+  Flame,
   GitCompareArrows,
   GripVertical,
+  History,
   Info,
+  LayoutGrid,
   Layers,
   ListOrdered,
+  MonitorPlay,
   Palette,
   Pencil,
   Plus,
@@ -31,11 +38,15 @@ import {
   Save,
   Scale,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Square,
   Swords,
+  Table2,
+  ThumbsUp,
   Trash2,
+  TrendingUp,
   Trophy,
   Undo2,
   X,
@@ -44,22 +55,27 @@ import type {
   PowerConsensusContinuityId,
   PowerConsensusCustomEntry,
   PowerConsensusEntryOverride,
+  PowerConsensusFeatTag,
   PowerConsensusSagaId,
   PowerConsensusSagaMeta,
   PowerConsensusSagaMetaOverride,
   PowerConsensusSavedConfig,
   PowerConsensusScalingLink,
+  PowerConsensusSnapshot,
   PowerConsensusTierId,
   ResolvedPowerConsensusEntry,
 } from "@/lib/power-consensus";
 import {
   applyDenseTiedRanks,
   DEFAULT_POWER_SCALING_LINKS,
+  deriveDefaultFeats,
   deriveDefaultTierId,
   detectScalingContradictions,
   getTierMeta,
   POWER_CONSENSUS_CONTINUITIES,
+  POWER_CONSENSUS_FEATS,
   POWER_CONSENSUS_TIERS,
+  runPwsConsistencyAudit,
   type ScalingContradiction,
 } from "@/lib/power-consensus-shared";
 import {
@@ -67,11 +83,18 @@ import {
   DuelSorterModal,
   ScalingChainsPanel,
 } from "@/components/faq/PowerConsensusStudioTools";
+import {
+  AuditModal,
+  CharacterProgressionModal,
+  exportTop10Png,
+  SnapshotsModal,
+} from "@/components/faq/PowerConsensusAdvancedPanels";
 
 type SagaFilter = "ALL" | PowerConsensusSagaId;
 type TierFilter = "ALL" | PowerConsensusTierId;
-type DisplayMode = "general_list" | "by_saga";
-type ScopeFilter = "all" | "curated" | "variants";
+type FeatFilter = "ALL" | PowerConsensusFeatTag;
+type DisplayMode = "general_list" | "by_saga" | "compact_table" | "tier_list";
+type ScopeFilter = "all" | "curated" | "variants" | "official_bp" | "tied" | "hot_debates" | "needs_review";
 
 interface StudioSnapshot {
   entries: ResolvedPowerConsensusEntry[];
@@ -283,23 +306,40 @@ export function PowerConsensusSection({
   const [scalingLinks, setScalingLinks] = useState<PowerConsensusScalingLink[]>(
     initialSavedConfig?.scalingLinks ?? [...DEFAULT_POWER_SCALING_LINKS],
   );
+  const [snapshots, setSnapshots] = useState<PowerConsensusSnapshot[]>(
+    initialSavedConfig?.snapshots ?? [],
+  );
 
   const [displayMode, setDisplayMode] = useState<DisplayMode>("by_saga");
   const [continuityFilter, setContinuityFilter] = useState<PowerConsensusContinuityId>("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("ALL");
+  const [featFilter, setFeatFilter] = useState<FeatFilter>("ALL");
+  const [charFilter, setCharFilter] = useState<string>("ALL");
   const [activeSaga, setActiveSaga] = useState<SagaFilter>("ALL");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
   const [search, setSearch] = useState("");
   const [showMethod, setShowMethod] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
+  const [presentationMode, setPresentationMode] = useState(false);
 
-  // Studio tools: Duel Sorter, 1v1 Comparator, Multi-Select Batch & Undo/Redo
+  // Studio tools: Duel Sorter, 1v1 Comparator, Audit, Snapshots, Progression, Batch & Undo/Redo
   const [duelChallenger, setDuelChallenger] = useState<ResolvedPowerConsensusEntry | null>(null);
   const [comparePair, setComparePair] = useState<{ leftId: string; rightId: string } | null>(null);
+  const [showAuditModal, setShowAuditModal] = useState(false);
+  const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
+  const [progressionSlug, setProgressionSlug] = useState<string | null>(null);
+  const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [batchRankInput, setBatchRankInput] = useState("");
+  const [batchTieLabel, setBatchTieLabel] = useState("");
   const [historyPast, setHistoryPast] = useState<StudioSnapshot[]>([]);
   const [historyFuture, setHistoryFuture] = useState<StudioSnapshot[]>([]);
+
+  // Community Agree / Debate votes (#16)
+  const [votesMap, setVotesMap] = useState<
+    Record<string, { agree: number; debate: number; mine?: "agree" | "debate" }>
+  >({});
+  const [voteAuthenticated, setVoteAuthenticated] = useState(false);
 
   // Progressive rendering state
   const [listLimit, setListLimit] = useState(INITIAL_LIST_PAGE);
@@ -368,12 +408,157 @@ export function PowerConsensusSection({
     () => detectScalingContradictions(scalingLinks, entryMap),
     [scalingLinks, entryMap],
   );
+  const auditIssues = useMemo(() => runPwsConsistencyAudit(entries), [entries]);
+  const characterChoices = useMemo(() => {
+    const counts = new Map<string, { slug: string; name: string; count: number }>();
+    for (const e of visibleRoster) {
+      const cur = counts.get(e.wikiSlug);
+      if (cur) cur.count += 1;
+      else counts.set(e.wikiSlug, { slug: e.wikiSlug, name: e.name.split(" (")[0]!, count: 1 });
+    }
+    return [...counts.values()]
+      .filter((c) => c.count >= 2)
+      .sort((a, b) => b.count - a.count);
+  }, [visibleRoster]);
+  const reviewCount = useMemo(
+    () => visibleRoster.filter((e) => e.needsReview).length,
+    [visibleRoster],
+  );
+  const bpCount = useMemo(
+    () => visibleRoster.filter((e) => Boolean(e.officialPowerNote)).length,
+    [visibleRoster],
+  );
   const curatedCount = useMemo(() => visibleRoster.filter((e) => e.curated).length, [visibleRoster]);
   const variantCount = useMemo(() => visibleRoster.filter((e) => e.isVariant).length, [visibleRoster]);
   const wikiCount = useMemo(
     () => visibleRoster.filter((e) => e.imageOrigin === "wiki").length,
     [visibleRoster],
   );
+
+  // Sync URL ?vs=id1,id2 or ?char=slug on mount & load community votes
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const vs = params.get("vs");
+      if (vs) {
+        const parts = vs.split(",").map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          setComparePair({ leftId: parts[0]!, rightId: parts[1]! });
+        }
+      }
+      const ch = params.get("char");
+      if (ch) {
+        setCharFilter(ch.trim());
+        setDisplayMode("general_list");
+      }
+    }
+    fetch("/api/pws/vote")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ok?: boolean; authenticated?: boolean; votes?: Record<string, { agree: number; debate: number; mine?: "agree" | "debate" }> } | null) => {
+        if (d?.ok && d.votes) {
+          setVotesMap(d.votes);
+          setVoteAuthenticated(Boolean(d.authenticated));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleCommunityVote(entryId: string, vote: "agree" | "debate") {
+    if (!voteAuthenticated) {
+      setSaveNotice({
+        ok: false,
+        text: "Connecte-toi à ton compte Dragon Ball FR pour voter D'accord / Débat sur un placement.",
+      });
+      return;
+    }
+    try {
+      const res = await fetch("/api/pws/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entryId, vote }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        votes?: Record<string, { agree: number; debate: number; mine?: "agree" | "debate" }>;
+        error?: string;
+      } | null;
+      if (data?.ok && data.votes) {
+        setVotesMap(data.votes);
+      } else if (data?.error) {
+        setSaveNotice({ ok: false, text: data.error });
+      }
+    } catch {
+      // silent network failure
+    }
+  }
+
+  function handleSaveSnapshot(label: string) {
+    const snap: PowerConsensusSnapshot = {
+      id: `snap-${Date.now().toString(36)}`,
+      label,
+      createdAt: new Date().toISOString(),
+      generalOrder: entries.map((e) => e.id),
+      tiedEntryIds: entries.filter((e) => e.tiedWithPrev).map((e) => e.id),
+      entryCount: visibleRoster.length,
+    };
+    setSnapshots((prev) => [snap, ...prev].slice(0, 15));
+    setDirty(true);
+    setSaveNotice({
+      ok: true,
+      text: `Snapshot « ${label} » créé ! Clique sur Enregistrer pour le conserver en base.`,
+    });
+  }
+
+  function handleRestoreSnapshot(snap: PowerConsensusSnapshot) {
+    pushUndoSnapshot();
+    const orderMap = new Map(snap.generalOrder.map((id, idx) => [id, idx]));
+    const tiedSet = new Set(snap.tiedEntryIds);
+    setEntries((prev) => {
+      const ordered = [...prev].sort((a, b) => {
+        const ia = orderMap.get(a.id) ?? 99999;
+        const ib = orderMap.get(b.id) ?? 99999;
+        return ia - ib;
+      });
+      return withSequentialRanks(
+        ordered.map((e) => ({ ...e, tiedWithPrev: e.hidden ? false : tiedSet.has(e.id) })),
+      );
+    });
+    setDirty(true);
+    setSaveNotice({
+      ok: true,
+      text: `Snapshot « ${snap.label} » restauré ! Vérifie puis clique sur Enregistrer.`,
+    });
+  }
+
+  function handleDeleteSnapshot(snapId: string) {
+    setSnapshots((prev) => prev.filter((s) => s.id !== snapId));
+    setDirty(true);
+  }
+
+  function handleImportJson(order: string[], tiedIds: string[]) {
+    handleRestoreSnapshot({
+      id: "import",
+      label: "Import JSON",
+      createdAt: new Date().toISOString(),
+      generalOrder: order,
+      tiedEntryIds: tiedIds,
+      entryCount: order.length,
+    });
+  }
+
+  function toggleEntryNeedsReview(entryId: string) {
+    pushUndoSnapshot();
+    const cur = entries.find((e) => e.id === entryId);
+    const nextVal = !(cur?.needsReview ?? false);
+    setEntries((prev) =>
+      prev.map((e) => (e.id === entryId ? { ...e, needsReview: nextVal } : e)),
+    );
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [entryId]: { ...prev[entryId], needsReview: nextVal },
+    }));
+    setDirty(true);
+  }
 
   function withSequentialRanks(list: ResolvedPowerConsensusEntry[]): ResolvedPowerConsensusEntry[] {
     return applyDenseTiedRanks(list);
@@ -455,11 +640,29 @@ export function PowerConsensusSection({
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "y") {
         ev.preventDefault();
         handleRedo();
+      } else if (focusedEntryId && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          moveEntry(focusedEntryId, -1);
+        } else if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          moveEntry(focusedEntryId, 1);
+        } else if (ev.key.toLowerCase() === "e") {
+          ev.preventDefault();
+          toggleEntryTied(focusedEntryId);
+        } else if (ev.key.toLowerCase() === "h") {
+          ev.preventDefault();
+          toggleEntryHidden(focusedEntryId);
+        } else if (ev.key.toLowerCase() === "d") {
+          ev.preventDefault();
+          const targetEntry = entries.find((e) => e.id === focusedEntryId);
+          if (targetEntry) setDuelChallenger(targetEntry);
+        }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isAdmin, editMode, handleUndo, handleRedo]);
+  }, [isAdmin, editMode, handleUndo, handleRedo, focusedEntryId, entries]);
 
   function toggleEntryTied(entryId: string) {
     const current = entries.find((e) => e.id === entryId);
@@ -579,6 +782,7 @@ export function PowerConsensusSection({
     if (chosen.length < 2) return;
     const firstId = chosen[0]!.id;
     const followerIds = new Set(chosen.slice(1).map((e) => e.id));
+    const groupName = batchTieLabel.trim() || undefined;
     setEntries((prev) => {
       const ranked = prev.filter((e) => !e.hidden);
       const unranked = prev.filter((e) => e.hidden);
@@ -586,22 +790,40 @@ export function PowerConsensusSection({
       if (anchorIdx < 0) return prev;
       const withoutFollowers = ranked.filter((e) => !followerIds.has(e.id));
       const newAnchorIdx = withoutFollowers.findIndex((e) => e.id === firstId);
-      const followers = chosen.slice(1).map((e) => ({ ...e, tiedWithPrev: true }));
+      if (groupName && withoutFollowers[newAnchorIdx]) {
+        withoutFollowers[newAnchorIdx] = {
+          ...withoutFollowers[newAnchorIdx]!,
+          tieGroupLabel: groupName,
+        };
+      }
+      const followers = chosen.slice(1).map((e) => ({
+        ...e,
+        tiedWithPrev: true,
+        ...(groupName ? { tieGroupLabel: groupName } : {}),
+      }));
       withoutFollowers.splice(newAnchorIdx + 1, 0, ...followers);
       return withSequentialRanks([...withoutFollowers, ...unranked]);
     });
     setEntryOverrides((prev) => {
       const next = { ...prev };
+      if (groupName) {
+        next[firstId] = { ...next[firstId], tieGroupLabel: groupName };
+      }
       for (const fid of followerIds) {
-        next[fid] = { ...next[fid], tiedWithPrev: true };
+        next[fid] = {
+          ...next[fid],
+          tiedWithPrev: true,
+          ...(groupName ? { tieGroupLabel: groupName } : {}),
+        };
       }
       return next;
     });
     setSelectedIds(new Set());
+    setBatchTieLabel("");
     setDirty(true);
     setSaveNotice({
       ok: true,
-      text: `${chosen.length} personnages groupés ex-æquo (=) au même rang !`,
+      text: `${chosen.length} personnages groupés ex-æquo (=)${groupName ? ` sous « ${groupName} »` : ""} !`,
     });
   }
 
@@ -841,7 +1063,12 @@ export function PowerConsensusSection({
         wikiSlug: updated.wikiSlug,
         hidden: updated.hidden ?? false,
         tiedWithPrev: updated.tiedWithPrev ?? false,
+        tieGroupLabel: updated.tieGroupLabel ?? "",
         tierId: updated.tierId,
+        feats: updated.feats,
+        reviewNote: updated.reviewNote ?? "",
+        needsReview: updated.needsReview ?? false,
+        faqSlug: updated.faqSlug ?? "",
       },
     }));
     if (updated.isCustom) {
@@ -962,6 +1189,7 @@ export function PowerConsensusSection({
           customEntries,
           generalOrder: entries.map((e) => e.id),
           scalingLinks,
+          snapshots,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -1020,12 +1248,21 @@ export function PowerConsensusSection({
     return visibleRoster.filter((entry) => {
       if (continuityAllowedSagas && !continuityAllowedSagas.has(entry.sagaId)) return false;
       if (activeSaga !== "ALL" && entry.sagaId !== activeSaga) return false;
+      if (charFilter !== "ALL" && entry.wikiSlug !== charFilter) return false;
       if (tierFilter !== "ALL") {
         const effectiveTier = entry.tierId ?? deriveDefaultTierId(entry);
         if (effectiveTier !== tierFilter) return false;
       }
+      if (featFilter !== "ALL") {
+        const effectiveFeats = entry.feats ?? deriveDefaultFeats(entry);
+        if (!effectiveFeats.includes(featFilter)) return false;
+      }
       if (scopeFilter === "curated" && !entry.curated) return false;
       if (scopeFilter === "variants" && !entry.isVariant) return false;
+      if (scopeFilter === "official_bp" && !entry.officialPowerNote) return false;
+      if (scopeFilter === "tied" && (rankCounts.get(entry.rank) ?? 0) <= 1) return false;
+      if (scopeFilter === "hot_debates" && (votesMap[entry.id]?.debate ?? 0) === 0) return false;
+      if (scopeFilter === "needs_review" && !entry.needsReview) return false;
       if (!q) return true;
       const saga = sagaMap.get(entry.sagaId);
       return (
@@ -1040,8 +1277,12 @@ export function PowerConsensusSection({
     visibleRoster,
     continuityAllowedSagas,
     activeSaga,
+    charFilter,
     tierFilter,
+    featFilter,
     scopeFilter,
+    rankCounts,
+    votesMap,
     search,
     sagaMap,
   ]);
@@ -1055,11 +1296,21 @@ export function PowerConsensusSection({
       .filter((g) => g.items.length > 0);
   }, [visibleSagas, filteredEntries]);
 
+  const groupedByTier = useMemo(() => {
+    return POWER_CONSENSUS_TIERS.map((tier) => ({
+      tier,
+      items: filteredEntries.filter((e) => (e.tierId ?? deriveDefaultTierId(e)) === tier.id),
+    })).filter((g) => g.items.length > 0);
+  }, [filteredEntries]);
+
   const isSearchingOrFiltered =
     Boolean(search.trim()) ||
     activeSaga !== "ALL" ||
+    charFilter !== "ALL" ||
     continuityFilter !== "all" ||
-    tierFilter !== "ALL";
+    tierFilter !== "ALL" ||
+    featFilter !== "ALL" ||
+    scopeFilter !== "all";
 
   return (
     <section
@@ -1119,18 +1370,51 @@ export function PowerConsensusSection({
                 {editMode ? "Quitter l'Atelier Admin" : "Ouvrir l'Atelier Admin"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                const first = visibleRoster[0]?.id ?? entries[0]?.id ?? "";
-                const second = visibleRoster[1]?.id ?? entries[1]?.id ?? first;
-                if (first) setComparePair({ leftId: first, rightId: second });
-              }}
-              className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
-            >
-              <GitCompareArrows className="h-3.5 w-3.5" />
-              Comparer 1v1
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const first = visibleRoster[0]?.id ?? entries[0]?.id ?? "";
+                  const second = visibleRoster[1]?.id ?? entries[1]?.id ?? first;
+                  if (first) setComparePair({ leftId: first, rightId: second });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" />
+                Comparer 1v1
+              </button>
+              <button
+                type="button"
+                onClick={() => setProgressionSlug(characterChoices[0]?.slug ?? "son-goku")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/15 px-3 py-2 text-xs font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
+              >
+                <TrendingUp className="h-3.5 w-3.5" />
+                Courbe perso
+              </button>
+              <button
+                type="button"
+                onClick={() => exportTop10Png(entries, sagaMap)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Top 10 PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPresentationMode((v) => !v);
+                  if (!presentationMode) setEditMode(false);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  presentationMode
+                    ? "border-emerald-400 bg-emerald-400 text-black"
+                    : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/35 hover:text-white"
+                }`}
+              >
+                <MonitorPlay className="h-3.5 w-3.5" />
+                {presentationMode ? "Quitter Live" : "Mode Live"}
+              </button>
+            </div>
             <Link
               href="/faq"
               className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500/20 to-amber-500/20 px-4 py-2.5 text-xs font-bold text-white transition hover:brightness-125"
@@ -1239,7 +1523,7 @@ export function PowerConsensusSection({
       </div>
 
       {/* Sticky Admin Studio Bar */}
-      {isAdmin && editMode && (
+      {isAdmin && editMode && !presentationMode && (
         <div className="sticky top-16 z-30 flex flex-col gap-3 rounded-2xl border border-emerald-400/55 bg-[#0b1018]/95 p-4 shadow-2xl shadow-emerald-500/20 backdrop-blur-md xl:flex-row xl:items-center xl:justify-between">
           <div className="space-y-0.5">
             <p className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-300">
@@ -1252,9 +1536,12 @@ export function PowerConsensusSection({
               )}
             </p>
             <p className="text-xs text-white/70">
-              Glisse les cartes/lignes ou les bannières de Sagas pour réordonner, clique sur{" "}
-              <strong className="text-white">Modifier</strong> pour éditer nom/image/source/puissance,
-              ou ajoute une entrée.
+              Glisse ou clique sur une ligne puis utilise le clavier :{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">↑/↓</kbd> déplacer,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">E</kbd> ex-æquo,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">H</kbd> hors cl.,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">D</kbd> duel,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">Ctrl+Z</kbd> annuler.
             </p>
           </div>
 
@@ -1280,6 +1567,28 @@ export function PowerConsensusSection({
                 <Redo2 className="h-3.5 w-3.5" />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAuditModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                auditIssues.length > 0
+                  ? "border-amber-400/55 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                  : "border-emerald-400/45 bg-emerald-500/15 text-emerald-200"
+              }`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Audit ({auditIssues.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSnapshotsModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+            >
+              <History className="h-3.5 w-3.5" />
+              Snapshots ({snapshots.length})
+            </button>
 
             <button
               type="button"
@@ -1371,14 +1680,23 @@ export function PowerConsensusSection({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {selectedIds.size >= 2 && (
-              <button
-                type="button"
-                onClick={batchTieExAequo}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/55 bg-emerald-500/20 px-3 py-1.5 font-black text-emerald-200 hover:bg-emerald-500/35"
-              >
-                <Equal className="h-3.5 w-3.5" />
-                Grouper Ex-æquo (=)
-              </button>
+              <div className="inline-flex items-center gap-1">
+                <input
+                  type="text"
+                  value={batchTieLabel}
+                  onChange={(ev) => setBatchTieLabel(ev.target.value)}
+                  placeholder="Nom bloc (ex. Palier Anges)"
+                  className="w-40 rounded-xl border border-emerald-400/40 bg-black/70 px-2.5 py-1.5 text-xs text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={batchTieExAequo}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/55 bg-emerald-500/20 px-3 py-1.5 font-black text-emerald-200 hover:bg-emerald-500/35"
+                >
+                  <Equal className="h-3.5 w-3.5" />
+                  Grouper Ex-æquo (=)
+                </button>
+              </div>
             )}
             <button
               type="button"
@@ -1441,83 +1759,145 @@ export function PowerConsensusSection({
       )}
 
       {/* Interactive Scaling Chains & Contradiction Detector */}
-      <ScalingChainsPanel
-        entries={entries}
-        links={scalingLinks}
-        contradictions={contradictions}
-        isAdmin={isAdmin}
-        editMode={editMode}
-        onAddLink={handleAddScalingLink}
-        onDeleteLink={handleDeleteScalingLink}
-        onFixContradiction={handleFixContradiction}
-      />
+      {!presentationMode && (
+        <ScalingChainsPanel
+          entries={entries}
+          links={scalingLinks}
+          contradictions={contradictions}
+          isAdmin={isAdmin}
+          editMode={editMode}
+          onAddLink={handleAddScalingLink}
+          onDeleteLink={handleDeleteScalingLink}
+          onFixContradiction={handleFixContradiction}
+        />
+      )}
 
       {/* Primary Mode Switcher + Scope Filter + Search */}
+      {!presentationMode && (
       <div className="space-y-3 rounded-2xl border border-white/12 bg-gradient-to-r from-white/[0.04] via-white/[0.025] to-white/[0.04] p-4 backdrop-blur-md">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="inline-flex w-full rounded-xl border border-white/15 bg-black/50 p-1 xl:w-auto">
+          <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/50 p-1 xl:w-auto">
             <button
               type="button"
               onClick={() => setDisplayMode("by_saga")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
                 displayMode === "by_saga"
                   ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-black shadow-md shadow-orange-500/30"
                   : "text-white/70 hover:text-white"
               }`}
             >
-              <Layers className="h-4 w-4" />
-              Strates par Saga ({sagas.length})
+              <Layers className="h-3.5 w-3.5" />
+              Par Saga ({sagas.length})
             </button>
             <button
               type="button"
               onClick={() => setDisplayMode("general_list")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
                 displayMode === "general_list"
                   ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 text-black shadow-md shadow-cyan-500/30"
                   : "text-white/70 hover:text-white"
               }`}
             >
-              <ListOrdered className="h-4 w-4" />
-              Classement Général · Liste ({visibleRoster.length})
+              <ListOrdered className="h-3.5 w-3.5" />
+              Liste ({visibleRoster.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayMode("tier_list")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
+                displayMode === "tier_list"
+                  ? "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-amber-300 text-black shadow-md shadow-fuchsia-500/30"
+                  : "text-white/70 hover:text-white"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Tier List (T0–T6)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayMode("compact_table")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
+                displayMode === "compact_table"
+                  ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md shadow-emerald-500/30"
+                  : "text-white/70 hover:text-white"
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              Tableau Compact
             </button>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="inline-flex rounded-xl border border-white/12 bg-black/45 p-0.5 text-[11px] font-bold">
+            <div className="inline-flex flex-wrap rounded-xl border border-white/12 bg-black/45 p-0.5 text-[11px] font-bold">
               <button
                 type="button"
                 onClick={() => setScopeFilter("all")}
-                className={`rounded-lg px-2.5 py-1.5 transition ${
+                className={`rounded-lg px-2 py-1.5 transition ${
                   scopeFilter === "all" ? "bg-white text-black" : "text-white/65 hover:text-white"
                 }`}
               >
-                Tout ({visibleRoster.length})
+                Tout
               </button>
               <button
                 type="button"
                 onClick={() => setScopeFilter("curated")}
-                className={`rounded-lg px-2.5 py-1.5 transition ${
+                className={`rounded-lg px-2 py-1.5 transition ${
                   scopeFilter === "curated"
                     ? "bg-amber-400 text-black"
                     : "text-white/65 hover:text-white"
                 }`}
               >
-                Paliers sourcés ({curatedCount})
+                Sourcés ({curatedCount})
               </button>
               <button
                 type="button"
-                onClick={() => setScopeFilter("variants")}
-                className={`rounded-lg px-2.5 py-1.5 transition ${
-                  scopeFilter === "variants"
-                    ? "bg-fuchsia-400 text-black"
+                onClick={() => setScopeFilter("official_bp")}
+                className={`rounded-lg px-2 py-1.5 transition ${
+                  scopeFilter === "official_bp"
+                    ? "bg-emerald-400 text-black"
                     : "text-white/65 hover:text-white"
                 }`}
               >
-                Versions Sagas ({variantCount})
+                BP officiels ({bpCount})
               </button>
+              <button
+                type="button"
+                onClick={() => setScopeFilter("tied")}
+                className={`rounded-lg px-2 py-1.5 transition ${
+                  scopeFilter === "tied"
+                    ? "bg-cyan-400 text-black"
+                    : "text-white/65 hover:text-white"
+                }`}
+              >
+                Ex-æquo (=)
+              </button>
+              <button
+                type="button"
+                onClick={() => setScopeFilter("hot_debates")}
+                className={`rounded-lg px-2 py-1.5 transition ${
+                  scopeFilter === "hot_debates"
+                    ? "bg-orange-400 text-black"
+                    : "text-white/65 hover:text-white"
+                }`}
+              >
+                Débats
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setScopeFilter("needs_review")}
+                  className={`rounded-lg px-2 py-1.5 transition ${
+                    scopeFilter === "needs_review"
+                      ? "bg-rose-400 text-black"
+                      : "text-white/65 hover:text-white"
+                  }`}
+                >
+                  À revérifier ({reviewCount})
+                </button>
+              )}
             </div>
 
-            <div className="relative flex-1 sm:w-60">
+            <div className="relative flex-1 sm:w-56">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
               <input
                 type="search"
@@ -1564,10 +1944,7 @@ export function PowerConsensusSection({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">
-              Palier :
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={tierFilter}
               onChange={(ev) => setTierFilter(ev.target.value as TierFilter)}
@@ -1578,6 +1955,32 @@ export function PowerConsensusSection({
               {POWER_CONSENSUS_TIERS.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={featFilter}
+              onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
+              aria-label="Filtrer par exploit PWS"
+              className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-[11px] font-bold text-white focus:border-fuchsia-400 focus:outline-none"
+            >
+              <option value="ALL">Tous les Exploits</option>
+              {POWER_CONSENSUS_FEATS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={charFilter}
+              onChange={(ev) => setCharFilter(ev.target.value)}
+              aria-label="Filtrer toutes les versions d'un personnage"
+              className="max-w-[13rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-[11px] font-bold text-white focus:border-cyan-400 focus:outline-none"
+            >
+              <option value="ALL">Tous les personnages</option>
+              {characterChoices.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name} ({c.count} versions)
                 </option>
               ))}
             </select>
@@ -1634,6 +2037,7 @@ export function PowerConsensusSection({
           })}
         </div>
       </div>
+      )}
 
       {/* Results Area */}
       {filteredEntries.length === 0 ? (
@@ -1647,6 +2051,8 @@ export function PowerConsensusSection({
               setActiveSaga("ALL");
               setContinuityFilter("all");
               setTierFilter("ALL");
+              setFeatFilter("ALL");
+              setCharFilter("ALL");
               setScopeFilter("all");
               setSearch("");
             }}
@@ -1654,6 +2060,262 @@ export function PowerConsensusSection({
           >
             Réinitialiser les filtres
           </button>
+        </div>
+      ) : displayMode === "tier_list" ? (
+        /* ── VISUAL TIER LIST VIEW (T0 - T6) (#7) ── */
+        <div className="space-y-4">
+          {groupedByTier.map(({ tier, items }) => (
+            <div
+              key={tier.id}
+              id={`pws-tier-${tier.id}`}
+              className="overflow-hidden rounded-2xl border border-white/12 bg-black/50 shadow-xl"
+            >
+              <div
+                className="flex items-center justify-between px-4 py-2.5"
+                style={{
+                  background: `linear-gradient(90deg, ${tier.accentHex}33, rgba(0,0,0,0.6))`,
+                  borderBottom: `1px solid ${tier.accentHex}44`,
+                }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="rounded-lg px-2.5 py-1 text-xs font-black text-black"
+                    style={{ backgroundColor: tier.accentHex }}
+                  >
+                    {tier.shortLabel}
+                  </span>
+                  <h2 className="text-sm font-black text-white sm:text-base">{tier.label}</h2>
+                </div>
+                <span className="rounded-full border border-white/15 bg-black/40 px-2.5 py-0.5 text-xs font-bold tabular-nums text-white/80">
+                  {items.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11">
+                {items.slice(0, isSearchingOrFiltered ? items.length : 55).map((entry) => {
+                  const isTied = (rankCounts.get(entry.rank) ?? 0) > 1;
+                  const saga = sagaMap.get(entry.sagaId) ?? sagas[0];
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => {
+                        if (isAdmin && editMode) setEditingEntry(entry);
+                        else {
+                          const partner = visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
+                          setComparePair({ leftId: entry.id, rightId: partner });
+                        }
+                      }}
+                      title={`#${entry.rank}${isTied ? " =" : ""} ${entry.name} — ${entry.formLabel} (${saga.shortLabel})`}
+                      className="group relative flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.03] p-1.5 text-center transition hover:border-amber-400/60 hover:bg-white/[0.08]"
+                    >
+                      <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-black/70 ring-1 ring-white/15">
+                        {entry.imageUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={entry.imageUrl}
+                            alt={entry.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover object-top transition group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xs font-black text-white/70">
+                            {entry.name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <span
+                          className={`absolute left-0.5 top-0.5 rounded px-1 text-[9px] font-black tabular-nums ${
+                            isTied ? "bg-emerald-400 text-black" : "bg-black/80 text-white"
+                          }`}
+                        >
+                          #{entry.rank}
+                          {isTied ? "=" : ""}
+                        </span>
+                      </div>
+                      <span className="mt-1 line-clamp-1 w-full text-[10px] font-bold text-white group-hover:text-amber-200">
+                        {entry.name}
+                      </span>
+                      <span className="line-clamp-1 w-full text-[9px] text-white/55">
+                        {entry.formLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : displayMode === "compact_table" ? (
+        /* ── ULTRA-COMPACT TABLE MODE (#1) ── */
+        <div className="overflow-x-auto rounded-2xl border border-emerald-400/35 bg-black/55 shadow-2xl">
+          <table className="w-full min-w-[680px] text-left text-xs">
+            <thead className="border-b border-white/12 bg-white/[0.04] text-[10px] font-black uppercase tracking-wider text-white/60">
+              <tr>
+                {isAdmin && editMode && <th className="w-8 px-2 py-2.5" />}
+                <th className="w-16 px-2.5 py-2.5">Rang</th>
+                <th className="px-2.5 py-2.5">Combattant &amp; Forme</th>
+                <th className="px-2.5 py-2.5">Palier</th>
+                <th className="px-2.5 py-2.5">Saga</th>
+                <th className="px-2.5 py-2.5">BP officiel</th>
+                <th className="px-2.5 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/8">
+              {filteredEntries
+                .slice(0, isSearchingOrFiltered ? filteredEntries.length : listLimit)
+                .map((entry) => {
+                  const saga = sagaMap.get(entry.sagaId) ?? sagas[0];
+                  const isTied = (rankCounts.get(entry.rank) ?? 0) > 1;
+                  const tier = getTierMeta(entry.tierId ?? deriveDefaultTierId(entry));
+                  const isSelected = selectedIds.has(entry.id);
+                  const isFocused = focusedEntryId === entry.id;
+                  return (
+                    <tr
+                      key={entry.id}
+                      onClick={() => isAdmin && editMode && setFocusedEntryId(entry.id)}
+                      className={`transition hover:bg-white/[0.05] ${
+                        isFocused ? "bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/50" : ""
+                      } ${isSelected ? "bg-cyan-500/12" : ""}`}
+                    >
+                      {isAdmin && editMode && (
+                        <td className="px-2 py-1.5">
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              toggleSelectId(entry.id);
+                            }}
+                            className={isSelected ? "text-cyan-300" : "text-white/35 hover:text-white"}
+                          >
+                            {isSelected ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
+                          </button>
+                        </td>
+                      )}
+                      <td className="px-2.5 py-1.5 font-black tabular-nums text-amber-300">
+                        #{entry.rank}
+                        {isTied ? " =" : ""}
+                      </td>
+                      <td className="px-2.5 py-1.5">
+                        <div className="flex items-center gap-2">
+                          {entry.imageUrl && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={entry.imageUrl}
+                              alt=""
+                              loading="lazy"
+                              className="h-7 w-7 shrink-0 rounded-md object-cover object-top"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <span className="font-bold text-white">{entry.name}</span>{" "}
+                            <span className="text-[11px] text-white/55">· {entry.formLabel}</span>
+                            {entry.tieGroupLabel && isTied && (
+                              <span className="ml-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-200">
+                                {entry.tieGroupLabel}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-1.5">
+                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}>
+                          {tier.shortLabel}
+                        </span>
+                      </td>
+                      <td className="px-2.5 py-1.5">
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}>
+                          {saga.shortLabel}
+                        </span>
+                      </td>
+                      <td className="px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-emerald-200">
+                        {entry.officialPowerNote ?? "—"}
+                      </td>
+                      <td className="px-2.5 py-1.5 text-right">
+                        {isAdmin && editMode ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleEntryTied(entry.id)}
+                              title="Ex-æquo (=)"
+                              className={`rounded border p-1 ${
+                                entry.tiedWithPrev
+                                  ? "border-emerald-400 bg-emerald-500/30 text-emerald-100"
+                                  : "border-white/15 text-white/70 hover:text-emerald-200"
+                              }`}
+                            >
+                              <Equal className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveEntry(entry.id, -1)}
+                              className="rounded border border-white/15 p-1 text-white/75 hover:text-cyan-300"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveEntry(entry.id, 1)}
+                              className="rounded border border-white/15 p-1 text-white/75 hover:text-cyan-300"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDuelChallenger(entry)}
+                              title="Duel A vs B"
+                              className="rounded border border-amber-400/40 p-1 text-amber-200"
+                            >
+                              <Swords className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleEntryNeedsReview(entry.id)}
+                              title="Marquer À revérifier"
+                              className={`rounded border p-1 ${
+                                entry.needsReview
+                                  ? "border-rose-400 bg-rose-500/25 text-rose-200"
+                                  : "border-white/15 text-white/60 hover:text-rose-200"
+                              }`}
+                            >
+                              <Flag className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingEntry(entry)}
+                              className="rounded border border-emerald-400/45 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200"
+                            >
+                              Éditer
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const partner = visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
+                              setComparePair({ leftId: entry.id, rightId: partner });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200"
+                          >
+                            <GitCompareArrows className="h-3 w-3" />
+                            1v1
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          {!isSearchingOrFiltered && filteredEntries.length > listLimit && (
+            <div className="flex justify-center gap-2 border-t border-white/10 p-3">
+              <button
+                type="button"
+                onClick={() => setListLimit((n) => n + 100)}
+                className="rounded-xl border border-cyan-400/45 bg-cyan-400/15 px-4 py-1.5 text-xs font-bold text-cyan-200"
+              >
+                Afficher +100 ({listLimit} / {filteredEntries.length})
+              </button>
+            </div>
+          )}
         </div>
       ) : displayMode === "general_list" ? (
         /* ── UNIFIED GENERAL RANKING LIST ── */
@@ -1774,6 +2436,32 @@ export function PowerConsensusSection({
                           >
                             {saga.shortLabel}
                           </span>
+                          {entry.tieGroupLabel && isTied && (
+                            <span className="inline-flex items-center rounded-md border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
+                              {entry.tieGroupLabel}
+                            </span>
+                          )}
+                          {(entry.feats ?? []).slice(0, 2).map((fid) => {
+                            const fm = POWER_CONSENSUS_FEATS.find((f) => f.id === fid);
+                            return fm ? (
+                              <span
+                                key={fid}
+                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9px] font-bold ${fm.cls}`}
+                                title={fm.label}
+                              >
+                                {fm.shortLabel}
+                              </span>
+                            ) : null;
+                          })}
+                          {isAdmin && entry.needsReview && (
+                            <span
+                              title={entry.reviewNote || "Marqué à revérifier"}
+                              className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
+                            >
+                              <Flag className="h-2.5 w-2.5" />
+                              À revérifier
+                            </span>
+                          )}
                           {entry.curated && (
                             <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
                               Sourcé
@@ -1918,7 +2606,43 @@ export function PowerConsensusSection({
                           </form>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCommunityVote(entry.id, "agree")}
+                            title="D'accord avec ce placement"
+                            className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
+                              votesMap[entry.id]?.mine === "agree"
+                                ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
+                                : "border-white/12 bg-white/[0.04] text-white/65 hover:border-emerald-400/50 hover:text-emerald-200"
+                            }`}
+                          >
+                            <ThumbsUp className="h-3 w-3" />
+                            <span>{votesMap[entry.id]?.agree ?? 0}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCommunityVote(entry.id, "debate")}
+                            title="Signaler un débat sur ce placement"
+                            className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
+                              votesMap[entry.id]?.mine === "debate"
+                                ? "border-orange-400 bg-orange-500/25 text-orange-200"
+                                : "border-white/12 bg-white/[0.04] text-white/65 hover:border-orange-400/50 hover:text-orange-200"
+                            }`}
+                          >
+                            <Flame className="h-3 w-3" />
+                            <span>{votesMap[entry.id]?.debate ?? 0}</span>
+                          </button>
+                          {entry.faqSlug && (
+                            <Link
+                              href={`/faq/${entry.faqSlug}`}
+                              title="Lire le dossier FAQ associé"
+                              className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-1 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
+                            >
+                              <FileText className="h-3 w-3" />
+                              FAQ
+                            </Link>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -2157,10 +2881,57 @@ export function PowerConsensusSection({
                               </span>
                               {isTied && (
                                 <span className="inline-flex items-center gap-0.5 rounded-md border border-emerald-400/50 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
-                                  Ex-æquo #{entry.rank}
+                                  {entry.tieGroupLabel ? `${entry.tieGroupLabel} (#${entry.rank})` : `Ex-æquo #${entry.rank}`}
                                 </span>
                               )}
-                              {entry.curated && (
+                              {(entry.feats ?? []).slice(0, 2).map((fid) => {
+                                const fm = POWER_CONSENSUS_FEATS.find((f) => f.id === fid);
+                                return fm ? (
+                                  <span
+                                    key={fid}
+                                    className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9px] font-bold ${fm.cls}`}
+                                    title={fm.label}
+                                  >
+                                    {fm.shortLabel}
+                                  </span>
+                                ) : null;
+                              })}
+                              {isAdmin && entry.needsReview && (
+                                <span
+                                  title={entry.reviewNote || "Marqué à revérifier"}
+                                  className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
+                                >
+                                  <Flag className="h-2.5 w-2.5" />
+                                  À revérifier
+                                </span>
+                              )}
+                              {entry.tieGroupLabel && isTied && (
+                            <span className="inline-flex items-center rounded-md border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
+                              {entry.tieGroupLabel}
+                            </span>
+                          )}
+                          {(entry.feats ?? []).slice(0, 2).map((fid) => {
+                            const fm = POWER_CONSENSUS_FEATS.find((f) => f.id === fid);
+                            return fm ? (
+                              <span
+                                key={fid}
+                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9px] font-bold ${fm.cls}`}
+                                title={fm.label}
+                              >
+                                {fm.shortLabel}
+                              </span>
+                            ) : null;
+                          })}
+                          {isAdmin && entry.needsReview && (
+                            <span
+                              title={entry.reviewNote || "Marqué à revérifier"}
+                              className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
+                            >
+                              <Flag className="h-2.5 w-2.5" />
+                              À revérifier
+                            </span>
+                          )}
+                          {entry.curated && (
                                 <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
                                   Palier sourcé
                                 </span>
@@ -2320,7 +3091,33 @@ export function PowerConsensusSection({
                                 <BookOpen className="h-3 w-3 shrink-0 text-amber-300/85" />
                                 <span className="truncate">{entry.source}</span>
                               </p>
-                              <div className="flex shrink-0 items-center gap-1.5">
+                              <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCommunityVote(entry.id, "agree")}
+                                  title="D'accord avec ce placement"
+                                  className={`inline-flex items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
+                                    votesMap[entry.id]?.mine === "agree"
+                                      ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
+                                      : "border-white/12 bg-white/[0.04] text-white/60 hover:text-emerald-200"
+                                  }`}
+                                >
+                                  <ThumbsUp className="h-2.5 w-2.5" />
+                                  {votesMap[entry.id]?.agree ?? 0}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCommunityVote(entry.id, "debate")}
+                                  title="Débat sur ce placement"
+                                  className={`inline-flex items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
+                                    votesMap[entry.id]?.mine === "debate"
+                                      ? "border-orange-400 bg-orange-500/25 text-orange-200"
+                                      : "border-white/12 bg-white/[0.04] text-white/60 hover:text-orange-200"
+                                  }`}
+                                >
+                                  <Flame className="h-2.5 w-2.5" />
+                                  {votesMap[entry.id]?.debate ?? 0}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -2329,16 +3126,16 @@ export function PowerConsensusSection({
                                     setComparePair({ leftId: entry.id, rightId: partner });
                                   }}
                                   title={`Comparer ${entry.name} en 1v1`}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-1 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-500/25"
                                 >
                                   <GitCompareArrows className="h-3 w-3" />
                                   1v1
                                 </button>
                                 <Link
                                   href={`/wiki/characters/${entry.wikiSlug}`}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2 py-1 text-[10px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
                                 >
-                                  Fiche Wiki
+                                  Wiki
                                   <ArrowUpRight className="h-3 w-3" />
                                 </Link>
                               </div>
@@ -2606,6 +3403,89 @@ export function PowerConsensusSection({
                   />
                   <span>Ex-æquo (=) avec le rang au-dessus</span>
                 </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Nom du bloc Ex-æquo (optionnel)</span>
+                  <input
+                    value={editingEntry.tieGroupLabel ?? ""}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        tieGroupLabel: ev.target.value || undefined,
+                      })
+                    }
+                    placeholder="ex. Palier des 12 Anges"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-white/80">Slug dossier FAQ associé (optionnel)</span>
+                  <input
+                    value={editingEntry.faqSlug ?? ""}
+                    onChange={(ev) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        faqSlug: ev.target.value || undefined,
+                      })
+                    }
+                    placeholder="ex. kid-buu-ennemi-plus-terrifiant"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-fuchsia-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="font-semibold text-white/80">Exploits &amp; Attributs (Feats PWS)</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {POWER_CONSENSUS_FEATS.map((f) => {
+                    const currentFeats = editingEntry.feats ?? [];
+                    const active = currentFeats.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          const next = active
+                            ? currentFeats.filter((x) => x !== f.id)
+                            : [...currentFeats, f.id].slice(0, 6);
+                          setEditingEntry({ ...editingEntry, feats: next });
+                        }}
+                        className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                          active
+                            ? f.cls
+                            : "border-white/12 bg-white/[0.03] text-white/55 hover:text-white"
+                        }`}
+                      >
+                        {f.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid gap-3 rounded-xl border border-rose-400/25 bg-rose-500/[0.06] p-3 sm:grid-cols-[auto_1fr] sm:items-center">
+                <label className="flex items-center gap-2 font-semibold text-rose-200">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingEntry.needsReview)}
+                    onChange={(ev) =>
+                      setEditingEntry({ ...editingEntry, needsReview: ev.target.checked })
+                    }
+                    className="h-4 w-4 accent-rose-400"
+                  />
+                  <span>À revérifier (privé)</span>
+                </label>
+                <input
+                  value={editingEntry.reviewNote ?? ""}
+                  onChange={(ev) =>
+                    setEditingEntry({ ...editingEntry, reviewNote: ev.target.value || undefined })
+                  }
+                  placeholder="Note privée Admin (visible uniquement par toi)..."
+                  className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-rose-400 focus:outline-none"
+                />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-[1fr_5rem] sm:items-end">
@@ -2997,6 +3877,75 @@ export function PowerConsensusSection({
           initialLeftId={comparePair.leftId}
           initialRightId={comparePair.rightId}
           onClose={() => setComparePair(null)}
+        />
+      )}
+      {/* ── FLOATING QUICK-JUMP RAIL (#19) ── */}
+      {!presentationMode && (
+        <nav
+          aria-label="Navigation rapide Paliers"
+          className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1 rounded-2xl border border-white/12 bg-[#0b0d17]/90 p-1.5 shadow-2xl backdrop-blur-md 2xl:flex"
+        >
+          <a
+            href="#power-consensus"
+            title="Haut de page"
+            className="rounded-lg px-2 py-1 text-center text-[10px] font-black text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            TOP
+          </a>
+          {POWER_CONSENSUS_TIERS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setTierFilter(tierFilter === t.id ? "ALL" : t.id);
+                window.scrollTo({ top: 320, behavior: "smooth" });
+              }}
+              title={t.label}
+              className={`rounded-lg px-2 py-1 text-[10px] font-black transition ${
+                tierFilter === t.id
+                  ? "bg-amber-400 text-black"
+                  : "text-white/75 hover:bg-white/10 hover:text-white"
+              }`}
+              style={tierFilter === t.id ? undefined : { color: t.accentHex }}
+            >
+              {t.shortLabel}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {/* ── MODAL 6: CONSISTENCY AUDIT (#2) ── */}
+      {showAuditModal && (
+        <AuditModal
+          issues={auditIssues}
+          entries={entries}
+          isAdmin={isAdmin}
+          onEditEntry={(entry) => setEditingEntry(entry)}
+          onClose={() => setShowAuditModal(false)}
+        />
+      )}
+
+      {/* ── MODAL 7: SNAPSHOTS & VERSIONING (#4) ── */}
+      {showSnapshotsModal && (
+        <SnapshotsModal
+          snapshots={snapshots}
+          entries={entries}
+          onSaveSnapshot={handleSaveSnapshot}
+          onRestoreSnapshot={handleRestoreSnapshot}
+          onDeleteSnapshot={handleDeleteSnapshot}
+          onImportJson={handleImportJson}
+          onClose={() => setShowSnapshotsModal(false)}
+        />
+      )}
+
+      {/* ── MODAL 8: CHARACTER PROGRESSION CURVE (#8) ── */}
+      {progressionSlug && (
+        <CharacterProgressionModal
+          initialSlug={progressionSlug}
+          entries={entries}
+          sagas={sagas}
+          sagaMap={sagaMap}
+          onClose={() => setProgressionSlug(null)}
         />
       )}
     </section>

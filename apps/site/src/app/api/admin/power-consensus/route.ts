@@ -10,6 +10,7 @@ import {
   type PowerConsensusSagaId,
   type PowerConsensusSagaMetaOverride,
   type PowerConsensusScalingLink,
+  type PowerConsensusSnapshot,
 } from "@/lib/power-consensus";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
     customEntries?: PowerConsensusCustomEntry[];
     generalOrder?: string[];
     scalingLinks?: PowerConsensusScalingLink[];
+    snapshots?: PowerConsensusSnapshot[];
   } | null;
 
   if (!body) {
@@ -62,6 +64,7 @@ export async function POST(req: NextRequest) {
       customEntries: body.customEntries,
       generalOrder: body.generalOrder,
       scalingLinks: body.scalingLinks,
+      snapshots: body.snapshots,
     });
 
     return NextResponse.json(

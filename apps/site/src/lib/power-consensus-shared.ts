@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Client-safe shared types, Tier metadata, Continuity definitions,
- * Scaling Chain types/helpers and Ex-aequo rank computation for the
- * Dragon Ball FR Power Scaling Consensus Studio (/faq).
+ * Feat tags, Official Multipliers, Snapshots, Audit Engine, Scaling Links
+ * and Ex-aequo rank computation for Dragon Ball FR Power Scaling (/pws).
  */
 
 export type PowerConsensusSagaId =
@@ -44,6 +44,85 @@ export type PowerConsensusContinuityId =
 
 export type PowerConsensusScalingOp = ">" | ">=" | "≈" | "≫" | "one-shot";
 
+export type PowerConsensusFeatTag =
+  | "multiversel"
+  | "universel"
+  | "galactique"
+  | "solaire"
+  | "planetaire"
+  | "hax"
+  | "immortalite"
+  | "regeneration"
+  | "vitesse-mftl";
+
+export interface PowerConsensusFeatMeta {
+  id: PowerConsensusFeatTag;
+  label: string;
+  shortLabel: string;
+  cls: string;
+}
+
+export const POWER_CONSENSUS_FEATS: readonly PowerConsensusFeatMeta[] = [
+  {
+    id: "multiversel",
+    label: "Multiversel / Cosmique",
+    shortLabel: "Multiversel",
+    cls: "border-amber-300/60 bg-amber-400/20 text-amber-200",
+  },
+  {
+    id: "universel",
+    label: "Destruction Universelle",
+    shortLabel: "Universel",
+    cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
+  },
+  {
+    id: "galactique",
+    label: "Niveau Galactique",
+    shortLabel: "Galactique",
+    cls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
+  },
+  {
+    id: "solaire",
+    label: "Système Solaire",
+    shortLabel: "Solaire",
+    cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
+  },
+  {
+    id: "planetaire",
+    label: "Planétaire / Stellaire",
+    shortLabel: "Planétaire",
+    cls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+  },
+  {
+    id: "hax",
+    label: "Hax / Hakai / Magie / Temps",
+    shortLabel: "Hax",
+    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+  },
+  {
+    id: "immortalite",
+    label: "Immortalité / Invulnérabilité",
+    shortLabel: "Immortel",
+    cls: "border-yellow-300/55 bg-yellow-400/20 text-yellow-200",
+  },
+  {
+    id: "regeneration",
+    label: "Régénération cellulaire / magique",
+    shortLabel: "Régén.",
+    cls: "border-pink-400/55 bg-pink-500/20 text-pink-200",
+  },
+  {
+    id: "vitesse-mftl",
+    label: "Vitesse MFTL+ / Téléportation",
+    shortLabel: "MFTL+",
+    cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
+  },
+];
+
+export const VALID_FEAT_TAGS = new Set<PowerConsensusFeatTag>(
+  POWER_CONSENSUS_FEATS.map((f) => f.id),
+);
+
 export interface PowerConsensusScalingLink {
   id: string;
   fromId: string;
@@ -51,6 +130,17 @@ export interface PowerConsensusScalingLink {
   op: PowerConsensusScalingOp;
   source: string;
   note?: string;
+  /** Optional internal link to a manga chapter, episode, databook or FAQ dossier on dragonballfr.com */
+  evidenceUrl?: string;
+}
+
+export interface PowerConsensusSnapshot {
+  id: string;
+  label: string;
+  createdAt: string;
+  generalOrder: string[];
+  tiedEntryIds: string[];
+  entryCount: number;
 }
 
 export interface PowerConsensusTierMeta {
@@ -225,9 +315,61 @@ export const SCALING_OP_LABELS: Record<
   },
 };
 
+export interface OfficialMultiplierInfo {
+  label: string;
+  factor: string;
+  source: string;
+}
+
 /**
- * Canonical seeded scaling links used as initial reference before/alongside Admin edits.
- * Only links whose both endpoints exist in the resolved entries are displayed.
+ * Official Dragon Ball transformation multipliers (Manga, Daizenshuu 7, Super Exciting Guide).
+ */
+export function detectOfficialMultiplier(entry: {
+  name: string;
+  formLabel: string;
+}): OfficialMultiplierInfo | null {
+  const hay = `${entry.name} ${entry.formLabel}`.toLowerCase();
+  if (/kai[oō]ken\s*(?:×|x)?\s*20/.test(hay)) {
+    return { label: "Kaiōken ×20", factor: "×20", source: "Manga T.26 Ch. 313" };
+  }
+  if (/kai[oō]ken\s*(?:×|x)?\s*10/.test(hay)) {
+    return { label: "Kaiōken ×10", factor: "×10", source: "Manga T.26 Ch. 312" };
+  }
+  if (/kai[oō]ken\s*(?:×|x)?\s*4/.test(hay)) {
+    return { label: "Kaiōken ×4", factor: "×4", source: "Manga T.19 Ch. 231" };
+  }
+  if (/kai[oō]ken\s*(?:×|x)?\s*3/.test(hay)) {
+    return { label: "Kaiōken ×3", factor: "×3", source: "Manga T.19 Ch. 229" };
+  }
+  if (/kai[oō]ken\s*(?:×|x)?\s*2/.test(hay)) {
+    return { label: "Kaiōken ×2", factor: "×2", source: "Manga T.19 Ch. 227" };
+  }
+  if (/oozaru|singe g[eé]ant|gorille/.test(hay) && !/dor[eé]|golden/.test(hay)) {
+    return { label: "Oozaru (Singe Géant)", factor: "×10", source: "Manga T.20 Ch. 233 (Vegeta)" };
+  }
+  if (/super saiyan 3|\bssj3\b/.test(hay)) {
+    return { label: "Super Saiyan 3", factor: "×400 (×4 SSJ2)", source: "Super Exciting Guide p. 62" };
+  }
+  if (/super saiyan 2|\bssj2\b/.test(hay)) {
+    return { label: "Super Saiyan 2", factor: "×100 (×2 SSJ)", source: "Super Exciting Guide p. 62" };
+  }
+  if (
+    /super saiyan\b|\bssj\b/.test(hay) &&
+    !/blue|god|ros[eé]|ssjb|ssjg|ssj4|ssj3|ssj2|4/.test(hay)
+  ) {
+    return { label: "Super Saiyan", factor: "×50", source: "Daizenshuu 7 & SEG p. 62" };
+  }
+  if (/vegetto|vegito|kefla|kafla|zamasu fusion/.test(hay)) {
+    return { label: "Fusion Potara", factor: "A × B (SEG)", source: "Super Exciting Guide p. 63" };
+  }
+  if (/gogeta|gotenks/.test(hay)) {
+    return { label: "Fusion Métamol", factor: "Somme × dizaines", source: "DBS : Broly & SEG" };
+  }
+  return null;
+}
+
+/**
+ * Seeded scaling links used as initial reference before/alongside Admin edits.
  */
 export const DEFAULT_POWER_SCALING_LINKS: readonly PowerConsensusScalingLink[] = [
   {
@@ -317,7 +459,7 @@ export function isFullAngelEntry(entry: { wikiSlug: string; name: string; formLa
 }
 
 /**
- * Automatically derives a canonical Power Tier from rank & metadata if no manual tierId override is set.
+ * Automatically derives a Power Tier from rank & metadata if no manual tierId override is set.
  */
 export function deriveDefaultTierId(entry: {
   rank: number;
@@ -381,6 +523,40 @@ export function getTierMeta(tierId: PowerConsensusTierId): PowerConsensusTierMet
   );
 }
 
+export function deriveDefaultFeats(entry: {
+  tierId?: PowerConsensusTierId;
+  wikiSlug: string;
+  name: string;
+  formLabel: string;
+  justification: string;
+}): PowerConsensusFeatTag[] {
+  const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel} ${entry.justification}`.toLowerCase();
+  const tags: PowerConsensusFeatTag[] = [];
+  if (entry.tierId === "tier-0-cosmique") tags.push("multiversel");
+  else if (entry.tierId === "tier-1-divin" || entry.tierId === "tier-2-universel") tags.push("universel");
+  else if (entry.tierId === "tier-3-galactique") tags.push("galactique");
+  else if (entry.tierId === "tier-4-solaire") tags.push("solaire");
+  else if (entry.tierId === "tier-5-planetaire") tags.push("planetaire");
+
+  if (/\b(hakai|destruction|temps|hit|guldo|babidi|buu|moro|zeno|ange|whis|vados|mafuba|dabra|janemba)\b/.test(hay)) {
+    tags.push("hax");
+  }
+  if (/\b(immortel|zamasu|garlic)\b/.test(hay)) {
+    tags.push("immortalite");
+  }
+  if (/\b(buu|boo|cell|piccolo|namek|zamasu|moro|metal-cooler)\b/.test(hay)) {
+    tags.push("regeneration");
+  }
+  if (
+    entry.tierId === "tier-0-cosmique" ||
+    entry.tierId === "tier-1-divin" ||
+    /\b(dyspo|whis|vados|instant|t[eé]l[eé]portation|ultra instinct)\b/.test(hay)
+  ) {
+    tags.push("vitesse-mftl");
+  }
+  return tags.slice(0, 3);
+}
+
 /**
  * Computes dense shared ranks across a list of entries:
  * - Hidden entries get rank = 0 and tiedWithPrev = false.
@@ -417,9 +593,6 @@ export interface ScalingContradiction {
   reason: string;
 }
 
-/**
- * Evaluates all scaling links against current active ranks and returns any violated links.
- */
 export function detectScalingContradictions(
   links: readonly PowerConsensusScalingLink[],
   entryMap: ReadonlyMap<string, { rank: number; hidden?: boolean; name: string }>,
@@ -460,4 +633,148 @@ export function detectScalingContradictions(
     }
   }
   return contradictions;
+}
+
+export interface PwsAuditIssue {
+  id: string;
+  kind: "form_inversion" | "bp_inversion" | "missing_image" | "missing_source";
+  severity: "high" | "medium" | "low";
+  entryId: string;
+  otherEntryId?: string;
+  message: string;
+}
+
+function parseOfficialBpNumber(raw?: string): number | null {
+  if (!raw) return null;
+  if (/kili/i.test(raw)) return null; // Kili is a different unit than BP
+  const cleaned = raw.replace(/\s+/g, "").replace(/,/g, ".");
+  const m = cleaned.match(/(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  let val = Number(m[1]);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  const lower = raw.toLowerCase();
+  if (lower.includes("milliard") || lower.includes("billion")) val *= 1e9;
+  else if (lower.includes("million")) val *= 1e6;
+  return val;
+}
+
+function formLadderLevel(formLabel: string, name: string): number | null {
+  const hay = `${name} ${formLabel}`.toLowerCase();
+  if (/ultra instinct|ultra ego|beast/.test(hay)) return 7;
+  if (/super saiyan blue|ssjb|ssgss|\bros[eé]\b/.test(hay)) return 6;
+  if (/super saiyan god|ssjg/.test(hay)) return 5;
+  if (/super saiyan 4|\bssj4\b/.test(hay)) return 5;
+  if (/super saiyan 3|\bssj3\b/.test(hay)) return 4;
+  if (/super saiyan 2|\bssj2\b/.test(hay)) return 3;
+  if (/super saiyan|\bssj\b/.test(hay)) return 2;
+  if (/forme de base|base\b|normal/.test(hay)) return 1;
+  return null;
+}
+
+/**
+ * Automated PWS consistency audit: detects form inversions in the same saga,
+ * official Battle Power inversions, missing portraits, and missing sources.
+ */
+export function runPwsConsistencyAudit(
+  entries: ReadonlyArray<{
+    id: string;
+    rank: number;
+    hidden?: boolean;
+    sagaId: PowerConsensusSagaId;
+    wikiSlug: string;
+    name: string;
+    formLabel: string;
+    officialPowerNote?: string;
+    imageUrl: string | null;
+    source: string;
+  }>,
+): PwsAuditIssue[] {
+  const issues: PwsAuditIssue[] = [];
+  const active = entries.filter((e) => !e.hidden && e.rank > 0);
+
+  // 1. Form ladder inversions for the same character in the same saga
+  const byCharSaga = new Map<string, typeof active>();
+  for (const e of active) {
+    const key = `${e.wikiSlug}::${e.sagaId}`;
+    const arr = byCharSaga.get(key) ?? [];
+    arr.push(e);
+    byCharSaga.set(key, arr);
+  }
+  for (const group of byCharSaga.values()) {
+    if (group.length < 2) continue;
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        const a = group[i]!;
+        const b = group[j]!;
+        const la = formLadderLevel(a.formLabel, a.name);
+        const lb = formLadderLevel(b.formLabel, b.name);
+        if (la !== null && lb !== null && la !== lb) {
+          const higher = la > lb ? a : b;
+          const lower = la > lb ? b : a;
+          if (higher.rank > lower.rank) {
+            issues.push({
+              id: `form-${higher.id}-${lower.id}`,
+              kind: "form_inversion",
+              severity: "high",
+              entryId: higher.id,
+              otherEntryId: lower.id,
+              message: `${higher.name} (${higher.formLabel}, #${higher.rank}) est classé sous ${lower.name} (${lower.formLabel}, #${lower.rank}) dans la même saga.`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Official BP inversions within the same saga
+  const bySaga = new Map<string, Array<{ entry: (typeof active)[number]; bp: number }>>();
+  for (const e of active) {
+    const bp = parseOfficialBpNumber(e.officialPowerNote);
+    if (bp !== null) {
+      const arr = bySaga.get(e.sagaId) ?? [];
+      arr.push({ entry: e, bp });
+      bySaga.set(e.sagaId, arr);
+    }
+  }
+  for (const group of bySaga.values()) {
+    const sortedByRank = [...group].sort((a, b) => a.entry.rank - b.entry.rank);
+    for (let i = 0; i < sortedByRank.length - 1; i++) {
+      const cur = sortedByRank[i]!;
+      const next = sortedByRank[i + 1]!;
+      if (next.bp > cur.bp * 1.15 && next.entry.rank > cur.entry.rank) {
+        issues.push({
+          id: `bp-${next.entry.id}-${cur.entry.id}`,
+          kind: "bp_inversion",
+          severity: "medium",
+          entryId: next.entry.id,
+          otherEntryId: cur.entry.id,
+          message: `${next.entry.name} (${next.entry.officialPowerNote}, #${next.entry.rank}) a un BP officiel supérieur à ${cur.entry.name} (${cur.entry.officialPowerNote}, #${cur.entry.rank}).`,
+        });
+      }
+    }
+  }
+
+  // 3. Missing image or source
+  for (const e of active) {
+    if (!e.imageUrl) {
+      issues.push({
+        id: `img-${e.id}`,
+        kind: "missing_image",
+        severity: "low",
+        entryId: e.id,
+        message: `${e.name} (#${e.rank}) n'a pas encore d'illustration.`,
+      });
+    }
+    if (!e.source || e.source.trim().length < 3) {
+      issues.push({
+        id: `src-${e.id}`,
+        kind: "missing_source",
+        severity: "low",
+        entryId: e.id,
+        message: `${e.name} (#${e.rank}) n'a pas de source renseignée.`,
+      });
+    }
+  }
+
+  return issues.slice(0, 120);
 }

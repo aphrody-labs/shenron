@@ -1,0 +1,771 @@
+// SPDX-License-Identifier: Apache-2.0
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Download,
+  History,
+  Pencil,
+  RotateCcw,
+  Save,
+  ShieldAlert,
+  TrendingUp,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import type {
+  PowerConsensusSagaMeta,
+  PowerConsensusSnapshot,
+  ResolvedPowerConsensusEntry,
+} from "@/lib/power-consensus";
+import {
+  deriveDefaultTierId,
+  detectOfficialMultiplier,
+  getTierMeta,
+  type PwsAuditIssue,
+} from "@/lib/power-consensus-shared";
+
+/* ── CANVAS PNG EXPORTERS (#14) ── */
+
+function triggerPngDownload(canvas: HTMLCanvasElement, filename: string) {
+  const link = document.createElement("a");
+  link.download = filename;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+export function exportTop10Png(
+  entries: ResolvedPowerConsensusEntry[],
+  sagaMap: Map<string, PowerConsensusSagaMeta>,
+  title = "TOP 10 CLASSEMENT PWS — DRAGONBALLFR.COM",
+) {
+  const top = entries.filter((e) => !e.hidden && e.rank > 0).slice(0, 10);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 820;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  // Cosmic background
+  const bg = ctx.createLinearGradient(0, 0, 1200, 820);
+  bg.addColorStop(0, "#0b0d17");
+  bg.addColorStop(0.5, "#151226");
+  bg.addColorStop(1, "#09131d");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 820);
+
+  // Header bar
+  const accent = ctx.createLinearGradient(40, 0, 1160, 0);
+  accent.addColorStop(0, "#fbbf24");
+  accent.addColorStop(0.5, "#e879f9");
+  accent.addColorStop(1, "#22d3ee");
+  ctx.fillStyle = accent;
+  ctx.fillRect(40, 36, 1120, 4);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(title, 40, 82);
+
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.font = "600 15px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Référentiel officiel Dragon Ball FR · https://dragonballfr.com/pws", 40, 108);
+
+  top.forEach((e, idx) => {
+    const y = 135 + idx * 64;
+    const saga = sagaMap.get(e.sagaId);
+    const tier = getTierMeta(e.tierId ?? deriveDefaultTierId(e));
+
+    ctx.fillStyle = idx < 3 ? "rgba(251, 191, 36, 0.12)" : "rgba(255, 255, 255, 0.05)";
+    ctx.fillRect(40, y, 1120, 54);
+    ctx.fillStyle = saga?.accentHex ?? "#22d3ee";
+    ctx.fillRect(40, y, 6, 54);
+
+    // Rank
+    ctx.fillStyle = idx === 0 ? "#fbbf24" : idx === 1 ? "#67e8f9" : idx === 2 ? "#fb923c" : "#e2e8f0";
+    ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`#${e.rank}${e.tiedWithPrev ? " =" : ""}`, 62, y + 35);
+
+    // Tier pill
+    ctx.fillStyle = tier.accentHex;
+    ctx.font = "800 14px system-ui, -apple-system, sans-serif";
+    ctx.fillText(tier.shortLabel, 145, y + 33);
+
+    // Name & Form
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 19px system-ui, -apple-system, sans-serif";
+    ctx.fillText(e.name.slice(0, 36), 195, y + 25);
+
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`${e.formLabel.slice(0, 55)} · ${saga?.shortLabel ?? ""}`, 195, y + 44);
+
+    // BP or Source on right
+    const rightText = e.officialPowerNote || e.source.slice(0, 34);
+    ctx.fillStyle = e.officialPowerNote ? "#6ee7b7" : "rgba(255,255,255,0.5)";
+    ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(rightText, 1140, y + 33);
+    ctx.textAlign = "left";
+  });
+
+  triggerPngDownload(canvas, "dragonballfr-pws-top10.png");
+}
+
+export function exportDuelPng(
+  left: ResolvedPowerConsensusEntry,
+  right: ResolvedPowerConsensusEntry,
+  sagaMap: Map<string, PowerConsensusSagaMeta>,
+  verdict: string,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 630;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+  bg.addColorStop(0, "#0b1120");
+  bg.addColorStop(0.5, "#191128");
+  bg.addColorStop(1, "#1c1016");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // Header
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("DUEL PWS 1v1 — DRAGONBALLFR.COM/PWS", 48, 56);
+
+  // Verdict bar
+  ctx.fillStyle = "rgba(251, 191, 36, 0.16)";
+  ctx.fillRect(48, 80, 1104, 48);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(verdict.slice(0, 95), 68, 111);
+
+  const drawSide = (entry: ResolvedPowerConsensusEntry, x: number, accent: string) => {
+    const saga = sagaMap.get(entry.sagaId);
+    const tier = getTierMeta(entry.tierId ?? deriveDefaultTierId(entry));
+    const mult = detectOfficialMultiplier(entry);
+
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.fillRect(x, 156, 510, 415);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, 156, 510, 6);
+
+    ctx.fillStyle = accent;
+    ctx.font = "900 32px system-ui, -apple-system, sans-serif";
+    ctx.fillText(entry.hidden ? "HORS CL." : `#${entry.rank}${entry.tiedWithPrev ? " =" : ""}`, x + 24, 212);
+
+    ctx.fillStyle = tier.accentHex;
+    ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+    ctx.fillText(tier.label, x + 24, 240);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 26px system-ui, -apple-system, sans-serif";
+    ctx.fillText(entry.name.slice(0, 28), x + 24, 285);
+
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = "700 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(entry.formLabel.slice(0, 44), x + 24, 315);
+
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`Saga : ${saga?.shortLabel ?? entry.sagaId}`, x + 24, 348);
+
+    if (entry.officialPowerNote) {
+      ctx.fillStyle = "#6ee7b7";
+      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`BP : ${entry.officialPowerNote.slice(0, 42)}`, x + 24, 382);
+    }
+    if (mult) {
+      ctx.fillStyle = "#f0abfc";
+      ctx.font = "700 14px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`Multiplicateur : ${mult.label} (${mult.factor})`, x + 24, 412);
+    }
+
+    ctx.fillStyle = "rgba(255,255,255,0.78)";
+    ctx.font = "500 14px system-ui, -apple-system, sans-serif";
+    const words = entry.justification.split(" ");
+    let line = "";
+    let ly = 455;
+    for (const w of words) {
+      if ((line + w).length > 56) {
+        ctx.fillText(line.trim(), x + 24, ly);
+        line = `${w} `;
+        ly += 21;
+        if (ly > 535) break;
+      } else {
+        line += `${w} `;
+      }
+    }
+    if (line.trim() && ly <= 535) ctx.fillText(line.trim(), x + 24, ly);
+
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`Source : ${entry.source.slice(0, 56)}`, x + 24, 554);
+  };
+
+  drawSide(left, 48, "#22d3ee");
+  drawSide(right, 642, "#fb923c");
+
+  // VS medallion
+  ctx.fillStyle = "#fbbf24";
+  ctx.beginPath();
+  ctx.arc(600, 360, 32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#000000";
+  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("VS", 600, 369);
+  ctx.textAlign = "left";
+
+  triggerPngDownload(canvas, `duel-${left.wikiSlug}-vs-${right.wikiSlug}.png`);
+}
+
+/* ── 1. CONSISTENCY AUDIT MODAL (#2) ── */
+
+export function AuditModal({
+  issues,
+  entries,
+  isAdmin,
+  onEditEntry,
+  onClose,
+}: {
+  issues: PwsAuditIssue[];
+  entries: ResolvedPowerConsensusEntry[];
+  isAdmin: boolean;
+  onEditEntry: (entry: ResolvedPowerConsensusEntry) => void;
+  onClose: () => void;
+}) {
+  const [filter, setFilter] = useState<"all" | PwsAuditIssue["kind"]>("all");
+  const entryMap = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
+
+  const filtered = useMemo(
+    () => (filter === "all" ? issues : issues.filter((i) => i.kind === filter)),
+    [issues, filter],
+  );
+
+  const counts = useMemo(
+    () => ({
+      form_inversion: issues.filter((i) => i.kind === "form_inversion").length,
+      bp_inversion: issues.filter((i) => i.kind === "bp_inversion").length,
+      missing_image: issues.filter((i) => i.kind === "missing_image").length,
+      missing_source: issues.filter((i) => i.kind === "missing_source").length,
+    }),
+    [issues],
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Audit d'incohérences PWS"
+    >
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <h3 className="flex items-center gap-2 text-base font-black text-white">
+            <ShieldAlert className="h-4 w-4 text-amber-300" />
+            Audit automatique d&apos;incohérences PWS ({issues.length})
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setFilter("all")}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              filter === "all"
+                ? "border-amber-400 bg-amber-400 text-black"
+                : "border-white/15 bg-white/[0.04] text-white/75"
+            }`}
+          >
+            Tout ({issues.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("form_inversion")}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              filter === "form_inversion"
+                ? "border-rose-400 bg-rose-400 text-black"
+                : "border-rose-400/35 bg-rose-500/10 text-rose-200"
+            }`}
+          >
+            Inversions de formes ({counts.form_inversion})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("bp_inversion")}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              filter === "bp_inversion"
+                ? "border-orange-400 bg-orange-400 text-black"
+                : "border-orange-400/35 bg-orange-500/10 text-orange-200"
+            }`}
+          >
+            Inversions de BP ({counts.bp_inversion})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("missing_image")}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              filter === "missing_image"
+                ? "border-cyan-400 bg-cyan-400 text-black"
+                : "border-cyan-400/35 bg-cyan-500/10 text-cyan-200"
+            }`}
+          >
+            Sans image ({counts.missing_image})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("missing_source")}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              filter === "missing_source"
+                ? "border-violet-400 bg-violet-400 text-black"
+                : "border-violet-400/35 bg-violet-500/10 text-violet-200"
+            }`}
+          >
+            Sans source ({counts.missing_source})
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {filtered.length === 0 ? (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-xs font-bold text-emerald-200">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              Aucune incohérence détectée dans cette catégorie !
+            </div>
+          ) : (
+            filtered.map((issue) => {
+              const target = entryMap.get(issue.entryId);
+              return (
+                <div
+                  key={issue.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/50 px-3.5 py-2.5 text-xs"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle
+                      className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                        issue.severity === "high"
+                          ? "text-rose-400"
+                          : issue.severity === "medium"
+                            ? "text-amber-300"
+                            : "text-cyan-300"
+                      }`}
+                    />
+                    <span className="text-white/85">{issue.message}</span>
+                  </div>
+                  {isAdmin && target && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onEditEntry(target);
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      Éditer
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── 2. SNAPSHOTS & VERSIONING MODAL (#4) ── */
+
+export function SnapshotsModal({
+  snapshots,
+  entries,
+  onSaveSnapshot,
+  onRestoreSnapshot,
+  onDeleteSnapshot,
+  onImportJson,
+  onClose,
+}: {
+  snapshots: PowerConsensusSnapshot[];
+  entries: ResolvedPowerConsensusEntry[];
+  onSaveSnapshot: (label: string) => void;
+  onRestoreSnapshot: (snap: PowerConsensusSnapshot) => void;
+  onDeleteSnapshot: (snapId: string) => void;
+  onImportJson: (order: string[], tiedIds: string[]) => void;
+  onClose: () => void;
+}) {
+  const [label, setLabel] = useState("");
+  const [diffSnapId, setDiffSnapId] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  const entryMap = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
+  const diffSnap = useMemo(
+    () => snapshots.find((s) => s.id === diffSnapId) ?? null,
+    [snapshots, diffSnapId],
+  );
+
+  const diffItems = useMemo(() => {
+    if (!diffSnap) return [];
+    const oldPos = new Map(diffSnap.generalOrder.map((id, i) => [id, i + 1]));
+    const active = entries.filter((e) => !e.hidden);
+    const changes: Array<{ entry: ResolvedPowerConsensusEntry; oldRank: number; newRank: number; delta: number }> = [];
+    active.forEach((e, idx) => {
+      const oldR = oldPos.get(e.id);
+      if (oldR !== undefined && oldR !== idx + 1) {
+        changes.push({ entry: e, oldRank: oldR, newRank: idx + 1, delta: oldR - (idx + 1) });
+      }
+    });
+    return changes.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 30);
+  }, [diffSnap, entries]);
+
+  function handleExportJson() {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      generalOrder: entries.map((e) => e.id),
+      tiedEntryIds: entries.filter((e) => e.tiedWithPrev).map((e) => e.id),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `pws-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleFileImport(ev: React.ChangeEvent<HTMLInputElement>) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as {
+          generalOrder?: unknown;
+          tiedEntryIds?: unknown;
+        };
+        if (!Array.isArray(parsed.generalOrder)) {
+          setImportError("Fichier JSON invalide (champ generalOrder manquant).");
+          return;
+        }
+        const order = parsed.generalOrder.filter((x): x is string => typeof x === "string");
+        const tied = Array.isArray(parsed.tiedEntryIds)
+          ? parsed.tiedEntryIds.filter((x): x is string => typeof x === "string")
+          : [];
+        onImportJson(order, tied);
+        setImportError(null);
+        onClose();
+      } catch {
+        setImportError("Impossible de lire ce fichier JSON.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Snapshots et historique du classement"
+    >
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-cyan-400/45 bg-[#0d1019] p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <h3 className="flex items-center gap-2 text-base font-black text-white">
+            <History className="h-4 w-4 text-cyan-300" />
+            Snapshots &amp; Versions ({snapshots.length}/15)
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (!label.trim()) return;
+            onSaveSnapshot(label.trim());
+            setLabel("");
+          }}
+          className="mt-4 flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            value={label}
+            onChange={(ev) => setLabel(ev.target.value)}
+            placeholder="Nom de la sauvegarde (ex. V1 avant révision Buu)..."
+            className="flex-1 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!label.trim()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-3.5 py-2 text-xs font-black text-black disabled:opacity-40"
+          >
+            <Save className="h-3.5 w-3.5" />
+            Créer snapshot
+          </button>
+        </form>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-b border-white/10 pb-4 text-xs">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 font-bold text-white/85 hover:border-cyan-400"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Exporter JSON
+          </button>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 font-bold text-white/85 hover:border-amber-400">
+            <Upload className="h-3.5 w-3.5" />
+            Importer JSON
+            <input type="file" accept="application/json" onChange={handleFileImport} className="hidden" />
+          </label>
+          {importError && <span className="text-rose-300">{importError}</span>}
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {snapshots.length === 0 ? (
+            <p className="text-xs text-white/55">
+              Aucun snapshot enregistré pour le moment. Crée une sauvegarde avant de gros changements !
+            </p>
+          ) : (
+            snapshots.map((snap) => (
+              <div
+                key={snap.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/50 px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <p className="font-black text-white">{snap.label}</p>
+                  <p className="text-[11px] text-white/55">
+                    {new Date(snap.createdAt).toLocaleString("fr-FR")} · {snap.entryCount} entrées
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setDiffSnapId(diffSnapId === snap.id ? null : snap.id)}
+                    className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/30"
+                  >
+                    {diffSnapId === snap.id ? "Masquer diff" : "Comparer"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRestoreSnapshot(snap);
+                      onClose();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Restaurer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSnapshot(snap.id)}
+                    className="rounded-lg p-1 text-white/50 hover:bg-rose-500/20 hover:text-rose-200"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {diffSnap && (
+          <div className="mt-4 space-y-2 rounded-2xl border border-cyan-400/35 bg-cyan-500/10 p-4 text-xs">
+            <p className="font-black text-cyan-200">
+              Différences depuis « {diffSnap.label} » ({diffItems.length} mouvements majeurs)
+            </p>
+            {diffItems.length === 0 ? (
+              <p className="text-white/70">Ordre identique à ce snapshot.</p>
+            ) : (
+              <div className="max-h-56 space-y-1 overflow-y-auto">
+                {diffItems.map((d) => (
+                  <div
+                    key={d.entry.id}
+                    className="flex items-center justify-between rounded-lg bg-black/45 px-2.5 py-1.5"
+                  >
+                    <span className="truncate font-bold text-white">
+                      {entryMap.get(d.entry.id)?.name ?? d.entry.name}{" "}
+                      <span className="font-normal text-white/55">({d.entry.formLabel})</span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-black tabular-nums ${
+                        d.delta > 0 ? "text-emerald-300" : "text-rose-300"
+                      }`}
+                    >
+                      #{d.oldRank} → #{d.newRank} ({d.delta > 0 ? `+${d.delta}` : d.delta})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── 3. CHARACTER PROGRESSION CURVE MODAL (#8) ── */
+
+export function CharacterProgressionModal({
+  initialSlug,
+  entries,
+  sagas,
+  sagaMap,
+  onClose,
+}: {
+  initialSlug: string;
+  entries: ResolvedPowerConsensusEntry[];
+  sagas: PowerConsensusSagaMeta[];
+  sagaMap: Map<string, PowerConsensusSagaMeta>;
+  onClose: () => void;
+}) {
+  const [slug, setSlug] = useState(initialSlug);
+
+  const multiVersionChars = useMemo(() => {
+    const counts = new Map<string, { slug: string; name: string; count: number }>();
+    for (const e of entries) {
+      if (e.hidden) continue;
+      const cur = counts.get(e.wikiSlug);
+      if (cur) cur.count += 1;
+      else counts.set(e.wikiSlug, { slug: e.wikiSlug, name: e.name.split(" (")[0]!, count: 1 });
+    }
+    return [...counts.values()]
+      .filter((c) => c.count >= 2)
+      .sort((a, b) => b.count - a.count);
+  }, [entries]);
+
+  const sagaOrderIdx = useMemo(() => new Map(sagas.map((s, i) => [s.id, i])), [sagas]);
+  const maxRank = useMemo(
+    () => entries.reduce((acc, e) => (!e.hidden && e.rank > acc ? e.rank : acc), 1),
+    [entries],
+  );
+
+  const timeline = useMemo(() => {
+    return entries
+      .filter((e) => !e.hidden && e.wikiSlug === slug)
+      .sort((a, b) => {
+        const sa = sagaOrderIdx.get(a.sagaId) ?? 99;
+        const sb = sagaOrderIdx.get(b.sagaId) ?? 99;
+        if (sa !== sb) return sa - sb;
+        return b.rank - a.rank; // weakest to strongest inside same saga
+      });
+  }, [entries, slug, sagaOrderIdx]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Courbe d'évolution d'un personnage"
+    >
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-fuchsia-400/45 bg-[#0d1019] p-6 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <h3 className="flex items-center gap-2 text-base font-black text-white">
+            <TrendingUp className="h-4 w-4 text-fuchsia-300" />
+            Courbe d&apos;évolution par Saga ({timeline.length} versions)
+          </h3>
+          <div className="flex items-center gap-2">
+            <select
+              value={slug}
+              onChange={(ev) => setSlug(ev.target.value)}
+              className="rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-1.5 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
+            >
+              {multiVersionChars.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name} ({c.count} versions)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-2.5">
+          {timeline.map((e) => {
+            const saga = sagaMap.get(e.sagaId);
+            const tier = getTierMeta(e.tierId ?? deriveDefaultTierId(e));
+            const pct = Math.max(6, Math.round(((maxRank - e.rank + 1) / maxRank) * 100));
+            return (
+              <div
+                key={e.id}
+                className="rounded-2xl border border-white/10 bg-black/45 p-3 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded-lg bg-white/10 px-2 py-0.5 font-black tabular-nums text-amber-300">
+                      #{e.rank}
+                      {e.tiedWithPrev ? " =" : ""}
+                    </span>
+                    <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}>
+                      {tier.shortLabel}
+                    </span>
+                    <span className="font-black text-white">{e.name}</span>
+                    <span className="text-white/65">— {e.formLabel}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {e.officialPowerNote && (
+                      <span className="rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                        {e.officialPowerNote}
+                      </span>
+                    )}
+                    {saga && (
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}>
+                        {saga.shortLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${pct}%`,
+                      background: `linear-gradient(90deg, ${saga?.accentHex ?? "#22d3ee"}, ${tier.accentHex})`,
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 flex justify-end border-t border-white/10 pt-3">
+          <Link
+            href={`/wiki/characters/${slug}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/15 px-3.5 py-2 text-xs font-bold text-fuchsia-200 hover:bg-fuchsia-500/25"
+          >
+            Ouvrir la fiche Wiki complète
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
