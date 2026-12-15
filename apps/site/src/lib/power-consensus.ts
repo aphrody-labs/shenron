@@ -186,7 +186,7 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     id: "majin-buu",
     shortLabel: "Saga Majin Buu",
     title: "Saga Majin Buu & Great Saiyaman (Tomes 36 à 42 · Âge 774)",
-    subtitle: "Vegetto SSJ, Buuhan, Buutenks, Gohan Ultime, Super Buu, Gotenks SSJ3, Goku SSJ3, Kid Buu, Kaio Shin",
+    subtitle: "Vegetto SSJ, Kid Buu (Majin Buu Pur · plus puissant des Buu), Goku SSJ3, Buuhan, Buutenks, Gohan Ultime, Super Buu, Gotenks SSJ3",
     bannerCls:
       "from-pink-500/28 via-orange-500/15 to-amber-500/10 border-pink-400/50 shadow-[0_12px_36px_-18px_rgba(244,114,182,0.5)]",
     pillCls: "bg-gradient-to-r from-pink-400 to-orange-400 text-black",
@@ -198,7 +198,7 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     id: "daima",
     shortLabel: "Dragon Ball Daima",
     title: "Saga Dragon Ball Daima (Royaume des Démons · Âge 775)",
-    subtitle: "Goku SSJ4 Daima, Roi Gomah (Troisième Œil), Vegeta SSJ3, Majin Duu, Tamagami 1-2-3 et Glorio",
+    subtitle: "Rymus (Créateur des Univers), Goku SSJ4 Daima, Roi Gomah (Troisième Œil), Vegeta SSJ3, Majin Duu, Tamagami 1-2-3 et Glorio",
     bannerCls:
       "from-rose-500/30 via-orange-500/15 to-amber-400/10 border-rose-400/50 shadow-[0_12px_36px_-18px_rgba(251,113,133,0.5)]",
     pillCls: "bg-gradient-to-r from-rose-400 to-orange-400 text-black",
@@ -388,11 +388,25 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     justification:
       "Souverain absolu des 12 Univers. Sans être un combattant martial, il peut effacer instantanément des univers entiers et des lignes temporelles sans aucune opposition.",
-    source: "Manga DBS T.2-T.9 (Ch. 13, 26, 33-42)",
+    source: "Manga DBS T.2-T.9 (Ch. 13, 26, 33-42) · Anime DBS",
+  },
+  {
+    id: "pws-rymus",
+    rank: 2,
+    sagaId: "daima",
+    name: "Rymus",
+    formLabel: "Autorité Suprême · Créateur des Univers (Daima)",
+    wikiSlug: "rymus",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Entité cosmologique suprême ayant créé les Univers sur requête du Roi Suprême des Démons dans Dragon Ball Daima. Figure au sommet absolu de la cosmologie Dragon Ball.",
+    source: "Dragon Ball Daima (Ep. 10) · Dossier DBFR Kid Buu & Cosmologie",
   },
   {
     id: "pws-grand-pretre",
-    rank: 2,
+    rank: 3,
     sagaId: "tdp",
     name: "Grand Prêtre (Daishinkan)",
     formLabel: "Père des Anges · Sommet martial du Multivers",
@@ -401,12 +415,12 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtLabel: null,
     curated: true,
     justification:
-      "Whis affirme explicitement qu'il ne lui arrive même pas à la cheville. Dans le manga DBS, il est présenté comme le combattant le plus puissant de tous les univers.",
-    source: "Manga DBS T.3 Ch. 18",
+      "Whis affirme explicitement qu'il ne lui arrive même pas à la cheville. Dans le manga et l'animé DBS, il est présenté comme le combattant le plus puissant de tous les univers.",
+    source: "Manga DBS T.3 Ch. 18 · Anime DBS · Dossier DBFR Ultra Instinct",
   },
   {
     id: "pws-whis",
-    rank: 3,
+    rank: 4,
     sagaId: "battle-of-gods",
     name: "Whis",
     formLabel: "Ange Guide de l'Univers 7 · Ultra Instinct permanent",
@@ -416,11 +430,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     justification:
       "Maître de Beerus en état d'Ultra Instinct constant. Neutralise Beerus d'un seul coup et esquive sans effort Goku UI et Broly déchaîné.",
-    source: "Film Battle of Gods · Manga DBS Ch. 68-71",
+    source: "Film Battle of Gods · Manga DBS Ch. 68-71 · Dossier DBFR Ultra Instinct",
   },
   {
     id: "pws-vados",
-    rank: 4,
+    rank: 5,
     sagaId: "champa",
     name: "Vados",
     formLabel: "Ange Guide de l'Univers 6 · Ultra Instinct permanent",
@@ -434,7 +448,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-beerus",
-    rank: 5,
+    rank: 6,
     sagaId: "battle-of-gods",
     name: "Beerus",
     formLabel: "Dieu de la Destruction (Univers 7)",
@@ -444,11 +458,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     justification:
       "Plafond de l'Univers 7 toujours hors de portée de Goku et Vegeta dans le manga DBS : il résiste seul à tous les autres Dieux de la Destruction réunis et écrase Vegeta SSJBE post-Moro.",
-    source: "Film Battle of Gods · Manga DBS Ch. 28-29, 69, 103",
+    source: "Film Battle of Gods · Manga DBS Ch. 28-29, 69, 103 · Dossier DBFR Ki Divin",
   },
   {
     id: "pws-champa",
-    rank: 6,
+    rank: 7,
     sagaId: "champa",
     name: "Champa",
     formLabel: "Dieu de la Destruction (Univers 6)",
@@ -462,7 +476,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
   },
   {
     id: "pws-vermoudh",
-    rank: 7,
+    rank: 8,
     sagaId: "tdp",
     name: "Vermoudh (Belmod)",
     formLabel: "Dieu de la Destruction (Univers 11)",
@@ -1087,13 +1101,13 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     source: "Dragon Ball Daima (Ep. 11-12)",
   },
 
-  // ── SAGA MAJIN BUU & FILMS DBZ (TOUTES FORMES DISSOCIÉES) ──
+  // ── SAGA MAJIN BUU & FILMS DBZ (TOUTES SOURCES : MANGA + ANIME DBZ/KAI + DATABOOKS + DBS CH. 65-66 + JEUX) ──
   {
     id: "pws-vegetto-ssj",
     rank: 49,
     sagaId: "majin-buu",
     name: "Vegetto (Super Saiyan)",
-    formLabel: "Fusion Potara · Sommet des 42 tomes",
+    formLabel: "Fusion Potara · Sommet de la Saga Buu",
     wikiSlug: "vegetto",
     variantHint: "Super Saiyan",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0717_VegitoSV_717.webp",
@@ -1101,58 +1115,42 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     preferTempGameArt: true,
     curated: true,
     justification:
-      "Indiscutable n°1 du manga original. Humilie Buuhan sans jamais combattre sérieusement afin de se faire absorber pour sauver ses proches.",
-    source: "Manga DB T.42 Ch. 503-506 · Super Exciting Guide",
+      "Fusion Potara ultime de Goku et Vegeta. Humilie Buuhan sans combattre sérieusement afin de se faire absorber pour sauver ses proches.",
+    source: "Manga DB T.42 Ch. 503-506 · Anime DBZ · Super Exciting Guide",
   },
   {
-    id: "pws-buuhan",
+    id: "pws-kid-buu",
     rank: 50,
     sagaId: "majin-buu",
-    name: "Super Buu (Gohan Absorbé · Buuhan)",
-    formLabel: "Gohan Ultime + Piccolo + Goten + Trunks absorbés",
-    wikiSlug: "super-buu",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1008090_thumb.webp",
+    name: "Kid Buu (Majin Buu Pur)",
+    formLabel: "Forme originelle · Mal à l'état pur & Ki Divin du Grand Kaio Shin",
+    wikiSlug: "kid-buu-majin-buu-pur",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034150_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
     curated: true,
     justification:
-      "Antagoniste le plus puissant des 42 tomes du manga original. Cumule la force de Super Buu et celle de Gohan Ultime, ne trouvant son maître qu'en Vegetto.",
-    source: "Manga DB T.42 Ch. 502-506",
+      "Le plus puissant et le plus terrifiant des Majin Buu selon l'ensemble du corpus (Transcriptions Anime DBZ/Kai, Daizenshuu 7, GT Perfect File, interview Toriyama BoG : « le mal = la puissance chez Buu ») et héritier du Ki Divin colossal du Grand Kaio Shin transmis à Uub dans DBS Ch. 65-66.",
+    source: "Dossier DBFR Kid Buu · Manga T.42 · Anime DBZ/Kai · Daizenshuu 7 · DBS Ch. 65-66 · Daima",
   },
   {
-    id: "pws-buutenks",
+    id: "pws-goku-ssj3",
     rank: 51,
     sagaId: "majin-buu",
-    name: "Super Buu (Gotenks Absorbé · Buutenks)",
-    formLabel: "Gotenks SSJ3 + Piccolo absorbés",
-    wikiSlug: "super-buu",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1012000_thumb.webp",
+    name: "Son Goku Super Saiyan 3",
+    formLabel: "Saga Majin Buu · Duel final contre Kid Buu",
+    wikiSlug: "son-goku",
+    variantHint: "SSJ3",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034200_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     curated: true,
     justification:
-      "Surclasse nettement Gohan Ultime grâce au cumul de la puissance de Gotenks SSJ3 et de l'intelligence tactique de Piccolo.",
-    source: "Manga DB T.41-T.42 (Ch. 499-502)",
-  },
-  {
-    id: "pws-gohan-ultime",
-    rank: 52,
-    sagaId: "majin-buu",
-    name: "Son Gohan Ultime",
-    formLabel: "Potentiel libéré par le Doyen Kaio Shin",
-    wikiSlug: "son-gohan",
-    variantHint: "Ultime",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1025560_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
-    curated: true,
-    justification:
-      "Personnage non-fusionné le plus puissant du manga original. Domine totalement Super Buu de base sans effort.",
-    source: "Manga DB T.41 Ch. 496-498",
+      "Seul guerrier non-fusionné à rivaliser directement avec Kid Buu à pleine puissance sur la planète des Kaio Shin, mais son corps vivant cède sous la dépense d'énergie colossale du SSJ3.",
+    source: "Manga DB T.40-T.42 · Anime DBZ Ep. 279-281 · Daizenshuu 7",
   },
   {
     id: "pws-gogeta-ssj-dbz",
-    rank: 53,
+    rank: 52,
     sagaId: "films-dbz",
     name: "Gogeta Super Saiyan (Film Fusion)",
     formLabel: "Fusion Métamol · Film DBZ n°12",
@@ -1163,11 +1161,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     justification:
       "Purifie et détruit Super Janemba en quelques secondes avec le Stardust Breaker sans encaisser un seul coup.",
-    source: "Film DBZ n°12 : Fusions (1995)",
+    source: "Film DBZ n°12 : Fusions (1995) · Guides Toei",
   },
   {
     id: "pws-super-janemba",
-    rank: 54,
+    rank: 53,
     sagaId: "films-dbz",
     name: "Super Janemba",
     formLabel: "Forme Finale · Film DBZ n°12",
@@ -1176,12 +1174,58 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtLabel: "Dokkan Battle",
     curated: true,
     justification:
-      "Déforme la réalité de l'Autre Monde et domine facilement Goku SSJ3 et Vegeta SSJ2 jusqu'à la naissance de Gogeta.",
-    source: "Film DBZ n°12 : Fusions (1995)",
+      "Déforme la réalité de l'Autre Monde et domine nettement Goku SSJ3 et Vegeta SSJ2 jusqu'à la naissance de Gogeta.",
+    source: "Film DBZ n°12 : Fusions (1995) · Daizenshuu 6",
+  },
+  {
+    id: "pws-buuhan",
+    rank: 54,
+    sagaId: "majin-buu",
+    name: "Super Buu (Gohan Absorbé · Buuhan)",
+    formLabel: "Gohan Ultime + Piccolo + Goten + Trunks absorbés",
+    wikiSlug: "super-buu",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1008090_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Forme la plus puissante de Super Buu grâce au cumul de Gohan Ultime et Piccolo, capable de menacer les dimensions dans l'animé DBZ avant d'être dominé par Vegetto.",
+    source: "Manga DB T.42 Ch. 502-506 · Anime DBZ Ep. 267-273",
+  },
+  {
+    id: "pws-buutenks",
+    rank: 55,
+    sagaId: "majin-buu",
+    name: "Super Buu (Gotenks Absorbé · Buutenks)",
+    formLabel: "Gotenks SSJ3 + Piccolo absorbés",
+    wikiSlug: "super-buu",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1012000_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Surclasse nettement Gohan Ultime grâce au cumul de la puissance de Gotenks SSJ3 et de l'intelligence tactique de Piccolo.",
+    source: "Manga DB T.41-T.42 (Ch. 499-502) · Anime DBZ",
+  },
+  {
+    id: "pws-gohan-ultime",
+    rank: 56,
+    sagaId: "majin-buu",
+    name: "Son Gohan Ultime",
+    formLabel: "Potentiel libéré par le Doyen Kaio Shin",
+    wikiSlug: "son-gohan",
+    variantHint: "Ultime",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1025560_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Domine totalement Super Buu de base sans effort après la libération de son potentiel par le Doyen Kaio Shin.",
+    source: "Manga DB T.41 Ch. 496-498 · Anime DBZ · Daizenshuu 7",
   },
   {
     id: "pws-super-buu-base",
-    rank: 55,
+    rank: 57,
     sagaId: "majin-buu",
     name: "Super Buu (Base)",
     formLabel: "Forme maléfique sans absorption extérieure",
@@ -1190,12 +1234,12 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtLabel: "Dokkan Battle",
     curated: true,
     justification:
-      "Goku avertit explicitement Vegeta dans son corps qu'ils n'ont aucune chance face à Super Buu de base sans fusion. Supérieur en puissance brute à Kid Buu.",
-    source: "Manga DB T.41-T.42 (Ch. 485-507)",
+      "Né de l'absorption du Gros Buu par le Buu Gris. Plus taillé pour le combat que Gros Buu, il affronte Gotenks SSJ3 avant d'absorber ses adversaires.",
+    source: "Manga DB T.41 (Ch. 485-496) · Anime DBZ",
   },
   {
     id: "pws-gotenks-ssj3",
-    rank: 56,
+    rank: 58,
     sagaId: "majin-buu",
     name: "Gotenks Super Saiyan 3",
     formLabel: "Fusion Métamol · Salle de l'Esprit et du Temps",
@@ -1207,37 +1251,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     justification:
       "Fait jeu égal avec Super Buu de base et prend même l'avantage physique juste avant que la limite de temps de la fusion ne l'interrompe.",
-    source: "Manga DB T.41 Ch. 493-496",
-  },
-  {
-    id: "pws-goku-ssj3",
-    rank: 57,
-    sagaId: "majin-buu",
-    name: "Son Goku Super Saiyan 3",
-    formLabel: "Saga Majin Buu · Tomes 40-42",
-    wikiSlug: "son-goku",
-    variantHint: "SSJ3",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034200_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
-    curated: true,
-    justification:
-      "Rivalise avec Kid Buu et estime pouvoir le détruire à pleine puissance, mais le corps vivant de Goku ne supporte pas la dépense d'énergie colossale du SSJ3.",
-    source: "Manga DB T.40 Ch. 474 · T.42 Ch. 509-513",
-  },
-  {
-    id: "pws-kid-buu",
-    rank: 58,
-    sagaId: "majin-buu",
-    name: "Kid Buu (Majin Buu Pur)",
-    formLabel: "Forme originelle · Mal absolu",
-    wikiSlug: "kid-buu-majin-buu-pur",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034150_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    curated: true,
-    justification:
-      "Plus imprévisible et destructeur que Super Buu (régénération incessante), mais inférieur en puissance brute à Super Buu et Gohan Ultime. Vaincu par le Genkidama universel.",
-    source: "Manga DB T.42 Ch. 508-516",
+    source: "Manga DB T.41 Ch. 493-496 · Anime DBZ",
   },
   {
     id: "pws-majin-vegeta",
@@ -1252,7 +1266,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     curated: true,
     justification:
       "Fait jeu égal avec Goku SSJ2 lors de leur duel et se sacrifie dans le Final Explosion face à Gros Buu.",
-    source: "Manga DB T.39 Ch. 458-467",
+    source: "Manga DB T.39 Ch. 458-467 · Anime DBZ",
   },
   {
     id: "pws-fat-buu",
@@ -1266,8 +1280,8 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     preferTempGameArt: true,
     curated: true,
     justification:
-      "Écrase Dabra, Gohan et Majin Vegeta avant d'être dominé par Goku SSJ3.",
-    source: "Manga DB T.39-T.40 (Ch. 460-475)",
+      "Écrase Dabra, Gohan et Majin Vegeta avant d'être dominé par Goku SSJ3. Sa puissance est bridée par la bonté du Grand Kaio Shin.",
+    source: "Manga DB T.39-T.40 (Ch. 460-475) · Dossier DBFR Kid Buu",
   },
   {
     id: "pws-broly-dbz",
@@ -1280,8 +1294,8 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     tempGameArtLabel: "Dokkan Battle",
     curated: true,
     justification:
-      "Écrase Goku, Vegeta, Gohan, Trunks et Piccolo réunis dans le Film 8, puis revient encore plus fort dans le Film 10 face à Gohan adulte.",
-    source: "Films DBZ n°8 & n°10",
+      "Écrase Goku, Vegeta, Gohan, Trunks et Piccolo réunis dans le Film 8, puis revient encore plus fort dans le Film 10. Décrit par Takao Koyama et les guides Toei comme l'un des ennemis les plus terrifiants des films Z.",
+    source: "Films DBZ n°8 & n°10 · Interviews Takao Koyama · Daizenshuu 6",
   },
 
   // ── SAGA CELL & CYBORGS (CELL PARFAIT vs SUPER PERFECT CELL DISSOCIÉS !) ──
@@ -2829,17 +2843,17 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return val;
   }
 
-  /** Maps curated rank (1..85) to its exact canonical power bracket score (1_000_000 -> 45_000) */
+  /** Maps curated rank (1..86) to its exact canonical power bracket score (1_000_000 -> 45_000) */
   function curatedPowerScore(rank: number): number {
-    if (rank <= 7) return 1_000_000 - (rank - 1) * 8_000; // Deities: 1_000_000 .. 952_000
-    if (rank <= 21) return 890_000 - (rank - 8) * 9_000; // SDBH + Top DBS Mortals: 890k .. 773k
-    if (rank <= 37) return 710_000 - (rank - 22) * 10_000; // Moro / TdP / Black / Champa / RF / BoG: 710k .. 560k
-    if (rank <= 48) return 510_000 - (rank - 38) * 10_000; // GT & Daima: 510k .. 410k
-    if (rank <= 61) return 380_000 - (rank - 49) * 8_000; // Majin Buu & late DBZ Movies: 380k .. 284k
-    if (rank <= 71) return 260_000 - (rank - 62) * 7_000; // Cell & Cyborgs: 260k .. 197k
-    if (rank <= 77) return 175_000 - (rank - 72) * 7_000; // Namek & Freezer: 175k .. 140k
-    if (rank <= 83) return 115_000 - (rank - 78) * 7_000; // Saiyan: 115k .. 80k
-    return 65_000 - (rank - 84) * 8_000; // DB Classique: 65k .. 57k
+    if (rank <= 8) return 1_000_000 - (rank - 1) * 7_500; // Cosmic Deities (Zen'o, Rymus, Grand Priest, Angels, GoDs)
+    if (rank <= 21) return 890_000 - (rank - 9) * 9_000; // SDBH + Top DBS Mortals
+    if (rank <= 37) return 710_000 - (rank - 22) * 10_000; // Moro / TdP / Black / Champa / RF / BoG
+    if (rank <= 48) return 510_000 - (rank - 38) * 10_000; // GT & Daima
+    if (rank <= 61) return 380_000 - (rank - 49) * 8_000; // Majin Buu (Vegetto -> Kid Buu -> Goku SSJ3 -> Buuhan...) & Films DBZ
+    if (rank <= 71) return 260_000 - (rank - 62) * 7_000; // Cell & Cyborgs
+    if (rank <= 77) return 175_000 - (rank - 72) * 7_000; // Namek & Freezer
+    if (rank <= 83) return 115_000 - (rank - 78) * 7_000; // Saiyan
+    return 65_000 - (rank - 84) * 8_000; // DB Classique
   }
 
   function computeGlobalPowerScore(e: ResolvedPowerConsensusEntry): number {
