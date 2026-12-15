@@ -7,7 +7,7 @@ import { PowerConsensusSection } from "@/components/faq/PowerConsensusSection";
 import { listPublicFaqPosts } from "@/lib/faq";
 import {
   POWER_CONSENSUS_ENTRIES,
-  POWER_CONSENSUS_TIERS,
+  POWER_CONSENSUS_SAGAS,
   resolvePowerConsensusEntries,
   type ResolvedPowerConsensusEntry,
 } from "@/lib/power-consensus";
@@ -19,17 +19,21 @@ import "./faq.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Consensus Puissance PWS & FAQ publique Dragon Ball",
+  title: "Consensus Puissance par Saga & FAQ publique Dragon Ball",
   description:
-    "Classement de puissance général sourcé servant de consensus officiel Dragon Ball FR pour le futur module PWS, accompagné de la FAQ publique et des dossiers d'analyse.",
+    "Classement de puissance général sourcé par Saga et en liste unifiée servant de consensus officiel Dragon Ball FR pour le futur module PWS, accompagné de la FAQ publique.",
 };
 
 function fallbackConsensusEntries(): ResolvedPowerConsensusEntry[] {
   return POWER_CONSENSUS_ENTRIES.map((entry) => ({
     ...entry,
-    imageUrl: entry.tempGameArtUrl,
-    fallbackImageUrl: entry.tempGameArtUrl,
-    imageOrigin: entry.tempGameArtLabel === "DB Legends" ? "legends" : "dokkan",
+    imageUrl: entry.tempGameArtUrl || null,
+    fallbackImageUrl: null,
+    imageOrigin: entry.tempGameArtUrl
+      ? entry.tempGameArtLabel === "DB Legends"
+        ? "legends"
+        : "dokkan"
+      : "none",
     wikiTitle: null,
   }));
 }
@@ -65,15 +69,15 @@ export default async function FaqIndexPage() {
       <div className="space-y-14">
         <PowerConsensusSection
           entries={consensusEntries}
-          tiers={POWER_CONSENSUS_TIERS}
+          sagas={POWER_CONSENSUS_SAGAS}
         />
 
         <div className="relative flex items-center gap-4">
-          <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/15 to-amber-400/35" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300/80">
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent via-fuchsia-400/40 to-amber-400/50" />
+          <span className="rounded-full border border-amber-400/35 bg-gradient-to-r from-amber-400/15 via-fuchsia-400/15 to-cyan-400/15 px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-amber-200">
             Questions &amp; Dossiers FAQ
           </span>
-          <div className="h-px flex-1 bg-gradient-to-l from-transparent via-white/15 to-amber-400/35" />
+          <div className="h-px flex-1 bg-gradient-to-l from-transparent via-cyan-400/40 to-amber-400/50" />
         </div>
 
         <FaqHubClient

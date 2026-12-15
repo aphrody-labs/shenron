@@ -4,21 +4,35 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { assetUrl } from "@/lib/assets";
 
-export type PowerConsensusEra = "divin" | "dbs" | "daima" | "dbz_buu" | "dbz_classic";
+export type PowerConsensusSagaId =
+  | "divin"
+  | "granola-super-hero"
+  | "tdp-moro"
+  | "goku-black"
+  | "daima"
+  | "majin-buu"
+  | "cell"
+  | "namek"
+  | "saiyan"
+  | "db-classique";
 
 export interface PowerConsensusEntry {
   id: string;
+  /** Unified global rank across the entire Dragon Ball canon */
   rank: number;
-  tier: "S+" | "S" | "A" | "B" | "C" | "D";
-  era: PowerConsensusEra;
+  sagaId: PowerConsensusSagaId;
   name: string;
   formLabel: string;
   wikiSlug: string;
+  /** Optional substring to match a specific variant portrait in bot.db_character_variants */
   variantHint?: string;
-  /** Official Dokkan Battle / DB Legends artwork used as temporary visual when wiki portrait/form is missing */
+  /**
+   * Verified official Dokkan Battle / DB Legends artwork for this exact character & form.
+   * Empty string when the character is manga-only / has no exact game card (uses Wiki portrait exclusively).
+   */
   tempGameArtUrl: string;
-  tempGameArtLabel: "Dokkan Battle" | "DB Legends";
-  /** Prefer temp game art when the form (e.g. Gohan Beast, Goku SSJ4 Daima) has no dedicated wiki portrait yet */
+  tempGameArtLabel: "Dokkan Battle" | "DB Legends" | null;
+  /** Prefer verified game art when the specific form (e.g. Gohan Beast, Goku SSJ4 Daima, Gomah) has no dedicated wiki variant yet */
   preferTempGameArt?: boolean;
   officialPowerNote?: string;
   justification: string;
@@ -26,679 +40,934 @@ export interface PowerConsensusEntry {
 }
 
 export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
-  imageUrl: string;
-  fallbackImageUrl: string;
-  imageOrigin: "wiki" | "dokkan" | "legends";
+  imageUrl: string | null;
+  fallbackImageUrl: string | null;
+  imageOrigin: "wiki" | "dokkan" | "legends" | "none";
   wikiTitle: string | null;
 }
 
-export interface PowerConsensusTierMeta {
-  id: PowerConsensusEntry["tier"];
+export interface PowerConsensusSagaMeta {
+  id: PowerConsensusSagaId;
+  shortLabel: string;
   title: string;
   subtitle: string;
-  accent: string;
-  badgeCls: string;
+  /** Tailwind gradient + border classes for the saga banner */
+  bannerCls: string;
+  /** Tailwind classes for the solid colorful saga pill */
+  pillCls: string;
+  /** Tailwind classes for the subtle saga tag on unified list rows */
+  tagCls: string;
+  /** Tailwind ring color for portraits */
+  ringCls: string;
+  /** Left accent bar hex for vibrant visual identity */
+  accentHex: string;
 }
 
-export const POWER_CONSENSUS_TIERS: readonly PowerConsensusTierMeta[] = [
+export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
   {
-    id: "S+",
-    title: "Strate S+ · Sommet Cosmique & Divinités",
-    subtitle: "Entités multiverselles, Anges et Dieux de la Destruction au sommet absolu de la hiérarchie",
-    accent: "from-amber-400/25 via-yellow-500/10 to-transparent border-amber-400/40",
-    badgeCls: "bg-amber-400 text-black",
+    id: "divin",
+    shortLabel: "Divinités",
+    title: "Panthéon Divin & Multivers",
+    subtitle: "Roi de Tout, Grand Prêtre, Anges Guides et Dieux de la Destruction au sommet absolu",
+    bannerCls:
+      "from-amber-400/30 via-yellow-500/15 to-orange-500/5 border-amber-400/50 shadow-[0_12px_36px_-18px_rgba(251,191,36,0.55)]",
+    pillCls: "bg-gradient-to-r from-amber-300 to-yellow-400 text-black",
+    tagCls: "border-amber-400/45 bg-amber-400/15 text-amber-200",
+    ringCls: "ring-amber-400/60 group-hover:ring-amber-300",
+    accentHex: "#fbbf24",
   },
   {
-    id: "S",
-    title: "Strate S · Sommet Mortel Actuel (DBS : Granola · Super Hero · Broly)",
-    subtitle: "Les mortels et fusions au niveau divin établis dans le manga DBS et les films supervisés",
-    accent: "from-cyan-400/20 via-sky-500/10 to-transparent border-cyan-400/35",
-    badgeCls: "bg-cyan-400 text-black",
+    id: "granola-super-hero",
+    shortLabel: "Granola · Super Hero · Broly",
+    title: "Sagas Granola, Super Hero & Broly (DBS)",
+    subtitle: "Le sommet mortel actuel du manga Dragon Ball Super et des films supervisés par Akira Toriyama",
+    bannerCls:
+      "from-cyan-400/28 via-sky-500/15 to-violet-500/10 border-cyan-400/50 shadow-[0_12px_36px_-18px_rgba(34,211,238,0.5)]",
+    pillCls: "bg-gradient-to-r from-cyan-300 to-sky-400 text-black",
+    tagCls: "border-cyan-400/45 bg-cyan-400/15 text-cyan-200",
+    ringCls: "ring-cyan-400/60 group-hover:ring-cyan-300",
+    accentHex: "#22d3ee",
   },
   {
-    id: "A",
-    title: "Strate A · Champions Multiversels & Menaces Majeures DBS",
-    subtitle: "Tournoi du Pouvoir, Arc Moro et Arc Goku Black",
-    accent: "from-purple-400/20 via-fuchsia-500/10 to-transparent border-purple-400/35",
-    badgeCls: "bg-purple-400 text-black",
+    id: "tdp-moro",
+    shortLabel: "Moro & Tournoi du Pouvoir",
+    title: "Sagas Moro & Tournoi du Pouvoir (DBS)",
+    subtitle: "Les champions des 12 Univers et le dévoreur de planètes Moro (Arc Prisonnier de la Patrouille Galactique)",
+    bannerCls:
+      "from-violet-500/30 via-purple-500/15 to-fuchsia-500/10 border-violet-400/50 shadow-[0_12px_36px_-18px_rgba(167,139,250,0.5)]",
+    pillCls: "bg-gradient-to-r from-violet-400 to-fuchsia-400 text-black",
+    tagCls: "border-violet-400/45 bg-violet-400/15 text-violet-200",
+    ringCls: "ring-violet-400/60 group-hover:ring-violet-300",
+    accentHex: "#a78bfa",
   },
   {
-    id: "B",
-    title: "Strate B · Ère Dragon Ball Daima (Royaume des Démons)",
-    subtitle: "Hiérarchie canonique post-Majin Buu / pré-Battle of Gods (supervision Akira Toriyama)",
-    accent: "from-rose-400/20 via-orange-500/10 to-transparent border-rose-400/35",
-    badgeCls: "bg-rose-400 text-black",
+    id: "goku-black",
+    shortLabel: "Goku Black / Zamasu",
+    title: "Saga Trunks du Futur · Goku Black (DBS)",
+    subtitle: "Plan Zéro Mortel, Fusion Potara divine et Super Saiyan Rosé",
+    bannerCls:
+      "from-fuchsia-500/30 via-pink-500/15 to-rose-500/10 border-fuchsia-400/50 shadow-[0_12px_36px_-18px_rgba(232,121,249,0.5)]",
+    pillCls: "bg-gradient-to-r from-fuchsia-400 to-pink-400 text-black",
+    tagCls: "border-fuchsia-400/45 bg-fuchsia-400/15 text-fuchsia-200",
+    ringCls: "ring-fuchsia-400/60 group-hover:ring-fuchsia-300",
+    accentHex: "#e879f9",
   },
   {
-    id: "C",
-    title: "Strate C · Sommet du Manga Original (Saga Majin Buu — Tomes 36 à 42)",
-    subtitle: "Consensus strict manga original : Vegetto > Gohan Ultime > Super Buu > Goku SSJ3 / Kid Buu",
-    accent: "from-orange-400/20 via-amber-500/10 to-transparent border-orange-400/35",
-    badgeCls: "bg-orange-400 text-black",
+    id: "daima",
+    shortLabel: "Dragon Ball Daima",
+    title: "Saga Dragon Ball Daima (Royaume des Démons)",
+    subtitle: "Hiérarchie canonique post-Majin Buu / pré-Battle of Gods supervisée par Akira Toriyama",
+    bannerCls:
+      "from-rose-500/30 via-red-500/15 to-orange-500/10 border-rose-400/50 shadow-[0_12px_36px_-18px_rgba(251,113,133,0.5)]",
+    pillCls: "bg-gradient-to-r from-rose-400 to-red-400 text-black",
+    tagCls: "border-rose-400/45 bg-rose-400/15 text-rose-200",
+    ringCls: "ring-rose-400/60 group-hover:ring-rose-300",
+    accentHex: "#fb7185",
   },
   {
-    id: "D",
-    title: "Strate D · Paliers Historiques (Cell · Namek · Dragon Ball Classique)",
-    subtitle: "Repères chiffrés officiels du Daizenshuu 7 et jalons majeurs du manga original",
-    accent: "from-emerald-400/20 via-teal-500/10 to-transparent border-emerald-400/35",
-    badgeCls: "bg-emerald-400 text-black",
+    id: "majin-buu",
+    shortLabel: "Saga Majin Buu",
+    title: "Saga Majin Buu (Manga Original · Tomes 36 à 42)",
+    subtitle: "Consensus strict du manga original : Vegetto > Gohan Ultime > Super Buu > Gotenks SSJ3 > Goku SSJ3 / Kid Buu",
+    bannerCls:
+      "from-pink-500/28 via-orange-500/15 to-amber-500/10 border-pink-400/50 shadow-[0_12px_36px_-18px_rgba(244,114,182,0.5)]",
+    pillCls: "bg-gradient-to-r from-pink-400 to-orange-400 text-black",
+    tagCls: "border-pink-400/45 bg-pink-400/15 text-pink-200",
+    ringCls: "ring-pink-400/60 group-hover:ring-pink-300",
+    accentHex: "#f472b6",
+  },
+  {
+    id: "cell",
+    shortLabel: "Saga Cell & Cyborgs",
+    title: "Saga Cyborgs & Cell (Manga Original · Tomes 28 à 35)",
+    subtitle: "L'éveil du Super Saiyan 2 lors du Cell Game et la fusion Piccolo-Kami",
+    bannerCls:
+      "from-emerald-400/28 via-green-500/15 to-lime-500/10 border-emerald-400/50 shadow-[0_12px_36px_-18px_rgba(52,211,153,0.5)]",
+    pillCls: "bg-gradient-to-r from-emerald-400 to-lime-400 text-black",
+    tagCls: "border-emerald-400/45 bg-emerald-400/15 text-emerald-200",
+    ringCls: "ring-emerald-400/60 group-hover:ring-emerald-300",
+    accentHex: "#34d399",
+  },
+  {
+    id: "namek",
+    shortLabel: "Saga Namek & Freezer",
+    title: "Saga Namek & Freezer (Manga Original · Tomes 21 à 27)",
+    subtitle: "Les derniers repères chiffrés officiels du Daizenshuu 7 et la naissance du Super Saiyan légendaire",
+    bannerCls:
+      "from-purple-500/30 via-amber-400/15 to-yellow-500/10 border-purple-400/50 shadow-[0_12px_36px_-18px_rgba(192,132,252,0.5)]",
+    pillCls: "bg-gradient-to-r from-purple-400 to-amber-300 text-black",
+    tagCls: "border-purple-400/45 bg-purple-400/15 text-purple-200",
+    ringCls: "ring-purple-400/60 group-hover:ring-purple-300",
+    accentHex: "#c084fc",
+  },
+  {
+    id: "saiyan",
+    shortLabel: "Saga Saiyan",
+    title: "Saga Saiyan (Manga Original · Tomes 17 à 20)",
+    subtitle: "L'arrivée des guerriers de l'espace sur Terre et les mesures officielles du Scouter",
+    bannerCls:
+      "from-orange-500/30 via-amber-500/15 to-red-500/10 border-orange-400/50 shadow-[0_12px_36px_-18px_rgba(251,146,60,0.5)]",
+    pillCls: "bg-gradient-to-r from-orange-400 to-red-400 text-black",
+    tagCls: "border-orange-400/45 bg-orange-400/15 text-orange-200",
+    ringCls: "ring-orange-400/60 group-hover:ring-orange-300",
+    accentHex: "#fb923c",
+  },
+  {
+    id: "db-classique",
+    shortLabel: "Dragon Ball Classique",
+    title: "Dragon Ball Classique (Manga Original · Tomes 1 à 16)",
+    subtitle: "Les origines des arts martiaux, Tenkaichi Budōkai et la menace de Piccolo Daimaō",
+    bannerCls:
+      "from-sky-400/28 via-blue-500/15 to-amber-400/10 border-sky-400/50 shadow-[0_12px_36px_-18px_rgba(56,189,248,0.5)]",
+    pillCls: "bg-gradient-to-r from-sky-400 to-amber-300 text-black",
+    tagCls: "border-sky-400/45 bg-sky-400/15 text-sky-200",
+    ringCls: "ring-sky-400/60 group-hover:ring-sky-300",
+    accentHex: "#38bdf8",
   },
 ] as const;
 
 export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
-  // ── S+ : DIVINITÉS SUPRÊMES ──
+  // ── 1. PANTHÉON DIVIN & MULTIVERS ──
   {
     id: "pws-zeno",
     rank: 1,
-    tier: "S+",
-    era: "divin",
+    sagaId: "divin",
     name: "Zen'ō",
-    formLabel: "Roi de Tout",
-    wikiSlug: "zen-o",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1019360_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
+    formLabel: "Roi de Tout (Multivers)",
+    wikiSlug: "zeno",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
     justification:
-      "Autorité suprême du multivers : peut effacer instantanément des univers entiers et des entités immortelles (Zamasu Infini).",
-    source: "Manga Dragon Ball Super, Chapitre 26",
+      "Souverain absolu des 12 Univers. Sans être un combattant martial, il peut effacer instantanément des univers entiers et des lignes temporelles sans aucune opposition possible.",
+    source: "Manga DBS T.2-T.9 (Ch. 13, 26, 33-42)",
   },
   {
     id: "pws-grand-pretre",
     rank: 2,
-    tier: "S+",
-    era: "divin",
+    sagaId: "divin",
     name: "Grand Prêtre (Daishinkan)",
     formLabel: "Père des Anges",
     wikiSlug: "grand-pretre",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0732_Whis_732.webp",
-    tempGameArtLabel: "DB Legends",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
     justification:
-      "Whis affirme explicitement que le Grand Prêtre possède une puissance de combat bien supérieure à la sienne (Top 5 de tous les univers).",
-    source: "Manga Dragon Ball Super, Chapitre 18",
+      "Whis affirme explicitement qu'il ne lui arrive même pas à la cheville. Dans le manga DBS, il est présenté comme le combattant le plus puissant de tous les univers.",
+    source: "Manga DBS T.3 Ch. 18 (déclaration de Whis)",
   },
   {
     id: "pws-whis",
     rank: 3,
-    tier: "S+",
-    era: "divin",
+    sagaId: "divin",
     name: "Whis & Vados",
     formLabel: "Anges Guides · Ultra Instinct permanent",
     wikiSlug: "whis",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0732_Whis_732.webp",
     tempGameArtLabel: "DB Legends",
     justification:
-      "Maîtres des Dieux de la Destruction en état d'Ultra Instinct perpétuel ; Whis neutralise Beerus d'un seul coup.",
-    source: "Dragon Ball Z : Battle of Gods · Manga DBS",
+      "Maîtres des Dieux de la Destruction en état d'Ultra Instinct constant. Whis neutralise Beerus d'un seul coup et esquive sans effort Goku UI et Broly déchaîné.",
+    source: "Film Battle of Gods · Manga DBS Ch. 68-71",
   },
   {
     id: "pws-beerus",
     rank: 4,
-    tier: "S+",
-    era: "divin",
+    sagaId: "divin",
     name: "Beerus",
     formLabel: "Dieu de la Destruction (Univers 7)",
-    wikiSlug: "bills",
+    wikiSlug: "beerus-futur",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0616_Beerus_616.webp",
     tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
     justification:
-      "Reste la cible inatteinte de Goku et Vegeta dans le manga DBS ; domine facilement Vegeta Blue Évolué et enseigne l'Ultra Ego.",
-    source: "Manga Dragon Ball Super, Chapitres 27, 69 et 103",
+      "Reste le plafond mobile que Goku et Vegeta n'ont toujours pas atteint dans le manga DBS : il domine seul les autres Dieux de la Destruction en mêlée générale et surclasse largement Vegeta SSJBE post-Moro.",
+    source: "Manga DBS Ch. 28-29, Ch. 69, Ch. 103",
   },
 
-  // ── S : SOMMET MORTEL ACTUEL (DBS) ──
+  // ── 2. SAGAS GRANOLA, SUPER HERO & BROLY (DBS) ──
   {
     id: "pws-black-freezer",
     rank: 5,
-    tier: "S",
-    era: "dbs",
+    sagaId: "granola-super-hero",
     name: "Black Freezer",
-    formLabel: "10 ans en Salle dimensionnelle",
+    formLabel: "10 ans d'entraînement en Salle dimensionnelle",
     wikiSlug: "freezer",
-    variantHint: "black",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1024510_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
+    variantHint: "Black",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
     justification:
-      "Élimine Gas d'un coup puis met K.O. simultanément Goku (True Ultra Instinct) et Vegeta (Ultra Ego) en pleine forme.",
-    source: "Manga Dragon Ball Super, Chapitre 87",
+      "Mortel le plus puissant apparu à ce jour dans le manga DBS : il tue Gas à son apogée d'un coup, puis met K.-O. simultanément Goku True UI et Vegeta Ultra Ego en un seul assaut.",
+    source: "Manga DBS T.20 Ch. 87",
   },
   {
     id: "pws-gogeta-blue",
     rank: 6,
-    tier: "S",
-    era: "dbs",
+    sagaId: "granola-super-hero",
     name: "Gogeta Super Saiyan Blue",
     formLabel: "Fusion Métamol · DBS : Broly",
-    wikiSlug: "gogeta",
-    variantHint: "blue",
+    wikiSlug: "gogeta-dbs",
+    variantHint: "Blue",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0729_GogetaSSGSS_729.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
-      "Surclasse totalement Broly Super Saiyan Full Power sans encaisser un seul coup sérieux et brise les dimensions au combat.",
+      "Domine nettement Broly Super Saiyan Pleine Puissance dès son passage en Super Saiyan Blue, sans encaisser un seul coup décisif jusqu'au Kamehameha final.",
     source: "Film Dragon Ball Super : Broly (2018)",
   },
   {
-    id: "pws-vegetto-blue",
-    rank: 7,
-    tier: "S",
-    era: "dbs",
-    name: "Vegetto Super Saiyan Blue",
-    formLabel: "Fusion Potara · Arc Goku Black",
-    wikiSlug: "vegetto",
-    variantHint: "blue",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1009330_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
-    justification:
-      "Domine nettement Zamasu Fusionné ; Shin estime dans le manga que sa puissance pourrait déjà rivaliser avec celle de Beerus.",
-    source: "Manga Dragon Ball Super, Chapitre 23",
-  },
-  {
     id: "pws-gohan-beast",
-    rank: 8,
-    tier: "S",
-    era: "dbs",
+    rank: 7,
+    sagaId: "granola-super-hero",
     name: "Son Gohan Beast",
     formLabel: "Éveil Ultime · Super Hero",
     wikiSlug: "son-gohan",
-    variantHint: "beast",
+    variantHint: "Beast",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034340_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Encaisse un coup de Cell Max sans broncher, le détruit au Makankōsappō et rivalise en sparring avec Goku Ultra Instinct Maîtrisé.",
-    source: "DBS : Super Hero (2022) · Manga DBS, Chapitres 102–103",
+      "Écrase Cell Max sans difficulté puis fait jeu égal avec Goku Ultra Instinct Maîtrisé sur la planète de Beerus, parvenant même à percer sa garde par un pic de vitesse.",
+    source: "Film DBS : Super Hero · Manga DBS Ch. 102-103",
   },
   {
     id: "pws-goku-ui",
-    rank: 9,
-    tier: "S",
-    era: "dbs",
+    rank: 8,
+    sagaId: "granola-super-hero",
     name: "Son Goku (Ultra Instinct)",
-    formLabel: "Maîtrisé & True Ultra Instinct",
+    formLabel: "Ultra Instinct Maîtrisé & True UI",
     wikiSlug: "son-goku",
-    variantHint: "ultra instinct",
+    variantHint: "Ultra Instinct",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1020310_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Surclasse Moro 7-3, rivalise avec Gas/Granola et mène un duel d'égal à égal avec Gohan Beast au sommet des Saiyans.",
-    source: "Manga Dragon Ball Super, Chapitres 64, 85 et 102–103",
+      "Sommet technique de Goku. Surclasse Jiren et Moro 7-3, puis développe le True Ultra Instinct contre Gas avant d'affronter Gohan Beast d'égal à égal.",
+    source: "Manga DBS Ch. 41, Ch. 64-66, Ch. 85, Ch. 102-103",
   },
   {
     id: "pws-vegeta-ue",
-    rank: 10,
-    tier: "S",
-    era: "dbs",
+    rank: 9,
+    sagaId: "granola-super-hero",
     name: "Vegeta (Ultra Ego)",
     formLabel: "Voie de la Destruction",
     wikiSlug: "vegeta",
-    variantHint: "ultra ego",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032920_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
+    variantHint: "Ultra Ego",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
     justification:
-      "Développé sous la tutelle de Beerus : convertit son esprit combatif en puissance pure, au niveau de Goku UI et Broly.",
-    source: "Manga Dragon Ball Super, Chapitres 74 à 103",
+      "Forme enseignée par Beerus dont la puissance croît avec l'ardeur au combat. Rivalise directement avec Granola, Gas et Goku True UI, et bat Goku en combat singulier à base égale dans Super Hero.",
+    source: "Manga DBS Ch. 74-86 · Film DBS : Super Hero",
   },
   {
     id: "pws-broly-dbs",
-    rank: 11,
-    tier: "S",
-    era: "dbs",
+    rank: 10,
+    sagaId: "granola-super-hero",
     name: "Broly (DBS)",
     formLabel: "Super Saiyan Maîtrisé / Full Power",
-    wikiSlug: "broly",
-    variantHint: "super",
+    wikiSlug: "broly-dbs",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0519_BrolyBSS1MAX_519.webp",
     tempGameArtLabel: "DB Legends",
-    preferTempGameArt: true,
     justification:
-      "Contraint Goku et Vegeta à fusionner en Gogeta ; apprend ensuite à contrôler son Super Saiyan face à Gohan Beast sur la planète de Beerus.",
-    source: "DBS : Broly (2018) · Manga DBS, Chapitre 103",
+      "Surclasse Goku et Vegeta Super Saiyan Blue ensemble dans le film Broly, puis réussit à contrôler son Super Saiyan face à Gohan Beast dans le chapitre 103 du manga DBS.",
+    source: "Film DBS : Broly · Manga DBS Ch. 103",
+  },
+  {
+    id: "pws-gas",
+    rank: 11,
+    sagaId: "granola-super-hero",
+    name: "Gas (Heater)",
+    formLabel: "Guerrier le plus fort de l'Univers (Vœu Toronbo)",
+    wikiSlug: "gas-heater",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    justification:
+      "Hissé au sommet de l'Univers 7 par le vœu d'Elec au prix de son espérance de vie. Accule simultanément Goku True UI, Vegeta Ultra Ego et Granola avant l'arrivée de Black Freezer.",
+    source: "Manga DBS T.18-T.20 (Ch. 78-87)",
+  },
+  {
+    id: "pws-granola",
+    rank: 12,
+    sagaId: "granola-super-hero",
+    name: "Granola",
+    formLabel: "Survivant Céréalien · Œil Droit Éveillé",
+    wikiSlug: "granola",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    justification:
+      "Devenu temporairement le mortel le plus fort de l'Univers 7 via les Dragon Balls de Céréale. Surclasse Goku UI et tient tête à Vegeta Ultra Ego grâce à sa précision vitale.",
+    source: "Manga DBS T.16-T.19 (Ch. 70-86)",
   },
   {
     id: "pws-orange-piccolo",
-    rank: 12,
-    tier: "S",
-    era: "dbs",
+    rank: 13,
+    sagaId: "granola-super-hero",
     name: "Orange Piccolo",
     formLabel: "Bonus de Shenron · Super Hero",
-    wikiSlug: "piccolo",
-    variantHint: "orange",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1025590_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
+    wikiSlug: "piccolo-orange",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0551_PiccoloSHAP_551.webp",
+    tempGameArtLabel: "DB Legends",
     justification:
-      "Akira Toriyama déclare officiellement qu'Orange Piccolo a rattrapé Goku et ses amis ; met K.O. Gamma 2 d'un coup de poing.",
-    source: "DBS : Super Hero (2022) · Commentaire officiel Akira Toriyama",
+      "Akira Toriyama déclare qu'Orange Piccolo atteint désormais un niveau rivalisant avec Goku et compagnie. Il met Gamma 2 K.-O. d'un seul coup et retient Cell Max.",
+    source: "Déclaration d'Akira Toriyama (2022) · Manga DBS Ch. 96-99",
   },
   {
     id: "pws-cell-max",
-    rank: 13,
-    tier: "S",
-    era: "dbs",
+    rank: 14,
+    sagaId: "granola-super-hero",
     name: "Cell Max",
     formLabel: "Incomplet · Armée du Ruban Rouge",
     wikiSlug: "cell-max",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034380_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
     justification:
-      "Domine Orange Piccolo, Gamma 1 et 2 réunis ; Toriyama précise que s'il avait été achevé, même Broly n'aurait pu le battre.",
-    source: "DBS : Super Hero (2022) · Q&A officiel Akira Toriyama",
+      "Brute colossale activée prématurément sans esprit complet. Domine Orange Piccolo, Gamma 1 & 2, Gotenks et Krilin avant d'être pulvérisé par Gohan Beast.",
+    source: "Film DBS : Super Hero · Manga DBS Ch. 97-100",
   },
 
-  // ── A : CHAMPIONS MULTIVERSELS DBS ──
+  // ── 3. SAGAS MORO & TOURNOI DU POUVOIR (DBS) ──
+  {
+    id: "pws-moro",
+    rank: 15,
+    sagaId: "tdp-moro",
+    name: "Moro (7-3 Absorbé)",
+    formLabel: "Dévoreur de Planètes · Pouvoirs de Merus",
+    wikiSlug: "moro",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    justification:
+      "Après absorption de 7-3 et copie des pouvoirs angéliques de Merus, il rivalise temporairement avec Goku Ultra Instinct Maîtrisé avant que son corps ne cède sous cette énergie divine.",
+    source: "Manga DBS T.14-T.15 (Ch. 61-66)",
+  },
   {
     id: "pws-jiren",
-    rank: 14,
-    tier: "A",
-    era: "dbs",
+    rank: 16,
+    sagaId: "tdp-moro",
     name: "Jiren",
     formLabel: "Pleine Puissance · Univers 11",
     wikiSlug: "jiren",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0683_JirenFP_683.webp",
     tempGameArtLabel: "DB Legends",
-    preferTempGameArt: true,
     justification:
-      "Mortel dépassant en force de combat son propre Dieu de la Destruction Vermoudh ; pousse Goku à éveiller l'Ultra Instinct.",
-    source: "Dragon Ball Super, Arc Survie de l'Univers",
+      "Déclaré plus fort en combat que son propre Dieu de la Destruction Belmod. Il résiste à Goku Ultra Instinct Maîtrisé et force l'alliance finale Goku + Freezer + C-17.",
+    source: "Manga DBS Ch. 30, Ch. 40-42 · Anime DBS Ep. 129-131",
   },
   {
-    id: "pws-moro",
-    rank: 15,
-    tier: "A",
-    era: "dbs",
-    name: "Moro (7-3 Absorbé)",
-    formLabel: "Dévoreur de Planètes",
-    wikiSlug: "moro",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1024660_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    justification:
-      "Combine magie d'absorption planétaire et copie des pouvoirs de Merus, exigeant l'Ultra Instinct complet de Goku pour être vaincu.",
-    source: "Manga Dragon Ball Super, Chapitres 61 à 66",
-  },
-  {
-    id: "pws-zamasu-fusion",
-    rank: 16,
-    tier: "A",
-    era: "dbs",
-    name: "Zamasu Fusionné",
-    formLabel: "Fusion Potara Goku Black × Zamasu",
-    wikiSlug: "zamasu",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0704_ZamasMD_704.webp",
+    id: "pws-toppo-god",
+    rank: 17,
+    sagaId: "tdp-moro",
+    name: "Toppo",
+    formLabel: "Candidat Dieu de la Destruction (Univers 11)",
+    wikiSlug: "toppo",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0739_ToppoGod_739.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
-      "Corps immortel et puissance divine colossale ; nécessite Vegetto Blue puis l'intervention de Zen'ō du Futur.",
-    source: "Manga Dragon Ball Super, Chapitres 22 à 26",
+      "Maîtrise le Ki de la Destruction et l'énergie Hakai. Dans l'anime, il écrase Golden Freezer et C-17 avant de céder face au Final Explosion de Vegeta Super Saiyan Blue Évolué.",
+    source: "Manga DBS Ch. 29, 39 · Anime DBS Ep. 125-126",
+  },
+  {
+    id: "pws-kefla",
+    rank: 18,
+    sagaId: "tdp-moro",
+    name: "Kefla",
+    formLabel: "Fusion Potara Caulifla × Kale",
+    wikiSlug: "kafla",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0696_KeflaSS2_696.webp",
+    tempGameArtLabel: "DB Legends",
+    justification:
+      "Dans le manga DBS, elle élimine et se fait éliminer simultanément par Gohan Ultime. Dans l'anime, elle force Goku à éveiller l'Ultra Instinct Signe en Super Saiyan 2.",
+    source: "Manga DBS Ch. 38-39 · Anime DBS Ep. 114-116",
   },
   {
     id: "pws-hit",
-    rank: 17,
-    tier: "A",
-    era: "dbs",
+    rank: 19,
+    sagaId: "tdp-moro",
     name: "Hit",
     formLabel: "Assassin de l'Univers 6 · Saut Temporel",
     wikiSlug: "hit",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0511_Hit_511.webp",
     tempGameArtLabel: "DB Legends",
     justification:
-      "Bat Vegeta Super Saiyan Blue au Tournoi U6 et tient tête à Goku SSB grâce au Saut Temporel et à ses progrès en combat.",
-    source: "Dragon Ball Super, Arc Univers 6 & Survie de l'Univers",
-  },
-  {
-    id: "pws-kefla",
-    rank: 18,
-    tier: "A",
-    era: "dbs",
-    name: "Kefla",
-    formLabel: "Fusion Potara Caulifla × Kale",
-    wikiSlug: "kefla",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0696_KeflaSS2_696.webp",
-    tempGameArtLabel: "DB Legends",
-    preferTempGameArt: true,
-    justification:
-      "Livre un combat égal face à Son Gohan (double élimination) dans le manga DBS, et pousse Goku à l'Ultra Instinct Signes dans l'anime.",
-    source: "Manga DBS, Chapitre 39 · Anime DBS, Épisode 116",
+      "Combattant le plus redoutable de l'Univers 6. Tient tête à Goku Super Saiyan Blue et piège brièvement Jiren grâce à sa Cage Temporelle avant d'être vaincu par la force brute.",
+    source: "Manga DBS Ch. 12-13, Ch. 35 · Anime DBS Ep. 38-40, 111",
   },
 
-  // ── B : ÈRE DAIMA ──
+  // ── 4. SAGA TRUNKS DU FUTUR / GOKU BLACK (DBS) ──
+  {
+    id: "pws-vegetto-blue",
+    rank: 20,
+    sagaId: "goku-black",
+    name: "Vegetto Super Saiyan Blue",
+    formLabel: "Fusion Potara · Arc Goku Black",
+    wikiSlug: "vegetto",
+    variantHint: "Blue",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1009330_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    justification:
+      "Surclasse totalement Zamasu Fusionné. Shin (Kaio Shin) estime dans le manga que sa puissance pourrait déjà rivaliser avec celle de Beerus avant la défusion prématurée.",
+    source: "Manga DBS T.4 Ch. 23 · Anime DBS Ep. 66",
+  },
+  {
+    id: "pws-zamasu-fusion",
+    rank: 21,
+    sagaId: "goku-black",
+    name: "Zamasu Fusionné",
+    formLabel: "Fusion Potara Goku Black × Zamasu",
+    wikiSlug: "zamasu-fusionne",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0704_ZamasMD_704.webp",
+    tempGameArtLabel: "DB Legends",
+    justification:
+      "Allie la puissance divine de Goku Black à l'immortalité absolue de Zamasu. Résiste à Goku SSJ Blue Parfait et nécessite l'intervention finale de Zen'ō du Futur.",
+    source: "Manga DBS T.4-T.5 (Ch. 22-26)",
+  },
+  {
+    id: "pws-goku-black-rose",
+    rank: 22,
+    sagaId: "goku-black",
+    name: "Goku Black",
+    formLabel: "Super Saiyan Rosé",
+    wikiSlug: "son-goku-black",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1028280_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    justification:
+      "Version divine du Super Saiyan Blue née de l'âme d'un Kaio Shin dans le corps de Goku. Domine Vegeta Super Saiyan Blue lors de leur premier affrontement dans le futur.",
+    source: "Manga DBS T.3-T.4 (Ch. 19-22)",
+  },
+
+  // ── 5. SAGA DRAGON BALL DAIMA (ROYAUME DES DÉMONS) ──
   {
     id: "pws-goku-ssj4-daima",
-    rank: 19,
-    tier: "B",
-    era: "daima",
+    rank: 23,
+    sagaId: "daima",
     name: "Son Goku Super Saiyan 4 (Daima)",
     formLabel: "Éveil au-delà du SSJ3 · Dai-Makaï",
     wikiSlug: "son-goku",
-    variantHint: "daima",
+    variantHint: "Daima",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032550_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Forme ultime atteinte par Goku dans Dragon Ball Daima (mini puis adulte) face au Roi Gomah porteur du Troisième Œil.",
-    source: "Dragon Ball Daima, Épisodes 18 à 20",
+      "Sommet de puissance de Goku dans l'ère post-Buu / pré-Battle of Gods. Débloqué avec l'aide de Neva puis pleinement maîtrisé sous forme adulte face au Roi Gomah.",
+    source: "Dragon Ball Daima (Ep. 18-20, supervision Akira Toriyama)",
   },
   {
     id: "pws-gomah",
-    rank: 20,
-    tier: "B",
-    era: "daima",
+    rank: 24,
+    sagaId: "daima",
     name: "Roi Gomah (Troisième Œil)",
-    formLabel: "Roi Suprême des Démons",
-    wikiSlug: "gomah",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034300_thumb.webp",
+    formLabel: "Roi Suprême des Démons · Evil Third Eye",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032310_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
     justification:
-      "Amplifié et régénéré en continu par le Troisième Œil Démoniaque ; surclasse Goku SSJ3 et Vegeta avant d'être vaincu en perdant l'œil.",
-    source: "Dragon Ball Daima, Épisodes 16 à 20",
+      "Amplifié par le Troisième Œil Démoniaque avec une endurance quasi infinie et une croissance continue. Repousse Vegeta SSJ3 et Goku SSJ4 jusqu'au retrait physique de l'œil.",
+    source: "Dragon Ball Daima (Ep. 17-20)",
   },
   {
     id: "pws-vegeta-ssj3-daima",
-    rank: 21,
-    tier: "B",
-    era: "daima",
+    rank: 25,
+    sagaId: "daima",
     name: "Vegeta Super Saiyan 3 (Daima)",
-    formLabel: "« Ultra Vegeta 1 »",
+    formLabel: "« Ultra Vegeta 1 » · Forme adulte & mini",
     wikiSlug: "vegeta",
-    variantHint: "daima",
+    variantHint: "SSJ3",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032580_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Dévoile son Super Saiyan 3 entraîné après Buu et terrasse nettement le Tamagami n°2 même boosté par Neva.",
-    source: "Dragon Ball Daima, Épisodes 12 et 19",
+      "Vainc aisément le Tamagami Numéro Deux en forme mini puis domine nettement le Roi Gomah sous forme adulte avant que le Troisième Œil ne régénère ce dernier.",
+    source: "Dragon Ball Daima (Ep. 12, Ep. 19)",
+  },
+  {
+    id: "pws-majin-duu",
+    rank: 26,
+    sagaId: "daima",
+    name: "Majin Duu",
+    formLabel: "Création de Marba & Dr. Arinsu",
+    wikiSlug: "super-buu",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0671_Doo_671.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    justification:
+      "Dépasse nettement son frère Majin Kuu et surclasse le Tamagami Numéro Un après un regain d'énergie, démontrant une puissance proche d'un Super Saiyan 3.",
+    source: "Dragon Ball Daima (Ep. 11-18)",
+  },
+  {
+    id: "pws-tamagami-1",
+    rank: 27,
+    sagaId: "daima",
+    name: "Tamagami Numéro Un",
+    formLabel: "Gardien de la Dragon Ball du Premier Monde",
+    wikiSlug: "tamagami-numero-un",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0723_Tamagami1_723.webp",
+    tempGameArtLabel: "DB Legends",
+    justification:
+      "Le plus puissant des trois gardiens créés par Neva, capable de surclasser Dabra et de résister à Majin Duu avant que ce dernier ne débloque sa pleine puissance.",
+    source: "Dragon Ball Daima (Ep. 11-12)",
   },
 
-  // ── C : SOMMET MANGA ORIGINAL (BUU) ──
+  // ── 6. SAGA MAJIN BUU (MANGA ORIGINAL · TOMES 36-42) ──
   {
     id: "pws-vegetto-ssj",
-    rank: 22,
-    tier: "C",
-    era: "dbz_buu",
+    rank: 28,
+    sagaId: "majin-buu",
     name: "Vegetto (Super Saiyan)",
-    formLabel: "Fusion Potara · Tome 42",
+    formLabel: "Fusion Potara · Sommet du manga original",
     wikiSlug: "vegetto",
+    variantHint: "Super Saiyan",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0717_VegitoSV_717.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
-      "Sommet incontesté des 42 tomes du manga original : domine totalement Super Buu (Gohan absorbé) même changé en bonbon.",
-    source: "Manga Dragon Ball, Tome 42 · Super Exciting Guide",
+      "Indiscutable n°1 des 42 tomes du manga original. Humilie Super Buu (Gohan absorbé) sans jamais combattre sérieusement afin de se faire absorber pour sauver ses proches.",
+    source: "Manga Dragon Ball T.42 Ch. 503-506 · Super Exciting Guide",
   },
   {
     id: "pws-gohan-ultime",
-    rank: 23,
-    tier: "C",
-    era: "dbz_buu",
+    rank: 29,
+    sagaId: "majin-buu",
     name: "Son Gohan Ultime",
-    formLabel: "Potentiel libéré · Tome 41",
+    formLabel: "Potentiel libéré par le Doyen Kaio Shin",
     wikiSlug: "son-gohan",
-    variantHint: "ultime",
+    variantHint: "Ultime",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1025560_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Personnage individuel (hors fusions) le plus puissant du manga original : surclasse aisément Super Buu, que Goku refuse d'affronter sans fusion.",
-    source: "Manga Dragon Ball, Tomes 41 et 42",
+      "Personnage non-fusionné le plus puissant du manga original. Surclasse totalement Super Buu de base, que Goku lui-même reconnaît ne pas pouvoir vaincre seul.",
+    source: "Manga Dragon Ball T.41 Ch. 496-498",
   },
   {
     id: "pws-super-buu",
-    rank: 24,
-    tier: "C",
-    era: "dbz_buu",
+    rank: 30,
+    sagaId: "majin-buu",
     name: "Super Buu",
-    formLabel: "Base & Absorptions (Gotenks / Gohan)",
-    wikiSlug: "majin-boo",
+    formLabel: "Forme maléfique (Base · Gotenks · Gohan absorbés)",
+    wikiSlug: "super-buu",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1026430_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
-    preferTempGameArt: true,
     justification:
-      "Plus puissant que Kid Buu en force pure (Goku affirme au tome 42 qu'il les tuerait lui et Vegeta sans fusion).",
-    source: "Manga Dragon Ball, Tome 42, Chapitre 507",
+      "Avec Gohan absorbé (Buuhan), c'est l'antagoniste le plus puissant du manga original. Même sous sa forme de base, Goku prévient Vegeta qu'ils n'ont aucune chance face à lui sans fusion.",
+    source: "Manga Dragon Ball T.41-T.42 (Ch. 485-506)",
   },
   {
     id: "pws-gotenks-ssj3",
-    rank: 25,
-    tier: "C",
-    era: "dbz_buu",
+    rank: 31,
+    sagaId: "majin-buu",
     name: "Gotenks Super Saiyan 3",
-    formLabel: "Fusion Métamol · Tome 41",
+    formLabel: "Fusion Métamol · Salle de l'Esprit et du Temps",
     wikiSlug: "gotenks",
+    variantHint: "SSJ3",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0639_GotenksSS3_639.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
-      "Prend le dessus sur Super Buu au Palais de Kami avant que la consommation d'énergie ne mette fin prématurément à la fusion.",
-    source: "Manga Dragon Ball, Tome 41, Chapitres 494–495",
+      "Fait jeu égal avec Super Buu et prend même l'avantage physique juste avant que la limite de temps de la fusion ne l'interrompe.",
+    source: "Manga Dragon Ball T.41 Ch. 493-496",
   },
   {
     id: "pws-goku-ssj3",
-    rank: 26,
-    tier: "C",
-    era: "dbz_buu",
+    rank: 32,
+    sagaId: "majin-buu",
     name: "Son Goku Super Saiyan 3",
-    formLabel: "Multiplicateur ×400 (SEG) · Tome 40–42",
+    formLabel: "Saga Majin Buu · Tome 40-42",
     wikiSlug: "son-goku",
-    variantHint: "ssj3",
+    variantHint: "SSJ3",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034200_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Rivalise d'égal à égal avec Kid Buu au Kaiōshinkai mais souffre de la perte d'endurance dans un corps vivant.",
-    source: "Manga Dragon Ball, Tomes 40 et 42 · Super Exciting Guide",
+      "Rivalise avec Kid Buu et estime pouvoir le détruire à pleine puissance, mais le corps vivant de Goku ne supporte pas la dépense d'énergie colossale du SSJ3.",
+    source: "Manga Dragon Ball T.40 Ch. 474 · T.42 Ch. 509-513",
   },
   {
     id: "pws-kid-buu",
-    rank: 27,
-    tier: "C",
-    era: "dbz_buu",
+    rank: 33,
+    sagaId: "majin-buu",
     name: "Kid Buu (Majin Buu Pur)",
-    formLabel: "Forme originelle · Tome 42",
-    wikiSlug: "majin-boo",
+    formLabel: "Forme originelle · Mal absolu",
+    wikiSlug: "kid-buu-majin-buu-pur",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034150_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    justification:
+      "Plus imprévisible et destructeur que Super Buu (et doté d'une régénération incessante), mais inférieur en puissance brute à Super Buu et Gohan Ultime. Vaincu par le Genkidama universel.",
+    source: "Manga Dragon Ball T.42 Ch. 508-516",
+  },
+
+  // ── 7. SAGA CYBORGS & CELL (MANGA ORIGINAL · TOMES 28-35) ──
+  {
+    id: "pws-gohan-ssj2",
+    rank: 34,
+    sagaId: "cell",
+    name: "Son Gohan Super Saiyan 2",
+    formLabel: "Cell Game · Tome 34-35",
+    wikiSlug: "son-gohan",
+    variantHint: "SSJ2",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032650_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Forme la plus dangereuse et imprévisible par sa folie destructrice et sa régénération infinie ; détruit par le Genkidama terrien.",
-    source: "Manga Dragon Ball, Tome 42, Chapitres 508 à 516",
-  },
-
-  // ── D : PALIERS HISTORIQUES MANGA ORIGINAL ──
-  {
-    id: "pws-gohan-ssj2",
-    rank: 28,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Son Gohan Super Saiyan 2",
-    formLabel: "Cell Game · Tome 34–35",
-    wikiSlug: "son-gohan",
-    variantHint: "ssj2",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0599_GohanTeenSS2_599.webp",
-    tempGameArtLabel: "DB Legends",
-    preferTempGameArt: true,
-    justification:
-      "Premier guerrier à franchir le mur du Super Saiyan (×2 le SSJ / ×100 la base) ; pulvérise les Cell Jr. et Cell Super Parfait.",
-    source: "Manga Dragon Ball, Tomes 34 et 35 · Super Exciting Guide",
+      "Premier guerrier à franchir le mur du Super Saiyan. Surclasse aisément Cell Parfait et les Cell Jr., puis désintègre Super Perfect Cell malgré un bras blessé.",
+    source: "Manga Dragon Ball T.34-T.35 (Ch. 408-416)",
   },
   {
     id: "pws-perfect-cell",
-    rank: 29,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Perfect Cell (Super Parfait)",
-    formLabel: "Forme Parfaite · Tome 32–35",
+    rank: 35,
+    sagaId: "cell",
+    name: "Perfect Cell",
+    formLabel: "Forme Parfaite & Super Parfait (Zenkai)",
     wikiSlug: "cell",
+    variantHint: "Parfait",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034120_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
     justification:
-      "Domine Goku SSJ Full Power puis revient après son autodestruction avec un Zenkai lui permettant de rivaliser avec Gohan SSJ2 blessé.",
-    source: "Manga Dragon Ball, Tomes 32 à 35",
-  },
-  {
-    id: "pws-goku-ssj-namek",
-    rank: 30,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Son Goku Super Saiyan (Namek)",
-    formLabel: "Éveil légendaire · Tome 27",
-    wikiSlug: "son-goku",
-    variantHint: "namek",
-    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1034870_thumb.webp",
-    tempGameArtLabel: "Dokkan Battle",
-    officialPowerNote: "150 000 000 (Daizenshuu 7)",
-    justification:
-      "Premier Super Saiyan de l'histoire moderne (×50 la base de 3 000 000) ; surclasse Freezer 100 % sur Namek.",
-    source: "Manga Dragon Ball, Tome 27 · Daizenshuu 7",
-  },
-  {
-    id: "pws-freezer-namek",
-    rank: 31,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Freezer 100 % (Namek)",
-    formLabel: "Forme Finale · Tome 27",
-    wikiSlug: "freezer",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0694_FriezaFP_694.webp",
-    tempGameArtLabel: "DB Legends",
-    officialPowerNote: "120 000 000 (Daizenshuu 7)",
-    justification:
-      "Empereur galactique le plus puissant connu avant les Cyborgs ; perd rapidement son endurance à pleine puissance.",
-    source: "Manga Dragon Ball, Tome 27 · Daizenshuu 7",
+      "Domine Goku SSJ Maîtrisé, puis revient après son autodestruction avec un Zenkai lui donnant assez d'énergie pour déclarer pouvoir détruire tout le système solaire.",
+    source: "Manga Dragon Ball T.33-T.35 (Ch. 398-415)",
   },
   {
     id: "pws-piccolo-kami",
-    rank: 32,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Piccolo (Réunifié avec Kami)",
-    formLabel: "Super Namek · Arc Cyborgs",
+    rank: 36,
+    sagaId: "cell",
+    name: "Piccolo (Fusion avec Kami)",
+    formLabel: "Namek sans nom · Saga Cyborgs",
     wikiSlug: "piccolo",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0719_Piccolo_719.webp",
-    tempGameArtLabel: "DB Legends",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1025590_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
     justification:
-      "Dépasse temporairement tous les Super Saiyans au moment de sa fusion avec Kami et fait jeu égal en force brute avec C-17.",
-    source: "Manga Dragon Ball, Tome 31, Chapitres 367–370",
+      "Sa réunification avec le Tout-Puissant le hisse brièvement au-dessus de tous les Super Saiyans du moment, faisant jeu égal avec C-17 avant l'apparition de Cell Semi-Parfait.",
+    source: "Manga Dragon Ball T.30-T.31 (Ch. 360-368)",
   },
   {
+    id: "pws-c17",
+    rank: 37,
+    sagaId: "cell",
+    name: "C-17",
+    formLabel: "Cyborg à énergie infinie · Dr. Gero",
+    wikiSlug: "android-17",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032090_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    justification:
+      "Surclasse les Super Saiyans du début de l'arc Cyborgs et rivalise à armes égales avec Piccolo fusionné grâce à son endurance inépuisable.",
+    source: "Manga Dragon Ball T.30-T.31 (Ch. 354-368)",
+  },
+
+  // ── 8. SAGA NAMEK & FREEZER (MANGA ORIGINAL · TOMES 21-27) ──
+  {
+    id: "pws-goku-ssj-namek",
+    rank: 38,
+    sagaId: "namek",
+    name: "Son Goku Super Saiyan",
+    formLabel: "Éveil sur Namek · Tome 27",
+    wikiSlug: "son-goku",
+    variantHint: "Namek",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0680_GokuSS1_680.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    officialPowerNote: "150 000 000 (Daizenshuu 7)",
+    justification:
+      "Multiplicateur ×50 officiel sur sa base de 3 000 000. Domine Freezer à 100 % et clôt l'ère des puissances chiffrées officielles du manga.",
+    source: "Manga DB T.27 Ch. 317-327 · Daizenshuu 7 p. 83 · SEG",
+  },
+  {
+    id: "pws-freezer-100",
+    rank: 39,
+    sagaId: "namek",
+    name: "Freezer (100 % Forme Finale)",
+    formLabel: "Empereur de l'Univers · Namek",
+    wikiSlug: "freezer",
+    variantHint: "100%",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1022750_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    officialPowerNote: "120 000 000 (Daizenshuu 7)",
+    justification:
+      "Tyran galactique incontesté avant l'éveil du Super Saiyan. Sa pleine puissance à 100 % rivalise brièvement avec Goku SSJ avant de chuter rapidement par manque d'endurance.",
+    source: "Manga DB T.27 Ch. 322-326 · Daizenshuu 7 p. 83",
+  },
+
+  // ── 9. SAGA SAIYAN (MANGA ORIGINAL · TOMES 17-20) ──
+  {
+    id: "pws-vegeta-saiyan",
+    rank: 40,
+    sagaId: "saiyan",
+    name: "Vegeta (Saga Saiyan)",
+    formLabel: "Prince des Saiyans · Arrivée sur Terre",
+    wikiSlug: "vegeta",
+    variantHint: "Saiyan",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0678_Vegeta_678.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    officialPowerNote: "18 000 (Base) · ×10 en Oozaru",
+    justification:
+      "Guerrier d'élite dominant Goku en base. Même après le Kamehameha Kaioken ×4, sa transformation en Oozaru (Gorille Géant) décuple sa force et brise Goku.",
+    source: "Manga DB T.19-T.20 (Ch. 228-237) · Daizenshuu 7",
+  },
+  {
+    id: "pws-goku-kaioken",
+    rank: 41,
+    sagaId: "saiyan",
+    name: "Son Goku (Kaioken)",
+    formLabel: "Entraînement de Kaio du Nord",
+    wikiSlug: "son-goku",
+    variantHint: "Kaioken",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1014370_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    preferTempGameArt: true,
+    officialPowerNote: "8 000+ (Base) · 24 000 (×3) · 32 000 (×4)",
+    justification:
+      "Neutralise Nappa en un éclair puis repousse le Canon Garric de Vegeta au prix de son corps grâce au Kaioken ×3 et ×4.",
+    source: "Manga DB T.19 Ch. 224-231 · Daizenshuu 7",
+  },
+  {
+    id: "pws-nappa",
+    rank: 42,
+    sagaId: "saiyan",
+    name: "Nappa",
+    formLabel: "Général Saiyan · Invasion de la Terre",
+    wikiSlug: "nappa",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1024080_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    officialPowerNote: "4 000 (Daizenshuu 7)",
+    justification:
+      "Écrase à lui seul Ten Shin Han, Chaozu, Piccolo et Gohan grâce à sa robustesse exceptionnelle, avant d'être surclassé par Goku fraîchement revenu de chez Kaio.",
+    source: "Manga DB T.18-T.19 (Ch. 214-227) · Daizenshuu 7",
+  },
+  {
+    id: "pws-raditz",
+    rank: 43,
+    sagaId: "saiyan",
+    name: "Raditz",
+    formLabel: "Frère aîné de Goku · Scouter",
+    wikiSlug: "raditz",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1024060_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    officialPowerNote: "1 500 (Daizenshuu 7)",
+    justification:
+      "Premier Saiyan à révéler les origines de Goku. Surclasse aisément Goku (416) et Piccolo (408) réunis, ne tombant que sous le Makankosappo après le sacrifice de Goku.",
+    source: "Manga DB T.17 Ch. 195-204 · Daizenshuu 7",
+  },
+
+  // ── 10. DRAGON BALL CLASSIQUE (MANGA ORIGINAL · TOMES 1-16) ──
+  {
     id: "pws-piccolo-daimao",
-    rank: 33,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Piccolo Daimaō (Rajeuni)",
-    formLabel: "Roi Démon · Dragon Ball Classique",
-    wikiSlug: "piccolo-daimao",
+    rank: 44,
+    sagaId: "db-classique",
+    name: "Piccolo Daimaō (Jeune)",
+    formLabel: "Roi Démon · Jeunesse retrouvée",
+    wikiSlug: "roi-demon-piccolo",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0673_PiccoloKing_673.webp",
     tempGameArtLabel: "DB Legends",
     officialPowerNote: "260 (Daizenshuu 7)",
     justification:
-      "Sommet de menace de l'enfance de Goku ; seul Son Goku après l'Eau Ultra-Divine parvient à le transpercer.",
-    source: "Manga Dragon Ball, Tomes 13 et 14 · Daizenshuu 7",
+      "Premier antagoniste d'envergure mondiale dans Dragon Ball, capable de raser une capitale d'un seul geste. Vaincu par Son Goku après l'éveil de la Chōshinsui.",
+    source: "Manga DB T.13-T.14 (Ch. 151-161) · Daizenshuu 7 p. 82",
   },
   {
     id: "pws-roshi",
-    rank: 34,
-    tier: "D",
-    era: "dbz_classic",
-    name: "Tortue Géniale (Jackie Chun)",
-    formLabel: "Maître des Arts Martiaux · 21e Tournoi",
+    rank: 45,
+    sagaId: "db-classique",
+    name: "Tortue Géniale / Jackie Chun",
+    formLabel: "Maître de l'École de la Tortue · 21e-22e Tenkaichi",
     wikiSlug: "tortue-geniale",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0676_JackyCheung_676.webp",
-    tempGameArtLabel: "DB Legends",
-    officialPowerNote: "139 (Scouter, Tome 18)",
+    tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1029140_thumb.webp",
+    tempGameArtLabel: "Dokkan Battle",
+    officialPowerNote: "139 (Scouter de Bulma · Tome 18)",
     justification:
-      "Vainqueur du 21e Tenkaichi Budōkai, capable de pulvériser la Lune d'un Kamehameha maximal et d'esquiver brièvement Jiren par pure technique dans le manga DBS.",
-    source: "Manga Dragon Ball, Tome 5 · Manga DBS, Chapitre 39",
+      "Référence fondatrice des arts martiaux terriens. Détruit la Lune au 21e Tenkaichi Budōkai en forme Max Power et démontre encore une maîtrise martiale remarquable dans DBS.",
+    source: "Manga DB T.5 Ch. 51 · T.18 Ch. 209 · Manga DBS Ch. 39",
   },
-];
+] as const;
 
-function toRows<T>(res: unknown): T[] {
-  if (Array.isArray(res)) return res as T[];
-  if (
-    res &&
-    typeof res === "object" &&
-    "rows" in res &&
-    Array.isArray((res as { rows: unknown }).rows)
-  ) {
-    return (res as { rows: T[] }).rows;
-  }
-  return [];
+interface WikiCharRow {
+  id: number;
+  slug: string;
+  name: string;
+  image: string | null;
 }
 
-/**
- * Resolves live Wiki character portraits from PostgreSQL (`bot.db_characters` & `bot.db_character_variants`),
- * falling back to verified official Dokkan Battle / DB Legends artworks for characters or forms
- * that don't yet have a custom Wiki portrait uploaded.
- */
+interface WikiVariantRow {
+  character_id: number;
+  label: string;
+  image: string | null;
+}
+
 export async function resolvePowerConsensusEntries(): Promise<ResolvedPowerConsensusEntry[]> {
-  const [charsRes, varsRes] = await Promise.all([
-    db
-      .execute(sql`
-        SELECT id, slug, name, image
-        FROM bot.db_characters
-        WHERE COALESCE(image, '') <> ''
-      `)
-      .catch(() => []),
-    db
-      .execute(sql`
+  const uniqueSlugs = Array.from(new Set(POWER_CONSENSUS_ENTRIES.map((e) => e.wikiSlug)));
+
+  const charBySlug = new Map<string, WikiCharRow>();
+  const variantsByCharId = new Map<number, WikiVariantRow[]>();
+
+  try {
+    const slugList = sql.join(
+      uniqueSlugs.map((s) => sql`${s}`),
+      sql`, `,
+    );
+    const charRes = await db.execute(sql`
+      SELECT id, slug, name, image
+      FROM bot.db_characters
+      WHERE slug IN (${slugList})
+    `);
+
+    const charRows = (charRes.rows ?? []) as unknown as WikiCharRow[];
+    const charIds: number[] = [];
+    for (const row of charRows) {
+      charBySlug.set(row.slug, row);
+      charIds.push(row.id);
+    }
+
+    if (charIds.length > 0) {
+      const idList = sql.join(
+        charIds.map((id) => sql`${id}`),
+        sql`, `,
+      );
+      const varRes = await db.execute(sql`
         SELECT character_id, label, image
         FROM bot.db_character_variants
-        WHERE COALESCE(image, '') <> ''
-      `)
-      .catch(() => []),
-  ]);
-
-  const chars = toRows<{ id: number; slug: string | null; name: string; image: string | null }>(charsRes);
-  const vars = toRows<{ character_id: number; label: string | null; image: string | null }>(varsRes);
-
-  const bySlug = new Map<string, { id: number; name: string; image: string | null }>();
-  for (const c of chars) {
-    if (c.slug) bySlug.set(c.slug.toLowerCase(), { id: c.id, name: c.name, image: c.image });
-  }
-  const varsByCharId = new Map<number, Array<{ label: string; image: string }>>();
-  for (const v of vars) {
-    if (!v.image) continue;
-    const list = varsByCharId.get(v.character_id) ?? [];
-    list.push({ label: (v.label ?? "").toLowerCase(), image: v.image });
-    varsByCharId.set(v.character_id, list);
+        WHERE character_id IN (${idList})
+          AND image IS NOT NULL
+          AND image <> ''
+      `);
+      const varRows = (varRes.rows ?? []) as unknown as WikiVariantRow[];
+      for (const vr of varRows) {
+        const list = variantsByCharId.get(vr.character_id) ?? [];
+        list.push(vr);
+        variantsByCharId.set(vr.character_id, list);
+      }
+    }
+  } catch {
+    // Graceful fallback when DB is unreachable during static analysis
   }
 
   return POWER_CONSENSUS_ENTRIES.map((entry) => {
-    const wikiChar = bySlug.get(entry.wikiSlug.toLowerCase()) ?? null;
-    let wikiImgUrl: string | null = null;
+    const wikiChar = charBySlug.get(entry.wikiSlug);
+    const wikiBaseImg = wikiChar?.image ? assetUrl(wikiChar.image) : null;
 
-    if (wikiChar) {
-      // Check if a matching form variant portrait exists in the wiki
-      if (entry.variantHint) {
-        const hint = entry.variantHint.toLowerCase();
-        const varMatch = (varsByCharId.get(wikiChar.id) ?? []).find((v) => v.label.includes(hint));
-        if (varMatch?.image) {
-          wikiImgUrl = assetUrl(varMatch.image) || null;
-        }
-      }
-      // If no specific form variant was required (or no variant matched and not preferring game art)
-      if (!wikiImgUrl && !entry.preferTempGameArt && wikiChar.image) {
-        wikiImgUrl = assetUrl(wikiChar.image) || null;
+    let matchedVariantImg: string | null = null;
+    if (wikiChar && entry.variantHint) {
+      const hint = entry.variantHint.toLowerCase();
+      const variants = variantsByCharId.get(wikiChar.id) ?? [];
+      const match = variants.find((v) => v.label.toLowerCase().includes(hint) && v.image);
+      if (match?.image) {
+        matchedVariantImg = assetUrl(match.image);
       }
     }
 
-    const useWiki = Boolean(wikiImgUrl);
-    const fallbackWiki = wikiChar?.image ? assetUrl(wikiChar.image) : null;
+    const hasGameArt = Boolean(entry.tempGameArtUrl);
+    const gameOrigin: "dokkan" | "legends" =
+      entry.tempGameArtLabel === "DB Legends" ? "legends" : "dokkan";
+
+    // Priority:
+    // 1. Exact matching Wiki variant portrait (e.g. "Black", "Ultra Ego", "Beast", "Daima", "SSJ2")
+    // 2. If preferTempGameArt & verified exact form game art exists -> use exact form Dokkan/Legends artwork
+    // 3. Base Wiki character portrait (especially for Zen'o, Grand Priest, Moro, Granola, Gas, Piccolo Orange, etc.)
+    // 4. Verified exact Dokkan/Legends card if no Wiki portrait exists
+    if (matchedVariantImg) {
+      return {
+        ...entry,
+        imageUrl: matchedVariantImg,
+        fallbackImageUrl: hasGameArt ? entry.tempGameArtUrl : wikiBaseImg,
+        imageOrigin: "wiki",
+        wikiTitle: wikiChar?.name ?? null,
+      };
+    }
+
+    if (entry.preferTempGameArt && hasGameArt) {
+      return {
+        ...entry,
+        imageUrl: entry.tempGameArtUrl,
+        fallbackImageUrl: wikiBaseImg,
+        imageOrigin: gameOrigin,
+        wikiTitle: wikiChar?.name ?? null,
+      };
+    }
+
+    if (wikiBaseImg) {
+      return {
+        ...entry,
+        imageUrl: wikiBaseImg,
+        fallbackImageUrl: hasGameArt ? entry.tempGameArtUrl : null,
+        imageOrigin: "wiki",
+        wikiTitle: wikiChar?.name ?? null,
+      };
+    }
+
+    if (hasGameArt) {
+      return {
+        ...entry,
+        imageUrl: entry.tempGameArtUrl,
+        fallbackImageUrl: null,
+        imageOrigin: gameOrigin,
+        wikiTitle: wikiChar?.name ?? null,
+      };
+    }
 
     return {
       ...entry,
-      imageUrl: useWiki ? wikiImgUrl! : entry.tempGameArtUrl,
-      fallbackImageUrl: useWiki
-        ? entry.tempGameArtUrl
-        : (fallbackWiki || entry.tempGameArtUrl),
-      imageOrigin: useWiki
-        ? "wiki"
-        : entry.tempGameArtLabel === "Dokkan Battle"
-          ? "dokkan"
-          : "legends",
+      imageUrl: null,
+      fallbackImageUrl: null,
+      imageOrigin: "none",
       wikiTitle: wikiChar?.name ?? null,
     };
   });
