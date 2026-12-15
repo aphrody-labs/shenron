@@ -8,10 +8,10 @@ import { listPublicFaqPosts } from "@/lib/faq";
 import {
   POWER_CONSENSUS_ENTRIES,
   POWER_CONSENSUS_SAGAS,
-  resolvePowerConsensusEntries,
-  type ResolvedPowerConsensusEntry,
+  resolvePowerConsensusPayload,
+  type PowerConsensusPagePayload,
 } from "@/lib/power-consensus";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, isCurrentUserAdmin } from "@/lib/session";
 import { hasEditorialDatabase } from "@/lib/prerender";
 import { FaqHubClient } from "./FaqHubClient";
 import "./faq.css";
@@ -21,30 +21,35 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Consensus Puissance par Saga & FAQ publique Dragon Ball",
   description:
-    "Classement de puissance général sourcé par Saga et en liste unifiée servant de consensus officiel Dragon Ball FR pour le futur module PWS, accompagné de la FAQ publique.",
+    "Classement de puissance général sourcé regroupant tous les personnages et leurs versions par Saga et en liste unifiée, servant de socle PWS officiel Dragon Ball FR.",
 };
 
-function fallbackConsensusEntries(): ResolvedPowerConsensusEntry[] {
-  return POWER_CONSENSUS_ENTRIES.map((entry) => ({
-    ...entry,
-    imageUrl: entry.tempGameArtUrl || null,
-    fallbackImageUrl: null,
-    imageOrigin: entry.tempGameArtUrl
-      ? entry.tempGameArtLabel === "DB Legends"
-        ? "legends"
-        : "dokkan"
-      : "none",
-    wikiTitle: null,
-  }));
+function fallbackConsensusPayload(): PowerConsensusPagePayload {
+  return {
+    entries: POWER_CONSENSUS_ENTRIES.map((entry) => ({
+      ...entry,
+      imageUrl: entry.tempGameArtUrl || null,
+      fallbackImageUrl: null,
+      imageOrigin: entry.tempGameArtUrl
+        ? entry.tempGameArtLabel === "DB Legends"
+          ? "legends"
+          : "dokkan"
+        : "none",
+      wikiTitle: null,
+    })),
+    sagas: [...POWER_CONSENSUS_SAGAS],
+    savedConfig: null,
+  };
 }
 
 export default async function FaqIndexPage() {
-  const [data, viewer, consensusEntries] = await Promise.all([
+  const [data, viewer, isAdmin, consensus] = await Promise.all([
     hasEditorialDatabase()
       ? listPublicFaqPosts({ limit: 48 }).catch(() => ({ items: [], total: 0, tags: [] }))
       : Promise.resolve({ items: [], total: 0, tags: [] }),
     getSessionUser().catch(() => null),
-    resolvePowerConsensusEntries().catch(() => fallbackConsensusEntries()),
+    isCurrentUserAdmin().catch(() => false),
+    resolvePowerConsensusPayload().catch(() => fallbackConsensusPayload()),
   ]);
 
   return (
@@ -68,8 +73,10 @@ export default async function FaqIndexPage() {
 
       <div className="space-y-14">
         <PowerConsensusSection
-          entries={consensusEntries}
-          sagas={POWER_CONSENSUS_SAGAS}
+          initialEntries={consensus.entries}
+          initialSagas={consensus.sagas}
+          initialSavedConfig={consensus.savedConfig}
+          isAdmin={isAdmin}
         />
 
         <div className="relative flex items-center gap-4">

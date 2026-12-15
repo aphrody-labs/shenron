@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0
+import { NextResponse, type NextRequest } from "next/server";
+import { isAdminOrToken } from "@/lib/admin-guard";
+import {
+  readPowerConsensusConfig,
+  resetPowerConsensusConfig,
+  savePowerConsensusConfig,
+  type PowerConsensusSagaId,
+} from "@/lib/power-consensus";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  if (!(await isAdminOrToken(req))) {
+    return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+  }
+  const config = await readPowerConsensusConfig();
+  return NextResponse.json(
+    { ok: true, config },
+    { status: 200, headers: { "cache-control": "no-store" } },
+  );
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await isAdminOrToken(req))) {
+    return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+  }
+
+  const body = (await req.json().catch(() => null)) as {
+    action?: "save" | "reset";
+    sagaOrder?: PowerConsensusSagaId[];
+    sagaOverrides?: Record<string, PowerConsensusSagaId>;
+    generalOrder?: string[];
+  } | null;
+
+  if (!body) {
+    return NextResponse.json({ ok: false, error: "Corps JSON invalide." }, { status: 400 });
+  }
+
+  try {
+    if (body.action === "reset") {
+      await resetPowerConsensusConfig();
+      return NextResponse.json(
+        { ok: true, reset: true },
+        { status: 200, headers: { "cache-control": "no-store" } },
+      );
+    }
+
+    await savePowerConsensusConfig({
+      sagaOrder: body.sagaOrder,
+      sagaOverrides: body.sagaOverrides,
+      generalOrder: body.generalOrder,
+    });
+
+    return NextResponse.json(
+      { ok: true, savedAt: new Date().toISOString() },
+      { status: 200, headers: { "cache-control": "no-store" } },
+    );
+  } catch (err) {
+    console.error("[api/admin/power-consensus] failed:", err);
+    return NextResponse.json(
+      { ok: false, error: "Impossible d'enregistrer le classement en base." },
+      { status: 500 },
+    );
+  }
+}
