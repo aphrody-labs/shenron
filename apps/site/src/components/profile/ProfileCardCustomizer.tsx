@@ -26,6 +26,7 @@ import {
   RARITY_META,
   XP_GAUGE_OPTIONS,
   clampCropConfig,
+  resolveShopColorVisual,
   sanitizeCardStyle,
   type CardBgFilter,
   type CardMediaItem,
@@ -837,7 +838,15 @@ export function ProfileCardCustomizer({
               </span>
               <span
                 className="font-bold"
-                style={{ color: activeColorItem?.roleColor || "#ffffff" }}
+                style={{
+                  color: activeColorItem
+                    ? resolveShopColorVisual(
+                        activeColorItem.key,
+                        activeColorItem.name,
+                        activeColorItem.roleColor,
+                      ).hex
+                    : "#ffffff",
+                }}
               >
                 @{username}
               </span>
@@ -888,7 +897,11 @@ export function ProfileCardCustomizer({
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full border border-white/30"
-                    style={{ background: col.roleColor || "#f59e0b" }}
+                    style={{
+                      background:
+                        resolveShopColorVisual(col.key, col.name, col.roleColor).gradient ??
+                        resolveShopColorVisual(col.key, col.name, col.roleColor).hex,
+                    }}
                   />
                   {col.name}
                 </button>
@@ -982,7 +995,17 @@ export function ProfileCardCustomizer({
                           username,
                           code: (chunks) => <code className="text-indigo-300">{chunks}</code>,
                           user: (chunks) => (
-                            <strong style={{ color: draftColorItem?.roleColor || "#ffffff" }}>
+                            <strong
+                              style={{
+                                color: draftColorItem
+                                  ? resolveShopColorVisual(
+                                      draftColorItem.key,
+                                      draftColorItem.name,
+                                      draftColorItem.roleColor,
+                                    ).hex
+                                  : "#ffffff",
+                              }}
+                            >
                               {chunks}
                             </strong>
                           ),
@@ -1906,7 +1929,15 @@ export function ProfileCardCustomizer({
                         {t("discordPreviewLine")}{" "}
                         <span
                           className="ml-1 font-bold"
-                          style={{ color: draftColorItem?.roleColor || "#ffffff" }}
+                          style={{
+                            color: draftColorItem
+                              ? resolveShopColorVisual(
+                                  draftColorItem.key,
+                                  draftColorItem.name,
+                                  draftColorItem.roleColor,
+                                ).hex
+                              : "#ffffff",
+                          }}
                         >
                           @{username}
                         </span>
@@ -1957,7 +1988,12 @@ export function ProfileCardCustomizer({
                           <div className="flex min-w-0 items-center gap-2">
                             <span
                               className="h-4 w-4 shrink-0 rounded-full border border-white/25"
-                              style={{ background: col.roleColor || "#f59e0b" }}
+                              style={{
+                                background:
+                                  resolveShopColorVisual(col.key, col.name, col.roleColor)
+                                    .gradient ??
+                                  resolveShopColorVisual(col.key, col.name, col.roleColor).hex,
+                              }}
                             />
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold text-white">

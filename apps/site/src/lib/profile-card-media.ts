@@ -423,7 +423,381 @@ export const CANON_CARD_QUOTES: ReadonlyArray<CanonCardQuote> = [
     source: "Son Goku · Dragon Ball Daima",
     price: 2_900,
   },
+  {
+    id: "bulma_radar",
+    key: "quote_bulma_radar",
+    text: "« Mon Dragon Radar ne se trompe jamais ! »",
+    source: "Bulma · Tome 1",
+    price: 850,
+  },
+  {
+    id: "yamcha_wolf",
+    key: "quote_yamcha_wolf",
+    text: "« Goûte à la Morsure du Loup ! »",
+    source: "Yamcha · Tome 1",
+    price: 950,
+  },
+  {
+    id: "krillin_destiny",
+    key: "quote_krillin_destiny",
+    text: "« Même sans être un Saiyan, je ne fuirai jamais le combat ! »",
+    source: "Krillin · Tome 19",
+    price: 1_500,
+  },
+  {
+    id: "tenshinhan_kikoho",
+    key: "quote_tenshinhan_kikoho",
+    text: "« Shin Kikōhō !! Tu ne bougeras pas d'ici ! »",
+    source: "Tenshinhan · Tome 31",
+    price: 2_700,
+  },
+  {
+    id: "piccolo_daimao",
+    key: "quote_piccolo_daimao",
+    text: "« Tremblez, mortels : le Roi Démon Piccolo est de retour ! »",
+    source: "Piccolo Daimaō · Tome 12",
+    price: 3_100,
+  },
+  {
+    id: "goku_kid_fist",
+    key: "quote_goku_kid_fist",
+    text: "« J'y mets tout ce qui me reste dans ce dernier coup ! »",
+    source: "Son Goku · Tome 14",
+    price: 2_500,
+  },
+  {
+    id: "mr_popo_sky",
+    key: "quote_mr_popo_sky",
+    text: "« Calme comme le ciel, rapide comme l'éclair. »",
+    source: "M. Popo · Tome 14",
+    price: 1_300,
+  },
+  {
+    id: "raditz_scouter",
+    key: "quote_raditz_scouter",
+    text: "« Impossible… sa puissance ne cesse d'augmenter ! »",
+    source: "Raditz · Tome 17",
+    price: 1_450,
+  },
+  {
+    id: "piccolo_sacrifice",
+    key: "quote_piccolo_sacrifice",
+    text: "« Ne meurs pas, Gohan… Tu as été le seul à me parler comme un ami. »",
+    source: "Piccolo · Tome 19",
+    price: 4_700,
+  },
+  {
+    id: "nappa_earth",
+    key: "quote_nappa_earth",
+    text: "« Vegeta, que dit le détecteur sur sa force de combat ? »",
+    source: "Nappa · Tome 19",
+    price: 1_800,
+  },
+  {
+    id: "ginyu_pose",
+    key: "quote_ginyu_pose",
+    text: "« En position ! Voici la pose parfaite du Commando Ginyu ! »",
+    source: "Capitaine Ginyu · Tome 23",
+    price: 1_650,
+  },
+  {
+    id: "bardock_fate",
+    key: "quote_bardock_fate",
+    text: "« Je vais changer le destin de la planète Vegeta… et le mien ! »",
+    source: "Bardock · Dragon Ball Minus / Spécial",
+    price: 5_100,
+  },
+  {
+    id: "porunga_namek",
+    key: "quote_porunga_namek",
+    text: "« Takkaraputo popporunga pupirittoparo !! »",
+    source: "Dende · Tome 25",
+    price: 2_300,
+  },
+  {
+    id: "freezer_five_min",
+    key: "quote_freezer_five_min",
+    text: "« Dans cinq minutes, cette planète explosera ! »",
+    source: "Freezer · Tome 27",
+    price: 3_300,
+  },
+  {
+    id: "goku_fool",
+    key: "quote_goku_fool",
+    text: "« Imbécile !! »",
+    source: "Son Goku · Tome 28",
+    price: 4_900,
+  },
+  {
+    id: "vegeta_super_vegeta",
+    key: "quote_vegeta_super_vegeta",
+    text: "« Appelle-moi désormais Super Vegeta ! »",
+    source: "Vegeta · Tome 32",
+    price: 3_700,
+  },
+  {
+    id: "android17_park",
+    key: "quote_android17_park",
+    text: "« Je protège mon île… et s'il le faut, tout l'univers. »",
+    source: "C-17 · Dragon Ball Super",
+    price: 3_500,
+  },
+  {
+    id: "android18_zeni",
+    key: "quote_android18_zeni",
+    text: "« Un combat gratuit ? Hors de question, je veux mes Zénis. »",
+    source: "C-18 · Tome 38",
+    price: 2_100,
+  },
+  {
+    id: "mr_satan_champ",
+    key: "quote_mr_satan_champ",
+    text: "« Tout ça n'est qu'un trucage ! Place au vrai champion du monde ! »",
+    source: "M. Satan · Tome 33",
+    price: 1_250,
+  },
+  {
+    id: "gohan_ultimate",
+    key: "quote_gohan_ultimate",
+    text: "« Te battre ? Non… je viens te détruire. »",
+    source: "Son Gohan Ultime · Tome 41",
+    price: 6_100,
+  },
+  {
+    id: "gotenks_ghost",
+    key: "quote_gotenks_ghost",
+    text: "« Super Ghost Kamikaze Attack !! »",
+    source: "Gotenks · Tome 41",
+    price: 2_450,
+  },
+  {
+    id: "buu_chocolate",
+    key: "quote_buu_chocolate",
+    text: "« Je vais te transformer en chocolat ! »",
+    source: "Majin Boo · Tome 39",
+    price: 1_750,
+  },
+  {
+    id: "gogeta_stardust",
+    key: "quote_gogeta_stardust",
+    text: "« Je ne suis ni Goku ni Vegeta : je suis celui qui va te vaincre ! »",
+    source: "Gogeta · Fusion / Broly",
+    price: 7_200,
+  },
+  {
+    id: "black_rose",
+    key: "quote_black_rose",
+    text: "« Contemple la beauté sublime du Super Saiyan Rosé ! »",
+    source: "Goku Black · Dragon Ball Super",
+    price: 5_400,
+  },
+  {
+    id: "zamasu_justice",
+    key: "quote_zamasu_justice",
+    text: "« Au nom de la justice divine, le plan Zéro Mortel s'accomplit. »",
+    source: "Zamasu · Dragon Ball Super",
+    price: 4_300,
+  },
+  {
+    id: "hit_timeskip",
+    key: "quote_hit_timeskip",
+    text: "« Je continue de progresser… même au cœur de mon Saut Temporel. »",
+    source: "Hit · Dragon Ball Super",
+    price: 4_600,
+  },
+  {
+    id: "jiren_strength",
+    key: "quote_jiren_strength",
+    text: "« La force est absolue. Tout le reste s'efface devant elle. »",
+    source: "Jiren · Dragon Ball Super",
+    price: 5_900,
+  },
+  {
+    id: "vegeta_ultra_ego",
+    key: "quote_vegeta_ultra_ego",
+    text: "« Plus mon sang bout, plus mon Ultra Ego devient sans limite ! »",
+    source: "Vegeta · Dragon Ball Super",
+    price: 7_800,
+  },
+  {
+    id: "gohan_beast_makanko",
+    key: "quote_gohan_beast_makanko",
+    text: "« À mon tour maintenant… Makankōsappō !! »",
+    source: "Son Gohan Beast · Super Hero",
+    price: 8_200,
+  },
+  {
+    id: "goku_ssj4_daima",
+    key: "quote_goku_ssj4_daima",
+    text: "« Je gardais cette forme en réserve pour un adversaire comme toi ! »",
+    source: "Son Goku · Dragon Ball Daima",
+    price: 6_700,
+  },
+  {
+    id: "zeno_squish",
+    key: "quote_zeno_squish",
+    text: "« C'était vraiment trop bien ! On recommence ? »",
+    source: "Zen'ō · Dragon Ball Super",
+    price: 9_000,
+  },
 ];
+
+export interface ShopColorVisual {
+  hex: string;
+  secondaryHex?: string;
+  gradient?: string;
+  isDark?: boolean;
+}
+
+const KNOWN_SHOP_COLORS: Record<string, ShopColorVisual> = {
+  couleur_blanc: { hex: "#F8FAFC" },
+  couleur_bleu: { hex: "#2563EB" },
+  couleur_bleu_clair: { hex: "#38BDF8" },
+  couleur_gris: { hex: "#94A3B8" },
+  couleur_jaune: { hex: "#FACC15" },
+  couleur_jaune_clair: { hex: "#FEF08A" },
+  couleur_noir: { hex: "#111827", secondaryHex: "#334155", isDark: true },
+  couleur_orange: { hex: "#F97316" },
+  couleur_orange_clair: { hex: "#FDBA74" },
+  couleur_rose: { hex: "#EC4899" },
+  couleur_rose_clair: { hex: "#F9A8D4" },
+  couleur_rouge: { hex: "#EF4444" },
+  couleur_rouge_clair: { hex: "#FCA5A5" },
+  couleur_vert: { hex: "#22C55E" },
+  couleur_vert_clair: { hex: "#86EFAC" },
+  couleur_violet: { hex: "#9333EA" },
+  couleur_violet_clair: { hex: "#C4B5FD" },
+  bleu_premium: {
+    hex: "#0EA5E9",
+    secondaryHex: "#6366F1",
+    gradient: "linear-gradient(135deg, #38BDF8, #2563EB, #6366F1)",
+  },
+  jaune_premium: {
+    hex: "#FACC15",
+    secondaryHex: "#F59E0B",
+    gradient: "linear-gradient(135deg, #FEF08A, #FACC15, #F59E0B)",
+  },
+  couleur_monochrome: {
+    hex: "#E2E8F0",
+    secondaryHex: "#334155",
+    gradient: "linear-gradient(135deg, #F8FAFC, #94A3B8, #1E293B)",
+  },
+  orange_premium: {
+    hex: "#FB923C",
+    secondaryHex: "#EA580C",
+    gradient: "linear-gradient(135deg, #FDE047, #F97316, #DC2626)",
+  },
+  rouge_premium: {
+    hex: "#F43F5E",
+    secondaryHex: "#B91C1C",
+    gradient: "linear-gradient(135deg, #FB7185, #EF4444, #991B1B)",
+  },
+  vert_premium: {
+    hex: "#10B981",
+    secondaryHex: "#047857",
+    gradient: "linear-gradient(135deg, #6EE7B7, #10B981, #047857)",
+  },
+  violet_premium: {
+    hex: "#A855F7",
+    secondaryHex: "#6D28D9",
+    gradient: "linear-gradient(135deg, #E879F9, #A855F7, #5B21B6)",
+  },
+  couleur_feu: {
+    hex: "#FF6B00",
+    secondaryHex: "#EF4444",
+    gradient: "linear-gradient(135deg, #FEF08A, #F97316, #DC2626)",
+  },
+  rose_premium: {
+    hex: "#F472B6",
+    secondaryHex: "#DB2777",
+    gradient: "linear-gradient(135deg, #FBCFE8, #EC4899, #9D174D)",
+  },
+  couleur_galaxie: {
+    hex: "#818CF8",
+    secondaryHex: "#38BDF8",
+    gradient: "linear-gradient(135deg, #38BDF8, #6366F1, #C026D3, #0F172A)",
+  },
+  couleur_premium: {
+    hex: "#FACC15",
+    secondaryHex: "#EC4899",
+    gradient: "linear-gradient(135deg, #FDE047, #FB923C, #EC4899, #38BDF8)",
+  },
+};
+
+/**
+ * Resolves a vivid preview color & optional gradient for any color shop item,
+ * using Discord's synced `roleColor` first while preserving special gradients
+ * and readable swatches for dark/neutral colors when the public API omits hex.
+ */
+export function resolveShopColorVisual(
+  key: string,
+  name: string,
+  roleColor?: string | null,
+): ShopColorVisual {
+  const normalizedKey = key.trim().toLowerCase();
+  const known = KNOWN_SHOP_COLORS[normalizedKey];
+  const validRole =
+    typeof roleColor === "string" && /^#[0-9a-fA-F]{6}$/.test(roleColor.trim())
+      ? roleColor.trim()
+      : null;
+
+  if (known) {
+    return {
+      ...known,
+      hex: validRole && !known.gradient ? validRole : known.hex,
+    };
+  }
+  if (validRole) {
+    const r = parseInt(validRole.slice(1, 3), 16);
+    const g = parseInt(validRole.slice(3, 5), 16);
+    const b = parseInt(validRole.slice(5, 7), 16);
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return { hex: validRole, isDark: luma < 45 };
+  }
+
+  const lower = `${normalizedKey} ${name.toLowerCase()}`;
+  if (lower.includes("galax")) return KNOWN_SHOP_COLORS.couleur_galaxie!;
+  if (lower.includes("feu") || lower.includes("fire")) return KNOWN_SHOP_COLORS.couleur_feu!;
+  if (lower.includes("blanc") || lower.includes("white")) return KNOWN_SHOP_COLORS.couleur_blanc!;
+  if (lower.includes("noir") || lower.includes("black")) return KNOWN_SHOP_COLORS.couleur_noir!;
+  if (lower.includes("gris") || lower.includes("gray")) return KNOWN_SHOP_COLORS.couleur_gris!;
+  if (lower.includes("bleu") || lower.includes("blue")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_bleu_clair!
+      : KNOWN_SHOP_COLORS.couleur_bleu!;
+  }
+  if (lower.includes("jaune") || lower.includes("yellow") || lower.includes("or")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_jaune_clair!
+      : KNOWN_SHOP_COLORS.couleur_jaune!;
+  }
+  if (lower.includes("orange")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_orange_clair!
+      : KNOWN_SHOP_COLORS.couleur_orange!;
+  }
+  if (lower.includes("rose") || lower.includes("pink")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_rose_clair!
+      : KNOWN_SHOP_COLORS.couleur_rose!;
+  }
+  if (lower.includes("rouge") || lower.includes("red")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_rouge_clair!
+      : KNOWN_SHOP_COLORS.couleur_rouge!;
+  }
+  if (lower.includes("vert") || lower.includes("green")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_vert_clair!
+      : KNOWN_SHOP_COLORS.couleur_vert!;
+  }
+  if (lower.includes("violet") || lower.includes("purple")) {
+    return lower.includes("clair")
+      ? KNOWN_SHOP_COLORS.couleur_violet_clair!
+      : KNOWN_SHOP_COLORS.couleur_violet!;
+  }
+  return { hex: "#F59E0B" };
+}
 
 /** Minimum floor price so EVERY item in the shop costs Zeni (zero freebies). */
 export const MIN_PAID_SHOP_PRICE = 500;
@@ -884,6 +1258,223 @@ export const CURATED_SHOP_EXTRAS: readonly CuratedShopExtra[] = [
     name: "Ami du Roi de Tout",
     description: "Possède le bouton divin capable de convoquer le souverain des 12 univers.",
     price: 9_500,
+  },
+  {
+    key: "title_mount_paozu",
+    type: "title",
+    name: "Enfant du Mont Paozu",
+    description: "Élevé loin des villes au contact de la nature sauvage et du Nyoibō.",
+    price: 750,
+  },
+  {
+    key: "title_west_city_engineer",
+    type: "title",
+    name: "Ingénieur de West City",
+    description: "Brillant inventeur des laboratoires Capsule Corporation.",
+    price: 900,
+  },
+  {
+    key: "title_ox_king_heir",
+    type: "title",
+    name: "Héritier de Gyūmaō",
+    description: "Défenseur valeureux du Mont Frypan et de sa lignée royale.",
+    price: 1_050,
+  },
+  {
+    key: "title_muscle_tower",
+    type: "title",
+    name: "Vainqueur de la Tour du Muscle",
+    description: "A franchi chaque étage piégé de la forteresse du Ruban Rouge.",
+    price: 1_150,
+  },
+  {
+    key: "title_baba_challenger",
+    type: "title",
+    name: "Vainqueur de Mamie Voyante",
+    description: "A triomphé des cinq champions mystérieux du palais de Baba.",
+    price: 1_350,
+  },
+  {
+    key: "title_red_ribbon_bane",
+    type: "title",
+    name: "Tombeur du Ruban Rouge",
+    description: "A démantelé à lui seul le quartier général de l'Armée du Ruban Rouge.",
+    price: 1_600,
+  },
+  {
+    key: "title_yajirobe_blade",
+    type: "title",
+    name: "Sabreur de la Tour Karin",
+    description: "Capable de trancher la queue d'un Oozaru d'un seul coup de katana.",
+    price: 1_650,
+  },
+  {
+    key: "title_piccolo_mentor",
+    type: "title",
+    name: "Stratège de Namek",
+    description: "Maître tacticien alliant sagesse, sang-froid et Makankōsappō.",
+    price: 2_100,
+  },
+  {
+    key: "title_solar_flare_ace",
+    type: "title",
+    name: "As du Taiyōken",
+    description: "Éblouit même les adversaires les plus rapides au moment décisif.",
+    price: 1_900,
+  },
+  {
+    key: "title_kienzan_master",
+    type: "title",
+    name: "Maître du Kienzan",
+    description: "Façonne un disque d'énergie capable de trancher n'importe quelle défense.",
+    price: 2_150,
+  },
+  {
+    key: "title_gravity_100g",
+    type: "title",
+    name: "Survivant de la Gravité 100G",
+    description: "S'est entraîné sous une pesanteur cent fois supérieure à la Terre.",
+    price: 2_450,
+  },
+  {
+    key: "title_bardock_legacy",
+    type: "title",
+    name: "Héritier de Bardock",
+    description: "Porte le bandeau rouge de la rébellion des Saiyans face à la tyrannie.",
+    price: 3_300,
+  },
+  {
+    key: "title_namek_dragon_clan",
+    type: "title",
+    name: "Sage du Clan du Dragon",
+    description: "Détenteur des secrets ancestraux de guérison et de création des Dragon Balls.",
+    price: 2_900,
+  },
+  {
+    key: "title_ssj2_spark",
+    type: "title",
+    name: "Éclair Super Saiyan 2",
+    description: "Son aura dorée crépite d'éclairs bleus d'une intensité foudroyante.",
+    price: 3_600,
+  },
+  {
+    key: "title_ssj3_roar",
+    type: "title",
+    name: "Tonnerre Super Saiyan 3",
+    description: "Sa transformation fait trembler la planète entière jusque dans l'au-delà.",
+    price: 4_200,
+  },
+  {
+    key: "title_otherworld_champ",
+    type: "title",
+    name: "Champion de l'Au-Delà",
+    description: "Vainqueur du tournoi des quatre galaxies sous le regard du Grand Kaiō.",
+    price: 3_450,
+  },
+  {
+    key: "title_kaioshin_realm",
+    type: "title",
+    name: "Protecteur du Kaiōshinkai",
+    description: "A combattu au cœur de la planète sacrée des dieux de la création.",
+    price: 4_000,
+  },
+  {
+    key: "title_metamol_dancer",
+    type: "title",
+    name: "Maître de la Danse Métamol",
+    description: "Synchronise parfaitement son Ki pour donner naissance à un guerrier fusionné.",
+    price: 3_750,
+  },
+  {
+    key: "title_genkidama_beacon",
+    type: "title",
+    name: "Porteur du Genki Dama",
+    description: "Rassemble l'énergie de tous les êtres vivants dans une sphère de lumière.",
+    price: 5_100,
+  },
+  {
+    key: "title_ssg_ritual",
+    type: "title",
+    name: "Flamme du Super Saiyan God",
+    description: "A percé le voile du Ki divin grâce au rituel des cinq Saiyans au cœur pur.",
+    price: 4_900,
+  },
+  {
+    key: "title_ssb_perfected",
+    type: "title",
+    name: "Maîtrise Super Saiyan Blue",
+    description: "Allie la sérénité absolue du Ki divin à la puissance du Super Saiyan.",
+    price: 5_300,
+  },
+  {
+    key: "title_rose_scythe",
+    type: "title",
+    name: "Faux du Super Saiyan Rosé",
+    description: "Détenteur d'une aura cramoisie capable de fendre la trame de l'espace-temps.",
+    price: 5_600,
+  },
+  {
+    key: "title_universe6_assassin",
+    type: "title",
+    name: "Maître du Saut Temporel",
+    description: "Frappe dans une fraction de seconde figée entre deux battements de cœur.",
+    price: 4_700,
+  },
+  {
+    key: "title_pride_trooper",
+    type: "title",
+    name: "Élite des Pride Troopers",
+    description: "Champion de la justice de l'Univers 11 prêt à défier les dieux.",
+    price: 4_400,
+  },
+  {
+    key: "title_ranger_17",
+    type: "title",
+    name: "Vainqueur du Tournoi du Pouvoir",
+    description: "Dernier debout sur l'arène du Monde du Vide, il a sauvé tous les univers.",
+    price: 6_200,
+  },
+  {
+    key: "title_orange_namekian",
+    type: "title",
+    name: "Colosse Orange Piccolo",
+    description: "Éveillé par le don de Shenron, rempart inébranlable de la Terre.",
+    price: 5_900,
+  },
+  {
+    key: "title_galactic_patrol",
+    type: "title",
+    name: "Agent de la Patrouille Galactique",
+    description: "Protège l'ordre interstellaire aux côtés de Jaco et Merus.",
+    price: 2_650,
+  },
+  {
+    key: "title_cereal_sniper",
+    type: "title",
+    name: "Tireur d'Élite de Céréale",
+    description: "Son œil gauche décèle le moindre point vital à travers le champ de bataille.",
+    price: 5_700,
+  },
+  {
+    key: "title_black_emperor",
+    type: "title",
+    name: "Ombre de Black Freezer",
+    description: "Dix années d'entraînement dans une autre dimension pour surpasser les Saiyans.",
+    price: 7_400,
+  },
+  {
+    key: "title_daima_tamagami",
+    type: "title",
+    name: "Vainqueur des Tamagami",
+    description: "A remporté les épreuves des gardiens des Dragon Balls du Royaume des Démons.",
+    price: 6_400,
+  },
+  {
+    key: "title_grand_priest_witness",
+    type: "title",
+    name: "Témoin du Grand Prêtre",
+    description: "Classé parmi les plus hautes puissances reconnues du Palais de Zen'ō.",
+    price: 8_800,
   },
 
   // ── Citations de profil canoniques (toutes payantes en boutique) ──────────

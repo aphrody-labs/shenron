@@ -891,7 +891,18 @@ export async function getShenronShopCatalog(): Promise<{
   }
 
   for (const item of dbItems) {
-    if (byKey.has(item.key)) continue;
+    const existing = byKey.get(item.key);
+    if (existing) {
+      // Enrich API items with DB roleColor (joined from bot.discord_roles) and preview/meta
+      // because /api/public/shop often omits hex role colors.
+      byKey.set(item.key, {
+        ...existing,
+        roleColor: existing.roleColor ?? item.roleColor,
+        preview: existing.preview ?? item.preview,
+        meta: existing.meta ?? item.meta,
+      });
+      continue;
+    }
     const paidPrice = enforcePaidShopPrice(item.price, item.type);
     const indexedPrice =
       economy?.inflationEnabled && Number.isFinite(economy.priceIndex) && economy.priceIndex > 0

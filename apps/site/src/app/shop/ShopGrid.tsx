@@ -36,6 +36,7 @@ import {
   RARITY_META,
   enforcePaidShopPrice,
   rarityForPrice,
+  resolveShopColorVisual,
   type CardMediaItem,
   type CardRarity,
   type ProfileCardStyleConfig,
@@ -45,6 +46,7 @@ import {
   buildDailyShopSelection,
   msUntilNextUtcMidnight,
   selectDailyMediaShowcase,
+  sortShopItemsByRarity,
   utcDayKey,
 } from "@/lib/shop-daily-rotation";
 import type { CanonPrice, ShopEconomy } from "@/lib/shenron";
@@ -83,7 +85,7 @@ type Balance = {
 
 type StoreSectionTab = "daily" | "media" | "vault" | "archive";
 
-const TYPE_ORDER: ShopItemType[] = ["title", "quote", "badge", "color", "banner", "card"];
+const TYPE_ORDER: ShopItemType[] = ["title", "quote", "color", "badge", "banner", "card"];
 
 const TYPE_ACCENTS: Record<ShopItemType, string> = {
   title: "border-amber-400/45 bg-amber-500/15 text-amber-200",
@@ -244,7 +246,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
         const data = (await res.json()) as { items?: CardMediaItem[] };
         const raw = Array.isArray(data.items) ? data.items : [];
         const rotated = mediaQuery.trim() ? raw : selectDailyMediaShowcase(raw, dayKey, 16);
-        if (!cancelled) setMediaItems(rotated);
+        if (!cancelled) setMediaItems(sortShopItemsByRarity(rotated));
       } catch {
         // ignore network error
       } finally {
@@ -469,19 +471,57 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
     }
 
     if (it.type === "color") {
-      const swatch = it.roleColor || "var(--color-dbz-orange)";
+      const visual = resolveShopColorVisual(it.key, it.name, it.roleColor);
+      const bgStyle = visual.gradient ?? visual.hex;
       return (
         <div
-          className={`flex ${heightClass} w-full flex-col items-center justify-center gap-2 rounded-xl border border-white/15 bg-black/50 px-3`}
+          className={`flex ${heightClass} w-full flex-col justify-between overflow-hidden rounded-xl border border-white/20 bg-black/55 p-2.5`}
         >
-          <span
-            aria-hidden
-            className="h-9 w-9 rounded-full border-2 border-white/40 shadow-lg"
-            style={{ background: swatch }}
-          />
-          <span className="truncate text-sm font-extrabold" style={{ color: swatch }}>
-            {it.name}
-          </span>
+          {/* Large vivid color bar so the exact shade/gradient is unmistakable */}
+          <div
+            className={`relative flex flex-1 items-center justify-between overflow-hidden rounded-lg border px-3 ${
+              visual.isDark ? "border-white/40" : "border-black/25"
+            }`}
+            style={{
+              background: bgStyle,
+              boxShadow: `0 0 22px ${visual.hex}66`,
+            }}
+          >
+            <span className="rounded-md bg-black/65 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white backdrop-blur-xs">
+              {visual.hex.toUpperCase()}
+            </span>
+            <span
+              aria-hidden
+              className="h-5 w-5 rounded-full border-2 border-white/80 shadow-md"
+              style={{ background: bgStyle }}
+            />
+          </div>
+
+          {/* Live username preview on a contrasting Discord pill */}
+          <div
+            className={`mt-2 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+              visual.isDark ? "bg-zinc-200/95" : "bg-[#1e1f22]"
+            }`}
+          >
+            {visual.gradient ? (
+              <span
+                className="truncate bg-clip-text text-transparent"
+                style={{ backgroundImage: visual.gradient }}
+              >
+                {it.name}
+              </span>
+            ) : (
+              <span className="truncate" style={{ color: visual.hex }}>
+                {it.name}
+              </span>
+            )}
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-full border ${
+                visual.isDark ? "border-black/40" : "border-white/40"
+              }`}
+              style={{ background: bgStyle }}
+            />
+          </div>
         </div>
       );
     }
@@ -661,6 +701,77 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           </div>
         </div>
       </article>
+    );
+  };
+
+  const renderGroupedByTypeAndRarity = (
+    list: readonly ShopItem[],
+    opts: { availableResolver: (it: ShopItem) => boolean; emptyText: string },
+  ) => {
+    const groups = TYPE_ORDER.map((typeKey) => {
+      const itemsOfType = sortShopItemsByRarity(list.filter((it) => it.type === typeKey));
+      return { typeKey, itemsOfType };
+    }).filter((g) => g.itemsOfType.length > 0);
+
+    if (groups.length === 0) {
+      return (
+        <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
+          {opts.emptyText}
+        </p>
+      );
+    }
+
+    return (
+      <div className="space-y-8">
+        {groups.map(({ typeKey, itemsOfType }) => {
+          const rarityCounts = (["mythic", "legendary", "epic", "rare", "common"] as const)
+            .map((r) => ({
+              rarity: r,
+              count: itemsOfType.filter((it) => rarityForPrice(priceOf(it)) === r).length,
+            }))
+            .filter((entry) => entry.count > 0);
+
+          return (
+            <section
+              key={typeKey}
+              aria-labelledby={`shop-aisle-${sectionTab}-${typeKey}`}
+              className="space-y-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${TYPE_ACCENTS[typeKey]}`}
+                  >
+                    {t(`type.${typeKey}`)}
+                  </span>
+                  <h3
+                    id={`shop-aisle-${sectionTab}-${typeKey}`}
+                    className="font-display text-lg font-bold text-white sm:text-xl"
+                  >
+                    {t(`section.${typeKey}`, { count: itemsOfType.length })}
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {rarityCounts.map(({ rarity, count }) => (
+                    <span
+                      key={rarity}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${RARITY_META[rarity].badge}`}
+                    >
+                      {count} {t(RARITY_KEY[rarity])}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {itemsOfType.map((it) =>
+                  renderShopCard(it, { availableToday: opts.availableResolver(it) }),
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     );
   };
 
@@ -919,17 +1030,12 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           </div>
         )}
 
-        {/* TAB 1: Today's Rotating Aisles */}
-        {sectionTab === "daily" && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {dailyFiltered.map((it) => renderShopCard(it, { availableToday: true }))}
-            {dailyFiltered.length === 0 && (
-              <p className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
-                {t("daily.emptyFilter")}
-              </p>
-            )}
-          </div>
-        )}
+        {/* TAB 1: Today's Rotating Aisles — grouped by item type & sorted by rarity */}
+        {sectionTab === "daily" &&
+          renderGroupedByTypeAndRarity(dailyFiltered, {
+            availableResolver: () => true,
+            emptyText: t("daily.emptyFilter"),
+          })}
 
         {/* TAB 2: Daily Media Showcase (Episodes, Manga, Databooks) */}
         {sectionTab === "media" && (
@@ -1072,34 +1178,23 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           </div>
         )}
 
-        {/* TAB 3: Member's Owned Vault (Equip/Unequip anytime) */}
-        {sectionTab === "vault" && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {vaultFiltered.map((it) =>
-              renderShopCard(it, { availableToday: dailySelection.activeKeys.has(it.key) }),
-            )}
-            {vaultFiltered.length === 0 && (
-              <p className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
-                {loggedIn === false ? t("signInToBuy") : t("daily.vaultEmpty")}
-              </p>
-            )}
-          </div>
-        )}
+        {/* TAB 3: Member's Owned Vault (grouped by type & sorted by rarity, equip anytime) */}
+        {sectionTab === "vault" &&
+          renderGroupedByTypeAndRarity(vaultFiltered, {
+            availableResolver: (it) => dailySelection.activeKeys.has(it.key),
+            emptyText: loggedIn === false ? t("signInToBuy") : t("daily.vaultEmpty"),
+          })}
 
-        {/* TAB 4: Out-of-Stock Archive (Shows rare items waiting for future rotations) */}
+        {/* TAB 4: Out-of-Stock Archive (grouped by type & sorted by rarity) */}
         {sectionTab === "archive" && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <p className="rounded-xl border border-white/12 bg-black/35 px-4 py-3 text-xs leading-relaxed text-white/75">
               {t("daily.archiveExplain")}
             </p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {archiveFiltered.map((it) => renderShopCard(it, { availableToday: false }))}
-              {archiveFiltered.length === 0 && (
-                <p className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
-                  {t("daily.emptyFilter")}
-                </p>
-              )}
-            </div>
+            {renderGroupedByTypeAndRarity(archiveFiltered, {
+              availableResolver: () => false,
+              emptyText: t("daily.emptyFilter"),
+            })}
           </div>
         )}
       </section>

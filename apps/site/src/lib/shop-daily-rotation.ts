@@ -39,13 +39,36 @@ const RARITY_DRAW_WEIGHT: Record<CardRarity, number> = {
 
 /** Target daily shelf size per category so every aisle feels alive every day. */
 const CATEGORY_DAILY_QUOTAS: Record<ShopItemType, number> = {
-  title: 5,
-  quote: 5,
+  title: 6,
+  quote: 6,
+  color: 5,
   badge: 4,
-  color: 4,
   banner: 3,
   card: 3,
 };
+
+/** Higher number = rarer / more prestigious (used for descending rarity sorting inside each aisle). */
+export const RARITY_SORT_ORDER: Record<CardRarity, number> = {
+  mythic: 5,
+  legendary: 4,
+  epic: 3,
+  rare: 2,
+  common: 1,
+};
+
+/** Sorts shop items strictly by rarity (Divin -> Légendaire -> Épique -> Rare -> Commun), then price desc, then name. */
+export function sortShopItemsByRarity<
+  T extends { key: string; price: number; effectivePrice?: number; name?: string },
+>(items: readonly T[]): T[] {
+  return items.toSorted((a, b) => {
+    const priceA = a.effectivePrice ?? a.price;
+    const priceB = b.effectivePrice ?? b.price;
+    const rankDiff = RARITY_SORT_ORDER[rarityForPrice(priceB)] - RARITY_SORT_ORDER[rarityForPrice(priceA)];
+    if (rankDiff !== 0) return rankDiff;
+    if (priceB !== priceA) return priceB - priceA;
+    return (a.name ?? a.key).localeCompare(b.name ?? b.key);
+  });
+}
 
 /** Returns the canonical UTC rotation date key (`YYYY-MM-DD`). */
 export function utcDayKey(now = new Date()): string {
@@ -157,13 +180,13 @@ export function buildDailyShopSelection<T extends DailyRotatableShopItem>(
     }
   }
 
-  const dailyItems = [...picked.values()];
+  const dailyItems = sortShopItemsByRarity([...picked.values()]);
   const activeKeys = new Set(dailyItems.map((it) => it.key));
-  const vaultItems = stable.filter((it) => !activeKeys.has(it.key));
+  const vaultItems = sortShopItemsByRarity(stable.filter((it) => !activeKeys.has(it.key)));
 
   return {
     dayKey,
-    featured,
+    featured: sortShopItemsByRarity(featured),
     dailyItems,
     activeKeys,
     vaultItems,

@@ -8,11 +8,14 @@ import {
   MIN_PAID_SHOP_PRICE,
   enforcePaidShopPrice,
   rarityForPrice,
+  resolveShopColorVisual,
 } from "@/lib/profile-card-media";
 import {
+  RARITY_SORT_ORDER,
   buildDailyShopSelection,
   isShopItemAvailableToday,
   msUntilNextUtcMidnight,
+  sortShopItemsByRarity,
   utcDayKey,
 } from "@/lib/shop-daily-rotation";
 
@@ -32,11 +35,15 @@ function collectLeafKeys(node: unknown, prefix = ""): string[] {
 
 describe("Paid shop catalog, quotes/titles expansion, and daily rotation", () => {
   it("enforces strictly paid prices across all curated items and quotes", () => {
-    expect(CANON_CARD_QUOTES.length).toBeGreaterThanOrEqual(30);
+    expect(CANON_CARD_QUOTES.length).toBeGreaterThanOrEqual(60);
     const titles = CURATED_SHOP_EXTRAS.filter((item) => item.type === "title");
     const quotes = CURATED_SHOP_EXTRAS.filter((item) => item.type === "quote");
-    expect(titles.length).toBeGreaterThanOrEqual(35);
+    expect(titles.length).toBeGreaterThanOrEqual(65);
     expect(quotes.length).toBe(CANON_CARD_QUOTES.length);
+
+    // Ensure every curated key is unique.
+    const keys = CURATED_SHOP_EXTRAS.map((item) => item.key);
+    expect(new Set(keys).size).toBe(keys.length);
 
     for (const item of CURATED_SHOP_EXTRAS) {
       expect(item.price).toBeGreaterThanOrEqual(MIN_PAID_SHOP_PRICE);
@@ -79,6 +86,31 @@ describe("Paid shop catalog, quotes/titles expansion, and daily rotation", () =>
     const sample = new Date("2026-12-15T12:30:00.000Z");
     expect(utcDayKey(sample)).toBe("2026-12-15");
     expect(msUntilNextUtcMidnight(sample)).toBe(11.5 * 3600 * 1000);
+  });
+
+  it("resolves visible swatches and gradients for all shop color items even without Discord roleColor", () => {
+    expect(resolveShopColorVisual("couleur_bleu", "Couleur Bleu", null).hex).toBe("#2563EB");
+    expect(resolveShopColorVisual("couleur_noir", "Couleur Noir", null).isDark).toBe(true);
+    expect(resolveShopColorVisual("couleur_galaxie", "Couleur Galaxie", null).gradient).toContain(
+      "linear-gradient",
+    );
+    expect(resolveShopColorVisual("couleur_feu", "Couleur de Feu", null).gradient).toContain(
+      "linear-gradient",
+    );
+    expect(resolveShopColorVisual("custom_key", "Custom", "#12AB34").hex).toBe("#12AB34");
+  });
+
+  it("sorts items strictly by descending rarity (Divin -> Commun) inside each aisle", () => {
+    const titles = CURATED_SHOP_EXTRAS.filter((item) => item.type === "title");
+    const sorted = sortShopItemsByRarity(titles);
+    for (let i = 1; i < sorted.length; i++) {
+      const prevRank = RARITY_SORT_ORDER[rarityForPrice(sorted[i - 1]!.price)];
+      const curRank = RARITY_SORT_ORDER[rarityForPrice(sorted[i]!.price)];
+      expect(prevRank).toBeGreaterThanOrEqual(curRank);
+      if (prevRank === curRank) {
+        expect(sorted[i - 1]!.price).toBeGreaterThanOrEqual(sorted[i]!.price);
+      }
+    }
   });
 
   it("keeps shop i18n keys identical across fr, en, and ja", () => {
