@@ -6,10 +6,12 @@ import { db } from "@/lib/db";
 import { assetUrl } from "@/lib/assets";
 import { API_URL } from "@/lib/config";
 import { env } from "@/lib/env";
+import { DEFAULT_LEVEL_THRESHOLDS } from "@aphrody/shenron-config/xp";
 import {
   CURATED_SHOP_EXTRAS,
   DEFAULT_CARD_STYLE,
   clampCropConfig,
+  computeNextFormMilestone,
   discordColorIntToHex,
   enforcePaidShopPrice,
   parseCardMediaKey,
@@ -21,6 +23,8 @@ import {
   sanitizeCardStyle,
   type CardMediaItem,
   type CardRarity,
+  type FormLadderEntry,
+  type NextFormMilestone,
   type ProfileCardCropConfig,
   type ProfileCardPreset,
   type ProfileCardStyleConfig,
@@ -1021,4 +1025,120 @@ export async function syncDiscordCosmeticRole(opts: {
   }
 
   return { synced: true, via: "pg-realtime" };
+}
+
+/**
+ * Reads active XP thresholds (`bot.guild_settings` `xp.thresholds` + `bot.level_rewards`)
+ * and the member's race/server level-role transformation ladder (`bot.race_level_roles` /
+ * `bot.level_rewards` joined with `bot.discord_roles`), then computes exact XP remaining
+ * before unlocking the next form.
+ */
+export async function readMemberNextFormMilestone(opts: {
+  race: string | null | undefined;
+  xp: number;
+  level: number;
+}): Promise<NextFormMilestone> {
+  // 1. Read active XP thresholds from guild_settings (`xp.thresholds`) & level_rewards
+  const thresholdMap = new Map<number, number>(DEFAULT_LEVEL_THRESHOLDS.map((t) => [t.level, t.xp]));
+
+  const settingsRes = await db
+    .execute(sql`
+      SELECT value
+      FROM bot.guild_settings
+      WHERE key = 'xp.thresholds'
+      LIMIT 1
+    `)
+    .catch(() => []);
+  const settingsVal = toRows<{ value?: string | null }>(settingsRes)[0]?.value;
+  if (settingsVal) {
+    try {
+      const parsed = JSON.parse(settingsVal) as Array<{ level?: unknown; xp?: unknown }>;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        thresholdMap.clear();
+        for (const row of parsed) {
+          const lvl = toNumber(row.level, -1);
+          const reqXp = toNumber(row.xp, -1);
+          if (lvl > 0 && reqXp >= 0) thresholdMap.set(Math.trunc(lvl), Math.trunc(reqXp));
+        }
+      }
+    } catch {
+      // keep defaults
+    }
+  }
+
+  const rewardsRes = await db
+    .execute(sql`
+      SELECT lr.level, lr.xp_threshold, lr.role_id, dr.name AS role_name, dr.color AS role_color
+      FROM bot.level_rewards lr
+      LEFT JOIN bot.discord_roles dr ON dr.id = lr.role_id
+      ORDER BY lr.level ASC
+    `)
+    .catch(() => []);
+  const rewardRows = toRows<{
+    level: number | string;
+    xp_threshold: number | string | null;
+    role_id: string | null;
+    role_name: string | null;
+    role_color: number | string | null;
+  }>(rewardsRes);
+
+  for (const r of rewardRows) {
+    const lvl = toNumber(r.level, -1);
+    const reqXp = toNumber(r.xp_threshold, -1);
+    if (lvl > 0 && reqXp >= 0 && !thresholdMap.has(Math.trunc(lvl))) {
+      thresholdMap.set(Math.trunc(lvl), Math.trunc(reqXp));
+    }
+  }
+
+  // 2. Resolve transformation/form ladder for the member's race (fallback to saiyan / level_rewards)
+  const cleanRace = opts.race?.trim().toLowerCase() || "saiyan";
+  const raceRolesRes = await db
+    .execute(sql`
+      SELECT rlr.level, rlr.role_id, dr.name AS role_name, dr.color AS role_color
+      FROM bot.race_level_roles rlr
+      LEFT JOIN bot.discord_roles dr ON dr.id = rlr.role_id
+      WHERE LOWER(rlr.race) = ${cleanRace}
+      ORDER BY rlr.level ASC
+    `)
+    .catch(() => []);
+  const raceRows = toRows<{
+    level: number | string;
+    role_id: string | null;
+    role_name: string | null;
+    role_color: number | string | null;
+  }>(raceRolesRes);
+
+  const formRows =
+    raceRows.length > 0
+      ? raceRows
+      : rewardRows.filter((r) => Boolean(r.role_id && r.role_name));
+
+  // Keep highest level per roleId (matches bot `normalizeLadder` behavior)
+  const highestByRole = new Map<string, FormLadderEntry>();
+  for (const row of formRows) {
+    const lvl = Math.trunc(toNumber(row.level, -1));
+    const roleId = row.role_id?.trim() || "";
+    const roleName = row.role_name?.trim() || "";
+    if (lvl <= 0 || !roleId || !roleName) continue;
+    const prev = highestByRole.get(roleId);
+    if (!prev || lvl > prev.level) {
+      highestByRole.set(roleId, {
+        level: lvl,
+        roleId,
+        roleName,
+        roleColor: discordColorIntToHex(row.role_color),
+      });
+    }
+  }
+
+  const thresholds = [...thresholdMap.entries()]
+    .map(([level, xp]) => ({ level, xp }))
+    .toSorted((a, b) => a.level - b.level);
+
+  return computeNextFormMilestone({
+    xp: opts.xp,
+    level: opts.level,
+    thresholds,
+    forms: [...highestByRole.values()],
+  });
 }

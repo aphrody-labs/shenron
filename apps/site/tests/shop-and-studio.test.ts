@@ -10,6 +10,7 @@ import {
   MIN_PAID_SHOP_PRICE,
   applyProfileCharactersMutation,
   computeCharacterCompatibility,
+  computeNextFormMilestone,
   enforcePaidShopPrice,
   rarityForPrice,
   resolveShopColorVisual,
@@ -347,5 +348,32 @@ describe("Profile Card banner overlays, new stats, and favorite/hated characters
     expect(report.rivalries).toEqual(["Freezer"]);
     expect(report.scorePct).toBeGreaterThanOrEqual(5);
     expect(report.scorePct).toBeLessThanOrEqual(100);
+  });
+
+  it("computes exact XP remaining before unlocking the next level-role transformation form", () => {
+    const thresholds = [
+      { level: 2, xp: 5_000 },
+      { level: 5, xp: 50_000 },
+      { level: 8, xp: 500_000 },
+      { level: 15, xp: 1_500_000 },
+    ];
+    const forms = [
+      { level: 2, roleId: "r2", roleName: "Ozaru", roleColor: "#92400E" },
+      { level: 5, roleId: "r5", roleName: "Zenkaï", roleColor: "#EA580C" },
+      { level: 15, roleId: "r15", roleName: "Super Saiyan", roleColor: "#FACC15" },
+    ];
+
+    const mid = computeNextFormMilestone({ xp: 20_000, level: 3, thresholds, forms });
+    expect(mid.currentForm?.roleName).toBe("Ozaru");
+    expect(mid.nextForm?.roleName).toBe("Zenkaï");
+    expect(mid.targetXp).toBe(50_000);
+    expect(mid.xpRemaining).toBe(30_000);
+    expect(mid.isMaxForm).toBe(false);
+
+    const max = computeNextFormMilestone({ xp: 2_000_000, level: 20, thresholds, forms });
+    expect(max.currentForm?.roleName).toBe("Super Saiyan");
+    expect(max.nextForm).toBeNull();
+    expect(max.isMaxForm).toBe(true);
+    expect(max.xpRemaining).toBe(0);
   });
 });

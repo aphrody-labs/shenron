@@ -1278,7 +1278,13 @@
     "dokkanBoxDetail": "虹（100%）：{rainbow} 枚{team}",
     "gameImportTeam": "編成をインポート",
     "gameSeeLegends": "DBレジェンズを見る",
-    "gameSeeDokkan": "ドッカンバトルを見る"
+    "gameSeeDokkan": "ドッカンバトルを見る",
+    "nextFormEyebrow": "次の形態（レベルロール）",
+    "nextFormLevelBadge": "レベル {level}",
+    "nextFormTransition": "{current} → {next}",
+    "nextFormXpRemaining": "解放まであと {xp} XP",
+    "nextFormTargetSummary": "{current} / {target} XP（変身まで {pct}%）",
+    "maxFormReached": "最終形態を解放済み"
   },
   "settings": {
     "eyebrow": "メンバーアカウント",

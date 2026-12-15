@@ -33,6 +33,7 @@ import { ProfileSocialBar } from "@/components/community/ProfileSocialBar";
 import { readProfileCharacters } from "@/lib/profile-characters-db";
 import {
   readFreshEquippedFromDb,
+  readMemberNextFormMilestone,
   readMergedShopCatalogFromDb,
   readProfileCardPrefs,
 } from "@/lib/profile-card-studio-db";
@@ -247,6 +248,11 @@ export default async function ProfilePage({
     );
   }
   const user = result.user;
+  const nextFormMilestone = await readMemberNextFormMilestone({
+    race: memberRaceRow,
+    xp: user.xp ?? 0,
+    level: user.level ?? 0,
+  }).catch(() => null);
   const username = user.username || "Guerrier inconnu";
   const avatar = user.avatarUrl || discordDefaultAvatarUrl(id);
   const cardUrl = getProfileCardUrl(id);
@@ -794,6 +800,93 @@ export default async function ProfilePage({
                     </div>
                   </div>
                 </div>
+
+                {nextFormMilestone?.nextForm ? (
+                  <div
+                    className="rounded-2xl border bg-black/45 p-3.5 backdrop-blur-sm"
+                    style={{
+                      borderColor: `${nextFormMilestone.nextForm.roleColor ?? accentHex}55`,
+                      backgroundImage: `linear-gradient(125deg, ${nextFormMilestone.nextForm.roleColor ?? accentHex}1c, rgba(10,10,13,0.72) 65%)`,
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className="text-[10px] font-black uppercase tracking-widest"
+                        style={{ color: nextFormMilestone.nextForm.roleColor ?? accentHex }}
+                      >
+                        <T k="profile.nextFormEyebrow" />
+                      </span>
+                      <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white/80">
+                        <T
+                          k="profile.nextFormLevelBadge"
+                          values={{ level: nextFormMilestone.nextForm.level }}
+                        />
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-sm font-black text-white">
+                        {nextFormMilestone.currentForm ? (
+                          <T
+                            k="profile.nextFormTransition"
+                            values={{
+                              current: nextFormMilestone.currentForm.roleName,
+                              next: nextFormMilestone.nextForm.roleName,
+                            }}
+                          />
+                        ) : (
+                          nextFormMilestone.nextForm.roleName
+                        )}
+                      </p>
+                      {nextFormMilestone.targetXp !== null && (
+                        <span className="text-xs font-extrabold text-amber-200">
+                          <T
+                            k="profile.nextFormXpRemaining"
+                            values={{ xp: fmt(nextFormMilestone.xpRemaining) }}
+                          />
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-black/65">
+                      <div
+                        className="profile-ki-shimmer relative h-full overflow-hidden rounded-full"
+                        style={{
+                          width: `${Math.max(4, nextFormMilestone.progressPct)}%`,
+                          background: `linear-gradient(90deg, ${accentHex}, ${nextFormMilestone.nextForm.roleColor ?? "#FACC15"})`,
+                        }}
+                      />
+                    </div>
+                    {nextFormMilestone.targetXp !== null && (
+                      <p className="mt-1.5 text-[11px] text-white/55">
+                        <T
+                          k="profile.nextFormTargetSummary"
+                          values={{
+                            current: fmt(user.xp),
+                            target: fmt(nextFormMilestone.targetXp),
+                            pct: nextFormMilestone.progressPct,
+                          }}
+                        />
+                      </p>
+                    )}
+                  </div>
+                ) : nextFormMilestone?.isMaxForm && nextFormMilestone.currentForm ? (
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-black/45 px-3.5 py-2.5"
+                    style={{
+                      borderColor: `${nextFormMilestone.currentForm.roleColor ?? "#FACC15"}66`,
+                      backgroundImage: `linear-gradient(125deg, ${nextFormMilestone.currentForm.roleColor ?? "#FACC15"}22, rgba(10,10,13,0.72) 65%)`,
+                    }}
+                  >
+                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-200">
+                      <T k="profile.maxFormReached" />
+                    </span>
+                    <span
+                      className="text-xs font-extrabold"
+                      style={{ color: nextFormMilestone.currentForm.roleColor ?? "#FFFFFF" }}
+                    >
+                      {nextFormMilestone.currentForm.roleName}
+                    </span>
+                  </div>
+                ) : null}
 
                 {user.fusion && (
                   <Link

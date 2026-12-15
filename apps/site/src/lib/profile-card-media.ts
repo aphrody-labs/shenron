@@ -1977,6 +1977,99 @@ export function computeCharacterCompatibility(
   return { comparable: true, scorePct, commonFavorites, commonHated, rivalries };
 }
 
+export interface FormLadderEntry {
+  level: number;
+  roleId: string;
+  roleName: string;
+  roleColor: string | null;
+}
+
+export interface NextFormMilestone {
+  currentForm: FormLadderEntry | null;
+  nextForm: FormLadderEntry | null;
+  targetXp: number | null;
+  xpRemaining: number;
+  progressPct: number;
+  isMaxForm: boolean;
+}
+
+/**
+ * Computes the member's current transformation form and exact XP needed
+ * to unlock the next level role (form) on their race/server ladder.
+ */
+export function computeNextFormMilestone(opts: {
+  xp: number;
+  level: number;
+  thresholds: ReadonlyArray<{ level: number; xp: number }>;
+  forms: ReadonlyArray<FormLadderEntry>;
+}): NextFormMilestone {
+  const safeXp = Math.max(0, Number.isFinite(opts.xp) ? Math.trunc(opts.xp) : 0);
+  const safeLevel = Math.max(0, Number.isFinite(opts.level) ? Math.trunc(opts.level) : 0);
+  const thresholdByLevel = new Map<number, number>();
+  for (const t of opts.thresholds) {
+    if (Number.isFinite(t.level) && Number.isFinite(t.xp) && t.xp >= 0) {
+      thresholdByLevel.set(Math.trunc(t.level), Math.trunc(t.xp));
+    }
+  }
+
+  const sortedForms = [...opts.forms]
+    .filter((f) => Number.isFinite(f.level) && f.level > 0 && f.roleName.trim().length > 0)
+    .toSorted((a, b) => a.level - b.level);
+
+  if (sortedForms.length === 0) {
+    return {
+      currentForm: null,
+      nextForm: null,
+      targetXp: null,
+      xpRemaining: 0,
+      progressPct: 0,
+      isMaxForm: false,
+    };
+  }
+
+  let currentForm: FormLadderEntry | null = null;
+  let nextForm: FormLadderEntry | null = null;
+
+  for (const form of sortedForms) {
+    const reqXp = thresholdByLevel.get(form.level);
+    const unlocked = reqXp !== undefined ? safeXp >= reqXp : safeLevel >= form.level;
+    if (unlocked) {
+      currentForm = form;
+    } else if (!nextForm) {
+      nextForm = form;
+    }
+  }
+
+  if (!nextForm) {
+    return {
+      currentForm,
+      nextForm: null,
+      targetXp: currentForm ? (thresholdByLevel.get(currentForm.level) ?? null) : null,
+      xpRemaining: 0,
+      progressPct: 100,
+      isMaxForm: Boolean(currentForm),
+    };
+  }
+
+  const targetXp = thresholdByLevel.get(nextForm.level) ?? null;
+  const floorXp = currentForm ? (thresholdByLevel.get(currentForm.level) ?? 0) : 0;
+  const xpRemaining = targetXp !== null ? Math.max(0, targetXp - safeXp) : 0;
+  const span = targetXp !== null ? Math.max(1, targetXp - floorXp) : 1;
+  const progressPct =
+    targetXp !== null
+      ? Math.min(99, Math.max(2, Math.round(((safeXp - floorXp) / span) * 100)))
+      : Math.min(99, Math.max(2, Math.round((safeLevel / Math.max(1, nextForm.level)) * 100)));
+
+  return {
+    currentForm,
+    nextForm,
+    targetXp,
+    xpRemaining,
+    progressPct,
+    isMaxForm: false,
+  };
+}
+
 /**
  * Computes the SVG `<image>` x, y, width, height inside a 1000x360 viewport
  * for a given crop focal point (0..100%) and zoom factor (1..3).

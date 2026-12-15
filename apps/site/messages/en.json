@@ -1278,7 +1278,13 @@
     "dokkanBoxDetail": "{rainbow} card(s) 100% Rainbow{team}",
     "gameImportTeam": "Import team",
     "gameSeeLegends": "View DB Legends",
-    "gameSeeDokkan": "View Dokkan Battle"
+    "gameSeeDokkan": "View Dokkan Battle",
+    "nextFormEyebrow": "Next form (level role)",
+    "nextFormLevelBadge": "Level {level}",
+    "nextFormTransition": "{current} → {next}",
+    "nextFormXpRemaining": "{xp} XP to unlock",
+    "nextFormTargetSummary": "{current} / {target} XP ({pct}% toward this transformation)",
+    "maxFormReached": "Ultimate form unlocked"
   },
   "settings": {
     "eyebrow": "Member account",

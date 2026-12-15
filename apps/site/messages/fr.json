@@ -1278,7 +1278,13 @@
     "dokkanBoxDetail": "{rainbow} carte(s) 100 % Rainbow{team}",
     "gameImportTeam": "Importer son équipe",
     "gameSeeLegends": "Voir DB Legends",
-    "gameSeeDokkan": "Voir Dokkan Battle"
+    "gameSeeDokkan": "Voir Dokkan Battle",
+    "nextFormEyebrow": "Prochaine forme (rôle niveau)",
+    "nextFormLevelBadge": "Niveau {level}",
+    "nextFormTransition": "{current} → {next}",
+    "nextFormXpRemaining": "{xp} XP avant de débloquer",
+    "nextFormTargetSummary": "{current} / {target} XP ({pct} % vers cette transformation)",
+    "maxFormReached": "Forme ultime débloquée"
   },
   "settings": {
     "eyebrow": "Compte membre",
