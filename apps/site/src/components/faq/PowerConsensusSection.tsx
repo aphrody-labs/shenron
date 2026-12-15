@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ChevronsDown,
   ChevronsUp,
   Eye,
   EyeOff,
@@ -276,11 +277,9 @@ export function PowerConsensusSection({
     return map;
   }, [sagas]);
 
-  const hiddenCount = useMemo(() => entries.filter((e) => e.hidden).length, [entries]);
-  const visibleRoster = useMemo(
-    () => (isAdmin && editMode && showHidden ? entries : entries.filter((e) => !e.hidden)),
-    [entries, isAdmin, editMode, showHidden],
-  );
+  const unrankedRoster = useMemo(() => entries.filter((e) => e.hidden), [entries]);
+  const hiddenCount = unrankedRoster.length;
+  const visibleRoster = useMemo(() => entries.filter((e) => !e.hidden), [entries]);
   const curatedCount = useMemo(() => visibleRoster.filter((e) => e.curated).length, [visibleRoster]);
   const variantCount = useMemo(() => visibleRoster.filter((e) => e.isVariant).length, [visibleRoster]);
   const wikiCount = useMemo(
@@ -289,7 +288,8 @@ export function PowerConsensusSection({
   );
 
   function withSequentialRanks(list: ResolvedPowerConsensusEntry[]): ResolvedPowerConsensusEntry[] {
-    return list.map((item, idx) => ({ ...item, rank: idx + 1 }));
+    let r = 1;
+    return list.map((item) => ({ ...item, rank: item.hidden ? 0 : r++ }));
   }
 
   function adaptGeneralToSagaOrder() {
@@ -383,15 +383,25 @@ export function PowerConsensusSection({
 
   function jumpEntryToRank(entryId: string, desiredRank: number) {
     setEntries((prev) => {
-      const idx = prev.findIndex((e) => e.id === entryId);
-      if (idx < 0) return prev;
-      const target = Math.max(0, Math.min(prev.length - 1, desiredRank - 1));
-      if (target === idx) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(idx, 1);
-      next.splice(target, 0, moved);
-      return withSequentialRanks(next);
+      const targetEntry = prev.find((e) => e.id === entryId);
+      if (!targetEntry) return prev;
+      // Operate strictly on ranked (!hidden) entries so unranked/hidden items never skew rank numbers
+      const ranked = prev.filter((e) => !e.hidden && e.id !== entryId);
+      const unranked = prev.filter((e) => e.hidden && e.id !== entryId);
+      const moved: ResolvedPowerConsensusEntry = targetEntry.hidden
+        ? { ...targetEntry, hidden: false }
+        : targetEntry;
+      const clampedIdx = Math.max(0, Math.min(ranked.length, Math.round(desiredRank) - 1));
+      ranked.splice(clampedIdx, 0, moved);
+      return withSequentialRanks([...ranked, ...unranked]);
     });
+    const current = entries.find((e) => e.id === entryId);
+    if (current?.hidden) {
+      setEntryOverrides((prev) => ({
+        ...prev,
+        [entryId]: { ...prev[entryId], hidden: false },
+      }));
+    }
     setDirty(true);
   }
 
@@ -408,11 +418,13 @@ export function PowerConsensusSection({
   }
 
   function toggleEntryHidden(entryId: string) {
-    setEntries((prev) =>
-      prev.map((e) => (e.id === entryId ? { ...e, hidden: !e.hidden } : e)),
-    );
     const current = entries.find((e) => e.id === entryId);
     const nextHidden = !(current?.hidden ?? false);
+    setEntries((prev) =>
+      withSequentialRanks(
+        prev.map((e) => (e.id === entryId ? { ...e, hidden: nextHidden } : e)),
+      ),
+    );
     setEntryOverrides((prev) => ({
       ...prev,
       [entryId]: { ...prev[entryId], hidden: nextHidden },
@@ -841,7 +853,7 @@ export function PowerConsensusSection({
                 }`}
               >
                 {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                Masqués ({hiddenCount})
+                Pas encore classé ({hiddenCount})
               </button>
             )}
 
@@ -1171,19 +1183,15 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => toggleEntryHidden(entry.id)}
-                            title={entry.hidden ? "Réafficher" : "Masquer du classement"}
+                            title="Mettre hors classement (Pas encore classé)"
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/75 hover:border-amber-400 hover:text-amber-300"
                           >
-                            {entry.hidden ? (
-                              <Eye className="h-3.5 w-3.5" />
-                            ) : (
-                              <EyeOff className="h-3.5 w-3.5" />
-                            )}
+                            <EyeOff className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => jumpEntryToRank(entry.id, 1)}
-                            title="Monter #1"
+                            title="Monter tout en haut (#1)"
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-amber-400 hover:text-amber-300"
                           >
                             <ChevronsUp className="h-3.5 w-3.5" />
@@ -1204,29 +1212,55 @@ export function PowerConsensusSection({
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpEntryToRank(entry.id, visibleRoster.length)}
+                            title={`Descendre tout en bas (#${visibleRoster.length})`}
+                            className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-rose-400 hover:text-rose-300"
+                          >
+                            <ChevronsDown className="h-3.5 w-3.5" />
+                          </button>
                           <form
+                            draggable={false}
+                            onMouseDown={(ev) => ev.stopPropagation()}
+                            onPointerDown={(ev) => ev.stopPropagation()}
+                            onDragStart={(ev) => {
+                              ev.preventDefault();
+                              ev.stopPropagation();
+                            }}
                             onSubmit={(ev) => {
                               ev.preventDefault();
-                              const n = Number(rankJumpInputs[entry.id]);
+                              const raw = (rankJumpInputs[entry.id] ?? "").replace(/[^0-9]/g, "");
+                              const n = Number.parseInt(raw, 10);
                               if (Number.isFinite(n) && n >= 1) {
-                                jumpEntryToRank(entry.id, Math.round(n));
+                                jumpEntryToRank(entry.id, n);
                                 setRankJumpInputs((p) => ({ ...p, [entry.id]: "" }));
                               }
                             }}
-                            className="inline-flex items-center"
+                            className="inline-flex items-center gap-1"
                           >
                             <input
-                              type="number"
-                              min={1}
-                              max={entries.length}
+                              type="text"
+                              inputMode="numeric"
+                              draggable={false}
+                              onMouseDown={(ev) => ev.stopPropagation()}
+                              onPointerDown={(ev) => ev.stopPropagation()}
                               value={rankJumpInputs[entry.id] ?? ""}
-                              onChange={(ev) =>
-                                setRankJumpInputs((p) => ({ ...p, [entry.id]: ev.target.value }))
-                              }
+                              onChange={(ev) => {
+                                const cleaned = ev.target.value.replace(/[^0-9]/g, "");
+                                setRankJumpInputs((p) => ({ ...p, [entry.id]: cleaned }));
+                              }}
                               placeholder={`#${entry.rank}`}
-                              title="Taper un rang exact puis Entrée"
-                              className="w-16 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
+                              title="Taper un rang exact puis cliquer OK ou Entrée"
+                              className="w-14 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
                             />
+                            <button
+                              type="submit"
+                              className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
+                              title="Appliquer le rang exact"
+                            >
+                              OK
+                            </button>
                           </form>
                         </div>
                       ) : (
@@ -1449,14 +1483,18 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => toggleEntryHidden(entry.id)}
-                                  title={entry.hidden ? "Réafficher" : "Masquer"}
+                                  title="Mettre hors classement (Pas encore classé)"
                                   className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/75 hover:border-amber-400 hover:text-amber-300"
                                 >
-                                  {entry.hidden ? (
-                                    <Eye className="h-3 w-3" />
-                                  ) : (
-                                    <EyeOff className="h-3 w-3" />
-                                  )}
+                                  <EyeOff className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => jumpEntryToRank(entry.id, 1)}
+                                  title="Tout en haut (#1)"
+                                  className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-amber-400 hover:text-amber-300"
+                                >
+                                  <ChevronsUp className="h-3 w-3" />
                                 </button>
                                 <button
                                   type="button"
@@ -1474,6 +1512,55 @@ export function PowerConsensusSection({
                                 >
                                   <ArrowDown className="h-3 w-3" />
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => jumpEntryToRank(entry.id, visibleRoster.length)}
+                                  title={`Tout en bas (#${visibleRoster.length})`}
+                                  className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-rose-400 hover:text-rose-300"
+                                >
+                                  <ChevronsDown className="h-3 w-3" />
+                                </button>
+                                <form
+                                  draggable={false}
+                                  onMouseDown={(ev) => ev.stopPropagation()}
+                                  onPointerDown={(ev) => ev.stopPropagation()}
+                                  onDragStart={(ev) => {
+                                    ev.preventDefault();
+                                    ev.stopPropagation();
+                                  }}
+                                  onSubmit={(ev) => {
+                                    ev.preventDefault();
+                                    const raw = (rankJumpInputs[entry.id] ?? "").replace(/[^0-9]/g, "");
+                                    const n = Number.parseInt(raw, 10);
+                                    if (Number.isFinite(n) && n >= 1) {
+                                      jumpEntryToRank(entry.id, n);
+                                      setRankJumpInputs((p) => ({ ...p, [entry.id]: "" }));
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1"
+                                >
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    draggable={false}
+                                    onMouseDown={(ev) => ev.stopPropagation()}
+                                    onPointerDown={(ev) => ev.stopPropagation()}
+                                    value={rankJumpInputs[entry.id] ?? ""}
+                                    onChange={(ev) => {
+                                      const cleaned = ev.target.value.replace(/[^0-9]/g, "");
+                                      setRankJumpInputs((p) => ({ ...p, [entry.id]: cleaned }));
+                                    }}
+                                    placeholder={`#${entry.rank}`}
+                                    title="Rang exact + OK"
+                                    className="w-12 rounded-lg border border-white/20 bg-black/70 px-1.5 py-0.5 text-[11px] tabular-nums text-white focus:border-emerald-400 focus:outline-none"
+                                  />
+                                  <button
+                                    type="submit"
+                                    className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/35"
+                                  >
+                                    OK
+                                  </button>
+                                </form>
                               </div>
                               <select
                                 value={entry.sagaId}
@@ -1531,6 +1618,108 @@ export function PowerConsensusSection({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* ── COMPARTIMENT HORS CLASSEMENT ("PAS ENCORE CLASSÉ") ── */}
+      {unrankedRoster.length > 0 && (
+        <div className="rounded-3xl border border-amber-400/35 bg-gradient-to-br from-amber-500/[0.08] via-black/60 to-slate-900/70 p-5 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-amber-300 sm:text-base">
+                <EyeOff className="h-4 w-4" />
+                Hors classement — Pas encore classé ({unrankedRoster.length})
+              </h3>
+              <p className="mt-0.5 text-xs text-white/70">
+                Ces personnages sont visibles ici à part sans compter dans la numérotation du
+                classement (#1 à #{visibleRoster.length}).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowHidden((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
+            >
+              {showHidden ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {showHidden ? "Replier" : `Afficher les ${unrankedRoster.length} fiches`}
+            </button>
+          </div>
+
+          {showHidden && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {unrankedRoster.map((entry) => {
+                const saga = sagaMap.get(entry.sagaId) ?? sagas[0];
+                return (
+                  <div
+                    key={entry.id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-white/12 bg-black/55 p-3.5"
+                  >
+                    <div className="flex items-start gap-3">
+                      <ConsensusPortrait entry={entry} saga={saga} size="row" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                            Hors classement
+                          </span>
+                          <span
+                            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
+                          >
+                            {saga.shortLabel}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-sm font-black text-white">{entry.name}</p>
+                        <p className="truncate text-[11px] text-white/65">{entry.formLabel}</p>
+                      </div>
+                    </div>
+
+                    {isAdmin && editMode && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                        <form
+                          onSubmit={(ev) => {
+                            ev.preventDefault();
+                            const raw = (rankJumpInputs[entry.id] ?? "").replace(/[^0-9]/g, "");
+                            const n = Number.parseInt(raw, 10);
+                            if (Number.isFinite(n) && n >= 1) {
+                              jumpEntryToRank(entry.id, n);
+                              setRankJumpInputs((p) => ({ ...p, [entry.id]: "" }));
+                            }
+                          }}
+                          className="inline-flex items-center gap-1"
+                        >
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={rankJumpInputs[entry.id] ?? ""}
+                            onChange={(ev) => {
+                              const cleaned = ev.target.value.replace(/[^0-9]/g, "");
+                              setRankJumpInputs((p) => ({ ...p, [entry.id]: cleaned }));
+                            }}
+                            placeholder="Rang #"
+                            className="w-16 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
+                          >
+                            Classer
+                          </button>
+                        </form>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleEntryHidden(entry.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                        >
+                          <Eye className="h-3 w-3" />
+                          Réintégrer
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

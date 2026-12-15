@@ -1248,6 +1248,21 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
 
   // ── MORO & TOURNOI DU POUVOIR & GOKU BLACK & CHAMPA & RF & BOG ──
   {
+    id: "pws-goku-mui-oob-moro",
+    rank: 23,
+    sagaId: "moro",
+    name: "Son Goku (UI Maîtrisé · Boost Ki Divin d'Oob)",
+    formLabel: "Énergie divine du Grand Kaio Shin (Oob) · Avatar géant de Ki",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0688_GokuUI_688.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Sommet absolu de Goku dans l'arc Moro : alors que son énergie est épuisée, la sphère de Ki Divin envoyée par le jeune Oob (héritier du Grand Kaio Shin) lui rend instantanément l'Ultra Instinct Maîtrisé à pleine puissance et lui permet de briser le cristal de Moro-Terre.",
+    source: "Manga DBS T.15 Ch. 66",
+  },
+  {
     id: "pws-goku-mui-moro",
     rank: 23,
     sagaId: "moro",
@@ -1290,6 +1305,36 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     justification:
       "Déclenche l'Ultra Instinct Signe sur commande sur Terre pour rivaliser avec Moro Jeune à pleine puissance avant d'épuiser son endurance.",
     source: "Manga DBS T.13 Ch. 58-60",
+  },
+  {
+    id: "pws-goku-ssjb-moro",
+    rank: 24,
+    sagaId: "moro",
+    name: "Son Goku (Super Saiyan Blue · Retour sur Terre)",
+    formLabel: "Post-entraînement avec Merus · Domine Saganbo boosté",
+    wikiSlug: "son-goku",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0718_GokuSSGSS_718.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "De retour sur Terre après son entraînement dans la Salle dimensionnelle avec Merus, Goku surclasse nettement Saganbo suralimenté par Moro.",
+    source: "Manga DBS T.13 Ch. 57-58",
+  },
+  {
+    id: "pws-vegeta-ssjg-moro",
+    rank: 25,
+    sagaId: "moro",
+    name: "Vegeta (Super Saiyan God · Nouvelle Namek)",
+    formLabel: "Premier affrontement contre Moro Âgé",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0287_VegetaSSG_287.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Domine physiquement Moro Âgé sur Nouvelle Namek avant que l'absorption d'énergie planétaire de Moro ne vide son Ki divin.",
+    source: "Manga DBS T.10-T.11 (Ch. 45-46)",
   },
   {
     id: "pws-saganbo",
@@ -1750,6 +1795,21 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     source: "Anime DBS Ep. 93, Ep. 113-114",
   },
   {
+    id: "pws-slim-buu-tdp",
+    rank: 34,
+    sagaId: "tdp",
+    name: "Slim Buu (Majin Buu Mince · Pré-Tournoi)",
+    formLabel: "Entraînement intensif · Fit Buu",
+    wikiSlug: "majin-boo",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0618_Buu2nd_618.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Après un entraînement intensif pour le Tournoi du Pouvoir, Majin Buu s'affine et gagne massivement en vitesse et puissance, tenant tête à Goku en duel amical avant de s'endormir.",
+    source: "Anime DBS Ep. 85",
+  },
+  {
     id: "pws-frost-fp",
     rank: 33,
     sagaId: "tdp",
@@ -2192,6 +2252,20 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     justification:
       "Décuple la puissance de base déjà colossale de Goku GT (supérieure à Buu en base face à Rild).",
     source: "Dragon Ball GT",
+  },
+  {
+    id: "pws-uub-gt",
+    rank: 49,
+    sagaId: "dbgt",
+    name: "Oob (Adolescent · Avant fusion Majuub)",
+    formLabel: "Disciple de Goku · Contre Baby Vegeta",
+    wikiSlug: "oob",
+    tempGameArtUrl: "",
+    tempGameArtLabel: null,
+    curated: true,
+    justification:
+      "Après cinq années d'entraînement intensif avec Son Goku au Palais de Dendé, Oob rivalise avec Goku Base GT et affronte Baby Vegeta avant de fusionner avec Mr. Buu pour devenir Majuub.",
+    source: "Dragon Ball GT (Ep. 1, Ep. 31-32)",
   },
   {
     id: "pws-hyper-mega-rild",
@@ -5503,7 +5577,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     sameSagaCounts.set(k, (sameSagaCounts.get(k) ?? 0) + 1);
   }
   const sameSagaSeen = new Map<string, number>();
-  finalEntries = finalEntries.map((entry, idx) => {
+  let activeRankCounter = 0;
+  finalEntries = finalEntries.map((entry) => {
     const k = `${canonicalSlug(entry.wikiSlug)}::${entry.sagaId}`;
     const totalInSaga = sameSagaCounts.get(k) ?? 1;
     let cleanName = entry.name;
@@ -5594,7 +5669,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       name: cleanName,
       formLabel,
       officialPowerNote,
-      rank: idx + 1,
+      rank: entry.hidden ? 0 : ++activeRankCounter,
     };
   });
 
