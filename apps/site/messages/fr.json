@@ -14574,6 +14574,10 @@
       "label": "FAQ & Questions",
       "blurb": "Questions de la communauté et réponses sourcées sur l'œuvre"
     },
+    "pws": {
+      "label": "Classement PWS",
+      "blurb": "Classement de puissance général par saga, paliers, chaînes de scaling et comparateur 1v1"
+    },
     "vip": {
       "label": "Club VIP & Dons",
       "blurb": "Abonnement Club VIP sans publicité et dons ponctuels Genki Dama (Stripe & PayPal)"

@@ -141,8 +141,8 @@ export const POWER_CONSENSUS_CONTINUITIES: readonly PowerConsensusContinuityMeta
   },
   {
     id: "manga-canon",
-    label: "Manga Canon + Daima + DBS",
-    shortLabel: "Manga Canon",
+    label: "Manga + Daima + DBS",
+    shortLabel: "Manga & DBS",
     sagas: [
       "db-classique",
       "saiyan",
@@ -292,7 +292,7 @@ export const DEFAULT_POWER_SCALING_LINKS: readonly PowerConsensusScalingLink[] =
     toId: "pws-super-buu-base",
     op: ">",
     source: "Manga T.42, Anime DBZ Ep. 277 & Daizenshuu / Chōzenshū",
-    note: "Consensus DBFR basé sur l'ensemble du corpus (manga, anime et databooks).",
+    note: "Classement DBFR basé sur l'ensemble du corpus (manga, anime et databooks).",
   },
   {
     id: "link-goku-ssj-namek-freezer-100",

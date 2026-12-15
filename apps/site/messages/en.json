@@ -14574,6 +14574,10 @@
       "label": "FAQ & Questions",
       "blurb": "Community questions and sourced answers about the series"
     },
+    "pws": {
+      "label": "PWS Ranking",
+      "blurb": "Global power ranking by saga, tiers, scaling chains and 1v1 comparator"
+    },
     "vip": {
       "label": "VIP Club & Subscription",
       "blurb": "Ad-free reading and monthly or yearly support (Stripe & PayPal)"

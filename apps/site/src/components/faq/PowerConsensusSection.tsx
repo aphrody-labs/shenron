@@ -339,7 +339,7 @@ export function PowerConsensusSection({
     imageUrl: "",
     officialPowerNote: "",
     justification: "",
-    source: "Consensus DBFR",
+    source: "Classement PWS DBFR",
   });
 
   const sagaMap = useMemo(() => {
@@ -901,8 +901,8 @@ export function PowerConsensusSection({
       wikiSlug: newEntryForm.wikiSlug.trim() || "son-goku",
       imageUrl: newEntryForm.imageUrl.trim() || undefined,
       officialPowerNote: newEntryForm.officialPowerNote.trim() || undefined,
-      justification: newEntryForm.justification.trim() || "Entrée ajoutée au consensus DBFR.",
-      source: newEntryForm.source.trim() || "Consensus DBFR",
+      justification: newEntryForm.justification.trim() || "Entrée ajoutée au classement PWS DBFR.",
+      source: newEntryForm.source.trim() || "Classement PWS DBFR",
     };
 
     const resolvedNew: ResolvedPowerConsensusEntry = {
@@ -937,7 +937,7 @@ export function PowerConsensusSection({
       imageUrl: "",
       officialPowerNote: "",
       justification: "",
-      source: "Consensus DBFR",
+      source: "Classement PWS DBFR",
     });
     setDirty(true);
     setSaveNotice({
@@ -975,7 +975,7 @@ export function PowerConsensusSection({
       setDirty(false);
       setSaveNotice({
         ok: true,
-        text: "Consensus enregistré ! Tous les visiteurs voient désormais ton classement officiel.",
+        text: "Classement enregistré ! Tous les visiteurs voient désormais ton classement officiel.",
       });
     } catch {
       setSaveNotice({ ok: false, text: "Erreur réseau lors de l'enregistrement." });
@@ -1074,7 +1074,7 @@ export function PowerConsensusSection({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-gradient-to-r from-amber-400/25 to-orange-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-200">
                 <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                Consensus Officiel DBFR · Base PWS
+                Classement Officiel DBFR · PWS
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1 text-[11px] font-semibold text-cyan-200">
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -1131,13 +1131,13 @@ export function PowerConsensusSection({
               <GitCompareArrows className="h-3.5 w-3.5" />
               Comparer 1v1
             </button>
-            <a
-              href="#faq-hub"
+            <Link
+              href="/faq"
               className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500/20 to-amber-500/20 px-4 py-2.5 text-xs font-bold text-white transition hover:brightness-125"
             >
-              <ArrowDown className="h-3.5 w-3.5 text-amber-300" />
-              Aller aux Questions &amp; Dossiers FAQ
-            </a>
+              <ArrowUpRight className="h-3.5 w-3.5 text-amber-300" />
+              Voir la FAQ publique
+            </Link>
             <button
               type="button"
               onClick={() => setShowMethod((v) => !v)}
@@ -1171,7 +1171,7 @@ export function PowerConsensusSection({
             </p>
             <p className="mt-0.5 text-lg font-black tabular-nums text-cyan-300">
               {curatedCount}{" "}
-              <span className="text-xs font-medium text-white/60">repères canon</span>
+              <span className="text-xs font-medium text-white/60">repères sourcés</span>
             </p>
           </div>
           <div className="rounded-xl border border-fuchsia-400/25 bg-gradient-to-br from-fuchsia-400/12 to-black/45 px-3.5 py-2.5">
@@ -1229,7 +1229,7 @@ export function PowerConsensusSection({
               </p>
               <p>
                 Tous les personnages et leurs versions du Wiki DBFR sont classés automatiquement par
-                ordre de puissance canonique (transformations, puissances officielles et rôle), avec
+                ordre de puissance établi (transformations, puissances officielles et rôle), avec
                 des visuels vérifiés <em>Dokkan Battle</em> / <em>DB Legends</em> en repère temporaire
                 pour les formes sans portrait dédié sur le Wiki.
               </p>
@@ -2162,7 +2162,7 @@ export function PowerConsensusSection({
                               )}
                               {entry.curated && (
                                 <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                                  Consensus sourcé
+                                  Palier sourcé
                                 </span>
                               )}
                               {entry.officialPowerNote && (
@@ -2637,7 +2637,7 @@ export function PowerConsensusSection({
               </div>
 
               <label className="block space-y-1">
-                <span className="font-semibold text-white/80">Justification canonique</span>
+                <span className="font-semibold text-white/80">Justification</span>
                 <textarea
                   rows={3}
                   value={editingEntry.justification}
@@ -2838,7 +2838,7 @@ export function PowerConsensusSection({
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-base font-black text-white">
-                Ajouter un personnage / une forme au Consensus
+                Ajouter un personnage / une forme au classement
               </h3>
               <button
                 type="button"

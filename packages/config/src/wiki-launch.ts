@@ -341,6 +341,15 @@ export const SITE_SECTIONS: LaunchCategory[] = [
     group: "communaute",
   },
   {
+    key: "pws",
+    href: "/pws",
+    prefixes: ["/pws"],
+    alwaysOpen: true,
+    scope: "site",
+    defaultMode: "public",
+    group: "communaute",
+  },
+  {
     key: "vip",
     href: "/vip",
     prefixes: ["/vip"],

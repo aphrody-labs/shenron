@@ -1047,7 +1047,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     rank: 20,
     sagaId: "granola",
     name: "Bardock (Combat contre Gas · Planète Céréale)",
-    formLabel: "Dépassement de limites · Flashback canonique",
+    formLabel: "Dépassement de limites · Flashback",
     wikiSlug: "bardock",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0725_Bardock_725.webp",
     tempGameArtLabel: "DB Legends",
@@ -4453,7 +4453,7 @@ export async function savePowerConsensusConfig(
             : undefined,
         justification:
           (ce.justification ?? "").trim().slice(0, 500) || "Entrée ajoutée par l'administrateur.",
-        source: (ce.source ?? "").trim().slice(0, 180) || "Consensus DBFR",
+        source: (ce.source ?? "").trim().slice(0, 180) || "Classement PWS DBFR",
       });
     }
   }
@@ -4473,7 +4473,7 @@ export async function savePowerConsensusConfig(
         fromId: ln.fromId.trim().slice(0, 100),
         toId: ln.toId.trim().slice(0, 100),
         op: ln.op,
-        source: (typeof ln.source === "string" ? ln.source.trim() : "").slice(0, 180) || "Consensus DBFR",
+        source: (typeof ln.source === "string" ? ln.source.trim() : "").slice(0, 180) || "Classement PWS DBFR",
         note:
           typeof ln.note === "string" && ln.note.trim()
             ? ln.note.trim().slice(0, 240)

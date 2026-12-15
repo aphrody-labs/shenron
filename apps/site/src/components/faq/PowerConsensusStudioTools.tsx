@@ -97,7 +97,7 @@ export function ScalingChainsPanel({
       fromId,
       toId,
       op,
-      source: source.trim() || "Consensus DBFR",
+      source: source.trim() || "Classement PWS DBFR",
       note: note.trim() || undefined,
     });
     setSource("");
@@ -569,7 +569,7 @@ export function CompareModal({
     }
     const winner = left.rank < right.rank ? left : right;
     const diff = Math.abs(left.rank - right.rank);
-    return `${winner.name} devance son adversaire de ${diff} ${diff > 1 ? "rangs" : "rang"} dans le consensus DBFR.`;
+    return `${winner.name} devance son adversaire de ${diff} ${diff > 1 ? "rangs" : "rang"} dans le classement PWS DBFR.`;
   }, [left, right]);
 
   function renderFighterCard(
