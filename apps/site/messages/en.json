@@ -1239,7 +1239,17 @@
     "characterWikiTip": "Tip: you can also pick directly from any character wiki page.",
     "characterBrowseWiki": "Browse wiki",
     "charactersSaved": "Character saved on your profile and card.",
-    "charactersCleared": "Selection removed from your profile."
+    "charactersCleared": "Selection removed from your profile.",
+    "favoriteCharacterTop5Title": "Top 5 Favorite Characters",
+    "hatedCharacterTop5Title": "Top 5 Disliked Characters",
+    "characterEditTop5Btn": "Edit",
+    "characterCountRatio": "{count}/{max}",
+    "characterRankNumber": "#{rank}",
+    "characterMoveUp": "Move up in Top 5",
+    "characterMoveDown": "Move down in Top 5",
+    "characterPickerHint": "Click any character to add or remove it immediately ({count}/{max}).",
+    "characterListFull": "Your Top 5 is full (5/5). Click a selected character to remove it before adding another.",
+    "characterSaveError": "Could not save right now. Please try again in a moment."
   },
   "settings": {
     "eyebrow": "Member account",
@@ -3657,14 +3667,18 @@
       "exportCollectorCard": "Collector Card PNG",
       "exportingCollectorCard": "Exporting…",
       "tierBadge": "Tier {label}",
-      "affinityFavoriteAction": "Favorite character",
+      "affinityFavoriteAction": "Add to Top 5 favorites",
       "affinityFavoriteActive": "My favorite character",
-      "affinityHatedAction": "Disliked character",
+      "affinityHatedAction": "Add to Top 5 disliked",
       "affinityHatedActive": "My disliked character",
-      "affinitySavedFavorite": "{name} is now your favorite character.",
-      "affinitySavedHated": "{name} is now your disliked character.",
+      "affinitySavedFavorite": "{name} was added to your Top 5 favorites.",
+      "affinitySavedHated": "{name} was added to your Top 5 disliked.",
       "affinityCleared": "Selection removed from your profile.",
-      "affinityViewProfile": "View my profile"
+      "affinityViewProfile": "View my profile",
+      "affinityFavoriteActiveRank": "Top 5 favorite (#{rank})",
+      "affinityHatedActiveRank": "Top 5 disliked (#{rank})",
+      "affinityListFull": "Your Top 5 is full (5/5). Edit it on your profile to free up a slot.",
+      "affinitySaveError": "Could not save your choice right now."
     },
     "contributorDetail": {
       "categories": {

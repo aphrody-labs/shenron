@@ -10,13 +10,13 @@ import type { ProfileCharacterPick } from "@/lib/profile-card-media";
 interface AffinityState {
   loaded: boolean;
   authenticated: boolean;
-  favoriteSlug: string | null;
-  hatedSlug: string | null;
+  favorites: ProfileCharacterPick[];
+  hatedList: ProfileCharacterPick[];
 }
 
 /**
- * Allows signed-in members to mark any wiki character as their favorite or
- * hated character directly from `/wiki/characters/[slug]`.
+ * Allows signed-in members to toggle any wiki character directly into/out of
+ * their Top 5 favorite or Top 5 hated characters from `/wiki/characters/[slug]`.
  *
  * Fetches session state client-side so the character wiki page stays cacheable.
  */
@@ -32,11 +32,11 @@ export function CharacterAffinityButtons({
   const [state, setState] = useState<AffinityState>({
     loaded: false,
     authenticated: false,
-    favoriteSlug: null,
-    hatedSlug: null,
+    favorites: [],
+    hatedList: [],
   });
   const [busySlot, setBusySlot] = useState<"favorite" | "hated" | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -46,16 +46,16 @@ export function CharacterAffinityButtons({
         const data = res.ok
           ? ((await res.json()) as {
               authenticated?: boolean;
-              favorite?: ProfileCharacterPick | null;
-              hated?: ProfileCharacterPick | null;
+              favorites?: ProfileCharacterPick[];
+              hatedList?: ProfileCharacterPick[];
             })
           : null;
         if (!active || !data) return;
         setState({
           loaded: true,
           authenticated: Boolean(data.authenticated),
-          favoriteSlug: data.favorite?.slug ?? null,
-          hatedSlug: data.hated?.slug ?? null,
+          favorites: Array.isArray(data.favorites) ? data.favorites : [],
+          hatedList: Array.isArray(data.hatedList) ? data.hatedList : [],
         });
       } catch {
         if (active) setState((prev) => ({ ...prev, loaded: true }));
@@ -67,8 +67,10 @@ export function CharacterAffinityButtons({
     };
   }, []);
 
-  const isFavorite = state.favoriteSlug === slug;
-  const isHated = state.hatedSlug === slug;
+  const favIdx = state.favorites.findIndex((c) => c.slug === slug);
+  const hatedIdx = state.hatedList.findIndex((c) => c.slug === slug);
+  const isFavorite = favIdx >= 0;
+  const isHated = hatedIdx >= 0;
 
   async function toggleSlot(slot: "favorite" | "hated") {
     if (busySlot) return;
@@ -77,7 +79,6 @@ export function CharacterAffinityButtons({
       return;
     }
 
-    const currentlyActive = slot === "favorite" ? isFavorite : isHated;
     setBusySlot(slot);
     setNotice(null);
     try {
@@ -86,7 +87,8 @@ export function CharacterAffinityButtons({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           slot,
-          slug: currentlyActive ? null : slug,
+          action: "toggle",
+          slug,
         }),
       });
       if (res.status === 401) {
@@ -95,24 +97,35 @@ export function CharacterAffinityButtons({
       }
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
-        favorite?: ProfileCharacterPick | null;
-        hated?: ProfileCharacterPick | null;
+        error?: string;
+        added?: boolean;
+        removed?: boolean;
+        favorites?: ProfileCharacterPick[];
+        hatedList?: ProfileCharacterPick[];
       };
       if (res.ok && data.ok) {
+        const nextFavs = Array.isArray(data.favorites) ? data.favorites : state.favorites;
+        const nextHated = Array.isArray(data.hatedList) ? data.hatedList : state.hatedList;
         setState({
           loaded: true,
           authenticated: true,
-          favoriteSlug: data.favorite?.slug ?? null,
-          hatedSlug: data.hated?.slug ?? null,
+          favorites: nextFavs,
+          hatedList: nextHated,
         });
-        if (currentlyActive) {
-          setNotice(t("affinityCleared"));
+        if (data.removed) {
+          setNotice({ kind: "ok", text: t("affinityCleared") });
         } else if (slot === "favorite") {
-          setNotice(t("affinitySavedFavorite", { name }));
+          setNotice({ kind: "ok", text: t("affinitySavedFavorite", { name }) });
         } else {
-          setNotice(t("affinitySavedHated", { name }));
+          setNotice({ kind: "ok", text: t("affinitySavedHated", { name }) });
         }
+      } else if (data.error === "list_full") {
+        setNotice({ kind: "err", text: t("affinityListFull") });
+      } else {
+        setNotice({ kind: "err", text: t("affinitySaveError") });
       }
+    } catch {
+      setNotice({ kind: "err", text: t("affinitySaveError") });
     } finally {
       setBusySlot(null);
     }
@@ -133,7 +146,11 @@ export function CharacterAffinityButtons({
           } disabled:opacity-60`}
         >
           <Heart className={`h-3.5 w-3.5 ${isFavorite ? "fill-amber-300 text-amber-300" : ""}`} />
-          <span>{isFavorite ? t("affinityFavoriteActive") : t("affinityFavoriteAction")}</span>
+          <span>
+            {isFavorite
+              ? t("affinityFavoriteActiveRank", { rank: favIdx + 1 })
+              : t("affinityFavoriteAction")}
+          </span>
         </button>
 
         <button
@@ -148,14 +165,22 @@ export function CharacterAffinityButtons({
           } disabled:opacity-60`}
         >
           <ThumbsDown className={`h-3.5 w-3.5 ${isHated ? "text-rose-300" : ""}`} />
-          <span>{isHated ? t("affinityHatedActive") : t("affinityHatedAction")}</span>
+          <span>
+            {isHated
+              ? t("affinityHatedActiveRank", { rank: hatedIdx + 1 })
+              : t("affinityHatedAction")}
+          </span>
         </button>
       </div>
 
       {notice && (
-        <p className="flex flex-wrap items-center gap-2 text-[11px] text-emerald-300">
-          <span>{notice}</span>
-          <Link href="/profile" className="font-bold underline hover:text-emerald-200">
+        <p
+          className={`flex flex-wrap items-center gap-2 text-[11px] ${
+            notice.kind === "err" ? "text-rose-300" : "text-emerald-300"
+          }`}
+        >
+          <span>{notice.text}</span>
+          <Link href="/profile" className="font-bold underline hover:opacity-80">
             {t("affinityViewProfile")}
           </Link>
         </p>

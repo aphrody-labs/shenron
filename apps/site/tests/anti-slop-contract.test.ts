@@ -1039,5 +1039,13 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
 
     // Client editor guards unsaved drafts against late initial fetches.
     expect(customizer).toContain("userDirtyRef");
+
+    // Profile characters persistence uses exact camelCase columns on public.user_preferences.
+    const charsDb = readFileSync(join(SITE_SRC, "lib", "profile-characters-db.ts"), "utf8");
+    expect(charsDb).toContain(
+      'INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")',
+    );
+    expect(charsDb).toContain('"updatedAt" = CURRENT_TIMESTAMP');
+    expect(charsDb).not.toContain("updated_at");
   });
 });

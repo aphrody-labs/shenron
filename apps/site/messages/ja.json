@@ -1239,7 +1239,17 @@
     "characterWikiTip": "各キャラクターのWikiページからも直接設定できます。",
     "characterBrowseWiki": "Wikiを見る",
     "charactersSaved": "プロフィールとカードに保存しました。",
-    "charactersCleared": "プロフィールから解除しました。"
+    "charactersCleared": "プロフィールから解除しました。",
+    "favoriteCharacterTop5Title": "推しキャラ TOP 5",
+    "hatedCharacterTop5Title": "苦手キャラ TOP 5",
+    "characterEditTop5Btn": "編集",
+    "characterCountRatio": "{count}/{max}",
+    "characterRankNumber": "#{rank}",
+    "characterMoveUp": "順位を上げる",
+    "characterMoveDown": "順位を下げる",
+    "characterPickerHint": "キャラをクリックするだけで即座に追加・解除できます（{count}/{max}）。",
+    "characterListFull": "TOP 5が満員（5/5）です。別のキャラを追加するには選択中のキャラをクリックして解除してください。",
+    "characterSaveError": "現在保存できません。しばらくしてからもう一度お試しください。"
   },
   "settings": {
     "eyebrow": "メンバーアカウント",
@@ -3657,14 +3667,18 @@
       "exportCollectorCard": "コレクターカードPNG",
       "exportingCollectorCard": "書き出し中…",
       "tierBadge": "Tier {label}",
-      "affinityFavoriteAction": "推しキャラにする",
+      "affinityFavoriteAction": "推しTOP5に追加",
       "affinityFavoriteActive": "推しキャラ設定中",
-      "affinityHatedAction": "苦手キャラにする",
+      "affinityHatedAction": "苦手TOP5に追加",
       "affinityHatedActive": "苦手キャラ設定中",
-      "affinitySavedFavorite": "{name}を推しキャラクターに設定しました。",
-      "affinitySavedHated": "{name}を苦手なキャラクターに設定しました。",
+      "affinitySavedFavorite": "{name}を推しキャラTOP5に追加しました。",
+      "affinitySavedHated": "{name}を苦手キャラTOP5に追加しました。",
       "affinityCleared": "プロフィールから解除しました。",
-      "affinityViewProfile": "プロフィールを見る"
+      "affinityViewProfile": "プロフィールを見る",
+      "affinityFavoriteActiveRank": "推しTOP5（#{rank}）",
+      "affinityHatedActiveRank": "苦手TOP5（#{rank}）",
+      "affinityListFull": "TOP 5が満員（5/5）です。プロフィールで枠を空けてください。",
+      "affinitySaveError": "現在保存できませんでした。"
     },
     "contributorDetail": {
       "categories": {

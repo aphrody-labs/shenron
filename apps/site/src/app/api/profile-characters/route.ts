@@ -2,18 +2,29 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import {
+  findWikiCharacterById,
   findWikiCharacterBySlug,
+  mutateProfileCharacters,
   readProfileCharacters,
   searchWikiCharacters,
-  writeProfileCharacterSlot,
+  type ProfileCharacterMutationAction,
   type ProfileCharacterSlot,
 } from "@/lib/profile-characters-db";
 
 export const dynamic = "force-dynamic";
 
+const VALID_ACTIONS = new Set<ProfileCharacterMutationAction>([
+  "toggle",
+  "add",
+  "remove",
+  "move_up",
+  "move_down",
+  "clear",
+]);
+
 /**
  * GET /api/profile-characters
- * - `?mine=1`: returns the signed-in member's favorite and hated characters (`private, no-store`).
+ * - `?mine=1`: returns the signed-in member's Top 5 favorite & Top 5 hated characters (`private, no-store`).
  * - `?q=...&limit=...`: searches visible wiki characters for the profile picker.
  */
 export async function GET(req: NextRequest) {
@@ -22,11 +33,19 @@ export async function GET(req: NextRequest) {
     const me = await getSessionUser().catch(() => null);
     if (!me?.discordId) {
       return NextResponse.json(
-        { authenticated: false, favorite: null, hated: null },
+        {
+          authenticated: false,
+          favorites: [],
+          hatedList: [],
+          favorite: null,
+          hated: null,
+        },
         { status: 200, headers: { "cache-control": "private, no-store, max-age=0" } },
       );
     }
     const chars = await readProfileCharacters(me.discordId).catch(() => ({
+      favorites: [],
+      hatedList: [],
       favorite: null,
       hated: null,
     }));
@@ -57,8 +76,10 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/profile-characters
- * Body: `{ slot: "favorite" | "hated", slug: string | null }`
- * Sets or clears the signed-in member's favorite or hated Dragon Ball character.
+ * Body:
+ * `{ slot: "favorite" | "hated", action?: "toggle" | "add" | "remove" | "move_up" | "move_down" | "clear", slug?: string | null, characterId?: number, rank?: number }`
+ *
+ * Updates the signed-in member's Top 5 favorite or Top 5 hated Dragon Ball characters.
  */
 export async function POST(req: NextRequest) {
   const me = await getSessionUser().catch(() => null);
@@ -66,9 +87,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
 
-  let body: { slot?: unknown; slug?: unknown };
+  let body: {
+    slot?: unknown;
+    action?: unknown;
+    slug?: unknown;
+    characterId?: unknown;
+    rank?: unknown;
+  };
   try {
-    body = (await req.json()) as { slot?: unknown; slug?: unknown };
+    body = (await req.json()) as typeof body;
   } catch {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
   }
@@ -80,22 +107,61 @@ export async function POST(req: NextRequest) {
   }
 
   const rawSlug = typeof body.slug === "string" ? body.slug.trim() : "";
-  if (!rawSlug) {
-    const updated = await writeProfileCharacterSlot(me.discordId, slot, null);
+  const rawCharId =
+    typeof body.characterId === "number" && Number.isInteger(body.characterId)
+      ? body.characterId
+      : null;
+  const rank =
+    typeof body.rank === "number" && Number.isInteger(body.rank) ? body.rank : null;
+
+  const action: ProfileCharacterMutationAction =
+    typeof body.action === "string" &&
+    VALID_ACTIONS.has(body.action as ProfileCharacterMutationAction)
+      ? (body.action as ProfileCharacterMutationAction)
+      : !rawSlug && !rawCharId
+        ? "clear"
+        : "toggle";
+
+  try {
+    let character = null;
+    if (action === "toggle" || action === "add") {
+      if (rawCharId) {
+        character = await findWikiCharacterById(rawCharId);
+      }
+      if (!character && rawSlug) {
+        character = await findWikiCharacterBySlug(rawSlug);
+      }
+      if (!character) {
+        return NextResponse.json({ ok: false, error: "character_not_found" }, { status: 404 });
+      }
+    }
+
+    const result = await mutateProfileCharacters(me.discordId, {
+      slot,
+      action,
+      character,
+      slug: rawSlug || null,
+      rank,
+    });
+
+    if (!result.ok) {
+      return NextResponse.json(
+        { ok: false, error: result.error ?? "mutation_failed", ...result.state },
+        { status: 409, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+
     return NextResponse.json(
-      { ok: true, ...updated },
+      {
+        ok: true,
+        added: Boolean(result.added),
+        removed: Boolean(result.removed),
+        ...result.state,
+      },
       { status: 200, headers: { "cache-control": "private, no-store" } },
     );
+  } catch (err) {
+    console.error("[api/profile-characters] POST failed:", err);
+    return NextResponse.json({ ok: false, error: "save_failed" }, { status: 500 });
   }
-
-  const found = await findWikiCharacterBySlug(rawSlug);
-  if (!found) {
-    return NextResponse.json({ ok: false, error: "character_not_found" }, { status: 404 });
-  }
-
-  const updated = await writeProfileCharacterSlot(me.discordId, slot, found);
-  return NextResponse.json(
-    { ok: true, ...updated },
-    { status: 200, headers: { "cache-control": "private, no-store" } },
-  );
 }

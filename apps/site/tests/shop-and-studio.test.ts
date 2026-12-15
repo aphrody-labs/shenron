@@ -8,6 +8,7 @@ import {
   CARD_STAT_OPTIONS,
   CURATED_SHOP_EXTRAS,
   MIN_PAID_SHOP_PRICE,
+  applyProfileCharactersMutation,
   enforcePaidShopPrice,
   rarityForPrice,
   resolveShopColorVisual,
@@ -229,19 +230,89 @@ describe("Profile Card banner overlays, new stats, and favorite/hated characters
     expect(svgHated).toContain("Freezer");
   });
 
-  it("sanitizes profile favorite and hated characters safely", () => {
+  it("sanitizes and mutates Top 5 favorite and Top 5 hated character lists safely", () => {
+    // Legacy single-item payload upgrades seamlessly to Top 5 arrays.
     const parsed = sanitizeProfileCharacters({
       favorite: { slug: "son-goku", name: "Son Goku", image: "/img/goku.png", race: "Saiyan" },
       hated: { slug: "freezer", name: "Freezer", image: null },
     });
+    expect(parsed.favorites).toHaveLength(1);
+    expect(parsed.hatedList).toHaveLength(1);
     expect(parsed.favorite?.slug).toBe("son-goku");
     expect(parsed.favorite?.race).toBe("Saiyan");
     expect(parsed.hated?.slug).toBe("freezer");
     expect(parsed.hated?.image).toBeNull();
 
     expect(sanitizeProfileCharacters({ favorite: { slug: "", name: "" } })).toEqual({
+      favorites: [],
+      hatedList: [],
       favorite: null,
       hated: null,
     });
+
+    // Build a Top 5 favorites list, verify cap at 5, reorder, cross-list removal, and toggle off.
+    let state = sanitizeProfileCharacters(null);
+    const roster = [
+      { slug: "son-goku", name: "Son Goku", image: null },
+      { slug: "vegeta", name: "Vegeta", image: null },
+      { slug: "son-gohan", name: "Son Gohan", image: null },
+      { slug: "piccolo", name: "Piccolo", image: null },
+      { slug: "trunks", name: "Trunks", image: null },
+      { slug: "broly", name: "Broly", image: null },
+    ];
+    for (const c of roster.slice(0, 5)) {
+      const r = applyProfileCharactersMutation(state, {
+        slot: "favorite",
+        action: "toggle",
+        character: c,
+      });
+      expect(r.ok).toBe(true);
+      expect(r.added).toBe(true);
+      state = r.state;
+    }
+    expect(state.favorites.map((c) => c.slug)).toEqual([
+      "son-goku",
+      "vegeta",
+      "son-gohan",
+      "piccolo",
+      "trunks",
+    ]);
+
+    // 6th character rejected cleanly with `list_full`.
+    const overflow = applyProfileCharactersMutation(state, {
+      slot: "favorite",
+      action: "toggle",
+      character: roster[5],
+    });
+    expect(overflow.ok).toBe(false);
+    expect(overflow.error).toBe("list_full");
+
+    // Reorder #2 Vegeta up to #1.
+    const moved = applyProfileCharactersMutation(state, {
+      slot: "favorite",
+      action: "move_up",
+      slug: "vegeta",
+    });
+    expect(moved.state.favorites[0]?.slug).toBe("vegeta");
+    expect(moved.state.favorite?.slug).toBe("vegeta");
+
+    // Adding Vegeta to hated automatically removes him from favorites.
+    const switched = applyProfileCharactersMutation(moved.state, {
+      slot: "hated",
+      action: "toggle",
+      character: roster[1],
+    });
+    expect(switched.ok).toBe(true);
+    expect(switched.state.favorites.some((c) => c.slug === "vegeta")).toBe(false);
+    expect(switched.state.hatedList[0]?.slug).toBe("vegeta");
+
+    // Clicking again toggles off cleanly.
+    const toggledOff = applyProfileCharactersMutation(switched.state, {
+      slot: "hated",
+      action: "toggle",
+      character: roster[1],
+    });
+    expect(toggledOff.removed).toBe(true);
+    expect(toggledOff.state.hatedList).toHaveLength(0);
   });
 });

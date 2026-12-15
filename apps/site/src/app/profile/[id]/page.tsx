@@ -118,6 +118,8 @@ export default async function ProfilePage({
     getVipTierByDiscordId(id).catch(() => null as VipTierLevel | null),
   ]);
   const profileCharacters = await readProfileCharacters(id).catch(() => ({
+    favorites: [],
+    hatedList: [],
     favorite: null,
     hated: null,
   }));

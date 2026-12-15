@@ -11,12 +11,21 @@ import {
   findCharacterByCanonicalSlug,
 } from "@/lib/wiki-slugs";
 import {
+  applyProfileCharactersMutation,
   sanitizeProfileCharacters,
+  type MutateProfileCharactersResult,
+  type ProfileCharacterMutationAction,
   type ProfileCharacterPick,
+  type ProfileCharacterSlot,
   type ProfileCharactersPrefs,
 } from "@/lib/profile-card-media";
 
-export type ProfileCharacterSlot = "favorite" | "hated";
+export {
+  applyProfileCharactersMutation,
+  type MutateProfileCharactersResult,
+  type ProfileCharacterMutationAction,
+  type ProfileCharacterSlot,
+};
 
 export interface WikiCharacterSearchHit {
   id: number;
@@ -81,7 +90,8 @@ function resolveCharacterImage(row: {
 }
 
 /**
- * Reads the member's favorite and hated Dragon Ball characters from `public.user_preferences`.
+ * Reads the member's Top 5 favorite and Top 5 hated Dragon Ball characters
+ * from `public.user_preferences`.
  */
 export async function readProfileCharacters(discordId: string): Promise<ProfileCharactersPrefs> {
   const identity = `d:${discordId}`;
@@ -94,42 +104,46 @@ export async function readProfileCharacters(discordId: string): Promise<ProfileC
 }
 
 /**
- * Atomically updates either the `favorite` or `hated` character slot in `public.user_preferences`
- * without clobbering any other JSONB preferences (`profileCardStyle`, `knowledgeQuiz`, etc.).
- * Choosing the same character for one slot automatically clears it from the opposite slot.
+ * Persists `profileCharacters` atomically into `public.user_preferences` using the exact
+ * camelCase columns (`id`, `identity`, `"userId"`, `prefs`, `"eventCount"`, `"updatedAt"`).
  */
-export async function writeProfileCharacterSlot(
+async function persistProfileCharacters(
   discordId: string,
-  slot: ProfileCharacterSlot,
-  character: ProfileCharacterPick | null,
+  next: ProfileCharactersPrefs,
 ): Promise<ProfileCharactersPrefs> {
-  const current = await readProfileCharacters(discordId);
-  const next: ProfileCharactersPrefs = {
-    favorite: current.favorite,
-    hated: current.hated,
-  };
-  if (slot === "favorite") {
-    next.favorite = character;
-    if (character && next.hated?.slug === character.slug) {
-      next.hated = null;
-    }
-  } else {
-    next.hated = character;
-    if (character && next.favorite?.slug === character.slug) {
-      next.favorite = null;
-    }
-  }
-
+  const normalized = sanitizeProfileCharacters(next);
   const identity = `d:${discordId}`;
-  const patchJson = JSON.stringify({ profileCharacters: next });
+  const newId = `pc_${discordId}_${Date.now().toString(36)}`;
+  const patchJson = JSON.stringify({ profileCharacters: normalized });
+
   await db.execute(sql`
-    INSERT INTO public.user_preferences (identity, prefs, updated_at)
-    VALUES (${identity}, ${patchJson}::jsonb, NOW())
-    ON CONFLICT (identity) DO UPDATE SET
-      prefs = COALESCE(public.user_preferences.prefs, '{}'::jsonb) || ${patchJson}::jsonb,
-      updated_at = NOW()
+    INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
+    VALUES (${newId}, ${identity}, ${discordId}, ${patchJson}::jsonb, 0, CURRENT_TIMESTAMP)
+    ON CONFLICT (identity) DO UPDATE
+    SET prefs = COALESCE(public.user_preferences.prefs, '{}'::jsonb) || ${patchJson}::jsonb,
+        "updatedAt" = CURRENT_TIMESTAMP
   `);
-  return next;
+  return normalized;
+}
+
+/**
+ * Reads, mutates, and atomically persists the member's Top 5 favorite / Top 5 hated characters.
+ */
+export async function mutateProfileCharacters(
+  discordId: string,
+  params: {
+    slot: ProfileCharacterSlot;
+    action: ProfileCharacterMutationAction;
+    character?: ProfileCharacterPick | null;
+    slug?: string | null;
+    rank?: number | null;
+  },
+): Promise<MutateProfileCharactersResult> {
+  const current = await readProfileCharacters(discordId);
+  const res = applyProfileCharactersMutation(current, params);
+  if (!res.ok) return res;
+  const saved = await persistProfileCharacters(discordId, res.state);
+  return { ...res, state: saved };
 }
 
 /**
@@ -207,7 +221,7 @@ export async function searchWikiCharacters(
     return unique;
   }
 
-  // Empty query: fetch first batch of visible characters and hoist iconic favorites
+  // Empty query: fetch visible characters and hoist iconic favorites first.
   const rows = await db
     .select({
       id: botCharacters.id,
@@ -251,6 +265,34 @@ export async function searchWikiCharacters(
 }
 
 /**
+ * Resolves a character pick directly by numeric `bot.db_characters.id`.
+ */
+export async function findWikiCharacterById(id: number): Promise<ProfileCharacterPick | null> {
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const rows = await db
+    .select({
+      id: botCharacters.id,
+      name: botCharacters.name,
+      nameJa: botCharacters.nameJa,
+      nameRomaji: botCharacters.nameRomaji,
+      race: botCharacters.race,
+      image: botCharacters.image,
+      portraitXv2: botCharacters.portraitXv2,
+    })
+    .from(botCharacters)
+    .where(and(eq(botCharacters.id, id), eq(botCharacters.visible, true)))
+    .limit(1);
+  const hit = rows[0];
+  if (!hit) return null;
+  return {
+    slug: formatCharacterSlug(hit),
+    name: hit.name,
+    image: resolveCharacterImage(hit),
+    race: hit.race ?? null,
+  };
+}
+
+/**
  * Resolves a character pick from a wiki slug (e.g. `son-goku`, `vegeta`, `freezer`).
  */
 export async function findWikiCharacterBySlug(
@@ -261,28 +303,8 @@ export async function findWikiCharacterBySlug(
 
   const resolved = resolveCharacterParam(cleanSlug);
   if (resolved?.id) {
-    const byId = await db
-      .select({
-        id: botCharacters.id,
-        name: botCharacters.name,
-        nameJa: botCharacters.nameJa,
-        nameRomaji: botCharacters.nameRomaji,
-        race: botCharacters.race,
-        image: botCharacters.image,
-        portraitXv2: botCharacters.portraitXv2,
-      })
-      .from(botCharacters)
-      .where(and(eq(botCharacters.id, resolved.id), eq(botCharacters.visible, true)))
-      .limit(1);
-    const hit = byId[0];
-    if (hit) {
-      return {
-        slug: formatCharacterSlug(hit),
-        name: hit.name,
-        image: resolveCharacterImage(hit),
-        race: hit.race ?? null,
-      };
-    }
+    const byId = await findWikiCharacterById(resolved.id);
+    if (byId) return byId;
   }
 
   // Fallback scan by canonical slug for non-hardcoded characters

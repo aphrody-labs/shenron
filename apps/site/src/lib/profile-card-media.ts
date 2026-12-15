@@ -57,6 +57,8 @@ export type CardStatKey =
   | "favCharacter"
   | "hatedCharacter";
 
+export const MAX_PROFILE_CHARACTERS_PER_LIST = 5;
+
 export interface ProfileCharacterPick {
   slug: string;
   name: string;
@@ -65,7 +67,13 @@ export interface ProfileCharacterPick {
 }
 
 export interface ProfileCharactersPrefs {
+  /** Ordered Top 5 favorite characters (`#1` is index 0). */
+  favorites: ProfileCharacterPick[];
+  /** Ordered Top 5 hated characters (`#1` is index 0). */
+  hatedList: ProfileCharacterPick[];
+  /** Primary `#1` favorite character (alias of `favorites[0] ?? null`). */
   favorite: ProfileCharacterPick | null;
+  /** Primary `#1` hated character (alias of `hatedList[0] ?? null`). */
   hated: ProfileCharacterPick | null;
 }
 
@@ -1754,13 +1762,166 @@ function sanitizeCharacterPick(raw: unknown): ProfileCharacterPick | null {
   return { slug, name, image, race };
 }
 
-export function sanitizeProfileCharacters(raw: unknown): ProfileCharactersPrefs {
-  if (!raw || typeof raw !== "object") return { favorite: null, hated: null };
-  const r = raw as Record<string, unknown>;
-  return {
-    favorite: sanitizeCharacterPick(r.favorite),
-    hated: sanitizeCharacterPick(r.hated),
+function sanitizeCharacterList(
+  rawList: unknown,
+  legacySingle: unknown,
+  excludeSlugs?: Set<string>,
+): ProfileCharacterPick[] {
+  const out: ProfileCharacterPick[] = [];
+  const seen = new Set<string>();
+  const push = (candidate: unknown) => {
+    if (out.length >= MAX_PROFILE_CHARACTERS_PER_LIST) return;
+    const clean = sanitizeCharacterPick(candidate);
+    if (!clean) return;
+    if (seen.has(clean.slug)) return;
+    if (excludeSlugs?.has(clean.slug)) return;
+    seen.add(clean.slug);
+    out.push(clean);
   };
+  if (Array.isArray(rawList)) {
+    for (const item of rawList) push(item);
+  }
+  if (out.length === 0 && legacySingle) {
+    push(legacySingle);
+  }
+  return out;
+}
+
+export function sanitizeProfileCharacters(raw: unknown): ProfileCharactersPrefs {
+  if (!raw || typeof raw !== "object") {
+    return { favorites: [], hatedList: [], favorite: null, hated: null };
+  }
+  const r = raw as Record<string, unknown>;
+  const favorites = sanitizeCharacterList(r.favorites, r.favorite);
+  const favSlugs = new Set(favorites.map((c) => c.slug));
+  const hatedList = sanitizeCharacterList(r.hatedList, r.hated, favSlugs);
+  return {
+    favorites,
+    hatedList,
+    favorite: favorites[0] ?? null,
+    hated: hatedList[0] ?? null,
+  };
+}
+
+export type ProfileCharacterSlot = "favorite" | "hated";
+export type ProfileCharacterMutationAction =
+  | "toggle"
+  | "add"
+  | "remove"
+  | "move_up"
+  | "move_down"
+  | "clear";
+
+export interface MutateProfileCharactersResult {
+  ok: boolean;
+  error?: "list_full";
+  added?: boolean;
+  removed?: boolean;
+  state: ProfileCharactersPrefs;
+}
+
+/**
+ * Pure mutation over a member's Top 5 favorites / Top 5 hated character lists.
+ */
+export function applyProfileCharactersMutation(
+  current: ProfileCharactersPrefs,
+  params: {
+    slot: ProfileCharacterSlot;
+    action: ProfileCharacterMutationAction;
+    character?: ProfileCharacterPick | null;
+    slug?: string | null;
+    rank?: number | null;
+  },
+): MutateProfileCharactersResult {
+  const favorites = [...current.favorites];
+  const hatedList = [...current.hatedList];
+  const targetList = params.slot === "favorite" ? favorites : hatedList;
+  const otherList = params.slot === "favorite" ? hatedList : favorites;
+
+  const buildState = (): ProfileCharactersPrefs => ({
+    favorites,
+    hatedList,
+    favorite: favorites[0] ?? null,
+    hated: hatedList[0] ?? null,
+  });
+
+  if (params.action === "clear") {
+    targetList.length = 0;
+    return { ok: true, removed: true, state: buildState() };
+  }
+
+  const targetSlug = params.character?.slug ?? params.slug?.trim().toLowerCase() ?? "";
+  if (!targetSlug) {
+    return { ok: true, state: buildState() };
+  }
+
+  const existingIdx = targetList.findIndex((c) => c.slug === targetSlug);
+
+  if (params.action === "remove") {
+    if (existingIdx >= 0) {
+      targetList.splice(existingIdx, 1);
+      return { ok: true, removed: true, state: buildState() };
+    }
+    return { ok: true, removed: false, state: buildState() };
+  }
+
+  if (params.action === "move_up") {
+    if (existingIdx > 0) {
+      const [item] = targetList.splice(existingIdx, 1);
+      if (item) targetList.splice(existingIdx - 1, 0, item);
+    }
+    return { ok: true, state: buildState() };
+  }
+
+  if (params.action === "move_down") {
+    if (existingIdx >= 0 && existingIdx < targetList.length - 1) {
+      const [item] = targetList.splice(existingIdx, 1);
+      if (item) targetList.splice(existingIdx + 1, 0, item);
+    }
+    return { ok: true, state: buildState() };
+  }
+
+  if (params.action === "toggle" && existingIdx >= 0) {
+    targetList.splice(existingIdx, 1);
+    return { ok: true, removed: true, state: buildState() };
+  }
+
+  if (!params.character) {
+    return { ok: true, state: buildState() };
+  }
+
+  const otherIdx = otherList.findIndex((c) => c.slug === params.character!.slug);
+  if (otherIdx >= 0) {
+    otherList.splice(otherIdx, 1);
+  }
+
+  const hasExplicitRank =
+    typeof params.rank === "number" &&
+    Number.isInteger(params.rank) &&
+    params.rank >= 0 &&
+    params.rank < MAX_PROFILE_CHARACTERS_PER_LIST;
+
+  if (existingIdx >= 0) {
+    if (hasExplicitRank) {
+      targetList.splice(existingIdx, 1);
+      targetList.splice(Math.min(params.rank!, targetList.length), 0, params.character);
+    } else {
+      targetList[existingIdx] = params.character;
+    }
+    return { ok: true, added: true, state: buildState() };
+  }
+
+  if (hasExplicitRank && params.rank! < targetList.length) {
+    targetList[params.rank!] = params.character;
+    return { ok: true, added: true, state: buildState() };
+  }
+
+  if (targetList.length >= MAX_PROFILE_CHARACTERS_PER_LIST) {
+    return { ok: false, error: "list_full", state: buildState() };
+  }
+
+  targetList.push(params.character);
+  return { ok: true, added: true, state: buildState() };
 }
 
 /**
