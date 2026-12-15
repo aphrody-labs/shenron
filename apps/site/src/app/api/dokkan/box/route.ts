@@ -155,7 +155,9 @@ export async function GET() {
   const identity = `d:${session.discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   const prefs = parsePrefs(rows[0]?.prefs);
@@ -180,21 +182,15 @@ export async function POST(req: Request) {
   }
   const clean = sanitizeDokkanState(body.state);
   const identity = `d:${session.discordId}`;
-  const rows = toRows<{ prefs: unknown }>(
-    await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
-      .catch(() => []),
-  );
-  const existing = parsePrefs(rows[0]?.prefs);
-  const nextPrefs = { ...existing, dokkanBattle: clean };
-  const payload = JSON.stringify(nextPrefs);
+  const patchJson = JSON.stringify({ dokkanBattle: clean });
   const newId = `dkb_${session.discordId}_${Date.now().toString(36)}`;
 
   await db.execute(sql`
     INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
-    VALUES (${newId}, ${identity}, ${session.discordId}, ${payload}::jsonb, 0, CURRENT_TIMESTAMP)
+    VALUES (${newId}, ${identity}, ${session.discordId}, ${patchJson}::jsonb, 0, CURRENT_TIMESTAMP)
     ON CONFLICT (identity) DO UPDATE
-    SET prefs = ${payload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
+    SET prefs = COALESCE(public.user_preferences.prefs, '{}'::jsonb) || ${patchJson}::jsonb,
+        "updatedAt" = CURRENT_TIMESTAMP
   `);
 
   return NextResponse.json({ ok: true, state: clean });

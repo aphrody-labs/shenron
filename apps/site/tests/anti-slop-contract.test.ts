@@ -1067,5 +1067,14 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(loadoutDb).toContain("clock_timestamp()");
     expect(loadoutDb).not.toContain("updated_at");
+
+    // Dokkan box route merges JSONB atomically and game-profile bypasses Hyperdrive SELECT cache.
+    const dokkanRoute = readFileSync(
+      join(SITE_SRC, "app", "api", "dokkan", "box", "route.ts"),
+      "utf8",
+    );
+    const gameProfile = readFileSync(join(SITE_SRC, "lib", "game-profile.ts"), "utf8");
+    expect(dokkanRoute).toContain("COALESCE(public.user_preferences.prefs, '{}'::jsonb)");
+    expect(gameProfile).toContain("clock_timestamp()");
   });
 });

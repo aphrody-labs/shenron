@@ -3,7 +3,18 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { LegendsBoxState } from "@/lib/legends-data";
-import type { DokkanBoxState } from "@/lib/dokkan-data";
+import type {
+  DokkanBoxState,
+  DokkanCropConfig,
+  DokkanOwnedEntry,
+  DokkanSavedTeam,
+} from "@/lib/dokkan-data";
+
+export interface MemberDokkanBoxData {
+  owned: Record<string, DokkanOwnedEntry>;
+  teams: DokkanSavedTeam[];
+  crops?: Record<string, DokkanCropConfig>;
+}
 
 export interface MemberGameShowcase {
   legends: {
@@ -20,6 +31,7 @@ export interface MemberGameShowcase {
       supportMemoryId?: string | null;
     } | null;
   } | null;
+  dokkanBox: MemberDokkanBoxData | null;
 }
 
 function parsePrefs(raw: unknown): Record<string, unknown> {
@@ -39,7 +51,9 @@ export async function readMemberGameShowcase(
 ): Promise<MemberGameShowcase | null> {
   const identity = `d:${discordId}`;
   const res = await db
-    .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+    .execute(
+      sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+    )
     .catch(() => []);
   const rows = Array.isArray(res)
     ? (res as { prefs?: unknown }[])
@@ -51,6 +65,7 @@ export async function readMemberGameShowcase(
   const prefs = parsePrefs(rows[0].prefs);
   let legends: MemberGameShowcase["legends"] = null;
   let dokkan: MemberGameShowcase["dokkan"] = null;
+  let dokkanBox: MemberDokkanBoxData | null = null;
 
   if (prefs.dbLegends && typeof prefs.dbLegends === "object") {
     const dbl = prefs.dbLegends as Partial<LegendsBoxState>;
@@ -67,7 +82,8 @@ export async function readMemberGameShowcase(
 
   if (prefs.dokkanBattle && typeof prefs.dokkanBattle === "object") {
     const dk = prefs.dokkanBattle as Partial<DokkanBoxState>;
-    const ownedVals = dk.owned && typeof dk.owned === "object" ? Object.values(dk.owned) : [];
+    const ownedMap = dk.owned && typeof dk.owned === "object" ? dk.owned : {};
+    const ownedVals = Object.values(ownedMap);
     const teams = Array.isArray(dk.teams) ? dk.teams : [];
     if (ownedVals.length > 0 || teams.length > 0) {
       dokkan = {
@@ -81,9 +97,14 @@ export async function readMemberGameShowcase(
             }
           : null,
       };
+      dokkanBox = {
+        owned: ownedMap,
+        teams: teams.slice(0, 6),
+        crops: dk.crops && typeof dk.crops === "object" ? dk.crops : undefined,
+      };
     }
   }
 
   if (!legends && !dokkan) return null;
-  return { legends, dokkan };
+  return { legends, dokkan, dokkanBox };
 }

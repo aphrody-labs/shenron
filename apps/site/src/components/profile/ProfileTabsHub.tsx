@@ -8,6 +8,7 @@ import {
   Award,
   BookOpen,
   Check,
+  Flame,
   LayoutGrid,
   Package,
   Palette,
@@ -43,7 +44,7 @@ export interface ResolvedAchievementItem {
   label: string;
 }
 
-type ProfileTabId = "overview" | "collection" | "activity" | "contributions";
+type ProfileTabId = "overview" | "dokkan" | "collection" | "activity" | "contributions";
 
 const INVENTORY_FILTER_TYPES = [
   "all",
@@ -85,6 +86,9 @@ export function ProfileTabsHub({
   accentHex,
   isOwner,
   overviewNode,
+  dokkanNode,
+  showDokkanTab,
+  dokkanCount,
   activityNode,
   contributionsNode,
   hasContributions,
@@ -99,6 +103,9 @@ export function ProfileTabsHub({
   accentHex: string;
   isOwner: boolean;
   overviewNode: ReactNode;
+  dokkanNode: ReactNode | null;
+  showDokkanTab: boolean;
+  dokkanCount: number;
   activityNode: ReactNode;
   contributionsNode: ReactNode | null;
   hasContributions: boolean;
@@ -144,6 +151,16 @@ export function ProfileTabsHub({
       label: t("tabOverview"),
       icon: <Sparkles className="h-4 w-4" aria-hidden />,
     },
+    ...(showDokkanTab
+      ? [
+          {
+            id: "dokkan" as const,
+            label: t("tabDokkan"),
+            count: dokkanCount,
+            icon: <Flame className="h-4 w-4" aria-hidden />,
+          },
+        ]
+      : []),
     {
       id: "collection",
       label: t("tabCollection"),
@@ -316,6 +333,11 @@ export function ProfileTabsHub({
       {/* Tab 1: Overview */}
       {activeTab === "overview" && (
         <div className="profile-tab-panel mt-4 space-y-5">{overviewNode}</div>
+      )}
+
+      {/* Tab 2: Dokkan Battle Box */}
+      {activeTab === "dokkan" && dokkanNode && (
+        <div className="profile-tab-panel mt-4 space-y-5">{dokkanNode}</div>
       )}
 
       {/* Tab 2: Collection, Equipped Loadout & Achievements */}

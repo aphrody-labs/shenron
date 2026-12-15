@@ -23,6 +23,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
 import { ProfileCuratedLoadout } from "@/components/profile/ProfileCuratedLoadout";
+import { ProfileDokkanBox } from "@/components/profile/ProfileDokkanBox";
 import { ProfileFavoriteCharacters } from "@/components/profile/ProfileFavoriteCharacters";
 import {
   ProfileTabsHub,
@@ -1155,11 +1156,21 @@ export default async function ProfilePage({
         {/* Compact Top 5 Favorite & Hated Characters Podium */}
         <ProfileFavoriteCharacters initialCharacters={profileCharacters} isOwner={isOwner} />
 
-        {/* Compact 4-Tab Sanctuary Hub */}
+        {/* Compact Sanctuary Hub (Overview, Dokkan Box, Collection, Activity, Contributions) */}
         <ProfileTabsHub
           accentHex={accentHex}
           isOwner={isOwner}
           overviewNode={overviewNode}
+          dokkanNode={
+            <ProfileDokkanBox
+              owned={gameShowcase?.dokkanBox?.owned ?? {}}
+              teams={gameShowcase?.dokkanBox?.teams ?? []}
+              crops={gameShowcase?.dokkanBox?.crops}
+              isOwner={isOwner}
+            />
+          }
+          showDokkanTab={Boolean(isOwner || gameShowcase?.dokkanBox)}
+          dokkanCount={gameShowcase?.dokkan?.ownedCount ?? 0}
           activityNode={activityNode}
           contributionsNode={ledger ? <MemberLedger data={ledger} /> : null}
           hasContributions={Boolean(ledger && ledgerTotal > 0)}
