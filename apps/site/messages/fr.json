@@ -1284,7 +1284,27 @@
     "nextFormTransition": "{current} → {next}",
     "nextFormXpRemaining": "{xp} XP avant de débloquer",
     "nextFormTargetSummary": "{current} / {target} XP ({pct} % vers cette transformation)",
-    "maxFormReached": "Forme ultime débloquée"
+    "maxFormReached": "Forme ultime débloquée",
+    "favoriteSagaLabel": "Saga :",
+    "signatureTechniqueLabel": "Technique :",
+    "loadoutNotSet": "Choisir",
+    "editFavoriteSaga": "Choisir ta saga préférée",
+    "editSignatureTechnique": "Choisir ta technique signature",
+    "pickSagaTitle": "Choisir ta saga préférée (wiki)",
+    "pickTechniqueTitle": "Choisir ta technique signature (wiki)",
+    "searchSagaPlaceholder": "Rechercher une saga (ex. Namek, Cell, Boo)...",
+    "searchTechniquePlaceholder": "Rechercher une technique (ex. Kamehameha, Final Flash)...",
+    "quickEquipBtn": "Équiper",
+    "quickEquippedBadge": "Équipé",
+    "quickEquipped": "{name} équipé sur ton profil.",
+    "quickUnequipped": "{name} retiré de ton équipement.",
+    "pinAchievementsHint": "Clique sur un succès pour l'épingler sous ton pseudo ({count}/{max})",
+    "pinLimitReached": "Maximum {max} succès épinglés atteint. Retire-en un d'abord.",
+    "dailyStreakChip": "Série {days} j",
+    "dailyQuestsChip": "Quêtes du jour : {done}/{total}",
+    "openSanctuaryCta": "Sanctuaire & Quêtes",
+    "maxLevelReached": "Niveau maximum atteint",
+    "maxLevelXpTotal": "{xp} XP cumulés"
   },
   "settings": {
     "eyebrow": "Compte membre",
@@ -15243,7 +15263,14 @@
       "compatibilityPct": "{pct} %",
       "compatibilityCommonFavs": "Préférés en commun : {names}",
       "compatibilityCommonHated": "Détestés en commun : {names}",
-      "compatibilityRivalries": "Rivalités : {names}"
+      "compatibilityRivalries": "Rivalités : {names}",
+      "downloadPng": "Carte PNG",
+      "downloadingPng": "Export...",
+      "downloadPngError": "Impossible de générer le PNG de la carte pour le moment.",
+      "expressCompatChip": "Compatibilité {pct} %",
+      "expressKiLead": "Tu as +{diff} Ki d'avance",
+      "expressKiBehind": "{diff} Ki devant toi",
+      "expressDuelBtn": "Défier en Duel"
     }
   },
   "adminCommunity": {

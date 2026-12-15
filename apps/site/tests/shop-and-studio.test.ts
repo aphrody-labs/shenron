@@ -11,12 +11,15 @@ import {
   applyProfileCharactersMutation,
   computeCharacterCompatibility,
   computeNextFormMilestone,
+  detectFormAuraVariant,
   enforcePaidShopPrice,
   rarityForPrice,
   resolveShopColorVisual,
   sanitizeCardStyle,
   sanitizeProfileCharacters,
+  sanitizeProfileLoadout,
 } from "@/lib/profile-card-media";
+import { buildShenronUserFromDbSnapshot } from "@/lib/profile-db-mapper";
 import { renderOfficialProfileCardSvg } from "@/lib/profile-card-svg";
 import {
   RARITY_SORT_ORDER,
@@ -375,5 +378,59 @@ describe("Profile Card banner overlays, new stats, and favorite/hated characters
     expect(max.nextForm).toBeNull();
     expect(max.isMaxForm).toBe(true);
     expect(max.xpRemaining).toBe(0);
+    expect(max.ladder).toHaveLength(3);
+  });
+
+  it("computes accurate XP progress above level 10 using live server thresholds", () => {
+    const serverThresholds = [
+      { level: 1, xp: 1_000 },
+      { level: 10, xp: 100_000 },
+      { level: 25, xp: 10_000_000 },
+      { level: 26, xp: 12_000_000 },
+      { level: 27, xp: 16_000_000 },
+    ];
+    const user = buildShenronUserFromDbSnapshot("1546923487652872254", {
+      botUser: {
+        id: "1546923487652872254",
+        xp: 14_000_000,
+        zeni: 50_000,
+        last_level_reached: 26,
+        equipped_card: null,
+        equipped_badge: null,
+        equipped_color: null,
+        equipped_title: null,
+        equipped_banner: null,
+      },
+      discordMember: null,
+      topRole: null,
+      siteUser: null,
+      achievements: [],
+      inventory: [],
+      fusion: null,
+      levelThresholds: serverThresholds,
+    });
+    expect(user?.level).toBe(26);
+    expect(user?.xpProgress?.nextLevel).toBe(27);
+    expect(user?.xpProgress?.nextLevelXp).toBe(16_000_000);
+    expect(user?.xpProgress?.needed).toBe(2_000_000);
+    expect(user?.xpProgress?.ratio).toBeCloseTo(0.5, 4);
+  });
+
+  it("detects transformation aura variants and sanitizes curated loadout (max 3 pinned achievements)", () => {
+    expect(detectFormAuraVariant("Super Saiyan Blue")).toBe("blue");
+    expect(detectFormAuraVariant("Mastered Ultra Instinct")).toBe("ui");
+    expect(detectFormAuraVariant("Super Saiyan 2")).toBe("ssj");
+    expect(detectFormAuraVariant("Kaioken")).toBe("kaioken");
+    expect(detectFormAuraVariant("Super Saiyan God")).toBe("god");
+    expect(detectFormAuraVariant(null)).toBe("none");
+
+    const loadout = sanitizeProfileLoadout({
+      favoriteSaga: { slug: "saga-namek", name: "Saga Namek" },
+      signatureTechnique: { slug: "kamehameha", name: "Kamehameha" },
+      pinnedAchievements: ["A1", "A2", "A1", "A3", "A4"],
+    });
+    expect(loadout.favoriteSaga?.slug).toBe("saga-namek");
+    expect(loadout.signatureTechnique?.slug).toBe("kamehameha");
+    expect(loadout.pinnedAchievements).toEqual(["A1", "A2", "A3"]);
   });
 });

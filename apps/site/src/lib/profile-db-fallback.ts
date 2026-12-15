@@ -13,6 +13,7 @@ import {
   type InventoryRow,
   type SiteUserRow,
 } from "@/lib/profile-db-mapper";
+import { readActiveLevelThresholdsFromDb } from "@/lib/profile-card-studio-db";
 
 type FusionRow = {
   user_a: string;
@@ -35,78 +36,53 @@ function toRows<T>(raw: unknown): T[] {
 
 /**
  * Direct PostgreSQL fallback for `getShenronUserResult` when the external bot
- * API (`SHENRON_API_URL`) is unreachable (HTTP 502/503/timeout).
+ * API (`SHENRON_API_URL`) is unreachable (HTTP 404/502/503/timeout).
+ *
+ * Runs queries sequentially (Hyperdrive-safe) and bypasses Hyperdrive's 60s
+ * SELECT cache on mutable user/inventory rows via `clock_timestamp()`.
  */
 export async function readShenronUserFromDb(discordId: string): Promise<ShenronUserResult> {
   let dbReachable = false;
 
-  const [botUserRes, memberRes, siteUserRes, achRes, invRes, fusionRes] = await Promise.all([
-    db
-      .execute(sql`
-        SELECT id, xp, zeni, last_level_reached, equipped_card, equipped_badge,
-               equipped_color, equipped_title, equipped_banner
-        FROM bot.users
-        WHERE id = ${discordId}
-        LIMIT 1
-      `)
-      .then((res) => {
-        dbReachable = true;
-        return toRows<BotUserRow>(res);
-      })
-      .catch(() => [] as BotUserRow[]),
-    db
-      .execute(sql`
-        SELECT user_id, username, global_name, nickname, avatar_hash, top_role_id
-        FROM bot.discord_members
-        WHERE user_id = ${discordId}
-        LIMIT 1
-      `)
-      .then((res) => {
-        dbReachable = true;
-        return toRows<DiscordMemberRow>(res);
-      })
-      .catch(() => [] as DiscordMemberRow[]),
-    db
-      .execute(sql`
-        SELECT discord_id, username, avatar
-        FROM public.users
-        WHERE discord_id = ${discordId}
-        LIMIT 1
-      `)
-      .then((res) => {
-        dbReachable = true;
-        return toRows<SiteUserRow>(res);
-      })
-      .catch(() => [] as SiteUserRow[]),
-    db
-      .execute(sql`
-        SELECT code, unlocked_at
-        FROM bot.achievements
-        WHERE user_id = ${discordId}
-        ORDER BY unlocked_at DESC
-        LIMIT 100
-      `)
-      .then((res) => toRows<AchievementRow>(res))
-      .catch(() => [] as AchievementRow[]),
-    db
-      .execute(sql`
-        SELECT item_type, item_key
-        FROM bot.inventory
-        WHERE user_id = ${discordId}
-        LIMIT 100
-      `)
-      .then((res) => toRows<InventoryRow>(res))
-      .catch(() => [] as InventoryRow[]),
-    db
-      .execute(sql`
-        SELECT user_a, user_b, created_at
-        FROM bot.fusions
-        WHERE user_a = ${discordId} OR user_b = ${discordId}
-        LIMIT 1
-      `)
-      .then((res) => toRows<FusionRow>(res))
-      .catch(() => [] as FusionRow[]),
-  ]);
+  const botUserRes = await db
+    .execute(sql`
+      SELECT id, xp, zeni, last_level_reached, equipped_card, equipped_badge,
+             equipped_color, equipped_title, equipped_banner, clock_timestamp() AS _fresh
+      FROM bot.users
+      WHERE id = ${discordId}
+      LIMIT 1
+    `)
+    .then((res) => {
+      dbReachable = true;
+      return toRows<BotUserRow>(res);
+    })
+    .catch(() => [] as BotUserRow[]);
+
+  const memberRes = await db
+    .execute(sql`
+      SELECT user_id, username, global_name, nickname, avatar_hash, top_role_id
+      FROM bot.discord_members
+      WHERE user_id = ${discordId}
+      LIMIT 1
+    `)
+    .then((res) => {
+      dbReachable = true;
+      return toRows<DiscordMemberRow>(res);
+    })
+    .catch(() => [] as DiscordMemberRow[]);
+
+  const siteUserRes = await db
+    .execute(sql`
+      SELECT discord_id, username, avatar
+      FROM public.users
+      WHERE discord_id = ${discordId}
+      LIMIT 1
+    `)
+    .then((res) => {
+      dbReachable = true;
+      return toRows<SiteUserRow>(res);
+    })
+    .catch(() => [] as SiteUserRow[]);
 
   if (!dbReachable) return { status: "unavailable" };
 
@@ -118,6 +94,37 @@ export async function readShenronUserFromDb(discordId: string): Promise<ShenronU
     return { status: "absent" };
   }
 
+  const achRes = await db
+    .execute(sql`
+      SELECT code, unlocked_at
+      FROM bot.achievements
+      WHERE user_id = ${discordId}
+      ORDER BY unlocked_at DESC
+      LIMIT 100
+    `)
+    .then((res) => toRows<AchievementRow>(res))
+    .catch(() => [] as AchievementRow[]);
+
+  const invRes = await db
+    .execute(sql`
+      SELECT item_type, item_key, clock_timestamp() AS _fresh
+      FROM bot.inventory
+      WHERE user_id = ${discordId}
+      LIMIT 500
+    `)
+    .then((res) => toRows<InventoryRow>(res))
+    .catch(() => [] as InventoryRow[]);
+
+  const fusionRes = await db
+    .execute(sql`
+      SELECT user_a, user_b, created_at
+      FROM bot.fusions
+      WHERE user_a = ${discordId} OR user_b = ${discordId}
+      LIMIT 1
+    `)
+    .then((res) => toRows<FusionRow>(res))
+    .catch(() => [] as FusionRow[]);
+
   const fusionRow = fusionRes[0] ?? null;
   const partnerId = fusionRow
     ? fusionRow.user_a === discordId
@@ -125,30 +132,31 @@ export async function readShenronUserFromDb(discordId: string): Promise<ShenronU
       : fusionRow.user_a
     : null;
 
-  const [roleRows, partnerMemberRows] = await Promise.all([
-    discordMember?.top_role_id
-      ? db
-          .execute(sql`
-            SELECT id, name, color
-            FROM bot.discord_roles
-            WHERE id = ${discordMember.top_role_id}
-            LIMIT 1
-          `)
-          .then((res) => toRows<DiscordRoleRow>(res))
-          .catch(() => [] as DiscordRoleRow[])
-      : Promise.resolve([] as DiscordRoleRow[]),
-    partnerId
-      ? db
-          .execute(sql`
-            SELECT user_id, username, global_name, nickname, avatar_hash, top_role_id
-            FROM bot.discord_members
-            WHERE user_id = ${partnerId}
-            LIMIT 1
-          `)
-          .then((res) => toRows<DiscordMemberRow>(res))
-          .catch(() => [] as DiscordMemberRow[])
-      : Promise.resolve([] as DiscordMemberRow[]),
-  ]);
+  const roleRows = discordMember?.top_role_id
+    ? await db
+        .execute(sql`
+          SELECT id, name, color
+          FROM bot.discord_roles
+          WHERE id = ${discordMember.top_role_id}
+          LIMIT 1
+        `)
+        .then((res) => toRows<DiscordRoleRow>(res))
+        .catch(() => [] as DiscordRoleRow[])
+    : ([] as DiscordRoleRow[]);
+
+  const partnerMemberRows = partnerId
+    ? await db
+        .execute(sql`
+          SELECT user_id, username, global_name, nickname, avatar_hash, top_role_id
+          FROM bot.discord_members
+          WHERE user_id = ${partnerId}
+          LIMIT 1
+        `)
+        .then((res) => toRows<DiscordMemberRow>(res))
+        .catch(() => [] as DiscordMemberRow[])
+    : ([] as DiscordMemberRow[]);
+
+  const levelThresholds = await readActiveLevelThresholdsFromDb().catch(() => []);
 
   const partnerMember = partnerMemberRows[0] ?? null;
   const partnerName =
@@ -164,6 +172,7 @@ export async function readShenronUserFromDb(discordId: string): Promise<ShenronU
     siteUser,
     achievements: achRes,
     inventory: invRes,
+    levelThresholds,
     fusion:
       fusionRow && partnerId
         ? {

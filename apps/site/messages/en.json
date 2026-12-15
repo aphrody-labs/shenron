@@ -1284,7 +1284,27 @@
     "nextFormTransition": "{current} → {next}",
     "nextFormXpRemaining": "{xp} XP to unlock",
     "nextFormTargetSummary": "{current} / {target} XP ({pct}% toward this transformation)",
-    "maxFormReached": "Ultimate form unlocked"
+    "maxFormReached": "Ultimate form unlocked",
+    "favoriteSagaLabel": "Saga:",
+    "signatureTechniqueLabel": "Technique:",
+    "loadoutNotSet": "Choose",
+    "editFavoriteSaga": "Choose your favorite saga",
+    "editSignatureTechnique": "Choose your signature technique",
+    "pickSagaTitle": "Choose your favorite saga (wiki)",
+    "pickTechniqueTitle": "Choose your signature technique (wiki)",
+    "searchSagaPlaceholder": "Search a saga (e.g. Namek, Cell, Buu)...",
+    "searchTechniquePlaceholder": "Search a technique (e.g. Kamehameha, Final Flash)...",
+    "quickEquipBtn": "Equip",
+    "quickEquippedBadge": "Equipped",
+    "quickEquipped": "{name} equipped on your profile.",
+    "quickUnequipped": "{name} unequipped.",
+    "pinAchievementsHint": "Click an achievement to pin it under your name ({count}/{max})",
+    "pinLimitReached": "Max {max} pinned achievements reached. Unpin one first.",
+    "dailyStreakChip": "{days}d streak",
+    "dailyQuestsChip": "Daily quests: {done}/{total}",
+    "openSanctuaryCta": "Sanctuary & Quests",
+    "maxLevelReached": "Maximum level reached",
+    "maxLevelXpTotal": "{xp} total XP"
   },
   "settings": {
     "eyebrow": "Member account",
@@ -15243,7 +15263,14 @@
       "compatibilityPct": "{pct}%",
       "compatibilityCommonFavs": "Shared favorites: {names}",
       "compatibilityCommonHated": "Shared disliked: {names}",
-      "compatibilityRivalries": "Rivalries: {names}"
+      "compatibilityRivalries": "Rivalries: {names}",
+      "downloadPng": "PNG Card",
+      "downloadingPng": "Exporting...",
+      "downloadPngError": "Could not export card PNG right now.",
+      "expressCompatChip": "{pct}% match",
+      "expressKiLead": "You lead by +{diff} Ki",
+      "expressKiBehind": "{diff} Ki ahead of you",
+      "expressDuelBtn": "Challenge in Duel"
     }
   },
   "adminCommunity": {

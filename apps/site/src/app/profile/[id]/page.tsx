@@ -22,6 +22,7 @@ import { getSessionUser } from "@/lib/session";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { ProfileCardCustomizer } from "@/components/profile/ProfileCardCustomizer";
+import { ProfileCuratedLoadout } from "@/components/profile/ProfileCuratedLoadout";
 import { ProfileFavoriteCharacters } from "@/components/profile/ProfileFavoriteCharacters";
 import {
   ProfileTabsHub,
@@ -29,8 +30,9 @@ import {
   type ResolvedEquippedSlot,
   type ResolvedProfileInventoryItem,
 } from "@/components/profile/ProfileTabsHub";
-import { ProfileSocialBar } from "@/components/community/ProfileSocialBar";
+import { ProfileSocialBar, type ViewerDuelPreview } from "@/components/community/ProfileSocialBar";
 import { readProfileCharacters } from "@/lib/profile-characters-db";
+import { readProfileLoadout } from "@/lib/profile-loadout-db";
 import {
   readFreshEquippedFromDb,
   readMemberNextFormMilestone,
@@ -40,6 +42,7 @@ import {
 import {
   CANON_CARD_QUOTES,
   RARITY_META,
+  detectFormAuraVariant,
   rarityForPrice,
   resolveShopColorVisual,
 } from "@/lib/profile-card-media";
@@ -47,7 +50,11 @@ import { RARITY_SORT_ORDER } from "@/lib/shop-daily-rotation";
 import { PROFILE_CARD_THEMES } from "@/lib/profile-card-svg";
 import { RACE_WAR_META, normalizeRaceKey } from "@/lib/community";
 import { readMemberCommunityState } from "@/lib/community-db";
-import { knowledgeRankTitle, readMemberKnowledgeRating } from "@/lib/knowledge-quiz-db";
+import {
+  QUIZ_SUBJECTS,
+  knowledgeRankTitle,
+  readMemberKnowledgeRating,
+} from "@/lib/knowledge-quiz-db";
 import { readMemberGameShowcase } from "@/lib/game-profile";
 import { encodeTeamShare } from "@/lib/game-extras";
 import { TierlistView } from "@/components/tierlist/TierlistView";
@@ -146,6 +153,11 @@ export default async function ProfilePage({
     favorite: null,
     hated: null,
   }));
+  const profileLoadout = await readProfileLoadout(id).catch(() => ({
+    favoriteSaga: null,
+    signatureTechnique: null,
+    pinnedAchievements: [],
+  }));
   const freshEquipped = await readFreshEquippedFromDb(id).catch(() => null);
   const cardPrefs = await readProfileCardPrefs(id).catch(() => null);
   const shopCatalog = await readMergedShopCatalogFromDb().catch(() => []);
@@ -163,6 +175,30 @@ export default async function ProfilePage({
       return rows[0]?.race?.trim() || null;
     })
     .catch(() => null);
+
+  let viewerPreview: ViewerDuelPreview | null = null;
+  if (viewer?.discordId && viewer.discordId !== id) {
+    const viewerChars = await readProfileCharacters(viewer.discordId).catch(() => ({
+      favorites: [],
+      hatedList: [],
+      favorite: null,
+      hated: null,
+    }));
+    const viewerUserRes = await getShenronUserResult(viewer.discordId).catch(() => null);
+    if (viewerUserRes && viewerUserRes.status === "ok") {
+      viewerPreview = {
+        id: viewer.discordId,
+        username: viewerUserRes.user.username || viewer.user?.username || "Moi",
+        avatarUrl:
+          viewerUserRes.user.avatarUrl ||
+          discordDefaultAvatarUrl(viewer.discordId) ||
+          "https://cdn.discordapp.com/embed/avatars/0.png",
+        xp: viewerUserRes.user.xp ?? 0,
+        zeni: viewerUserRes.user.zeni ?? 0,
+        characters: viewerChars,
+      };
+    }
+  }
   const isOwner = viewer?.discordId === id;
   const ownProfile = memberView && isOwner;
   if (result.status === "unavailable") {
@@ -389,12 +425,37 @@ export default async function ProfilePage({
       return true;
     })
     .map((ach) => ({
-    code: ach.code,
-    label: ach.code
-      .replace(/[_-]+/g, " ")
-      .toLowerCase()
-      .replace(/\b\w/g, (ch) => ch.toUpperCase()),
-  }));
+      code: ach.code,
+      label: ach.code
+        .replace(/[_-]+/g, " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (ch) => ch.toUpperCase()),
+    }));
+
+  const pinnedAchievementItems = profileLoadout.pinnedAchievements
+    .map((code) => achievements.find((a) => a.code === code))
+    .filter((a): a is ResolvedAchievementItem => Boolean(a));
+
+  const formAuraVariant = detectFormAuraVariant(nextFormMilestone?.currentForm?.roleName);
+  const avatarAuraClass =
+    formAuraVariant !== "none" ? `profile-form-aura-${formAuraVariant}` : "profile-aura-pulse";
+
+  const evaluatedQuizSubjects =
+    knowledgeRating && knowledgeRating.totalAnswered > 0
+      ? QUIZ_SUBJECTS.map((meta) => ({
+          meta,
+          stat: knowledgeRating.subjects[meta.id],
+        })).filter((entry) => entry.stat && entry.stat.answered > 0)
+      : [];
+
+  const initialEquippedKeys: Record<string, string | null> = {
+    card: equipped.card ?? null,
+    badge: equipped.badge ?? null,
+    color: equipped.color ?? null,
+    title: equipped.title ?? null,
+    banner: equipped.banner ?? null,
+    quote: cardPrefs?.style.quoteId ?? null,
+  };
 
   const heroStats: Array<{
     key: string;
@@ -425,46 +486,114 @@ export default async function ProfilePage({
 
   const overviewNode = (
     <div className="space-y-4">
-      {knowledgeRating && knowledgeRating.totalAnswered > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 via-black/45 to-cyan-500/12 p-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-amber-400/50 bg-black/75 shadow-[0_0_20px_rgba(251,191,36,0.2)]">
-              <span className="font-saiyan text-2xl leading-none text-amber-300">
-                {knowledgeRating.score10.toFixed(1)}
-              </span>
-              <span className="text-[10px] font-bold text-white/55">
-                <T k="profile.knowledgeOutOf10" />
-              </span>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                <T k="profile.knowledgeTitle" />
-              </p>
-              <p className="text-sm font-extrabold text-white">
-                {knowledgeRankTitle(knowledgeRating.score10)}
-              </p>
-              <p className="text-xs text-white/65">
-                <T
-                  k="profile.knowledgeSummary"
-                  values={{
-                    correct: knowledgeRating.totalCorrect,
-                    total: knowledgeRating.totalAnswered,
-                    pct: Math.round(
-                      (knowledgeRating.totalCorrect / knowledgeRating.totalAnswered) * 100,
-                    ),
-                    streak: knowledgeRating.bestStreak,
-                    traps: knowledgeRating.trapsMastered,
-                  }}
-                />
-              </p>
+      {/* Owner Daily Quests & Weekly Dragon Balls Mini-Ribbon */}
+      {isOwner && communityState && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dbz-orange/30 bg-gradient-to-r from-dbz-orange/14 via-black/50 to-amber-500/12 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="rounded-full border border-dbz-orange/45 bg-dbz-orange/20 px-2.5 py-1 font-black text-dbz-amber">
+              <T k="profile.dailyStreakChip" values={{ days: communityState.streak }} />
+            </span>
+            <span className="font-semibold text-white/80">
+              <T
+                k="profile.dailyQuestsChip"
+                values={{
+                  done: communityState.quests.filter((q) => q.completed).length,
+                  total: communityState.quests.length,
+                }}
+              />
+            </span>
+            <div className="flex items-center gap-1" aria-label="Dragon Balls">
+              {[1, 2, 3, 4, 5, 6, 7].map((ball) => {
+                const ownedBall = communityState.dragonBalls.collected.includes(ball);
+                return (
+                  <span
+                    key={ball}
+                    className={`flex h-5 w-5 items-center justify-center rounded-full border text-[9px] font-black ${
+                      ownedBall
+                        ? "border-amber-300 bg-gradient-to-br from-amber-300 to-orange-500 text-black shadow-[0_0_8px_rgba(251,191,36,0.5)]"
+                        : "border-white/15 bg-black/50 text-white/30"
+                    }`}
+                  >
+                    {ball}
+                  </span>
+                );
+              })}
             </div>
           </div>
           <Link
-            href="/quiz"
-            className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/45 bg-amber-500/15 px-3.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
+            href="/community"
+            className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500 hover:text-black"
           >
-            <T k="profile.knowledgeCta" />
+            <T k="profile.openSanctuaryCta" />
           </Link>
+        </div>
+      )}
+
+      {knowledgeRating && knowledgeRating.totalAnswered > 0 ? (
+        <div className="space-y-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 via-black/45 to-cyan-500/12 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-amber-400/50 bg-black/75 shadow-[0_0_20px_rgba(251,191,36,0.2)]">
+                <span className="font-saiyan text-2xl leading-none text-amber-300">
+                  {knowledgeRating.score10.toFixed(1)}
+                </span>
+                <span className="text-[10px] font-bold text-white/55">
+                  <T k="profile.knowledgeOutOf10" />
+                </span>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                  <T k="profile.knowledgeTitle" />
+                </p>
+                <p className="text-sm font-extrabold text-white">
+                  {knowledgeRankTitle(knowledgeRating.score10)}
+                </p>
+                <p className="text-xs text-white/65">
+                  <T
+                    k="profile.knowledgeSummary"
+                    values={{
+                      correct: knowledgeRating.totalCorrect,
+                      total: knowledgeRating.totalAnswered,
+                      pct: Math.round(
+                        (knowledgeRating.totalCorrect / knowledgeRating.totalAnswered) * 100,
+                      ),
+                      streak: knowledgeRating.bestStreak,
+                      traps: knowledgeRating.trapsMastered,
+                    }}
+                  />
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/quiz"
+              className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/45 bg-amber-500/15 px-3.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
+            >
+              <T k="profile.knowledgeCta" />
+            </Link>
+          </div>
+          {evaluatedQuizSubjects.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3 sm:grid-cols-3 lg:grid-cols-5">
+              {evaluatedQuizSubjects.map(({ meta, stat }) => (
+                <div
+                  key={meta.id}
+                  className="rounded-xl border border-white/10 bg-black/40 px-2.5 py-2"
+                >
+                  <div className="flex items-center justify-between gap-1 text-[10px]">
+                    <span className="truncate font-bold text-white/75">{meta.shortLabel}</span>
+                    <span className="font-mono font-extrabold text-amber-200">
+                      {stat.score10.toFixed(1)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/70">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-cyan-300"
+                      style={{ width: `${Math.min(100, Math.max(6, Math.round(stat.score10 * 10)))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : isOwner ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-gradient-to-r from-amber-500/10 to-black/40 p-4">
@@ -645,13 +774,24 @@ export default async function ProfilePage({
             boxShadow: `0 24px 72px rgba(0,0,0,0.48), 0 0 60px ${accentHex}1c`,
           }}
         >
-          {/* Ambient panoramic card backdrop + dynamic Ki gradients */}
+          {/* Ambient panoramic card backdrop + #1 Favorite Character watermark + dynamic Ki gradients */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
             <img
               src={cardUrl}
               alt=""
               className="h-full w-full scale-110 object-cover opacity-20 blur-2xl saturate-150"
             />
+            {profileCharacters.favorite?.image && (
+              <img
+                src={profileCharacters.favorite.image}
+                alt=""
+                className="absolute -right-6 top-0 hidden h-full w-80 object-cover object-top opacity-[0.14] mix-blend-lighten lg:block"
+                style={{
+                  maskImage: "linear-gradient(to left, rgba(0,0,0,0.9), transparent 85%)",
+                  WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.9), transparent 85%)",
+                }}
+              />
+            )}
             <div
               className="absolute inset-0"
               style={{
@@ -704,6 +844,18 @@ export default async function ProfilePage({
                   contributions={siteActivity?.counts.contributions ?? 0}
                   vipTier={vipTier}
                 />
+                {pinnedAchievementItems.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {pinnedAchievementItems.map((ach) => (
+                      <li
+                        key={ach.code}
+                        className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-100"
+                      >
+                        <span>{ach.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {equippedQuote && (
                   <p className="mt-2.5 inline-flex max-w-2xl items-center gap-2 rounded-xl border border-white/10 bg-black/45 px-3 py-1.5 font-serif text-xs italic text-amber-100/90">
                     <span>{equippedQuote.text}</span>
@@ -712,6 +864,7 @@ export default async function ProfilePage({
                     </span>
                   </p>
                 )}
+                <ProfileCuratedLoadout initialLoadout={profileLoadout} isOwner={isOwner} />
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -736,10 +889,14 @@ export default async function ProfilePage({
                 <div className="flex items-center gap-4 sm:gap-5">
                   <div className="relative shrink-0">
                     <span
-                      className="profile-aura-pulse pointer-events-none absolute -inset-2 rounded-3xl blur-md"
-                      style={{
-                        background: `radial-gradient(circle, ${accentHex}66, transparent 70%)`,
-                      }}
+                      className={`${avatarAuraClass} pointer-events-none absolute -inset-2.5 rounded-3xl blur-md`}
+                      style={
+                        formAuraVariant === "none"
+                          ? {
+                              background: `radial-gradient(circle, ${accentHex}66, transparent 70%)`,
+                            }
+                          : undefined
+                      }
                       aria-hidden
                     />
                     <div
@@ -764,30 +921,43 @@ export default async function ProfilePage({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-white/60">
-                      <T
-                        k="profile.toNextLevel"
-                        values={{ level: user.xpProgress?.nextLevel ?? (user.level ?? 0) + 1 }}
-                      />
-                    </p>
-                    <div className="relative mt-2 h-3.5 w-full max-w-xs overflow-hidden rounded-full border border-white/10 bg-black/70">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white/65">
+                      <span>
+                        {user.xpProgress ? (
+                          <T
+                            k="profile.toNextLevel"
+                            values={{ level: user.xpProgress.nextLevel }}
+                          />
+                        ) : (
+                          <T k="profile.maxLevelReached" />
+                        )}
+                      </span>
+                      <span className="font-mono text-[11px] font-extrabold text-amber-200">
+                        {`${user.xpProgress ? Math.round(progress) : 100} %`}
+                      </span>
+                    </div>
+                    <div className="relative mt-2 h-3.5 w-full max-w-sm overflow-hidden rounded-full border border-white/10 bg-black/70">
                       <div
                         className="profile-ki-shimmer relative h-full overflow-hidden rounded-full"
                         style={{
-                          width: `${Math.max(4, progress)}%`,
+                          width: `${user.xpProgress ? Math.max(4, Math.round(progress)) : 100}%`,
                           background: `linear-gradient(90deg, ${accentHex}, #FACC15)`,
                         }}
                       />
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/55">
                       <span>
-                        <T
-                          k="profile.xpOfNext"
-                          values={{
-                            current: fmt(user.xpProgress?.current),
-                            next: fmt(user.xpProgress?.nextLevelXp),
-                          }}
-                        />
+                        {user.xpProgress ? (
+                          <T
+                            k="profile.xpOfNext"
+                            values={{
+                              current: fmt(user.xpProgress.current),
+                              next: fmt(user.xpProgress.nextLevelXp),
+                            }}
+                          />
+                        ) : (
+                          <T k="profile.maxLevelXpTotal" values={{ xp: fmt(user.xp) }} />
+                        )}
                       </span>
                       {user.xpProgress && user.xpProgress.needed > 0 && (
                         <span className="font-bold text-amber-200/90">
@@ -867,6 +1037,41 @@ export default async function ProfilePage({
                         />
                       </p>
                     )}
+                    {nextFormMilestone.ladder.length > 1 && (
+                      <ol className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1">
+                        {nextFormMilestone.ladder.map((step) => {
+                          const isNext = nextFormMilestone.nextForm?.roleId === step.roleId;
+                          const isUnlocked =
+                            !isNext &&
+                            (nextFormMilestone.currentForm
+                              ? step.level <= nextFormMilestone.currentForm.level
+                              : false);
+                          const color = step.roleColor ?? accentHex;
+                          return (
+                            <li
+                              key={`${step.level}-${step.roleId}`}
+                              className={`shrink-0 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition ${
+                                isNext
+                                  ? "animate-pulse bg-white/12 text-white"
+                                  : isUnlocked
+                                    ? "bg-black/50 text-white/90"
+                                    : "border-white/10 bg-black/40 text-white/35"
+                              }`}
+                              style={
+                                isNext || isUnlocked
+                                  ? {
+                                      borderColor: `${color}${isNext ? "cc" : "66"}`,
+                                      color: isNext ? "#FFFFFF" : color,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {step.roleName}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
                   </div>
                 ) : nextFormMilestone?.isMaxForm && nextFormMilestone.currentForm ? (
                   <div
@@ -940,6 +1145,7 @@ export default async function ProfilePage({
                   initialCompareId={compareId}
                   viewerDiscordId={viewer?.discordId ?? null}
                   targetCharacters={profileCharacters}
+                  viewerPreview={viewerPreview}
                 />
               </div>
             </div>
@@ -952,11 +1158,14 @@ export default async function ProfilePage({
         {/* Compact 4-Tab Sanctuary Hub */}
         <ProfileTabsHub
           accentHex={accentHex}
+          isOwner={isOwner}
           overviewNode={overviewNode}
           activityNode={activityNode}
           contributionsNode={ledger ? <MemberLedger data={ledger} /> : null}
           hasContributions={Boolean(ledger && ledgerTotal > 0)}
           equippedSlots={equippedSlots}
+          initialEquippedKeys={initialEquippedKeys}
+          initialPinnedAchievements={profileLoadout.pinnedAchievements}
           inventoryItems={inventoryItems}
           achievements={achievements}
           tierlistCount={profileTierlists.totalCount}

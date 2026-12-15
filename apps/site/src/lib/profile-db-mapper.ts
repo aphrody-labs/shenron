@@ -62,6 +62,8 @@ export interface ProfileDbSnapshot {
   achievements: readonly AchievementRow[];
   inventory: readonly InventoryRow[];
   fusion: { partnerId: string; partnerName: string | null; createdAt: number | string } | null;
+  /** Active server XP curve from `bot.guild_settings` (`xp.thresholds`) + `bot.level_rewards`. */
+  levelThresholds?: ReadonlyArray<{ level: number; xp: number }>;
 }
 
 export function toFiniteNumber(value: number | string | null | undefined, fallback = 0): number {
@@ -102,14 +104,21 @@ export function buildShenronUserFromDbSnapshot(
   const { botUser, discordMember, topRole, siteUser } = snapshot;
   if (!botUser && !discordMember && !siteUser) return null;
 
+  const activeThresholds =
+    snapshot.levelThresholds && snapshot.levelThresholds.length > 0
+      ? [...snapshot.levelThresholds]
+          .filter((t) => Number.isFinite(t.level) && Number.isFinite(t.xp) && t.xp >= 0)
+          .toSorted((a, b) => a.xp - b.xp || a.level - b.level)
+      : DEFAULT_LEVEL_THRESHOLDS;
+
   const xp = Math.max(0, toFiniteNumber(botUser?.xp, 0));
   const zeni = Math.max(0, toFiniteNumber(botUser?.zeni, 0));
-  const computedLevel = calculateLevelForXP(xp, DEFAULT_LEVEL_THRESHOLDS);
+  const computedLevel = calculateLevelForXP(xp, activeThresholds);
   const storedLevel = Math.max(0, toFiniteNumber(botUser?.last_level_reached, 0));
   const level = Math.max(computedLevel, storedLevel);
-  const next = calculateNextThresholdFrom(xp, DEFAULT_LEVEL_THRESHOLDS);
+  const next = calculateNextThresholdFrom(xp, activeThresholds);
 
-  const floor = DEFAULT_LEVEL_THRESHOLDS.filter((t) => t.xp <= xp).at(-1)?.xp ?? 0;
+  const floor = activeThresholds.findLast((t) => t.xp <= xp)?.xp ?? 0;
   const span = next ? Math.max(1, next.xp - floor) : 1;
   const ratio = next ? Math.min(1, Math.max(0, (xp - floor) / span)) : 1;
 

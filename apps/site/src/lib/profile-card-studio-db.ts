@@ -1028,17 +1028,12 @@ export async function syncDiscordCosmeticRole(opts: {
 }
 
 /**
- * Reads active XP thresholds (`bot.guild_settings` `xp.thresholds` + `bot.level_rewards`)
- * and the member's race/server level-role transformation ladder (`bot.race_level_roles` /
- * `bot.level_rewards` joined with `bot.discord_roles`), then computes exact XP remaining
- * before unlocking the next form.
+ * Reads the active server XP level curve from `bot.guild_settings` (`xp.thresholds`)
+ * merged with `bot.level_rewards` (falling back to `DEFAULT_LEVEL_THRESHOLDS`).
  */
-export async function readMemberNextFormMilestone(opts: {
-  race: string | null | undefined;
-  xp: number;
-  level: number;
-}): Promise<NextFormMilestone> {
-  // 1. Read active XP thresholds from guild_settings (`xp.thresholds`) & level_rewards
+export async function readActiveLevelThresholdsFromDb(): Promise<
+  Array<{ level: number; xp: number }>
+> {
   const thresholdMap = new Map<number, number>(DEFAULT_LEVEL_THRESHOLDS.map((t) => [t.level, t.xp]));
 
   const settingsRes = await db
@@ -1068,27 +1063,55 @@ export async function readMemberNextFormMilestone(opts: {
 
   const rewardsRes = await db
     .execute(sql`
-      SELECT lr.level, lr.xp_threshold, lr.role_id, dr.name AS role_name, dr.color AS role_color
-      FROM bot.level_rewards lr
-      LEFT JOIN bot.discord_roles dr ON dr.id = lr.role_id
-      ORDER BY lr.level ASC
+      SELECT level, xp_threshold
+      FROM bot.level_rewards
+      WHERE xp_threshold IS NOT NULL
+      ORDER BY level ASC
     `)
     .catch(() => []);
-  const rewardRows = toRows<{
-    level: number | string;
-    xp_threshold: number | string | null;
-    role_id: string | null;
-    role_name: string | null;
-    role_color: number | string | null;
-  }>(rewardsRes);
-
-  for (const r of rewardRows) {
+  for (const r of toRows<{ level: number | string; xp_threshold: number | string | null }>(
+    rewardsRes,
+  )) {
     const lvl = toNumber(r.level, -1);
     const reqXp = toNumber(r.xp_threshold, -1);
     if (lvl > 0 && reqXp >= 0 && !thresholdMap.has(Math.trunc(lvl))) {
       thresholdMap.set(Math.trunc(lvl), Math.trunc(reqXp));
     }
   }
+
+  return [...thresholdMap.entries()]
+    .map(([level, xp]) => ({ level, xp }))
+    .toSorted((a, b) => a.xp - b.xp || a.level - b.level);
+}
+
+/**
+ * Reads active XP thresholds (`bot.guild_settings` `xp.thresholds` + `bot.level_rewards`)
+ * and the member's race/server level-role transformation ladder (`bot.race_level_roles` /
+ * `bot.level_rewards` joined with `bot.discord_roles`), then computes exact XP remaining
+ * before unlocking the next form.
+ */
+export async function readMemberNextFormMilestone(opts: {
+  race: string | null | undefined;
+  xp: number;
+  level: number;
+}): Promise<NextFormMilestone> {
+  const thresholds = await readActiveLevelThresholdsFromDb();
+
+  const rewardsRes = await db
+    .execute(sql`
+      SELECT lr.level, lr.role_id, dr.name AS role_name, dr.color AS role_color
+      FROM bot.level_rewards lr
+      LEFT JOIN bot.discord_roles dr ON dr.id = lr.role_id
+      WHERE lr.role_id IS NOT NULL
+      ORDER BY lr.level ASC
+    `)
+    .catch(() => []);
+  const rewardRows = toRows<{
+    level: number | string;
+    role_id: string | null;
+    role_name: string | null;
+    role_color: number | string | null;
+  }>(rewardsRes);
 
   // 2. Resolve transformation/form ladder for the member's race (fallback to saiyan / level_rewards)
   const cleanRace = opts.race?.trim().toLowerCase() || "saiyan";
@@ -1130,10 +1153,6 @@ export async function readMemberNextFormMilestone(opts: {
       });
     }
   }
-
-  const thresholds = [...thresholdMap.entries()]
-    .map(([level, xp]) => ({ level, xp }))
-    .toSorted((a, b) => a.level - b.level);
 
   return computeNextFormMilestone({
     xp: opts.xp,

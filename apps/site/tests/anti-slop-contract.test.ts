@@ -1053,5 +1053,19 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(charsDb).toContain('"updatedAt" = CURRENT_TIMESTAMP');
     expect(charsDb).toContain("clock_timestamp()");
     expect(charsDb).not.toContain("updated_at");
+
+    // Profile fallback reads live active XP thresholds sequentially (no 10-level cap bug, no concurrent Hyperdrive Promise.all).
+    const profileFallback = readFileSync(join(SITE_SRC, "lib", "profile-db-fallback.ts"), "utf8");
+    expect(profileFallback).toContain("readActiveLevelThresholdsFromDb");
+    expect(profileFallback).toContain("clock_timestamp()");
+    expect(profileFallback).not.toContain("Promise.all([");
+
+    // Curated profile loadout uses exact camelCase columns on public.user_preferences and no free-text bio.
+    const loadoutDb = readFileSync(join(SITE_SRC, "lib", "profile-loadout-db.ts"), "utf8");
+    expect(loadoutDb).toContain(
+      'INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")',
+    );
+    expect(loadoutDb).toContain("clock_timestamp()");
+    expect(loadoutDb).not.toContain("updated_at");
   });
 });

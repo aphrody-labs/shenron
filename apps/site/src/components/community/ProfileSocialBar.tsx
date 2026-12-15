@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import { Check, Heart, Share2, Swords, Zap } from "lucide-react";
+import { Check, Download, Heart, Share2, Swords, Zap } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import type { CommunityMemberSummary } from "@/lib/community-db";
 import {
@@ -13,18 +13,29 @@ import {
   type ProfileCharactersPrefs,
 } from "@/lib/profile-card-media";
 
+export interface ViewerDuelPreview {
+  id: string;
+  username: string;
+  avatarUrl: string;
+  xp: number;
+  zeni: number;
+  characters: ProfileCharactersPrefs;
+}
+
 export function ProfileSocialBar({
   target,
   initialKiCount,
   initialCompareId,
   viewerDiscordId,
   targetCharacters,
+  viewerPreview,
 }: {
   target: CommunityMemberSummary;
   initialKiCount: number;
   initialCompareId?: string | null;
   viewerDiscordId?: string | null;
   targetCharacters?: ProfileCharactersPrefs;
+  viewerPreview?: ViewerDuelPreview | null;
 }) {
   const t = useTranslations("community.profileSocial");
   const format = useFormatter();
@@ -37,6 +48,7 @@ export function ProfileSocialBar({
   const [kiSent, setKiSent] = useState(false);
   const [kiBusy, setKiBusy] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [downloadingPng, setDownloadingPng] = useState(false);
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [compareOpen, setCompareOpen] = useState(Boolean(initialCompareId));
@@ -99,6 +111,9 @@ export function ProfileSocialBar({
 
   useEffect(() => {
     if (!opponent) return;
+    if (viewerPreview && opponent.id === viewerPreview.id) {
+      return;
+    }
     let active = true;
     async function loadOpponentChars() {
       try {
@@ -116,7 +131,7 @@ export function ProfileSocialBar({
     return () => {
       active = false;
     };
-  }, [opponent]);
+  }, [opponent, viewerPreview]);
 
   const handleGiveKi = async () => {
     setKiBusy(true);
@@ -159,9 +174,76 @@ export function ProfileSocialBar({
     }
   };
 
+  const handleDownloadCardPng = async () => {
+    if (downloadingPng) return;
+    setDownloadingPng(true);
+    setFlash(null);
+    try {
+      const res = await fetch(`/api/profile-card/${target.id}?ts=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("card_fetch_failed");
+      const svgText = await res.text();
+      const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(svgBlob);
+      try {
+        const img = new Image();
+        await new Promise<void>((resolve, reject) => {
+          img.addEventListener("load", () => resolve(), { once: true });
+          img.addEventListener("error", () => reject(new Error("svg_decode_failed")), {
+            once: true,
+          });
+          img.src = blobUrl;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = 2000;
+        canvas.height = 720;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("canvas_unavailable");
+        ctx.drawImage(img, 0, 0, 2000, 720);
+        const pngUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = pngUrl;
+        link.download = `carte-dbfr-${target.id}.png`;
+        link.click();
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
+    } catch {
+      setFlash({ ok: false, text: t("downloadPngError") });
+    } finally {
+      setDownloadingPng(false);
+    }
+  };
+
+  const handleDirectDuelWithSelf = () => {
+    if (!viewerPreview) return;
+    setOpponent({
+      id: viewerPreview.id,
+      username: viewerPreview.username,
+      avatarUrl: viewerPreview.avatarUrl,
+      xp: viewerPreview.xp,
+      zeni: viewerPreview.zeni,
+      messages: 0,
+      race: null,
+    });
+    setOpponentChars(viewerPreview.characters);
+    setCompareOpen(true);
+  };
+
+  const effectiveOpponentChars =
+    opponent && viewerPreview && opponent.id === viewerPreview.id
+      ? viewerPreview.characters
+      : opponentChars;
+
   const compatibility =
-    opponent && opponentChars && targetCharacters
-      ? computeCharacterCompatibility(targetCharacters, opponentChars)
+    opponent && effectiveOpponentChars && targetCharacters
+      ? computeCharacterCompatibility(targetCharacters, effectiveOpponentChars)
+      : null;
+
+  const expressCompat =
+    !isSelf && viewerPreview && targetCharacters
+      ? computeCharacterCompatibility(targetCharacters, viewerPreview.characters)
       : null;
 
   return (
@@ -198,6 +280,15 @@ export function ProfileSocialBar({
         </button>
         <button
           type="button"
+          disabled={downloadingPng}
+          onClick={() => void handleDownloadCardPng()}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden />
+          <span>{downloadingPng ? t("downloadingPng") : t("downloadPng")}</span>
+        </button>
+        <button
+          type="button"
           onClick={() => void handleShareProfile()}
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
             copiedShare
@@ -219,6 +310,33 @@ export function ProfileSocialBar({
           {t("communityHubLink")}
         </Link>
       </div>
+
+      {/* Express 1-click Visitor Duel Banner when visiting another member's profile */}
+      {!isSelf && viewerPreview && !compareOpen && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/30 bg-gradient-to-r from-cyan-500/12 via-black/45 to-amber-500/10 px-3.5 py-2">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/85">
+            {expressCompat?.comparable && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 font-extrabold text-amber-200">
+                <Heart className="h-3 w-3 fill-amber-300 text-amber-300" aria-hidden />
+                <span>{t("expressCompatChip", { pct: expressCompat.scorePct })}</span>
+              </span>
+            )}
+            <span>
+              {viewerPreview.xp >= target.xp
+                ? t("expressKiLead", { diff: fmtCompact(viewerPreview.xp - target.xp) })
+                : t("expressKiBehind", { diff: fmtCompact(target.xp - viewerPreview.xp) })}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleDirectDuelWithSelf}
+            className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/50 bg-cyan-400/20 px-2.5 py-1 text-[11px] font-extrabold text-cyan-100 transition hover:bg-cyan-400 hover:text-black"
+          >
+            <Swords className="h-3 w-3" aria-hidden />
+            <span>{t("expressDuelBtn")}</span>
+          </button>
+        </div>
+      )}
 
       {flash && (
         <p

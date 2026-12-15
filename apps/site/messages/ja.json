@@ -1284,7 +1284,27 @@
     "nextFormTransition": "{current} → {next}",
     "nextFormXpRemaining": "解放まであと {xp} XP",
     "nextFormTargetSummary": "{current} / {target} XP（変身まで {pct}%）",
-    "maxFormReached": "最終形態を解放済み"
+    "maxFormReached": "最終形態を解放済み",
+    "favoriteSagaLabel": "編：",
+    "signatureTechniqueLabel": "得意技：",
+    "loadoutNotSet": "選ぶ",
+    "editFavoriteSaga": "好きな編を選ぶ",
+    "editSignatureTechnique": "得意技を選ぶ",
+    "pickSagaTitle": "好きな編を選ぶ（Wiki）",
+    "pickTechniqueTitle": "得意技を選ぶ（Wiki）",
+    "searchSagaPlaceholder": "編を検索（例：ナメック星、セル、ブウ）...",
+    "searchTechniquePlaceholder": "技を検索（例：かめはめ波、ファイナルフラッシュ）...",
+    "quickEquipBtn": "装備",
+    "quickEquippedBadge": "装備中",
+    "quickEquipped": "{name}をプロフィールに装備しました。",
+    "quickUnequipped": "{name}の装備を解除しました。",
+    "pinAchievementsHint": "実績をクリックして名前の下に固定（{count}/{max}）",
+    "pinLimitReached": "固定できる実績は最大{max}個です。先に1つ解除してください。",
+    "dailyStreakChip": "連続 {days} 日",
+    "dailyQuestsChip": "デイリー任務：{done}/{total}",
+    "openSanctuaryCta": "コミュニティ任務",
+    "maxLevelReached": "最大レベル到達",
+    "maxLevelXpTotal": "累計 {xp} XP"
   },
   "settings": {
     "eyebrow": "メンバーアカウント",
@@ -15243,7 +15263,14 @@
       "compatibilityPct": "{pct}%",
       "compatibilityCommonFavs": "共通の推し：{names}",
       "compatibilityCommonHated": "共通の苦手：{names}",
-      "compatibilityRivalries": "ライバル判定：{names}"
+      "compatibilityRivalries": "ライバル判定：{names}",
+      "downloadPng": "PNG保存",
+      "downloadingPng": "書き出し中...",
+      "downloadPngError": "現在カードPNGを書き出せませんでした。",
+      "expressCompatChip": "相性 {pct}%",
+      "expressKiLead": "あなたが +{diff} 気リード",
+      "expressKiBehind": "相手が {diff} 気リード",
+      "expressDuelBtn": "決闘で比較"
     }
   },
   "adminCommunity": {

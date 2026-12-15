@@ -2,17 +2,24 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Award,
   BookOpen,
+  Check,
   LayoutGrid,
   Package,
   Palette,
+  Pin,
   Sparkles,
   Trophy,
 } from "lucide-react";
-import { RARITY_META, type CardRarity } from "@/lib/profile-card-media";
+import {
+  MAX_PINNED_ACHIEVEMENTS,
+  RARITY_META,
+  type CardRarity,
+} from "@/lib/profile-card-media";
 
 export interface ResolvedProfileInventoryItem {
   key: string;
@@ -49,6 +56,8 @@ const INVENTORY_FILTER_TYPES = [
   "card_media",
 ] as const;
 
+const EQUIPPABLE_TYPES = new Set(["card", "badge", "color", "title", "banner", "quote"]);
+
 function typeToneClass(type: string): string {
   switch (type) {
     case "color":
@@ -69,34 +78,52 @@ function typeToneClass(type: string): string {
 
 /**
  * Compact tabbed hub for `/profile/[id]`: replaces 9 stacked vertical sections
- * with 4 vibrant, animated tabs and a filterable visual inventory.
+ * with 4 vibrant, animated tabs, 1-click equip/unequip from inventory, and
+ * 1-click achievement pinning (up to 3 medals shown in the Hero header).
  */
 export function ProfileTabsHub({
   accentHex,
+  isOwner,
   overviewNode,
   activityNode,
   contributionsNode,
   hasContributions,
   equippedSlots,
+  initialEquippedKeys,
+  initialPinnedAchievements,
   inventoryItems,
   achievements,
   tierlistCount,
   contributionCount,
 }: {
   accentHex: string;
+  isOwner: boolean;
   overviewNode: ReactNode;
   activityNode: ReactNode;
   contributionsNode: ReactNode | null;
   hasContributions: boolean;
   equippedSlots: ResolvedEquippedSlot[];
+  initialEquippedKeys: Record<string, string | null>;
+  initialPinnedAchievements: string[];
   inventoryItems: ResolvedProfileInventoryItem[];
   achievements: ResolvedAchievementItem[];
   tierlistCount: number;
   contributionCount: number;
 }) {
   const t = useTranslations("profile");
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTabId>("overview");
   const [invFilter, setInvFilter] = useState<string>("all");
+  const [equippedKeys, setEquippedKeys] = useState<Record<string, string | null>>(
+    initialEquippedKeys,
+  );
+  const [pinnedAch, setPinnedAch] = useState<string[]>(initialPinnedAchievements);
+  const [busyEquipKey, setBusyEquipKey] = useState<string | null>(null);
+  const [busyPinCode, setBusyPinCode] = useState<string | null>(null);
+  const [collectionNotice, setCollectionNotice] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const availableFilterTypes = INVENTORY_FILTER_TYPES.filter(
     (kind) => kind === "all" || inventoryItems.some((item) => item.type === kind),
@@ -164,6 +191,90 @@ export function ProfileTabsHub({
     }
   }
 
+  function isItemEquipped(item: ResolvedProfileInventoryItem): boolean {
+    const cur = equippedKeys[item.type];
+    if (!cur) return false;
+    if (cur === item.key) return true;
+    if (item.type === "quote") {
+      return cur === item.key.replace(/^quote_/, "") || `quote_${cur}` === item.key;
+    }
+    if (item.type === "card") {
+      return cur === item.key.replace(/^card_/, "") || `card_${cur}` === item.key;
+    }
+    return false;
+  }
+
+  async function toggleQuickEquip(item: ResolvedProfileInventoryItem) {
+    if (!isOwner || busyEquipKey || !EQUIPPABLE_TYPES.has(item.type)) return;
+    const equippedNow = isItemEquipped(item);
+    setBusyEquipKey(`${item.type}:${item.key}`);
+    setCollectionNotice(null);
+    try {
+      const res = await fetch("/api/profile-card/studio", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: equippedNow ? "unequip_slot" : "equip_slot",
+          type: item.type,
+          key: equippedNow ? null : item.key,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        value?: string | null;
+        error?: string;
+      };
+      if (res.ok && data.ok) {
+        setEquippedKeys((prev) => ({
+          ...prev,
+          [item.type]: equippedNow ? null : (data.value ?? item.key),
+        }));
+        setCollectionNotice({
+          kind: "ok",
+          text: equippedNow
+            ? t("quickUnequipped", { name: item.label })
+            : t("quickEquipped", { name: item.label }),
+        });
+        router.refresh();
+      } else {
+        setCollectionNotice({ kind: "err", text: data.error ?? t("characterSaveError") });
+      }
+    } catch {
+      setCollectionNotice({ kind: "err", text: t("characterSaveError") });
+    } finally {
+      setBusyEquipKey(null);
+    }
+  }
+
+  async function togglePinAchievement(code: string) {
+    if (!isOwner || busyPinCode) return;
+    setBusyPinCode(code);
+    setCollectionNotice(null);
+    try {
+      const res = await fetch("/api/profile-loadout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "toggle_achievement", code }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        loadout?: { pinnedAchievements?: string[] };
+      };
+      if (res.ok && data.ok && data.loadout?.pinnedAchievements) {
+        setPinnedAch(data.loadout.pinnedAchievements);
+        router.refresh();
+      } else if (data.error === "pin_limit_reached") {
+        setCollectionNotice({
+          kind: "err",
+          text: t("pinLimitReached", { max: MAX_PINNED_ACHIEVEMENTS }),
+        });
+      }
+    } finally {
+      setBusyPinCode(null);
+    }
+  }
+
   return (
     <section className="mt-6" aria-label={t("tabsAriaLabel")}>
       {/* Pill Navigation Bar */}
@@ -210,6 +321,18 @@ export function ProfileTabsHub({
       {/* Tab 2: Collection, Equipped Loadout & Achievements */}
       {activeTab === "collection" && (
         <div className="profile-tab-panel mt-4 space-y-5">
+          {collectionNotice && (
+            <p
+              className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                collectionNotice.kind === "err"
+                  ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
+                  : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+              }`}
+            >
+              {collectionNotice.text}
+            </p>
+          )}
+
           {/* Equipped Loadout Strip */}
           <div className="rounded-2xl border border-white/10 bg-dbz-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -258,7 +381,7 @@ export function ProfileTabsHub({
             </dl>
           </div>
 
-          {/* Filterable Visual Inventory */}
+          {/* Filterable Visual Inventory with 1-click Equip/Unequip */}
           <div className="rounded-2xl border border-white/10 bg-dbz-card p-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -291,10 +414,16 @@ export function ProfileTabsHub({
               <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredInventory.map((item) => {
                   const rar = RARITY_META[item.rarity];
+                  const equippedNow = isItemEquipped(item);
+                  const canQuickEquip = isOwner && EQUIPPABLE_TYPES.has(item.type);
                   return (
                     <li
                       key={`${item.type}:${item.key}`}
-                      className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/35 p-3 transition hover:border-white/25"
+                      className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+                        equippedNow
+                          ? "border-amber-400/55 bg-amber-500/10"
+                          : "border-white/10 bg-black/35 hover:border-white/25"
+                      }`}
                     >
                       {item.swatchGradient || item.swatchHex ? (
                         <span
@@ -327,6 +456,21 @@ export function ProfileTabsHub({
                           </span>
                         </div>
                       </div>
+                      {canQuickEquip && (
+                        <button
+                          type="button"
+                          disabled={busyEquipKey !== null}
+                          onClick={() => void toggleQuickEquip(item)}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-extrabold transition disabled:opacity-45 ${
+                            equippedNow
+                              ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200 hover:border-rose-400/60 hover:bg-rose-500/20 hover:text-rose-200"
+                              : "border-white/15 bg-black/50 text-white/80 hover:border-dbz-orange/60 hover:text-dbz-amber"
+                          }`}
+                        >
+                          {equippedNow && <Check className="h-3 w-3" aria-hidden />}
+                          <span>{equippedNow ? t("quickEquippedBadge") : t("quickEquipBtn")}</span>
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -338,23 +482,56 @@ export function ProfileTabsHub({
             )}
           </div>
 
-          {/* Achievements Medals */}
+          {/* Achievements Medals with 1-click Pinning (up to 3) */}
           <div className="rounded-2xl border border-white/10 bg-dbz-card p-5">
-            <h2 className="inline-flex items-center gap-2 font-saiyan text-2xl text-dbz-orange">
-              <Trophy className="h-5 w-5" aria-hidden />
-              <span>{t("achievementsTitle")}</span>
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-2 font-saiyan text-2xl text-dbz-orange">
+                <Trophy className="h-5 w-5" aria-hidden />
+                <span>{t("achievementsTitle")}</span>
+              </h2>
+              {isOwner && achievements.length > 0 && (
+                <span className="text-[11px] text-white/50">
+                  {t("pinAchievementsHint", {
+                    count: pinnedAch.length,
+                    max: MAX_PINNED_ACHIEVEMENTS,
+                  })}
+                </span>
+              )}
+            </div>
             {achievements.length > 0 ? (
               <ul className="mt-4 flex flex-wrap gap-2">
-                {achievements.map((ach) => (
-                  <li
-                    key={ach.code}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-amber-400/15 to-orange-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-100"
-                  >
-                    <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden />
-                    <span>{ach.label}</span>
-                  </li>
-                ))}
+                {achievements.map((ach) => {
+                  const isPinned = pinnedAch.includes(ach.code);
+                  return (
+                    <li key={ach.code}>
+                      {isOwner ? (
+                        <button
+                          type="button"
+                          disabled={busyPinCode !== null}
+                          onClick={() => void togglePinAchievement(ach.code)}
+                          aria-pressed={isPinned}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
+                            isPinned
+                              ? "border-amber-300 bg-amber-400/25 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,0.25)]"
+                              : "border-amber-300/30 bg-gradient-to-r from-amber-400/10 to-orange-500/8 text-amber-100/85 hover:border-amber-300/70"
+                          }`}
+                        >
+                          <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+                          <span>{ach.label}</span>
+                          <Pin
+                            className={`h-3 w-3 ${isPinned ? "fill-amber-300 text-amber-200" : "text-white/40"}`}
+                            aria-hidden
+                          />
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-gradient-to-r from-amber-400/15 to-orange-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-100">
+                          <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+                          <span>{ach.label}</span>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="mt-4 text-sm text-white/40">{t("achievementsEmpty")}</p>

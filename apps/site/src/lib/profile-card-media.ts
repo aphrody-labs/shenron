@@ -1991,6 +1991,74 @@ export interface NextFormMilestone {
   xpRemaining: number;
   progressPct: number;
   isMaxForm: boolean;
+  /** Full sorted transformation ladder for the member's race/server (for timeline UI). */
+  ladder: FormLadderEntry[];
+}
+
+export type FormAuraVariant = "none" | "ssj" | "blue" | "god" | "ui" | "kaioken" | "majin" | "gold";
+
+/** Detects a visual CSS aura preset from the member's currently unlocked transformation role name. */
+export function detectFormAuraVariant(roleName: string | null | undefined): FormAuraVariant {
+  const clean = (roleName ?? "").trim().toLowerCase();
+  if (!clean) return "none";
+  if (clean.includes("ultra instinct") || clean.includes("mui") || clean.includes("pui")) {
+    return "ui";
+  }
+  if (clean.includes("blue") || clean.includes("bleu")) return "blue";
+  if (clean.includes("god") || clean.includes("divin") || clean.includes("rose") || clean.includes("rosé")) {
+    return "god";
+  }
+  if (clean.includes("kaioken") || clean.includes("kaio-ken") || clean.includes("kaïoken")) {
+    return "kaioken";
+  }
+  if (clean.includes("majin") || clean.includes("boo") || clean.includes("buu")) return "majin";
+  if (clean.includes("golden") || clean.includes("gold")) return "gold";
+  if (clean.includes("super saiyan") || clean.includes("ssj") || clean.includes("zenka")) {
+    return "ssj";
+  }
+  return "none";
+}
+
+export interface ProfileLoadoutSelection {
+  slug: string;
+  name: string;
+}
+
+export interface ProfileLoadoutPrefs {
+  favoriteSaga: ProfileLoadoutSelection | null;
+  signatureTechnique: ProfileLoadoutSelection | null;
+  pinnedAchievements: string[];
+}
+
+export const MAX_PINNED_ACHIEVEMENTS = 3;
+
+export function sanitizeProfileLoadout(raw: unknown): ProfileLoadoutPrefs {
+  if (!raw || typeof raw !== "object") {
+    return { favoriteSaga: null, signatureTechnique: null, pinnedAchievements: [] };
+  }
+  const r = raw as Record<string, unknown>;
+  const cleanPick = (val: unknown): ProfileLoadoutSelection | null => {
+    if (!val || typeof val !== "object") return null;
+    const o = val as Record<string, unknown>;
+    const slug = typeof o.slug === "string" ? o.slug.trim() : "";
+    const name = typeof o.name === "string" ? o.name.trim() : "";
+    if (!slug || !name || slug.length > 120 || name.length > 120) return null;
+    return { slug, name };
+  };
+  const pinnedAchievements = Array.isArray(r.pinnedAchievements)
+    ? [
+        ...new Set(
+          r.pinnedAchievements
+            .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+            .map((x) => x.trim().slice(0, 80)),
+        ),
+      ].slice(0, MAX_PINNED_ACHIEVEMENTS)
+    : [];
+  return {
+    favoriteSaga: cleanPick(r.favoriteSaga),
+    signatureTechnique: cleanPick(r.signatureTechnique),
+    pinnedAchievements,
+  };
 }
 
 /**
@@ -2024,6 +2092,7 @@ export function computeNextFormMilestone(opts: {
       xpRemaining: 0,
       progressPct: 0,
       isMaxForm: false,
+      ladder: [],
     };
   }
 
@@ -2048,6 +2117,7 @@ export function computeNextFormMilestone(opts: {
       xpRemaining: 0,
       progressPct: 100,
       isMaxForm: Boolean(currentForm),
+      ladder: sortedForms,
     };
   }
 
@@ -2067,6 +2137,7 @@ export function computeNextFormMilestone(opts: {
     xpRemaining,
     progressPct,
     isMaxForm: false,
+    ladder: sortedForms,
   };
 }
 
