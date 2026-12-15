@@ -14,6 +14,7 @@ import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { AchievementService } from "~/services/AchievementService";
 import { CommandPermissionsService } from "~/services/CommandPermissionsService";
+import { GuideNoticeService } from "~/services/GuideNoticeService";
 import {
   brandedEmbed,
   COLORS,
@@ -47,6 +48,7 @@ export class AdminCommands {
     @inject(MessageTemplateService) private templates: MessageTemplateService,
     @inject(AchievementService) private ach: AchievementService,
     @inject(CommandPermissionsService) private permissions: CommandPermissionsService,
+    @inject(GuideNoticeService) private guideNotice: GuideNoticeService,
   ) {}
 
   @Slash({
@@ -61,11 +63,12 @@ export class AdminCommands {
       this.permissions.invalidate();
       await this.templates.invalidate();
       await this.ach.refresh();
+      const noticeRes = await this.guideNotice.sync(interaction.client, { force: true });
       await interaction.editReply({
         embeds: [
           successEmbed(
             "Caches rechargés",
-            `Settings, templates, permissions et triggers de succès rechargés en ${Date.now() - t0} ms.`,
+            `Settings, templates, permissions, succès et notice webhook (${noticeRes.status}) rechargés en ${Date.now() - t0} ms.`,
           ),
         ],
       });

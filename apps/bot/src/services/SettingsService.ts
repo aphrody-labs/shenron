@@ -1526,6 +1526,44 @@ export const SETTINGS_KEYS: SettingDef[] = [
     description:
       "État interne : jour UTC (AAAA-MM-JJ) de la dernière publication du canon du jour.",
   },
+  // ── Notice webhook auto-synchronisée (niveaux, boosts, commandes) ──
+  {
+    key: "guide.notice.enabled",
+    type: "bool",
+    category: "features",
+    default: true,
+    description:
+      "Met à jour automatiquement le webhook notice du bot (niveaux, boosts, commandes) dans le salon d'information.",
+  },
+  {
+    key: "guide.notice.channel",
+    type: "snowflake",
+    category: "channels",
+    channelType: "text",
+    default: "1134259551500255354",
+    description: "Salon Discord où publier et maintenir la notice webhook Shenron.",
+  },
+  {
+    key: "guide.notice.webhook_id",
+    type: "string",
+    category: "advanced",
+    default: "",
+    description: "État interne : identifiant du webhook Shenron utilisé pour la notice.",
+  },
+  {
+    key: "guide.notice.message_ids",
+    type: "string",
+    category: "advanced",
+    default: "",
+    description: "État interne : liste JSON des IDs de messages de la notice webhook.",
+  },
+  {
+    key: "guide.notice.content_hash",
+    type: "string",
+    category: "advanced",
+    default: "",
+    description: "État interne : empreinte SHA-256 du dernier contenu publié par la notice.",
+  },
 ];
 
 /**

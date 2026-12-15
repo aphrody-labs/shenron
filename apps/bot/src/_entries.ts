@@ -45,6 +45,7 @@ import "./events/CanonWatch";
 import "./events/DirectMessageRelay";
 import "./events/DiscordProfileSync";
 import "./events/EconomyCron";
+import "./events/GuideNoticeSync";
 import "./events/GuildMirror";
 import "./events/InteractionLog";
 import "./events/JailExpiry";
