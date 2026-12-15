@@ -131,7 +131,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
     return (
       <span
         title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-        className="inline-flex h-8 min-w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 px-2 text-xs font-black tabular-nums text-black shadow-md shadow-amber-400/40"
+        className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 px-1.5 text-[11px] font-black tabular-nums text-black shadow-sm shadow-amber-400/40"
       >
         {label}
       </span>
@@ -141,7 +141,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
     return (
       <span
         title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-        className="inline-flex h-8 min-w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-200 via-sky-300 to-indigo-300 px-2 text-xs font-black tabular-nums text-black shadow-md shadow-cyan-400/35"
+        className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-200 via-sky-300 to-indigo-300 px-1.5 text-[11px] font-black tabular-nums text-black shadow-sm shadow-cyan-400/35"
       >
         {label}
       </span>
@@ -151,7 +151,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
     return (
       <span
         title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-        className="inline-flex h-8 min-w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-300 via-amber-400 to-rose-400 px-2 text-xs font-black tabular-nums text-black shadow-md shadow-orange-400/35"
+        className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-gradient-to-br from-orange-300 via-amber-400 to-rose-400 px-1.5 text-[11px] font-black tabular-nums text-black shadow-sm shadow-orange-400/35"
       >
         {label}
       </span>
@@ -160,7 +160,7 @@ function RankMedallion({ rank, isTied }: { rank: number; isTied?: boolean }) {
   return (
     <span
       title={isTied ? `Rang #${rank} (Ex-æquo)` : `Rang #${rank}`}
-      className={`inline-flex h-8 min-w-10 items-center justify-center rounded-xl border px-2 text-xs font-extrabold tabular-nums ${
+      className={`inline-flex h-7 min-w-9 items-center justify-center rounded-lg border px-1.5 text-[11px] font-extrabold tabular-nums ${
         isTied
           ? "border-emerald-400/55 bg-emerald-500/20 text-emerald-200"
           : "border-white/15 bg-white/[0.06] text-white/85"
@@ -224,8 +224,8 @@ function ConsensusPortrait({
 
   const dimCls =
     size === "row"
-      ? "h-14 w-14 sm:h-16 sm:w-16 rounded-xl"
-      : "h-20 w-20 sm:h-24 sm:w-24 rounded-xl";
+      ? "h-11 w-11 sm:h-12 sm:w-12 rounded-lg"
+      : "h-14 w-14 sm:h-16 sm:w-16 rounded-lg";
 
   const initials = entry.name
     .split(" ")
@@ -313,7 +313,7 @@ export function PowerConsensusSection({
     initialSavedConfig?.snapshots ?? [],
   );
 
-  const [displayMode, setDisplayMode] = useState<DisplayMode>("by_saga");
+  const [displayMode, setDisplayMode] = useState<DisplayMode>("general_list");
   const [continuityFilter, setContinuityFilter] = useState<PowerConsensusContinuityId>("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("ALL");
   const [featFilter, setFeatFilter] = useState<FeatFilter>("ALL");
@@ -1346,43 +1346,40 @@ export function PowerConsensusSection({
     <section
       id="power-consensus"
       aria-labelledby="power-consensus-heading"
-      className="space-y-6"
+      className="space-y-3.5"
     >
-      {/* Colorful Editorial Consensus Header */}
-      <div className="pws-hero-panel rounded-3xl border border-amber-400/35 p-6 sm:p-8">
-        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-gradient-to-r from-amber-400/25 to-orange-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-200">
-                <Trophy className="h-3.5 w-3.5 text-amber-300" />
+      {/* Compact Editorial PWS Header */}
+      <div className="pws-hero-panel rounded-2xl border border-amber-400/30 p-4 sm:p-5">
+        <div className="relative z-10 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-gradient-to-r from-amber-400/25 to-orange-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200">
+                <Trophy className="h-3 w-3 text-amber-300" />
                 Classement Officiel DBFR · PWS
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1 text-[11px] font-semibold text-cyan-200">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Classement complet pré-rempli · Tous les personnages &amp; versions
+              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-cyan-400/10 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-200">
+                <ShieldCheck className="h-3 w-3" />
+                {visibleRoster.length} classés · {sagas.length} sagas · {bpCount} BP officiels
               </span>
             </div>
 
             <h1
               id="power-consensus-heading"
-              className="text-[clamp(1.8rem,1.2rem+2.4vw,3rem)] font-[900] leading-[1.06] tracking-tight text-white"
+              className="text-[clamp(1.35rem,1rem+1.6vw,2.1rem)] font-[900] leading-tight tracking-tight text-white"
             >
-              Classement de Puissance Général{" "}
+              Classement de Puissance{" "}
               <span className="bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
-                de l&apos;Œuvre Dragon Ball
+                Dragon Ball
               </span>
             </h1>
 
-            <p className="text-sm leading-relaxed text-white/80 sm:text-[0.98rem]">
-              Référentiel complet établi par Dragon Ball FR pour préparer le futur module{" "}
-              <strong className="font-semibold text-white">Power Scaling (PWS)</strong>. L&apos;ensemble
-              des personnages et de leurs versions du Wiki y est classé de façon cohérente{" "}
-              <strong className="font-semibold text-amber-200">par Saga</strong> et en{" "}
-              <strong className="font-semibold text-cyan-200">Classement Général unifié</strong>.
+            <p className="text-xs leading-relaxed text-white/75">
+              Classement général unifié de toutes les sagas et transformations — avec écarts relatifs,
+              ex-æquo, paliers T0–T6, chaînes de scaling et comparateur 1v1.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 lg:flex-col lg:items-end">
+          <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
             {isAdmin && (
               <button
                 type="button"
@@ -1390,17 +1387,17 @@ export function PowerConsensusSection({
                   setEditMode((v) => !v);
                   setSaveNotice(null);
                 }}
-                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
                   editMode
                     ? "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
-                    : "border-emerald-400/50 bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-lg shadow-emerald-500/25 hover:brightness-110"
+                    : "border-emerald-400/50 bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md shadow-emerald-500/20 hover:brightness-110"
                 }`}
               >
                 {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                {editMode ? "Quitter l'Atelier Admin" : "Ouvrir l'Atelier Admin"}
+                {editMode ? "Quitter Admin" : "Atelier Admin"}
               </button>
             )}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -1408,7 +1405,7 @@ export function PowerConsensusSection({
                   const second = visibleRoster[1]?.id ?? entries[1]?.id ?? first;
                   if (first) setComparePair({ leftId: first, rightId: second });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/25"
               >
                 <GitCompareArrows className="h-3.5 w-3.5" />
                 Comparer 1v1
@@ -1416,15 +1413,15 @@ export function PowerConsensusSection({
               <button
                 type="button"
                 onClick={() => setProgressionSlug(characterChoices[0]?.slug ?? "son-goku")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/15 px-3 py-2 text-xs font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-400/45 bg-fuchsia-500/15 px-2.5 py-1.5 text-[11px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
               >
                 <TrendingUp className="h-3.5 w-3.5" />
-                Courbe perso
+                Courbe
               </button>
               <button
                 type="button"
                 onClick={() => exportTop10Png(entries, sagaMap)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25"
               >
                 <Download className="h-3.5 w-3.5" />
                 Top 10 PNG
@@ -1435,76 +1432,52 @@ export function PowerConsensusSection({
                   setPresentationMode((v) => !v);
                   if (!presentationMode) setEditMode(false);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
                   presentationMode
                     ? "border-emerald-400 bg-emerald-400 text-black"
                     : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/35 hover:text-white"
                 }`}
               >
                 <MonitorPlay className="h-3.5 w-3.5" />
-                {presentationMode ? "Quitter Live" : "Mode Live"}
+                {presentationMode ? "Quitter Live" : "Live"}
               </button>
+              <button
+                type="button"
+                onClick={() => setShowMethod((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-bold text-white/75 transition hover:border-amber-400/50 hover:text-amber-200"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                Méthode
+                {showMethod ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </button>
+              <Link
+                href="/faq"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-bold text-white/75 transition hover:border-fuchsia-400/50 hover:text-fuchsia-200"
+              >
+                FAQ
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
             </div>
-            <Link
-              href="/faq"
-              className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500/20 to-amber-500/20 px-4 py-2.5 text-xs font-bold text-white transition hover:brightness-125"
-            >
-              <ArrowUpRight className="h-3.5 w-3.5 text-amber-300" />
-              Voir la FAQ publique
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowMethod((v) => !v)}
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
-            >
-              <Scale className="h-3.5 w-3.5" />
-              Méthodologie &amp; Sources
-              {showMethod ? (
-                <ChevronUp className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" />
-              )}
-            </button>
           </div>
         </div>
 
-        {/* Telemetry strip */}
-        <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 border-t border-white/15 pt-5 sm:grid-cols-4">
-          <div className="rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-400/12 to-black/45 px-3.5 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-amber-200/75">
-              Total classés
-            </p>
-            <p className="mt-0.5 text-lg font-black tabular-nums text-white">
-              {visibleRoster.length}{" "}
-              <span className="text-xs font-medium text-white/60">sur {sagas.length} sagas</span>
-            </p>
+        {/* Compact Telemetry Strip */}
+        <div className="relative z-10 mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-4">
+          <div className="flex items-baseline justify-between rounded-lg border border-amber-400/20 bg-black/40 px-2.5 py-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75">Classés</span>
+            <span className="text-sm font-black tabular-nums text-white">{visibleRoster.length}</span>
           </div>
-          <div className="rounded-xl border border-cyan-400/25 bg-gradient-to-br from-cyan-400/12 to-black/45 px-3.5 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-cyan-200/75">
-              Paliers sourcés
-            </p>
-            <p className="mt-0.5 text-lg font-black tabular-nums text-cyan-300">
-              {curatedCount}{" "}
-              <span className="text-xs font-medium text-white/60">repères sourcés</span>
-            </p>
+          <div className="flex items-baseline justify-between rounded-lg border border-cyan-400/20 bg-black/40 px-2.5 py-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200/75">Sourcés</span>
+            <span className="text-sm font-black tabular-nums text-cyan-300">{curatedCount}</span>
           </div>
-          <div className="rounded-xl border border-fuchsia-400/25 bg-gradient-to-br from-fuchsia-400/12 to-black/45 px-3.5 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-fuchsia-200/75">
-              Versions de Sagas
-            </p>
-            <p className="mt-0.5 text-lg font-black tabular-nums text-fuchsia-300">
-              {variantCount}{" "}
-              <span className="text-xs font-medium text-white/60">variantes Wiki</span>
-            </p>
+          <div className="flex items-baseline justify-between rounded-lg border border-fuchsia-400/20 bg-black/40 px-2.5 py-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200/75">Versions</span>
+            <span className="text-sm font-black tabular-nums text-fuchsia-300">{variantCount}</span>
           </div>
-          <div className="rounded-xl border border-emerald-400/25 bg-gradient-to-br from-emerald-400/12 to-black/45 px-3.5 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-200/75">
-              Portraits Wiki
-            </p>
-            <p className="mt-0.5 text-lg font-black tabular-nums text-emerald-300">
-              {wikiCount}{" "}
-              <span className="text-xs font-medium text-white/60">fiches reliées</span>
-            </p>
+          <div className="flex items-baseline justify-between rounded-lg border border-emerald-400/20 bg-black/40 px-2.5 py-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200/75">Portraits Wiki</span>
+            <span className="text-sm font-black tabular-nums text-emerald-300">{wikiCount}</span>
           </div>
         </div>
 
@@ -1804,15 +1777,27 @@ export function PowerConsensusSection({
 
       {/* Primary Mode Switcher + Scope Filter + Search */}
       {!presentationMode && (
-      <div className="space-y-3 rounded-2xl border border-white/12 bg-gradient-to-r from-white/[0.04] via-white/[0.025] to-white/[0.04] p-4 backdrop-blur-md">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/50 p-1 xl:w-auto">
+      <div className="space-y-2 rounded-2xl border border-white/12 bg-gradient-to-r from-white/[0.04] via-white/[0.025] to-white/[0.04] p-3 backdrop-blur-md">
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+          <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/50 p-0.5 xl:w-auto">
+            <button
+              type="button"
+              onClick={() => setDisplayMode("general_list")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
+                displayMode === "general_list"
+                  ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 text-black shadow-sm"
+                  : "text-white/70 hover:text-white"
+              }`}
+            >
+              <ListOrdered className="h-3.5 w-3.5" />
+              Classement Général ({visibleRoster.length})
+            </button>
             <button
               type="button"
               onClick={() => setDisplayMode("by_saga")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
                 displayMode === "by_saga"
-                  ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-black shadow-md shadow-orange-500/30"
+                  ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-black shadow-sm"
                   : "text-white/70 hover:text-white"
               }`}
             >
@@ -1821,22 +1806,10 @@ export function PowerConsensusSection({
             </button>
             <button
               type="button"
-              onClick={() => setDisplayMode("general_list")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
-                displayMode === "general_list"
-                  ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 text-black shadow-md shadow-cyan-500/30"
-                  : "text-white/70 hover:text-white"
-              }`}
-            >
-              <ListOrdered className="h-3.5 w-3.5" />
-              Liste ({visibleRoster.length})
-            </button>
-            <button
-              type="button"
               onClick={() => setDisplayMode("tier_list")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
                 displayMode === "tier_list"
-                  ? "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-amber-300 text-black shadow-md shadow-fuchsia-500/30"
+                  ? "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-amber-300 text-black shadow-sm"
                   : "text-white/70 hover:text-white"
               }`}
             >
@@ -1846,9 +1819,9 @@ export function PowerConsensusSection({
             <button
               type="button"
               onClick={() => setDisplayMode("compact_table")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition xl:flex-initial ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition xl:flex-initial ${
                 displayMode === "compact_table"
-                  ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md shadow-emerald-500/30"
+                  ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-sm"
                   : "text-white/70 hover:text-white"
               }`}
             >
@@ -2017,23 +1990,23 @@ export function PowerConsensusSection({
           </div>
         </div>
 
-        {/* Colorful Saga Filter Strip (wrapped so ALL sagas are always visible & clickable) */}
+        {/* Compact Saga Filter Strip */}
         <div
           role="group"
           aria-label="Filtrer par saga"
-          className="flex flex-wrap items-center gap-1.5 pt-1"
+          className="flex flex-wrap items-center gap-1 pt-0.5"
         >
           <button
             type="button"
             onClick={() => setActiveSaga("ALL")}
             aria-pressed={activeSaga === "ALL"}
-            className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+            className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
               activeSaga === "ALL"
                 ? "border-amber-300 bg-gradient-to-r from-amber-400 to-orange-400 text-black shadow-sm"
                 : "border-white/12 bg-white/[0.03] text-white/70 hover:border-white/30 hover:text-white"
             }`}
           >
-            Toutes les Sagas ({visibleSagas.length})
+            Toutes ({visibleSagas.length})
           </button>
           {visibleSagas.map((saga) => {
             const count = visibleRoster.filter((e) => e.sagaId === saga.id).length;
@@ -2047,7 +2020,7 @@ export function PowerConsensusSection({
                   setExpandedSagas((prev) => ({ ...prev, [saga.id]: true }));
                 }}
                 aria-pressed={active}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition ${
                   active
                     ? `${saga.pillCls} border-transparent shadow-sm`
                     : "border-white/12 bg-white/[0.03] text-white/75 hover:border-white/30 hover:text-white"
@@ -2055,13 +2028,13 @@ export function PowerConsensusSection({
               >
                 {!active && (
                   <span
-                    className="h-2 w-2 shrink-0 rounded-full"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: saga.accentHex }}
                     aria-hidden="true"
                   />
                 )}
                 <span>{saga.shortLabel}</span>
-                <span className="text-[11px] opacity-70">({count})</span>
+                <span className="text-[10px] opacity-65">({count})</span>
               </button>
             );
           })}
@@ -2420,16 +2393,15 @@ export function PowerConsensusSection({
           )}
         </div>
       ) : displayMode === "general_list" ? (
-        /* ── UNIFIED GENERAL RANKING LIST ── */
-        <div className="overflow-hidden rounded-3xl border border-cyan-400/35 bg-black/45 shadow-2xl">
-          <div className="flex flex-col gap-3 border-b border-white/12 bg-gradient-to-r from-cyan-500/20 via-violet-500/15 to-amber-500/15 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        /* ── UNIFIED GENERAL RANKING LIST (CONDENSED & CRISP) ── */
+        <div className="overflow-hidden rounded-2xl border border-cyan-400/30 bg-black/50 shadow-2xl">
+          <div className="flex flex-col gap-2 border-b border-white/10 bg-gradient-to-r from-cyan-500/15 via-violet-500/10 to-amber-500/10 px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-base font-black text-white sm:text-lg">
-                Classement Général Unifié — Tous les personnages &amp; versions ({filteredEntries.length})
+              <h2 className="text-sm font-black text-white sm:text-base">
+                Classement Général Unifié — Toutes les sagas ({filteredEntries.length})
               </h2>
-              <p className="text-xs text-white/75">
-                Liste globale continue pré-classée du rang #1 au rang #{maxRank} ({visibleRoster.length} combattants, égalités ex-æquo incluses). Prends
-                l&apos;ordre des Sagas comme modèle en un clic, puis retouche librement en mode Admin.
+              <p className="text-[11px] text-white/70">
+                Du rang #1 au rang #{maxRank} ({visibleRoster.length} combattants, égalités ex-æquo incluses).
               </p>
             </div>
 
@@ -2487,14 +2459,14 @@ export function PowerConsensusSection({
                       setDragEntryId(null);
                       setDragOverEntryId(null);
                     }}
-                    className={`pws-list-row group flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5 ${
+                    className={`pws-list-row group flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:px-4 ${
                       entry.hidden ? "opacity-45" : ""
                     } ${isSelected ? "bg-cyan-500/12" : ""} ${
                       isDragOver ? "ring-2 ring-inset ring-cyan-400 bg-cyan-400/15" : ""
                     }`}
-                    style={{ borderLeft: `4px solid ${saga.accentHex}` }}
+                    style={{ borderLeft: `3px solid ${saga.accentHex}` }}
                   >
-                    <div className="flex items-center gap-3 sm:w-80 sm:shrink-0">
+                    <div className="flex items-center gap-2.5 sm:w-[22rem] sm:shrink-0">
                       {isAdmin && editMode && (
                         <>
                           <button
@@ -2590,12 +2562,12 @@ export function PowerConsensusSection({
                       </div>
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="line-clamp-2 text-xs leading-relaxed text-white/80">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="line-clamp-1 text-[11px] leading-snug text-white/80">
                         {entry.justification}
                       </p>
-                      <p className="flex items-center gap-1.5 text-[11px] text-white/50">
-                        <BookOpen className="h-3 w-3 shrink-0 text-amber-300/85" />
+                      <p className="flex items-center gap-1 text-[10px] text-white/50">
+                        <BookOpen className="h-2.5 w-2.5 shrink-0 text-amber-300/85" />
                         <span className="truncate">{entry.source}</span>
                       </p>
                     </div>
@@ -2805,8 +2777,8 @@ export function PowerConsensusSection({
           )}
         </div>
       ) : (
-        /* ── STRATA BY SAGA (DRAG-AND-DROP & FULL EDITABLE CARDS) ── */
-        <div className="space-y-8">
+        /* ── STRATA BY SAGA (CONDENSED GRID) ── */
+        <div className="space-y-5">
           {groupedBySaga.map(({ saga, items }, sagaIdx) => {
             const isExpanded =
               isSearchingOrFiltered ||
@@ -2900,7 +2872,7 @@ export function PowerConsensusSection({
                   </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {visibleItems.map((entry) => {
                     const isCardDragOver =
                       dragOverEntryId === entry.id && dragEntryId !== entry.id;
@@ -2930,7 +2902,7 @@ export function PowerConsensusSection({
                           setDragEntryId(null);
                           setDragOverEntryId(null);
                         }}
-                        className={`pws-card group flex flex-col justify-between overflow-hidden rounded-2xl border p-4 hover:border-white/30 ${
+                        className={`pws-card group flex flex-col justify-between overflow-hidden rounded-xl border p-3 hover:border-white/30 ${
                           isSelected
                             ? "border-cyan-400/70 bg-cyan-500/10"
                             : "border-white/12"

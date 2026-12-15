@@ -139,7 +139,7 @@ export function ScalingChainsPanel({
   }
 
   return (
-    <div className="rounded-2xl border border-white/12 bg-gradient-to-r from-violet-500/[0.08] via-black/55 to-cyan-500/[0.08] p-4 backdrop-blur-md">
+    <div className="rounded-xl border border-white/12 bg-gradient-to-r from-violet-500/[0.08] via-black/55 to-cyan-500/[0.08] px-3.5 py-2.5 backdrop-blur-md">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/45 bg-violet-500/20 px-2.5 py-1 text-xs font-black text-violet-200">
