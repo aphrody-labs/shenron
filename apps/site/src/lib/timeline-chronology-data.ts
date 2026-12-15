@@ -1176,29 +1176,29 @@ const SUPPLEMENTAL_EVENTS: (Omit<
 })[] = [
   {
     id: 9030,
-    age_year: -100000000,
+    age_year: -200000000,
     age_month: null,
     age_day: null,
     era: "pre-history",
-    title: "Origines du Royaume des Démons (Dai-Makaï), des Nameks & de Neva",
-    title_ja: "大魔界の創成・ナメック人とネバ、タマガミ誕生",
+    title: "Origines du Royaume des Démons (Dai-Makaï), création des 12 Univers par Rymus & Neva",
+    title_ja: "大魔界の創成・ライマスによる宇宙創造とネバ、タマガミ誕生",
     description:
-      "Avant même la création des univers par Rymus, le Royaume des Démons (Dai-Makaï) existe en trois strates (Premier, Deuxième et Troisième Mondes). Le peuple Namek et le peuple Glind (futurs Kaïōshins) y voient le jour avant d'émigrer vers l'Univers 7. L'ancien Namek Neva reste au Makai et crée les trois Dragon Balls du Royaume des Démons protégées par les géants Tamagami (n°1, n°2, n°3). Sous le règne du Roi Démon Abura, le légendaire Troisième Œil démoniaque est perdu dans le Troisième Monde.",
+      "Bien avant la création des 12 univers par le super-Majin Rymus à la demande du Roi des Démons, le Royaume des Démons (Dai-Makaï) existe déjà en trois mondes (Premier, Deuxième et Troisième). Puisque l'Univers 7 et l'Au-Delà ont au moins 100 millions d'années (traversée du Chemin du Serpent par Enma), le Royaume des Démons est encore plus ancien. Les peuples Namek et Glind (futurs Kaïōshins) y naissent avant d'émigrer vers les univers extérieurs. L'ancien Namek Neva crée les trois Dragon Balls du Makai gardées par les Tamagami (n°1 à n°3).",
     characters_involved: [
-      "Neva",
       "Rymus",
+      "Neva",
       "Tamagami n°1–3",
       "Roi Démon Abura",
       "Peuple Namek",
       "Peuple Glind",
     ],
-    source_ref: "Dragon Ball Daima (Akira Toriyama)",
+    source_ref: "Dragon Ball Daima (Akira Toriyama, ép. 1, 2 & 10)",
     canon: true,
     order_idx: 0,
     seriesKey: "Daima",
     canonTier: "canon_supervise",
     dateNote:
-      "Date exacte non chiffrée — antérieure à la création des univers (et donc antérieure à l'Âge -75 000 000) selon Dragon Ball Daima.",
+      "Date exacte non établie — antérieure à la création des 12 univers et donc antérieure aux 100 millions d'années attestés de l'Univers 7.",
     sagaSlugs: ["daima"],
     arcSlugs: ["deuxieme-monde", "troisieme-monde"],
     episodeRanges: [{ series: "DAIMA", from: 1, to: 15 }],
@@ -1208,6 +1208,37 @@ const SUPPLEMENTAL_EVENTS: (Omit<
       {
         text: "「大魔界は宇宙が創られる前から存在していた世界であり、ナメック人やグリンド人の故郷である。」— Le Dai-Makaï existait avant même la création des univers ; c'est le berceau des Nameks et des Glinds.",
         source: "Dragon Ball Daima (Révélations du Dai-Makaï)",
+      },
+    ],
+  },
+  {
+    id: 9031,
+    age_year: -100000000,
+    age_month: null,
+    age_day: null,
+    era: "pre-history",
+    title: "Traversée du Chemin du Serpent par le Roi Enma (100 millions d'années)",
+    title_ja: "閻魔大王、蛇の道を踏破（1億年前）",
+    description:
+      "Selon le guide de l'Au-Delà, le Roi Enma (Enma Daiō) parcourt intégralement le Chemin du Serpent jusqu'à la planète de Maître Kaiō — demeurant le seul être à avoir réussi cet exploit avant Son Goku, 100 millions d'années plus tard. Ce repère canonique établit que l'Univers 7 et l'Au-Delà existent depuis au moins 100 millions d'années.",
+    characters_involved: ["Roi Enma", "Maître Kaiō"],
+    source_ref: "Manga Dragon Ball, Tome 18, Chapitre 205",
+    canon: true,
+    order_idx: 1,
+    seriesKey: "origins",
+    canonTier: "canon_absolu",
+    dateNote: "Env. 100 millions d'années avant l'Âge 761 (Manga Tome 18, Ch. 205)",
+    sagaSlugs: ["saiyan"],
+    arcSlugs: ["snake-way"],
+    episodeRanges: [{ series: "DBZ", from: 6, to: 6 }],
+    movieSlugs: [],
+    mangaRef: "Manga Tome 18, Ch. 205",
+    branchIds: [],
+    quotes: [
+      {
+        text: "Le seul qui soit jamais arrivé au bout du Chemin du Serpent, c'est le Grand Roi Enma, il y a 100 millions d'années !",
+        speaker: "Guide de l'Au-Delà",
+        source: "Manga Dragon Ball, Tome 18, Chapitre 205",
       },
     ],
   },
@@ -1771,6 +1802,89 @@ const SUPPLEMENTAL_EVENTS: (Omit<
       { name: "Son Goten", age: "10 ans" },
       { name: "Trunks", age: "10 ans" },
     ],
+  },
+  {
+    id: 9032,
+    age_year: 41,
+    age_month: null,
+    age_day: null,
+    era: "pre-history",
+    title: "Création des Super Dragon Balls par le Dieu Dragon Zalama",
+    title_ja: "龍神ザラマ、超ドラゴンボールを創造",
+    description:
+      "En l'an 41 du calendrier divin, le Dieu Dragon Zalama forge les sept Super Dragon Balls de la taille d'une planète (37 196 km de diamètre) capables d'exaucer n'importe quel vœu sans limite, dispersées entre les Univers 6 et 7.",
+    characters_involved: ["Zalama", "Super Shenron"],
+    source_ref: "Dragon Ball Super Manga Tome 1, Ch. 6 & Anime Ép. 31",
+    canon: true,
+    order_idx: 3,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    dateNote: "An 41 du calendrier divin (DBS Ch. 6 / Ép. 31)",
+    sagaSlugs: ["universe-6"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DBS", from: 31, to: 31 }],
+    movieSlugs: [],
+    mangaRef: "DBS Tome 1, Ch. 6",
+    branchIds: [],
+  },
+  {
+    id: 9033,
+    age_year: 737,
+    age_month: 7,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Arrivée de Jaco sur Terre, bombe à virus d'extinction & rencontre avec Omori et Tights",
+    title_ja: "銀河パトロール ジャコ地球到着・絶滅爆弾とタイツとの出会い",
+    description:
+      "Missionné par la Patrouille Galactique pour intercepter un enfant Saiyan envoyé sur Terre (Kakarot / Son Goku), Jaco s'écrase sur l'île du Dr Omori. Équipé d'une bombe à virus d'extinction capable d'anéantir l'humanité en cas de danger, il choisit d'épargner la Terre après sa rencontre avec le Dr Omori et Tights (la grande sœur de Bulma). Il manque de peu la capsule spatiale de bébé Goku, recueilli peu après par Son Gohan au Mont Paozu.",
+    characters_involved: ["Jaco", "Dr Omori", "Tights", "Bulma (enfant)", "Son Goku (bébé)"],
+    source_ref: "Manga Jaco the Galactic Patrolman (Akira Toriyama, Ch. 1–11) & Dragon Ball Minus",
+    canon: true,
+    order_idx: 9,
+    seriesKey: "DB",
+    canonTier: "canon_absolu",
+    dateNote: "Âge 737 (peu après la destruction de la planète Vegeta)",
+    sagaSlugs: ["pilaf"],
+    arcSlugs: [],
+    episodeRanges: [],
+    movieSlugs: ["dragon-ball-super-broly"],
+    mangaRef: "Jaco the Galactic Patrolman (Ch. 1–11) & Dragon Ball Minus",
+    branchIds: [],
+    characterAges: [
+      { name: "Bulma", age: "5 ans" },
+      { name: "Tights", age: "17 ans" },
+    ],
+    quotes: [
+      {
+        text: "Cette bombe contient un virus d'extinction capable d'éradiquer l'humanité entière, mais elle n'aurait aucun effet sur un Saiyan.",
+        speaker: "Jaco",
+        source: "Jaco the Galactic Patrolman (Akira Toriyama)",
+      },
+    ],
+  },
+  {
+    id: 9034,
+    age_year: 739,
+    age_month: null,
+    age_day: null,
+    era: "jeunesse-goku",
+    title: "Prédiction du Poisson Oracle & sommeil de 39 ans de Beerus",
+    title_ja: "予言魚の予言と破壊神ビルスの39年間の眠り",
+    description:
+      "Le Poisson Oracle prédit à Beerus, Dieu de la Destruction de l'Univers 7, qu'un adversaire légendaire — le Super Saiyan Divin — apparaîtra 39 ans plus tard. Beerus s'endort alors jusqu'à son réveil en Âge 778.",
+    characters_involved: ["Beerus", "Whis", "Poisson Oracle"],
+    source_ref: "Dragon Ball Z: Battle of Gods & DBS Manga Tome 1",
+    canon: true,
+    order_idx: 9,
+    seriesKey: "DBS",
+    canonTier: "canon_supervise",
+    dateNote: "39 ans avant Battle of Gods (Âge 778)",
+    sagaSlugs: ["battle-of-gods"],
+    arcSlugs: [],
+    episodeRanges: [{ series: "DBS", from: 1, to: 3 }],
+    movieSlugs: ["battle-of-gods"],
+    mangaRef: "DBS Tome 1, Ch. 1",
+    branchIds: [],
   },
   {
     id: 9021,
@@ -2375,10 +2489,10 @@ export function formatAgeDate(
   locale: string,
   ageLabel: string,
 ): string {
-  if (year <= -100000000) {
-    if (locale === "ja") return "宇宙創成以前（紀元前7500万年以上前）";
-    if (locale === "en") return "Pre-Universes (before Age -75M)";
-    return "Avant les univers (pré-Âge -75M)";
+  if (year <= -150000000) {
+    if (locale === "ja") return "宇宙創成以前（1億年以上前）";
+    if (locale === "en") return "Pre-Universes (before Age -100M)";
+    return "Avant les univers (pré-Âge -100M)";
   }
   const yearStr =
     year <= -1000000

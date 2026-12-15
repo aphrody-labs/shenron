@@ -659,10 +659,50 @@ export function AgeTimeline({
           })}
         </div>
       ) : (
-        <div className="relative rounded-2xl border border-white/10 bg-[#0b0d12]/90 p-2.5 sm:p-3 space-y-2">
+        <div className="relative rounded-3xl border border-orange-500/20 bg-gradient-to-b from-[#0f131d]/95 via-[#0a0d14]/98 to-[#0d1018]/95 p-3 sm:p-4 space-y-3 shadow-[0_24px_70px_rgba(0,0,0,0.55)] overflow-hidden">
+          {/* Subtle Dragon Ball ambient aura behind the track */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-40 bg-gradient-to-r from-purple-600/10 via-orange-500/12 via-cyan-500/10 to-pink-500/10 blur-3xl"
+          />
+
+          {/* Floating Left / Right navigation arrows + edge fades */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-10 sm:w-14 bg-gradient-to-r from-[#0a0d14] to-transparent"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 sm:w-14 bg-gradient-to-l from-[#0a0d14] to-transparent"
+          />
+          <button
+            type="button"
+            onClick={() => scrollTrackBy(-540)}
+            aria-label="Défiler vers la gauche"
+            className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 h-11 w-11 items-center justify-center rounded-full border border-orange-400/40 bg-[#0b0e16]/90 text-orange-300 shadow-[0_0_20px_rgba(0,0,0,0.7)] backdrop-blur-md transition-all hover:scale-105 hover:border-orange-400 hover:bg-orange-500/20 hover:text-white cursor-pointer"
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollTrackBy(540)}
+            aria-label="Défiler vers la droite"
+            className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 h-11 w-11 items-center justify-center rounded-full border border-orange-400/40 bg-[#0b0e16]/90 text-orange-300 shadow-[0_0_20px_rgba(0,0,0,0.7)] backdrop-blur-md transition-all hover:scale-105 hover:border-orange-400 hover:bg-orange-500/20 hover:text-white cursor-pointer"
+          >
+            ▶
+          </button>
+
           <div
             ref={trackRef}
             onScroll={handleTrackScroll}
+            onWheel={(e) => {
+              const track = trackRef.current;
+              if (!track) return;
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.shiftKey) {
+                e.preventDefault();
+                track.scrollLeft += e.deltaY * 1.4;
+              }
+            }}
             onMouseDown={(e) => {
               if ((e.target as HTMLElement).closest("button, a, input")) return;
               const track = trackRef.current;
@@ -686,13 +726,13 @@ export function AgeTimeline({
             onMouseLeave={() => {
               dragRef.current.active = false;
             }}
-            className="relative overflow-x-auto pb-1 scroll-smooth cursor-grab active:cursor-grabbing select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            className="relative overflow-x-auto pb-2 scroll-smooth cursor-grab active:cursor-grabbing select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
-            <div className="relative inline-flex min-w-full items-stretch gap-0 py-2 pl-2 pr-6">
-              {/* Continuous central horizontal timeline spine */}
+            <div className="relative inline-flex min-w-full items-stretch gap-4 sm:gap-5 py-3 px-6 sm:px-14">
+              {/* Continuous luminous central horizontal energy rail */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 rounded-full bg-gradient-to-r from-purple-500/80 via-amber-500/80 via-orange-500/80 via-emerald-500/80 via-cyan-500/80 to-pink-500/80 z-0"
+                className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-gradient-to-r from-purple-500 via-amber-400 via-orange-500 via-emerald-400 via-cyan-400 to-pink-500 shadow-[0_0_16px_rgba(249,115,22,0.55)] z-0"
               />
 
               {columns.map((col, idx) => {
@@ -716,7 +756,7 @@ export function AgeTimeline({
                   .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
                 const renderCards = () => (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2 max-h-[215px] overflow-y-auto pr-0.5 [scrollbar-width:thin]">
                     {col.events.map((ev) => {
                       const style = SERIES_STYLES[ev.seriesKey];
                       const bgImg = ev.resolvedMedia.find((m) => m.image)?.image;
@@ -724,81 +764,75 @@ export function AgeTimeline({
                         <div
                           key={ev.id}
                           id={`age-${ev.age_year}`}
-                          onClick={() => setSelectedEvent(ev)}
-                          className={`group relative overflow-hidden cursor-pointer rounded-xl border bg-[#0e1118]/95 p-2.5 transition-all hover:z-20 hover:bg-[#141824] hover:shadow-xl ${style.borderClass}`}
+                          onClick={() => {
+                            if (!dragRef.current.moved) setSelectedEvent(ev);
+                          }}
+                          className={`group relative overflow-hidden cursor-pointer rounded-2xl border bg-[#10141f]/92 backdrop-blur-md p-3 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#161c2c] hover:shadow-[0_12px_32px_rgba(0,0,0,0.65)] ${style.borderClass}`}
                         >
                           {bgImg && (
                             <div
                               aria-hidden
-                              className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+                              className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
                             >
                               <img
                                 src={assetUrl(bgImg)}
                                 alt=""
                                 loading="lazy"
-                                className="h-full w-full object-cover opacity-20 group-hover:opacity-35 transition-opacity duration-300 scale-105"
+                                className="h-full w-full object-cover opacity-22 group-hover:opacity-38 transition-opacity duration-300 scale-105"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d12] via-[#0b0d12]/80 to-[#0b0d12]/40" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#0c1018] via-[#0c1018]/82 to-[#0c1018]/35" />
                             </div>
                           )}
-                          <div className="relative z-10">
-                            <div className="flex items-center justify-between gap-1">
+                          <div className="relative z-10 space-y-1.5">
+                            <div className="flex items-center justify-between gap-1.5">
                               <span
-                                className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${style.badgeClass}`}
+                                className={`rounded-md border px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider ${style.badgeClass}`}
                               >
                                 {t(`wikiTimeline.series.${ev.seriesKey}`)}
                               </span>
+                              <div className="flex items-center gap-1">
+                                {ev.resolvedMedia.length > 0 && (
+                                  <span className="rounded border border-sky-400/35 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-200">
+                                    📺 {ev.resolvedMedia.length}
+                                  </span>
+                                )}
+                                <span className="text-[10px] font-bold text-orange-400 opacity-80 group-hover:opacity-100">
+                                  →
+                                </span>
+                              </div>
                             </div>
 
-                            <h5 className="mt-1 line-clamp-2 text-xs font-bold text-white group-hover:text-orange-300 transition-colors">
+                            <h5 className="line-clamp-2 text-[13px] font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
                               {ev.title}
                             </h5>
 
-                            {/* Condensed Sagas, Arcs & Episode Count */}
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[9px]">
-                              {ev.resolvedSagas.slice(0, 1).map((s) => (
-                                <a
-                                  key={s.id}
-                                  href={`${SITE_URL}/wiki/sagas/${s.slug}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="rounded bg-white/[0.08] px-1.5 py-0.5 text-white/80 hover:bg-orange-500/25 hover:text-orange-200"
-                                >
-                                  {s.name}
-                                </a>
-                              ))}
-                              {ev.resolvedArcs.slice(0, 1).map((a) => (
-                                <a
-                                  key={a.id}
-                                  href={`${SITE_URL}/wiki/arcs/${a.slug}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/65 hover:border-orange-400/50 hover:text-white"
-                                >
-                                  {a.name}
-                                </a>
-                              ))}
-                              {ev.resolvedMedia.length > 0 && (
-                                <span className="rounded border border-blue-400/30 bg-blue-500/15 px-1.5 py-0.5 font-mono text-[9px] text-blue-300">
-                                  📺 {ev.resolvedMedia.length}
-                                </span>
-                              )}
-                              {ev.characterAges.length > 0 && (
-                                <span className="rounded border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[9px] text-amber-200">
-                                  🎂 {ev.characterAges[0]!.name}: {ev.characterAges[0]!.age}
-                                </span>
-                              )}
-                            </div>
+                            <p className="line-clamp-2 text-[11px] leading-relaxed text-zinc-300/85">
+                              {ev.description}
+                            </p>
 
-                            {/* Hover / Focus Explanation Card */}
-                            <div className="hidden group-hover:block group-focus-within:block mt-2 rounded-lg border border-white/15 bg-black/95 p-2 text-[11px] leading-relaxed text-white/85 space-y-1">
-                              <p className="line-clamp-3">{ev.description}</p>
-                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px]">
-                                <span className="truncate text-white/50">
-                                  {ev.source_ref ?? ""}
-                                </span>
-                                <span className="shrink-0 font-bold text-orange-400">
-                                  {t("wikiTimeline.moreDetails")} →
-                                </span>
+                            {/* Metadata pills: Character ages + source */}
+                            <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-white/10 text-[9px]">
+                              <div className="flex flex-wrap items-center gap-1 min-w-0">
+                                {ev.characterAges.slice(0, 1).map((ca) => (
+                                  <span
+                                    key={`${ca.name}:${ca.age}`}
+                                    className="rounded border border-amber-400/30 bg-amber-500/12 px-1.5 py-0.5 font-semibold text-amber-200"
+                                  >
+                                    🎂 {ca.name} ({ca.age})
+                                  </span>
+                                ))}
+                                {ev.resolvedSagas.slice(0, 1).map((s) => (
+                                  <span
+                                    key={s.id}
+                                    className="rounded bg-white/[0.08] px-1.5 py-0.5 text-zinc-200 truncate max-w-[120px]"
+                                  >
+                                    {s.name}
+                                  </span>
+                                ))}
                               </div>
+                              <span className="truncate max-w-[130px] text-zinc-400">
+                                {ev.source_ref ?? ""}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -811,125 +845,115 @@ export function AgeTimeline({
                   <div
                     key={col.key}
                     data-era={isNewEra ? col.era : undefined}
-                    className={`relative flex w-[180px] sm:w-[196px] shrink-0 flex-col items-stretch hover:z-30 ${
-                      idx > 0 ? "-ml-[76px] sm:-ml-[86px]" : ""
-                    }`}
+                    className="relative flex items-stretch gap-3 sm:gap-4 shrink-0"
                   >
-                    {/* TOP HALF — fixed height so central node never drifts off the spine */}
-                    <div className="relative z-20 flex h-[182px] flex-col justify-end pb-0">
-                      {isNewEra && (
-                        <div className="mb-auto self-start max-w-full truncate rounded-md border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-saiyan text-[11px] uppercase tracking-wider text-orange-300">
+                    {/* Monumental Era Divider Pillar */}
+                    {isNewEra && (
+                      <div className="relative z-10 flex flex-col items-center justify-center px-1">
+                        <div className="h-full w-px bg-gradient-to-b from-transparent via-orange-400/50 to-transparent" />
+                        <div
+                          className="absolute top-2 whitespace-nowrap rounded-full border border-orange-400/50 bg-[#14101a]/95 px-3 py-1 font-saiyan text-[11px] font-bold uppercase tracking-widest text-amber-300 shadow-[0_0_16px_rgba(249,115,22,0.3)]"
+                        >
                           {t(`wikiTimeline.eras.${col.era}`)}
                         </div>
-                      )}
-                      {isTop && (
-                        <>
-                          <span
-                            className="mb-1 self-start rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold shadow-sm"
-                            style={{
-                              color: primaryStyle.color,
-                              borderColor: `${primaryStyle.color}66`,
-                              backgroundColor: "#0b0d12",
-                            }}
-                          >
-                            {dateText}
-                          </span>
-                          {renderCards()}
-                          {/* Elongated vertical connector arrow up to card */}
-                          <svg
-                            aria-hidden
-                            viewBox="0 0 12 40"
-                            className="ml-4 h-9 sm:h-10 w-3 shrink-0"
-                            style={{ color: primaryStyle.color }}
-                          >
-                            <line
-                              x1="6"
-                              y1="40"
-                              x2="6"
-                              y2="6"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                            <polygon points="6,0 2,8 10,8" fill="currentColor" />
-                          </svg>
-                        </>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
-                    {/* CENTRAL AXIS NODE (dot only so dates never overlap on the spine) */}
-                    <div className="relative z-10 flex items-center py-1">
-                      <span
-                        aria-hidden
-                        className="ml-3.5 h-3.5 w-3.5 shrink-0 rounded-full border-2"
-                        style={{
-                          backgroundColor: primaryStyle.color,
-                          borderColor: "#0b0d12",
-                          boxShadow: `0 0 10px ${primaryStyle.glowColor}`,
-                        }}
-                      />
-                    </div>
+                    <div className="relative flex w-[252px] sm:w-[286px] shrink-0 flex-col items-stretch hover:z-30">
+                      {/* TOP HALF */}
+                      <div className="relative z-20 flex h-[248px] flex-col justify-end pb-0">
+                        {isTop && (
+                          <>
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-extrabold shadow-sm"
+                                style={{
+                                  color: primaryStyle.color,
+                                  borderColor: `${primaryStyle.color}70`,
+                                  backgroundColor: `${primaryStyle.color}16`,
+                                }}
+                              >
+                                {dateText}
+                              </span>
+                              {col.events.length > 1 && (
+                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-zinc-300">
+                                  {col.events.length} événements
+                                </span>
+                              )}
+                            </div>
+                            {renderCards()}
+                            <div className="flex justify-center">
+                              <span
+                                aria-hidden
+                                className="h-6 w-[2px]"
+                                style={{
+                                  background: `linear-gradient(to bottom, ${primaryStyle.color}, ${primaryStyle.color}33)`,
+                                }}
+                              />
+                            </div>
+                          </>
+                        )}
+                      </div>
 
-                    {/* BOTTOM HALF — fixed height matching TOP HALF */}
-                    <div className="relative z-20 flex h-[182px] flex-col justify-start pt-0">
-                      {!isTop && (
-                        <>
-                          {/* Elongated vertical connector arrow down to card */}
-                          <svg
-                            aria-hidden
-                            viewBox="0 0 12 40"
-                            className="-mt-0.5 ml-4 h-9 sm:h-10 w-3 shrink-0"
-                            style={{ color: primaryStyle.color }}
-                          >
-                            <line
-                              x1="6"
-                              y1="0"
-                              x2="6"
-                              y2="34"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                            <polygon points="6,40 2,32 10,32" fill="currentColor" />
-                          </svg>
-                          <span
-                            className="mb-1 self-start rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold shadow-sm"
-                            style={{
-                              color: primaryStyle.color,
-                              borderColor: `${primaryStyle.color}66`,
-                              backgroundColor: "#0b0d12",
-                            }}
-                          >
-                            {dateText}
-                          </span>
-                          {renderCards()}
-                        </>
-                      )}
+                      {/* CENTRAL AXIS NODE */}
+                      <div className="relative z-10 flex items-center justify-center py-1.5">
+                        <span
+                          aria-hidden
+                          className="h-4 w-4 shrink-0 rounded-full border-[3px] transition-transform duration-200 hover:scale-125"
+                          style={{
+                            backgroundColor: primaryStyle.color,
+                            borderColor: "#0a0d14",
+                            boxShadow: `0 0 14px ${primaryStyle.glowColor}`,
+                          }}
+                        />
+                      </div>
 
-                      {/* Curved SVG Divergence Arrow(s) to Parallel Timelines */}
-                      {colBranches.length > 0 && (
-                        <div className="relative mt-2 pl-5 space-y-1">
-                          <svg
-                            aria-hidden
-                            viewBox="0 0 24 28"
-                            className="absolute left-1 -top-1 h-7 w-5 overflow-visible pointer-events-none"
-                          >
-                            <path
-                              d="M 4 0 C 4 16, 10 20, 20 20"
-                              fill="none"
-                              stroke={colBranches[0]!.color}
-                              strokeWidth="2"
-                            />
-                            <polygon points="16,16 23,20 16,24" fill={colBranches[0]!.color} />
-                          </svg>
-                          <div className="flex flex-wrap gap-1">
+                      {/* BOTTOM HALF */}
+                      <div className="relative z-20 flex h-[248px] flex-col justify-start pt-0">
+                        {!isTop && (
+                          <>
+                            <div className="flex justify-center">
+                              <span
+                                aria-hidden
+                                className="h-6 w-[2px]"
+                                style={{
+                                  background: `linear-gradient(to top, ${primaryStyle.color}, ${primaryStyle.color}33)`,
+                                }}
+                              />
+                            </div>
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-extrabold shadow-sm"
+                                style={{
+                                  color: primaryStyle.color,
+                                  borderColor: `${primaryStyle.color}70`,
+                                  backgroundColor: `${primaryStyle.color}16`,
+                                }}
+                              >
+                                {dateText}
+                              </span>
+                              {col.events.length > 1 && (
+                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold text-zinc-300">
+                                  {col.events.length} événements
+                                </span>
+                              )}
+                            </div>
+                            {renderCards()}
+                          </>
+                        )}
+
+                        {/* Parallel Timeline Divergence Chip(s) */}
+                        {colBranches.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1 justify-center">
                             {colBranches.map((br) => (
                               <button
                                 key={br.id}
                                 type="button"
                                 onClick={() => jumpToBranch(br.id)}
-                                className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold transition-colors hover:brightness-125"
+                                className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold transition-all hover:brightness-125 cursor-pointer"
                                 style={{
                                   color: br.color,
-                                  borderColor: `${br.color}55`,
+                                  borderColor: `${br.color}66`,
                                   backgroundColor: `${br.color}18`,
                                 }}
                               >
@@ -938,8 +962,8 @@ export function AgeTimeline({
                               </button>
                             ))}
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
