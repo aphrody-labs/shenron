@@ -161,6 +161,17 @@ describe("LevelCommands", () => {
     const int = interaction();
     await cmd.profil(undefined, int as never);
     assertResponded(int);
+    const editCall = int.calls.find((c) => c.method === "editReply");
+    const payload = editCall?.args[0] as
+      | { embeds?: Array<{ toJSON?: () => Record<string, unknown> }>; files?: unknown[] }
+      | undefined;
+    const json = payload?.embeds?.[0]?.toJSON?.();
+    expect(json).toBeDefined();
+    expect(payload?.files?.length).toBe(1);
+    expect(json?.fields ?? []).toHaveLength(0);
+    expect(json?.title).toBeUndefined();
+    expect(String(json?.description ?? "")).not.toContain("Progression Martiale");
+    expect(String(json?.description ?? "")).not.toContain("Équipement Actif");
   });
 
   test("/boosts", async () => {

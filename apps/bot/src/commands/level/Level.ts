@@ -26,12 +26,12 @@ import { EconomyService } from "~/services/EconomyService";
 import { CardService } from "~/services/CardService";
 import { LeaderboardService, type LeaderboardEntry } from "~/services/LeaderboardService";
 import { logger } from "~/lib/logger";
-import { levelForXP, xpProgress } from "~/lib/xp";
+import { levelForXP } from "~/lib/xp";
 import { formatXP } from "@aphrody/shenron-config/xp";
 import { DEFAULT_LEVEL_RACE, memberRaceId, tierEntitlement } from "~/lib/race-levels";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { fusionBonusLabel } from "~/lib/fusion-names";
-import { SHENRON_THEME, SHENRON_SEPARATORS, renderProgressBar } from "~/lib/embeds";
+import { SHENRON_THEME, SHENRON_SEPARATORS } from "~/lib/embeds";
 import { SettingsService } from "~/services/SettingsService";
 import { boosterXpMultiplier } from "~/lib/booster";
 import { env } from "~/lib/env";
@@ -188,7 +188,7 @@ export class LevelCommands {
 
   @Slash({
     name: "profil",
-    description: "Voir le profil d'un membre (carte image et statistiques détaillées)",
+    description: "Afficher la carte de profil d'un membre",
   })
   async profil(
     @SlashOption(
@@ -214,19 +214,8 @@ export class LevelCommands {
       const zeni = data?.zeni ?? 0;
       const messageCount = data?.messageCount ?? 0;
 
-      // Même calcul que la carte et l'API : avant le premier palier, la barre
-      // restait vide (le palier « 0 » n'existe pas et valait l'infini).
-      const progress = xpProgress(xp);
-      const currentLevel = progress.level;
-      const nextThresh = progress.next;
-      const nextXp = nextThresh ? nextThresh.xp : xp;
-
-      const pbar = nextThresh
-        ? renderProgressBar(progress.into, Math.max(1, progress.span), 12)
-        : "▰▰▰▰▰▰▰▰▰▰▰▰ MAX";
-      const ratios = await this.eco.fusionRatios();
-
       const partnerId = fusion?.userA === user.id ? fusion.userB : fusion?.userA;
+      const ratios = partnerId ? await this.eco.fusionRatios() : null;
 
       // Résolution exhaustive des parures équipées (titre, badge, couleur, bannière, préférences Studio site)
       const [titleItem, badgeItem, colorItem, bannerItem, cardPrefs] = await Promise.all([
@@ -275,8 +264,8 @@ export class LevelCommands {
       // Réconciliation opportuniste des rôles cosmétiques Discord si le profil a été modifié sur le site
       if (interaction.guild && data) {
         const guildMember =
-          interaction.guild.members.cache.get(user.id) ??
-          (await interaction.guild.members.fetch(user.id).catch(() => null));
+          interaction.guild.members?.cache?.get(user.id) ??
+          (await interaction.guild.members?.fetch?.(user.id).catch(() => null));
         if (guildMember) {
           void this.siteSync
             .reconcileMemberRoles(guildMember, {
@@ -295,7 +284,7 @@ export class LevelCommands {
       // Résolution de la couleur : priorité rôle Discord > meta.colorHex > hex direct > null (fallback thème)
       let colorHex: string | null = null;
       if (colorItem?.roleId && interaction.guild) {
-        const role = interaction.guild.roles.cache.get(colorItem.roleId);
+        const role = interaction.guild.roles?.cache?.get(colorItem.roleId);
         if (role?.color) {
           colorHex = `#${role.color.toString(16).padStart(6, "0")}`;
         }
@@ -421,8 +410,6 @@ export class LevelCommands {
         } catch {}
       }
 
-      const cardTheme = await this.cards.resolveTheme(data?.equippedCard);
-
       // Résolution du nom du partenaire de fusion pour parité avec le badge du site
       let fusedLabel: string | undefined;
       if (fusion && partnerId) {
@@ -465,80 +452,34 @@ export class LevelCommands {
       });
       const file = new AttachmentBuilder(buffer, { name: `profil-${user.id}.png` });
 
+      // Seules les informations cliquables ou absentes de la carte (mention Fusion, Top 5 personnages)
+      // apparaissent dans le texte afin d'éviter toute redondance avec l'image.
+      const extraLines: string[] = [];
+      if (partnerId && ratios) {
+        extraLines.push(`💫 **Fusion :** <@${partnerId}> · *${fusionBonusLabel(ratios)}*`);
+      }
+      if (effectiveCardPrefs?.favorites?.length) {
+        extraLines.push(`❤️ **Favoris :** ${effectiveCardPrefs.favorites.slice(0, 5).join(", ")}`);
+      }
+      if (effectiveCardPrefs?.hatedList?.length) {
+        extraLines.push(`💔 **Détestés :** ${effectiveCardPrefs.hatedList.slice(0, 5).join(", ")}`);
+      }
+
       const embed = new EmbedBuilder()
         .setColor(colorHex ? parseInt(colorHex.replace("#", ""), 16) : SHENRON_THEME.saiyanBlue)
         .setAuthor({
-          name: `Carte de Combattant · ${user.displayName ?? user.username}`,
+          name: user.displayName ?? user.username,
           iconURL: user.displayAvatarURL({ size: 128 }),
         })
-        .setTitle(`⚡ ${titleText ? `« ${titleText} »` : "Combattant du Sanctuaire"}`)
         .setImage(`attachment://profil-${user.id}.png`)
-        .setDescription(
-          [
-            `**Progression Martiale · Niveau ${currentLevel}**`,
-            `> \`${pbar}\``,
-            `> **${formatXP(xp, "fr")}** / **${nextThresh ? formatXP(nextXp, "fr") : "MAX"} XP** ${nextThresh ? `*(encore ${formatXP(nextXp - xp, "fr")} XP)*` : ""}`,
-            "",
-            `${SHENRON_SEPARATORS.solid}`,
-          ].join("\n"),
-        )
-        .addFields(
-          {
-            name: "🏆 Rang Serveur",
-            value: rank ? `**#${rank}**` : "*Non classé*",
-            inline: true,
-          },
-          {
-            name: "💰 Fortune",
-            value: `**${formatZeni(zeni, "fr")}**`,
-            inline: true,
-          },
-          {
-            name: "💬 Activité",
-            value: `**${formatXP(messageCount, "fr")}** messages`,
-            inline: true,
-          },
-          {
-            name: "🎒 Équipement Actif",
-            value: [
-              `• 🖼️ Carte : **${cardTheme.name}**`,
-              `• 🌌 Bannière : **${bannerItem?.name ?? data?.equippedBanner ?? "Défaut"}**`,
-              `• 🎖️ Badge : **${badgeItem?.name ?? data?.equippedBadge ?? "Aucun"}**`,
-              `• 🎨 Couleur : **${colorItem?.name ?? (data?.equippedColor ? "Équipée" : "Défaut")}**`,
-            ].join("\n"),
-            inline: true,
-          },
-          {
-            name: "💫 Union Sacrée (Fusion)",
-            value: partnerId
-              ? `Fusionné(e) avec <@${partnerId}>\n*${fusionBonusLabel(ratios)}*`
-              : "*Célibataire (aucune fusion)*",
-            inline: true,
-          },
-          ...((effectiveCardPrefs?.favorites?.length || effectiveCardPrefs?.hatedList?.length)
-            ? [
-                {
-                  name: "⭐ Affinités Personnages",
-                  value: [
-                    effectiveCardPrefs?.favorites?.length
-                      ? `❤️ **Top Favoris :** ${effectiveCardPrefs.favorites.slice(0, 5).join(", ")}`
-                      : null,
-                    effectiveCardPrefs?.hatedList?.length
-                      ? `💔 **Détestés :** ${effectiveCardPrefs.hatedList.slice(0, 5).join(", ")}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join("\n"),
-                  inline: false,
-                },
-              ]
-            : []),
-        )
         .setFooter({
-          text: "Shenron Profil System · dragonballfr.com",
+          text: "dragonballfr.com",
           iconURL: "https://dragonballfr.com/favicon.ico",
-        })
-        .setTimestamp();
+        });
+
+      if (extraLines.length > 0) {
+        embed.setDescription(extraLines.join("\n"));
+      }
 
       const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
