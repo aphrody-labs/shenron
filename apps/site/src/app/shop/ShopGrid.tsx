@@ -1,45 +1,58 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role, react/set-state-in-effect -- legacy UI kept as-is (behavior-preserving lint pass) */
 "use client";
 
 /**
- * Boutique Shenron — le comptoir de la Capsule Corporation.
+ * Boutique Capsule Corp — Daily Rotating Dragon Ball Store.
  *
- * Catalogue public (rendu serveur, caché) + îlot client qui lit le solde et
- * l'inventaire du membre connecté (proxy bot-user signé) pour ACHETER, ÉQUIPER
- * et RETIRER directement sur le site.
- *
- * Trois informations économiques nouvelles, toutes mesurées côté bot :
- *  - le prix du jour, indexé sur l'inflation du serveur (prix de base barré
- *    quand il a bougé) ;
- *  - un repère canon par article (« ≈ 77 courses de taxi »), tiré de la grille
- *    de prix du Chōzenshū 4 — la planche est citée et cliquable ;
- *  - les avis URSAF et le gel des gains du membre, affichés AVANT l'achat : un
- *    joueur ne doit pas découvrir un prélèvement en ouvrant son solde.
- *
- * Design system : surface + filet 1 px, rayon 12 px, survol or, aucune ombre
- * portée, aucun emoji.
+ * - Every item in the store has a strict Zeni price (`>= 500 Ƶ`, zero freebies).
+ * - Deterministic UTC daily rotation draws 3 high-prestige Featured Spotlight items
+ *   plus a rarity-weighted rotating selection across Titles, Quotes, Badges, Colors,
+ *   Banners, Cards, and Card Media.
+ * - Live countdown ticks down to the next 00:00 UTC refresh.
+ * - Owned items always remain accessible in the member's Vault tab to equip/unequip anytime.
  */
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Gift } from "lucide-react";
-import { Cadenas, Chargement, Coche, Piece, Sac } from "@aphrody/shenron-ui/icones";
-import { onTablistKeyDown } from "@/lib/tablist-keys";
-import { VieEmpty } from "@/components/site/VieEmpty";
-import type { CanonPrice, ShopEconomy } from "@/lib/shenron";
+import {
+  Cadenas,
+  Chargement,
+  Coche,
+  Eclair,
+  Etoile,
+  Horloge,
+  Piece,
+  Sac,
+} from "@aphrody/shenron-ui/icones";
+import { DragonBallSphere } from "@aphrody/shenron-ui/toriyama";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
-import { RARITY_META, type CardMediaItem } from "@/lib/profile-card-media";
+import {
+  RARITY_META,
+  enforcePaidShopPrice,
+  rarityForPrice,
+  type CardMediaItem,
+  type CardRarity,
+  type ProfileCardStyleConfig,
+  type ShopItemType,
+} from "@/lib/profile-card-media";
+import {
+  buildDailyShopSelection,
+  msUntilNextUtcMidnight,
+  selectDailyMediaShowcase,
+  utcDayKey,
+} from "@/lib/shop-daily-rotation";
+import type { CanonPrice, ShopEconomy } from "@/lib/shenron";
 import { ShopGiftModal } from "@/components/community/ShopGiftModal";
 
 interface ShopItem {
   key: string;
-  type: "card" | "badge" | "color" | "title" | "banner";
+  type: ShopItemType;
   name: string;
   description: string | null;
   price: number;
@@ -63,117 +76,116 @@ type Balance = {
   balance: number;
   owned: { type: string; key: string }[];
   equipped: Record<string, string | null>;
+  style?: Partial<ProfileCardStyleConfig>;
   frozen?: boolean;
   ursaf?: UrsafNotice[];
 };
 
-const TYPE_KANJI: Record<ShopItem["type"], string> = {
-  card: "札",
-  badge: "章",
-  color: "色",
-  title: "号",
-  banner: "旗",
-};
-/** Decorative glyphs (aria-hidden): the zeni coin of the header, the Goku initial of the card preview. */
-const CURRENCY_GLYPH = "銭";
-const PREVIEW_AVATAR_GLYPH = "悟";
-const TYPE_ORDER: ShopItem["type"][] = ["banner", "card", "badge", "color", "title"];
+type StoreSectionTab = "daily" | "media" | "vault" | "archive";
 
-/** Indexes and ratios: one decimal at most, in the reader's language. */
+const TYPE_ORDER: ShopItemType[] = ["title", "quote", "badge", "color", "banner", "card"];
+
+const TYPE_ACCENTS: Record<ShopItemType, string> = {
+  title: "border-amber-400/45 bg-amber-500/15 text-amber-200",
+  quote: "border-sky-400/45 bg-sky-500/15 text-sky-200",
+  badge: "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-200",
+  color: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
+  banner: "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
+  card: "border-orange-400/45 bg-orange-500/15 text-orange-200",
+};
+
+const RARITY_CARD_CLASS: Record<CardRarity, string> = {
+  common: "shop-card-common",
+  rare: "shop-card-rare",
+  epic: "shop-card-epic",
+  legendary: "shop-card-legendary",
+  mythic: "shop-card-mythic",
+};
+
+const RARITY_KEY: Record<CardRarity, string> = {
+  common: "rarity.common",
+  rare: "rarity.rare",
+  epic: "rarity.epic",
+  legendary: "rarity.legendary",
+  mythic: "rarity.mythic",
+};
+
 const ONE_DECIMAL = { maximumFractionDigits: 1 } as const;
 
-/** Prix réellement débité (indexé si l'inflation est active). */
-const priceOf = (it: ShopItem) => it.effectivePrice ?? it.price;
+const priceOf = (it: ShopItem) =>
+  enforcePaidShopPrice(it.effectivePrice ?? it.price, it.type);
 
-/** Repère canon le plus parlant : le plus cher qui tient dans le montant. */
 function canonEquivalent(zeni: number, prices: readonly CanonPrice[]) {
   let best: CanonPrice | null = null;
   for (const p of prices) if (p.zeni <= zeni && (!best || p.zeni >= best.zeni)) best = p;
   return best ? { price: best, times: zeni / best.zeni } : null;
 }
 
-const surface = "rounded-xl border border-white/10 bg-dbz-card";
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
-/** Rich-text tags of the `shop` messages. */
 const frozenStrong = (chunks: ReactNode) => <strong className="font-semibold">{chunks}</strong>;
-/** The sample name takes the colour set on its paragraph (`--sample-color`). */
-const sampleStrong = (chunks: ReactNode) => (
-  <strong style={{ color: "var(--sample-color)" }}>{chunks}</strong>
-);
 
 export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopEconomy | null }) {
   const t = useTranslations("shop");
   const format = useFormatter();
   const locale = useLocale();
+
+  const [dayKey, setDayKey] = useState<string>(() => utcDayKey());
+  const [countdown, setCountdown] = useState<string>(() =>
+    formatCountdown(msUntilNextUtcMidnight()),
+  );
+  const [sectionTab, setSectionTab] = useState<StoreSectionTab>("daily");
+  const [typeFilter, setTypeFilter] = useState<ShopItemType | "all">("all");
+  const [query, setQuery] = useState("");
+
   const [state, setState] = useState<Balance | null>(null);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const [soldeIndisponible, setSoldeIndisponible] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<{ key: string; ok: boolean; msg: string } | null>(null);
-  const [selectedKey, setSelectedKey] = useState<string | null>(items[0]?.key ?? null);
-  const [filter, setFilter] = useState<ShopItem["type"] | "all">("all");
-  const [expandedTypes, setExpandedTypes] = useState<Partial<Record<ShopItem["type"], boolean>>>(
-    {},
-  );
-  const [query, setQuery] = useState("");
-  /** Le solde n'a pas pu être lu alors qu'on ne sait rien de la session. */
-  const [soldeIndisponible, setSoldeIndisponible] = useState(false);
+  const [giftItem, setGiftItem] = useState<ShopItem | null>(null);
 
-  // Galerie complète des scènes d'épisodes, couvertures de databooks et tomes manga dans la boutique
+  // Rotating daily media showcase (episode scenes, manga & databook covers)
   const [mediaItems, setMediaItems] = useState<CardMediaItem[]>([]);
   const [mediaKind, setMediaKind] = useState<"all" | "episode" | "databook" | "manga">("all");
   const [mediaSeries, setMediaSeries] = useState<string>("");
   const [mediaQuery, setMediaQuery] = useState<string>("");
-  const [mediaOffset, setMediaOffset] = useState<number>(0);
-  const [mediaHasMore, setMediaHasMore] = useState<boolean>(false);
   const [mediaLoading, setMediaLoading] = useState<boolean>(false);
   const [buyingMediaKey, setBuyingMediaKey] = useState<string | null>(null);
   const [mediaFlash, setMediaFlash] = useState<{ ok: boolean; msg: string } | null>(null);
-  const [giftItem, setGiftItem] = useState<ShopItem | null>(null);
-
-  const loadShopMedia = useCallback(
-    async (opts: {
-      kind: "all" | "episode" | "databook" | "manga";
-      series: string;
-      q: string;
-      offset: number;
-      append: boolean;
-    }) => {
-      setMediaLoading(true);
-      try {
-        const sp = new URLSearchParams();
-        sp.set("kind", opts.kind);
-        if (opts.series) sp.set("series", opts.series);
-        if (opts.q.trim()) sp.set("q", opts.q.trim());
-        sp.set("limit", "36");
-        sp.set("offset", String(opts.offset));
-        const res = await fetch(`/api/profile-card/media?${sp.toString()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { items?: CardMediaItem[]; hasMore?: boolean };
-        const next = Array.isArray(data.items) ? data.items : [];
-        setMediaItems((prev) => (opts.append ? [...prev, ...next] : next));
-        setMediaHasMore(Boolean(data.hasMore));
-      } catch {
-        // ignore
-      } finally {
-        setMediaLoading(false);
-      }
-    },
-    [],
-  );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setMediaOffset(0);
-      void loadShopMedia({
-        kind: mediaKind,
-        series: mediaSeries,
-        q: mediaQuery,
-        offset: 0,
-        append: false,
-      });
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [mediaKind, mediaSeries, mediaQuery, loadShopMedia]);
+    const tick = () => {
+      const now = new Date();
+      const nextDay = utcDayKey(now);
+      setDayKey((current) => (current === nextDay ? current : nextDay));
+      setCountdown(formatCountdown(msUntilNextUtcMidnight(now)));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const paidItems = useMemo(
+    () =>
+      items.map((it) => ({
+        ...it,
+        price: enforcePaidShopPrice(it.price, it.type),
+        effectivePrice: enforcePaidShopPrice(it.effectivePrice ?? it.price, it.type),
+      })),
+    [items],
+  );
+
+  const dailySelection = useMemo(
+    () => buildDailyShopSelection(paidItems, dayKey),
+    [paidItems, dayKey],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -196,6 +208,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
         balance: data.balance,
         owned: data.owned,
         equipped: data.equipped ?? {},
+        style: data.style,
         frozen: data.frozen,
         ursaf: data.ursaf ?? [],
       });
@@ -205,16 +218,83 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
   }, []);
 
   useEffect(() => {
-    void refresh();
+    let active = true;
+    async function init() {
+      if (active) await refresh();
+    }
+    void init();
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
-  const owns = (it: ShopItem) => state?.owned.some((o) => o.type === it.type && o.key === it.key);
-  const equipped = (it: ShopItem) => state?.equipped[it.type] === it.key;
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setMediaLoading(true);
+      try {
+        const sp = new URLSearchParams();
+        sp.set("kind", mediaKind);
+        if (mediaSeries) sp.set("series", mediaSeries);
+        if (mediaQuery.trim()) sp.set("q", mediaQuery.trim());
+        sp.set("limit", "48");
+        sp.set("offset", "0");
+        const res = await fetch(`/api/profile-card/media?${sp.toString()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: CardMediaItem[] };
+        const raw = Array.isArray(data.items) ? data.items : [];
+        const rotated = mediaQuery.trim() ? raw : selectDailyMediaShowcase(raw, dayKey, 16);
+        if (!cancelled) setMediaItems(rotated);
+      } catch {
+        // ignore network error
+      } finally {
+        if (!cancelled) setMediaLoading(false);
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [mediaKind, mediaSeries, mediaQuery, dayKey]);
+
+  const owns = useCallback(
+    (it: ShopItem) => {
+      if (!state) return false;
+      if (it.type === "quote") {
+        const bare = it.key.replace(/^quote_/, "");
+        return state.owned.some(
+          (o) =>
+            o.type === "quote" &&
+            (o.key === it.key || o.key === bare || o.key === `quote_${bare}`),
+        );
+      }
+      const bare = it.key.replace(/^card_/, "");
+      return state.owned.some(
+        (o) =>
+          o.type === it.type && (o.key === it.key || o.key === bare || o.key === `card_${bare}`),
+      );
+    },
+    [state],
+  );
+
+  const isEquipped = useCallback(
+    (it: ShopItem) => {
+      if (!state) return false;
+      if (it.type === "quote") {
+        const qid = state.style?.quoteId;
+        if (!qid) return false;
+        return it.key === qid || it.key === `quote_${qid}`;
+      }
+      const cur = state.equipped[it.type];
+      if (!cur) return false;
+      return cur === it.key || cur === it.key.replace(/^card_/, "");
+    },
+    [state],
+  );
 
   async function act(
     it: ShopItem,
-    path: "purchase" | "equip" | "unequip",
-    _body: Record<string, string>,
+    action: "purchase" | "equip" | "unequip",
     okMsg: string,
     koMsg: string,
   ) {
@@ -222,9 +302,9 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
     setFlash(null);
     try {
       const payload =
-        path === "purchase"
+        action === "purchase"
           ? { action: "buy_shop_item", itemKey: it.key }
-          : path === "equip"
+          : action === "equip"
             ? { action: "equip_slot", type: it.type, key: it.key }
             : { action: "unequip_slot", type: it.type };
       const res = await fetch("/api/profile-card/studio", {
@@ -244,8 +324,8 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
       } else {
         setFlash({ key: it.key, ok: false, msg: data?.reason ?? data?.error ?? koMsg });
         if (typeof data?.balance === "number") {
-          const balance = data.balance;
-          setState((s) => (s ? { ...s, balance } : s));
+          const bal = data.balance;
+          setState((s) => (s ? { ...s, balance: bal } : s));
         }
       }
     } catch {
@@ -279,579 +359,516 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
           );
         }
         setMediaItems((prev) => prev.map((m) => (m.key === item.key ? { ...m, owned: true } : m)));
-        setMediaFlash({
-          ok: true,
-          msg: `« ${item.title} » acheté ! Tu peux maintenant le rogner dans le Studio de ton profil.`,
-        });
+        setMediaFlash({ ok: true, msg: t("mediaBought", { title: item.title }) });
       } else {
-        setMediaFlash({ ok: false, msg: data?.error ?? "Achat impossible." });
+        setMediaFlash({ ok: false, msg: data?.error ?? t("buyFailed") });
       }
     } catch {
-      setMediaFlash({ ok: false, msg: "Erreur réseau." });
+      setMediaFlash({ ok: false, msg: t("networkError") });
     } finally {
       setBuyingMediaKey(null);
     }
   }
 
-  const buy = (it: ShopItem) => act(it, "purchase", { key: it.key }, t("bought"), t("buyFailed"));
-  const equip = (it: ShopItem) =>
-    act(it, "equip", { type: it.type, key: it.key }, t("equipDone"), t("equipFailed"));
-  const unequip = (it: ShopItem) =>
-    act(it, "unequip", { type: it.type }, t("unequipDone"), t("unequipFailed"));
-
-  const visibleItems = useMemo(
-    () =>
-      items.filter(
-        (it) =>
-          (filter === "all" || it.type === filter) &&
-          (!query.trim() ||
-            `${it.name} ${it.description ?? ""}`.toLowerCase().includes(query.toLowerCase())),
-      ),
-    [filter, items, query],
+  const ownedCatalogItems = useMemo(
+    () => paidItems.filter((it) => owns(it)),
+    [paidItems, owns],
   );
-  const selected = visibleItems.find((it) => it.key === selectedKey) ?? visibleItems[0] ?? items[0];
-  const selectedColor =
-    selected?.roleColor ??
-    (selected?.type === "color" ? "var(--color-dbz-purple)" : "var(--color-dbz-amber)");
-  const grouped = visibleItems.reduce<Partial<Record<ShopItem["type"], ShopItem[]>>>((acc, it) => {
-    (acc[it.type] ??= []).push(it);
-    return acc;
-  }, {});
-  for (const list of Object.values(grouped)) list?.sort((a, b) => priceOf(a) - priceOf(b));
+
+  const filterList = useCallback(
+    (source: readonly ShopItem[]) => {
+      const q = query.trim().toLowerCase();
+      return source.filter((it) => {
+        if (typeFilter !== "all" && it.type !== typeFilter) return false;
+        if (q && !`${it.name} ${it.description ?? ""}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    },
+    [typeFilter, query],
+  );
+
+  const dailyFiltered = useMemo(
+    () => filterList(dailySelection.dailyItems),
+    [filterList, dailySelection.dailyItems],
+  );
+  const vaultFiltered = useMemo(
+    () => filterList(ownedCatalogItems),
+    [filterList, ownedCatalogItems],
+  );
+  const archiveFiltered = useMemo(
+    () => filterList(dailySelection.vaultItems),
+    [filterList, dailySelection.vaultItems],
+  );
 
   const canon = economy?.canonPrices ?? [];
   const index = economy?.priceIndex ?? 1;
   const openNotices = (state?.ursaf ?? []).filter((n) => n.status !== "cancelled");
 
-  return (
-    <div className="space-y-8">
-      {/* ── Comptoir : titre, solde, indice des prix ─────────────────── */}
-      <header className={`${surface} relative overflow-hidden p-6 md:p-9`}>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-4 -top-10 font-saiyan text-[11rem] leading-none text-dbz-orange/[.07]"
+  const renderItemArtwork = (it: ShopItem, spotlight = false) => {
+    const heightClass = spotlight ? "h-32" : "h-24";
+    if (it.type === "banner" || it.type === "card") {
+      return (
+        <div
+          className={`relative ${heightClass} w-full overflow-hidden rounded-xl border border-white/15 bg-black/50`}
         >
-          {CURRENCY_GLYPH}
-        </span>
-        <div className="relative grid gap-6 md:grid-cols-[1.3fr_.7fr] md:items-end">
-          <div>
-            <p className="font-scouter text-[11px] uppercase tracking-[.28em] text-dbz-orange">
-              {t("kicker")}
+          {it.preview ? (
+            <img
+              src={it.preview}
+              alt={it.name}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-dbz-orange/25 via-black/40 to-sky-500/20">
+              <DragonBallSphere stars={4} size={spotlight ? 44 : 34} glow decorative />
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+        </div>
+      );
+    }
+
+    if (it.type === "quote") {
+      return (
+        <div
+          className={`flex ${heightClass} w-full flex-col justify-center rounded-xl border border-sky-400/25 bg-gradient-to-br from-sky-950/65 via-black/55 to-indigo-950/55 px-4 py-3`}
+        >
+          <p
+            className={`line-clamp-3 font-serif italic leading-snug text-white ${
+              spotlight ? "text-sm" : "text-xs"
+            }`}
+          >
+            {it.name}
+          </p>
+          {it.description && (
+            <p className="mt-1.5 truncate font-scouter text-[10px] uppercase tracking-wider text-sky-300">
+              {it.description}
             </p>
-            <h1 className="mt-2 font-saiyan text-4xl leading-none text-white md:text-6xl">
-              {t("title")}
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-white/60">{t("lead")}</p>
+          )}
+        </div>
+      );
+    }
+
+    if (it.type === "title") {
+      return (
+        <div
+          className={`flex ${heightClass} w-full flex-col items-center justify-center rounded-xl border border-amber-400/30 bg-gradient-to-br from-amber-950/55 via-black/55 to-orange-950/45 px-3 text-center`}
+        >
+          <span className="font-scouter text-[9px] uppercase tracking-[0.22em] text-amber-300/80">
+            {t("warriorTitle")}
+          </span>
+          <p
+            className={`mt-1.5 line-clamp-2 font-serif font-bold italic text-amber-200 ${
+              spotlight ? "text-base" : "text-sm"
+            }`}
+          >
+            {t("quoted", { name: it.name })}
+          </p>
+        </div>
+      );
+    }
+
+    if (it.type === "color") {
+      const swatch = it.roleColor || "var(--color-dbz-orange)";
+      return (
+        <div
+          className={`flex ${heightClass} w-full flex-col items-center justify-center gap-2 rounded-xl border border-white/15 bg-black/50 px-3`}
+        >
+          <span
+            aria-hidden
+            className="h-9 w-9 rounded-full border-2 border-white/40 shadow-lg"
+            style={{ background: swatch }}
+          />
+          <span className="truncate text-sm font-extrabold" style={{ color: swatch }}>
+            {it.name}
+          </span>
+        </div>
+      );
+    }
+
+    // Badge
+    return (
+      <div
+        className={`flex ${heightClass} w-full items-center justify-center rounded-xl border border-fuchsia-400/25 bg-gradient-to-br from-fuchsia-950/50 via-black/55 to-purple-950/40`}
+      >
+        {it.preview ? (
+          <img
+            src={it.preview}
+            alt={it.name}
+            loading="lazy"
+            className={`${spotlight ? "h-16 w-16" : "h-12 w-12"} object-contain`}
+          />
+        ) : (
+          <span className={`font-saiyan text-fuchsia-300 ${spotlight ? "text-5xl" : "text-4xl"}`}>
+            {Array.from(it.name)[0] || "★"}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const renderShopCard = (
+    it: ShopItem,
+    opts: { spotlight?: boolean; availableToday: boolean },
+  ) => {
+    const price = priceOf(it);
+    const rarity = rarityForPrice(price);
+    const rarityMeta = RARITY_META[rarity];
+    const hasItem = owns(it);
+    const active = isEquipped(it);
+    const isBusy = busy === it.key;
+    const canAfford = state ? state.balance >= price : true;
+    const eq = canonEquivalent(price, canon);
+    const itemFlash = flash?.key === it.key ? flash : null;
+
+    return (
+      <article
+        key={it.key}
+        className={`shop-card group flex flex-col justify-between rounded-2xl border p-4 ${RARITY_CARD_CLASS[rarity]} ${rarityMeta.border} ${rarityMeta.glow} ${
+          !opts.availableToday && !hasItem ? "opacity-75" : ""
+        }`}
+      >
+        <div className="relative z-[1]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${rarityMeta.badge}`}
+            >
+              <Etoile size={10} aria-hidden />
+              {t(RARITY_KEY[rarity])}
+            </span>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${TYPE_ACCENTS[it.type]}`}
+            >
+              {t(`type.${it.type}`)}
+            </span>
           </div>
-          <div className="grid gap-3">
-            <div className={`${surface} bg-black/30 p-4`}>
-              {loggedIn === false ? (
-                <p className="flex items-center gap-2 text-sm text-white/70">
-                  <Cadenas className="h-4 w-4 text-dbz-orange" />
-                  {t("signInToBuy")}
-                </p>
-              ) : loggedIn === null && soldeIndisponible ? (
-                <p className="text-sm text-white/70">{t("balanceUnavailable")}</p>
-              ) : loggedIn === null ? (
-                <p className="flex items-center gap-2 text-sm text-white/50">
-                  <Chargement className="h-4 w-4 animate-spin" /> {t("balanceLoading")}
-                </p>
-              ) : (
-                <>
-                  <p className="text-[10px] uppercase tracking-[.2em] text-white/45">
-                    {t("yourBalance")}
-                  </p>
-                  <p className="mt-1 flex items-center gap-2 font-saiyan text-3xl text-dbz-yellow">
-                    <Piece className="h-6 w-6" />
-                    {formatZeni(state?.balance ?? 0, locale)}
-                  </p>
-                </>
+
+          {renderItemArtwork(it, opts.spotlight)}
+
+          <div className="mt-3">
+            {it.type !== "quote" && (
+              <h3 className="truncate font-display text-base font-bold text-white" title={it.name}>
+                {it.name}
+              </h3>
+            )}
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/70">
+              {it.description || t("descriptionFallback")}
+            </p>
+          </div>
+        </div>
+
+        <div className="relative z-[1] mt-4 space-y-2.5 border-t border-white/10 pt-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1.5">
+              <span className="inline-flex items-center gap-1 font-saiyan text-2xl leading-none tabular-nums text-dbz-yellow">
+                <Piece size={16} aria-hidden />
+                {formatZeni(price, locale)}
+              </span>
+              {it.effectivePrice && it.effectivePrice !== it.price && (
+                <span className="text-xs text-white/45 line-through tabular-nums">
+                  {formatZeni(it.price, locale)}
+                </span>
               )}
-              {loggedIn === false && (
-                <a href="/signin" className="dbz-button mt-3 inline-flex text-sm">
-                  {t("signIn")}
-                </a>
-              )}
-              {loggedIn === null && soldeIndisponible && (
+            </div>
+            {hasItem ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                <Coche size={11} aria-hidden />
+                {active ? t("equipped") : t("owned")}
+              </span>
+            ) : !opts.availableToday ? (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/55">
+                <Cadenas size={11} aria-hidden />
+                {t("daily.vaultBadge")}
+              </span>
+            ) : eq ? (
+              <span className="truncate text-[10px] text-white/55">
+                ≈ {format.number(eq.times, ONE_DECIMAL)} {eq.price.label}
+              </span>
+            ) : null}
+          </div>
+
+          {itemFlash && (
+            <p
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                itemFlash.ok
+                  ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                  : "border border-red-400/40 bg-red-500/15 text-red-200"
+              }`}
+            >
+              {itemFlash.msg}
+            </p>
+          )}
+
+          <div className="flex items-center gap-2">
+            {hasItem ? (
+              active ? (
                 <button
                   type="button"
-                  onClick={() => void refresh()}
-                  className="cible-44 mt-3 rounded-xl border border-dbz-orange/50 px-4 py-2 text-xs font-semibold text-dbz-orange hover:border-dbz-yellow hover:text-dbz-yellow"
+                  disabled={isBusy}
+                  onClick={() => void act(it, "unequip", t("unequipDone"), t("unequipFailed"))}
+                  className="toriyama-btn-secondary min-h-10 flex-1 normal-case tracking-normal text-xs font-bold"
                 >
-                  {t("retry")}
+                  {isBusy ? t("buying") : t("unequip")}
                 </button>
-              )}
-            </div>
-            <div className={`${surface} bg-black/30 px-4 py-3`}>
-              <p className="text-[10px] uppercase tracking-[.2em] text-white/45">
-                {t("priceIndex")}
-              </p>
-              {economy?.inflationEnabled ? (
-                <p className="mt-1 text-sm text-white/80">
-                  <strong className="font-saiyan text-xl text-white">
-                    ×{format.number(index, ONE_DECIMAL)}
-                  </strong>{" "}
-                  <span className={economy.change7d > 0 ? "text-red-300" : "text-emerald-300"}>
-                    {t("change7d", {
-                      change: `${economy.change7d > 0 ? "+" : ""}${format.number(economy.change7d, ONE_DECIMAL)}`,
-                    })}
-                  </span>
-                  <span className="block text-[11px] text-white/40">
-                    {t("ceiling", { ceiling: format.number(economy.ceiling, ONE_DECIMAL) })}
-                  </span>
-                </p>
               ) : (
-                <p className="mt-1 text-sm text-white/60">{t("pricesStable")}</p>
-              )}
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void act(it, "equip", t("equipDone"), t("equipFailed"))}
+                  className="toriyama-btn min-h-10 flex-1 normal-case tracking-normal text-xs font-bold"
+                >
+                  {isBusy ? t("buying") : t("equip")}
+                </button>
+              )
+            ) : !opts.availableToday ? (
+              <span className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-black/35 px-3 text-xs font-semibold text-white/55">
+                <Horloge size={13} aria-hidden />
+                {t("daily.notInStockToday")}
+              </span>
+            ) : loggedIn === false ? (
+              <Link
+                href="/signin?callbackURL=%2Fshop"
+                className="toriyama-btn-secondary inline-flex min-h-10 flex-1 items-center justify-center normal-case tracking-normal text-xs font-bold"
+              >
+                {t("signInRequired")}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled={isBusy || !canAfford || loggedIn === null}
+                onClick={() => void act(it, "purchase", t("bought"), t("buyFailed"))}
+                className="toriyama-btn min-h-10 flex-1 normal-case tracking-normal text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {isBusy
+                  ? t("buying")
+                  : !canAfford
+                    ? t("insufficient")
+                    : t("buyWithPrice", { price: formatZeni(price, locale) })}
+              </button>
+            )}
+
+            {loggedIn && opts.availableToday && it.type !== "quote" && (
+              <button
+                type="button"
+                onClick={() => setGiftItem(it)}
+                aria-label={t("giftToMember")}
+                title={t("giftToMember")}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-dbz-yellow transition-colors hover:border-dbz-yellow hover:bg-dbz-yellow/15"
+              >
+                <Gift className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* ── 1. Capsule Corp Storefront Hero + Live Daily Countdown ── */}
+      <header className="shop-counter-hero toriyama-halftone relative overflow-hidden rounded-3xl border border-sky-400/40 p-5 sm:p-8">
+        <div
+          aria-hidden
+          className="toriyama-speedlines pointer-events-none absolute inset-0 opacity-30"
+        />
+
+        <div className="relative z-[1] grid items-center gap-6 lg:grid-cols-[1.35fr_0.65fr]">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-sky-500/15 px-3 py-1 font-scouter text-[11px] font-bold uppercase tracking-[0.2em] text-sky-200">
+                <Sac size={12} aria-hidden />
+                {t("kicker")}
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-dbz-yellow/50 bg-dbz-yellow/12 px-3 py-1 font-mono text-xs font-bold text-dbz-yellow">
+                <span aria-hidden className="shop-live-dot h-2 w-2 rounded-full bg-dbz-yellow" />
+                <Horloge size={13} aria-hidden />
+                <span>{t("daily.refreshIn", { time: countdown })}</span>
+              </span>
             </div>
+
+            <div>
+              <h1 className="bg-gradient-to-r from-white via-dbz-yellow to-dbz-orange bg-clip-text font-saiyan text-4xl leading-[0.95] text-transparent sm:text-5xl lg:text-6xl">
+                {t("title")}
+              </h1>
+              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
+                {t("daily.subtitle", {
+                  today: dailySelection.dailyItems.length,
+                  total: dailySelection.totalCatalogCount,
+                })}
+              </p>
+            </div>
+
+            {/* Member Wallet + Economy Pill Row */}
+            <div className="flex flex-wrap items-stretch gap-3">
+              <div className="flex min-w-[210px] items-center justify-between gap-4 rounded-2xl border border-dbz-yellow/40 bg-black/45 px-4 py-3 backdrop-blur-sm">
+                {loggedIn === false ? (
+                  <div className="flex items-center gap-3">
+                    <Cadenas size={18} className="shrink-0 text-dbz-orange" aria-hidden />
+                    <div>
+                      <p className="text-xs text-white/75">{t("signInToBuy")}</p>
+                      <Link
+                        href="/signin?callbackURL=%2Fshop"
+                        className="mt-0.5 inline-block text-xs font-bold text-dbz-yellow underline underline-offset-4 hover:text-white"
+                      >
+                        {t("signIn")}
+                      </Link>
+                    </div>
+                  </div>
+                ) : loggedIn === null && soldeIndisponible ? (
+                  <div className="flex items-center gap-3">
+                    <p className="text-xs text-white/75">{t("balanceUnavailable")}</p>
+                    <button
+                      type="button"
+                      onClick={() => void refresh()}
+                      className="text-xs font-bold text-dbz-orange underline"
+                    >
+                      {t("retry")}
+                    </button>
+                  </div>
+                ) : loggedIn === null ? (
+                  <p className="flex items-center gap-2 text-xs text-white/60">
+                    <Chargement size={15} className="animate-spin text-dbz-yellow" aria-hidden />
+                    {t("balanceLoading")}
+                  </p>
+                ) : (
+                  <div>
+                    <p className="font-scouter text-[10px] uppercase tracking-[0.2em] text-white/55">
+                      {t("yourBalance")}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1.5 font-saiyan text-3xl leading-none text-dbz-yellow tabular-nums">
+                      <Piece size={22} aria-hidden />
+                      {formatZeni(state?.balance ?? 0, locale)}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-xs text-white/80">
+                <div>
+                  <p className="font-scouter text-[10px] uppercase tracking-[0.18em] text-white/50">
+                    {t("priceIndex")}
+                  </p>
+                  {economy?.inflationEnabled ? (
+                    <p className="mt-0.5 font-bold text-white">
+                      ×{format.number(index, ONE_DECIMAL)}{" "}
+                      <span className={economy.change7d > 0 ? "text-rose-300" : "text-emerald-300"}>
+                        {t("change7d", {
+                          change: `${economy.change7d > 0 ? "+" : ""}${format.number(economy.change7d, ONE_DECIMAL)}`,
+                        })}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 text-emerald-300">{t("pricesStable")}</p>
+                  )}
+                </div>
+              </div>
+
+              <Link
+                href="/profile/me"
+                className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-dbz-orange/50 bg-dbz-orange/15 px-4 text-xs font-bold text-dbz-yellow transition-colors hover:border-dbz-yellow hover:bg-dbz-orange/25"
+              >
+                <Eclair size={15} aria-hidden />
+                <span>{t("daily.openStudioCta")}</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Bulma Capsule Corp Host Artwork */}
+          <div className="relative mx-auto hidden items-end justify-center lg:flex">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-4 rounded-full bg-sky-400/20 blur-3xl"
+            />
+            <img
+              src="/dbz/characters/bulma.webp"
+              alt=""
+              aria-hidden="true"
+              className="shop-bulma-float relative z-[1] max-h-64 w-auto select-none object-contain"
+            />
           </div>
         </div>
       </header>
 
-      {/* ── Alertes du membre : gel et avis URSAF ────────────────────── */}
+      {/* ── Member economy notices (freeze / URSAF) ── */}
       {state?.frozen && (
         <div
           role="alert"
-          className="rounded-xl border border-red-500/50 bg-red-500/10 p-4 text-sm text-red-200"
+          className="rounded-2xl border border-red-500/50 bg-red-500/10 p-4 text-sm text-red-200"
         >
           {t.rich("frozen", { strong: frozenStrong })}
         </div>
       )}
       {openNotices.length > 0 && (
-        <section
-          aria-labelledby="ursaf-title"
-          className="rounded-xl border border-amber-400/50 bg-amber-400/[.07] p-4"
-        >
-          <h2 id="ursaf-title" className="text-sm font-semibold text-amber-200">
-            {t("ursafTitle")}
-          </h2>
-          <ul className="mt-2 divide-y divide-amber-400/15 text-sm">
+        <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs text-amber-100">
+          <p className="font-bold uppercase tracking-wider text-amber-300">{t("ursafTitle")}</p>
+          <ul className="mt-2 space-y-1">
             {openNotices.map((n) => (
-              <li
-                key={n.reference}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <span className="font-mono text-xs text-amber-100/80">{n.reference}</span>
-                <span className="text-amber-100">
-                  {n.status === "collected"
-                    ? t("ursafCollected", { amount: formatZeni(n.collected, locale) })
-                    : t("ursafNotice", {
-                        amount: formatZeni(n.amount, locale),
-                        rate: Math.round(n.rate * 100),
-                      })}
+              <li key={n.reference} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {t("ursafNotice", {
+                    amount: formatZeni(n.amount, locale),
+                    rate: Math.round(n.rate * 100),
+                  })}
+                </span>
+                <span className="font-mono text-amber-200">
+                  {t("ursafCollected", { amount: formatZeni(n.collected, locale) })}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-amber-100/60">{t("ursafFootnote")}</p>
-        </section>
-      )}
-
-      {/* ── Repères canon ────────────────────────────────────────────── */}
-      {canon.length > 0 && (
-        <section aria-labelledby="canon-prices-title" className={`${surface} p-5`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="canon-prices-title" className="font-saiyan text-xl text-white">
-              {t("canonTitle")}
-            </h2>
-            {economy?.parity && (
-              <a
-                href={economy.parity.source.url}
-                className="text-xs text-white/50 underline-offset-4 hover:text-dbz-yellow hover:underline"
-              >
-                {t("parity")}
-              </a>
-            )}
-          </div>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {canon
-              .filter((p) => ["taxi", "capsule", "house", "aircar"].includes(p.key))
-              .map((p) => (
-                <li key={p.key}>
-                  <a
-                    href={p.source.url}
-                    className="block h-full rounded-xl border border-white/10 bg-black/25 p-3 transition-colors hover:border-dbz-yellow"
-                  >
-                    <span className="block font-saiyan text-lg text-dbz-yellow">
-                      {formatZeni(p.zeni, locale)}
-                    </span>
-                    <span className="block text-xs text-white/65">{p.label}</span>
-                    <span className="mt-1 block text-[10px] text-white/35">{p.source.title}</span>
-                  </a>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
-
-      {/* ── Aperçu en direct ─────────────────────────────────────────── */}
-      {selected && (
-        <section
-          className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]"
-          aria-labelledby="shop-preview-title"
-        >
-          <div className={`${surface} p-5 md:p-7`}>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10px] uppercase tracking-[.2em] text-dbz-orange">
-                  {t("previewEyebrow")}
-                </p>
-                <h2 id="shop-preview-title" className="mt-1 font-saiyan text-2xl text-white">
-                  {selected.type === "card"
-                    ? t("previewTitle.card")
-                    : selected.type === "banner"
-                      ? t("previewTitle.banner")
-                      : selected.type === "title"
-                        ? t("previewTitle.title")
-                        : selected.type === "badge"
-                          ? t("previewTitle.badge")
-                          : t("previewTitle.color")}
-                </h2>
-              </div>
-              <span className="rounded-xl border border-white/10 px-3 py-1 text-[10px] uppercase tracking-wider text-white/45">
-                {t(`type.${selected.type}`)}
-              </span>
-            </div>
-
-            {/* Aperçu dynamique adapté au type d'article */}
-            {selected.type === "card" && (
-              <div className="mt-6 overflow-hidden rounded-xl border border-white/15 bg-black p-4">
-                <div className="relative aspect-[1000/360] w-full overflow-hidden rounded-lg border border-white/10">
-                  {selected.preview ? (
-                    <img src={selected.preview} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="h-full w-full bg-gradient-to-r from-dbz-card to-dbz-bg" />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent" />
-                  <div className="absolute inset-y-0 left-4 flex items-center gap-4">
-                    <div
-                      className="h-14 w-14 sm:h-16 sm:w-16 rounded-full border-2 bg-black/60 flex items-center justify-center font-saiyan text-2xl text-white"
-                      style={{
-                        borderColor: (selected.meta?.accent as string) || "var(--color-dbz-orange)",
-                      }}
-                    >
-                      {PREVIEW_AVATAR_GLYPH}
-                    </div>
-                    <div>
-                      <p className="text-sm sm:text-base font-bold text-white">Son Goku</p>
-                      <p className="text-[11px] sm:text-xs text-dbz-yellow font-scouter">
-                        {t("previewCardStats")}
-                      </p>
-                      <span
-                        className="mt-1 inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase"
-                        style={{
-                          background: `color-mix(in srgb, ${(selected.meta?.accent as string) || "var(--color-dbz-orange)"} 20%, transparent)`,
-                          color: (selected.meta?.accent as string) || "var(--color-dbz-orange)",
-                        }}
-                      >
-                        {selected.name}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {selected.type === "banner" && (
-              <div className="mt-6 overflow-hidden rounded-xl border border-white/15 bg-black">
-                {selected.preview ? (
-                  <img src={selected.preview} alt="" className="aspect-[3/1] w-full object-cover" />
-                ) : (
-                  <div className="aspect-[3/1] flex items-center justify-center text-zinc-500">
-                    {t("type.banner")}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {selected.type === "badge" && (
-              <div className="mt-6 rounded-xl border border-fuchsia-500/30 bg-dbz-bg p-6 flex flex-col items-center justify-center text-center">
-                {selected.preview ? (
-                  <img
-                    src={selected.preview}
-                    alt=""
-                    className="h-20 w-20 object-contain drop-shadow"
-                  />
-                ) : (
-                  <span className="font-saiyan text-5xl text-fuchsia-400">{TYPE_KANJI.badge}</span>
-                )}
-                <p className="mt-3 font-semibold text-white">{selected.name}</p>
-                <p className="text-xs text-zinc-400 mt-1">{t("badgeHint")}</p>
-              </div>
-            )}
-
-            {selected.type === "title" && (
-              <div className="mt-6 rounded-xl border border-purple-500/30 bg-dbz-bg p-6 text-center">
-                <p className="text-[10px] uppercase tracking-widest text-purple-400 font-mono">
-                  {t("titleEquipped")}
-                </p>
-                <p className="mt-2 font-serif italic text-xl font-bold text-amber-300">
-                  {t("quoted", { name: selected.name })}
-                </p>
-                <p className="mt-3 text-xs text-zinc-400">{t("titleHint")}</p>
-              </div>
-            )}
-
-            {selected.type === "color" && (
-              <div
-                className="mt-6 rounded-xl border bg-dbz-bg p-4"
-                style={{ borderColor: `color-mix(in srgb, ${selectedColor} 33%, transparent)` }}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full border border-white/20 bg-gradient-to-br from-dbz-orange to-dbz-yellow" />
-                  <div>
-                    <p className="font-semibold" style={{ color: selectedColor }}>
-                      Son Goku <span className="text-white/40">{t("previewLevel")}</span>
-                    </p>
-                    <p className="text-[10px] uppercase tracking-wider text-white/35">
-                      {t("previewChatMeta")}
-                    </p>
-                  </div>
-                </div>
-                <p
-                  className="mt-4 rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm text-white/80"
-                  style={{ "--sample-color": selectedColor } as CSSProperties}
-                >
-                  {t.rich("colorSample", { name: selected.name, strong: sampleStrong })}
-                </p>
-              </div>
-            )}
-          </div>
-          <div className={`${surface} p-5 md:p-7`}>
-            <p className="text-[10px] uppercase tracking-[.2em] text-dbz-orange">
-              {t("selection")}
-            </p>
-            <h2 className="mt-1 font-saiyan text-2xl text-white">{selected.name}</h2>
-            <p className="mt-3 text-sm leading-6 text-white/55">
-              {selected.description || t("descriptionFallback")}
-            </p>
-            <PriceBlock item={selected} canon={canon} large />
-          </div>
-        </section>
-      )}
-
-      {/* ── Filtres ──────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div
-          tabIndex={0}
-          className="mobile-scroll-x flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-          role="tablist"
-          aria-label={t("filterLabel")}
-          onKeyDown={onTablistKeyDown}
-        >
-          {(["all", ...TYPE_ORDER] as const).map((type) => (
-            <button
-              key={type}
-              type="button"
-              role="tab"
-              aria-selected={filter === type}
-              tabIndex={filter === type ? 0 : -1}
-              onClick={() => setFilter(type)}
-              className={`cible-44 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                filter === type
-                  ? "border-dbz-yellow bg-dbz-yellow/15 text-dbz-yellow"
-                  : "border-white/10 text-white/55 hover:border-dbz-yellow/60 hover:text-white"
-              }`}
-            >
-              {type !== "all" && (
-                <span aria-hidden className="font-saiyan text-[11px] opacity-70">
-                  {TYPE_KANJI[type]}
-                </span>
-              )}
-              {type === "all" ? t("filterAll") : t(`type.${type}`)}
-            </button>
-          ))}
+          <p className="mt-2 text-amber-200/70">{t("ursafFootnote")}</p>
         </div>
-        <label className="sr-only" htmlFor="shop-search">
-          {t("searchLabel")}
-        </label>
-        <input
-          id="shop-search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("searchPlaceholder")}
-          className="min-h-11 rounded-xl border border-white/10 bg-dbz-card px-4 text-sm text-white outline-none placeholder:text-white/30 focus:border-dbz-yellow sm:w-64"
-        />
-      </div>
-      {visibleItems.length === 0 && <VieEmpty kind="shop" />}
+      )}
 
-      {/* ── Catalogue ────────────────────────────────────────────────── */}
-      {TYPE_ORDER.filter((kind) => grouped[kind]?.length).map((type) => {
-        const list = grouped[type]!;
-        const shouldTruncate =
-          filter === "all" && !query.trim() && !expandedTypes[type] && list.length > 8;
-        const displayed = shouldTruncate ? list.slice(0, 8) : list;
-        return (
-          <section key={type} aria-labelledby={`shop-${type}`}>
-            <h2
-              id={`shop-${type}`}
-              className="mb-5 flex items-center gap-2 border-b border-white/10 pb-2 font-saiyan text-2xl uppercase text-dbz-orange"
-            >
-              <span aria-hidden className="text-dbz-yellow/70">
-                {TYPE_KANJI[type]}
-              </span>
-              {t(`section.${type}`, { count: list.length })}
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-              {displayed.map((it) => {
-                const isOwned = owns(it);
-                const isEquipped = equipped(it);
-                const canAfford = (state?.balance ?? 0) >= priceOf(it);
-                const isBusy = busy === it.key;
-                const f = flash?.key === it.key ? flash : null;
-                return (
-                  <article
-                    key={it.key}
-                    className={`vie-glow group flex flex-col overflow-hidden rounded-xl border bg-dbz-card transition-colors hover:border-dbz-yellow ${
-                      selected?.key === it.key ? "border-dbz-yellow/70" : "border-white/10"
-                    }`}
-                  >
-                    {/* L'aperçu est le point d'entrée clavier de la sélection. */}
-                    <button
-                      type="button"
-                      onClick={() => setSelectedKey(it.key)}
-                      aria-pressed={selected?.key === it.key}
-                      aria-label={t("previewItem", { name: it.name })}
-                      className="block w-full text-left"
-                    >
-                      <ItemPreview item={it} />
-                    </button>
-                    <div className="flex flex-1 flex-col p-4">
-                      <h3 className="text-base font-bold leading-tight text-white">{it.name}</h3>
-                      {it.description && (
-                        <p className="mt-1 line-clamp-2 text-xs text-white/50">{it.description}</p>
-                      )}
-                      <PriceBlock item={it} canon={canon} />
-                      <div className="mt-auto pt-3">
-                        {loggedIn !== true ? (
-                          <div className="rounded-xl border border-white/10 p-2 text-center text-[11px] text-white/50">
-                            {loggedIn === null && soldeIndisponible
-                              ? t("purchaseUnavailable")
-                              : t("signInRequired")}
-                          </div>
-                        ) : isEquipped ? (
-                          // Un objet équipé restait figé sur un badge « Équipé » : impossible
-                          // de revenir en arrière (vécu sur les bannières). Le badge est un
-                          // bouton de retrait, l'état « équipé » reste lisible.
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void unequip(it)}
-                            aria-label={t("unequipItem", { name: it.name })}
-                            className="group/eq flex min-h-11 w-full items-center justify-center gap-1 rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-2 text-sm font-bold text-emerald-300 transition-colors hover:border-red-400/60 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
-                          >
-                            {isBusy ? (
-                              <Chargement className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <>
-                                <Coche className="h-4 w-4 group-hover/eq:hidden" />
-                                <span className="group-hover/eq:hidden">{t("equipped")}</span>
-                                <span className="hidden group-hover/eq:inline">{t("unequip")}</span>
-                              </>
-                            )}
-                          </button>
-                        ) : isOwned ? (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void equip(it)}
-                            className="dbz-button w-full justify-center disabled:opacity-50"
-                          >
-                            {isBusy ? <Chargement className="h-4 w-4 animate-spin" /> : t("equip")}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isBusy || !canAfford}
-                            onClick={() => void buy(it)}
-                            className="dbz-button w-full justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            {isBusy ? (
-                              <Chargement className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <>
-                                <Sac className="h-4 w-4" />
-                                {canAfford ? t("buy") : t("insufficient")}
-                              </>
-                            )}
-                          </button>
-                        )}
-                        {loggedIn && state && (
-                          <button
-                            type="button"
-                            onClick={() => setGiftItem(it)}
-                            className="mt-1.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
-                          >
-                            <Gift className="h-3 w-3 shrink-0" aria-hidden />
-                            <span>{t("giftToMember")}</span>
-                          </button>
-                        )}
-                        {f && (
-                          <p
-                            role="status"
-                            className={`mt-1.5 text-center text-[11px] ${f.ok ? "text-emerald-300" : "text-red-300"}`}
-                          >
-                            {f.msg}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+      {/* ── 2. Today's Spotlight (3 High-Rarity Featured Picks) ── */}
+      {dailySelection.featured.length > 0 && (
+        <section aria-labelledby="shop-featured-heading" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="font-scouter text-xs font-bold uppercase tracking-[0.22em] text-dbz-yellow">
+                {t("daily.featuredEyebrow")}
+              </p>
+              <h2
+                id="shop-featured-heading"
+                className="mt-0.5 font-display text-2xl font-bold text-white sm:text-3xl"
+              >
+                {t("daily.featuredTitle")}
+              </h2>
             </div>
-            {shouldTruncate && (
-              <div className="mt-4 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setExpandedTypes((prev) => ({ ...prev, [type]: true }))}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dbz-orange/45 bg-dbz-orange/15 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-dbz-orange/25"
-                >
-                  + {list.length - displayed.length} ({list.length})
-                </button>
-              </div>
-            )}
-          </section>
-        );
-      })}
-
-      {/* ── Galerie d'images d'épisodes (GIF), Databooks & Tomes Manga ── */}
-      <section className={`${surface} space-y-5 p-5 md:p-7`}>
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
-          <div>
-            <p className="font-scouter text-[11px] uppercase tracking-[.22em] text-cyan-300">
-              {t("mediaEyebrow")}
-            </p>
-            <h2 className="mt-1 font-saiyan text-3xl text-white">{t("mediaTitle")}</h2>
-            <p className="mt-1 text-xs text-white/55">{t("mediaLead")}</p>
+            <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-xs text-white/75">
+              {dayKey}
+            </span>
           </div>
-          <input
-            type="search"
-            value={mediaQuery}
-            onChange={(e) => setMediaQuery(e.target.value)}
-            placeholder={t("mediaSearchPlaceholder")}
-            className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none sm:w-72"
-          />
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid gap-4 md:grid-cols-3">
+            {dailySelection.featured.map((it) =>
+              renderShopCard(it, { spotlight: true, availableToday: true }),
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ── 3. Store Sections Tabs (Daily Aisles / Daily Media / My Vault / Out-of-Stock Archive) ── */}
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-dbz-card p-3">
+          <div className="flex flex-wrap gap-2">
             {(
               [
-                ["all", t("mediaFilterAll")],
-                ["episode", t("mediaFilterEpisode")],
-                ["databook", t("mediaFilterDatabook")],
-                ["manga", t("mediaFilterManga")],
+                ["daily", t("daily.tabToday", { count: dailySelection.dailyItems.length })],
+                ["media", t("daily.tabMedia")],
+                ["vault", t("daily.tabOwned", { count: ownedCatalogItems.length })],
+                ["archive", t("daily.tabArchive", { count: dailySelection.vaultItems.length })],
               ] as const
-            ).map(([k, label]) => (
+            ).map(([tabId, label]) => (
               <button
-                key={k}
+                key={tabId}
                 type="button"
-                onClick={() => setMediaKind(k)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                  mediaKind === k
-                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                    : "border-white/10 bg-black/40 text-white/65 hover:text-white"
+                onClick={() => setSectionTab(tabId)}
+                className={`min-h-10 rounded-xl px-4 text-xs font-extrabold transition-colors ${
+                  sectionTab === tabId
+                    ? "bg-gradient-to-r from-dbz-orange to-dbz-yellow text-encre shadow-sm"
+                    : "border border-white/10 bg-black/30 text-white/80 hover:border-dbz-orange/50 hover:text-white"
                 }`}
               >
                 {label}
@@ -859,336 +876,247 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-1">
-            {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
+          {sectionTab !== "media" && (
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+              className="min-h-10 w-full rounded-xl border border-white/15 bg-black/45 px-3.5 text-xs text-white placeholder:text-white/45 focus:border-dbz-yellow focus:outline-none sm:w-64"
+            />
+          )}
+        </div>
+
+        {/* Category Aisle Chips for Cosmetic Tabs */}
+        {sectionTab !== "media" && (
+          <div className="flex flex-wrap gap-2" aria-label={t("filterLabel")}>
+            <button
+              type="button"
+              onClick={() => setTypeFilter("all")}
+              className={`min-h-9 rounded-full border px-3.5 text-xs font-bold transition-colors ${
+                typeFilter === "all"
+                  ? "border-dbz-yellow bg-dbz-yellow/20 text-dbz-yellow"
+                  : "border-white/12 bg-black/35 text-white/75 hover:border-white/30 hover:text-white"
+              }`}
+            >
+              {t("filterAll")}
+            </button>
+            {TYPE_ORDER.map((typeKey) => (
               <button
-                key={ser || "ALL"}
+                key={typeKey}
                 type="button"
-                onClick={() => setMediaSeries(ser)}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
-                  mediaSeries === ser
-                    ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
-                    : "border-white/10 bg-black/30 text-white/55 hover:text-white"
+                onClick={() => setTypeFilter(typeKey)}
+                className={`min-h-9 rounded-full border px-3.5 text-xs font-bold transition-colors ${
+                  typeFilter === typeKey
+                    ? TYPE_ACCENTS[typeKey]
+                    : "border-white/12 bg-black/35 text-white/75 hover:border-white/30 hover:text-white"
                 }`}
               >
-                {ser === "" ? t("allSeries") : ser === "DB_DAIMA" ? t("seriesDaima") : ser}
+                {t(`type.${typeKey}`)}
               </button>
             ))}
           </div>
-        </div>
+        )}
 
-        {mediaFlash && (
-          <div
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
-              mediaFlash.ok
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                : "border-red-500/40 bg-red-500/10 text-red-300"
-            }`}
-          >
-            {mediaFlash.msg}
+        {/* TAB 1: Today's Rotating Aisles */}
+        {sectionTab === "daily" && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {dailyFiltered.map((it) => renderShopCard(it, { availableToday: true }))}
+            {dailyFiltered.length === 0 && (
+              <p className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
+                {t("daily.emptyFilter")}
+              </p>
+            )}
           </div>
         )}
 
-        {mediaLoading && mediaItems.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-xs text-white/50">
-            <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
-            {t("mediaLoading")}
-          </div>
-        ) : mediaItems.length === 0 ? (
-          <p className="py-10 text-center text-xs text-white/45">{t("mediaEmpty")}</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-              {mediaItems.map((item) => {
-                const rarity = RARITY_META[item.rarity];
-                const isOwned =
-                  item.owned ||
-                  Boolean(state?.owned.some((o) => o.type === "card_media" && o.key === item.key));
-                const isBusy = buyingMediaKey === item.key;
-                const canAfford = state ? state.balance >= item.price : false;
-                return (
-                  <article
-                    key={item.key}
-                    className={`flex flex-col overflow-hidden rounded-xl border bg-black/40 ${rarity.border}`}
+        {/* TAB 2: Daily Media Showcase (Episodes, Manga, Databooks) */}
+        {sectionTab === "media" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["all", t("mediaFilterAll")],
+                    ["episode", t("mediaFilterEpisode")],
+                    ["databook", t("mediaFilterDatabook")],
+                    ["manga", t("mediaFilterManga")],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setMediaKind(k)}
+                    className={`min-h-9 rounded-full border px-3.5 text-xs font-bold transition-colors ${
+                      mediaKind === k
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-white/12 bg-black/35 text-white/75 hover:text-white"
+                    }`}
                   >
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      <span
-                        className={`absolute left-2 top-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${rarity.badge}`}
-                      >
-                        {rarity.label}
-                      </span>
-                      <span className="absolute right-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
-                        {item.kind === "databook_cover"
-                          ? t("kindDatabook")
-                          : item.kind === "manga_cover"
-                            ? t("kindManga")
-                            : t("kindEpisode")}
-                      </span>
-                    </div>
-                    <div className="flex flex-1 flex-col justify-between p-3">
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="search"
+                value={mediaQuery}
+                onChange={(e) => setMediaQuery(e.target.value)}
+                placeholder={t("mediaSearchPlaceholder")}
+                className="min-h-10 w-full rounded-xl border border-white/15 bg-black/45 px-3.5 text-xs text-white placeholder:text-white/45 focus:border-sky-400 focus:outline-none sm:w-64"
+              />
+            </div>
+
+            {(mediaKind === "all" || mediaKind === "episode" || mediaKind === "manga") && (
+              <div className="flex flex-wrap gap-1.5">
+                {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
+                  <button
+                    key={ser || "ALL"}
+                    type="button"
+                    onClick={() => setMediaSeries(ser)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                      mediaSeries === ser
+                        ? "border-dbz-orange bg-dbz-orange/20 text-dbz-yellow"
+                        : "border-white/10 bg-black/35 text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {ser === "" ? t("allSeries") : ser === "DB_DAIMA" ? t("seriesDaima") : ser}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {mediaFlash && (
+              <p
+                className={`rounded-xl border p-3 text-xs font-semibold ${
+                  mediaFlash.ok
+                    ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                    : "border-red-400/40 bg-red-500/15 text-red-200"
+                }`}
+              >
+                {mediaFlash.msg}
+              </p>
+            )}
+
+            {mediaLoading ? (
+              <p className="flex items-center gap-2 py-8 text-sm text-white/65">
+                <Chargement size={16} className="animate-spin text-sky-400" aria-hidden />
+                {t("mediaLoading")}
+              </p>
+            ) : mediaItems.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
+                {t("mediaEmpty")}
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {mediaItems.map((item) => {
+                  const rarity = rarityForPrice(item.price);
+                  const meta = RARITY_META[rarity];
+                  const isBuying = buyingMediaKey === item.key;
+                  const canAfford = state ? state.balance >= item.price : true;
+                  return (
+                    <article
+                      key={item.key}
+                      className={`shop-card flex flex-col justify-between rounded-2xl border p-3 ${RARITY_CARD_CLASS[rarity]} ${meta.border}`}
+                    >
                       <div>
-                        <p className="truncate text-xs font-bold text-white" title={item.title}>
+                        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/60">
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                          <span
+                            className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${meta.badge}`}
+                          >
+                            {t(RARITY_KEY[rarity])}
+                          </span>
+                        </div>
+                        <p className="mt-2.5 truncate text-xs font-bold text-white" title={item.title}>
                           {item.title}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-white/50">{item.subtitle}</p>
+                        <p className="truncate text-[11px] text-white/65">{item.subtitle}</p>
                       </div>
                       <div className="mt-3">
-                        {isOwned ? (
-                          <span className="flex w-full items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 py-1.5 text-xs font-semibold text-emerald-300">
-                            <Coche className="h-3.5 w-3.5" /> {t("owned")}
+                        {item.owned ? (
+                          <span className="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-xs font-bold text-emerald-200">
+                            <Coche size={13} aria-hidden />
+                            {t("owned")}
                           </span>
                         ) : loggedIn === false ? (
-                          <span className="block text-center text-[11px] text-white/45">
+                          <Link
+                            href="/signin?callbackURL=%2Fshop"
+                            className="toriyama-btn-secondary inline-flex min-h-9 w-full items-center justify-center normal-case tracking-normal text-xs font-bold"
+                          >
                             {t("signInToBuyShort", { price: formatZeni(item.price, locale) })}
-                          </span>
+                          </Link>
                         ) : (
                           <button
                             type="button"
-                            disabled={isBusy || !canAfford}
+                            disabled={isBuying || !canAfford || loggedIn === null}
                             onClick={() => void buyMediaItem(item)}
-                            className="w-full rounded-lg border border-dbz-orange/60 bg-dbz-orange/15 py-1.5 text-xs font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="toriyama-btn min-h-9 w-full normal-case tracking-normal text-xs font-extrabold disabled:opacity-45"
                           >
-                            {isBusy
+                            {isBuying
                               ? t("buying")
                               : t("buyWithPrice", { price: formatZeni(item.price, locale) })}
                           </button>
                         )}
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {mediaHasMore && (
-              <div className="flex justify-center pt-2">
-                <button
-                  type="button"
-                  disabled={mediaLoading}
-                  onClick={() => {
-                    const nextOffset = mediaOffset + 36;
-                    setMediaOffset(nextOffset);
-                    void loadShopMedia({
-                      kind: mediaKind,
-                      series: mediaSeries,
-                      q: mediaQuery,
-                      offset: nextOffset,
-                      append: true,
-                    });
-                  }}
-                  className="rounded-xl border border-white/15 bg-white/5 px-5 py-2 text-xs font-semibold text-white hover:border-cyan-400/60 hover:bg-cyan-500/15 disabled:opacity-50"
-                >
-                  {mediaLoading ? t("mediaLoadingBtn") : t("loadMoreMedia")}
-                </button>
+                    </article>
+                  );
+                })}
               </div>
             )}
-          </>
+          </div>
+        )}
+
+        {/* TAB 3: Member's Owned Vault (Equip/Unequip anytime) */}
+        {sectionTab === "vault" && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {vaultFiltered.map((it) =>
+              renderShopCard(it, { availableToday: dailySelection.activeKeys.has(it.key) }),
+            )}
+            {vaultFiltered.length === 0 && (
+              <p className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
+                {loggedIn === false ? t("signInToBuy") : t("daily.vaultEmpty")}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: Out-of-Stock Archive (Shows rare items waiting for future rotations) */}
+        {sectionTab === "archive" && (
+          <div className="space-y-4">
+            <p className="rounded-xl border border-white/12 bg-black/35 px-4 py-3 text-xs leading-relaxed text-white/75">
+              {t("daily.archiveExplain")}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {archiveFiltered.map((it) => renderShopCard(it, { availableToday: false }))}
+              {archiveFiltered.length === 0 && (
+                <p className="col-span-full rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/70">
+                  {t("daily.emptyFilter")}
+                </p>
+              )}
+            </div>
+          </div>
         )}
       </section>
-      {giftItem && (
+
+      {giftItem && giftItem.type !== "quote" && (
         <ShopGiftModal
           itemKey={giftItem.key}
           itemName={giftItem.name}
           priceLabel={formatZeni(priceOf(giftItem), locale)}
           onClose={() => setGiftItem(null)}
-          onGifted={(newBalance, recipientName) => {
-            setState((prev) => (prev ? { ...prev, balance: newBalance } : prev));
-            setFlash({
-              key: giftItem.key,
-              ok: true,
-              msg: `🎁 « ${giftItem.name} » offert à ${recipientName} !`,
-            });
+          onGifted={(newBalance) => {
+            setGiftItem(null);
+            setState((s) => (s ? { ...s, balance: newBalance } : s));
+            void refresh();
           }}
         />
       )}
-    </div>
-  );
-}
-
-/** Prix du jour, prix de base barré s'il a bougé, et repère canon. */
-function PriceBlock({
-  item,
-  canon,
-  large = false,
-}: {
-  item: ShopItem;
-  canon: readonly CanonPrice[];
-  large?: boolean;
-}) {
-  const t = useTranslations("shop");
-  const format = useFormatter();
-  const locale = useLocale();
-  const price = priceOf(item);
-  const moved = price !== item.price;
-  const eq = canonEquivalent(price, canon);
-  return (
-    <div className={`mt-3 border-t border-white/10 pt-3 ${large ? "mt-6 pt-4" : ""}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[10px] uppercase tracking-wider text-white/40">
-          {t("priceToday")}
-        </span>
-        <span className="text-right">
-          {moved && <s className="mr-2 text-xs text-white/35">{formatZeni(item.price, locale)}</s>}
-          <strong className={`font-saiyan text-dbz-yellow ${large ? "text-3xl" : "text-xl"}`}>
-            {formatZeni(price, locale)}
-          </strong>
-        </span>
-      </div>
-      {eq && (
-        <p className="mt-1 text-right text-[11px] text-white/40">
-          ≈ {format.number(eq.times, ONE_DECIMAL)} × {eq.price.label}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Aperçu « exemple si achat » selon le type d'article. */
-function ItemPreview({ item }: { item: ShopItem }) {
-  const t = useTranslations("shop");
-  // 1. Badge : l'emblème vectoriel seul, centré
-  if (item.type === "badge") {
-    return (
-      <div className="flex aspect-[16/9] items-center justify-center border-b border-white/10 bg-gradient-to-b from-fuchsia-950/20 to-black/60 p-3">
-        {item.preview ? (
-          <img
-            src={item.preview}
-            alt={item.name}
-            loading="lazy"
-            className="h-20 w-20 object-contain transition-transform duration-300 group-hover:scale-110 drop-shadow"
-          />
-        ) : (
-          <span className="font-saiyan text-4xl text-fuchsia-400">
-            {item.name.match(/[\u3400-\u9FFF]/)?.[0] ?? TYPE_KANJI.badge}
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  // 2. Thème de carte de profil : aperçu de fond + pastille thème
-  if (item.type === "card") {
-    const accent = (item.meta?.accent as string) || "var(--color-dbz-yellow)";
-    return (
-      <div className="relative aspect-[16/9] overflow-hidden border-b border-white/10 bg-black">
-        {item.preview ? (
-          <img
-            src={item.preview}
-            alt={item.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div
-            className="h-full w-full"
-            style={{
-              background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 27%, transparent), var(--color-dbz-bg))`,
-            }}
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-        <div className="absolute bottom-2 left-2 flex items-center gap-2">
-          <div
-            className="h-7 w-7 rounded-full border bg-black/60 flex items-center justify-center text-xs font-bold"
-            style={{ borderColor: accent, color: accent }}
-          >
-            {TYPE_KANJI.card}
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-white leading-tight">{item.name}</div>
-            <div className="text-[9px] text-white/50">{t("cardTheme")}</div>
-          </div>
-        </div>
-        <span
-          className="absolute right-2 top-2 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black"
-          style={{ background: accent }}
-        >
-          {t("themeTag")}
-        </span>
-      </div>
-    );
-  }
-
-  // 3. Titre honorifique : plaque de titre stylisée
-  if (item.type === "title") {
-    return (
-      <div className="relative flex aspect-[16/9] flex-col items-center justify-center border-b border-white/10 bg-gradient-to-br from-dbz-card via-black to-dbz-bg p-4 text-center">
-        <span className="text-[9px] uppercase tracking-[.25em] text-purple-400 font-mono">
-          {t("warriorTitle")}
-        </span>
-        <span className="mt-1.5 font-serif italic text-sm font-bold text-amber-200 line-clamp-2 px-2">
-          {t("quoted", { name: item.name })}
-        </span>
-        <span className="absolute bottom-2 right-2 text-[10px] font-saiyan text-purple-400/50">
-          {TYPE_KANJI.title}
-        </span>
-      </div>
-    );
-  }
-
-  // 4. Bannière
-  if (item.preview) {
-    return (
-      <div className="relative aspect-[16/9] overflow-hidden border-b border-white/10 bg-black">
-        <img
-          src={item.preview}
-          alt={item.name}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-        <div className="absolute bottom-2 left-2 flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full border border-white/70 bg-white/20" />
-          <div>
-            <div className="h-2 w-16 rounded bg-white/70" />
-            <div className="mt-1 h-1.5 w-10 rounded bg-dbz-yellow/80" />
-          </div>
-        </div>
-        <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/70">
-          {t("type.banner")}
-        </span>
-      </div>
-    );
-  }
-
-  // 5. Couleur
-  if (item.type === "color") {
-    return (
-      <div
-        className="flex aspect-[16/9] items-center justify-center border-b border-white/10"
-        style={{ background: item.roleColor ?? "var(--color-dbz-purple)" }}
-      >
-        <span className="rounded bg-black/40 px-2 py-1 text-xs font-bold uppercase tracking-widest text-white">
-          {item.roleColor ?? t("nameColor")}
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex aspect-[16/9] items-center justify-center gap-2 border-b border-white/10 bg-black/40">
-      <span
-        aria-hidden
-        className="font-saiyan text-2xl"
-        style={{ color: item.roleColor ?? "var(--color-dbz-amber)" }}
-      >
-        {TYPE_KANJI[item.type]}
-      </span>
-      <span
-        className="rounded-xl border px-3 py-1 text-sm font-bold"
-        style={{
-          borderColor: item.roleColor ?? "var(--color-dbz-amber)",
-          color: item.roleColor ?? "var(--color-dbz-amber)",
-        }}
-      >
-        {item.name}
-      </span>
     </div>
   );
 }

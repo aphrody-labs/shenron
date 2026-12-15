@@ -11,6 +11,7 @@ import {
   DEFAULT_CARD_STYLE,
   clampCropConfig,
   discordColorIntToHex,
+  enforcePaidShopPrice,
   parseCardMediaKey,
   priceForDatabookCover,
   priceForEpisodeCover,
@@ -23,6 +24,7 @@ import {
   type ProfileCardCropConfig,
   type ProfileCardPreset,
   type ProfileCardStyleConfig,
+  type ShopItemType,
 } from "@/lib/profile-card-media";
 import { PROFILE_CARD_THEMES } from "@/lib/profile-card-svg";
 
@@ -46,7 +48,7 @@ function toNumber(v: unknown, fallback = 0): number {
 
 export interface StudioShopItem {
   key: string;
-  type: "card" | "badge" | "color" | "title" | "banner";
+  type: ShopItemType;
   name: string;
   description: string | null;
   price: number;
@@ -55,6 +57,7 @@ export interface StudioShopItem {
   roleName: string | null;
   roleColor: string | null;
   preview?: string;
+  meta?: Record<string, unknown>;
 }
 
 export interface StudioEquippedState {
@@ -563,7 +566,11 @@ export async function readProfileCardBg(discordId: string): Promise<ProfileCardC
   return (await readProfileCardPrefs(discordId)).customBg;
 }
 
-/** Updates one or more profile card preference keys in `user_preferences`. */
+/**
+ * Atomically merges one or more profile card preference keys in `public.user_preferences`.
+ * Uses PostgreSQL JSONB concatenation (`||`) and key removal (`-`) inside a single
+ * UPSERT statement so concurrent saves or partial reads can never wipe unrelated keys.
+ */
 export async function writeProfileCardPrefs(
   discordId: string,
   patch: {
@@ -573,51 +580,89 @@ export async function writeProfileCardPrefs(
   },
 ): Promise<void> {
   const identity = `d:${discordId}`;
-  const existingRes = await db
-    .execute(sql`
-      SELECT id, prefs
-      FROM public.user_preferences
-      WHERE identity = ${identity}
-      LIMIT 1
-    `)
-    .catch(() => []);
-  const existing = toRows<{ id: string; prefs: Record<string, unknown> | null }>(existingRes)[0];
-  const nextPrefs: Record<string, unknown> = { ...existing?.prefs };
+  const setFields: Record<string, unknown> = {};
+  let removeCustomBg = false;
 
   if ("customBg" in patch) {
     if (patch.customBg) {
-      nextPrefs.profileCardBg = {
+      setFields.profileCardBg = {
         mediaKey: patch.customBg.mediaKey,
         imageUrl: patch.customBg.imageUrl,
         title: patch.customBg.title ?? null,
         ...clampCropConfig(patch.customBg),
       };
     } else {
-      delete nextPrefs.profileCardBg;
+      removeCustomBg = true;
     }
   }
   if (patch.style) {
-    nextPrefs.profileCardStyle = sanitizeCardStyle(patch.style);
+    setFields.profileCardStyle = sanitizeCardStyle(patch.style);
   }
   if (patch.presets) {
-    nextPrefs.profileCardPresets = patch.presets.slice(0, 3);
+    setFields.profileCardPresets = patch.presets.slice(0, 3);
   }
 
-  const jsonPayload = JSON.stringify(nextPrefs);
-  if (existing) {
-    await db.execute(sql`
-      UPDATE public.user_preferences
-      SET prefs = ${jsonPayload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
-      WHERE identity = ${identity}
-    `);
-  } else {
-    const newId = `cp_${discordId}_${Date.now().toString(36)}`;
+  const patchJson = JSON.stringify(setFields);
+  const newId = `cp_${discordId}_${Date.now().toString(36)}`;
+
+  if (removeCustomBg) {
     await db.execute(sql`
       INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
-      VALUES (${newId}, ${identity}, ${discordId}, ${jsonPayload}::jsonb, 0, CURRENT_TIMESTAMP)
+      VALUES (${newId}, ${identity}, ${discordId}, ${patchJson}::jsonb, 0, CURRENT_TIMESTAMP)
       ON CONFLICT (identity) DO UPDATE
-      SET prefs = ${jsonPayload}::jsonb, "updatedAt" = CURRENT_TIMESTAMP
+      SET prefs = (COALESCE(public.user_preferences.prefs, '{}'::jsonb) - 'profileCardBg') || ${patchJson}::jsonb,
+          "updatedAt" = CURRENT_TIMESTAMP
     `);
+  } else {
+    await db.execute(sql`
+      INSERT INTO public.user_preferences (id, identity, "userId", prefs, "eventCount", "updatedAt")
+      VALUES (${newId}, ${identity}, ${discordId}, ${patchJson}::jsonb, 0, CURRENT_TIMESTAMP)
+      ON CONFLICT (identity) DO UPDATE
+      SET prefs = COALESCE(public.user_preferences.prefs, '{}'::jsonb) || ${patchJson}::jsonb,
+          "updatedAt" = CURRENT_TIMESTAMP
+    `);
+  }
+}
+
+/** Ensures a `bot.users` row exists for a signed-in Discord member before updating equipped slots. */
+export async function ensureBotUserRow(discordId: string, username?: string | null): Promise<void> {
+  const nowMs = Date.now();
+  const safeName = username?.trim().slice(0, 64) || `Guerrier_${discordId.slice(-4)}`;
+  await db.execute(sql`
+    INSERT INTO bot.users (id, username, xp, level, zeni, created_at, updated_at)
+    VALUES (${discordId}, ${safeName}, 0, 1, 0, ${nowMs}, ${nowMs})
+    ON CONFLICT (id) DO NOTHING
+  `);
+}
+
+/** Reads fresh equipped cosmetic slots straight from PostgreSQL (bypassing HTTP caches). */
+export async function readFreshEquippedFromDb(
+  discordId: string,
+): Promise<StudioEquippedState | null> {
+  try {
+    const res = await db.execute(sql`
+      SELECT equipped_card, equipped_badge, equipped_color, equipped_title, equipped_banner
+      FROM bot.users
+      WHERE id = ${discordId}
+      LIMIT 1
+    `);
+    const row = toRows<{
+      equipped_card: string | null;
+      equipped_badge: string | null;
+      equipped_color: string | null;
+      equipped_title: string | null;
+      equipped_banner: string | null;
+    }>(res)[0];
+    if (!row) return null;
+    return {
+      card: row.equipped_card ?? null,
+      badge: row.equipped_badge ?? null,
+      color: row.equipped_color ?? null,
+      title: row.equipped_title ?? null,
+      banner: row.equipped_banner ?? null,
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -661,7 +706,8 @@ export async function readMergedShopCatalogFromDb(): Promise<StudioShopItem[]> {
   const shopItems: StudioShopItem[] = [];
 
   for (const s of shopRes) {
-    if (!["card", "badge", "color", "title", "banner"].includes(s.type)) continue;
+    if (!["card", "badge", "color", "title", "banner", "quote"].includes(s.type)) continue;
+    const itemType = s.type as ShopItemType;
     seenKeys.add(s.key);
     let parsedMeta: Record<string, unknown> = {};
     if (s.meta) {
@@ -694,10 +740,10 @@ export async function readMergedShopCatalogFromDb(): Promise<StudioShopItem[]> {
         ? `/${rawPreview.slice("assets/".length)}`
         : assetUrl(rawPreview)
       : undefined;
-    const price = toNumber(s.price, 0);
+    const price = enforcePaidShopPrice(toNumber(s.price, 0), itemType);
     shopItems.push({
       key: s.key,
-      type: s.type as StudioShopItem["type"],
+      type: itemType,
       name: s.name,
       description: s.description ?? null,
       price,
@@ -706,21 +752,24 @@ export async function readMergedShopCatalogFromDb(): Promise<StudioShopItem[]> {
       roleName: s.role_name ?? null,
       roleColor,
       preview,
+      meta: Object.keys(parsedMeta).length > 0 ? parsedMeta : undefined,
     });
   }
 
   for (const extra of CURATED_SHOP_EXTRAS) {
     if (seenKeys.has(extra.key)) continue;
+    const price = enforcePaidShopPrice(extra.price, extra.type);
     shopItems.push({
       key: extra.key,
       type: extra.type,
       name: extra.name,
       description: extra.description,
-      price: extra.price,
-      rarity: rarityForPrice(extra.price),
+      price,
+      rarity: rarityForPrice(price),
       roleId: null,
       roleName: null,
       roleColor: null,
+      meta: extra.meta,
     });
   }
 

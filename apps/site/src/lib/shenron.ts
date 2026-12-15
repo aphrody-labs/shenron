@@ -115,7 +115,7 @@ export function xpProgressPercent(progress: ShenronUser["xpProgress"] | undefine
 
 export interface ShenronShopItem {
   key: string;
-  type: "card" | "badge" | "color" | "title" | "banner";
+  type: "card" | "badge" | "color" | "title" | "banner" | "quote";
   name: string;
   description: string | null;
   price: number;
@@ -125,6 +125,7 @@ export interface ShenronShopItem {
   preview?: string; // URL relative CDN site (ex: /banners/banner-01.jpg)
   /** Prix du jour, indexé sur l'inflation (égal à `price` quand elle est inactive). */
   effectivePrice?: number;
+  meta?: Record<string, unknown>;
 }
 
 /** Repère de prix canon, avec la planche qui l'imprime. */
@@ -845,17 +846,21 @@ async function readShopCatalogFromDb(): Promise<ShenronShopItem[]> {
       roleId: it.roleId,
       roleColor: it.roleColor ?? undefined,
       preview: it.preview,
+      meta: it.meta,
     }));
   } catch {
     return [];
   }
 }
 
-/** Catalogue + état économique (indice des prix, repères canon). */
+/** Catalogue complet (API publique + titres/badges/citations curatés payants) + état économique. */
 export async function getShenronShopCatalog(): Promise<{
   items: ShenronShopItem[];
   economy: ShopEconomy | null;
 }> {
+  const { enforcePaidShopPrice } = await import("@/lib/profile-card-media");
+  let apiItems: ShenronShopItem[] = [];
+  let economy: ShopEconomy | null = null;
   try {
     const res = await fetch(`${SHENRON_API_URL}/api/public/shop`, {
       next: { revalidate: 60 },
@@ -863,15 +868,43 @@ export async function getShenronShopCatalog(): Promise<{
     });
     if (res.ok) {
       const data = (await res.json()) as { items?: ShenronShopItem[]; economy?: ShopEconomy };
-      if (data.items && data.items.length > 0) {
-        return { items: data.items, economy: data.economy ?? null };
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        apiItems = data.items;
+        economy = data.economy ?? null;
       }
     }
   } catch {
     // Fall through to Hyperdrive PostgreSQL catalog read.
   }
-  const items = await readShopCatalogFromDb();
-  return { items, economy: null };
+
+  const dbItems = await readShopCatalogFromDb();
+  const byKey = new Map<string, ShenronShopItem>();
+
+  for (const item of apiItems) {
+    const paidBase = enforcePaidShopPrice(item.price, item.type);
+    const paidEffective = enforcePaidShopPrice(item.effectivePrice ?? item.price, item.type);
+    byKey.set(item.key, {
+      ...item,
+      price: paidBase,
+      effectivePrice: paidEffective,
+    });
+  }
+
+  for (const item of dbItems) {
+    if (byKey.has(item.key)) continue;
+    const paidPrice = enforcePaidShopPrice(item.price, item.type);
+    const indexedPrice =
+      economy?.inflationEnabled && Number.isFinite(economy.priceIndex) && economy.priceIndex > 0
+        ? enforcePaidShopPrice(Math.round(paidPrice * economy.priceIndex), item.type)
+        : paidPrice;
+    byKey.set(item.key, {
+      ...item,
+      price: paidPrice,
+      effectivePrice: indexedPrice,
+    });
+  }
+
+  return { items: [...byKey.values()], economy };
 }
 
 export async function getShenronLeaderboardResult(

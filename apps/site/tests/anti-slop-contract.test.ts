@@ -1016,4 +1016,28 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(lint.exitCode).toBe(0);
     expect(lint.stdout.toString()).not.toContain("unicorn/no-useless-fallback-in-spread");
   });
+
+  it("keeps Profile Card Studio persistence atomic, fresh, and safe from draft overwrite races", () => {
+    const studioDb = readFileSync(join(SITE_SRC, "lib", "profile-card-studio-db.ts"), "utf8");
+    const cardRoute = readFileSync(
+      join(SITE_SRC, "app", "api", "public", "profile", "[discordId]", "card.png", "route.ts"),
+      "utf8",
+    );
+    const customizer = readFileSync(
+      join(SITE_SRC, "components", "profile", "ProfileCardCustomizer.tsx"),
+      "utf8",
+    );
+
+    // Atomic JSONB merge in writeProfileCardPrefs (no read-modify-write overwrite race).
+    expect(studioDb).toContain("COALESCE(public.user_preferences.prefs, '{}'::jsonb)");
+    expect(studioDb).toContain("ensureBotUserRow");
+    expect(studioDb).toContain("readFreshEquippedFromDb");
+
+    // Card renderer reads fresh DB equipped state sequentially (no concurrent Promise.all on Hyperdrive).
+    expect(cardRoute).toContain("readFreshEquippedFromDb");
+    expect(cardRoute).not.toContain("Promise.all([\n    resolveColorHexFromDb");
+
+    // Client editor guards unsaved drafts against late initial fetches.
+    expect(customizer).toContain("userDirtyRef");
+  });
 });

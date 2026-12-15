@@ -21,6 +21,8 @@ import {
   type CardStatKey,
 } from "@/lib/profile-card-media";
 import {
+  readFreshEquippedFromDb,
+  readMergedShopCatalogFromDb,
   readProfileCardPrefs,
   resolveCardMediaByKey,
   resolveColorHexFromDb,
@@ -294,6 +296,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
   const sp = req.nextUrl.searchParams;
   const reqOrigin = req.nextUrl.origin;
   const bgKeyParam = sp.get("bgKey");
+  const isLivePreview = sp.get("preview") === "1" || bgKeyParam !== null;
+  const hasCacheBuster = sp.has("v") || sp.has("ts");
   const hasPreviewBg = bgKeyParam !== null;
 
   const result = await getShenronUserResult(discordId);
@@ -303,15 +307,56 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     });
   }
 
-  const rawTheme = sp.get("theme") ?? result.user.equipped?.card ?? "default";
-  const rawBanner =
-    sp.get("banner") ?? (sp.has("theme") ? null : (result.user.equipped?.banner ?? null));
-  const rawColor = sp.get("color") ?? result.user.equipped?.color ?? null;
-  const [resolvedColorHex, savedPrefs] = await Promise.all([
-    resolveColorHexFromDb(rawColor),
-    readProfileCardPrefs(discordId),
-  ]);
+  // Read fresh equipped slots directly from PostgreSQL (sequentially, Hyperdrive-safe)
+  // so saving in the Card Studio reflects immediately without waiting for API HTTP caches.
+  const freshEquipped = await readFreshEquippedFromDb(discordId);
+  const dbEquipped = freshEquipped ?? {
+    card: result.user.equipped?.card ?? null,
+    badge: result.user.equipped?.badge ?? null,
+    color: result.user.equipped?.color ?? null,
+    title: result.user.equipped?.title ?? null,
+    banner: result.user.equipped?.banner ?? null,
+  };
+
+  // In live preview mode, an empty query param (`?badge=&title=&color=`) explicitly means
+  // "unequipped" (`null`), never falling back to the previously saved DB value.
+  const pickSlot = (param: string, fallback: string | null): string | null => {
+    if (sp.has(param)) {
+      const v = sp.get(param)?.trim() ?? "";
+      return v || null;
+    }
+    return fallback;
+  };
+
+  const rawTheme = pickSlot("theme", dbEquipped.card) ?? "default";
+  const rawBanner = sp.has("banner")
+    ? pickSlot("banner", null)
+    : sp.has("theme")
+      ? null
+      : dbEquipped.banner;
+  const rawColor = pickSlot("color", dbEquipped.color);
+  const rawBadge = pickSlot("badge", dbEquipped.badge);
+  const rawTitle = pickSlot("title", dbEquipped.title);
+
+  // Sequential DB reads (never concurrent `Promise.all` on Hyperdrive pg.Client).
+  const resolvedColorHex = await resolveColorHexFromDb(rawColor);
+  const savedPrefs = await readProfileCardPrefs(discordId);
   const activeTheme = resolveProfileCardTheme(rawTheme, resolvedColorHex ?? rawColor);
+
+  // Resolve display labels for equipped title & badge keys (`title_saiyan_prince` -> "Prince des Saiyans").
+  let displayTitle = rawTitle;
+  let displayBadge = rawBadge;
+  if (rawTitle || rawBadge) {
+    const catalog = await readMergedShopCatalogFromDb().catch(() => []);
+    if (rawTitle) {
+      const hit = catalog.find((it) => it.type === "title" && it.key === rawTitle);
+      if (hit) displayTitle = hit.name;
+    }
+    if (rawBadge) {
+      const hit = catalog.find((it) => it.type === "badge" && it.key === rawBadge);
+      if (hit) displayBadge = hit.name;
+    }
+  }
 
   // Duo Fusion Card mode (`?mode=fusion`) when the member has a fusion partner!
   if (sp.get("mode") === "fusion" && result.user.fusion?.partnerId) {
@@ -469,7 +514,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     return NextResponse.json(
       {
         discordId,
-        equipped: result.user.equipped ?? {},
+        equipped: dbEquipped,
         colorHex: resolvedColorHex ?? (rawColor?.startsWith("#") ? rawColor : null),
         customBg: effectiveCustomBg,
         style: effectiveStyle,
@@ -510,10 +555,13 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
       : null;
 
   const svg = renderOfficialProfileCardSvg({
-    user: result.user,
+    user: {
+      ...result.user,
+      equipped: dbEquipped,
+    },
     theme: rawTheme,
-    badge: sp.get("badge"),
-    title: sp.get("title"),
+    badge: displayBadge,
+    title: displayTitle,
     color: resolvedColorHex ?? rawColor,
     rank: extraStats.rank,
     messageCount: extraStats.messageCount,
@@ -527,7 +575,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     status: 200,
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
-      "cache-control": hasPreviewBg ? "no-store" : "public, max-age=30, stale-while-revalidate=120",
+      "cache-control":
+        isLivePreview || hasCacheBuster
+          ? "private, no-store, max-age=0"
+          : "public, max-age=30, stale-while-revalidate=120",
       "x-content-type-options": "nosniff",
       "x-card-bg": customBg ? `embedded:${bgLoad.reason}` : `gradient-only:${bgLoad.reason}`,
     },

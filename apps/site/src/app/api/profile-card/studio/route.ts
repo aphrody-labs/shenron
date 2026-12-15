@@ -4,13 +4,17 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import {
+  CANON_CARD_QUOTES,
   clampCropConfig,
+  enforcePaidShopPrice,
   sanitizeCardStyle,
   type ProfileCardCropConfig,
   type ProfileCardPreset,
   type ProfileCardStyleConfig,
 } from "@/lib/profile-card-media";
+import { isShopItemAvailableToday } from "@/lib/shop-daily-rotation";
 import {
+  ensureBotUserRow,
   ensureCuratedShopItemInDb,
   listCardMediaCatalog,
   notifyBotProfileSync,
@@ -30,18 +34,25 @@ function ownsSlot(
   key: string,
 ): boolean {
   if (type === "card" && (key === "default" || key === "card_default")) return true;
+  if (type === "quote") {
+    const bare = key.replace(/^quote_/, "");
+    return owned.some(
+      (it) => it.type === "quote" && (it.key === key || it.key === bare || it.key === `quote_${bare}`),
+    );
+  }
   const bare = key.replace(/^card_/, "");
   return owned.some(
     (it) => it.type === type && (it.key === key || it.key === bare || it.key === `card_${bare}`),
   );
 }
 
-const VALID_SLOTS = new Set<keyof StudioEquippedState>([
+const VALID_SLOTS = new Set<keyof StudioEquippedState | "quote">([
   "card",
   "badge",
   "title",
   "color",
   "banner",
+  "quote",
 ]);
 
 export async function GET(req: NextRequest) {
@@ -139,12 +150,19 @@ export async function POST(req: NextRequest) {
     if (!shopItem) {
       return NextResponse.json({ error: "Article introuvable en boutique" }, { status: 404 });
     }
-    await ensureCuratedShopItemInDb(shopItem);
+    if (!isShopItemAvailableToday(shopItem.key, state.shopItems)) {
+      return NextResponse.json(
+        { error: "Cet article n'est pas en vente aujourd'hui — reviens à la prochaine rotation quotidienne !" },
+        { status: 403 },
+      );
+    }
+    const paidPrice = enforcePaidShopPrice(shopItem.price, shopItem.type);
+    await ensureCuratedShopItemInDb({ ...shopItem, price: paidPrice });
     const result = await purchaseInventoryItemInDb({
       discordId: me.discordId,
       itemType: shopItem.type,
       itemKey: shopItem.key,
-      price: shopItem.price,
+      price: paidPrice,
       label: shopItem.name,
     });
     if (!result.ok) {
@@ -160,11 +178,12 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === "equip_color" || action === "equip_slot" || action === "unequip_slot") {
-    const slot: keyof StudioEquippedState =
+    const slot: keyof StudioEquippedState | "quote" =
       action === "equip_color"
         ? "color"
-        : typeof body.type === "string" && VALID_SLOTS.has(body.type as keyof StudioEquippedState)
-          ? (body.type as keyof StudioEquippedState)
+        : typeof body.type === "string" &&
+            VALID_SLOTS.has(body.type as keyof StudioEquippedState | "quote")
+          ? (body.type as keyof StudioEquippedState | "quote")
           : "color";
     const newVal =
       action === "unequip_slot"
@@ -184,6 +203,26 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
+
+    if (slot === "quote") {
+      const normalizedQuoteId = newVal
+        ? (CANON_CARD_QUOTES.find((q) => q.key === newVal || q.id === newVal)?.id ?? null)
+        : null;
+      if (newVal && !normalizedQuoteId) {
+        return NextResponse.json({ error: "Citation inconnue." }, { status: 404 });
+      }
+      const nextStyle = sanitizeCardStyle({ ...state.style, quoteId: normalizedQuoteId });
+      await writeProfileCardPrefs(me.discordId, { style: nextStyle });
+      await notifyBotProfileSync(me.discordId, "equip:quote");
+      return NextResponse.json({
+        ok: true,
+        slot: "quote",
+        value: normalizedQuoteId ? `quote_${normalizedQuoteId}` : null,
+        style: nextStyle,
+      });
+    }
+
+    await ensureBotUserRow(me.discordId, me.user?.username ?? null);
 
     const oldVal = state.equipped[slot];
     if (slot === "card") {
@@ -366,22 +405,56 @@ export async function POST(req: NextRequest) {
         ? sanitizeCardStyle(body.style as Partial<ProfileCardStyleConfig>)
         : undefined;
 
-    await db.execute(sql`
-      UPDATE bot.users
-      SET equipped_card = ${nextEq.card},
-          equipped_badge = ${nextEq.badge},
-          equipped_title = ${nextEq.title},
-          equipped_color = ${nextEq.color},
-          equipped_banner = ${nextEq.banner},
-          updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint)
-      WHERE id = ${me.discordId}
-    `);
+    // Paid quotes enforcement: a newly chosen quote must be owned in inventory
+    // (grandfathers an already-saved quote if the member did not change it).
+    if (
+      nextStyle?.quoteId &&
+      nextStyle.quoteId !== state.style.quoteId &&
+      !ownsSlot(state.owned, "quote", nextStyle.quoteId)
+    ) {
+      return NextResponse.json(
+        { error: "Tu dois d'abord acheter cette citation dans la boutique." },
+        { status: 403 },
+      );
+    }
 
-    if ("customBg" in body || nextStyle) {
-      await writeProfileCardPrefs(me.discordId, {
-        ...("customBg" in body ? { customBg: nextBg } : {}),
-        ...(nextStyle ? { style: nextStyle } : {}),
-      });
+    try {
+      await ensureBotUserRow(me.discordId, me.user?.username ?? null);
+
+      const updateRes = await db.execute(sql`
+        UPDATE bot.users
+        SET equipped_card = ${nextEq.card},
+            equipped_badge = ${nextEq.badge},
+            equipped_title = ${nextEq.title},
+            equipped_color = ${nextEq.color},
+            equipped_banner = ${nextEq.banner},
+            updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint)
+        WHERE id = ${me.discordId}
+        RETURNING id
+      `);
+      const updatedRows = Array.isArray(updateRes)
+        ? updateRes
+        : updateRes && typeof updateRes === "object" && "rows" in updateRes
+          ? ((updateRes as { rows: unknown[] }).rows ?? [])
+          : [];
+      if (updatedRows.length === 0) {
+        return NextResponse.json(
+          { error: "Impossible d'enregistrer ta carte (profil introuvable en base)." },
+          { status: 500 },
+        );
+      }
+
+      if ("customBg" in body || nextStyle) {
+        await writeProfileCardPrefs(me.discordId, {
+          ...("customBg" in body ? { customBg: nextBg } : {}),
+          ...(nextStyle ? { style: nextStyle } : {}),
+        });
+      }
+    } catch {
+      return NextResponse.json(
+        { error: "Erreur lors de l'enregistrement en base de données. Réessaie." },
+        { status: 500 },
+      );
     }
 
     await notifyBotProfileSync(me.discordId, "save_card");
@@ -415,6 +488,7 @@ export async function POST(req: NextRequest) {
       equipped: nextEq,
       customBg: "customBg" in body ? nextBg : state.customBg,
       style: nextStyle ?? state.style,
+      savedAt: Date.now(),
       discordRoleSynced,
       syncVia,
     });

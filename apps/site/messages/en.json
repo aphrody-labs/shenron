@@ -12086,7 +12086,8 @@
       "banner": "Banner preview",
       "title": "Profile title preview",
       "badge": "Emblem badge preview",
-      "color": "How it looks in chat"
+      "color": "How it looks in chat",
+      "quote": "Profile quote preview"
     },
     "previewCardStats": "LEVEL 42 · 1,480,000 Ƶ",
     "badgeHint": "Official insignia shown on your profile card and your member tag.",
@@ -12107,14 +12108,16 @@
       "badge": "Badge",
       "color": "Color",
       "title": "Title",
-      "banner": "Banner"
+      "banner": "Banner",
+      "quote": "Quote"
     },
     "section": {
       "card": "Cards ({count})",
       "badge": "Badges ({count})",
       "color": "Colors ({count})",
       "title": "Titles ({count})",
-      "banner": "Banners ({count})"
+      "banner": "Banners ({count})",
+      "quote": "Quotes ({count})"
     },
     "previewItem": "Preview {name}",
     "purchaseUnavailable": "Purchase unavailable",
@@ -12158,7 +12161,31 @@
     "buying": "Buying…",
     "buyWithPrice": "Buy · {price}",
     "mediaLoadingBtn": "Loading…",
-    "loadMoreMedia": "Load more images ↓"
+    "loadMoreMedia": "Load more images ↓",
+    "mediaBought": "“{title}” purchased! You can now crop it in your Profile Card Studio.",
+    "rarity": {
+      "common": "Common",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary",
+      "mythic": "Divine"
+    },
+    "daily": {
+      "refreshIn": "Refreshes in {time}",
+      "subtitle": "{today} exclusive items on sale today out of {total} cosmetics. Stock rotates randomly every day at midnight UTC.",
+      "openStudioCta": "Open Card Studio",
+      "featuredEyebrow": "Today's rare showcase",
+      "featuredTitle": "Featured Spotlight",
+      "tabToday": "On sale today ({count})",
+      "tabMedia": "Daily Scenes & Covers",
+      "tabOwned": "My Vault ({count})",
+      "tabArchive": "Out of stock ({count})",
+      "vaultBadge": "Vaulted",
+      "notInStockToday": "Not in stock today · check back tomorrow",
+      "emptyFilter": "No items match this filter in this tab.",
+      "vaultEmpty": "You don't own any item in this category yet.",
+      "archiveExplain": "These items are not part of today's daily rotation. Legendary and Divine pieces show up more rarely—check back each day to grab them!"
+    }
   },
   "consent": {
     "regionLabel": "Privacy preferences",

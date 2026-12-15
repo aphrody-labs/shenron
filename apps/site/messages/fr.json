@@ -12086,7 +12086,8 @@
       "banner": "Rendu de la bannière",
       "title": "Rendu du titre de profil",
       "badge": "Rendu du badge d'emblème",
-      "color": "Rendu dans le chat"
+      "color": "Rendu dans le chat",
+      "quote": "Rendu de la citation de profil"
     },
     "previewCardStats": "NIVEAU 42 · 1 480 000 Ƶ",
     "badgeHint": "Insigne officiel affiché sur ta carte de profil et ton identifiant de membre.",
@@ -12107,14 +12108,16 @@
       "badge": "Badge",
       "color": "Couleur",
       "title": "Titre",
-      "banner": "Bannière"
+      "banner": "Bannière",
+      "quote": "Citation"
     },
     "section": {
       "card": "Cartes ({count})",
       "badge": "Badges ({count})",
       "color": "Couleurs ({count})",
       "title": "Titres ({count})",
-      "banner": "Bannières ({count})"
+      "banner": "Bannières ({count})",
+      "quote": "Citations ({count})"
     },
     "previewItem": "Prévisualiser {name}",
     "purchaseUnavailable": "Achat indisponible",
@@ -12158,7 +12161,31 @@
     "buying": "Achat…",
     "buyWithPrice": "Acheter · {price}",
     "mediaLoadingBtn": "Chargement…",
-    "loadMoreMedia": "Charger plus d'images ↓"
+    "loadMoreMedia": "Charger plus d'images ↓",
+    "mediaBought": "« {title} » acheté ! Tu peux maintenant le rogner dans le Studio de ton profil.",
+    "rarity": {
+      "common": "Commun",
+      "rare": "Rare",
+      "epic": "Épique",
+      "legendary": "Légendaire",
+      "mythic": "Divin"
+    },
+    "daily": {
+      "refreshIn": "Rotation dans {time}",
+      "subtitle": "{today} articles exclusifs en vente aujourd'hui sur {total} cosmétiques. Les rayons changent aléatoirement chaque jour à minuit (UTC).",
+      "openStudioCta": "Ouvrir le Studio Carte",
+      "featuredEyebrow": "Sélection rare du jour",
+      "featuredTitle": "Vitrine à la une aujourd'hui",
+      "tabToday": "En rayon aujourd'hui ({count})",
+      "tabMedia": "Scènes & Archives du jour",
+      "tabOwned": "Mon coffre ({count})",
+      "tabArchive": "Hors stock ({count})",
+      "vaultBadge": "Hors rayon",
+      "notInStockToday": "Indisponible aujourd'hui · reviens demain",
+      "emptyFilter": "Aucun article ne correspond à ce filtre dans cet onglet.",
+      "vaultEmpty": "Tu ne possèdes pas encore d'article dans cette catégorie.",
+      "archiveExplain": "Ces articles ne sont pas en vente dans la rotation d'aujourd'hui. Les pièces Légendaires et Divines apparaissent plus rarement : reviens chaque jour pour les débloquer !"
+    }
   },
   "consent": {
     "regionLabel": "Préférences de confidentialité",

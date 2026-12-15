@@ -3,29 +3,29 @@ import { getShenronShopCatalog } from "@/lib/shenron";
 import { ogMeta } from "@/lib/og";
 import { ShopGrid } from "./ShopGrid";
 import { T } from "@/components/T";
+import "./shop.css";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Boutique",
+  title: "Boutique Capsule Corp",
   description:
-    "Cosmétiques exclusifs Shenron : cartes de profil, badges, couleurs, titres et bannières à acheter et équiper directement sur le site avec tes Zénis.",
+    "Boutique quotidienne Dragon Ball FR : titres, citations, badges, couleurs, bannières et scènes d'épisodes en rotation aléatoire chaque jour.",
   ...ogMeta({
-    title: "Boutique Shenron",
+    title: "Boutique Capsule Corp — DBFR",
     description:
-      "Cartes de profil, badges, couleurs, titres et bannières exclusifs — achat et équipement directement sur le site.",
+      "Rotation quotidienne d'articles exclusifs : titres, citations canoniques, badges, couleurs et bannières à débloquer avec tes Zénis.",
     canonical: "/shop",
   }),
 };
 
 export default async function ShopPage() {
-  // Catalogue public (SSR caché) → l'îlot client ShopGrid ajoute solde + achat.
   const { items, economy } = await getShenronShopCatalog();
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-16">
+    <div className="mx-auto max-w-[var(--shell-max,1180px)] px-[var(--shell-pad,1.5rem)] py-6 md:py-10">
       {items.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-dbz-card p-12 text-center">
+        <div className="rounded-2xl border border-white/10 bg-dbz-card p-12 text-center">
           <h1 className="font-saiyan text-4xl text-white">
             <T k="shop.title" />
           </h1>

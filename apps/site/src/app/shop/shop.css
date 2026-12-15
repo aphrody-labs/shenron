@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Boutique Capsule Corp — Vibrant daily rotating Dragon Ball store styles */
+
+@keyframes shop-bulma-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    filter: drop-shadow(0 12px 24px rgba(56, 189, 248, 0.3))
+      drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+    filter: drop-shadow(0 18px 32px rgba(250, 204, 21, 0.34))
+      drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+  }
+}
+
+@keyframes shop-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  50%,
+  100% {
+    transform: translateX(230%) skewX(-22deg);
+  }
+}
+
+@keyframes shop-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+.shop-counter-hero {
+  background:
+    radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.28), transparent 46%),
+    radial-gradient(
+      circle at 14% 16%,
+      color-mix(in srgb, var(--color-dbz-orange) 24%, transparent),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 52% 100%,
+      color-mix(in srgb, var(--color-dbz-yellow) 18%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(135deg, rgba(13, 20, 36, 0.97), rgba(19, 17, 29, 0.96) 55%, rgba(28, 18, 12, 0.97));
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(186, 230, 253, 0.16);
+}
+
+.shop-bulma-float {
+  animation: shop-bulma-float 5s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.shop-live-dot {
+  animation: shop-pulse-dot 1.8s ease-in-out infinite;
+}
+
+.shop-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.shop-card:hover {
+  transform: translateY(-3px);
+}
+
+.shop-card-common {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.16), transparent 52%),
+    linear-gradient(160deg, rgba(18, 25, 24, 0.96), rgba(15, 17, 22, 0.98));
+}
+
+.shop-card-rare {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.22), transparent 52%),
+    linear-gradient(160deg, rgba(14, 24, 38, 0.96), rgba(14, 17, 25, 0.98));
+}
+
+.shop-card-epic {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(217, 70, 239, 0.24), transparent 52%),
+    linear-gradient(160deg, rgba(30, 16, 38, 0.96), rgba(16, 15, 24, 0.98));
+}
+
+.shop-card-legendary {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.28), transparent 52%),
+    radial-gradient(circle at 12% 94%, rgba(249, 115, 22, 0.18), transparent 48%),
+    linear-gradient(160deg, rgba(36, 26, 12, 0.97), rgba(18, 16, 18, 0.98));
+}
+
+.shop-card-mythic {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(244, 63, 94, 0.28), transparent 48%),
+    radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.24), transparent 50%),
+    radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.14), transparent 60%),
+    linear-gradient(155deg, rgba(36, 16, 28, 0.97), rgba(16, 18, 34, 0.98));
+}
+
+.shop-card-legendary::after,
+.shop-card-mythic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.14),
+    rgba(254, 240, 138, 0.12),
+    transparent
+  );
+  pointer-events: none;
+  animation: shop-shimmer 5.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-bulma-float,
+  .shop-live-dot,
+  .shop-card-legendary::after,
+  .shop-card-mythic::after {
+    animation: none !important;
+  }
+
+  .shop-card:hover {
+    transform: none;
+  }
+}

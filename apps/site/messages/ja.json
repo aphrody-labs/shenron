@@ -12086,7 +12086,8 @@
       "banner": "バナーのプレビュー",
       "title": "プロフィール称号のプレビュー",
       "badge": "エンブレムバッジのプレビュー",
-      "color": "チャットでの表示"
+      "color": "チャットでの表示",
+      "quote": "プロフィール名言のプレビュー"
     },
     "previewCardStats": "レベル 42 · 1,480,000 Ƶ",
     "badgeHint": "プロフィールカードとメンバーIDに表示される公式記章。",
@@ -12107,14 +12108,16 @@
       "badge": "バッジ",
       "color": "カラー",
       "title": "称号",
-      "banner": "バナー"
+      "banner": "バナー",
+      "quote": "名言"
     },
     "section": {
       "card": "カード（{count}）",
       "badge": "バッジ（{count}）",
       "color": "カラー（{count}）",
       "title": "称号（{count}）",
-      "banner": "バナー（{count}）"
+      "banner": "バナー（{count}）",
+      "quote": "名言（{count}）"
     },
     "previewItem": "{name}をプレビュー",
     "purchaseUnavailable": "購入できません",
@@ -12158,7 +12161,31 @@
     "buying": "購入中…",
     "buyWithPrice": "購入 · {price}",
     "mediaLoadingBtn": "読み込み中…",
-    "loadMoreMedia": "さらに読み込む ↓"
+    "loadMoreMedia": "さらに読み込む ↓",
+    "mediaBought": "「{title}」を購入しました！プロフィールカードスタジオでトリミングできます。",
+    "rarity": {
+      "common": "コモン",
+      "rare": "レア",
+      "epic": "エピック",
+      "legendary": "レジェンダリー",
+      "mythic": "神域"
+    },
+    "daily": {
+      "refreshIn": "更新まで {time}",
+      "subtitle": "全{total}種の中から本日限定{today}アイテムを販売中。ラインナップは毎日0:00（UTC）にランダムで入れ替わります。",
+      "openStudioCta": "カードスタジオを開く",
+      "featuredEyebrow": "本日のレア特集",
+      "featuredTitle": "本日の注目ラインナップ",
+      "tabToday": "本日販売中（{count}）",
+      "tabMedia": "本日の場面・表紙",
+      "tabOwned": "所持済み（{count}）",
+      "tabArchive": "本日の在庫外（{count}）",
+      "vaultBadge": "入荷待ち",
+      "notInStockToday": "本日は販売対象外・明日またチェック",
+      "emptyFilter": "このタブに一致するアイテムはありません。",
+      "vaultEmpty": "このカテゴリに所持アイテムはまだありません。",
+      "archiveExplain": "これらのアイテムは本日の日替わりラインナップ外です。レジェンダリーや神域アイテムは出現率が低いため、毎日チェックして狙ってください。"
+    }
   },
   "consent": {
     "regionLabel": "プライバシー設定",

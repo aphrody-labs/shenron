@@ -12,6 +12,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { Chargement, Coche, Crayon, Croix, Etincelle, Sac } from "@aphrody/shenron-ui/icones";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { nowMs } from "@/lib/clock";
 import {
@@ -50,7 +51,7 @@ interface InventoryItem {
 
 interface ShopCatalogItem {
   key: string;
-  type: "card" | "badge" | "color" | "title" | "banner";
+  type: "card" | "badge" | "color" | "title" | "banner" | "quote";
   name: string;
   description: string | null;
   price: number;
@@ -194,6 +195,7 @@ export function ProfileCardCustomizer({
   isOwner: boolean;
   hasFusion?: boolean;
 }) {
+  const router = useRouter();
   const t = useTranslations("profile.cardCustomizer");
   const locale = useLocale();
   const formatZ = (n: number) => formatZeni(n, locale);
@@ -201,6 +203,8 @@ export function ProfileCardCustomizer({
   const [activeTab, setActiveTab] = useState<StudioTab>("background");
   const [discordPreviewMode, setDiscordPreviewMode] = useState(false);
   const [fusionView, setFusionView] = useState(false);
+  /** Guards user edits against late initial `loadStudioData()` responses overwriting drafts. */
+  const userDirtyRef = useRef(false);
 
   const [currentEquipped, setCurrentEquipped] = useState<EquippedState>({
     card: initialEquipped.card ?? null,
@@ -296,18 +300,18 @@ export function ProfileCardCustomizer({
             banner: data.equipped.banner ?? null,
           };
           setCurrentEquipped(eq);
-          if (!opts?.quiet) setDraftEquipped(eq);
+          if (!opts?.quiet && !userDirtyRef.current) setDraftEquipped(eq);
         }
         if (Array.isArray(data.owned)) setOwnedItems(data.owned);
         if (Array.isArray(data.shopItems)) setCatalog(data.shopItems);
         if ("customBg" in data) {
           setSavedBg(data.customBg ?? null);
-          if (!opts?.quiet) setDraftBg(data.customBg ?? null);
+          if (!opts?.quiet && !userDirtyRef.current) setDraftBg(data.customBg ?? null);
         }
         if (data.style) {
           const st = sanitizeCardStyle(data.style);
           setSavedStyle(st);
-          if (!opts?.quiet) setDraftStyle(st);
+          if (!opts?.quiet && !userDirtyRef.current) setDraftStyle(st);
         }
         if (Array.isArray(data.presets)) setPresets(data.presets);
         if (Array.isArray(data.mediaCatalog)) setMediaCatalog(data.mediaCatalog);
@@ -338,6 +342,13 @@ export function ProfileCardCustomizer({
 
   const isOwned = (type: string, key: string) => {
     if (type === "card" && (key === "card_default" || key === "default")) return true;
+    if (type === "quote") {
+      const bare = key.replace(/^quote_/, "");
+      return ownedItems.some(
+        (it) =>
+          it.type === "quote" && (it.key === key || it.key === bare || it.key === `quote_${bare}`),
+      );
+    }
     const bare = key.replace(/^card_/, "");
     return ownedItems.some(
       (it) => it.type === type && (it.key === key || it.key === bare || it.key === `card_${bare}`),
@@ -350,16 +361,19 @@ export function ProfileCardCustomizer({
   };
 
   const handleSelectDraft = (type: keyof EquippedState, key: string | null) => {
+    userDirtyRef.current = true;
     setDraftEquipped((prev) => ({ ...prev, [type]: key }));
     bumpPreview();
   };
 
   const updateDraftStyle = (patch: Partial<ProfileCardStyleConfig>) => {
+    userDirtyRef.current = true;
     setDraftStyle((prev) => sanitizeCardStyle({ ...prev, ...patch }));
     bumpPreview();
   };
 
   const toggleSticker = (sid: CardStickerId) => {
+    userDirtyRef.current = true;
     setDraftStyle((prev) => {
       const exists = prev.stickers.includes(sid);
       const next = exists
@@ -371,6 +385,7 @@ export function ProfileCardCustomizer({
   };
 
   const setStatSlot = (index: 0 | 1 | 2 | 3, value: CardStatKey) => {
+    userDirtyRef.current = true;
     setDraftStyle((prev) => {
       const next = [...prev.stats] as [CardStatKey, CardStatKey, CardStatKey, CardStatKey];
       next[index] = value;
@@ -520,7 +535,12 @@ export function ProfileCardCustomizer({
       }
       if (typeof data.balance === "number") setBalance(data.balance);
       setOwnedItems((prev) => [...prev, { type: item.type, key: item.key }]);
-      handleSelectDraft(item.type, item.key);
+      if (item.type === "quote") {
+        const quoteId = item.key.replace(/^quote_/, "");
+        updateDraftStyle({ quoteId });
+      } else {
+        handleSelectDraft(item.type, item.key);
+      }
       setStatusMsg({
         ok: true,
         text: `« ${item.name} » débloqué (${formatZ(item.price)}) et sélectionné !`,
@@ -564,6 +584,7 @@ export function ProfileCardCustomizer({
   };
 
   const handleLoadPreset = (preset: ProfileCardPreset) => {
+    userDirtyRef.current = true;
     setDraftEquipped({ ...preset.equipped });
     setDraftBg(preset.customBg);
     setDraftStyle(sanitizeCardStyle(preset.style));
@@ -576,11 +597,12 @@ export function ProfileCardCustomizer({
 
   const getLivePreviewUrl = () => {
     const params = new URLSearchParams();
-    if (draftEquipped.card) params.set("theme", draftEquipped.card);
-    if (draftEquipped.banner) params.set("banner", draftEquipped.banner);
-    if (draftEquipped.badge) params.set("badge", draftEquipped.badge);
-    if (draftEquipped.title) params.set("title", draftEquipped.title);
-    if (draftEquipped.color) params.set("color", draftEquipped.color);
+    params.set("preview", "1");
+    params.set("theme", draftEquipped.card ?? "");
+    params.set("banner", draftEquipped.banner ?? "");
+    params.set("badge", draftEquipped.badge ?? "");
+    params.set("title", draftEquipped.title ?? "");
+    params.set("color", draftEquipped.color ?? "");
     params.set("layout", draftStyle.layout);
     params.set("frame", draftStyle.avatarFrame);
     params.set("gauge", draftStyle.xpGauge);
@@ -628,11 +650,17 @@ export function ProfileCardCustomizer({
         return;
       }
       const nextEq = data.equipped ?? draftEquipped;
+      const nextBg = "customBg" in data ? (data.customBg ?? null) : draftBg;
+      const nextStyle = data.style ? sanitizeCardStyle(data.style) : draftStyle;
+      userDirtyRef.current = false;
       setCurrentEquipped({ ...nextEq });
       setDraftEquipped({ ...nextEq });
-      setSavedBg(data.customBg ?? draftBg);
-      if (data.style) setSavedStyle(data.style);
+      setSavedBg(nextBg);
+      setDraftBg(nextBg);
+      setSavedStyle(nextStyle);
+      setDraftStyle(nextStyle);
       setCardUrl(`/api/profile-card/${discordId}?v=${Date.now()}`);
+      router.refresh();
       setStatusMsg({
         ok: true,
         text: "Ta carte officielle et ton rôle Discord ont été mis à jour en temps réel !",
@@ -661,6 +689,7 @@ export function ProfileCardCustomizer({
 
   const onCropPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragRef.current || !cropBoxRef.current || !draftBg) return;
+    userDirtyRef.current = true;
     const rect = cropBoxRef.current.getBoundingClientRect();
     const dx = ((e.clientX - dragRef.current.startX) / Math.max(1, rect.width)) * 100;
     const dy = ((e.clientY - dragRef.current.startY) / Math.max(1, rect.height)) * 100;
@@ -1196,22 +1225,50 @@ export function ProfileCardCustomizer({
                     </div>
                   </div>
 
-                  {/* Devise canonique du manga */}
+                  {/* Devise canonique du manga (payante en boutique) */}
                   <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-200">
-                      {t("styleSec6")}
-                    </p>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                        {t("styleSec6")}
+                      </p>
+                      <Link
+                        href="/shop"
+                        className="text-[11px] font-semibold text-dbz-orange hover:text-dbz-yellow hover:underline"
+                      >
+                        {t("fullShopLink")}
+                      </Link>
+                    </div>
                     <select
                       value={draftStyle.quoteId ?? ""}
-                      onChange={(e) => updateDraftStyle({ quoteId: e.target.value || null })}
+                      onChange={(e) => {
+                        const nextQuote = e.target.value || null;
+                        if (
+                          nextQuote &&
+                          nextQuote !== savedStyle.quoteId &&
+                          !isOwned("quote", `quote_${nextQuote}`)
+                        ) {
+                          setStatusMsg({
+                            ok: false,
+                            text: "Cette citation s'achète dans la Boutique lors de sa rotation quotidienne.",
+                          });
+                          return;
+                        }
+                        setStatusMsg(null);
+                        updateDraftStyle({ quoteId: nextQuote });
+                      }}
                       className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
                     >
                       <option value="">{t("defaultXpProgress")}</option>
-                      {CANON_CARD_QUOTES.map((q) => (
-                        <option key={q.id} value={q.id}>
-                          {q.text} — {q.source}
-                        </option>
-                      ))}
+                      {CANON_CARD_QUOTES.map((q) => {
+                        const unlocked =
+                          q.id === savedStyle.quoteId || isOwned("quote", q.key);
+                        return (
+                          <option key={q.id} value={q.id} disabled={!unlocked}>
+                            {unlocked ? "" : `[${formatZ(q.price)}] `}
+                            {q.text} — {q.source}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
@@ -1235,6 +1292,7 @@ export function ProfileCardCustomizer({
                           <button
                             type="button"
                             onClick={() => {
+                              userDirtyRef.current = true;
                               setDraftBg((prev) => (prev ? { ...prev, flipX: !prev.flipX } : prev));
                               bumpPreview();
                             }}
@@ -1273,6 +1331,7 @@ export function ProfileCardCustomizer({
                           <button
                             type="button"
                             onClick={() => {
+                              userDirtyRef.current = true;
                               setDraftBg(null);
                               bumpPreview();
                             }}
@@ -1337,11 +1396,12 @@ export function ProfileCardCustomizer({
                               max={3}
                               step={0.05}
                               value={draftBg.zoom}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                userDirtyRef.current = true;
                                 setDraftBg((prev) =>
                                   prev ? { ...prev, zoom: Number(e.target.value) } : prev,
-                                )
-                              }
+                                );
+                              }}
                               onMouseUp={bumpPreview}
                               onTouchEnd={bumpPreview}
                               className="w-full accent-cyan-400"
@@ -1361,11 +1421,12 @@ export function ProfileCardCustomizer({
                               max={0.85}
                               step={0.05}
                               value={draftBg.opacity}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                userDirtyRef.current = true;
                                 setDraftBg((prev) =>
                                   prev ? { ...prev, opacity: Number(e.target.value) } : prev,
-                                )
-                              }
+                                );
+                              }}
                               onMouseUp={bumpPreview}
                               onTouchEnd={bumpPreview}
                               className="w-full accent-cyan-400"
@@ -1382,6 +1443,7 @@ export function ProfileCardCustomizer({
                                   key={fx.id}
                                   type="button"
                                   onClick={() => {
+                                    userDirtyRef.current = true;
                                     setDraftBg((prev) =>
                                       prev ? { ...prev, filter: fx.id } : prev,
                                     );
@@ -1504,6 +1566,15 @@ export function ProfileCardCustomizer({
                             <div
                               key={theme.id}
                               onClick={() => {
+                                if (!owned) {
+                                  setStatusMsg({
+                                    ok: false,
+                                    text: `Le thème « ${theme.name} » doit être acheté dans la Boutique avant d'être équipé.`,
+                                  });
+                                  return;
+                                }
+                                userDirtyRef.current = true;
+                                setStatusMsg(null);
                                 // Un seul fond actif par carte : choisir un thème officiel retire toute bannière ou image personnalisée.
                                 setDraftEquipped((prev) => ({
                                   ...prev,
@@ -1563,6 +1634,7 @@ export function ProfileCardCustomizer({
                                     type="button"
                                     onClick={(e: MouseEvent) => {
                                       e.stopPropagation();
+                                      userDirtyRef.current = true;
                                       setDraftEquipped((prev) => ({
                                         ...prev,
                                         card: theme.id === "default" ? null : theme.id,
@@ -1623,6 +1695,15 @@ export function ProfileCardCustomizer({
                                 <div
                                   key={ban.key}
                                   onClick={() => {
+                                    if (!owned) {
+                                      setStatusMsg({
+                                        ok: false,
+                                        text: `La bannière « ${ban.name} » doit être achetée dans la Boutique avant d'être équipée.`,
+                                      });
+                                      return;
+                                    }
+                                    userDirtyRef.current = true;
+                                    setStatusMsg(null);
                                     // Un seul fond actif par carte : choisir une bannière remplace le thème officiel et tout autre fond.
                                     setDraftEquipped((prev) => ({
                                       ...prev,
@@ -1765,6 +1846,7 @@ export function ProfileCardCustomizer({
                                     <button
                                       type="button"
                                       onClick={() => {
+                                        userDirtyRef.current = true;
                                         // Un seul fond actif par carte : choisir un épisode/databook/manga retire thème et bannière.
                                         setDraftEquipped((prev) => ({
                                           ...prev,
@@ -2063,9 +2145,11 @@ export function ProfileCardCustomizer({
                 <button
                   type="button"
                   onClick={() => {
+                    userDirtyRef.current = false;
                     setDraftEquipped({ ...currentEquipped });
                     setDraftBg(savedBg);
                     setDraftStyle(savedStyle);
+                    setStatusMsg(null);
                     setIsOpen(false);
                   }}
                   className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
