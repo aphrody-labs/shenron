@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Base,
@@ -20,7 +20,6 @@ import {
   DragonBallSphere,
   KiAura,
   SenzuBean,
-  ShenronSilhouette,
 } from "@aphrody/shenron-ui/toriyama";
 import {
   DONATION_TIERS,
@@ -52,26 +51,67 @@ type CommunityState =
 
 const ANONYMOUS_SENTINEL = "Guerrier Z Anonyme";
 
-const TIER_ICONS: Record<(typeof DONATION_TIERS)[number]["id"], () => React.ReactNode> = {
-  senzu: () => <SenzuBean size={36} decorative />,
-  dragon_ball: () => <DragonBallSphere stars={4} size={36} decorative />,
-  kamehameha: () => <KiAura size={40} color="blue" decorative />,
-  genki_dama: () => <ShenronSilhouette size={40} decorative />,
+type TierId = (typeof DONATION_TIERS)[number]["id"];
+
+const TIER_STYLES: Record<
+  TierId,
+  {
+    border: string;
+    bg: string;
+    price: string;
+    icon: () => React.ReactNode;
+  }
+> = {
+  senzu: {
+    border: "border-emerald-400/35 hover:border-emerald-300/75",
+    bg: "bg-gradient-to-br from-emerald-500/12 via-black/35 to-black/50",
+    price: "text-emerald-300",
+    icon: () => <SenzuBean size={30} decorative />,
+  },
+  dragon_ball: {
+    border: "border-dbz-orange/40 hover:border-dbz-yellow/80",
+    bg: "bg-gradient-to-br from-dbz-orange/15 via-black/35 to-black/50",
+    price: "text-dbz-yellow",
+    icon: () => <DragonBallSphere stars={4} size={30} decorative />,
+  },
+  kamehameha: {
+    border: "border-sky-400/40 hover:border-sky-300/80",
+    bg: "bg-gradient-to-br from-sky-500/15 via-black/35 to-black/50",
+    price: "text-sky-300",
+    icon: () => <KiAura size={34} color="blue" decorative />,
+  },
+  genki_dama: {
+    border: "border-cyan-300/50 hover:border-white/80",
+    bg: "bg-gradient-to-br from-cyan-400/18 via-blue-900/35 to-black/50",
+    price: "text-cyan-200",
+    icon: () => <DragonBallSphere stars={7} size={30} glow decorative />,
+  },
 };
 
-const FAQ_KEYS = [
-  "cancel",
-  "alwaysFree",
-  "payments",
-  "paypalMe",
-  "badges",
-] as const;
+const HERO_SPARKS: readonly { left: string; bottom: string; size: number; dur: string; delay: string; dx: string }[] = [
+  { left: "14%", bottom: "16%", size: 5, dur: "3.8s", delay: "0s", dx: "8px" },
+  { left: "42%", bottom: "10%", size: 4, dur: "4.4s", delay: "1.1s", dx: "-10px" },
+  { left: "66%", bottom: "18%", size: 6, dur: "3.5s", delay: "0.5s", dx: "12px" },
+  { left: "82%", bottom: "12%", size: 5, dur: "4.1s", delay: "1.8s", dx: "-8px" },
+  { left: "92%", bottom: "26%", size: 4, dur: "3.9s", delay: "0.9s", dx: "-14px" },
+];
+
+const GENKI_SPARKS: readonly { left: string; bottom: string; size: number; dur: string; delay: string; dx: string }[] = [
+  { left: "16%", bottom: "18%", size: 5, dur: "2.8s", delay: "0s", dx: "26px" },
+  { left: "26%", bottom: "8%", size: 4, dur: "3.2s", delay: "0.6s", dx: "18px" },
+  { left: "48%", bottom: "10%", size: 6, dur: "2.9s", delay: "1.2s", dx: "0px" },
+  { left: "72%", bottom: "12%", size: 4, dur: "3.1s", delay: "0.3s", dx: "-18px" },
+  { left: "84%", bottom: "22%", size: 5, dur: "2.7s", delay: "1.5s", dx: "-26px" },
+  { left: "34%", bottom: "32%", size: 4, dur: "2.6s", delay: "1.9s", dx: "14px" },
+];
+
+const FAQ_KEYS = ["cancel", "alwaysFree", "payments", "paypalMe", "badges"] as const;
 
 const PILLARS = [
-  { key: "hosting", icon: Base },
-  { key: "archives", icon: Bibliotheque },
-  { key: "community", icon: Groupe },
-  { key: "ethics", icon: BouclierCoche },
+  { key: "hosting", icon: Base, accent: "border-sky-400/35 bg-sky-500/12 text-sky-300" },
+  { key: "archives", icon: Bibliotheque, accent: "border-dbz-orange/40 bg-dbz-orange/12 text-dbz-yellow" },
+  { key: "community", icon: Groupe, accent: "border-fuchsia-400/35 bg-fuchsia-500/12 text-fuchsia-300" },
+  { key: "ethics", icon: BouclierCoche, accent: "border-emerald-400/35 bg-emerald-500/12 text-emerald-300" },
 ] as const;
 
 const NON_FINANCIAL = [
@@ -155,8 +195,6 @@ export function VipExperience() {
         if (!cancelled) setCommunity({ state: "error" });
       }
     }
-    void loadViewer();
-    void loadInitialCommunity();
     async function handlePaypalReturn() {
       const query = new URLSearchParams(window.location.search);
       const token = query.get("token");
@@ -178,6 +216,8 @@ export function VipExperience() {
         window.history.replaceState({}, "", "/vip#donations");
       }
     }
+    void loadViewer();
+    void loadInitialCommunity();
     void handlePaypalReturn();
     return () => {
       cancelled = true;
@@ -189,100 +229,132 @@ export function VipExperience() {
     viewer.state === "ready" && viewer.username ? viewer.username : t("previewSampleName");
 
   return (
-    <div className="space-y-14 sm:space-y-16">
-      {/* 1. Hero — Invocation de Shenron & Genki Dama collective */}
+    <div className="space-y-8 sm:space-y-10">
+      {/* 1. Compact Cinematic Hero — Shenron Dokkan PNG + Monthly Genki Dama Gauge */}
       <section
         aria-labelledby="vip-hero-title"
-        className="toriyama-panel toriyama-halftone relative overflow-hidden border-dbz-orange/50 p-6 sm:p-10 lg:p-12"
+        className="vip-hero-stage toriyama-halftone relative overflow-hidden rounded-3xl border border-emerald-400/35 p-5 sm:p-8"
       >
         <div
           aria-hidden
-          className="toriyama-speedlines pointer-events-none absolute inset-0 opacity-45"
+          className="toriyama-speedlines pointer-events-none absolute inset-0 opacity-35"
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 hidden opacity-25 lg:block"
-        >
-          <KiAura size={320} color="gold" decorative />
-        </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute bottom-2 right-8 hidden opacity-90 lg:block"
-        >
-          <ShenronSilhouette size={220} decorative />
-        </div>
+        {HERO_SPARKS.map((spark, index) => (
+          <span
+            // oxlint-disable-next-line react/no-array-index-key -- fixed decorative spark coordinates
+            key={index}
+            aria-hidden
+            className="vip-spark vip-spark-gold"
+            style={
+              {
+                left: spark.left,
+                bottom: spark.bottom,
+                width: `${spark.size}px`,
+                height: `${spark.size}px`,
+                "--spark-dur": spark.dur,
+                "--spark-delay": spark.delay,
+                "--spark-dx": spark.dx,
+              } as CSSProperties
+            }
+          />
+        ))}
 
-        <div className="relative z-[1] max-w-2xl">
-          <p className="font-scouter text-xs font-bold uppercase tracking-[0.22em] text-dbz-orange">
-            {t("heroEyebrow")}
-          </p>
-          <h1
-            id="vip-hero-title"
-            className="mt-3 font-saiyan text-4xl leading-[0.98] text-white sm:text-5xl lg:text-6xl"
-          >
-            {t("heroTitle")}
-          </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-            {t("heroSubtitle")}
-          </p>
+        <div className="relative z-[1] grid items-center gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 font-scouter text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+              <Etoile size={12} aria-hidden />
+              {t("heroEyebrow")}
+            </span>
 
-          <ul className="mt-6 flex flex-wrap gap-3 text-sm text-white/90">
-            {(["trustFree", "trustCancel", "trustSecure"] as const).map((key) => (
-              <li
-                key={key}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-dbz-bg/80 px-3.5 py-1.5"
-              >
-                <Coche size={15} className="shrink-0 text-dbz-yellow" aria-hidden />
-                <span>{t(key)}</span>
+            <h1
+              id="vip-hero-title"
+              className="mt-3 bg-gradient-to-r from-white via-dbz-yellow to-dbz-orange bg-clip-text font-saiyan text-4xl leading-[0.95] text-transparent sm:text-5xl lg:text-[3.5rem]"
+            >
+              {t("heroTitle")}
+            </h1>
+
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+              {t("heroSubtitle")}
+            </p>
+
+            <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+              <li className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3 py-1 text-emerald-200">
+                <Coche size={13} aria-hidden />
+                <span>{t("trustFree")}</span>
               </li>
-            ))}
-          </ul>
+              <li className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-500/12 px-3 py-1 text-sky-200">
+                <Coche size={13} aria-hidden />
+                <span>{t("trustCancel")}</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5 rounded-full border border-dbz-yellow/40 bg-dbz-yellow/12 px-3 py-1 text-dbz-yellow">
+                <Coche size={13} aria-hidden />
+                <span>{t("trustSecure")}</span>
+              </li>
+            </ul>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a
-              href="#club-vip"
-              className="toriyama-btn min-h-12 normal-case tracking-normal text-[0.9375rem]"
-            >
-              {t("heroPrimaryCta")}
-            </a>
-            <a
-              href="#donations"
-              className="toriyama-btn-secondary min-h-12 normal-case tracking-normal text-[0.9375rem]"
-            >
-              {t("heroDonationCta")}
-            </a>
-            <a
-              href={PAYPAL_ME_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-dbz-yellow/45 bg-dbz-yellow/10 px-4 text-sm font-semibold text-dbz-yellow transition-colors hover:border-dbz-yellow hover:bg-dbz-yellow/20"
-            >
-              <span>{t("paypalMeQuickCta")}</span>
-              <LienExterne size={15} aria-hidden />
-            </a>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <a
+                href="#club-vip"
+                className="toriyama-btn min-h-11 normal-case tracking-normal text-sm"
+              >
+                {t("heroPrimaryCta")}
+              </a>
+              <a
+                href="#donations"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-400/55 bg-sky-500/15 px-4 text-sm font-bold text-sky-200 transition-colors hover:border-sky-300 hover:bg-sky-500/25"
+              >
+                <Eclair size={15} aria-hidden />
+                <span>{t("heroDonationCta")}</span>
+              </a>
+              <a
+                href={PAYPAL_ME_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dbz-yellow/50 bg-dbz-yellow/12 px-3.5 text-sm font-bold text-dbz-yellow transition-colors hover:border-dbz-yellow hover:bg-dbz-yellow/22"
+              >
+                <span>{t("paypalMeQuickCta")}</span>
+                <LienExterne size={14} aria-hidden />
+              </a>
+            </div>
+          </div>
+
+          {/* Shenron Dokkan PNG visual stage */}
+          <div className="relative mx-auto flex max-w-[360px] items-center justify-center lg:max-w-none">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-4 rounded-full bg-emerald-400/15 blur-3xl"
+            />
+            <img
+              src="/wiki-scene/shenron-dokkan.png"
+              alt=""
+              aria-hidden="true"
+              className="vip-shenron-float relative z-[1] max-h-56 w-auto select-none object-contain sm:max-h-64 lg:max-h-72"
+            />
           </div>
         </div>
 
-        {/* Live monthly Genki Dama energy gauge */}
+        {/* Live compact Genki Dama monthly gauge */}
         {community.state === "ready" && (
-          <div className="relative z-[1] mt-8 rounded-2xl border border-white/15 bg-dbz-bg/85 p-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="font-scouter text-[11px] font-bold uppercase tracking-[0.2em] text-dbz-yellow">
+          <div className="relative z-[1] mt-6 rounded-2xl border border-white/15 bg-black/45 p-4 backdrop-blur-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-scouter text-[11px] font-bold uppercase tracking-[0.2em] text-dbz-yellow">
                   {t("genkiGaugeEyebrow")}
-                </p>
-                <p className="mt-1 text-sm text-white/80">{t("genkiGaugeLead")}</p>
+                </span>
+                <span className="text-xs text-white/70">
+                  {t("genkiGaugePercent", { percent: community.data.progressPercent })}
+                </span>
               </div>
-              <p className="font-display text-lg font-bold tabular-nums text-white">
+              <p className="flex items-baseline gap-1.5 font-display text-base font-bold tabular-nums text-white">
                 <span className="text-dbz-yellow">
                   {formatEuros(community.data.monthlyRaisedCents)}
-                </span>{" "}
-                <span className="text-sm font-normal text-white/65">
+                </span>
+                <span className="text-xs font-normal text-white/65">
                   {t("genkiGaugeOf", { goal: formatEuros(community.data.monthlyGoalCents) })}
                 </span>
               </p>
             </div>
-            <div className="relative mt-3 h-3.5 w-full overflow-hidden rounded-full border border-white/15 bg-white/10">
+            <div className="relative mt-2.5 h-3 w-full overflow-hidden rounded-full border border-white/15 bg-white/10">
               <progress
                 aria-label={t("genkiGaugeEyebrow")}
                 value={community.data.progressPercent}
@@ -291,13 +363,13 @@ export function VipExperience() {
               />
               <div
                 aria-hidden
-                className="h-full rounded-full bg-gradient-to-r from-dbz-orange via-dbz-yellow to-dbz-cyan transition-[width] duration-500"
-                style={{ width: `${Math.max(community.data.progressPercent, 3)}%` }}
+                className="vip-gauge-fill h-full rounded-full transition-[width] duration-500"
+                style={{ width: `${Math.max(community.data.progressPercent, 4)}%` }}
               />
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
-              <span>{t("genkiGaugePercent", { percent: community.data.progressPercent })}</span>
-              <span className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-white/70">
+              <span>{t("genkiGaugeLead")}</span>
+              <span className="flex flex-wrap gap-x-4 gap-y-1 font-medium tabular-nums text-white/85">
                 <span>{t("genkiGaugeVips", { count: community.data.activeVipCount })}</span>
                 <span>{t("genkiGaugeDonations", { count: community.data.monthlyDonationsCount })}</span>
               </span>
@@ -316,41 +388,38 @@ export function VipExperience() {
       {viewer.state === "ready" && viewer.vip.active && (
         <section
           aria-labelledby="vip-active-title"
-          className="rounded-2xl border border-dbz-yellow/70 bg-dbz-yellow/10 p-6"
+          className="rounded-2xl border border-dbz-yellow/70 bg-gradient-to-r from-dbz-yellow/15 via-dbz-orange/10 to-emerald-500/15 p-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <VipBadge tier={viewer.vip.tier ?? "monthly"} />
-                <span className="text-xs font-semibold uppercase tracking-wider text-dbz-yellow">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
                   {tBilling("statusActive")}
                 </span>
               </div>
-              <h2 id="vip-active-title" className="font-display text-2xl font-bold text-white">
+              <h2 id="vip-active-title" className="font-display text-xl font-bold text-white">
                 {t("activeMemberTitle", { name: previewName })}
               </h2>
-              <p className="text-sm leading-relaxed text-white/85">
+              <p className="text-sm text-white/85">
                 {viewer.vip.renewsAt
-                  ? t(
-                      viewer.vip.cancelAtPeriodEnd
-                        ? "activeMemberEnds"
-                        : "activeMemberRenews",
-                      { date: formatDate(viewer.vip.renewsAt) ?? "" },
-                    )
+                  ? t(viewer.vip.cancelAtPeriodEnd ? "activeMemberEnds" : "activeMemberRenews", {
+                      date: formatDate(viewer.vip.renewsAt) ?? "",
+                    })
                   : t("activeMemberBody")}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5">
               <Link
                 href="/account/billing"
-                className="toriyama-btn-secondary min-h-11 normal-case tracking-normal"
+                className="toriyama-btn-secondary min-h-10 normal-case tracking-normal text-sm"
               >
                 {tBilling("accountBillingLink")}
               </Link>
               {viewer.discordId && (
                 <Link
                   href={`/profile/${viewer.discordId}`}
-                  className="toriyama-btn min-h-11 normal-case tracking-normal"
+                  className="toriyama-btn min-h-10 normal-case tracking-normal text-sm"
                 >
                   {t("activeMemberProfileCta")}
                 </Link>
@@ -360,398 +429,374 @@ export function VipExperience() {
         </section>
       )}
 
-      {/* 2. VIP Plans */}
-      <section id="club-vip" aria-labelledby="vip-plans-heading" className="scroll-mt-24">
-        <div className="mb-6 max-w-2xl">
-          <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-orange">
-            {t("plansEyebrow")}
-          </p>
-          <h2 id="vip-plans-heading" className="mt-2 font-display text-3xl font-bold text-white">
-            {t("plansTitle")}
-          </h2>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-white/75">
-            {t("plansLead")}
-          </p>
-        </div>
-
-        <VipPricingCards />
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-white/75">
-          <p>{t("note")}</p>
+      {/* 2. VIP Plans + Condensed Live Badge Preview Strip */}
+      <section id="club-vip" aria-labelledby="vip-plans-heading" className="scroll-mt-24 space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-orange">
+              {t("plansEyebrow")}
+            </p>
+            <h2 id="vip-plans-heading" className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+              {t("plansTitle")}
+            </h2>
+          </div>
           <Link
             href="/account/billing"
-            className="inline-flex min-h-11 items-center font-semibold text-white/85 underline underline-offset-4 hover:text-dbz-yellow"
+            className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white/85 transition-colors hover:border-dbz-yellow hover:text-dbz-yellow"
           >
             {tBilling("accountBillingLink")}
           </Link>
         </div>
-      </section>
 
-      {/* 3. Live Visual Preview of VIP Perks */}
-      <section aria-labelledby="vip-preview-heading">
-        <div className="mb-6 max-w-2xl">
-          <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-yellow">
-            {t("previewEyebrow")}
-          </p>
-          <h2 id="vip-preview-heading" className="mt-2 font-display text-3xl font-bold text-white">
-            {t("previewTitle")}
-          </h2>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-white/75">
-            {t("previewLead")}
-          </p>
-        </div>
+        <VipPricingCards />
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="toriyama-panel p-6">
-            <p className="font-scouter text-[11px] font-bold uppercase tracking-[0.18em] text-dbz-orange">
-              {t("previewProfileLabel")}
-            </p>
-            <div className="mt-4 rounded-xl border border-white/10 bg-dbz-bg p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-dbz-yellow/75 bg-dbz-card"
-                  >
-                    <DragonBallSphere stars={7} size={30} decorative />
-                  </span>
-                  <div>
-                    <p className="font-saiyan text-2xl leading-none text-white">{previewName}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <VipBadge tier="monthly" />
-                      <VipBadge tier="annual" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p className="mt-4 border-t border-white/10 pt-3 text-xs leading-relaxed text-white/70">
-                {t("previewProfileNote")}
+        {/* Condensed Live Badge & Perks Strip */}
+        <div className="grid gap-4 rounded-2xl border border-white/12 bg-gradient-to-r from-dbz-card via-black/40 to-dbz-card p-4 sm:p-5 lg:grid-cols-[1fr_1.35fr] lg:items-center">
+          <div className="flex items-center gap-3.5">
+            <span
+              aria-hidden
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-dbz-yellow/75 bg-black/50"
+            >
+              <DragonBallSphere stars={7} size={28} glow decorative />
+            </span>
+            <div className="min-w-0">
+              <p className="font-scouter text-[10px] font-bold uppercase tracking-[0.18em] text-dbz-yellow">
+                {t("previewEyebrow")}
               </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="font-saiyan text-2xl leading-none text-white">{previewName}</span>
+                <VipBadge tier="monthly" compact />
+                <VipBadge tier="annual" compact />
+              </div>
+              <p className="mt-1 text-xs text-white/65">{t("previewProfileNote")}</p>
             </div>
           </div>
 
-          <div className="toriyama-panel p-6">
-            <p className="font-scouter text-[11px] font-bold uppercase tracking-[0.18em] text-dbz-cyan">
-              {t("previewComfortLabel")}
-            </p>
-            <ul className="mt-4 grid gap-3 text-sm text-white/90">
-              {(["previewItemAds", "previewItemRanking", "previewItemCredits"] as const).map(
-                (itemKey) => (
-                  <li
-                    key={itemKey}
-                    className="flex items-start gap-3 rounded-xl border border-white/10 bg-dbz-bg p-3.5"
+          <ul className="grid gap-2 text-xs text-white/85 sm:grid-cols-3">
+            {(["previewItemAds", "previewItemRanking", "previewItemCredits"] as const).map(
+              (itemKey) => (
+                <li
+                  key={itemKey}
+                  className="flex items-start gap-2 rounded-xl border border-white/10 bg-black/35 p-3 leading-snug"
+                >
+                  <BouclierCoche size={15} className="mt-0.5 shrink-0 text-dbz-yellow" aria-hidden />
+                  <span>{t(itemKey)}</span>
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
+      </section>
+
+      {/* 3. Genki Dama Stage — Floating Goku Raising Arms + Preset Tiers + Direct PayPal.Me + Wall */}
+      <section
+        id="donations"
+        aria-labelledby="vip-donations-heading"
+        className="vip-genki-stage scroll-mt-24 relative overflow-hidden rounded-3xl border border-sky-400/40 p-5 sm:p-7"
+      >
+        <div
+          aria-hidden
+          className="toriyama-speedlines pointer-events-none absolute inset-0 opacity-25"
+        />
+
+        <div className="relative z-[1] grid gap-6 lg:grid-cols-[270px_1fr] lg:items-center">
+          {/* Left column: Goku floating below the glowing animated Genki Dama orb */}
+          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/25 bg-black/30 px-4 pb-5 pt-6 text-center">
+            {GENKI_SPARKS.map((spark, index) => (
+              <span
+                // oxlint-disable-next-line react/no-array-index-key -- fixed decorative spark coordinates
+                key={index}
+                aria-hidden
+                className="vip-spark vip-spark-cyan"
+                style={
+                  {
+                    left: spark.left,
+                    bottom: spark.bottom,
+                    width: `${spark.size}px`,
+                    height: `${spark.size}px`,
+                    "--spark-dur": spark.dur,
+                    "--spark-delay": spark.delay,
+                    "--spark-dx": spark.dx,
+                  } as CSSProperties
+                }
+              />
+            ))}
+
+            {/* Animated Spirit Bomb Sphere */}
+            <div aria-hidden className="relative mb-1 flex h-28 w-28 items-center justify-center">
+              <span className="vip-genki-ring absolute inset-0 rounded-full" />
+              <span className="vip-genki-ring-reverse absolute inset-2 rounded-full" />
+              <span className="vip-genki-orb h-20 w-20 rounded-full" />
+            </div>
+
+            {/* Goku raising both arms & floating */}
+            <img
+              src="/vip/goku-genkidama.png"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="vip-goku-float -mt-3 h-52 w-auto select-none object-contain sm:h-56"
+            />
+
+            <a
+              href={PAYPAL_ME_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="toriyama-btn mt-4 min-h-11 w-full normal-case tracking-normal text-xs font-extrabold sm:text-sm"
+            >
+              <span>{t("paypalMeButton")}</span>
+              <LienExterne size={15} aria-hidden />
+            </a>
+            <button
+              type="button"
+              onClick={() => openDonation("custom")}
+              className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-sky-300/35 bg-sky-500/10 px-3 text-xs font-semibold text-sky-200 transition-colors hover:border-sky-200 hover:bg-sky-500/20"
+            >
+              {t("oneTimeCustomCta")}
+            </button>
+          </div>
+
+          {/* Right column: Header + 4 Colorful Donation Tiers + Compact Wall */}
+          <div className="min-w-0 space-y-5">
+            <div>
+              <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-sky-300">
+                {t("oneTimeEyebrow")}
+              </p>
+              <h2
+                id="vip-donations-heading"
+                className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl"
+              >
+                {t("oneTimeTitle")}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-sky-100/80">
+                {t("oneTimeLead")}
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {DONATION_TIERS.map((tier) => {
+                const style = TIER_STYLES[tier.id];
+                return (
+                  <article
+                    key={tier.id}
+                    className={`vip-tier-card flex flex-col justify-between rounded-2xl border p-4 ${style.border} ${style.bg}`}
                   >
-                    <BouclierCoche
-                      size={18}
-                      className="mt-0.5 shrink-0 text-dbz-yellow"
-                      aria-hidden
-                    />
-                    <span className="leading-relaxed">{t(itemKey)}</span>
-                  </li>
-                ),
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span aria-hidden className="shrink-0">
+                          {style.icon()}
+                        </span>
+                        <div>
+                          <h3 className="font-display text-base font-bold text-white">
+                            {td(`tiers.${tier.id}`)}
+                          </h3>
+                          <p className="mt-0.5 text-xs leading-snug text-white/75">
+                            {t(`tierDescriptions.${tier.id}`)}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 font-saiyan text-3xl leading-none tabular-nums ${style.price}`}
+                      >
+                        {formatEuros(tier.amount)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openDonation(tier.id)}
+                        className="toriyama-btn-secondary min-h-10 flex-1 normal-case tracking-normal text-xs font-bold"
+                      >
+                        {td("give", { amount: formatEuros(tier.amount) })}
+                      </button>
+                      <a
+                        href={buildPaypalMeUrl(tier.amount)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-dbz-yellow/40 bg-dbz-yellow/10 px-3 text-xs font-bold text-dbz-yellow transition-colors hover:border-dbz-yellow hover:bg-dbz-yellow/20"
+                      >
+                        <span>{t("paypalMeTierLink", { amount: formatEuros(tier.amount) })}</span>
+                        <LienExterne size={12} aria-hidden />
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Compact Supporters Wall inside the Genki Dama section */}
+            <div
+              className="rounded-2xl border border-white/12 bg-black/35 p-4"
+              aria-live="polite"
+              aria-busy={community.state === "loading"}
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-sm font-bold uppercase tracking-wider text-sky-200">
+                  {td("wallTitle")}
+                </h3>
+                <Link
+                  href="/credits"
+                  className="text-xs font-semibold text-dbz-yellow underline underline-offset-4 hover:text-white"
+                >
+                  {t("viewCreditsHall")}
+                </Link>
+              </div>
+
+              {community.state === "loading" && (
+                <p className="text-xs text-white/70">{td("loading")}</p>
               )}
-            </ul>
+              {community.state === "error" && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/80">
+                  <p>{tBilling("errors.donations_unavailable")}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCommunity({ state: "loading" });
+                      void loadCommunity();
+                    }}
+                    className="toriyama-btn-secondary min-h-9 normal-case tracking-normal text-xs"
+                  >
+                    {tBilling("errors.retry")}
+                  </button>
+                </div>
+              )}
+              {community.state === "ready" && community.data.recentDonations.length === 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/80">
+                  <p>{td("wallEmpty")}</p>
+                  <button
+                    type="button"
+                    onClick={() => openDonation("dragon_ball")}
+                    className="font-bold text-dbz-yellow underline underline-offset-4 hover:text-white"
+                  >
+                    {td("title")}
+                  </button>
+                </div>
+              )}
+              {community.state === "ready" && community.data.recentDonations.length > 0 && (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {community.data.recentDonations.slice(0, 6).map((donation) => (
+                    <li
+                      key={donation.id}
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-white">
+                          {donation.donorName === ANONYMOUS_SENTINEL
+                            ? td("anonymous")
+                            : donation.donorName}
+                        </p>
+                        {donation.message && (
+                          <p className="truncate text-xs text-white/70">{donation.message}</p>
+                        )}
+                      </div>
+                      <span className="shrink-0 font-saiyan text-xl leading-none tabular-nums text-dbz-yellow">
+                        {formatEuros(donation.amount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 4. Capsule Corp Transparency — Where every euro goes */}
-      <section aria-labelledby="vip-transparency-heading">
-        <div className="mb-6 max-w-2xl">
-          <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-cyan">
-            {t("transparencyEyebrow")}
-          </p>
-          <h2
-            id="vip-transparency-heading"
-            className="mt-2 font-display text-3xl font-bold text-white"
-          >
-            {t("transparencyTitle")}
-          </h2>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-white/75">
-            {t("transparencyLead")}
-          </p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PILLARS.map(({ key, icon: Icon }) => (
-            <article key={key} className="toriyama-panel p-5">
-              <div className="grid h-10 w-10 place-items-center rounded-xl border border-dbz-orange/40 bg-dbz-orange/10 text-dbz-orange">
-                <Icon size={20} aria-hidden />
-              </div>
-              <h3 className="mt-4 font-display text-lg font-bold text-white">
-                {t(`pillars.${key}.title`)}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/75">
-                {t(`pillars.${key}.body`)}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. One-time Donations + PayPal.Me Direct + Supporters Wall */}
-      <section id="donations" aria-labelledby="vip-donations-heading" className="scroll-mt-24">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-orange">
-              {t("oneTimeEyebrow")}
+      {/* 4. Condensed Bento — Capsule Corp Transparency + Non-financial Help + FAQ */}
+      <section aria-labelledby="vip-transparency-heading" className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="space-y-4 rounded-2xl border border-white/12 bg-dbz-card p-5 sm:p-6">
+          <div>
+            <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-cyan">
+              {t("transparencyEyebrow")}
             </p>
             <h2
-              id="vip-donations-heading"
-              className="mt-2 font-display text-3xl font-bold text-white"
+              id="vip-transparency-heading"
+              className="mt-1 font-display text-2xl font-bold text-white"
             >
-              {t("oneTimeTitle")}
+              {t("transparencyTitle")}
             </h2>
-            <p className="mt-2 text-[0.9375rem] leading-relaxed text-white/75">
-              {t("oneTimeLead")}
-            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => openDonation("custom")}
-            className="toriyama-btn-secondary min-h-11 normal-case tracking-normal"
-          >
-            {t("oneTimeCustomCta")}
-          </button>
-        </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DONATION_TIERS.map((tier) => (
-            <article
-              key={tier.id}
-              className="toriyama-panel flex flex-col justify-between p-5"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span aria-hidden>{TIER_ICONS[tier.id]()}</span>
-                  <span className="font-saiyan text-3xl leading-none text-dbz-yellow tabular-nums">
-                    {formatEuros(tier.amount)}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {PILLARS.map(({ key, icon: Icon, accent }) => (
+              <article key={key} className="rounded-xl border border-white/10 bg-black/30 p-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border ${accent}`}>
+                    <Icon size={16} aria-hidden />
                   </span>
-                </div>
-                <h3 className="mt-4 font-display text-lg font-bold text-white">
-                  {td(`tiers.${tier.id}`)}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-white/75">
-                  {t(`tierDescriptions.${tier.id}`)}
-                </p>
-              </div>
-              <div className="mt-5 grid gap-2">
-                <button
-                  type="button"
-                  onClick={() => openDonation(tier.id)}
-                  className="toriyama-btn-secondary min-h-11 w-full normal-case tracking-normal text-sm"
-                >
-                  {td("give", { amount: formatEuros(tier.amount) })}
-                </button>
-                <a
-                  href={buildPaypalMeUrl(tier.amount)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 text-xs font-semibold text-white/75 transition-colors hover:border-dbz-yellow/60 hover:text-dbz-yellow"
-                >
-                  <span>{t("paypalMeTierLink", { amount: formatEuros(tier.amount) })}</span>
-                  <LienExterne size={13} aria-hidden />
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {/* Direct PayPal.Me spotlight card */}
-        <div className="mt-6 rounded-2xl border border-dbz-yellow/45 bg-dbz-card p-6">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="flex items-center gap-2 text-dbz-yellow">
-                <Eclair size={18} aria-hidden />
-                <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em]">
-                  {t("paypalMeEyebrow")}
-                </p>
-              </div>
-              <h3 className="mt-2 font-display text-xl font-bold text-white">
-                {t("paypalMeTitle")}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/80">
-                {t("paypalMeDescription")}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <a
-                href={PAYPAL_ME_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="toriyama-btn min-h-12 normal-case tracking-normal text-sm"
-              >
-                <span>{t("paypalMeButton")}</span>
-                <LienExterne size={16} aria-hidden />
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Live Supporters Wall */}
-        <div className="mt-8" aria-live="polite" aria-busy={community.state === "loading"}>
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h3 className="font-display text-xl font-bold text-white">{td("wallTitle")}</h3>
-              <p className="mt-0.5 text-sm text-white/75">{td("wallLead")}</p>
-            </div>
-            <Link
-              href="/credits"
-              className="text-sm font-semibold text-dbz-orange underline underline-offset-4 hover:text-dbz-yellow"
-            >
-              {t("viewCreditsHall")}
-            </Link>
-          </div>
-
-          {community.state === "loading" && (
-            <p className="text-sm text-white/75">{td("loading")}</p>
-          )}
-          {community.state === "error" && (
-            <div className="rounded-xl border border-dbz-border p-4 text-sm text-white/80">
-              <p>{tBilling("errors.donations_unavailable")}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setCommunity({ state: "loading" });
-                  void loadCommunity();
-                }}
-                className="toriyama-btn-secondary mt-3 normal-case tracking-normal"
-              >
-                {tBilling("errors.retry")}
-              </button>
-            </div>
-          )}
-          {community.state === "ready" && community.data.recentDonations.length === 0 && (
-            <div className="rounded-xl border border-dashed border-dbz-border p-5 text-sm text-white/80">
-              <p>{td("wallEmpty")}</p>
-              <button
-                type="button"
-                onClick={() => openDonation("dragon_ball")}
-                className="mt-3 inline-flex min-h-11 items-center font-semibold text-dbz-orange underline underline-offset-4 hover:text-dbz-yellow"
-              >
-                {td("title")}
-              </button>
-            </div>
-          )}
-          {community.state === "ready" && community.data.recentDonations.length > 0 && (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {community.data.recentDonations.slice(0, 10).map((donation) => (
-                <li
-                  key={donation.id}
-                  className="flex min-w-0 items-start justify-between gap-4 rounded-xl border border-dbz-border bg-dbz-card px-4 py-3.5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-white [overflow-wrap:anywhere]">
-                      {donation.donorName === ANONYMOUS_SENTINEL
-                        ? td("anonymous")
-                        : donation.donorName}
-                    </p>
-                    {donation.message && (
-                      <p className="mt-1 text-sm text-white/75 [overflow-wrap:anywhere]">
-                        {donation.message}
-                      </p>
-                    )}
-                  </div>
-                  <span className="shrink-0 font-saiyan text-2xl leading-none tabular-nums text-dbz-yellow">
-                    {formatEuros(donation.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      {/* 6. Other ways to contribute (non-financial) */}
-      <section aria-labelledby="vip-contribute-heading">
-        <div className="mb-6 max-w-2xl">
-          <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-orange">
-            {t("freeHelpEyebrow")}
-          </p>
-          <h2
-            id="vip-contribute-heading"
-            className="mt-2 font-display text-3xl font-bold text-white"
-          >
-            {t("freeHelpTitle")}
-          </h2>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-white/75">
-            {t("freeHelpLead")}
-          </p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {NON_FINANCIAL.map(({ key, href, external, icon: Icon }) => {
-            const cardClass =
-              "toriyama-panel group flex flex-col justify-between p-5 transition-colors hover:border-dbz-orange";
-            const content = (
-              <>
-                <div>
-                  <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/15 bg-white/5 text-dbz-yellow group-hover:border-dbz-orange/50 group-hover:text-dbz-orange">
-                    <Icon size={20} aria-hidden />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-white">
-                    {t(`freeHelp.${key}.title`)}
+                  <h3 className="font-display text-sm font-bold text-white">
+                    {t(`pillars.${key}.title`)}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-white/75">
-                    {t(`freeHelp.${key}.body`)}
-                  </p>
                 </div>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-dbz-orange group-hover:text-dbz-yellow">
-                  <span>{t(`freeHelp.${key}.cta`)}</span>
-                  {external && <LienExterne size={14} aria-hidden />}
-                </span>
-              </>
-            );
+                <p className="mt-2 text-xs leading-relaxed text-white/75">
+                  {t(`pillars.${key}.body`)}
+                </p>
+              </article>
+            ))}
+          </div>
 
-            return external ? (
-              <a
-                key={key}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cardClass}
-              >
-                {content}
-              </a>
-            ) : (
-              <Link key={key} href={href} className={cardClass}>
-                {content}
-              </Link>
-            );
-          })}
+          <div className="border-t border-white/10 pt-4">
+            <p className="font-scouter text-[11px] font-bold uppercase tracking-[0.18em] text-dbz-orange">
+              {t("freeHelpTitle")}
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {NON_FINANCIAL.map(({ key, href, external, icon: Icon }) => {
+                const pillClass =
+                  "inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-3 text-xs font-semibold text-white/90 transition-colors hover:border-dbz-orange hover:bg-dbz-orange/10 hover:text-dbz-yellow";
+                const inner = (
+                  <>
+                    <Icon size={14} className="text-dbz-orange" aria-hidden />
+                    <span>{t(`freeHelp.${key}.cta`)}</span>
+                    {external && <LienExterne size={12} aria-hidden />}
+                  </>
+                );
+                return external ? (
+                  <a
+                    key={key}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={pillClass}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <Link key={key} href={href} className={pillClass}>
+                    {inner}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </section>
 
-      {/* 7. FAQ */}
-      <section aria-labelledby="vip-faq-heading">
-        <div className="mb-6 max-w-2xl">
+        {/* Compact FAQ Accordion */}
+        <div className="rounded-2xl border border-white/12 bg-dbz-card p-5 sm:p-6">
           <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-yellow">
             {t("faqEyebrow")}
           </p>
-          <h2 id="vip-faq-heading" className="mt-2 font-display text-3xl font-bold text-white">
-            {t("faqTitle")}
-          </h2>
-        </div>
+          <h2 className="mt-1 font-display text-2xl font-bold text-white">{t("faqTitle")}</h2>
 
-        <div className="grid gap-3">
-          {FAQ_KEYS.map((key) => (
-            <details
-              key={key}
-              className="group rounded-xl border border-dbz-border bg-dbz-card open:border-dbz-orange/60"
-            >
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-display text-base font-bold text-white [&::-webkit-details-marker]:hidden">
-                <span>{t(`faq.${key}.q`)}</span>
-                <ChevronBas
-                  size={18}
-                  className="shrink-0 text-white/65 transition-transform group-open:rotate-180 group-open:text-dbz-orange"
-                  aria-hidden
-                />
-              </summary>
-              <p className="border-t border-white/10 px-5 py-4 text-sm leading-relaxed text-white/80">
-                {t(`faq.${key}.a`)}
-              </p>
-            </details>
-          ))}
+          <div className="mt-4 grid gap-2">
+            {FAQ_KEYS.map((key) => (
+              <details
+                key={key}
+                className="group rounded-xl border border-white/10 bg-black/30 open:border-dbz-orange/60"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-display text-sm font-bold text-white [&::-webkit-details-marker]:hidden">
+                  <span>{t(`faq.${key}.q`)}</span>
+                  <ChevronBas
+                    size={16}
+                    className="shrink-0 text-white/65 transition-transform group-open:rotate-180 group-open:text-dbz-orange"
+                    aria-hidden
+                  />
+                </summary>
+                <p className="border-t border-white/10 px-4 py-3 text-xs leading-relaxed text-white/80">
+                  {t(`faq.${key}.a`)}
+                </p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
