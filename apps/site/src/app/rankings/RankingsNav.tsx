@@ -24,12 +24,7 @@ export function RankingsDomainBar({ className }: { className?: string }) {
 export function RankingsAnchorNav({ focusClassName }: { focusClassName: string }) {
   const t = useTranslations("communaute.classements.page");
   const tb = useTranslations("communaute.classements.boards");
-  const anchors = [
-    { id: "guerriers", label: t("anchorWarriors") },
-    { id: "noteurs", label: t("anchorRaters") },
-    { id: "zeni", label: t("anchorZeni") },
-    ...COMMUNITY_TOP_BOARDS.map((b) => ({ id: b.id, label: tb(`${b.id}.label`) })),
-  ];
+  const anchors = COMMUNITY_TOP_BOARDS.map((b) => ({ id: b.id, label: tb(`${b.id}.label`) }));
   return (
     <nav aria-label={t("anchorsLabel")} className="mb-10 xl:mb-0">
       <ul className="-mx-[var(--shell-pad,1.5rem)] flex gap-2 overflow-x-auto px-[var(--shell-pad,1.5rem)] pb-1 [scrollbar-width:none] xl:sticky xl:top-24 xl:mx-0 xl:flex-col xl:gap-1 xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden">
