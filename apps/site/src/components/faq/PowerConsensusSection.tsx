@@ -293,7 +293,11 @@ export function PowerConsensusSection({
   }
 
   function adaptGeneralToSagaOrder() {
-    const sagaIdx = new Map(sagas.map((s, idx) => [s.id, idx]));
+    // When sagas are in chronological order (Dragon Ball Classique first), reverse them so
+    // the power ranking goes from strongest/most recent era (#1) down to Dragon Ball Classique.
+    const orderedForPower =
+      sagas[0]?.id === "db-classique" ? [...sagas].reverse() : sagas;
+    const sagaIdx = new Map(orderedForPower.map((s, idx) => [s.id, idx]));
     const adapted = [...entries].sort((a, b) => {
       const sa = sagaIdx.get(a.sagaId) ?? 99;
       const sb = sagaIdx.get(b.sagaId) ?? 99;

@@ -129,51 +129,147 @@ export interface PowerConsensusSavedConfig {
 export const POWER_CONSENSUS_CONFIG_IDENTITY = "site:pws-consensus-v1";
 
 /**
- * 19 Saga strata covering ALL official Dragon Ball continuities (DBS, Daima, DBZ, DB, GT, Films, SDBH/Xenoverse).
- * Deities (Zen'o, Grand Priest, Whis, Vados, Beerus, Champa, GoDs, Angels, Kaio Shin) are placed directly
- * inside their corresponding Sagas.
+ * 19 Saga strata ordered strictly in the chronological order of the site's Frise Chronologique:
+ * Dragon Ball Classique -> DBZ (Saiyan, Namek, Cell, Buu) -> Daima -> DBS (BoG, RF, Champa,
+ * Goku Black, TdP, Broly, Moro, Granola, Black Freezer & Super Hero) -> DBGT -> Films DBZ -> SDBH/Xenoverse.
  */
 export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
   {
-    id: "sdbh-xenoverse",
-    shortLabel: "SDBH & Xenoverse",
-    title: "Super Dragon Ball Heroes, Xenoverse & DBO",
-    subtitle: "Goku CC, Patrouille du Temps (Xeno), Fu, Hearts, Cumber, Demigra et guerriers spatio-temporels",
+    id: "db-classique",
+    shortLabel: "Dragon Ball Classique",
+    title: "Dragon Ball Classique (Tomes 1 à 16 · Âge 749-756)",
+    subtitle: "Pilaf, 21e TB, Ruban Rouge, Baba, 22e TB, Piccolo Daimaō, Kami, Mr. Popo et 23e Tenkaichi Budōkai",
     bannerCls:
-      "from-indigo-500/30 via-blue-500/15 to-amber-400/10 border-indigo-400/50 shadow-[0_12px_36px_-18px_rgba(129,140,248,0.55)]",
-    pillCls: "bg-gradient-to-r from-indigo-400 to-amber-300 text-black",
-    tagCls: "border-indigo-400/45 bg-indigo-400/15 text-indigo-200",
-    ringCls: "ring-indigo-400/60 group-hover:ring-indigo-300",
-    accentHex: "#818cf8",
+      "from-sky-400/28 via-blue-500/15 to-amber-400/10 border-sky-400/50 shadow-[0_12px_36px_-18px_rgba(56,189,248,0.5)]",
+    pillCls: "bg-gradient-to-r from-sky-400 to-amber-300 text-black",
+    tagCls: "border-sky-400/45 bg-sky-400/15 text-sky-200",
+    ringCls: "ring-sky-400/60 group-hover:ring-sky-300",
+    accentHex: "#38bdf8",
   },
   {
-    id: "black-frieza-super-hero",
-    shortLabel: "Black Freezer & Super Hero",
-    title: "Sagas Black Freezer & Super Hero (DBS)",
-    subtitle: "Black Freezer, Gohan Beast, Goku MUI, Orange Piccolo, Cell Max, Gamma 1 & Gamma 2",
+    id: "saiyan",
+    shortLabel: "Saga Saiyan",
+    title: "Saga Saiyan & Bardock (Tomes 17 à 20 · Âge 761-762)",
+    subtitle: "Vegeta Oozaru (180k), Goku Kaioken ×4 (32k), Vegeta Base (18k), Goku (8k+), Nappa (4k), Raditz (1.5k) et Kaio du Nord",
     bannerCls:
-      "from-cyan-400/30 via-sky-500/15 to-violet-500/10 border-cyan-400/50 shadow-[0_12px_36px_-18px_rgba(34,211,238,0.55)]",
-    pillCls: "bg-gradient-to-r from-cyan-300 to-sky-400 text-black",
-    tagCls: "border-cyan-400/45 bg-cyan-400/15 text-cyan-200",
-    ringCls: "ring-cyan-400/60 group-hover:ring-cyan-300",
-    accentHex: "#22d3ee",
+      "from-orange-500/30 via-amber-500/15 to-red-500/10 border-orange-400/50 shadow-[0_12px_36px_-18px_rgba(251,146,60,0.5)]",
+    pillCls: "bg-gradient-to-r from-orange-400 to-red-400 text-black",
+    tagCls: "border-orange-400/45 bg-orange-400/15 text-orange-200",
+    ringCls: "ring-orange-400/60 group-hover:ring-orange-300",
+    accentHex: "#fb923c",
   },
   {
-    id: "granola",
-    shortLabel: "Saga Granola",
-    title: "Saga Granola le Survivant (DBS Manga)",
-    subtitle: "Goku True Ultra Instinct, Vegeta Ultra Ego, Gas, Granola et le clan Heater",
+    id: "namek",
+    shortLabel: "Saga Namek & Freezer",
+    title: "Saga Namek & Freezer (Tomes 21 à 27 · Âge 762)",
+    subtitle: "Goku SSJ (150M), Freezer 100% (120M), Forme Finale 50%, Formes 1-3, Commando Ginyu, Nail, Zabon et Dodoria",
     bannerCls:
-      "from-purple-500/30 via-fuchsia-500/15 to-emerald-400/10 border-purple-400/50 shadow-[0_12px_36px_-18px_rgba(192,132,252,0.55)]",
-    pillCls: "bg-gradient-to-r from-purple-400 to-emerald-300 text-black",
+      "from-purple-500/30 via-amber-400/15 to-yellow-500/10 border-purple-400/50 shadow-[0_12px_36px_-18px_rgba(192,132,252,0.5)]",
+    pillCls: "bg-gradient-to-r from-purple-400 to-amber-300 text-black",
     tagCls: "border-purple-400/45 bg-purple-400/15 text-purple-200",
     ringCls: "ring-purple-400/60 group-hover:ring-purple-300",
-    accentHex: "#c084fc",
+    accentHex: "#a855f7",
+  },
+  {
+    id: "cell",
+    shortLabel: "Saga Cell & Cyborgs",
+    title: "Saga Cyborgs & Cell (Tomes 28 à 35 · Âge 764-767)",
+    subtitle: "Gohan SSJ2, Super Perfect Cell, Cell Parfait, Goku SSJ Maîtrisé, Cell Semi-Parfait, C-16, Piccolo-Kami, C-17, C-18",
+    bannerCls:
+      "from-emerald-400/28 via-green-500/15 to-lime-500/10 border-emerald-400/50 shadow-[0_12px_36px_-18px_rgba(52,211,153,0.5)]",
+    pillCls: "bg-gradient-to-r from-emerald-400 to-lime-400 text-black",
+    tagCls: "border-emerald-400/45 bg-emerald-400/15 text-emerald-200",
+    ringCls: "ring-emerald-400/60 group-hover:ring-emerald-300",
+    accentHex: "#34d399",
+  },
+  {
+    id: "majin-buu",
+    shortLabel: "Saga Majin Buu",
+    title: "Saga Majin Buu & Great Saiyaman (Tomes 36 à 42 · Âge 774)",
+    subtitle: "Vegetto SSJ, Buuhan, Buutenks, Gohan Ultime, Super Buu, Gotenks SSJ3, Goku SSJ3, Kid Buu, Kaio Shin",
+    bannerCls:
+      "from-pink-500/28 via-orange-500/15 to-amber-500/10 border-pink-400/50 shadow-[0_12px_36px_-18px_rgba(244,114,182,0.5)]",
+    pillCls: "bg-gradient-to-r from-pink-400 to-orange-400 text-black",
+    tagCls: "border-pink-400/45 bg-pink-400/15 text-pink-200",
+    ringCls: "ring-pink-400/60 group-hover:ring-pink-300",
+    accentHex: "#f472b6",
+  },
+  {
+    id: "daima",
+    shortLabel: "Dragon Ball Daima",
+    title: "Saga Dragon Ball Daima (Royaume des Démons · Âge 775)",
+    subtitle: "Goku SSJ4 Daima, Roi Gomah (Troisième Œil), Vegeta SSJ3, Majin Duu, Tamagami 1-2-3 et Glorio",
+    bannerCls:
+      "from-rose-500/30 via-orange-500/15 to-amber-400/10 border-rose-400/50 shadow-[0_12px_36px_-18px_rgba(251,113,133,0.5)]",
+    pillCls: "bg-gradient-to-r from-rose-400 to-orange-400 text-black",
+    tagCls: "border-rose-400/45 bg-rose-400/15 text-rose-200",
+    ringCls: "ring-rose-400/60 group-hover:ring-rose-300",
+    accentHex: "#fb7185",
+  },
+  {
+    id: "battle-of-gods",
+    shortLabel: "Battle of Gods",
+    title: "Saga Battle of Gods (DBS · Âge 778)",
+    subtitle: "Whis, Beerus (Dieu de la Destruction de l'Univers 7) et l'éveil du Super Saiyan God",
+    bannerCls:
+      "from-red-500/30 via-purple-500/15 to-amber-400/10 border-red-400/50 shadow-[0_12px_36px_-18px_rgba(248,113,113,0.55)]",
+    pillCls: "bg-gradient-to-r from-red-400 to-amber-300 text-black",
+    tagCls: "border-red-400/45 bg-red-400/15 text-red-200",
+    ringCls: "ring-red-400/60 group-hover:ring-red-300",
+    accentHex: "#f87171",
+  },
+  {
+    id: "resurrection-f",
+    shortLabel: "Résurrection 'F'",
+    title: "Saga Résurrection 'F' (DBS · Âge 779)",
+    subtitle: "Golden Freezer, Goku & Vegeta Super Saiyan Blue, Tagoma, Shisami, Sorbet et Jaco",
+    bannerCls:
+      "from-yellow-400/30 via-amber-500/15 to-cyan-500/10 border-yellow-400/50 shadow-[0_12px_36px_-18px_rgba(250,204,21,0.5)]",
+    pillCls: "bg-gradient-to-r from-yellow-300 to-cyan-300 text-black",
+    tagCls: "border-yellow-400/45 bg-yellow-400/15 text-yellow-200",
+    ringCls: "ring-yellow-400/60 group-hover:ring-yellow-300",
+    accentHex: "#facc15",
+  },
+  {
+    id: "champa",
+    shortLabel: "Univers 6 · Champa",
+    title: "Saga Univers 6 · Tournoi de Champa (DBS · Âge 779)",
+    subtitle: "Vados, Champa, Hit, Cabbe, Frost, Magetta, Botamo et Monaka",
+    bannerCls:
+      "from-amber-400/28 via-rose-500/15 to-purple-500/10 border-amber-400/50 shadow-[0_12px_36px_-18px_rgba(251,191,36,0.5)]",
+    pillCls: "bg-gradient-to-r from-amber-300 to-rose-400 text-black",
+    tagCls: "border-amber-400/45 bg-amber-400/15 text-amber-200",
+    ringCls: "ring-amber-400/60 group-hover:ring-amber-300",
+    accentHex: "#fbbf24",
+  },
+  {
+    id: "goku-black",
+    shortLabel: "Goku Black / Zamasu",
+    title: "Saga Trunks du Futur · Goku Black (DBS · Âge 779)",
+    subtitle: "Vegetto Super Saiyan Blue, Zamasu Fusionné, Goku Black SSJ Rosé, Trunks du Futur et Gowasu",
+    bannerCls:
+      "from-fuchsia-500/30 via-pink-500/15 to-rose-500/10 border-fuchsia-400/50 shadow-[0_12px_36px_-18px_rgba(232,121,249,0.5)]",
+    pillCls: "bg-gradient-to-r from-fuchsia-400 to-pink-400 text-black",
+    tagCls: "border-fuchsia-400/45 bg-fuchsia-400/15 text-fuchsia-200",
+    ringCls: "ring-fuchsia-400/60 group-hover:ring-fuchsia-300",
+    accentHex: "#e879f9",
+  },
+  {
+    id: "tdp",
+    shortLabel: "Tournoi du Pouvoir",
+    title: "Saga Survie de l'Univers · Tournoi du Pouvoir (DBS · Âge 780)",
+    subtitle: "Zen'ō, Grand Prêtre, Dieux de la Destruction & Anges des 12 Univers, Jiren, Goku UI, Toppo, Kefla",
+    bannerCls:
+      "from-violet-500/30 via-amber-400/15 to-fuchsia-500/10 border-violet-400/50 shadow-[0_12px_36px_-18px_rgba(167,139,250,0.55)]",
+    pillCls: "bg-gradient-to-r from-violet-400 to-amber-300 text-black",
+    tagCls: "border-violet-400/45 bg-violet-400/15 text-violet-200",
+    ringCls: "ring-violet-400/60 group-hover:ring-violet-300",
+    accentHex: "#a78bfa",
   },
   {
     id: "broly-dbs",
     shortLabel: "DBS : Broly",
-    title: "Saga Broly (Dragon Ball Super : Broly)",
+    title: "Saga Broly (Dragon Ball Super : Broly · Âge 780)",
     subtitle: "Gogeta Super Saiyan Blue, Broly Pleine Puissance, Paragus, Cheelai et Lemo",
     bannerCls:
       "from-lime-400/28 via-emerald-500/15 to-cyan-500/10 border-lime-400/50 shadow-[0_12px_36px_-18px_rgba(163,230,53,0.5)]",
@@ -185,7 +281,7 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
   {
     id: "moro",
     shortLabel: "Saga Moro",
-    title: "Saga Moro · Prisonnier de la Patrouille Galactique (DBS)",
+    title: "Saga Moro · Prisonnier de la Patrouille Galactique (DBS · Âge 780-781)",
     subtitle: "Moro (7-3 / Merus), Merus, Saganbo, Seven-Three et la Patrouille Galactique",
     bannerCls:
       "from-blue-500/30 via-indigo-500/15 to-cyan-500/10 border-blue-400/50 shadow-[0_12px_36px_-18px_rgba(96,165,250,0.5)]",
@@ -195,69 +291,33 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     accentHex: "#60a5fa",
   },
   {
-    id: "tdp",
-    shortLabel: "Tournoi du Pouvoir",
-    title: "Saga Survie de l'Univers · Tournoi du Pouvoir (DBS)",
-    subtitle: "Zen'ō, Grand Prêtre, Dieux de la Destruction & Anges des 12 Univers, Jiren, Goku UI, Toppo, Kefla",
+    id: "granola",
+    shortLabel: "Saga Granola",
+    title: "Saga Granola le Survivant (DBS Manga · Âge 781)",
+    subtitle: "Goku True Ultra Instinct, Vegeta Ultra Ego, Gas, Granola et le clan Heater",
     bannerCls:
-      "from-violet-500/30 via-amber-400/15 to-fuchsia-500/10 border-violet-400/50 shadow-[0_12px_36px_-18px_rgba(167,139,250,0.55)]",
-    pillCls: "bg-gradient-to-r from-violet-400 to-amber-300 text-black",
-    tagCls: "border-violet-400/45 bg-violet-400/15 text-violet-200",
-    ringCls: "ring-violet-400/60 group-hover:ring-violet-300",
-    accentHex: "#a78bfa",
+      "from-purple-500/30 via-fuchsia-500/15 to-emerald-400/10 border-purple-400/50 shadow-[0_12px_36px_-18px_rgba(192,132,252,0.55)]",
+    pillCls: "bg-gradient-to-r from-purple-400 to-emerald-300 text-black",
+    tagCls: "border-purple-400/45 bg-purple-400/15 text-purple-200",
+    ringCls: "ring-purple-400/60 group-hover:ring-purple-300",
+    accentHex: "#c084fc",
   },
   {
-    id: "goku-black",
-    shortLabel: "Goku Black / Zamasu",
-    title: "Saga Trunks du Futur · Goku Black (DBS)",
-    subtitle: "Vegetto Super Saiyan Blue, Zamasu Fusionné, Goku Black SSJ Rosé, Trunks du Futur et Gowasu",
+    id: "black-frieza-super-hero",
+    shortLabel: "Black Freezer & Super Hero",
+    title: "Sagas Black Freezer & Super Hero (DBS · Âge 781-783)",
+    subtitle: "Black Freezer, Gohan Beast, Goku MUI, Orange Piccolo, Cell Max, Gamma 1 & Gamma 2",
     bannerCls:
-      "from-fuchsia-500/30 via-pink-500/15 to-rose-500/10 border-fuchsia-400/50 shadow-[0_12px_36px_-18px_rgba(232,121,249,0.5)]",
-    pillCls: "bg-gradient-to-r from-fuchsia-400 to-pink-400 text-black",
-    tagCls: "border-fuchsia-400/45 bg-fuchsia-400/15 text-fuchsia-200",
-    ringCls: "ring-fuchsia-400/60 group-hover:ring-fuchsia-300",
-    accentHex: "#e879f9",
-  },
-  {
-    id: "champa",
-    shortLabel: "Univers 6 · Champa",
-    title: "Saga Univers 6 · Tournoi de Champa (DBS)",
-    subtitle: "Vados, Champa, Hit, Cabbe, Frost, Magetta, Botamo et Monaka",
-    bannerCls:
-      "from-amber-400/28 via-rose-500/15 to-purple-500/10 border-amber-400/50 shadow-[0_12px_36px_-18px_rgba(251,191,36,0.5)]",
-    pillCls: "bg-gradient-to-r from-amber-300 to-rose-400 text-black",
-    tagCls: "border-amber-400/45 bg-amber-400/15 text-amber-200",
-    ringCls: "ring-amber-400/60 group-hover:ring-amber-300",
-    accentHex: "#fbbf24",
-  },
-  {
-    id: "resurrection-f",
-    shortLabel: "Résurrection 'F'",
-    title: "Saga Résurrection 'F' (DBS)",
-    subtitle: "Golden Freezer, Goku & Vegeta Super Saiyan Blue, Tagoma, Shisami, Sorbet et Jaco",
-    bannerCls:
-      "from-yellow-400/30 via-amber-500/15 to-cyan-500/10 border-yellow-400/50 shadow-[0_12px_36px_-18px_rgba(250,204,21,0.5)]",
-    pillCls: "bg-gradient-to-r from-yellow-300 to-cyan-300 text-black",
-    tagCls: "border-yellow-400/45 bg-yellow-400/15 text-yellow-200",
-    ringCls: "ring-yellow-400/60 group-hover:ring-yellow-300",
-    accentHex: "#facc15",
-  },
-  {
-    id: "battle-of-gods",
-    shortLabel: "Battle of Gods",
-    title: "Saga Battle of Gods (DBS)",
-    subtitle: "Whis, Beerus (Dieu de la Destruction de l'Univers 7) et l'éveil du Super Saiyan God",
-    bannerCls:
-      "from-red-500/30 via-purple-500/15 to-amber-400/10 border-red-400/50 shadow-[0_12px_36px_-18px_rgba(248,113,113,0.55)]",
-    pillCls: "bg-gradient-to-r from-red-400 to-amber-300 text-black",
-    tagCls: "border-red-400/45 bg-red-400/15 text-red-200",
-    ringCls: "ring-red-400/60 group-hover:ring-red-300",
-    accentHex: "#f87171",
+      "from-cyan-400/30 via-sky-500/15 to-violet-500/10 border-cyan-400/50 shadow-[0_12px_36px_-18px_rgba(34,211,238,0.55)]",
+    pillCls: "bg-gradient-to-r from-cyan-300 to-sky-400 text-black",
+    tagCls: "border-cyan-400/45 bg-cyan-400/15 text-cyan-200",
+    ringCls: "ring-cyan-400/60 group-hover:ring-cyan-300",
+    accentHex: "#22d3ee",
   },
   {
     id: "dbgt",
     shortLabel: "Dragon Ball GT",
-    title: "Saga Dragon Ball GT",
+    title: "Saga Dragon Ball GT (Âge 789-790)",
     subtitle: "Gogeta SSJ4, Oméga Shenron, Goku & Vegeta SSJ4, Super C-17, Baby Vegeta et Dragons Maléfiques",
     bannerCls:
       "from-rose-600/30 via-red-500/15 to-yellow-500/10 border-rose-500/50 shadow-[0_12px_36px_-18px_rgba(244,63,94,0.5)]",
@@ -265,30 +325,6 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     tagCls: "border-rose-400/45 bg-rose-400/15 text-rose-200",
     ringCls: "ring-rose-400/60 group-hover:ring-rose-300",
     accentHex: "#f43f5e",
-  },
-  {
-    id: "daima",
-    shortLabel: "Dragon Ball Daima",
-    title: "Saga Dragon Ball Daima (Royaume des Démons)",
-    subtitle: "Goku SSJ4 Daima, Roi Gomah (Troisième Œil), Vegeta SSJ3, Majin Duu, Tamagami 1-2-3 et Glorio",
-    bannerCls:
-      "from-rose-500/30 via-orange-500/15 to-amber-400/10 border-rose-400/50 shadow-[0_12px_36px_-18px_rgba(251,113,133,0.5)]",
-    pillCls: "bg-gradient-to-r from-rose-400 to-orange-400 text-black",
-    tagCls: "border-rose-400/45 bg-rose-400/15 text-rose-200",
-    ringCls: "ring-rose-400/60 group-hover:ring-rose-300",
-    accentHex: "#fb7185",
-  },
-  {
-    id: "majin-buu",
-    shortLabel: "Saga Majin Buu",
-    title: "Saga Majin Buu & Great Saiyaman (Tomes 36 à 42)",
-    subtitle: "Vegetto SSJ, Buuhan, Buutenks, Gohan Ultime, Super Buu, Gotenks SSJ3, Goku SSJ3, Kid Buu, Kaio Shin",
-    bannerCls:
-      "from-pink-500/28 via-orange-500/15 to-amber-500/10 border-pink-400/50 shadow-[0_12px_36px_-18px_rgba(244,114,182,0.5)]",
-    pillCls: "bg-gradient-to-r from-pink-400 to-orange-400 text-black",
-    tagCls: "border-pink-400/45 bg-pink-400/15 text-pink-200",
-    ringCls: "ring-pink-400/60 group-hover:ring-pink-300",
-    accentHex: "#f472b6",
   },
   {
     id: "films-dbz",
@@ -303,52 +339,16 @@ export const POWER_CONSENSUS_SAGAS: readonly PowerConsensusSagaMeta[] = [
     accentHex: "#2dd4bf",
   },
   {
-    id: "cell",
-    shortLabel: "Saga Cell & Cyborgs",
-    title: "Saga Cyborgs & Cell (Tomes 28 à 35)",
-    subtitle: "Gohan SSJ2, Super Perfect Cell, Cell Parfait, Goku SSJ Maîtrisé, Cell Semi-Parfait, C-16, Piccolo-Kami, C-17, C-18",
+    id: "sdbh-xenoverse",
+    shortLabel: "SDBH & Xenoverse",
+    title: "Super Dragon Ball Heroes, Xenoverse & DBO",
+    subtitle: "Goku CC, Patrouille du Temps (Xeno), Fu, Hearts, Cumber, Demigra et guerriers spatio-temporels",
     bannerCls:
-      "from-emerald-400/28 via-green-500/15 to-lime-500/10 border-emerald-400/50 shadow-[0_12px_36px_-18px_rgba(52,211,153,0.5)]",
-    pillCls: "bg-gradient-to-r from-emerald-400 to-lime-400 text-black",
-    tagCls: "border-emerald-400/45 bg-emerald-400/15 text-emerald-200",
-    ringCls: "ring-emerald-400/60 group-hover:ring-emerald-300",
-    accentHex: "#34d399",
-  },
-  {
-    id: "namek",
-    shortLabel: "Saga Namek & Freezer",
-    title: "Saga Namek & Freezer (Tomes 21 à 27)",
-    subtitle: "Goku SSJ (150M), Freezer 100% (120M), Forme Finale 50%, Formes 1-3, Commando Ginyu, Nail, Zabon et Dodoria",
-    bannerCls:
-      "from-purple-500/30 via-amber-400/15 to-yellow-500/10 border-purple-400/50 shadow-[0_12px_36px_-18px_rgba(192,132,252,0.5)]",
-    pillCls: "bg-gradient-to-r from-purple-400 to-amber-300 text-black",
-    tagCls: "border-purple-400/45 bg-purple-400/15 text-purple-200",
-    ringCls: "ring-purple-400/60 group-hover:ring-purple-300",
-    accentHex: "#a855f7",
-  },
-  {
-    id: "saiyan",
-    shortLabel: "Saga Saiyan",
-    title: "Saga Saiyan & Bardock (Tomes 17 à 20)",
-    subtitle: "Vegeta Oozaru (180k), Goku Kaioken ×4 (32k), Vegeta Base (18k), Goku (8k+), Nappa (4k), Raditz (1.5k) et Kaio du Nord",
-    bannerCls:
-      "from-orange-500/30 via-amber-500/15 to-red-500/10 border-orange-400/50 shadow-[0_12px_36px_-18px_rgba(251,146,60,0.5)]",
-    pillCls: "bg-gradient-to-r from-orange-400 to-red-400 text-black",
-    tagCls: "border-orange-400/45 bg-orange-400/15 text-orange-200",
-    ringCls: "ring-orange-400/60 group-hover:ring-orange-300",
-    accentHex: "#fb923c",
-  },
-  {
-    id: "db-classique",
-    shortLabel: "Dragon Ball Classique",
-    title: "Dragon Ball Classique (Tomes 1 à 16)",
-    subtitle: "Pilaf, Ruban Rouge, Tenkaichi Budōkai (21e-23e), Piccolo Daimaō, Kami, Mr. Popo et Tortue Géniale",
-    bannerCls:
-      "from-sky-400/28 via-blue-500/15 to-amber-400/10 border-sky-400/50 shadow-[0_12px_36px_-18px_rgba(56,189,248,0.5)]",
-    pillCls: "bg-gradient-to-r from-sky-400 to-amber-300 text-black",
-    tagCls: "border-sky-400/45 bg-sky-400/15 text-sky-200",
-    ringCls: "ring-sky-400/60 group-hover:ring-sky-300",
-    accentHex: "#38bdf8",
+      "from-indigo-500/30 via-blue-500/15 to-amber-400/10 border-indigo-400/50 shadow-[0_12px_36px_-18px_rgba(129,140,248,0.55)]",
+    pillCls: "bg-gradient-to-r from-indigo-400 to-amber-300 text-black",
+    tagCls: "border-indigo-400/45 bg-indigo-400/15 text-indigo-200",
+    ringCls: "ring-indigo-400/60 group-hover:ring-indigo-300",
+    accentHex: "#818cf8",
   },
   {
     id: "hors-serie",
@@ -1756,7 +1756,7 @@ function inferSagaForCharacter(row: {
   // 3. Dragon Ball GT
   if (
     /dragon maléfique|parasite de baby|machine mutante|tsuful/.test(hay) ||
-    /\b(gt|baby|omega|li-shenron|syn-shenron|suu-shenron|nova-shenron|eis-shenron|super-c-17|giru|riildo|majuub|uub-gt|ledgic|oceanus|naturon|haze|rage-shenron)\b/.test(
+    /\b(gt|baby|omega|li-shenron|syn-shenron|suu-shenron|nova-shenron|eis-shenron|super-c-17|giru|riildo|majuub|uub-gt|ledgic|oceanus|naturon|haze|rage-shenron|son-goku-jr|vegeta-jr)\b/.test(
       hay,
     )
   ) {
@@ -1832,12 +1832,17 @@ function inferSagaForCharacter(row: {
     return "tdp";
   }
 
-  // 13. Saga Goku Black / Trunks du Futur
-  if (
-    /\b(zamasu|goku-black|son-goku-black|gowasu|trunks-du-futur|mai-futur)\b/.test(slug) ||
-    /-futur$/.test(slug)
-  ) {
+  // 13. Saga Goku Black / Trunks du Futur (ONLY characters actually from the Goku Black arc, NOT Cell-era Future Z-fighters!)
+  if (/\b(zamasu|goku-black|son-goku-black|gowasu|mai-futur|trunks-du-futur|gohan-black)\b/.test(slug)) {
     return "goku-black";
+  }
+  // Future Timeline Z-Fighters & Androids belong to Saga Cyborgs & Cell
+  if (
+    /\b(son-gohan-futur|c-17-futur|c-18-futur|cell-futur|trunks-futur|piccolo-futur|vegeta-futur|son-goku-futur|krilin-futur|bulma-futur|yamcha-futur|tenshinhan-futur)\b/.test(
+      slug,
+    )
+  ) {
+    return "cell";
   }
 
   // 14. Saga Majin Buu (inclut Kaio Shin, Kibito, Dai Kaio, Babidi, 25e TB, Goten, Videl, Pan)
@@ -2302,6 +2307,57 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   const resolved: ResolvedPowerConsensusEntry[] = [];
   const coveredVariantIds = new Set<number>();
   const coveredCuratedKeys = new Set<string>();
+  const seenCharSagaFormKeys = new Set<string>();
+
+  function normFormKey(raw: string): string {
+    return raw
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  function extractCanonicalFormToken(name: string, formLabel: string): string {
+    const hay = normFormKey(`${name} ${formLabel}`);
+    if (/black freezer|black frieza/.test(hay)) return "black";
+    if (/true ultra instinct|\btui\b/.test(hay)) return "tui";
+    if (/ultra instinct maitrise|\bmui\b/.test(hay)) return "mui";
+    if (/ultra instinct signe|premices/.test(hay)) return "ui-sign";
+    if (/ultra instinct/.test(hay)) return "ui";
+    if (/ultra ego/.test(hay)) return "ultra-ego";
+    if (/beast/.test(hay)) return "beast";
+    if (/orange/.test(hay)) return "orange";
+    if (/blue evolue|ssjbe/.test(hay)) return "ssjbe";
+    if (/super saiyan blue|ssjb|ssgss/.test(hay)) return "ssjb";
+    if (/super saiyan rose|\brose\b/.test(hay)) return "rose";
+    if (/super saiyan god|ssjg/.test(hay)) return "ssjg";
+    if (/limit breaker/.test(hay)) return "ssj4-lb";
+    if (/super saiyan 4|ssj4/.test(hay)) return "ssj4";
+    if (/super saiyan 3|ssj3/.test(hay)) return "ssj3";
+    if (/majin vegeta/.test(hay)) return "majin-vegeta";
+    if (/super saiyan 2|ssj2/.test(hay)) return "ssj2";
+    if (/super vegeta|grade 2/.test(hay)) return "ssj-g2";
+    if (/super saiyan maitrise|full power ssj/.test(hay)) return "ssj-fp";
+    if (/super saiyan|\bssj\b/.test(hay)) return "ssj";
+    if (/ultime|ultimate|potentiel libere/.test(hay)) return "ultimate";
+    if (/buuhan|gohan absorbe/.test(hay)) return "buuhan";
+    if (/buutenks|gotenks absorbe/.test(hay)) return "buutenks";
+    if (/kid buu|buu pur/.test(hay)) return "kid-buu";
+    if (/gros buu|fat buu|buu bon/.test(hay)) return "fat-buu";
+    if (/super perfect|super parfait/.test(hay)) return "super-perfect";
+    if (/semi parfait|semi perfect/.test(hay)) return "semi-perfect";
+    if (/parfait|perfect/.test(hay)) return "perfect";
+    if (/golden/.test(hay)) return "golden";
+    if (/100%|pleine puissance|full power/.test(hay)) return "100";
+    if (/50%/.test(hay)) return "50";
+    if (/1ere forme|premiere forme/.test(hay)) return "form1";
+    if (/kaioken x20|kaioken 20/.test(hay)) return "kk20";
+    if (/kaioken x4|kaioken 4/.test(hay)) return "kk4";
+    if (/kaioken/.test(hay)) return "kk";
+    if (/oozaru|gorille/.test(hay)) return "oozaru";
+    return "base";
+  }
 
   // 1. Resolve all 85 curated, strictly dissociated consensus anchors
   for (const entry of POWER_CONSENSUS_ENTRIES) {
@@ -2313,6 +2369,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         : null;
 
     coveredCuratedKeys.add(`${entry.wikiSlug}::${entry.name.toLowerCase()}`);
+    const fTok = extractCanonicalFormToken(entry.name, entry.formLabel);
+    seenCharSagaFormKeys.add(`${entry.wikiSlug}::${entry.sagaId}::${fTok}`);
 
     let matchedVariantImg: string | null = null;
     if (wikiChar && entry.variantHint) {
@@ -2426,6 +2484,13 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
           });
     }
 
+    const transfoFormTok = extractCanonicalFormToken(parent.name, t.name);
+    const transfoDedupKey = `${parent.slug}::${sagaId}::${transfoFormTok}`;
+    if (transfoFormTok !== "base" && seenCharSagaFormKeys.has(transfoDedupKey)) {
+      continue;
+    }
+    seenCharSagaFormKeys.add(transfoDedupKey);
+
     const transfoImg = t.image ? assetUrl(t.image) : null;
     const parentImg = parent.image
       ? assetUrl(parent.image)
@@ -2440,7 +2505,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       rank: nextRank++,
       sagaId,
       name: `${parent.name} (${t.name})`,
-      formLabel: `Forme · ${t.name}`,
+      formLabel: `Transformation · ${t.name}`,
       wikiSlug: parent.slug,
       tempGameArtUrl: tempArt?.url ?? "",
       tempGameArtLabel: tempArt?.label ?? null,
@@ -2463,13 +2528,20 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (!parent || !parent.slug) continue;
 
     const sagaId = mapDbSagaToConsensusSaga(v.sagaSlug, v.sagaSeries);
+    const formStr = v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label;
+    const varFormTok = extractCanonicalFormToken(v.displayName?.trim() || parent.name, formStr);
+    const varDedupKey = `${parent.slug}::${sagaId}::${varFormTok}`;
+    if (seenCharSagaFormKeys.has(varDedupKey) && !v.summary?.trim()) {
+      continue;
+    }
+    seenCharSagaFormKeys.add(varDedupKey);
+
     const varImg = v.image ? assetUrl(v.image) : null;
     const parentImg = parent.image
       ? assetUrl(parent.image)
       : parent.portraitXv2
         ? assetUrl(parent.portraitXv2)
         : null;
-    const formStr = v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label;
     const tempArt = !varImg ? matchVerifiedTempGameArt(parent.name, formStr) : null;
     const powerNote =
       v.powerLevel?.trim() || v.maxKi?.trim() || v.ki?.trim() || undefined;
@@ -2477,12 +2549,17 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       v.summary?.trim() ||
       `Version ${v.label} de ${parent.name}${v.sagaName ? ` durant ${v.sagaName}` : ""}.`;
 
+    // Clarify exact story context when the variant represents a specific moment in the saga
+    const contextualFormLabel = v.sagaName
+      ? `${formStr} · Moment : ${v.sagaName}`
+      : formStr;
+
     resolved.push({
       id: `wiki-var-${v.id}`,
       rank: nextRank++,
       sagaId,
       name: v.displayName?.trim() || parent.name,
-      formLabel: formStr,
+      formLabel: contextualFormLabel,
       wikiSlug: parent.slug,
       tempGameArtUrl: tempArt?.url ?? "",
       tempGameArtLabel: tempArt?.label ?? null,
@@ -2504,16 +2581,25 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (!c.slug) continue;
     if (coveredCuratedKeys.has(`${c.slug}::${c.name.toLowerCase()}`)) continue;
 
+    // Prefer real DB debutSagaId, then earliest bot.db_character_variants saga, then smart inference
     const debutSaga = c.debutSagaId ? sagaById.get(c.debutSagaId) : undefined;
+    const earliestVar = (varsByCharId.get(c.id) ?? [])[0];
     const sagaId = debutSaga
       ? mapDbSagaToConsensusSaga(debutSaga.slug, debutSaga.series)
-      : inferSagaForCharacter({
-          slug: c.slug,
-          name: c.name,
-          race: c.race,
-          affiliation: c.affiliation,
-          description: c.description,
-        });
+      : earliestVar?.sagaSlug
+        ? mapDbSagaToConsensusSaga(earliestVar.sagaSlug, earliestVar.sagaSeries)
+        : inferSagaForCharacter({
+            slug: c.slug,
+            name: c.name,
+            race: c.race,
+            affiliation: c.affiliation,
+            description: c.description,
+          });
+
+    // Skip base character duplicate if an identical base entry for this exact character + saga already exists
+    const baseKey = `${c.slug}::${sagaId}::base`;
+    if (seenCharSagaFormKeys.has(baseKey)) continue;
+    seenCharSagaFormKeys.add(baseKey);
 
     const img = c.image ? assetUrl(c.image) : c.portraitXv2 ? assetUrl(c.portraitXv2) : null;
     const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "") : null;
@@ -2522,21 +2608,22 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       c.description?.trim() ||
       [c.race, c.affiliation].filter(Boolean).join(" · ") ||
       "Personnage référencé dans l'encyclopédie Dragon Ball FR.";
+    const sagaContextName = debutSaga?.name ?? earliestVar?.sagaName ?? null;
 
     resolved.push({
       id: `wiki-char-${c.slug}`,
       rank: nextRank++,
       sagaId,
       name: c.name,
-      formLabel: debutSaga?.name
-        ? `Base · ${debutSaga.name}`
-        : c.race?.trim() || "Fiche personnage Wiki",
+      formLabel: sagaContextName
+        ? `État de base · Première apparition (${sagaContextName})`
+        : `État de base · ${c.race?.trim() || "Fiche Wiki"}`,
       wikiSlug: c.slug,
       tempGameArtUrl: tempArt?.url ?? "",
       tempGameArtLabel: tempArt?.label ?? null,
       officialPowerNote: powerNote && powerNote !== "0" ? powerNote : undefined,
       justification: desc.length > 220 ? `${desc.slice(0, 217)}...` : desc,
-      source: debutSaga?.name ? `Wiki DBFR · ${debutSaga.name}` : "Wiki Personnages DBFR",
+      source: sagaContextName ? `Wiki DBFR · ${sagaContextName}` : "Wiki Personnages DBFR",
       curated: false,
       isVariant: false,
       imageUrl: img ?? tempArt?.url ?? null,
@@ -2723,10 +2810,38 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     );
   }
 
-  finalEntries = finalEntries.map((entry, idx) => ({
-    ...entry,
-    rank: idx + 1,
-  }));
+  // 9. Disambiguate any character appearing multiple times in the same Saga
+  //    so each entry clearly states its exact story moment / power evolution.
+  const sameSagaCounts = new Map<string, number>();
+  for (const e of finalEntries) {
+    const k = `${e.wikiSlug}::${e.sagaId}`;
+    sameSagaCounts.set(k, (sameSagaCounts.get(k) ?? 0) + 1);
+  }
+  const sameSagaSeen = new Map<string, number>();
+  finalEntries = finalEntries.map((entry, idx) => {
+    const k = `${entry.wikiSlug}::${entry.sagaId}`;
+    const totalInSaga = sameSagaCounts.get(k) ?? 1;
+    let formLabel = entry.formLabel;
+    if (totalInSaga > 1 && !entry.curated) {
+      const ord = (sameSagaSeen.get(k) ?? 0) + 1;
+      sameSagaSeen.set(k, ord);
+      const hasContext =
+        /moment|début|fin|zenkai|entraînement|transformation|forme|état de base|apparition|tome|arc|ch\.|ep\./i.test(
+          formLabel,
+        );
+      if (!hasContext) {
+        formLabel =
+          ord === 1
+            ? `${formLabel} · Pic de puissance dans la saga`
+            : `${formLabel} · Évolution n°${ord} dans la saga`;
+      }
+    }
+    return {
+      ...entry,
+      formLabel,
+      rank: idx + 1,
+    };
+  });
 
   return {
     entries: finalEntries,
