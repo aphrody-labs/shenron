@@ -1051,9 +1051,44 @@ export class BotPgRpcStore {
         const userId = str(params.userId);
         if (!userId) return null;
         const identity = `d:${userId}`;
+        const raceLabelFor = (raw: string | null | undefined): string | null => {
+          const s = (raw ?? "").trim();
+          if (!s) return null;
+          const lower = s
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+          if (lower.includes("saiyan")) return "Saiyans";
+          if (lower.includes("froid") || lower.includes("frost") || lower.includes("freezer") || lower.includes("frieza"))
+            return "Démons du Froid";
+          if (lower.includes("namek")) return "Nameks";
+          if (lower.includes("humain") || lower.includes("terrien") || lower.includes("human"))
+            return "Terriens";
+          if (lower.includes("cyborg") || lower.includes("android")) return "Cyborgs";
+          if (lower.includes("majin") || lower.includes("buu") || lower.includes("boo"))
+            return "Majins";
+          if (lower.includes("dieu") || lower.includes("divin") || lower.includes("god") || lower.includes("kaio"))
+            return "Divinités";
+          return s;
+        };
+        const extractCharNames = (listRaw: unknown, legacySingle: unknown): string[] => {
+          const out: string[] = [];
+          const push = (item: unknown) => {
+            if (!item || typeof item !== "object" || out.length >= 5) return;
+            const name = typeof (item as { name?: unknown }).name === "string"
+              ? (item as { name: string }).name.trim()
+              : "";
+            if (name && !out.includes(name)) out.push(name);
+          };
+          if (Array.isArray(listRaw)) {
+            for (const item of listRaw) push(item);
+          }
+          if (out.length === 0 && legacySingle) push(legacySingle);
+          return out;
+        };
         return this.tryQuery(
           async (sql) => {
-            const [prefRows, achRows, invRows] = await Promise.all([
+            const [prefRows, achRows, invRows, userRaceRows] = await Promise.all([
               sql`
                 SELECT prefs FROM public.user_preferences
                 WHERE identity = ${identity}
@@ -1067,6 +1102,22 @@ export class BotPgRpcStore {
                 SELECT COUNT(*)::int AS c FROM bot.inventory
                 WHERE user_id = ${userId}
               `.catch(() => [{ c: 0 }]) as Promise<Array<{ c?: number }>>,
+              sql`
+                SELECT
+                  u.race,
+                  CASE
+                    WHEN NULLIF(TRIM(COALESCE(u.race, '')), '') IS NOT NULL THEN
+                      (SELECT COUNT(*) + 1 FROM bot.users o
+                       WHERE LOWER(TRIM(COALESCE(o.race, ''))) = LOWER(TRIM(u.race))
+                         AND COALESCE(o.xp, 0) > COALESCE(u.xp, 0))
+                    ELSE NULL
+                  END AS race_member_rank
+                FROM bot.users u
+                WHERE u.id = ${userId}
+                LIMIT 1
+              `.catch(() => []) as Promise<
+                Array<{ race?: string | null; race_member_rank?: number | string | null }>
+              >,
             ]);
             const rawPrefs = prefRows[0]?.prefs ?? null;
             let prefs: Record<string, unknown> | null = null;
@@ -1102,11 +1153,59 @@ export class BotPgRpcStore {
               prefs?.profileCardStyle && typeof prefs.profileCardStyle === "object"
                 ? (prefs.profileCardStyle as Record<string, unknown>)
                 : null;
+
+            const rawChars =
+              prefs?.profileCharacters && typeof prefs.profileCharacters === "object"
+                ? (prefs.profileCharacters as Record<string, unknown>)
+                : null;
+            const favorites = rawChars ? extractCharNames(rawChars.favorites, rawChars.favorite) : [];
+            const hatedList = rawChars ? extractCharNames(rawChars.hatedList, rawChars.hated) : [];
+
+            const rawQuiz =
+              prefs?.knowledgeQuiz && typeof prefs.knowledgeQuiz === "object"
+                ? (prefs.knowledgeQuiz as Record<string, unknown>)
+                : null;
+            const quizAnswered = num(rawQuiz?.totalAnswered, 0);
+            const rawScore10 = num(rawQuiz?.score10, 0);
+            const knowledgeScore = quizAnswered > 0 && rawScore10 > 0 ? rawScore10 : null;
+
+            const requestedStats = Array.isArray(rawStyle?.stats)
+              ? (rawStyle.stats as unknown[]).filter((s): s is string => typeof s === "string")
+              : [];
+            let knowledgeRank: number | null = null;
+            if (requestedStats.includes("knowledgeRank") && knowledgeScore !== null) {
+              const rankRows = (await sql`
+                SELECT COUNT(*)::int + 1 AS rk
+                FROM public.user_preferences p
+                WHERE p.identity LIKE 'd:%'
+                  AND p.prefs ? 'knowledgeQuiz'
+                  AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
+                  AND COALESCE((p.prefs->'knowledgeQuiz'->>'score10')::numeric, 0) > ${knowledgeScore}
+              `.catch(() => [])) as Array<{ rk?: number | string | null }>;
+              const rk = num(rankRows[0]?.rk, 0);
+              if (rk > 0) knowledgeRank = rk;
+            }
+
+            const raceRow = userRaceRows[0];
+            const raceLabel = raceLabelFor(raceRow?.race);
+            const raceRankNum = num(raceRow?.race_member_rank, 0);
+
             return {
               customBg,
               style: rawStyle,
               achievementsCount: num(achRows[0]?.c, 0),
               inventoryCount: num(invRows[0]?.c, 0),
+              extraStats: {
+                raceLabel,
+                raceRank: raceRankNum > 0 ? raceRankNum : null,
+                raceWarRank: null,
+                knowledgeScore,
+                knowledgeRank,
+                favoriteCharacter: favorites[0] ?? null,
+                hatedCharacter: hatedList[0] ?? null,
+              },
+              favorites,
+              hatedList,
             };
           },
           () => null,

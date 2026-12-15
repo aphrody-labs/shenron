@@ -235,10 +235,25 @@ export class LevelCommands {
             layout?: string | null;
             avatarFrame?: string | null;
             xpGauge?: string | null;
+            bannerOverlay?: string | null;
             stickers?: string[] | null;
             stats?: string[] | null;
             quoteId?: string | null;
+            quoteText?: string | null;
           } | null;
+          extraStats?: {
+            knowledgeScore?: number | null;
+            knowledgeRank?: number | null;
+            raceLabel?: string | null;
+            raceRank?: number | null;
+            raceWarRank?: number | null;
+            favoriteCharacter?: string | null;
+            hatedCharacter?: string | null;
+          } | null;
+          favorites?: string[] | null;
+          hatedList?: string[] | null;
+          displayTitle?: string | null;
+          displayBadge?: string | null;
           achievementsCount?: number;
           inventoryCount?: number;
         } | null>("profileSync.getCardPrefs", { userId: user.id }, null),
@@ -259,8 +274,8 @@ export class LevelCommands {
             .catch(() => {});
         }
       }
-      const titleText = titleItem?.name ?? data?.equippedTitle ?? null;
-      const badgeText = badgeItem
+      let titleText = titleItem?.name ?? data?.equippedTitle ?? null;
+      let badgeText = badgeItem
         ? (badgeItem.name.match(/[\u3400-\u9FFF]/)?.[0] ?? badgeItem.name)
         : (data?.equippedBadge ?? null);
 
@@ -296,7 +311,11 @@ export class LevelCommands {
       // Repli automatique sur l'API JSON publique du site si la RPC locale ne renvoie pas
       // les préférences Studio (ex. transport HTTP vers le backend Rust ou prefs vides).
       let effectiveCardPrefs = cardPrefs;
-      if (!effectiveCardPrefs || (!effectiveCardPrefs.customBg && !effectiveCardPrefs.style)) {
+      const needsSiteFallback =
+        !effectiveCardPrefs ||
+        (!effectiveCardPrefs.customBg && !effectiveCardPrefs.style) ||
+        !effectiveCardPrefs.extraStats;
+      if (needsSiteFallback) {
         try {
           const prefRes = await fetch(
             `${siteBase}/api/profile-card/${encodeURIComponent(user.id)}?format=json&ts=${Date.now()}`,
@@ -312,13 +331,32 @@ export class LevelCommands {
             const json = (await prefRes.json()) as {
               customBg?: NonNullable<typeof cardPrefs>["customBg"];
               style?: NonNullable<typeof cardPrefs>["style"];
+              extraStats?: NonNullable<typeof cardPrefs>["extraStats"];
+              favorites?: string[] | null;
+              hatedList?: string[] | null;
+              quoteText?: string | null;
+              displayTitle?: string | null;
+              displayBadge?: string | null;
               colorHex?: string | null;
               achievementsCount?: number;
               inventoryCount?: number;
             };
+            const mergedStyle =
+              json.style || effectiveCardPrefs?.style
+                ? {
+                    ...effectiveCardPrefs?.style,
+                    ...json.style,
+                    ...(json.quoteText ? { quoteText: json.quoteText } : {}),
+                  }
+                : null;
             effectiveCardPrefs = {
               customBg: json.customBg ?? effectiveCardPrefs?.customBg ?? null,
-              style: json.style ?? effectiveCardPrefs?.style ?? null,
+              style: mergedStyle,
+              extraStats: json.extraStats ?? effectiveCardPrefs?.extraStats ?? null,
+              favorites: json.favorites ?? effectiveCardPrefs?.favorites ?? null,
+              hatedList: json.hatedList ?? effectiveCardPrefs?.hatedList ?? null,
+              displayTitle: json.displayTitle ?? effectiveCardPrefs?.displayTitle ?? null,
+              displayBadge: json.displayBadge ?? effectiveCardPrefs?.displayBadge ?? null,
               achievementsCount:
                 json.achievementsCount ?? effectiveCardPrefs?.achievementsCount ?? 0,
               inventoryCount: json.inventoryCount ?? effectiveCardPrefs?.inventoryCount ?? 0,
@@ -330,6 +368,14 @@ export class LevelCommands {
         } catch (err) {
           logger.warn({ err, userId: user.id }, "[profil] site Studio JSON fallback failed");
         }
+      }
+      if (!titleItem && effectiveCardPrefs?.displayTitle) {
+        titleText = effectiveCardPrefs.displayTitle;
+      }
+      if (!badgeItem && effectiveCardPrefs?.displayBadge) {
+        badgeText =
+          effectiveCardPrefs.displayBadge.match(/[\u3400-\u9FFF]/)?.[0] ??
+          effectiveCardPrefs.displayBadge;
       }
 
       const resolveMediaRef = (rawUrl: string): string => {
@@ -380,9 +426,9 @@ export class LevelCommands {
         }
       }
 
-      // Rendu natif 2x (2000x720) dans le moteur Skia du bot avec parité complète Studio v3
-      // (fond rogné + zoom/miroir/filtre, 5 layouts, 7 cadres avatar, 5 jauges Kikoha,
-      // 4 stats personnalisées, stickers, citation canonique et logo dragonballfr.com).
+      // Rendu natif 2x (2000x720) dans le moteur Skia du bot avec parité complète Studio v4
+      // (fond rogné + zoom/miroir/filtre, voiles de bannière, 5 layouts, 7 cadres avatar,
+      // 5 jauges Kikoha, 13 stats personnalisables, stickers, 62 citations canoniques et logo dragonballfr.com).
       const buffer = await this.cards.render({
         discordUser: user,
         xp,
@@ -393,6 +439,7 @@ export class LevelCommands {
         bannerKey: data?.equippedBanner ?? null,
         customBg,
         style: effectiveCardPrefs?.style ?? null,
+        extraStats: effectiveCardPrefs?.extraStats ?? null,
         achievementsCount: effectiveCardPrefs?.achievementsCount ?? 0,
         inventoryCount: effectiveCardPrefs?.inventoryCount ?? 0,
         badge: badgeText,
@@ -455,6 +502,24 @@ export class LevelCommands {
               : "*Célibataire (aucune fusion)*",
             inline: true,
           },
+          ...((effectiveCardPrefs?.favorites?.length || effectiveCardPrefs?.hatedList?.length)
+            ? [
+                {
+                  name: "⭐ Affinités Personnages",
+                  value: [
+                    effectiveCardPrefs?.favorites?.length
+                      ? `❤️ **Top Favoris :** ${effectiveCardPrefs.favorites.slice(0, 5).join(", ")}`
+                      : null,
+                    effectiveCardPrefs?.hatedList?.length
+                      ? `💔 **Détestés :** ${effectiveCardPrefs.hatedList.slice(0, 5).join(", ")}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
+                  inline: false,
+                },
+              ]
+            : []),
         )
         .setFooter({
           text: "Shenron Profil System · dragonballfr.com",

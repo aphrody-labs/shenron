@@ -104,23 +104,104 @@ export interface StudioRawStyleInput {
   layout?: string | null;
   avatarFrame?: string | null;
   xpGauge?: string | null;
+  bannerOverlay?: string | null;
   stickers?: ReadonlyArray<string> | null;
   stats?: ReadonlyArray<string> | null;
   quoteId?: string | null;
+  quoteText?: string | null;
+}
+
+export interface ProfileCardExtraStats {
+  knowledgeScore?: number | null;
+  knowledgeRank?: number | null;
+  raceLabel?: string | null;
+  raceRank?: number | null;
+  raceWarRank?: number | null;
+  favoriteCharacter?: string | null;
+  hatedCharacter?: string | null;
 }
 
 const STUDIO_CANON_QUOTES: Record<string, string> = {
   kamehameha: "« Ka… Mé… Ha… Mé… HAAA !! »",
-  over8000: "« Plus de 8 000… C'est impossible ! »",
-  ssj: "« Je suis le Super Saiyan, Son Goku ! »",
-  prince: "« Je suis le prince de tous les Saiyans ! »",
-  gohan: "« Libère toute ta colère, Gohan ! »",
-  majin: "« Adieu Bulma, Trunks… et toi aussi Kakarot. »",
-  fusion: "« Fu… sion… HA !! »",
-  genkidama: "« Partagez votre énergie avec moi ! »",
   shenron: "« Énonce ton vœu. Je l'exaucerai. »",
   turtle: "« Bien travailler, bien étudier, bien jouer ! »",
+  first_victory: "« Le monde est immense, il existe toujours plus fort que toi. »",
+  karin: "« La véritable force ne vient pas d'une eau magique, mais de ton entraînement. »",
+  piccolo_honor: "« Un guerrier ne recule jamais devant son destin. »",
+  over8000: "« Plus de 8 000… C'est impossible ! »",
+  low_class_effort:
+    "« Même un guerrier de classe basse peut surpasser l'élite avec assez d'efforts. »",
+  kaioken_x4: "« Tant pis pour mon corps… Kaio-ken fois quatre !! »",
+  freezer_530000: "« Ma force de combat s'élève à 530 000. »",
+  ssj: "« Je suis le Super Saiyan, Son Goku ! »",
+  trunks_hope: "« Je viens du futur pour changer notre destin. »",
+  prince: "« Je suis le prince de tous les Saiyans ! »",
+  final_flash: "« Encaisse donc mon Final Flash si tu l'oses ! »",
+  cell_perfect: "« Voici le corps parfait que j'attendais tant. »",
+  gohan: "« Libère toute ta colère, Gohan ! »",
+  gohan_ssj2: "« Ça suffit maintenant… Je ne te pardonnerai jamais. »",
+  father_son: "« Ne doute jamais de ta force, Gohan. Vas-y à fond ! »",
+  majin_pride: "« Un Saiyan garde toujours sa fierté ! »",
+  majin: "« Adieu Bulma, Trunks… et toi aussi Kakarot. »",
+  ssj3_beyond: "« Et voici comment on va encore plus loin… Super Saiyan 3 ! »",
+  fusion: "« Fu… sion… HA !! »",
+  vegito_yosh: "« YOSHAA !! Place à Vegetto ! »",
+  vegeta_number_one: "« Vas-y Kakarot… Tu es le numéro un ! »",
+  genkidama: "« Partagez votre énergie avec moi ! »",
+  buu_reincarnation: "« Reviens en quelqu'un de bien… J'espère qu'on se battra à nouveau ! »",
+  beerus_hakai: "« Avant la création vient la destruction. Hakai. »",
+  whis_instinct: "« Laisse chaque partie de ton corps penser par elle-même. »",
+  ultra_instinct_silence: "« Le cœur calme, le corps libre : voici l'Ultra Instinct. »",
+  broly_roar: "« Sa puissance augmente encore… Il apprend en plein combat ! »",
+  piccolo_orange: "« Shenron m'a offert un petit bonus. »",
+  daima_adventure: "« Cap sur le Royaume des Démons, une nouvelle aventure commence ! »",
+  bulma_radar: "« Mon Dragon Radar ne se trompe jamais ! »",
+  yamcha_wolf: "« Goûte à la Morsure du Loup ! »",
+  krillin_destiny: "« Même sans être un Saiyan, je ne fuirai jamais le combat ! »",
+  tenshinhan_kikoho: "« Shin Kikōhō !! Tu ne bougeras pas d'ici ! »",
+  piccolo_daimao: "« Tremblez, mortels : le Roi Démon Piccolo est de retour ! »",
+  goku_kid_fist: "« J'y mets tout ce qui me reste dans ce dernier coup ! »",
+  mr_popo_sky: "« Calme comme le ciel, rapide comme l'éclair. »",
+  raditz_scouter: "« Impossible… sa puissance ne cesse d'augmenter ! »",
+  piccolo_sacrifice: "« Ne meurs pas, Gohan… Tu as été le seul à me parler comme un ami. »",
+  nappa_earth: "« Vegeta, que dit le détecteur sur sa force de combat ? »",
+  ginyu_pose: "« En position ! Voici la pose parfaite du Commando Ginyu ! »",
+  bardock_fate: "« Je vais changer le destin de la planète Vegeta… et le mien ! »",
+  porunga_namek: "« Takkaraputo popporunga pupirittoparo !! »",
+  freezer_five_min: "« Dans cinq minutes, cette planète explosera ! »",
+  goku_fool: "« Imbécile !! »",
+  vegeta_super_vegeta: "« Appelle-moi désormais Super Vegeta ! »",
+  android17_park: "« Je protège mon île… et s'il le faut, tout l'univers. »",
+  android18_zeni: "« Un combat gratuit ? Hors de question, je veux mes Zénis. »",
+  mr_satan_champ: "« Tout ça n'est qu'un trucage ! Place au vrai champion du monde ! »",
+  gohan_ultimate: "« Te battre ? Non… je viens te détruire. »",
+  gotenks_ghost: "« Super Ghost Kamikaze Attack !! »",
+  buu_chocolate: "« Je vais te transformer en chocolat ! »",
+  gogeta_stardust: "« Je ne suis ni Goku ni Vegeta : je suis celui qui va te vaincre ! »",
+  black_rose: "« Contemple la beauté sublime du Super Saiyan Rosé ! »",
+  zamasu_justice: "« Au nom de la justice divine, le plan Zéro Mortel s'accomplit. »",
+  hit_timeskip: "« Je continue de progresser… même au cœur de mon Saut Temporel. »",
+  jiren_strength: "« La force est absolue. Tout le reste s'efface devant elle. »",
+  vegeta_ultra_ego: "« Plus mon sang bout, plus mon Ultra Ego devient sans limite ! »",
+  gohan_beast_makanko: "« À mon tour maintenant… Makankōsappō !! »",
+  goku_ssj4_daima: "« Je gardais cette forme en réserve pour un adversaire comme toi ! »",
+  zeno_squish: "« C'était vraiment trop bien ! On recommence ? »",
 };
+
+function truncateStat(value: string, maxLen: number): string {
+  const s = value.trim();
+  if (s.length <= maxLen) return s;
+  return `${s.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+}
+
+function resolveQuoteText(raw: StudioRawStyleInput): string | null {
+  if (typeof raw.quoteText === "string" && raw.quoteText.trim()) {
+    return raw.quoteText.trim();
+  }
+  if (typeof raw.quoteId !== "string" || !raw.quoteId.trim()) return null;
+  const normalized = raw.quoteId.trim().replace(/^quote_/, "");
+  return STUDIO_CANON_QUOTES[normalized] ?? null;
+}
 
 const STUDIO_STICKER_CHIPS: Record<string, { label: string; color: string }> = {
   kame: { label: "TORTUE", color: "#F97316" },
@@ -156,6 +237,8 @@ function resolveStudioStyle(
     rank?: number | null;
     achievementsCount?: number | null;
     inventoryCount?: number | null;
+    extraStats?: ProfileCardExtraStats | null;
+    bgFilter?: string | null;
     labels: ProfileCardLabels;
     locale?: string;
   },
@@ -163,6 +246,10 @@ function resolveStudioStyle(
   if (!raw) return null;
   const locale = ctx.locale ?? "fr";
   const layout = raw.layout ?? "classic";
+  const bannerOverlay = raw.bannerOverlay ?? "auto";
+  const isPureNoir =
+    bannerOverlay === "noir" ||
+    (bannerOverlay === "auto" && (layout === "manga" || ctx.bgFilter === "manga"));
   const layoutHeader =
     layout === "scouter"
       ? "SCOUTER MK-IV // LOCKED"
@@ -175,10 +262,8 @@ function resolveStudioStyle(
         .filter((x): x is { label: string; color: string } => Boolean(x))
         .slice(0, 2)
     : [];
-  const quoteText =
-    typeof raw.quoteId === "string" && raw.quoteId in STUDIO_CANON_QUOTES
-      ? STUDIO_CANON_QUOTES[raw.quoteId]!
-      : null;
+  const quoteText = resolveQuoteText(raw);
+  const extra = ctx.extraStats ?? null;
 
   const statCells =
     Array.isArray(raw.stats) && raw.stats.length === 4
@@ -188,13 +273,13 @@ function resolveStudioStyle(
               return {
                 label: ctx.labels.level,
                 value: formatIntFr(ctx.level, locale),
-                color: "#FACC15",
+                color: isPureNoir ? "#FFFFFF" : "#FACC15",
               };
             case "zeni":
               return {
                 label: ctx.labels.zeni,
                 value: formatCompactFr(ctx.zeni, locale),
-                color: "#F59E0B",
+                color: isPureNoir ? "#E4E4E7" : "#F59E0B",
                 coin: true,
               };
             case "messages":
@@ -207,19 +292,19 @@ function resolveStudioStyle(
               return {
                 label: ctx.labels.power,
                 value: formatCompactFr(ctx.xp, locale),
-                color: "#38BDF8",
+                color: isPureNoir ? "#D4D4D8" : "#38BDF8",
               };
             case "achievements":
               return {
                 label: "Succès",
                 value: formatIntFr(ctx.achievementsCount ?? 0, locale),
-                color: "#FACC15",
+                color: isPureNoir ? "#E4E4E7" : "#F472B6",
               };
             case "inventory":
               return {
                 label: "Collection",
                 value: formatIntFr(ctx.inventoryCount ?? 0, locale),
-                color: "#C084FC",
+                color: isPureNoir ? "#D4D4D8" : "#A78BFA",
               };
             case "rank":
               return {
@@ -228,13 +313,64 @@ function resolveStudioStyle(
                   typeof ctx.rank === "number" && ctx.rank > 0
                     ? `#${formatIntFr(ctx.rank, locale)}`
                     : "—",
-                color: "#FACC15",
+                color: isPureNoir ? "#FFFFFF" : "#FACC15",
+              };
+            case "knowledgeScore":
+              return {
+                label: "Examen DB",
+                value:
+                  typeof extra?.knowledgeScore === "number" && extra.knowledgeScore > 0
+                    ? `${extra.knowledgeScore.toFixed(1)}/10`
+                    : "—",
+                color: isPureNoir ? "#FFFFFF" : "#F59E0B",
+              };
+            case "knowledgeRank":
+              return {
+                label: "Rang Savoir",
+                value:
+                  typeof extra?.knowledgeRank === "number" && extra.knowledgeRank > 0
+                    ? `#${formatIntFr(extra.knowledgeRank, locale)}`
+                    : "—",
+                color: isPureNoir ? "#E4E4E7" : "#34D399",
+              };
+            case "race":
+              return {
+                label: "Race",
+                value: extra?.raceLabel ? truncateStat(extra.raceLabel, 15) : "—",
+                color: isPureNoir ? "#FFFFFF" : "#FB923C",
+              };
+            case "raceRank": {
+              const rankVal =
+                typeof extra?.raceRank === "number" && extra.raceRank > 0
+                  ? extra.raceLabel
+                    ? `#${formatIntFr(extra.raceRank, locale)} ${truncateStat(extra.raceLabel, 9)}`
+                    : `#${formatIntFr(extra.raceRank, locale)}`
+                  : typeof extra?.raceWarRank === "number" && extra.raceWarRank > 0
+                    ? `#${formatIntFr(extra.raceWarRank, locale)} Clan`
+                    : "—";
+              return {
+                label: "Rang Race",
+                value: truncateStat(rankVal, 15),
+                color: isPureNoir ? "#E4E4E7" : "#C084FC",
+              };
+            }
+            case "favCharacter":
+              return {
+                label: "Perso préféré",
+                value: extra?.favoriteCharacter ? truncateStat(extra.favoriteCharacter, 15) : "—",
+                color: isPureNoir ? "#FFFFFF" : "#FACC15",
+              };
+            case "hatedCharacter":
+              return {
+                label: "Perso détesté",
+                value: extra?.hatedCharacter ? truncateStat(extra.hatedCharacter, 15) : "—",
+                color: isPureNoir ? "#D4D4D8" : "#F87171",
               };
             default:
               return {
                 label: ctx.labels.level,
                 value: formatIntFr(ctx.level, locale),
-                color: "#FACC15",
+                color: isPureNoir ? "#FFFFFF" : "#FACC15",
               };
           }
         })
@@ -245,6 +381,7 @@ function resolveStudioStyle(
     layoutHeader,
     avatarFrame: raw.avatarFrame ?? "none",
     xpGauge: raw.xpGauge ?? "classic",
+    bannerOverlay,
     stickerChips,
     statCells,
     quoteText,
@@ -261,6 +398,7 @@ export interface CardInput {
   bannerPath?: string | null;
   customBg?: ProfileCardInput["customBg"];
   style?: StudioRawStyleInput | null;
+  extraStats?: ProfileCardExtraStats | null;
   achievementsCount?: number | null;
   inventoryCount?: number | null;
   badge?: string | null;
@@ -514,6 +652,8 @@ export class CardService {
           rank: input.rank,
           achievementsCount: input.achievementsCount,
           inventoryCount: input.inventoryCount,
+          extraStats: input.extraStats ?? null,
+          bgFilter: input.customBg?.filter ?? null,
           labels: mergedLabels,
           locale: input.locale,
         }),

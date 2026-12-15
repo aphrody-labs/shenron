@@ -10,6 +10,7 @@ import {
   type RenderProfileCardCustomBg,
 } from "@/lib/profile-card-svg";
 import {
+  CANON_CARD_QUOTES,
   clampCropConfig,
   parseCardMediaKey,
   sanitizeCardStyle,
@@ -255,11 +256,14 @@ interface ExtraProfileCardStats {
   knowledgeRank: number | null;
   favoriteCharacter: string | null;
   hatedCharacter: string | null;
+  favorites: string[];
+  hatedList: string[];
 }
 
 async function readExtraProfileStats(
   discordId: string,
   requestedStats: readonly CardStatKey[],
+  includeCharactersAlways = false,
 ): Promise<ExtraProfileCardStats> {
   const out: ExtraProfileCardStats = {
     messageCount: null,
@@ -271,6 +275,8 @@ async function readExtraProfileStats(
     knowledgeRank: null,
     favoriteCharacter: null,
     hatedCharacter: null,
+    favorites: [],
+    hatedList: [],
   };
   const extractRows = <T,>(raw: unknown): T[] =>
     Array.isArray(raw)
@@ -322,6 +328,7 @@ async function readExtraProfileStats(
 
   // Only perform additional sequential DB reads when one of the extra stats is active on the card.
   const needsPrefs =
+    includeCharactersAlways ||
     requestedStats.includes("knowledgeScore") ||
     requestedStats.includes("favCharacter") ||
     requestedStats.includes("hatedCharacter");
@@ -341,6 +348,8 @@ async function readExtraProfileStats(
       const chars = sanitizeProfileCharacters(prefsObj.profileCharacters);
       out.favoriteCharacter = chars.favorite?.name ?? null;
       out.hatedCharacter = chars.hated?.name ?? null;
+      out.favorites = chars.favorites.map((c) => c.name);
+      out.hatedList = chars.hatedList.map((c) => c.name);
     } catch {
       // ignore
     }
@@ -611,13 +620,33 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
             filter: targetBg.filter,
           }
         : null;
+    const extraStatsJson = await readExtraProfileStats(discordId, effectiveStyle.stats, true);
+    const quoteNorm = effectiveStyle.quoteId?.replace(/^quote_/, "") ?? null;
+    const quoteText = quoteNorm
+      ? (CANON_CARD_QUOTES.find((q) => q.id === quoteNorm || q.key === effectiveStyle.quoteId)?.text ??
+        null)
+      : null;
     return NextResponse.json(
       {
         discordId,
         equipped: dbEquipped,
+        displayTitle: displayTitle ?? null,
+        displayBadge: displayBadge ?? null,
         colorHex: resolvedColorHex ?? (rawColor?.startsWith("#") ? rawColor : null),
         customBg: effectiveCustomBg,
         style: effectiveStyle,
+        quoteText,
+        extraStats: {
+          knowledgeScore: extraStatsJson.knowledgeScore,
+          knowledgeRank: extraStatsJson.knowledgeRank,
+          raceLabel: extraStatsJson.raceLabel,
+          raceRank: extraStatsJson.raceRank,
+          raceWarRank: extraStatsJson.raceWarRank,
+          favoriteCharacter: extraStatsJson.favoriteCharacter,
+          hatedCharacter: extraStatsJson.hatedCharacter,
+        },
+        favorites: extraStatsJson.favorites,
+        hatedList: extraStatsJson.hatedList,
         achievementsCount: result.user.achievements?.length ?? 0,
         inventoryCount: result.user.inventory?.length ?? 0,
       },

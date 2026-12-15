@@ -248,4 +248,53 @@ d("options", () => {
     );
     expect(isPng(rendered.buffer)).toBe(true);
   });
+
+  test("Studio v4 banner overlays and extra card stats render distinct PNGs", async () => {
+    const base = {
+      name: "Omar",
+      title: "Prince des Saiyans",
+      xp: 120_000,
+      zeni: 95_000,
+      messages: 4200,
+      rank: 3,
+      labels: PROFILE_LABELS.fr,
+    };
+    const statCells = [
+      { label: "Examen DB", value: "9.4/10", color: "#F59E0B" },
+      { label: "Rang Race", value: "#1 Saiyans", color: "#C084FC" },
+      { label: "Perso préféré", value: "Son Goku", color: "#FACC15" },
+      { label: "Perso détesté", value: "Freezer", color: "#F87171" },
+    ];
+    const noir = await renderProfileCard(
+      {
+        ...base,
+        style: {
+          layout: "classic",
+          bannerOverlay: "noir",
+          avatarFrame: "hakai",
+          xpGauge: "kamehameha",
+          statCells,
+          quoteText: "« Avant la création vient la destruction. Hakai. »",
+        },
+      },
+      { images },
+    );
+    const blue = await renderProfileCard(
+      {
+        ...base,
+        style: {
+          layout: "classic",
+          bannerOverlay: "blue",
+          avatarFrame: "ssj",
+          xpGauge: "finalflash",
+          statCells,
+          quoteText: "« Je ne suis ni Goku ni Vegeta : je suis celui qui va te vaincre ! »",
+        },
+      },
+      { images },
+    );
+    expect(isPng(noir.buffer)).toBe(true);
+    expect(isPng(blue.buffer)).toBe(true);
+    expect(noir.buffer.equals(blue.buffer)).toBe(false);
+  });
 });

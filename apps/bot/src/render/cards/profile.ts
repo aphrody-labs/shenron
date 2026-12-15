@@ -76,6 +76,17 @@ export type ProfileAvatarFrameId =
   | "majin"
   | "hakai";
 export type ProfileCardBgFilter = "none" | "manga" | "retro" | "aura" | "blur";
+export type ProfileCardBannerOverlayId =
+  | "auto"
+  | "none"
+  | "noir"
+  | "dark"
+  | "cinema"
+  | "theme"
+  | "blue"
+  | "crimson"
+  | "gold"
+  | "emerald";
 export type ProfileXpGaugeStyle = "classic" | "kamehameha" | "finalflash" | "galick" | "kaioken";
 
 export interface ProfileCardCustomBgInput {
@@ -105,9 +116,127 @@ export interface ProfileCardStyleInput {
   layoutHeader?: string | null;
   avatarFrame?: ProfileAvatarFrameId | string | null;
   xpGauge?: ProfileXpGaugeStyle | string | null;
+  bannerOverlay?: ProfileCardBannerOverlayId | string | null;
   stickerChips?: ReadonlyArray<ProfileCardStickerChip> | null;
   statCells?: ReadonlyArray<ProfileCardStatCell> | null;
   quoteText?: string | null;
+}
+
+interface OverlayVisuals {
+  gradient: readonly [string, string, string];
+  scrimStops: readonly [number, number, number];
+  tintColor: string | null;
+  tintOpacity: number;
+  auraColor: string | null;
+  isPureNoir: boolean;
+}
+
+function normalizeBannerOverlay(raw: unknown): ProfileCardBannerOverlayId {
+  switch (raw) {
+    case "none":
+    case "noir":
+    case "dark":
+    case "cinema":
+    case "theme":
+    case "blue":
+    case "crimson":
+    case "gold":
+    case "emerald":
+      return raw;
+    default:
+      return "auto";
+  }
+}
+
+function resolveOverlayVisuals(
+  overlay: Exclude<ProfileCardBannerOverlayId, "auto">,
+  theme: ProfileCardTheme,
+  isCinema: boolean,
+): OverlayVisuals {
+  switch (overlay) {
+    case "none":
+      return {
+        gradient: ["#09090B", "#141418", "#050507"],
+        scrimStops: [0.18, 0.08, 0.26],
+        tintColor: null,
+        tintOpacity: 0,
+        auraColor: null,
+        isPureNoir: false,
+      };
+    case "noir":
+      return {
+        gradient: ["#08080A", "#18181B", "#040406"],
+        scrimStops: [0.42, 0.28, 0.56],
+        tintColor: null,
+        tintOpacity: 0,
+        auraColor: null,
+        isPureNoir: true,
+      };
+    case "dark":
+      return {
+        gradient: ["#09090B", "#141418", "#050507"],
+        scrimStops: [0.58, 0.44, 0.68],
+        tintColor: null,
+        tintOpacity: 0,
+        auraColor: null,
+        isPureNoir: false,
+      };
+    case "cinema":
+      return {
+        gradient: ["#09090B", "#141418", "#050507"],
+        scrimStops: [0.26, 0.14, 0.46],
+        tintColor: null,
+        tintOpacity: 0,
+        auraColor: null,
+        isPureNoir: false,
+      };
+    case "blue":
+      return {
+        gradient: ["#031629", "#0C4A6E", "#040B14"],
+        scrimStops: [0.44, 0.32, 0.58],
+        tintColor: "#0EA5E9",
+        tintOpacity: 0.24,
+        auraColor: "#38BDF8",
+        isPureNoir: false,
+      };
+    case "crimson":
+      return {
+        gradient: ["#28060A", "#7F1D1D", "#0E0305"],
+        scrimStops: [0.44, 0.32, 0.58],
+        tintColor: "#EF4444",
+        tintOpacity: 0.24,
+        auraColor: "#F87171",
+        isPureNoir: false,
+      };
+    case "gold":
+      return {
+        gradient: ["#291A03", "#92400E", "#0D0802"],
+        scrimStops: [0.44, 0.32, 0.58],
+        tintColor: "#F59E0B",
+        tintOpacity: 0.24,
+        auraColor: "#FACC15",
+        isPureNoir: false,
+      };
+    case "emerald":
+      return {
+        gradient: ["#022115", "#065F46", "#020F0A"],
+        scrimStops: [0.44, 0.32, 0.58],
+        tintColor: "#10B981",
+        tintOpacity: 0.24,
+        auraColor: "#34D399",
+        isPureNoir: false,
+      };
+    case "theme":
+    default:
+      return {
+        gradient: theme.gradient,
+        scrimStops: isCinema ? [0.32, 0.2, 0.5] : [0.56, 0.42, 0.66],
+        tintColor: null,
+        tintOpacity: 0,
+        auraColor: theme.aura,
+        isPureNoir: false,
+      };
+  }
 }
 
 const XP_GAUGE_COLORS: Record<ProfileXpGaugeStyle, readonly [string, string, string] | null> = {
@@ -184,7 +313,7 @@ function drawStat(
     spacing: "1.6px",
     maxWidth: w - 16,
   });
-  const size = fitSize(ctx, value, w - 24 - (coin ? 30 : 0), num, 50, 28);
+  const size = fitSize(ctx, value, w - 24 - (coin ? 30 : 0), num, 50, 18);
   const text = { font: num(size), fill: color, baseline: "alphabetic" as const };
   if (coin) {
     ctx.font = num(size);
@@ -211,7 +340,7 @@ function clampNum(v: unknown, min: number, max: number, fallback: number): numbe
   return Math.max(min, Math.min(max, n));
 }
 
-/** Draws a user-cropped Studio background image with zoom, focal point, mirror, opacity and filter. */
+/** Draws a user-cropped Studio background image with zoom, focal point, mirror, opacity, filter and banner overlay. */
 function drawCustomCroppedBackground(
   ctx: SKRSContext2D,
   image: import("@napi-rs/canvas").Image,
@@ -221,15 +350,23 @@ function drawCustomCroppedBackground(
   auraColor: string,
   forceMangaFilter: boolean,
   isCinema = false,
+  effectiveOverlay: Exclude<ProfileCardBannerOverlayId, "auto"> = "theme",
+  overlayVis?: OverlayVisuals,
 ): void {
   const cropX = clampNum(cfg.cropX, 0, 100, 50);
   const cropY = clampNum(cfg.cropY, 0, 100, 50);
   const zoom = clampNum(cfg.zoom, 1, 3, 1.15);
   const rawOpacity = clampNum(cfg.opacity, 0.2, 0.85, 0.55);
-  const opacity = isCinema ? Math.min(0.88, rawOpacity + 0.18) : rawOpacity;
-  const activeFilter = (
+  const opacity =
+    isCinema || effectiveOverlay === "none" || effectiveOverlay === "cinema"
+      ? Math.min(0.92, rawOpacity + 0.22)
+      : rawOpacity;
+  const requestedFilter = (
     cfg.filter && cfg.filter !== "none" ? cfg.filter : forceMangaFilter ? "manga" : "none"
   ) as ProfileCardBgFilter;
+  const isPureNoir = overlayVis?.isPureNoir ?? false;
+  const activeFilter: ProfileCardBgFilter =
+    isPureNoir && requestedFilter === "none" ? "manga" : requestedFilter;
 
   // Match cover + zoom geometry from profile-card-media.ts
   const imgRatio = image.width / Math.max(1, image.height);
@@ -272,20 +409,41 @@ function drawCustomCroppedBackground(
   ctx.restore();
   ctx.filter = "none";
 
-  if (activeFilter === "aura") {
+  if (overlayVis?.tintColor) {
+    ctx.globalAlpha = overlayVis.tintOpacity;
+    ctx.fillStyle = overlayVis.tintColor;
+    ctx.fillRect(0, 0, W, H);
+  } else if (activeFilter === "aura" && !isPureNoir) {
     ctx.globalAlpha = 0.28;
     ctx.fillStyle = auraColor;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Bottom & left readability vignette so text/logo stay crisp over any artwork
+  // Scrim & readability bands matching profile-card-svg.ts
   ctx.globalAlpha = 1;
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, "rgba(9, 8, 7, 0.35)");
-  grad.addColorStop(0.55, "rgba(9, 8, 7, 0.22)");
-  grad.addColorStop(1, "rgba(9, 8, 7, 0.78)");
+  const scrim = overlayVis?.scrimStops ?? [0.35, 0.22, 0.78];
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, `rgba(9, 9, 11, ${scrim[0]})`);
+  grad.addColorStop(0.5, `rgba(9, 9, 11, ${scrim[1]})`);
+  grad.addColorStop(1, `rgba(9, 9, 11, ${scrim[2]})`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
+
+  if (effectiveOverlay === "none") {
+    ctx.fillStyle = "rgba(9, 9, 11, 0.24)";
+    rrect(ctx, 226, 262, 748, 90, 14);
+    ctx.fill();
+  } else if (isCinema || effectiveOverlay === "cinema") {
+    ctx.fillStyle = "rgba(9, 9, 11, 0.54)";
+    ctx.fillRect(0, 248, W, H - 248);
+  } else {
+    ctx.fillStyle = "rgba(9, 9, 11, 0.30)";
+    rrect(ctx, 226, 16, 540, 142, 18);
+    ctx.fill();
+    ctx.fillStyle = "rgba(9, 9, 11, 0.36)";
+    rrect(ctx, 226, 262, 748, 90, 14);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -568,14 +726,34 @@ export async function renderProfileCard(
       ? rawStyle.layout
       : "classic";
   const isCinema = layout === "cinema";
-  const accent =
-    layout === "scouter"
+  const rawOverlay = normalizeBannerOverlay(rawStyle.bannerOverlay);
+  const requestedFilter = (
+    input.customBg?.filter && input.customBg.filter !== "none"
+      ? input.customBg.filter
+      : layout === "manga"
+        ? "manga"
+        : "none"
+  ) as ProfileCardBgFilter;
+  const effectiveOverlay: Exclude<ProfileCardBannerOverlayId, "auto"> =
+    rawOverlay === "auto"
+      ? layout === "manga" || requestedFilter === "manga"
+        ? "noir"
+        : "theme"
+      : rawOverlay;
+  const overlayVis = resolveOverlayVisuals(effectiveOverlay, theme, isCinema);
+  const isPureNoir = overlayVis.isPureNoir;
+
+  const accent = isPureNoir
+    ? "#F4F4F5"
+    : layout === "scouter"
       ? "#22C55E"
       : layout === "carddass"
         ? "#FACC15"
         : layout === "manga"
           ? "#F4F4F5"
           : (userColor ?? theme.accent);
+  const effectiveAura = isPureNoir ? "#D4D4D8" : (overlayVis.auraColor ?? theme.aura);
+  const rankNumberColor = isPureNoir ? "#FFFFFF" : palette.title;
   const avatarFrame: ProfileAvatarFrameId =
     rawStyle.avatarFrame === "dragonball" ||
     rawStyle.avatarFrame === "ssj" ||
@@ -621,9 +799,11 @@ export async function renderProfileCard(
         width: W,
         height: H,
         image: null,
-        gradient: theme.gradient,
+        gradient: overlayVis.gradient,
         angle: theme.gradientAngle,
-        tint: { color: theme.aura, strength: 0.06 },
+        tint: overlayVis.auraColor
+          ? { color: overlayVis.auraColor, strength: 0.06 }
+          : undefined,
         focal: { x: AV.x, y: AV.y },
         accent,
         seed,
@@ -635,30 +815,71 @@ export async function renderProfileCard(
         W,
         H,
         input.customBg,
-        theme.aura,
+        effectiveAura,
         layout === "manga",
         isCinema,
+        effectiveOverlay,
+        overlayVis,
+      );
+    } else if (backdrop.image && rawOverlay !== "auto" && rawOverlay !== "theme") {
+      // Honor explicit bannerOverlay (noir, none, dark, cinema, blue, crimson, gold, emerald)
+      // over theme/shop banner backdrops identically to the site SVG renderer.
+      paintShell(ctx, palette, {
+        width: W,
+        height: H,
+        image: null,
+        gradient: overlayVis.gradient,
+        angle: theme.gradientAngle,
+        tint: overlayVis.auraColor
+          ? { color: overlayVis.auraColor, strength: 0.06 }
+          : undefined,
+        focal: { x: AV.x, y: AV.y },
+        accent,
+        seed,
+        speedLines: layout === "manga",
+      });
+      drawCustomCroppedBackground(
+        ctx,
+        backdrop.image,
+        W,
+        H,
+        {
+          imageUrl: "",
+          cropX: 50,
+          cropY: 50,
+          zoom: 1.05,
+          opacity: 0.55,
+          flipX: false,
+          filter: isPureNoir ? "manga" : "none",
+        },
+        effectiveAura,
+        layout === "manga",
+        isCinema,
+        effectiveOverlay,
+        overlayVis,
       );
     } else {
       paintShell(ctx, palette, {
         width: W,
         height: H,
         image: backdrop.image,
-        gradient: theme.gradient,
+        gradient: overlayVis.gradient,
         angle: theme.gradientAngle,
         ...frameOptions(
           backdrop,
           PROFILE_SHADE,
           isCinema ? Math.min(0.42, theme.overlayOpacity ?? 0.42) : theme.overlayOpacity,
         ),
-        tint: { color: theme.aura, strength: theme.tintStrength ?? 0.08 },
+        tint: overlayVis.auraColor
+          ? { color: overlayVis.auraColor, strength: theme.tintStrength ?? 0.08 }
+          : undefined,
         focal: { x: AV.x, y: AV.y },
         accent,
         seed,
       });
     }
 
-    if (isCinema) {
+    if (isCinema && !customBgImage && (rawOverlay === "auto" || rawOverlay === "theme")) {
       ctx.save();
       rrect(ctx, 0, 0, W, H, CARD_RADIUS);
       ctx.clip();
@@ -680,7 +901,7 @@ export async function renderProfileCard(
     } else {
       drawAvatar(ctx, palette, AV.x, AV.y, AV.r, avatar, {
         ring: accent,
-        aura: theme.aura,
+        aura: effectiveAura,
         seed,
         name: input.name,
       });
@@ -725,7 +946,7 @@ export async function renderProfileCard(
       });
       drawText(ctx, `#${formatInt(input.rank as number, locale)}`, XR, 108, {
         font: num(92),
-        fill: palette.title,
+        fill: rankNumberColor,
         align: "right",
         stroke: { color: palette.ink, width: 8 },
         shadow: { color: rgba(palette.ink, 0.7), dx: 4, dy: 4 },
