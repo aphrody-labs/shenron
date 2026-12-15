@@ -452,7 +452,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     sagaId: "champa",
     name: "Champa",
     formLabel: "Dieu de la Destruction (Univers 6)",
-    wikiSlug: "champa",
+    wikiSlug: "champa-dieu-de-la-destruction",
     tempGameArtUrl: "",
     tempGameArtLabel: null,
     curated: true,
@@ -1032,7 +1032,7 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     sagaId: "daima",
     name: "Roi Gomah (Troisième Œil)",
     formLabel: "Roi Suprême des Démons · Evil Third Eye",
-    wikiSlug: "son-goku",
+    wikiSlug: "goma",
     tempGameArtUrl: "https://dokkanbattle.net/assets/character/thumb/card_1032310_thumb.webp",
     tempGameArtLabel: "Dokkan Battle",
     preferTempGameArt: true,
@@ -1736,7 +1736,7 @@ function inferSagaForCharacter(row: {
   // 1. SDBH, Xenoverse & Dragon Ball Online
   if (
     /dragon ball online|dragon ball heroes|xenoverse|jump-force/.test(hay) ||
-    /\b(xeno|cc|sdbh|demigra|towa|mira|fu|cumber|hearts|chronoa|kaio-shin-du-temps|karoly|mechikabura|shroom|salsa|putine|gravy|lagss|oren|kamin|crimson-masked|red pants|paella|narak|aen)\b/.test(
+    /\b(xeno|cc|sdbh|demigra|towa|mira|fu|cumber|hearts|chronoa|kaio-shin-du-temps|karoly|mechikabura|shroom|salsa|putine|gravy|lagss|oren|kamin|crimson-masked|red pants|paella|narak|aen|pinich)\b/.test(
       hay,
     )
   ) {
@@ -1745,8 +1745,8 @@ function inferSagaForCharacter(row: {
 
   // 2. Films DBZ & OAV
   if (
-    /mercenaire de tullece|subalterne de uiro|\bhera\b|neko majin/.test(hay) ||
-    /\b(janemba|cooler|metal-cooler|bojack|boujack|tapion|hirudegarn|hildegarn|slugh|slug|turles|thalès|thales|tullece|garlick|garlic|broly-dbz|android-13|android-14|android-15|c-13|bio-broly|wheelo|uiro|dr-willow|hatchiyack|pikkon|paikuhan|gogeta-dbz|tarble|abo|kado)\b/.test(
+    /mercenaire de tullece|subalterne de uiro|\bhera\b|neko majin|konats/.test(hay) ||
+    /\b(janemba|cooler|metal-cooler|fooler|bojack|boujack|tapion|hirudegarn|hirudegan|hildegarn|slugh|slug|turles|thalès|thales|tullece|garlick|garlic|broly-dbz|broly-futur|paragus-dbz|android-13|android-14|android-15|c-13|c-14|c-15|bio-broly|wheelo|uiro|dr-willow|dr-kochin|misokattsun|dr-raichi|raichi|hatchiyack|pikkon|paikuhan|gogeta-dbz|tarble|abo|kado|anguila|dorodabo|medamatcha|lucifer|le-valet-de-lucifer|pasta|bongo)\b/.test(
       hay,
     )
   ) {
@@ -1756,7 +1756,7 @@ function inferSagaForCharacter(row: {
   // 3. Dragon Ball GT
   if (
     /dragon maléfique|parasite de baby|machine mutante|tsuful/.test(hay) ||
-    /\b(gt|baby|omega|li-shenron|syn-shenron|suu-shenron|nova-shenron|eis-shenron|super-c-17|giru|riildo|majuub|uub-gt|ledgic|oceanus|naturon|haze|rage-shenron|son-goku-jr|vegeta-jr)\b/.test(
+    /\b(gt|baby|omega|li-shenron|syn-shenron|suu-shenron|nova-shenron|eis-shenron|super-c-17|giru|riildo|majuub|uub-gt|ledgic|oceanus|naturon|haze|rage-shenron|son-goku-jr|vegeta-jr|dr-mu|lood|cardinal-muchy-muchy)\b/.test(
       hay,
     )
   ) {
@@ -1765,7 +1765,7 @@ function inferSagaForCharacter(row: {
 
   // 4. Dragon Ball Daima
   if (
-    /\b(daima|tamagami|gomah|arinsu|glorio|panzy|degesu|degasu|neva|majin-kuu|majin-duu|hybis)\b/.test(
+    /\b(daima|tamagami|gomah|goma|arinsu|dr-arinsu|glorio|panzy|pansie|degesu|degasu|neva|majin-kuu|majin-duu|hybis|marba|kadan|rymus)\b/.test(
       hay,
     )
   ) {
@@ -1784,26 +1784,30 @@ function inferSagaForCharacter(row: {
   // 6. Saga Granola
   if (
     /heater|cerealien|céréalien/.test(hay) ||
-    /\b(granola|gas-heater|elec|maki|oil|monaito|oatmeel)\b/.test(hay)
+    /\b(granola|gas-heater|elec|elec-heater|maki|maki-heater|oil|oil-heater|monaito|monite|oatmeel|oatmil|flake)\b/.test(
+      hay,
+    )
   ) {
     return "granola";
   }
 
   // 7. DBS : Broly
-  if (/\b(broly-dbs|gogeta-dbs|cheelai|lemo|paragus|kikono|berryblue)\b/.test(hay)) {
+  if (/\b(broly-dbs|gogeta-dbs|cheelai|lemo|paragus-dbs|kikono|berryblue|bah|angol)\b/.test(hay)) {
     return "broly-dbs";
   }
 
   // 8. Saga Moro / Patrouille Galactique
   if (
-    /patrouille galactique/.test(hay) ||
-    /\b(moro|merus|saganbo|seven-three|7-3|shimorekka|yunba|cranberry|macareni|yuzun)\b/.test(hay)
+    /patrouille galactique|race de jaco/.test(hay) ||
+    /\b(moro|merus|saganbo|seven-three|7-3|shimorekka|yunba|cranberry|macareni|yuzun|chiwak|cabira)\b/.test(
+      hay,
+    )
   ) {
     return "moro";
   }
 
   // 9. Battle of Gods (Beerus/Bills & Whis)
-  if (/\b(bills|beerus|whis|oracle|poisson-oracle)\b/.test(slug) || /assistant de bills/.test(aff)) {
+  if (/\b(bills|beerus|beerus-futur|whis|whis-futur|oracle|poisson-oracle)\b/.test(slug) || /assistant de bills/.test(aff)) {
     return "battle-of-gods";
   }
 
@@ -1814,7 +1818,7 @@ function inferSagaForCharacter(row: {
 
   // 11. Saga Univers 6 / Tournoi de Champa
   if (
-    /\b(champa|vados|hit|cabba|cabbe|frost|botamo|magetta|monaka)\b/.test(slug) ||
+    /\b(champa|champa-dieu-de-la-destruction|vados|hit|cabba|cabbe|frost|botamo|magetta|monaka)\b/.test(slug) ||
     /univers 6/.test(aff)
   ) {
     return "champa";
@@ -1825,20 +1829,20 @@ function inferSagaForCharacter(row: {
     /pride troopers|trio de dangers|team univers|univers (2|3|4|9|10|11)|dieu de la destruction|\bange\b/.test(
       hay,
     ) ||
-    /\b(zeno|daishinkan|grand-pretre|jiren|toppo|dyspo|vermoudh|belmod|marcarita|quitela|liquiir|iwan|heles|mosco|arack|sidra|rumsshi|geene|cus|awamo|sour|camparri|cognac|korn|mojito|martinu|caulifla|kale|kafla|kefla|ribrianne|bergamo|basil|lavender|anilaza|katopesla|obni|ganoss|roz?ie|kakunsa|damom|gamisaras)\b/.test(
+    /\b(zeno|assistants-de-zen-o|daishinkan|grand-pretre|jiren|jiren-futur|toppo|dyspo|vermoudh|belmod|marcarita|quitela|liquiir|liquir|iwan|heles|mosco|moscow|arack|arak|sidra|rumsshi|rhumush|geene|gin|cus|awamo|sour|camparri|campari|cognac|cognic|korn|mojito|martinu|martine|cacktail|caulifla|kale|kafla|kefla|ribrianne|brianne-de-chateau|bergamo|basil|lavender|anilaza|katopesla|obni|ganoss|rozie|kakunsa|damom|gamisaras)\b/.test(
       hay,
     )
   ) {
     return "tdp";
   }
 
-  // 13. Saga Goku Black / Trunks du Futur (ONLY characters actually from the Goku Black arc, NOT Cell-era Future Z-fighters!)
-  if (/\b(zamasu|goku-black|son-goku-black|gowasu|mai-futur|trunks-du-futur|gohan-black)\b/.test(slug)) {
+  // 13. Saga Goku Black / Trunks du Futur
+  if (/\b(zamasu|zamasu-fusionne|goku-black|son-goku-black|gowasu|mai-futur|trunks-du-futur|gohan-black)\b/.test(slug)) {
     return "goku-black";
   }
   // Future Timeline Z-Fighters & Androids belong to Saga Cyborgs & Cell
   if (
-    /\b(son-gohan-futur|c-17-futur|c-18-futur|cell-futur|trunks-futur|piccolo-futur|vegeta-futur|son-goku-futur|krilin-futur|bulma-futur|yamcha-futur|tenshinhan-futur)\b/.test(
+    /\b(son-gohan-futur|c-17-futur|c-18-futur|cell-futur|trunks-futur|piccolo-futur|vegeta-futur|son-goku-futur|krilin-futur|bulma-futur|yamcha-futur|tenshinhan-futur|kame-sennin-futur|puerh-futur)\b/.test(
       slug,
     )
   ) {
@@ -1848,7 +1852,7 @@ function inferSagaForCharacter(row: {
   // 14. Saga Majin Buu (inclut Kaio Shin, Kibito, Dai Kaio, Babidi, 25e TB, Goten, Videl, Pan)
   if (
     /25e tenkaichi|servant de babidi|au-delà|glind|shinjin/.test(hay) ||
-    /\b(buu|boo|babidi|bibidi|dabra|dabura|spopovitch|yamu|pui-pui|yakon|gotenks|vegetto|son-goten|goten|videl|mr-satan|hercule|uub|oob|kibito|kaio-shin|dai-kaio|kaio-du-sud|kaio-de-l-est|kaio-de-l-ouest|great-saiyaman|pan|bra|marron|bee|sharpner|eraser|pintar|killa|mighty-mask)\b/.test(
+    /\b(buu|boo|babidi|bibidi|dabra|dabura|spopovitch|yamu|pui-pui|yakon|gotenks|vegetto|son-goten|goten|videl|mr-satan|hercule|uub|oob|kibito|kaio-shin|dai-kaio|kaio-du-sud|kaio-de-l-est|kaio-de-l-ouest|great-saiyaman|pan|bra|marron|bee|sharpner|eraser|pintar|killa|mighty-mask|olivu|angela|captain-chicken)\b/.test(
       hay,
     )
   ) {
@@ -1858,7 +1862,7 @@ function inferSagaForCharacter(row: {
   // 15. Saga Cyborgs & Cell
   if (
     /humain artificiel|androïde|android|cyborg/.test(hay) ||
-    /\b(cell|c-16|c-17|c-18|c-19|c-20|gero|trunks|king-cold|roi-cold|mecha-freezer)\b/.test(slug)
+    /\b(cell|c-16|c-17|c-18|c-19|c-20|gero|trunks|king-cold|roi-cold|mecha-freezer|carony|piroshki|pizza)\b/.test(slug)
   ) {
     return "cell";
   }
@@ -1866,7 +1870,7 @@ function inferSagaForCharacter(row: {
   // 16. Saga Namek & Freezer
   if (
     /armée de freezer|soldat de freezer|commando ginyu|race de freezer|yardrat/.test(hay) ||
-    /\b(freezer|frieza|zabon|zarbon|dodoria|ginyu|recoome|burter|jeice|guldo|cui|kiwi|nail|dende|guru|grand-chef|mouri|cargo|appule|nabana|raspberry|polunga|porunga)\b/.test(
+    /\b(freezer|frieza|zabon|zarbon|dodoria|ginyu|recoome|burter|jeice|guldo|cui|kiwi|nail|dende|guru|grand-chef|mouri|cargo|appule|apple|nabana|raspberry|rasberry|polunga|porunga)\b/.test(
       hay,
     )
   ) {
@@ -1876,19 +1880,19 @@ function inferSagaForCharacter(row: {
   // 17. Saga Saiyan & Bardock
   if (
     /saibaiman|saiyan de caste inférieure/.test(hay) ||
-    /\b(raditz|nappa|bardock|kaiwareman|saibaman|roi-vegeta|kaio-du-nord|bubbles|gregory|toma|fasha|celipa|shugesh|borgos|totepo|vegeta|son-gohan)\b/.test(
+    /\b(raditz|nappa|bardock|kaiwareman|saibaman|roi-vegeta|kaio-du-nord|bubbles|gregory|toma|fasha|celipa|shugesh|borgos|totepo|vegeta|son-gohan|grand-roi-enma|gozu|mezu|princesse-serpent)\b/.test(
       slug,
     )
   ) {
     return "saiyan";
   }
 
-  // 18. Dragon Ball Classique (inclut personnages de base DB : Goku, Piccolo, Bulma, Krilin, Yamcha, Tenshinhan, Chi-Chi, Lunch, Tortue Géniale, Ruban Rouge, Tenkaichi, Daimaō)
+  // 18. Dragon Ball Classique
   if (
     /guerriers z|expert en arts martiaux|ruban rouge|red ribbon|terrien|animal anthropomorphe/.test(
       hay,
     ) ||
-    /\b(son-goku|piccolo|bulma|krilin|krillin|tenshinhan|ten-shin-han|yamcha|chi-chi|chichi|lunch|launch|tortue-geniale|jackie-chun|chaozu|yajirobe|pilaf|shu|mai|tao-pai-pai|general-blue|commander-red|colonel|tambourine|cymbal|drum|piano|roi-demon-piccolo|karin|popo|kami|tout-puissant|gyumao|nam|giran|bacterian|ranfan|baba|akkuman|upah|bora|oolong|plume|puar|brief|arale|senbei|shenron|c-8|huit|ninjamurasaki|murasaki|buyon|silver|white|black|metallitron|pamputt|roi-chapa|homme-loup)\b/.test(
+    /\b(son-goku|piccolo|bulma|krilin|krillin|tenshinhan|ten-shin-han|yamcha|chi-chi|chichi|lunch|launch|tortue-geniale|jackie-chun|chaozu|yajirobe|pilaf|shu|mai|tao-pai-pai|general-blue|commander-red|colonel|tambourine|cymbal|drum|piano|roi-demon-piccolo|karin|popo|kami|tout-puissant|gyumao|nam|giran|bacterian|ranfan|baba|akkuman|ackman|upah|bora|oolong|plume|puar|brief|arale|senbei|shenron|c-8|huit|ninjamurasaki|murasaki|buyon|silver|white|black|metallitron|pamputt|roi-chapa|homme-loup|annin|robot-pirate|husky|annonceur-du-tournoi-de-l-empire-mifan|dauphin|octopapa|pteranodon|mr-poko-poko|mutaito|chow)\b/.test(
       hay,
     )
   ) {
@@ -2142,32 +2146,6 @@ export interface PowerConsensusPagePayload {
   savedConfig: PowerConsensusSavedConfig | null;
 }
 
-/**
- * Saga baseline power tier used ONLY to score auto-indexed Wiki characters/versions
- * consistently relative to one another in the unified General Ranking.
- */
-const SAGA_BASELINE_POWER: Record<PowerConsensusSagaId, number> = {
-  "sdbh-xenoverse": 82_000,
-  "black-frieza-super-hero": 78_000,
-  granola: 74_000,
-  "broly-dbs": 70_000,
-  moro: 66_000,
-  tdp: 62_000,
-  "goku-black": 56_000,
-  champa: 52_000,
-  "resurrection-f": 48_000,
-  "battle-of-gods": 44_000,
-  dbgt: 40_000,
-  daima: 36_000,
-  "majin-buu": 32_000,
-  "films-dbz": 28_000,
-  cell: 24_000,
-  namek: 18_000,
-  saiyan: 12_000,
-  "db-classique": 6_000,
-  "hors-serie": 4_000,
-};
-
 export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPagePayload> {
   let charRows: {
     id: number;
@@ -2413,6 +2391,33 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return "base";
   }
 
+  /** Duplicate Wiki character sheets representing the exact same entity as another canonical slug */
+  const CANONICAL_SLUG_ALIAS: Record<string, string> = {
+    "goku-black": "son-goku-black",
+    "cell-jr": "cell-junior",
+    "golden-freezer": "freezer",
+    "piccolo-orange": "piccolo",
+    gogeta: "gogeta-dbz-gt",
+    broly: "broly-dbz",
+    champa: "champa-dieu-de-la-destruction",
+  };
+
+  function canonicalSlug(slug: string): string {
+    return CANONICAL_SLUG_ALIAS[slug] ?? slug;
+  }
+
+  /** Known anachronistic or zero-power-change variant rows to exclude */
+  function isAnachronisticOrRedundantVariant(slug: string, sagaId: PowerConsensusSagaId): boolean {
+    if (slug === "son-gohan" && sagaId === "db-classique") return true;
+    if (slug === "son-goten" && ["db-classique", "saiyan", "namek", "cell"].includes(sagaId))
+      return true;
+    if (slug === "trunks" && ["db-classique", "saiyan", "namek", "battle-of-gods", "resurrection-f", "champa"].includes(sagaId))
+      return true;
+    if (slug === "android-19" && sagaId === "namek") return true;
+    if (slug === "videl" && sagaId !== "majin-buu") return true;
+    return false;
+  }
+
   // 1. Resolve all 85 curated, strictly dissociated consensus anchors
   for (const entry of POWER_CONSENSUS_ENTRIES) {
     const wikiChar = charBySlug.get(entry.wikiSlug);
@@ -2422,11 +2427,12 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         ? assetUrl(wikiChar.portraitXv2)
         : null;
 
-    coveredCuratedKeys.add(`${entry.wikiSlug}::${entry.name.toLowerCase()}`);
+    const cSlug = canonicalSlug(entry.wikiSlug);
+    coveredCuratedKeys.add(`${cSlug}::${entry.name.toLowerCase()}`);
     const fTok = extractCanonicalFormToken(entry.name, entry.formLabel);
-    seenCharSagaFormKeys.add(`${entry.wikiSlug}::${entry.sagaId}::${fTok}`);
-    if (fTok === "base") {
-      seenBaseCharGlobal.add(entry.wikiSlug);
+    seenCharSagaFormKeys.add(`${cSlug}::${entry.sagaId}::${fTok}`);
+    if (fTok === "base" || !CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(cSlug)) {
+      seenBaseCharGlobal.add(cSlug);
     }
 
     let matchedVariantImg: string | null = null;
@@ -2502,7 +2508,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
     const tLower = `${parent.name} ${t.name}`.toLowerCase();
     let sagaId: PowerConsensusSagaId;
-    if (/xeno|cc|limit breaker|hearts|cumber|demigra|fu/.test(tLower)) {
+    if (/\b(xeno|cc|limit breaker|hearts|cumber|demigra|fu|yeux rouges)\b/.test(tLower)) {
       sagaId = "sdbh-xenoverse";
     } else if (/beast|orange|black freezer|black frieza/.test(tLower)) {
       sagaId = "black-frieza-super-hero";
@@ -2526,7 +2532,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       sagaId = "cell";
     } else if (/super saiyan|\bssj\b|100%|forme finale|forme 2|forme 3/.test(tLower)) {
       sagaId = "namek";
-    } else if (/kaioken|oozaru|gorille/.test(tLower)) {
+    } else if (/kaioken|oozaru|gorille|ōzaru/.test(tLower)) {
       sagaId = "saiyan";
     } else {
       const debutSaga = parent.debutSagaId ? sagaById.get(parent.debutSagaId) : undefined;
@@ -2541,15 +2547,16 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
           });
     }
 
+    const cSlug = canonicalSlug(parent.slug);
     const transfoFormTok = extractCanonicalFormToken(parent.name, t.name);
-    const transfoDedupKey = `${parent.slug}::${sagaId}::${transfoFormTok}`;
+    const transfoDedupKey = `${cSlug}::${sagaId}::${transfoFormTok}`;
     if (seenCharSagaFormKeys.has(transfoDedupKey)) {
       continue;
     }
     if (
       transfoFormTok === "base" &&
-      !CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(parent.slug) &&
-      seenBaseCharGlobal.has(parent.slug)
+      !CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(cSlug) &&
+      seenBaseCharGlobal.has(cSlug)
     ) {
       continue;
     }
@@ -2592,25 +2599,25 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (!parent || !parent.slug) continue;
 
     const sagaId = mapDbSagaToConsensusSaga(v.sagaSlug, v.sagaSeries);
+    const cSlug = canonicalSlug(parent.slug);
+    if (isAnachronisticOrRedundantVariant(cSlug, sagaId)) continue;
+
     const formStr = v.form?.trim() ? `${v.label} · ${v.form.trim()}` : v.label;
     const varFormTok = extractCanonicalFormToken(v.displayName?.trim() || parent.name, formStr);
-    const varDedupKey = `${parent.slug}::${sagaId}::${varFormTok}`;
+    const varDedupKey = `${cSlug}::${sagaId}::${varFormTok}`;
 
-    // Strict same-saga, same-form deduplication (no duplicates like 2x C-16!)
     if (seenCharSagaFormKeys.has(varDedupKey)) {
       continue;
     }
 
-    // If this character does NOT grow in power across sagas and already has its base entry,
-    // skip redundant saga appearances of the same static base form!
-    const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(parent.slug);
-    if (varFormTok === "base" && !growsAcrossSagas && seenBaseCharGlobal.has(parent.slug)) {
+    const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(cSlug);
+    if (varFormTok === "base" && !growsAcrossSagas && seenBaseCharGlobal.has(cSlug)) {
       continue;
     }
 
     seenCharSagaFormKeys.add(varDedupKey);
     if (varFormTok === "base") {
-      seenBaseCharGlobal.add(parent.slug);
+      seenBaseCharGlobal.add(cSlug);
     }
 
     const varImg = v.image ? assetUrl(v.image) : null;
@@ -2656,11 +2663,17 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   // 4. Append EVERY visible Wiki character (bot.db_characters)
   for (const c of charRows) {
     if (!c.slug) continue;
-    if (coveredCuratedKeys.has(`${c.slug}::${c.name.toLowerCase()}`)) continue;
+    // Skip duplicate alias character sheets (e.g. goku-black when son-goku-black exists, gogeta when gogeta-dbz-gt/dbs exist)
+    if (CANONICAL_SLUG_ALIAS[c.slug]) continue;
+    const cSlug = canonicalSlug(c.slug);
+    if (coveredCuratedKeys.has(`${cSlug}::${c.name.toLowerCase()}`)) continue;
 
-    // Prefer real DB debutSagaId, then earliest bot.db_character_variants saga, then smart inference
+    // Prefer real DB debutSagaId, then earliest non-anachronistic variant saga, then smart inference
     const debutSaga = c.debutSagaId ? sagaById.get(c.debutSagaId) : undefined;
-    const earliestVar = (varsByCharId.get(c.id) ?? [])[0];
+    const earliestVar = (varsByCharId.get(c.id) ?? []).find((vr) => {
+      const sId = mapDbSagaToConsensusSaga(vr.sagaSlug, vr.sagaSeries);
+      return !isAnachronisticOrRedundantVariant(cSlug, sId);
+    });
     const sagaId = debutSaga
       ? mapDbSagaToConsensusSaga(debutSaga.slug, debutSaga.series)
       : earliestVar?.sagaSlug
@@ -2674,13 +2687,12 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
           });
 
     // Skip base character duplicate if an identical base entry already exists
-    // (either in this exact saga, or globally for characters whose power never changes across sagas)
-    const baseKey = `${c.slug}::${sagaId}::base`;
-    const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(c.slug);
+    const baseKey = `${cSlug}::${sagaId}::base`;
+    const growsAcrossSagas = CHARACTERS_WITH_CROSS_SAGA_POWER_GROWTH.has(cSlug);
     if (seenCharSagaFormKeys.has(baseKey)) continue;
-    if (!growsAcrossSagas && seenBaseCharGlobal.has(c.slug)) continue;
+    if (!growsAcrossSagas && seenBaseCharGlobal.has(cSlug)) continue;
     seenCharSagaFormKeys.add(baseKey);
-    seenBaseCharGlobal.add(c.slug);
+    seenBaseCharGlobal.add(cSlug);
 
     const img = c.image ? assetUrl(c.image) : c.portraitXv2 ? assetUrl(c.portraitXv2) : null;
     const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "") : null;
@@ -2795,9 +2807,14 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     };
   });
 
-  // 8. Global power-scaling score (places deities like Zen'o, Grand Priest, Whis, Vados, Beerus,
-  //    Champa & GoDs at the true top of the General Ranking even though their Sagas are BoG/Champa/TdP,
-  //    and ranks every single character & dissociated form coherently by real Dragon Ball power scaling).
+  // 8. Rigorous 10-Tier Canonical Power Bracket System:
+  //    - Curated anchors (#1..#85) sit at exact power brackets from 1_000_000 down to 40_000.
+  //    - Civilians & weak supporting characters from ANY saga (including DBS: Lemo, Kikono, Flake,
+  //      Cheelai, Monite, Videl, Bulma, Panzy, Sorbet, etc.) are locked into Bracket 1 (< 12_000)
+  //      so they NEVER outrank DBZ/DB fighters (Vegetto, Cell, Freezer, Goku SSJ, Tao Pai Pai, etc.).
+  //    - Non-curated fighters (Dyspo, C-17 TdP, Cabba, Caulifla, Kale, Dabra, Bojack, Cooler,
+  //      Hirudegarn, Piccolo Fusion Nail, Recoome, Zabon, Bardock, Tao Pai Pai, etc.) slot into
+  //      their true canonical Dragon Ball bracket.
   function parseOfficialNumber(raw?: string): number {
     if (!raw) return 0;
     const cleaned = raw.replace(/\s+/g, "").replace(/,/g, ".");
@@ -2811,61 +2828,142 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return val;
   }
 
+  /** Maps curated rank (1..85) to its exact canonical power bracket score (1_000_000 -> 45_000) */
+  function curatedPowerScore(rank: number): number {
+    if (rank <= 7) return 1_000_000 - (rank - 1) * 8_000; // Deities: 1_000_000 .. 952_000
+    if (rank <= 21) return 890_000 - (rank - 8) * 9_000; // SDBH + Top DBS Mortals: 890k .. 773k
+    if (rank <= 37) return 710_000 - (rank - 22) * 10_000; // Moro / TdP / Black / Champa / RF / BoG: 710k .. 560k
+    if (rank <= 48) return 510_000 - (rank - 38) * 10_000; // GT & Daima: 510k .. 410k
+    if (rank <= 61) return 380_000 - (rank - 49) * 8_000; // Majin Buu & late DBZ Movies: 380k .. 284k
+    if (rank <= 71) return 260_000 - (rank - 62) * 7_000; // Cell & Cyborgs: 260k .. 197k
+    if (rank <= 77) return 175_000 - (rank - 72) * 7_000; // Namek & Freezer: 175k .. 140k
+    if (rank <= 83) return 115_000 - (rank - 78) * 7_000; // Saiyan: 115k .. 80k
+    return 65_000 - (rank - 84) * 8_000; // DB Classique: 65k .. 57k
+  }
+
   function computeGlobalPowerScore(e: ResolvedPowerConsensusEntry): number {
-    // Hand-analyzed curated anchors map to exact global power positions (#1..#85 -> 1_000_000 down to 150_000)
     if (e.curated && !e.isCustom) {
-      return 1_000_000 - e.rank * 10_000;
+      return curatedPowerScore(e.rank);
     }
 
-    const hay = `${e.wikiSlug} ${e.name} ${e.formLabel}`.toLowerCase();
+    const slug = e.wikiSlug.toLowerCase();
+    const hay = `${slug} ${e.name} ${e.formLabel}`.toLowerCase();
 
-    // Deities (Angels & Gods of Destruction) always score in the top cosmic bracket
-    if (/\b(zeno|daishinkan|grand-pretre)\b/.test(hay)) return 985_000;
-    if (/\b(whis|vados|marcarita|cus|awamo|sour|camparri|cognac|korn|mojito|martinu|merus)\b/.test(hay) || /\bange\b/.test(hay)) {
-      return 965_000;
+    // ── BRACKET 10: Cosmic Deities (Zen'o, Grand Priest, Angels, Gods of Destruction) ──
+    if (/\b(zeno|daishinkan|grand-pretre)\b/.test(hay)) return 995_000;
+    if (/\b(whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|merus)\b/.test(hay) || /\bange\b/.test(hay)) {
+      return /merus/.test(hay) ? 958_000 : 972_000;
     }
-    if (/\b(bills|beerus|champa|vermoudh|belmod|quitela|liquiir|iwan|heles|mosco|arack|sidra|rumsshi|geene)\b/.test(hay) || /dieu de la destruction/.test(hay)) {
-      return 940_000;
+    if (/\b(bills|beerus|champa|vermoudh|belmod|quitela|liquir|liquiir|iwan|heles|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|gin|geene)\b/.test(hay) || /dieu de la destruction/.test(hay)) {
+      return 938_000;
     }
 
-    let score = SAGA_BASELINE_POWER[e.sagaId] ?? 5_000;
-
-    // Transformation / form multiplier within its Saga
-    if (/ultra instinct|ultra ego|beast|black freezer|black frieza/.test(hay)) score += 12_000;
-    else if (/super saiyan blue|ssjb|ssgss|rosé|rose|orange piccolo|limit breaker/.test(hay))
-      score += 9_500;
-    else if (/super saiyan 4|ssj4|super saiyan god|ssjg|golden/.test(hay)) score += 7_500;
-    else if (/super saiyan 3|ssj3|ultime|ultimate|buuhan|buutenks|vegetto|gogeta|kefla|kafla|gotenks|zamasu fusion|omega|li shenron|super c-17|janemba|hirudegarn/.test(hay))
-      score += 5_800;
-    else if (/super saiyan 2|ssj2|super parfait|super perfect|majin vegeta|dabra|dabura|super buu|kid buu|bojack|broly|cooler/.test(hay))
-      score += 4_200;
-    else if (/parfait|perfect|super saiyan|\bssj\b|100%|forme finale|full power|c-16|c-17|c-18|android-16|android-17|android-18|piccolo.*kami/.test(hay))
-      score += 2_800;
-    else if (/semi-parfait|oozaru|gorille|kaioken|ginyu|recoome|burter|jeice|zabon|zarbon|dodoria|nail|c-19|c-20|gero|bardock/.test(hay))
-      score += 1_600;
-
-    // Fighter vs civilian adjustment
+    // ── BRACKET 1 (EXPLICIT CIVILIAN / NON-COMBATANT LOCK across ALL sagas!) ──
     if (
-      /\b(bulma|chi-chi|chichi|oolong|plume|puar|pilaf|shu|mai|mr-satan|hercule|marron|bra|brief|gyumao|lunch|launch|upah|bora|babidi|monaka|panzy|hybis|dende|cargo|bee|sharpner|eraser)\b/.test(
+      /\b(lemo|kikono|cheelai|berryblue|angol|flake|monite|monaito|oatmil|oatmeel|maki|oil|elec|sorbet|monaka|bulma|chi-chi|chichi|videl|mr-satan|hercule|panzy|pansie|hybis|marba|dr-arinsu|arinsu|degesu|degasu|neva|oolong|plume|puar|puerh|pilaf|shu|mai|brief|gyumao|lunch|launch|marron|bra|bee|dende|cargo|babidi|bibidi|sharpner|eraser|agent-de-police|narrateur|annonceur|marchand|l-antiquaire|angela|pizza|piroshki|carony|coco|chalk|bongo|pasta|upah|bora|bah|paragus)\b/.test(
         hay,
       )
     ) {
-      score -= 14_000;
-    } else if (/\b(goku|vegeta|gohan|piccolo|broly|freezer|frieza|cell|buu|jiren|moro|granola|gas|hit|toppo|zamasu)\b/.test(hay)) {
-      score += 1_400;
+      return 6_000 + (e.imageUrl ? 100 : 0);
     }
 
-    if (/\b(enfant|kid|mini|bébé|bebe|jeune|base|civil)\b/.test(hay) && !/kid buu|buu pur/.test(hay)) {
-      score -= 600;
+    // ── BRACKET 9: SDBH / Xenoverse Top Cosmic & DBS Top Mortals ──
+    if (/\b(fu|hearts|cumber|demigra|mechikabura|crimson-masked|kaio-shin-du-temps|god-fusion)\b/.test(hay)) {
+      return 845_000;
+    }
+    if (/\b(gamma-1|gamma-2)\b/.test(slug)) return 735_000;
+    if (/ultra instinct|ultra ego|beast|black freezer|black frieza/.test(hay)) return 785_000;
+
+    // ── BRACKET 8: High DBS (TdP / Moro / Goku Black / Champa / RF / BoG fighters) ──
+    if (/super saiyan blue|ssjb|ssgss|rosé|rose|orange piccolo/.test(hay)) return 640_000;
+    if (/super saiyan god|ssjg/.test(hay)) return 565_000;
+    if (/\b(dyspo|anilaza|saganbo|seven-three|7-3|caulifla|kale|cabba|cabbe|frost|ribrianne|brianne|bergamo|basil|lavender|magetta|botamo|katopesla|obni|ganoss)\b/.test(hay)) {
+      return /dyspo|anilaza|saganbo|seven-three/.test(hay) ? 615_000 : 545_000;
+    }
+    if (slug === "android-17" && e.sagaId === "tdp") return 625_000;
+    if (slug === "android-18" && e.sagaId === "tdp") return 490_000;
+    if (/univers (2|3|4|6|9|10|11)|pride troopers|trio de dangers/.test(hay)) return 460_000;
+
+    // ── BRACKET 7: GT & Daima fighters ──
+    if (/\b(eis-shenron|suu-shenron|nova-shenron|syn-shenron|riildo|majuub|uub-gt|tamagami-numero-deux|tamagami-numero-trois|majin-kuu|glorio)\b/.test(hay)) {
+      return /shenron|majuub/.test(hay) ? 445_000 : 395_000;
+    }
+    if (/super saiyan 4|ssj4/.test(hay)) return 465_000;
+
+    // ── BRACKET 6: Majin Buu & Late DBZ Movies ──
+    if (/\b(hirudegarn|hirudegan|hildegarn|dabra|dabura|kaio-shin|kibito-shin|dai-kaio-shin|paikuhan|pikkon|olivu|hatchiyack|yakon|pui-pui)\b/.test(hay)) {
+      return /hirudeg|hildeg|paikuhan|pikkon/.test(hay) ? 345_000 : /dabra|dabura|kaio-shin/.test(hay) ? 275_000 : 210_000;
+    }
+    if (/super saiyan 3|ssj3|ultime|ultimate|buuhan|buutenks/.test(hay)) return 330_000;
+    if (/super saiyan 2|ssj2|majin vegeta/.test(hay)) return 270_000;
+
+    // ── BRACKET 5: Cell & Mid DBZ Movies ──
+    if (/\b(bojack|boujack|metal-cooler|cooler|android-13|c-13|cell-junior|cell-jr|king-cold|roi-cold|mecha-freezer|android-19|android-20|dr-gero|c-19|c-20|android-14|android-15|c-14|c-15|bio-broly)\b/.test(hay)) {
+      return /bojack|boujack/.test(hay) ? 245_000 : /metal-cooler|cooler|android-13|c-13|cell-junior/.test(hay) ? 205_000 : 182_000;
+    }
+    if (/super saiyan|\bssj\b/.test(hay)) return 195_000;
+
+    // ── BRACKET 4: Namek & Freezer Army ──
+    if (/\b(nail|recoome|burter|jeice|zabon|zarbon|dodoria|guldo|cui|kiwi|appule|apple|nabana|raspberry|rasberry|tagoma|shisami)\b/.test(hay)) {
+      return /nail|recoome|burter|jeice/.test(hay) ? 132_000 : /zabon|zarbon|dodoria|tagoma|shisami/.test(hay) ? 124_000 : 112_000;
+    }
+    if (/fusion avec nail|super namek/.test(hay)) return 152_000;
+
+    // ── BRACKET 3: Saiyan & Early DBZ Movies ──
+    if (/\b(thales|thalès|tullece|slugh|slug|bardock|garlick|garlic|dr-willow|wheelo|uiro|saibaman|kaiwareman|roi-vegeta|kaio-du-nord|grand-roi-enma|gozu|mezu)\b/.test(hay)) {
+      return /slugh|slug|thales|thalès|tullece/.test(hay) ? 102_000 : /bardock|roi-vegeta/.test(hay) ? 94_000 : 76_000;
+    }
+
+    // ── BRACKET 2: Dragon Ball Classique Martial Artists ──
+    if (/\b(kami|tout-puissant|popo|karin|tambourine|drum|cymbal|mutaito|tao-pai-pai|general-blue|nam|giran|roi-chapa|akkuman|ackman|c-8|murasaki|pamputt|yajirobe|chaozu)\b/.test(hay)) {
+      return /kami|tout-puissant|popo/.test(hay) ? 62_000 : /tambourine|drum|cymbal|mutaito/.test(hay) ? 54_000 : 42_000;
+    }
+
+    // ── Fallback for remaining characters (uses conservative combat score + official numeric power) ──
+    let score = 22_000;
+    if (/\b(goku|vegeta|gohan|piccolo|trunks|goten|broly|freezer|cell|buu|jiren|moro|granola|gas|hit|toppo|zamasu)\b/.test(hay)) {
+      // Scale main Z-Fighters appropriately by their Saga
+      const mainFighterSagaScore: Partial<Record<PowerConsensusSagaId, number>> = {
+        "sdbh-xenoverse": 740_000,
+        "black-frieza-super-hero": 520_000,
+        granola: 500_000,
+        "broly-dbs": 480_000,
+        moro: 460_000,
+        tdp: 440_000,
+        "goku-black": 420_000,
+        champa: 400_000,
+        "resurrection-f": 385_000,
+        "battle-of-gods": 360_000,
+        dbgt: 350_000,
+        daima: 340_000,
+        "majin-buu": 250_000,
+        "films-dbz": 215_000,
+        cell: 185_000,
+        namek: 135_000,
+        saiyan: 85_000,
+        "db-classique": 48_000,
+      };
+      score = mainFighterSagaScore[e.sagaId] ?? 50_000;
+    } else if (/\b(krilin|krillin|tenshinhan|ten-shin-han|yamcha|tortue-geniale|pan|uub)\b/.test(hay)) {
+      const earthlingSagaScore: Partial<Record<PowerConsensusSagaId, number>> = {
+        tdp: 155_000,
+        "resurrection-f": 135_000,
+        "majin-buu": 118_000,
+        cell: 108_000,
+        namek: 105_000,
+        saiyan: 78_000,
+        "db-classique": 45_000,
+      };
+      score = earthlingSagaScore[e.sagaId] ?? 55_000;
     }
 
     const num = parseOfficialNumber(e.officialPowerNote);
     if (num > 0) {
-      score += Math.round(Math.log10(num + 1) * 320);
+      score += Math.round(Math.log10(num + 1) * 400);
     }
 
-    if (e.isVariant) score += 250;
-    if (e.imageUrl) score += 100;
+    if (e.isVariant) score += 200;
+    if (e.imageUrl) score += 80;
 
     return score;
   }
