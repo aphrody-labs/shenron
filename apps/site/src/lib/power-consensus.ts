@@ -1022,10 +1022,56 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     wikiSlug: "kafla",
     tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0696_KeflaSS2_696.webp",
     tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
     curated: true,
     justification:
       "Fait double K.-O. avec Gohan Ultime dans le manga DBS, et pousse Goku à déclencher l'Ultra Instinct Signe dans l'anime.",
     source: "Manga DBS Ch. 38-39 · Anime DBS Ep. 114-116",
+  },
+  {
+    id: "pws-caulifla-ssj2",
+    rank: 32,
+    sagaId: "tdp",
+    name: "Caulifla (Super Saiyan 2)",
+    formLabel: "Prodige Saiyan de l'Univers 6",
+    wikiSlug: "caulifla",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0689_CauliflaSS2_689.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Éveille le Super Saiyan 2 en un temps record et affronte Goku SSJ2/SSJ3 aux côtés de Kale avant de fusionner en Kefla.",
+    source: "Anime DBS Ep. 93, Ep. 113-114",
+  },
+  {
+    id: "pws-frost-fp",
+    rank: 33,
+    sagaId: "tdp",
+    name: "Frost (100 % Pleine Puissance)",
+    formLabel: "Forme Finale à 100 % · Univers 6",
+    wikiSlug: "frost",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0697_FrostFP_697.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Déploie sa pleine puissance musculaire au Tournoi du Pouvoir après s'être allié avec Freezer, avant d'être trahi et éliminé par ce dernier.",
+    source: "Manga DBS Ch. 33 · Anime DBS Ep. 108",
+  },
+  {
+    id: "pws-gogeta-ssj-dbs",
+    rank: 20,
+    sagaId: "broly-dbs",
+    name: "Gogeta Super Saiyan",
+    formLabel: "Fusion Métamol SSJ1 · Contre Broly SSJ",
+    wikiSlug: "gogeta-dbs",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0573_GogetaSS1_573.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Prend immédiatement l'avantage sur Broly Super Saiyan avant que ce dernier ne passe en Pleine Puissance, poussant Gogeta au Super Saiyan Blue.",
+    source: "Film Dragon Ball Super : Broly (2018)",
   },
   {
     id: "pws-golden-freezer-tdp",
@@ -1779,6 +1825,66 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     source: "Manga DB T.39 Ch. 458-467 · Anime DBZ",
   },
   {
+    id: "pws-vegeta-ssj2-buu",
+    rank: 64,
+    sagaId: "majin-buu",
+    name: "Vegeta Super Saiyan 2",
+    formLabel: "Fin de l'arc Buu · Contre Kid Buu",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0735_VegetaSS2_735.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Gagne de précieuses minutes face à Kid Buu pour permettre à Goku de charger son Ki puis le Genkidama universel.",
+    source: "Manga DB T.42 Ch. 512-516",
+  },
+  {
+    id: "pws-great-saiyaman",
+    rank: 65,
+    sagaId: "majin-buu",
+    name: "Great Saiyaman (Son Gohan)",
+    formLabel: "Arc Great Saiyaman · 25e Tenkaichi Budōkai",
+    wikiSlug: "son-gohan",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0349_GreatSaiyaman1_349.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Identité secrète de Gohan lycéen au début de la saga Buu. Moins entraîné qu'au Cell Game mais toujours capable de passer en Super Saiyan 2.",
+    source: "Manga DB T.36-T.38 (Ch. 421-445)",
+  },
+  {
+    id: "pws-goten-ssj-buu",
+    rank: 65,
+    sagaId: "majin-buu",
+    name: "Son Goten (Super Saiyan)",
+    formLabel: "Éveil précoce · 25e TB & Salle de l'Esprit",
+    wikiSlug: "son-goten",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0658_GotenTeenSS1_658.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Plus jeune Super Saiyan de l'histoire (7 ans), rivalisant en duel amical avec Gohan et Trunks avant de former Gotenks.",
+    source: "Manga DB T.36-T.40",
+  },
+  {
+    id: "pws-trunks-kid-ssj-buu",
+    rank: 65,
+    sagaId: "majin-buu",
+    name: "Trunks Enfant (Super Saiyan)",
+    formLabel: "Vainqueur division junior · 25e TB",
+    wikiSlug: "trunks",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0408_TrunksTeenSS1_408.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Légèrement supérieur à Goten en SSJ1, il surprend Vegeta à l'entraînement et fusionne avec Goten pour devenir Gotenks.",
+    source: "Manga DB T.36-T.40",
+  },
+  {
     id: "pws-fat-buu",
     rank: 65,
     sagaId: "majin-buu",
@@ -1852,6 +1958,21 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     justification:
       "Surclasse Goku, Vegeta et Trunks Super Saiyan réunis grâce aux puces de C-14 et C-15, ne tombant que face au Genkidama absorbé par Goku SSJ.",
     source: "Film DBZ n°7 · L'Offensive des Cyborgs",
+  },
+  {
+    id: "pws-bardock-ssj",
+    rank: 66,
+    sagaId: "films-dbz",
+    name: "Bardock (Super Saiyan)",
+    formLabel: "Episode of Bardock · Contre Chilled",
+    wikiSlug: "bardock",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0151_BardockSS1_151.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Éveille le Super Saiyan sur la Planète Plant par rage contre Chilled, créant la légende du Super Saiyan crainte par la famille de Freezer.",
+    source: "OAV & Manga Dragon Ball : Episode of Bardock (2011)",
   },
   {
     id: "pws-cooler-final",
@@ -1961,6 +2082,81 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     justification:
       "Supérieur à Super Vegeta et Super Trunks grâce à la maîtrise permanente du Super Saiyan sans perte d'énergie. Livre un combat serré contre Cell Parfait avant de céder la place à Gohan.",
     source: "Manga DB T.33-T.34 (Ch. 397-403)",
+  },
+  {
+    id: "pws-super-trunks-g3",
+    rank: 71,
+    sagaId: "cell",
+    name: "Super Trunks (SSJ Grade 3)",
+    formLabel: "Dai San Dankai · Puissance brute > Cell Parfait (vitesse réduite)",
+    wikiSlug: "trunks",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0665_TrunksST_665.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Sa force brute dépasse même celle de Cell Parfait initial, mais l'hypertrophie musculaire détruit sa vitesse et l'empêche de toucher Cell.",
+    source: "Manga DB T.33 Ch. 386-388",
+  },
+  {
+    id: "pws-vegeta-ssj1-cell",
+    rank: 74,
+    sagaId: "cell",
+    name: "Vegeta Super Saiyan (Arc Cyborgs)",
+    formLabel: "Premier éveil SSJ1 · Contre C-19 & C-18",
+    wikiSlug: "vegeta",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0478_VegetaSS1_478.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Détruit C-19 avec le Big Bang Attack mais cède face à l'énergie infinie de C-18 avant d'entrer dans la Salle de l'Esprit et du Temps.",
+    source: "Manga DB T.29-T.30 (Ch. 343-355)",
+  },
+  {
+    id: "pws-trunks-ssj-retour",
+    rank: 75,
+    sagaId: "cell",
+    name: "Trunks du Futur (Super Saiyan · Retour sur Terre)",
+    formLabel: "Découpe Mecha Freezer & Roi Cold",
+    wikiSlug: "trunks-du-futur",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Élimine Mecha Freezer et le Grand Roi Cold en quelques secondes dès son arrivée du futur pour avertir Goku de la menace des Cyborgs.",
+    source: "Manga DB T.28 Ch. 331-333",
+  },
+  {
+    id: "pws-gohan-futur-ssj",
+    rank: 75,
+    sagaId: "cell",
+    name: "Son Gohan du Futur (Super Saiyan)",
+    formLabel: "Mentor de Trunks · Chronologie du Futur",
+    wikiSlug: "son-gohan-futur",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0258_GohanFutureSS1_258.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Dernier défenseur de la Terre dans le futur de Trunks, résistant seul face à C-17 et C-18 du futur malgré la perte de son bras.",
+    source: "Manga DB T.33 Chapitre spécial Trunks · TV Special DBZ",
+  },
+  {
+    id: "pws-super-garlic-jr",
+    rank: 76,
+    sagaId: "cell",
+    name: "Super Garlic Jr. (Forme Géante)",
+    formLabel: "Immortel · Planète Makyo (Arc Retour sur Terre)",
+    wikiSlug: "garlic-jr",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0630_SuperGarlicJr_630.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Amplifié par l'approche de l'étoile Makyo et doté de l'immortalité, il affronte Piccolo, Gohan et Krilin avant d'être scellé dans la Dead Zone.",
+    source: "Anime DBZ Ep. 108-117 · Film DBZ n°1",
   },
   {
     id: "pws-super-vegeta",
@@ -2349,6 +2545,21 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     justification:
       "Même âgé et affaibli, bat facilement Son Goku (sortant du 22e Tenkaichi Budōkai) avant de retrouver sa jeunesse grâce à Shenron.",
     source: "Manga DB T.12-T.13 (Ch. 142-148)",
+  },
+  {
+    id: "pws-tao-cyborg",
+    rank: 89,
+    sagaId: "db-classique",
+    name: "Cyborg Tao Pai Pai",
+    formLabel: "Reconstruit en cyborg · 23e Tenkaichi Budōkai",
+    wikiSlug: "tao-pai-pai",
+    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0672_TaoPaiPaiCbg_672.webp",
+    tempGameArtLabel: "DB Legends",
+    preferTempGameArt: true,
+    curated: true,
+    justification:
+      "Nettement plus fort que lors de l'arc Red Ribbon grâce à son corps cybernétique et son Super Dodompa, mais dominé par Tenshinhan au 23e TB.",
+    source: "Manga DB T.15 Ch. 168-170",
   },
   {
     id: "pws-roshi-max",
@@ -2775,7 +2986,11 @@ interface MatchedTempArt {
   label: "Dokkan Battle" | "DB Legends";
 }
 
-function matchVerifiedTempGameArt(charName: string, formLabel: string): MatchedTempArt | null {
+function matchVerifiedTempGameArt(
+  charName: string,
+  formLabel: string,
+  sagaId?: PowerConsensusSagaId,
+): MatchedTempArt | null {
   const c = charName.toLowerCase();
   const f = formLabel.toLowerCase();
   const full = `${c} ${f}`;
@@ -2792,72 +3007,162 @@ function matchVerifiedTempGameArt(charName: string, formLabel: string): MatchedT
   });
 
   if (/\bgoku\b/.test(c) && !/black|xeno|cc/.test(c)) {
-    if (/ultra instinct|mui|\bui\b/.test(f)) return d("1020310");
+    if (/ultra instinct|mui|\bui\b/.test(f)) return l("BChaIco_0688_GokuUI_688.webp");
     if (/ssj4|super saiyan 4/.test(f) && /daima/.test(full)) return d("1032550");
-    if (/ssj4|super saiyan 4/.test(f)) return d("1009430");
-    if (/blue|ssjb|ssgss/.test(f)) return d("1008630");
-    if (/god|divin|ssjg/.test(f)) return d("1034460");
-    if (/ssj3|super saiyan 3/.test(f)) return d("1034200");
-    if (/ssj2|super saiyan 2/.test(f)) return d("1023460");
+    if (/ssj4|super saiyan 4/.test(f)) return l("BChaIco_0751_GokuSS4_751.webp");
+    if (/blue|ssjb|ssgss/.test(f) && /kaio/.test(f)) return l("BChaIco_0738_GokuSSGSSKAIOU_738.webp");
+    if (/blue|ssjb|ssgss/.test(f)) return l("BChaIco_0718_GokuSSGSS_718.webp");
+    if (/god|divin|ssjg/.test(f)) return l("BChaIco_0711_GokuSSG_711.webp");
+    if (/ssj3|super saiyan 3/.test(f) && sagaId === "daima") return l("BChaIco_0722_GokuKidDMSS3_722.webp");
+    if (/ssj3|super saiyan 3/.test(f) && sagaId === "dbgt") return l("BChaIco_0701_GokuKidGTSS3_701.webp");
+    if (/ssj3|super saiyan 3/.test(f)) return l("BChaIco_0735_GokuSS3_735.webp");
+    if (/ssj2|super saiyan 2/.test(f)) return l("BChaIco_0753_GokuSS2_753.webp");
+    if (/super saiyan|\bssj\b|ss1/.test(f) && sagaId === "dbgt") return l("BChaIco_0713_GokuKidGTSS1_713.webp");
+    if (/super saiyan|\bssj\b|ss1/.test(f) && sagaId === "daima") return l("BChaIco_0654_GokuKidDMSS1_654.webp");
     if (/super saiyan|\bssj\b|ss1/.test(f)) return l("BChaIco_0680_GokuSS1_680.webp");
     if (/kaioken|kaïoken/.test(f)) return d("1014370");
+    if (sagaId === "dbgt") return l("BChaIco_0588_GokuKidGT_588.webp");
+    if (sagaId === "daima") return l("BChaIco_0644_GokuKidDM_644.webp");
   }
 
   if (/\bvegeta\b/.test(c) && !/baby/.test(c)) {
-    if (/blue.*(évolué|evolue|evolved)|ssjbe/.test(f)) return d("1030570");
-    if (/blue|ssjb|ssgss/.test(f)) return d("1009590");
-    if (/god|divin|ssjg/.test(f)) return d("1016050");
-    if (/ssj4|super saiyan 4/.test(f)) return d("1009830");
-    if (/ssj3|super saiyan 3/.test(f)) return d("1032580");
-    if (/majin/.test(full)) return d("1023980");
-    if (/super saiyan|\bssj\b|super vegeta/.test(f)) return d("1017960");
-    if (/saiyan/.test(f)) return l("BChaIco_0678_Vegeta_678.webp");
+    if (/blue.*(évolué|evolue|evolved)|ssjbe/.test(f)) return l("BChaIco_0690_VegetaSSGSSEvo_690.webp");
+    if (/blue|ssjb|ssgss/.test(f)) return l("BChaIco_0748_VegetaSSGSS_748.webp");
+    if (/god|divin|ssjg/.test(f)) return l("BChaIco_0287_VegetaSSG_287.webp");
+    if (/ssj4|super saiyan 4/.test(f)) return l("BChaIco_0751_VegetaSS4_751.webp");
+    if (/ssj3|super saiyan 3/.test(f)) return l("BChaIco_0714_VegetaKidDMSS3_714.webp");
+    if (/majin/.test(full)) return l("BChaIco_0754_VegetaM_754.webp");
+    if (/ssj2|super saiyan 2/.test(f)) return l("BChaIco_0735_VegetaSS2_735.webp");
+    if (/super vegeta|grade 2/.test(f)) return l("BChaIco_0597_VegetaSV_597.webp");
+    if (/super saiyan|\bssj\b/.test(f)) return l("BChaIco_0478_VegetaSS1_478.webp");
+    if (sagaId === "saiyan" || sagaId === "namek") return l("BChaIco_0678_Vegeta_678.webp");
+    if (sagaId === "champa" || sagaId === "tdp" || sagaId === "resurrection-f") return l("BChaIco_0718_VegetaSSGSS_718.webp");
+    if (sagaId === "battle-of-gods") return l("BChaIco_0536_VegetaSS2_536.webp");
+    if (sagaId === "majin-buu") return l("BChaIco_0735_VegetaSS2_735.webp");
+    if (sagaId === "cell") return l("BChaIco_0478_VegetaSS1_478.webp");
   }
 
   if (/\bgohan\b/.test(c) && !/black|baby|grand-p/.test(c)) {
-    if (/beast/.test(f)) return d("1034340");
-    if (/ultime|ultimate|mystic|potentiel/.test(f)) return d("1025560");
-    if (/ssj2|super saiyan 2/.test(f)) return d("1032650");
+    if (/beast/.test(f)) return l("BChaIco_0752_GohanSHB_752.webp");
+    if (/futur/.test(c)) return l("BChaIco_0258_GohanFuture_258.webp");
+    if (/saiyaman/.test(full)) return l("BChaIco_0349_GreatSaiyaman1_349.webp");
+    if (/ultime|ultimate|mystic|potentiel/.test(f) && sagaId === "black-frieza-super-hero") return l("BChaIco_0579_GohanSHU_579.webp");
+    if (/ultime|ultimate|mystic|potentiel/.test(f)) return l("BChaIco_0617_GohanUltimate_617.webp");
+    if (/ssj2|super saiyan 2/.test(f)) return l("BChaIco_0599_GohanTeenSS2_599.webp");
+    if (sagaId === "saiyan" || sagaId === "namek") return l("BChaIco_0407_GohanKid_407.webp");
+    if (sagaId === "cell") return l("BChaIco_0118_GohanTeen_118.webp");
+    if (sagaId === "tdp" || sagaId === "champa" || sagaId === "goku-black" || sagaId === "resurrection-f") return l("BChaIco_0326_GohanDBS_326.webp");
+    if (sagaId === "black-frieza-super-hero") return l("BChaIco_0552_GohanSH_552.webp");
+  }
+
+  if (/\bpiccolo\b/.test(c) && !/daima|roi/.test(c)) {
+    if (/orange/.test(full)) return l("BChaIco_0752_OrangePiccolo_752.webp");
+    if (/potentiel/.test(full)) return l("BChaIco_0551_PiccoloSHAP_551.webp");
+    if (sagaId === "black-frieza-super-hero") return l("BChaIco_0594_PiccoloSH_594.webp");
+    if (sagaId === "namek" || sagaId === "cell") return l("BChaIco_0719_Piccolo_719.webp");
+    if (sagaId === "tdp" || sagaId === "champa" || sagaId === "resurrection-f") return l("BChaIco_0663_Piccolo_663.webp");
+    if (sagaId === "majin-buu") return l("BChaIco_0629_Piccolo_629.webp");
   }
 
   if (/\bgogeta\b/.test(c)) {
     if (/blue|ssjb|ssgss/.test(f)) return l("BChaIco_0729_GogetaSSGSS_729.webp");
-    if (/ssj4|super saiyan 4/.test(f)) return d("1020990");
-    if (/super saiyan|\bssj\b|super gogeta/.test(f)) return d("1005280");
+    if (/ssj4|super saiyan 4/.test(f)) return l("BChaIco_0751_GogetaSS4_751.webp");
+    if (/super saiyan|\bssj\b|super gogeta/.test(f)) return l("BChaIco_0707_GogetaSS1_707.webp");
   }
   if (/\bvegetto\b|\bvegito\b/.test(c)) {
-    if (/blue|ssjb|ssgss/.test(f)) return d("1009330");
+    if (/blue|ssjb|ssgss/.test(f)) return l("BChaIco_0646_VegitoSSGSS_646.webp");
     if (/super saiyan|\bssj\b|super vegetto/.test(f)) return l("BChaIco_0717_VegitoSV_717.webp");
+    return l("BChaIco_0646_Vegito_646.webp");
   }
-  if (/\bgotenks\b/.test(c) && /ssj3|super saiyan 3/.test(f)) {
-    return l("BChaIco_0639_GotenksSS3_639.webp");
+  if (/\bgotenks\b/.test(c)) {
+    if (/ssj3|super saiyan 3/.test(f)) return l("BChaIco_0639_GotenksSS3_639.webp");
+    if (/ssj|super saiyan/.test(f)) return l("BChaIco_0709_GotenksSS1_709.webp");
+    return l("BChaIco_0193_Gotenks_193.webp");
+  }
+  if (/\bgoten\b/.test(c)) {
+    if (/ssj|super saiyan/.test(f)) return l("BChaIco_0658_GotenTeenSS1_658.webp");
+    return l("BChaIco_0343_GotenTeen_343.webp");
+  }
+  if (/\btrunks\b/.test(c)) {
+    if (/grade 3|dai san dankai|super trunks/.test(full)) return l("BChaIco_0665_TrunksST_665.webp");
+    if (/rage/.test(full)) return l("BChaIco_0619_TrunksFutureSSA_619.webp");
+    if (sagaId === "dbgt") return l("BChaIco_0602_TrunksGT_602.webp");
+    if (sagaId === "majin-buu") return l("BChaIco_0344_TrunksTeen_344.webp");
+    if (sagaId === "goku-black") return l("BChaIco_0384_TrunksFuture_384.webp");
+    if (/super saiyan|\bssj\b/.test(f)) return l("BChaIco_0721_TrunksFutureSS1_721.webp");
+    if (sagaId === "cell") return l("BChaIco_0226_Trunks_226.webp");
   }
 
   if (/freezer|frieza/.test(c)) {
-    if (/golden/.test(full)) return d("1024510");
-    if (/100%|full power|pleine puissance/.test(f)) return d("1022750");
+    if (/golden/.test(full)) return l("BChaIco_0737_FriezaGold_737.webp");
+    if (/mecha/.test(full)) return l("BChaIco_0498_FriezaMecha_498.webp");
+    if (/100%|full power|pleine puissance/.test(f)) return l("BChaIco_0694_FriezaFP_694.webp");
+    if (/3ème|3eme/.test(full)) return l("BChaIco_0695_Frieza3rd_695.webp");
+    if (/2ème|2eme/.test(full)) return l("BChaIco_0282_Frieza2nd_282.webp");
+    if (/1ère|1ere/.test(full)) return l("BChaIco_0745_Frieza1stPod_745.webp");
+    return l("BChaIco_0649_Frieza4th_649.webp");
   }
 
   if (/\bbuu\b|\bboo\b/.test(c)) {
-    if (/gohan|buuhan/.test(full)) return d("1008090");
-    if (/gotenks|buutenks/.test(full)) return d("1012000");
-    if (/kid|pur/.test(full)) return d("1034150");
-    if (/super buu|super boo/.test(full)) return d("1026430");
-    if (/gros|fat|bon|good/.test(full)) return d("1032660");
+    if (/gohan|buuhan/.test(full)) return l("BChaIco_0716_BuuGohan_716.webp");
+    if (/gotenks|buutenks/.test(full)) return l("BChaIco_0327_BuuGotenks_327.webp");
+    if (/kid|pur/.test(full)) return l("BChaIco_0538_BuuFinal_538.webp");
+    if (/gris|mauvais|evil/.test(full)) return l("BChaIco_0503_Buu3rd_503.webp");
+    if (/super buu|super boo/.test(full)) return l("BChaIco_0618_Buu2nd_618.webp");
+    if (/gros|fat|bon|good/.test(full)) return l("BChaIco_0640_Buu1st_640.webp");
   }
 
   if (/\bcell\b/.test(c) && !/max|jr|junior/.test(c)) {
-    if (/super parfait|super perfect/.test(full)) return d("1034120");
-    if (/parfait|perfect/.test(f)) return d("1030940");
+    if (/super parfait|super perfect/.test(full)) return l("BChaIco_0666_PerfectCell_666.webp");
+    if (/semi/.test(full)) return l("BChaIco_0667_Cell2nd_667.webp");
+    if (/imparfait|1ère|1ere/.test(full)) return l("BChaIco_0596_Cell1st_596.webp");
+    if (/parfait|perfect/.test(f)) return l("BChaIco_0649_Cell3rd_649.webp");
   }
 
-  if (/goku black/.test(c) && /rosé|rose/.test(f)) return d("1028280");
-  if (/zamasu/.test(c) && /fusion/.test(full)) return l("BChaIco_0704_ZamasMD_704.webp");
-  if (/trunks/.test(c) && /super saiyan|\bssj\b/.test(f)) return d("1034590");
+  if (/krilin|krillin/.test(c)) return l("BChaIco_0681_Krillin_681.webp");
+  if (/yamcha/.test(c) && sagaId === "db-classique") return l("BChaIco_0328_YoungYamcha_328.webp");
+  if (/tenshinhan|ten shin han/.test(c)) return l("BChaIco_0692_TienShinhan_692.webp");
+  if (/chaozu/.test(c)) return l("BChaIco_0692_Chaozu_692.webp");
+  if (/gamma 1/.test(c)) return l("BChaIco_0759_Gamma1_759.webp");
+  if (/gamma 2/.test(c)) return l("BChaIco_0549_Gamma2_549.webp");
+  if (/majuub/.test(c)) return l("BChaIco_0425_SuperUub_425.webp");
+  if (/eis shenron/.test(c)) return l("BChaIco_0758_Shenron3_758.webp");
+  if (/suu shenron/.test(c)) return l("BChaIco_0272_Shenron4_272.webp");
+  if (/zabon|zarbon/.test(c) && /métamorphose|monstre|super/.test(full)) return l("BChaIco_0746_SuperZarbon_746.webp");
+  if (/zabon|zarbon/.test(c)) return l("BChaIco_0746_Zarbon_746.webp");
+  if (/dodoria/.test(c)) return l("BChaIco_0741_Dodoria_741.webp");
+  if (/nail/.test(c)) return l("BChaIco_0249_Nail_249.webp");
+  if (/recoome/.test(c)) return l("BChaIco_0562_Recoome_562.webp");
+  if (/burter/.test(c)) return l("BChaIco_0561_Burter_561.webp");
+  if (/jeice/.test(c)) return l("BChaIco_0561_Jeice_561.webp");
+  if (/guldo/.test(c)) return l("BChaIco_0562_Guldo_562.webp");
+  if (/tao pai pai/.test(c) && /cyborg|23e/.test(full)) return l("BChaIco_0672_TaoPaiPaiCbg_672.webp");
+  if (/tao pai pai/.test(c)) return l("BChaIco_0033_TaoPaiPai_01.webp");
+  if (/caulifla/.test(c)) return l("BChaIco_0178_Caulifla_178.webp");
+  if (/frost/.test(c)) return l("BChaIco_0037_Frost3rd_01.webp");
+  if (/dyspo/.test(c)) return l("BChaIco_0342_Dyspo_342.webp");
+  if (/bergamo/.test(c)) return l("BChaIco_0302_Bergamo_302.webp");
+  if (/basil/.test(c)) return l("BChaIco_0301_Basil_301.webp");
+  if (/lavender/.test(c)) return l("BChaIco_0303_Lavender_303.webp");
+  if (/ribrianne/.test(c)) return l("BChaIco_0173_Ribrianne_173.webp");
+  if (/hit/.test(c)) return l("BChaIco_0511_Hit_511.webp");
+  if (/paikuhan|pikkon/.test(c)) return l("BChaIco_0573_Paikuhan_573.webp");
+  if (/tapion/.test(c)) return l("BChaIco_0571_Tapion_571.webp");
+  if (/thalès|thales|turles/.test(c)) return l("BChaIco_0636_Turles_636.webp");
+  if (/chilled/.test(c)) return l("BChaIco_0152_Chilled_152.webp");
+  if (/garlic/.test(c)) return l("BChaIco_0630_GarlicJr_630.webp");
+  if (/videl/.test(c)) return l("BChaIco_0653_Videl_653.webp");
+  if (/mr\.? satan|hercule/.test(c)) return l("BChaIco_0115_Satan_115.webp");
+  if (/\bpan\b/.test(c)) return l("BChaIco_0589_Pan_589.webp");
+  if (/cell junior|cell jr/.test(c)) return l("BChaIco_0557_CellJr_557.webp");
+  if (/saibaim/.test(c)) return l("BChaIco_0693_Saibaiman_693.webp");
+  if (/goku black/.test(c) && /rosé|rose/.test(f)) return l("BChaIco_0648_GokuBlackRose_648.webp");
+  if (/goku black/.test(c)) return l("BChaIco_0648_GokuBlack_648.webp");
+  if (/zamasu/.test(c) && /fusion/.test(full)) return l("BChaIco_0661_ZamasM_661.webp");
   if (/toppo/.test(c) && /dieu|destruction|god/.test(f)) return l("BChaIco_0739_ToppoGod_739.webp");
   if (/kefla|kafla/.test(c) && /ssj2|super saiyan 2/.test(f)) return l("BChaIco_0696_KeflaSS2_696.webp");
   if (/jiren/.test(c) && /pleine puissance|full power/.test(f)) return l("BChaIco_0683_JirenFP_683.webp");
-  if (/broly/.test(c) && /dbs|super/.test(full)) return l("BChaIco_0519_BrolyBSS1MAX_519.webp");
+  if (/broly/.test(c) && /dbs|super/.test(full)) return l("BChaIco_0730_BrolyBFP_730.webp");
   if (/broly/.test(c) && /légendaire|legendaire|dbz/.test(full)) return l("BChaIco_0624_BrolySS1_624.webp");
   if (/gomah/.test(c)) return d("1032310");
   if (/majin koo|majin kuu/.test(c)) return l("BChaIco_0669_Kuu_669.webp");
@@ -2875,14 +3180,14 @@ function matchVerifiedTempGameArt(charName: string, formLabel: string): MatchedT
   if (/super c-17|super 17/.test(c)) return d("1022090");
   if (/bojack|boujack/.test(c) && /pleine puissance|full power/.test(full)) return l("BChaIco_0411_BojackFP_411.webp");
   if (/bojack|boujack/.test(c)) return l("BChaIco_0411_Bojack_411.webp");
-  if (/trunks/.test(c) && /grade 3|dai san dankai|super trunks/.test(full)) return l("BChaIco_0665_TrunksST_665.webp");
-  if (/goku/.test(c) && /black star|corps d'enfant/.test(full)) return l("BChaIco_0588_GokuKidGT_588.webp");
-  if (/dabra|dabura/.test(c)) return d("1033010");
-  if (/ginyu/.test(c)) return d("1023770");
-  if (/bardock/.test(c)) return d("1019140");
-  if (/c-18|android.?18/.test(c)) return d("1027160");
+  if (/dabra|dabura/.test(c)) return l("BChaIco_0755_Dabura_755.webp");
+  if (/ginyu/.test(c)) return l("BChaIco_0560_Ginyu_560.webp");
+  if (/bardock/.test(c)) return l("BChaIco_0725_Bardock_725.webp");
+  if (/c-17|android.?17/.test(c)) return l("BChaIco_0737_Android17_737.webp");
+  if (/c-18|android.?18/.test(c)) return l("BChaIco_0660_Android18_660.webp");
   if (/c-16|android.?16/.test(c)) return d("1032070");
-  if (/piccolo/.test(c) && /orange|potentiel/.test(full)) return l("BChaIco_0551_PiccoloSHAP_551.webp");
+  if (/raditz/.test(c)) return l("BChaIco_0604_Raditz_604.webp");
+  if (/nappa/.test(c)) return l("BChaIco_0693_Nappa_693.webp");
 
   return null;
 }
@@ -3247,7 +3552,11 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (/ultra full power ssj4|ufpss4|ssj4 pleine puissance/.test(hay)) return "ufpss4";
     if (/oozaru dore|gorille dore|golden oozaru/.test(hay)) return "golden-oozaru";
     if (/fin de z|28e tenkaichi/.test(hay)) return "eoz";
-    if (/23e tenkaichi|ma junior/.test(hay)) return "23tb";
+    if (/23e tenkaichi|ma junior/.test(hay) && /\b(goku|piccolo|tao)\b/.test(hay)) return "23tb";
+    if (/cyborg/.test(hay) && /tao/.test(hay)) return "cyborg-tao";
+    if (/saiyaman/.test(hay) && /gohan/.test(hay)) return "saiyaman";
+    if (/grade 3|dai san dankai|super trunks/.test(hay)) return "ssj-g3";
+    if (/super garlic/.test(hay)) return "super-garlic";
     if (/ssj rage|super saiyan rage/.test(hay)) return "ssj-rage";
     if (/mecha/.test(hay)) return "mecha";
     if (/3eme forme|troisieme forme/.test(hay)) return "form3";
@@ -3347,7 +3656,9 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     2475, // Fat Buu Saga Baby (no power change)
     2396, // Dr Gero Super C-17 (no power change)
     2375, // Cell Cyborg replaced by curated pws-cell-imperfect
+    2376, // Generic Cell (Cell) overlapping pws-perfect-cell
     2377, // Cell Great Saiyaman (dead / Hell cameo)
+    2378, // Cell Majin Boo (dead / Hell cameo)
     2115, // Generic Goku Saga Baby replaced by distinct GT forms
     2192, // Freezer Retour sur Terre replaced by curated pws-mecha-freezer
     2130, // Goku 23e TB replaced by curated pws-goku-23tb
@@ -3419,20 +3730,20 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     const gameOrigin: "dokkan" | "legends" =
       entry.tempGameArtLabel === "DB Legends" ? "legends" : "dokkan";
 
-    if (matchedVariantImg) {
+    if (entry.preferTempGameArt && hasGameArt) {
+      resolved.push({
+        ...entry,
+        imageUrl: entry.tempGameArtUrl,
+        fallbackImageUrl: matchedVariantImg ?? wikiBaseImg,
+        imageOrigin: gameOrigin,
+        wikiTitle: wikiChar?.name ?? null,
+      });
+    } else if (matchedVariantImg) {
       resolved.push({
         ...entry,
         imageUrl: matchedVariantImg,
         fallbackImageUrl: hasGameArt ? entry.tempGameArtUrl : wikiBaseImg,
         imageOrigin: "wiki",
-        wikiTitle: wikiChar?.name ?? null,
-      });
-    } else if (entry.preferTempGameArt && hasGameArt) {
-      resolved.push({
-        ...entry,
-        imageUrl: entry.tempGameArtUrl,
-        fallbackImageUrl: wikiBaseImg,
-        imageOrigin: gameOrigin,
         wikiTitle: wikiChar?.name ?? null,
       });
     } else if (wikiBaseImg) {
@@ -3532,7 +3843,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       : parent.portraitXv2
         ? assetUrl(parent.portraitXv2)
         : null;
-    const tempArt = !transfoImg ? matchVerifiedTempGameArt(parent.name, t.name) : null;
+    const hasUniqueTransfoImg = Boolean(transfoImg && transfoImg !== parentImg);
+    const tempArt = !hasUniqueTransfoImg ? matchVerifiedTempGameArt(parent.name, t.name, sagaId) : null;
     const powerNote = t.ki?.trim() && t.ki.trim() !== "0" ? t.ki.trim() : undefined;
 
     resolved.push({
@@ -3549,9 +3861,9 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       source: "Wiki DBFR · Transformations",
       curated: false,
       isVariant: true,
-      imageUrl: transfoImg ?? tempArt?.url ?? parentImg,
+      imageUrl: (hasUniqueTransfoImg ? transfoImg : null) ?? tempArt?.url ?? parentImg,
       fallbackImageUrl: parentImg,
-      imageOrigin: transfoImg ? "wiki" : tempArt ? tempArt.origin : parentImg ? "wiki" : "none",
+      imageOrigin: hasUniqueTransfoImg ? "wiki" : tempArt ? tempArt.origin : parentImg ? "wiki" : "none",
       wikiTitle: parent.name,
     });
   }
@@ -3599,7 +3911,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       : parent.portraitXv2
         ? assetUrl(parent.portraitXv2)
         : null;
-    const tempArt = !varImg ? matchVerifiedTempGameArt(parent.name, formStr) : null;
+    const hasUniqueVarImg = Boolean(varImg && varImg !== parentImg);
+    const tempArt = !hasUniqueVarImg ? matchVerifiedTempGameArt(parent.name, formStr, sagaId) : null;
     const powerNote =
       v.powerLevel?.trim() || v.maxKi?.trim() || v.ki?.trim() || undefined;
     const cleanSummary =
@@ -3626,9 +3939,9 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       source: v.sagaName ? `Wiki DBFR · ${v.sagaName}` : "Wiki Personnages DBFR",
       curated: false,
       isVariant: true,
-      imageUrl: varImg ?? tempArt?.url ?? parentImg,
+      imageUrl: (hasUniqueVarImg ? varImg : null) ?? tempArt?.url ?? parentImg,
       fallbackImageUrl: parentImg,
-      imageOrigin: varImg ? "wiki" : tempArt ? tempArt.origin : parentImg ? "wiki" : "none",
+      imageOrigin: hasUniqueVarImg ? "wiki" : tempArt ? tempArt.origin : parentImg ? "wiki" : "none",
       wikiTitle: parent.name,
     });
   }
@@ -3638,6 +3951,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (!c.slug) continue;
     // Skip duplicate alias character sheets (e.g. goku-black when son-goku-black exists, gogeta when gogeta-dbz-gt/dbs exist)
     if (CANONICAL_SLUG_ALIAS[c.slug]) continue;
+    // Moro's 4 canonical forms (Âgé, Jeune, 7-3, Merus) are all explicitly dissociated above
+    if (c.slug === "moro") continue;
     const cSlug = canonicalSlug(c.slug);
     if (coveredCuratedKeys.has(`${cSlug}::${c.name.toLowerCase()}`)) continue;
 
@@ -3671,7 +3986,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     seenBaseCharGlobal.add(cSlug);
 
     const img = c.image ? assetUrl(c.image) : c.portraitXv2 ? assetUrl(c.portraitXv2) : null;
-    const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "") : null;
+    const tempArt = !img ? matchVerifiedTempGameArt(c.name, c.race ?? "", sagaId) : null;
     const powerNote = c.maxKi?.trim() || c.ki?.trim() || undefined;
     const desc =
       c.description?.trim() ||
