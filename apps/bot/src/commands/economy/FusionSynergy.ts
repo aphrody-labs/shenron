@@ -15,7 +15,16 @@ import {
 } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
-import { isoWeekKey, resolveFusionRank, weeklyFusionQuestForWeek } from "~/lib/fusion-synergy";
+import {
+  SENZU_FUSION_BOOST_MULTIPLIER,
+  SENZU_FUSION_BOOST_SYNERGY_PTS,
+  SENZU_FUSION_GIFT_SYNERGY_PTS,
+  formatSenzuBoostRemaining,
+  isSenzuFusionBoostActive,
+  isoWeekKey,
+  resolveFusionRank,
+  weeklyFusionQuestForWeek,
+} from "~/lib/fusion-synergy";
 import { renderProgressBar } from "~/lib/achievements-catalog";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 
@@ -38,11 +47,20 @@ export class FusionSynergyCommands {
         );
     }
 
-    const state = await this.synergy.getState(duo.pairKey);
+    const [state, mySenzu, partnerSenzu] = await Promise.all([
+      this.synergy.getState(duo.pairKey),
+      this.synergy.getSenzuCount(userId),
+      this.synergy.getSenzuCount(duo.partnerId),
+    ]);
     const { current, next } = resolveFusionRank(state.points);
     const weekKey = isoWeekKey();
     const quest = weeklyFusionQuestForWeek(weekKey);
     const questDone = state.weeklyQuest.progress >= quest.target;
+    const now = Date.now();
+    const boostActive = isSenzuFusionBoostActive(state.senzuBoostUntilMs, now);
+    const boostStatus = boostActive
+      ? `🔥 **Éveil Senzu ACTIF : ×${String(SENZU_FUSION_BOOST_MULTIPLIER).replace(".", ",")} XP Duo** *(encore ${formatSenzuBoostRemaining(state.senzuBoostUntilMs!, now)})*`
+      : `🌿 **Haricots Senzu :** toi **${mySenzu}** · partenaire **${partnerSenzu}** *(croque 1 Senzu pour **×${String(SENZU_FUSION_BOOST_MULTIPLIER).replace(".", ",")} XP Duo · 2 h** + **+${SENZU_FUSION_BOOST_SYNERGY_PTS} pts** !)*`;
 
     const rankBar = next
       ? `\`${renderProgressBar(state.points - current.minPoints, next.minPoints - current.minPoints, 12)}\` **${state.points.toLocaleString("fr-FR")} / ${next.minPoints.toLocaleString("fr-FR")} pts**`
@@ -51,7 +69,7 @@ export class FusionSynergyCommands {
     const questBar = renderProgressBar(state.weeklyQuest.progress, quest.target, 10);
 
     return new ContainerBuilder()
-      .setAccentColor(0xec4899)
+      .setAccentColor(boostActive ? 0xf59e0b : 0xec4899)
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
           [
@@ -60,6 +78,7 @@ export class FusionSynergyCommands {
             rankBar,
             "",
             `📅 Ensemble depuis **${duo.daysTogether} jour(s)** · 🔥 Combo Daily Duo : **${state.comboDays} j** · 🎙️ Vocal duo : **${Math.floor(state.voiceDuoMinutes / 60)}h${String(state.voiceDuoMinutes % 60).padStart(2, "0")}**`,
+            boostStatus,
             "",
             `**📜 Quête Coopérative (${weekKey}) :**`,
             `${questDone ? "✅" : "▫️"} ${quest.icon} **${quest.title}** — \`${questBar}\` **${state.weeklyQuest.progress}/${quest.target}** *(+${formatZeni(quest.rewardZeniEach, "fr")} + 1 Senzu chacun)*`,
@@ -86,10 +105,17 @@ export class FusionSynergyCommands {
             )
             .setDisabled(!questDone || state.weeklyQuest.claimed),
           new ButtonBuilder()
+            .setCustomId(`fusionsyn:boost:${userId}`)
+            .setLabel(`Éveil Senzu (×1,5 XP · 2h)`)
+            .setEmoji("🔥")
+            .setStyle(ButtonStyle.Success)
+            .setDisabled(mySenzu < 1),
+          new ButtonBuilder()
             .setCustomId(`fusionsyn:senzu:${userId}`)
-            .setLabel("Prêter 1 Senzu")
+            .setLabel(`Offrir 1 Senzu (+${SENZU_FUSION_GIFT_SYNERGY_PTS} pts)`)
             .setEmoji("🌿")
-            .setStyle(ButtonStyle.Primary),
+            .setStyle(ButtonStyle.Primary)
+            .setDisabled(mySenzu < 1),
           new ButtonBuilder()
             .setLabel("Mur des Fusions")
             .setEmoji("🐉")
@@ -171,6 +197,33 @@ export class FusionSynergyCommands {
     await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [container] });
   }
 
+  @ButtonComponent({ id: /^fusionsyn:boost:\d+$/ })
+  async onActivateSenzuBoost(interaction: ButtonInteraction) {
+    const ownerId = interaction.customId.split(":")[2]!;
+    if (interaction.user.id !== ownerId) {
+      await interaction.reply({
+        content: "Tape `/fusion-synergie` pour activer l'Éveil Senzu de ta propre fusion !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const res = await this.synergy.activateSenzuFusionBoost(ownerId, interaction.client);
+    if (!res.ok) {
+      await interaction.reply({
+        content: res.reason ?? "Impossible d'activer l'Éveil Senzu.",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const container = await this.buildSynergyContainer(ownerId);
+    await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    const rem = res.boostUntilMs ? formatSenzuBoostRemaining(res.boostUntilMs) : "2h00";
+    await interaction.followUp({
+      content: `🔥 **Éveil Senzu de Fusion activé** pour toi et <@${res.partnerId}> ! **×1,5 XP** (écrit & vocal) pendant **${rem}** + **+${res.synergyPoints ?? SENZU_FUSION_BOOST_SYNERGY_PTS} pts de Synergie** !`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
   @ButtonComponent({ id: /^fusionsyn:senzu:\d+$/ })
   async onLendSenzu(interaction: ButtonInteraction) {
     const ownerId = interaction.customId.split(":")[2]!;
@@ -181,16 +234,18 @@ export class FusionSynergyCommands {
       });
       return;
     }
-    const res = await this.synergy.lendSenzuToPartner(ownerId);
+    const res = await this.synergy.lendSenzuToPartner(ownerId, interaction.client);
     if (!res.ok) {
       await interaction.reply({
-        content: res.reason ?? "Impossible de prêter un Senzu.",
+        content: res.reason ?? "Impossible d'offrir un Senzu.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
-    await interaction.reply({
-      content: `🌿 Tu as lancé **1 Haricot Senzu** à ton partenaire <@${res.partnerId}> (+50 pts de Synergie) !`,
+    const container = await this.buildSynergyContainer(ownerId);
+    await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [container] });
+    await interaction.followUp({
+      content: `🌿 Tu as lancé **1 Haricot Senzu** à ton partenaire <@${res.partnerId}> (+${res.synergyPoints ?? SENZU_FUSION_GIFT_SYNERGY_PTS} pts de Synergie) !`,
       flags: MessageFlags.Ephemeral,
     });
   }

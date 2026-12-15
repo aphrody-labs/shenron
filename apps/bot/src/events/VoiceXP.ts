@@ -5,6 +5,7 @@ import { LevelService } from "~/services/LevelService";
 import { VocalTempoService } from "~/services/VocalTempoService";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
+import { FusionSynergyService } from "~/services/FusionSynergyService";
 import { BackendClient } from "~/lib/backend-client";
 import { XP_VOICE_TICK_MS, VOCAL_TEMPO_EMPTY_DELAY_MS } from "~/lib/constants";
 import { env } from "~/lib/env";
@@ -67,6 +68,7 @@ export class VoiceXPEvent {
     @inject(SettingsService) private settings: SettingsService,
     @inject(MessageTemplateService) private msg: MessageTemplateService,
     @inject(BackendClient) private backend: BackendClient,
+    @inject(FusionSynergyService) private fusionSynergy?: FusionSynergyService,
   ) {}
 
   @Once({ event: "clientReady" })
@@ -172,7 +174,12 @@ export class VoiceXPEvent {
       },
       cfg,
     );
-    const gain = Math.floor(baseGain * boost.total);
+    const senzuFusion = this.fusionSynergy
+      ? await this.fusionSynergy
+          .getActiveSenzuBoost(userId, now)
+          .catch(() => ({ active: false, multiplier: 1, untilMs: null }))
+      : { active: false, multiplier: 1, untilMs: null };
+    const gain = Math.floor(baseGain * boost.total * senzuFusion.multiplier);
 
     // Temps de présence vocal (classement « vocal » + stats de profil).
     await this.levels.addVoiceTime(userId, XP_VOICE_TICK_MS, new Date(sess.joinedAt));

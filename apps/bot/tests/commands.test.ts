@@ -195,24 +195,6 @@ describe("LevelCommands", () => {
 describe("EconomyCommands", () => {
   const cmd = container.resolve(EconomyCommands);
 
-  test("/shop (empty)", async () => {
-    const int = interaction();
-    await cmd.shop(int as never);
-    assertResponded(int);
-  });
-
-  test("/buy (non-existent)", async () => {
-    const int = interaction();
-    await cmd.buy("fake_key", int as never);
-    assertResponded(int);
-  });
-
-  test("/eprofil", async () => {
-    const int = interaction();
-    await cmd.eprofil(int as never);
-    assertResponded(int);
-  });
-
   test("/solde", async () => {
     const int = interaction();
     await cmd.solde(undefined, int as never);

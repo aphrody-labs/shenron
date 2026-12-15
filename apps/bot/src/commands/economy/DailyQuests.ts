@@ -141,13 +141,34 @@ export class DailyQuestsCommands {
 
     const senzuCount = await this.rewards.getSenzuCount(ownerId);
     const baseDaily = await this.settings.getInt("zeni.daily_quest", ZENI_DAILY_QUEST);
-    const res = resolveDailyClaim({
+    const prevStreak = user?.dailyStreak ?? 0;
+    const dryRes = resolveDailyClaim({
       lastClaimMs: lastQuest,
       nowMs: now,
-      previousStreak: user?.dailyStreak ?? 0,
+      previousStreak: prevStreak,
       senzuAvailable: senzuCount,
       baseDailyZeni: baseDaily,
     });
+    let rescuedByPartner = false;
+    let res = dryRes;
+    if (senzuCount === 0 && prevStreak > 0 && dryRes.newStreak === 1 && lastQuest > 0) {
+      const probe = resolveDailyClaim({
+        lastClaimMs: lastQuest,
+        nowMs: now,
+        previousStreak: prevStreak,
+        senzuAvailable: 1,
+        baseDailyZeni: baseDaily,
+      });
+      if (probe.senzuUsed) {
+        const rescue = await this.fusionSynergy
+          .rescueDailyStreakWithPartnerSenzu(ownerId, interaction.client)
+          .catch(() => ({ rescued: false as const }));
+        if (rescue.rescued) {
+          rescuedByPartner = true;
+          res = probe;
+        }
+      }
+    }
 
     const claimed = await this.backend.rpcOr<boolean>(
       "xp.claimWindow",
@@ -168,7 +189,7 @@ export class DailyQuestsCommands {
       return;
     }
 
-    if (res.senzuUsed) await this.rewards.addSenzu(ownerId, -1);
+    if (res.senzuUsed && !rescuedByPartner) await this.rewards.addSenzu(ownerId, -1);
     if (res.senzuAwarded > 0) await this.rewards.addSenzu(ownerId, res.senzuAwarded);
 
     const zeniAwarded = applyZeniRace(user?.race, res.totalBaseZeni);

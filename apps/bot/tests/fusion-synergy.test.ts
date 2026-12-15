@@ -3,7 +3,11 @@ import { describe, expect, test } from "bun:test";
 import {
   FUSION_ANNIVERSARIES,
   FUSION_RANKS,
+  SENZU_FUSION_BOOST_DURATION_MS,
+  SENZU_FUSION_BOOST_MULTIPLIER,
+  formatSenzuBoostRemaining,
   fusionPairKey,
+  isSenzuFusionBoostActive,
   isoWeekKey,
   resolveFusionRank,
   weeklyFusionQuestForWeek,
@@ -57,5 +61,15 @@ describe("fusion-synergy", () => {
     expect(codes).toContain("FUSION_VOICE_10H");
     expect(codes).toContain("FUSION_DAILY_COMBO_7");
     expect(codes).toContain("FUSION_RANK_5");
+  });
+
+  test("evaluates Senzu Fusion boost active window and remaining duration", () => {
+    const now = 1_700_000_000_000;
+    expect(SENZU_FUSION_BOOST_MULTIPLIER).toBe(1.5);
+    expect(isSenzuFusionBoostActive(null, now)).toBe(false);
+    expect(isSenzuFusionBoostActive(now - 1000, now)).toBe(false);
+    expect(isSenzuFusionBoostActive(now + SENZU_FUSION_BOOST_DURATION_MS, now)).toBe(true);
+    expect(formatSenzuBoostRemaining(now + 90 * 60_000, now)).toBe("1h30");
+    expect(formatSenzuBoostRemaining(now + 15 * 60_000, now)).toBe("15 min");
   });
 });

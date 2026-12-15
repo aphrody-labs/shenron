@@ -4,7 +4,6 @@ import {
   ButtonComponent,
   Discord,
   Guard,
-  ModalComponent,
   Slash,
   SlashChoice,
   SlashOption,
@@ -18,17 +17,13 @@ import {
   ButtonStyle,
   EmbedBuilder,
   MessageFlags,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
   PermissionFlagsBits,
   type ButtonInteraction,
   type CommandInteraction,
-  type ModalSubmitInteraction,
   type Role,
   type User,
 } from "discord.js";
-import { Pagination } from "@discordx/pagination";
+import { DEFAULT_PUBLIC_ORIGINS, resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { AdminOnly } from "~/guards/AdminOnly";
@@ -42,14 +37,12 @@ import { COLORS, SHENRON_THEME, SHENRON_SEPARATORS } from "~/lib/embeds";
 
 const BRAND_ICON = "https://dragonballfr.com/favicon.ico";
 
-/** Rayons de la boutique, dans l'ordre d'affichage. */
-const SHOP_DEPARTMENTS: ReadonlyArray<{ type: CosmeticType; label: string; icon: string }> = [
-  { type: "card", label: "Cartes de Profil", icon: "🖼️" },
-  { type: "banner", label: "Bannières de Profil", icon: "🌌" },
-  { type: "badge", label: "Badges Honorifiques", icon: "🎖️" },
-  { type: "color", label: "Auras & Couleurs", icon: "🎨" },
-  { type: "title", label: "Titres de Guerrier", icon: "📜" },
-];
+function publicSiteBase(): string {
+  const raw = resolveSiteUrl(process.env).replace(/\/+$/, "");
+  return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?$/i.test(raw)
+    ? DEFAULT_PUBLIC_ORIGINS.site
+    : raw;
+}
 
 @Discord()
 @Bot("shenron")
@@ -61,259 +54,6 @@ export class EconomyCommands {
     @inject(FusionService) private fusionCanvas: FusionService,
     @inject(FusionRoleService) private fusionRoles: FusionRoleService,
   ) {}
-
-  // /shop
-  @Slash({ name: "shop", description: "Voir et acheter des objets du sanctuaire" })
-  async shop(interaction: CommandInteraction) {
-    const items = await this.eco.listShop();
-    if (items.length === 0) {
-      await interaction.reply({
-        content: "La boutique du sanctuaire est vide pour le moment.",
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-    // Prix du jour (inflation) : celui que /buy facturera réellement.
-    const prices = new Map<string, number>();
-    for (const i of items) prices.set(i.key, await this.eco.priceOf(i.price));
-
-    const mkPage = (label: string, icon: string, list: typeof items) => ({
-      embeds: [
-        new EmbedBuilder()
-          .setAuthor({
-            name: "BOUTIQUE DU SANCTUAIRE · CATALOGUE",
-            iconURL: BRAND_ICON,
-          })
-          .setTitle(`${icon} ${label}`)
-          .setColor(SHENRON_THEME.gold)
-          .setDescription(
-            [
-              `*Personnalise ton apparence et ton statut auprès de Shenron.*`,
-              "",
-              `${SHENRON_SEPARATORS.solid}`,
-              list.length
-                ? list
-                    .map(
-                      (i) =>
-                        `• **${i.name}** (\`${i.key}\`) — **${formatZeni(prices.get(i.key) ?? i.price, "fr")}**\n> *${i.description ?? "Aucune description."}*`,
-                    )
-                    .join("\n\n")
-                : "*Rien en vente dans ce rayon pour l'instant.*",
-              `${SHENRON_SEPARATORS.solid}`,
-            ].join("\n"),
-          )
-          .setFooter({
-            text: "Utilise /buy <clé> ou le panel interactif pour acheter · dragonballfr.com",
-            iconURL: BRAND_ICON,
-          })
-          .toJSON(),
-      ],
-    });
-
-    // Une page par rayon garni ; les bannières n'avaient pas de page.
-    const pages = SHOP_DEPARTMENTS.flatMap((d) => {
-      const list = items.filter((i) => i.type === d.type);
-      return list.length > 0 ? [mkPage(d.label, d.icon, list)] : [];
-    });
-    if (pages.length === 1) {
-      await interaction.reply(pages[0]!);
-      return;
-    }
-    const pagination = new Pagination(interaction, pages, {
-      time: 120_000,
-      buttons: {
-        previous: { label: "Précédent" },
-        next: { label: "Suivant" },
-        exit: { label: "Fermer" },
-      },
-    });
-    await pagination.send();
-  }
-
-  // /buy
-  @Slash({ name: "buy", description: "Acheter un objet de la boutique" })
-  async buy(
-    @SlashOption({
-      name: "cle",
-      description: "Clé de l'objet (ex: saiyan_blue, aura_or)",
-      type: ApplicationCommandOptionType.String,
-      required: true,
-    })
-    key: string,
-    interaction: CommandInteraction,
-  ) {
-    if (!interaction.inCachedGuild()) return;
-    const res = await this.eco.purchase(interaction.user.id, key);
-    if (!res.ok) {
-      const errorEmb = new EmbedBuilder()
-        .setColor(SHENRON_THEME.majinRed)
-        .setTitle("❌ Échec de la transaction")
-        .setDescription(res.reason ?? "Transaction impossible.")
-        .setFooter({ text: "Économie Shenron" });
-      await interaction.reply({ embeds: [errorEmb], flags: MessageFlags.Ephemeral });
-      return;
-    }
-
-    const successEmb = new EmbedBuilder()
-      .setColor(SHENRON_THEME.kiGreen)
-      .setAuthor({
-        name: "ACQUISITION RÉUSSIE · BOUTIQUE SHENRON",
-        iconURL: interaction.user.displayAvatarURL({ size: 128 }),
-      })
-      .setTitle(`✅ Objet acquis : ${res.name ?? `\`${key}\``}`)
-      .setDescription(
-        [
-          `L'objet a été ajouté à ton inventaire avec succès.`,
-          "",
-          `${SHENRON_SEPARATORS.solid}`,
-          `> **Montant déduit :** **${formatZeni(res.price ?? 0, "fr")}**`,
-          `${SHENRON_SEPARATORS.solid}`,
-          `Pour l'équiper, utilise \`/inventaire equip\` ou le bouton ci-dessous.`,
-        ].join("\n"),
-      )
-      .setFooter({
-        text: "Boutique du Sanctuaire · dragonballfr.com",
-        iconURL: BRAND_ICON,
-      });
-
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId("shop:eprofil")
-        .setLabel("Équiper dans mon Profil")
-        .setEmoji("✏️")
-        .setStyle(ButtonStyle.Primary),
-      new ButtonBuilder()
-        .setCustomId("shop:open")
-        .setLabel("Continuer mes achats")
-        .setEmoji("🏪")
-        .setStyle(ButtonStyle.Secondary),
-    );
-
-    await interaction.reply({ embeds: [successEmb], components: [row] });
-  }
-
-  // /eprofil
-  @Slash({
-    name: "eprofil",
-    description: "Éditer votre profil (carte/bannière/badge/couleur/titre)",
-  })
-  async eprofil(interaction: CommandInteraction) {
-    const inv = await this.eco.listInventory(interaction.user.id);
-    const user = await this.eco.getUser(interaction.user.id);
-
-    const group = {
-      card: inv.filter((i) => i.itemType === "card"),
-      banner: inv.filter((i) => i.itemType === "banner"),
-      badge: inv.filter((i) => i.itemType === "badge"),
-      color: inv.filter((i) => i.itemType === "color"),
-      title: inv.filter((i) => i.itemType === "title"),
-    };
-    const fmt = (arr: typeof inv, equippedKey: string | null | undefined) => {
-      if (!arr.length) return "*Aucun objet possédé*";
-      return arr
-        .map((i) =>
-          i.itemKey === equippedKey ? `**\`${i.itemKey}\`** ⭐ *(équipé)*` : `\`${i.itemKey}\``,
-        )
-        .join(", ");
-    };
-
-    const embed = new EmbedBuilder()
-      .setColor(SHENRON_THEME.gold)
-      .setAuthor({
-        name: `Personnalisation Martiale · ${interaction.user.displayName ?? interaction.user.username}`,
-        iconURL: interaction.user.displayAvatarURL({ size: 128 }),
-      })
-      .setTitle("✏️ Garde-Robe & Équipement du Combattant")
-      .setDescription(
-        [
-          `Choisis un emplacement d'équipement ci-dessous pour modifier l'apparence de ta carte de profil.`,
-          "",
-          `${SHENRON_SEPARATORS.solid}`,
-        ].join("\n"),
-      )
-      .addFields(
-        { name: "🖼️ Cartes de Fond", value: fmt(group.card, user?.equippedCard) },
-        { name: "🌌 Bannières de Profil", value: fmt(group.banner, user?.equippedBanner) },
-        { name: "🎖️ Badges Honorifiques", value: fmt(group.badge, user?.equippedBadge) },
-        { name: "🎨 Couleurs & Auras", value: fmt(group.color, user?.equippedColor) },
-        { name: "📜 Titres de Guerrier", value: fmt(group.title, user?.equippedTitle) },
-      )
-      .setFooter({
-        text: "Utilise les boutons ci-dessous pour équiper un objet précis",
-        iconURL: BRAND_ICON,
-      });
-
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId("eprofil:equip:card")
-        .setLabel("Carte")
-        .setEmoji("🖼️")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId("eprofil:equip:banner")
-        .setLabel("Bannière")
-        .setEmoji("🌌")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId("eprofil:equip:badge")
-        .setLabel("Badge")
-        .setEmoji("🎖️")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId("eprofil:equip:color")
-        .setLabel("Couleur")
-        .setEmoji("🎨")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId("eprofil:equip:title")
-        .setLabel("Titre")
-        .setEmoji("📜")
-        .setStyle(ButtonStyle.Secondary),
-    );
-    await interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
-  }
-
-  @ButtonComponent({ id: /^eprofil:equip:(card|banner|badge|color|title)$/ })
-  async equipBtn(interaction: ButtonInteraction) {
-    const type = interaction.customId.split(":")[2] as
-      | "card"
-      | "banner"
-      | "badge"
-      | "color"
-      | "title";
-    const modal = new ModalBuilder()
-      .setCustomId(`eprofil:submit:${type}`)
-      .setTitle(`Équiper un(e) ${type}`);
-    const input = new TextInputBuilder()
-      .setCustomId("key")
-      .setLabel("Clé de l'objet (ex: saiyan_blue)")
-      .setStyle(TextInputStyle.Short)
-      .setRequired(true);
-    modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
-    await interaction.showModal(modal);
-  }
-
-  @ModalComponent({ id: /^eprofil:submit:(card|banner|badge|color|title)$/ })
-  async equipModal(interaction: ModalSubmitInteraction) {
-    const type = interaction.customId.split(":")[2] as
-      | "card"
-      | "banner"
-      | "badge"
-      | "color"
-      | "title";
-    const key = interaction.fields.getTextInputValue("key").trim();
-    // Même chemin que /inventaire equip et le site : le rôle de l'ancien objet
-    // de l'emplacement est retiré, celui du nouveau posé.
-    const ok = interaction.inCachedGuild()
-      ? (await this.eco.equipCosmetic(interaction.member, type, key)).ok
-      : await this.eco.equip(interaction.user.id, type, key);
-    await interaction.reply({
-      content: ok
-        ? `✅ ${type} \`${key}\` équipé avec succès !`
-        : `❌ Tu ne possèdes pas cet objet dans ton inventaire.`,
-      flags: MessageFlags.Ephemeral,
-    });
-  }
 
   // /fusion (gardé par features.fusion ; /defusion reste libre pour défusionner même feature off)
   @Slash({ name: "fusion", description: "Proposer une fusion sacrée à un partenaire" })
@@ -601,22 +341,23 @@ export class EconomyCommands {
         },
       )
       .setFooter({
-        text: "Économie Shenron · Utilise /shop pour acquérir des raretés",
+        text: "Économie Shenron · Boutique & Inventaire sur dragonballfr.com",
         iconURL: BRAND_ICON,
       })
       .setTimestamp();
 
+    const siteBase = publicSiteBase();
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
-        .setCustomId("shop:open")
-        .setLabel("Ouvrir la Boutique")
+        .setLabel("Boutique Capsule Corp")
         .setEmoji("🏪")
-        .setStyle(ButtonStyle.Primary),
+        .setStyle(ButtonStyle.Link)
+        .setURL(`${siteBase}/shop`),
       new ButtonBuilder()
-        .setCustomId("shop:eprofil")
-        .setLabel("Inventaire")
-        .setEmoji("🎒")
-        .setStyle(ButtonStyle.Secondary),
+        .setLabel("Studio & Inventaire")
+        .setEmoji("🎨")
+        .setStyle(ButtonStyle.Link)
+        .setURL(`${siteBase}/profile/${user.id}`),
     );
 
     await interaction.reply({ embeds: [embed], components: [row] });

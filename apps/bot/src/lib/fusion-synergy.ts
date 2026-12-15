@@ -16,6 +16,28 @@ export interface FusionRankDef {
   titleReward?: string;
 }
 
+/** Senzu Fusion powers (consumed via /fusion-synergie). */
+export const SENZU_FUSION_BOOST_MULTIPLIER = 1.5;
+export const SENZU_FUSION_BOOST_DURATION_MS = 2 * 60 * 60_000; // 2 hours
+export const SENZU_FUSION_BOOST_MAX_STACK_MS = 6 * 60 * 60_000; // 6 hours max stack
+export const SENZU_FUSION_BOOST_SYNERGY_PTS = 150;
+export const SENZU_FUSION_GIFT_SYNERGY_PTS = 50;
+
+export function isSenzuFusionBoostActive(
+  untilMs: number | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  return typeof untilMs === "number" && Number.isFinite(untilMs) && untilMs > nowMs;
+}
+
+export function formatSenzuBoostRemaining(untilMs: number, nowMs = Date.now()): string {
+  const remMs = Math.max(0, untilMs - nowMs);
+  const totalMin = Math.ceil(remMs / 60_000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
+}
+
 export const FUSION_RANKS: readonly FusionRankDef[] = [
   { rank: 1, name: "Danse Métamol", emoji: "🤝", minPoints: 0, shareRatio: 0.1, senzuReward: 0 },
   {

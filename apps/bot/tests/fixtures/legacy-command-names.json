@@ -5,7 +5,6 @@
     "catalogue",
     "citations",
     "creer",
-    "eprofil",
     "fiche",
     "fixer",
     "inviteur",
@@ -26,7 +25,7 @@
     "voc",
     "voir"
   ],
-  "groups": ["inventaire", "succes"],
+  "groups": ["succes"],
   "subgroups": [],
   "options": [
     "actif",

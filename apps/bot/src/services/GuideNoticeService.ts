@@ -36,10 +36,18 @@ function collectRegisteredCommands(client: Client): GuideCommandEntry[] {
       const name = (grp.name ?? "").trim().toLowerCase();
       if (!name) continue;
       const payload = grp.payload as
-        | { description?: string; defaultMemberPermissions?: unknown }
+        | {
+            description?: string;
+            descriptionLocalizations?: Record<string, string>;
+            defaultMemberPermissions?: unknown;
+          }
         | undefined;
       groupDescriptions.set(name, {
-        description: payload?.description ?? "",
+        description:
+          payload?.descriptionLocalizations?.fr ??
+          payload?.descriptionLocalizations?.["fr-FR"] ??
+          payload?.description ??
+          "",
         adminOnly: Boolean(payload?.defaultMemberPermissions),
       });
     }
@@ -48,6 +56,12 @@ function collectRegisteredCommands(client: Client): GuideCommandEntry[] {
       const groupName = (cmd.group ?? "").trim().toLowerCase();
       const cmdName = (cmd.name ?? "").trim().toLowerCase();
       if (!cmdName) continue;
+
+      const frDesc =
+        (cmd.descriptionLocalizations as Record<string, string> | undefined)?.fr ??
+        (cmd.descriptionLocalizations as Record<string, string> | undefined)?.["fr-FR"] ??
+        cmd.description ??
+        "";
 
       if (groupName) {
         const gMeta = groupDescriptions.get(groupName);
@@ -60,7 +74,7 @@ function collectRegisteredCommands(client: Client): GuideCommandEntry[] {
         } else {
           byName.set(groupName, {
             name: groupName,
-            description: gMeta?.description || cmd.description || "",
+            description: gMeta?.description || frDesc,
             subcommands: [cmdName],
             adminOnly,
           });
@@ -68,7 +82,7 @@ function collectRegisteredCommands(client: Client): GuideCommandEntry[] {
       } else if (!byName.has(cmdName)) {
         byName.set(cmdName, {
           name: cmdName,
-          description: cmd.description ?? "",
+          description: frDesc,
           adminOnly: Boolean(cmd.defaultMemberPermissions),
         });
       }
@@ -186,6 +200,15 @@ export class GuideNoticeService {
       );
       const siteUrl = isLoopback ? DEFAULT_PUBLIC_ORIGINS.site : rawSiteBase;
 
+      const positiveRoleMults = boostRoles
+        .map((r) => r.multiplier)
+        .filter((m) => Number.isFinite(m) && m > 0);
+      const roleBoostStats = {
+        count: positiveRoleMults.length,
+        minMultiplier: positiveRoleMults.length > 0 ? Math.min(...positiveRoleMults) : null,
+        maxMultiplier: positiveRoleMults.length > 0 ? Math.max(...positiveRoleMults) : null,
+      };
+
       const built = buildGuideNoticeMessages({
         messageXp,
         voicePerMinute: voiceBase.perMinute,
@@ -194,6 +217,7 @@ export class GuideNoticeService {
         regen: regenTuning(),
         thresholds: getLevelThresholds(),
         xpBoostRolesCount: boostRoles.length,
+        roleBoostStats,
         commands: collectRegisteredCommands(client),
         siteUrl,
       });

@@ -51,6 +51,8 @@ import {
 } from "~/lib/xp-boosts";
 import { BackendClient } from "~/lib/backend-client";
 import { SiteProfileSyncService } from "~/services/SiteProfileSyncService";
+import { FusionSynergyService } from "~/services/FusionSynergyService";
+import { formatSenzuBoostRemaining } from "~/lib/fusion-synergy";
 
 @Discord()
 @Bot("shenron")
@@ -65,6 +67,7 @@ export class LevelCommands {
     @inject(SettingsService) private settings: SettingsService,
     @inject(BackendClient) private backend: BackendClient,
     @inject(SiteProfileSyncService) private siteSync: SiteProfileSyncService,
+    @inject(FusionSynergyService) private fusionSynergy: FusionSynergyService,
   ) {}
 
   /**
@@ -147,6 +150,16 @@ export class LevelCommands {
             : `il faut au moins ${cfg.voice.minMembers} membres qui gagnent dans le salon`;
         lines.push(`> Dans <#${channelId}> : aucun gain pour l'instant (${reason}).`);
       }
+    }
+
+    const senzuBoost = await this.fusionSynergy
+      .getActiveSenzuBoost(interaction.user.id, now)
+      .catch(() => ({ active: false, multiplier: 1, untilMs: null }));
+    if (senzuBoost.active && senzuBoost.untilMs) {
+      lines.push(
+        "",
+        `🔥 **Éveil Senzu de Fusion actif :** **${formatMultiplier(senzuBoost.multiplier)} XP** supplémentaire (écrit & vocal · encore **${formatSenzuBoostRemaining(senzuBoost.untilMs, now)}**)`,
+      );
     }
 
     const nightWindow = `${cfg.night.startHour} h à ${cfg.night.endHour} h`;
@@ -529,15 +542,15 @@ export class LevelCommands {
 
       const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
-          .setCustomId("shop:open")
-          .setLabel("Boutique")
-          .setEmoji("🏪")
-          .setStyle(ButtonStyle.Primary),
+          .setLabel("Personnaliser sur le Site")
+          .setEmoji("🎨")
+          .setStyle(ButtonStyle.Link)
+          .setURL(`${siteBase}/profile/${user.id}`),
         new ButtonBuilder()
-          .setCustomId("shop:eprofil")
-          .setLabel("Inventaire")
-          .setEmoji("🎒")
-          .setStyle(ButtonStyle.Secondary),
+          .setLabel("Boutique Capsule Corp")
+          .setEmoji("🏪")
+          .setStyle(ButtonStyle.Link)
+          .setURL(`${siteBase}/shop`),
       );
 
       await interaction.editReply({ embeds: [embed], files: [file], components: [row] });

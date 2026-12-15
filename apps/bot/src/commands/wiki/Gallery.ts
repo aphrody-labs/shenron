@@ -82,7 +82,7 @@ export class GalleryCommands {
 
   @Slash({
     name: "gallery",
-    description: "Search the Dragon Ball TV Gallery (images, videos, Toriyama SVGs)",
+    description: "Rechercher dans la galerie Dragon Ball (images, vidéos, SVG)",
   })
   async gallery(
     @SlashOption({

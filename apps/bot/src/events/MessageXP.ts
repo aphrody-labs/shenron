@@ -132,15 +132,36 @@ export class MessageXPEvent {
 
     let activeStreak = user.dailyStreak ?? 0;
     if (lastQuest < today) {
-      const senzuAvailable = await this.rewards.getSenzuCount(userId);
+      const ownSenzu = await this.rewards.getSenzuCount(userId);
       const baseDaily = await this.settings.getInt("zeni.daily_quest", ZENI_DAILY_QUEST);
-      const claimRes = resolveDailyClaim({
+      const dryRun = resolveDailyClaim({
         lastClaimMs: lastQuest,
         nowMs: now,
         previousStreak: activeStreak,
-        senzuAvailable,
+        senzuAvailable: ownSenzu,
         baseDailyZeni: baseDaily,
       });
+      // If streak would reset and user has 0 Senzu, check if Fusion partner can rescue automatically
+      let rescuedByPartner: string | null = null;
+      let claimRes = dryRun;
+      if (ownSenzu === 0 && activeStreak > 0 && dryRun.newStreak === 1 && lastQuest > 0) {
+        const probeWithSenzu = resolveDailyClaim({
+          lastClaimMs: lastQuest,
+          nowMs: now,
+          previousStreak: activeStreak,
+          senzuAvailable: 1,
+          baseDailyZeni: baseDaily,
+        });
+        if (probeWithSenzu.senzuUsed) {
+          const rescue = await this.fusionSynergy
+            .rescueDailyStreakWithPartnerSenzu(userId, message.client)
+            .catch(() => ({ rescued: false as const }));
+          if (rescue.rescued) {
+            rescuedByPartner = rescue.partnerId ?? null;
+            claimRes = probeWithSenzu;
+          }
+        }
+      }
 
       if (
         await this.claim(userId, "lastDailyQuestAt", today, now, {
@@ -148,7 +169,7 @@ export class MessageXPEvent {
         })
       ) {
         activeStreak = claimRes.newStreak;
-        if (claimRes.senzuUsed) await this.rewards.addSenzu(userId, -1);
+        if (claimRes.senzuUsed && !rescuedByPartner) await this.rewards.addSenzu(userId, -1);
         if (claimRes.senzuAwarded > 0) await this.rewards.addSenzu(userId, claimRes.senzuAwarded);
 
         const dailyZeni = applyZeniRace(user.race, claimRes.totalBaseZeni);
@@ -165,11 +186,13 @@ export class MessageXPEvent {
           })
           .catch(() => null);
 
-        const senzuNote = claimRes.senzuUsed
-          ? " · 🌿 *Senzu utilisé (série sauvée !)*"
-          : claimRes.senzuAwarded > 0
-            ? ` · 🌿 **+${claimRes.senzuAwarded} Senzu**`
-            : "";
+        const senzuNote = rescuedByPartner
+          ? ` · 🌿 *Senzu de ton partenaire <@${rescuedByPartner}> utilisé (série sauvée !)*`
+          : claimRes.senzuUsed
+            ? " · 🌿 *Senzu utilisé (série sauvée !)*"
+            : claimRes.senzuAwarded > 0
+              ? ` · 🌿 **+${claimRes.senzuAwarded} Senzu**`
+              : "";
         if (bundleEnabled) {
           bundledSections.push({
             heading: `🎁 Quotidien Jour ${claimRes.cycleDay}/7 (×${claimRes.cycleMultiplier})`,
@@ -370,7 +393,10 @@ export class MessageXPEvent {
       { roleMultiplier, race: user.race, raceBoostUntil: toMs(user.raceBoostUntil), now },
       await loadXpBoostConfig(this.settings),
     );
-    gain = Math.floor(gain * boost.total);
+    const senzuFusion = await this.fusionSynergy
+      .getActiveSenzuBoost(userId, now)
+      .catch(() => ({ active: false, multiplier: 1, untilMs: null }));
+    gain = Math.floor(gain * boost.total * senzuFusion.multiplier);
 
     const res = await this.levels.addXP(userId, gain, { propagateFusion: true, source: "message" });
     if (res.levelUp) {

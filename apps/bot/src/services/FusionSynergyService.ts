@@ -7,7 +7,13 @@ import { RewardsProgressionService } from "~/services/RewardsProgressionService"
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import {
   FUSION_ANNIVERSARIES,
+  SENZU_FUSION_BOOST_DURATION_MS,
+  SENZU_FUSION_BOOST_MAX_STACK_MS,
+  SENZU_FUSION_BOOST_MULTIPLIER,
+  SENZU_FUSION_BOOST_SYNERGY_PTS,
+  SENZU_FUSION_GIFT_SYNERGY_PTS,
   fusionPairKey,
+  isSenzuFusionBoostActive,
   isoWeekKey,
   resolveFusionRank,
   weeklyFusionQuestForWeek,
@@ -24,6 +30,8 @@ export interface FusionSynergyState {
   lastComboDate: string | null;
   dailyClaimedBy: Record<string, string>; // dateKey -> userId who claimed first
   claimedAnniversaries: number[];
+  senzuBoostUntilMs?: number | null;
+  senzuBoostTriggeredBy?: string | null;
   weeklyQuest: {
     weekKey: string;
     progress: number;
@@ -38,6 +46,8 @@ const DEFAULT_STATE = (weekKey: string): FusionSynergyState => ({
   lastComboDate: null,
   dailyClaimedBy: {},
   claimedAnniversaries: [],
+  senzuBoostUntilMs: null,
+  senzuBoostTriggeredBy: null,
   weeklyQuest: { weekKey, progress: 0, claimed: false },
 });
 
@@ -92,6 +102,12 @@ export class FusionSynergyService {
         claimedAnniversaries: Array.isArray(parsed.claimedAnniversaries)
           ? parsed.claimedAnniversaries
           : [],
+        senzuBoostUntilMs:
+          typeof parsed.senzuBoostUntilMs === "number" && Number.isFinite(parsed.senzuBoostUntilMs)
+            ? parsed.senzuBoostUntilMs
+            : null,
+        senzuBoostTriggeredBy:
+          typeof parsed.senzuBoostTriggeredBy === "string" ? parsed.senzuBoostTriggeredBy : null,
         weeklyQuest: wq,
       };
     } catch {
@@ -300,20 +316,123 @@ export class FusionSynergyService {
     return { comboTriggered: true, comboDays: nextComboDays, bonusEach };
   }
 
-  /** Allows a partner to share 1 Senzu shield to save the other's streak. */
+  /** Allows a partner to share 1 Senzu shield to save the other's streak (+50 synergy pts). */
   async lendSenzuToPartner(
     giverId: string,
-  ): Promise<{ ok: boolean; reason?: string; partnerId?: string }> {
+    client?: Client,
+  ): Promise<{ ok: boolean; reason?: string; partnerId?: string; synergyPoints?: number }> {
     const shareEnabled = await this.settings.getBool("fusion.senzu_share_enabled", true);
     if (!shareEnabled) return { ok: false, reason: "Le partage de Senzu est désactivé." };
     const duo = await this.getActivePartner(giverId);
     if (!duo) return { ok: false, reason: "Tu n'es pas actuellement fusionné." };
     const count = await this.rewards.getSenzuCount(giverId);
-    if (count < 1) return { ok: false, reason: "Tu n'as aucun Haricot Senzu à prêter !" };
+    if (count < 1) return { ok: false, reason: "Tu n'as aucun Haricot Senzu à offrir !" };
     await this.rewards.addSenzu(giverId, -1);
     await this.rewards.addSenzu(duo.partnerId, 1);
-    await this.addSynergyPoints(giverId, duo.partnerId, 50);
-    return { ok: true, partnerId: duo.partnerId };
+    await this.addSynergyPoints(giverId, duo.partnerId, SENZU_FUSION_GIFT_SYNERGY_PTS, client);
+    return { ok: true, partnerId: duo.partnerId, synergyPoints: SENZU_FUSION_GIFT_SYNERGY_PTS };
+  }
+
+  /**
+   * Consumes 1 Senzu to unleash an Éveil Senzu de Fusion for BOTH partners:
+   * - ×1.5 XP (written + voice) for +2 h (stackable up to 6 h max),
+   * - +150 Fusion Synergy points immediately.
+   */
+  async activateSenzuFusionBoost(
+    userId: string,
+    client?: Client,
+  ): Promise<{
+    ok: boolean;
+    reason?: string;
+    partnerId?: string;
+    boostUntilMs?: number;
+    synergyPoints?: number;
+    rankedUpTo?: FusionRankDef | null;
+  }> {
+    const duo = await this.getActivePartner(userId);
+    if (!duo) return { ok: false, reason: "Tu n'es pas actuellement fusionné." };
+    const count = await this.rewards.getSenzuCount(userId);
+    if (count < 1) {
+      return {
+        ok: false,
+        reason: "Tu n'as aucun Haricot Senzu en réserve (gagne-en via `/daily`, `/quetes` ou les Capsules Corp).",
+      };
+    }
+
+    const now = Date.now();
+    const state = await this.getState(duo.pairKey, now);
+    const maxUntil = now + SENZU_FUSION_BOOST_MAX_STACK_MS;
+    if (state.senzuBoostUntilMs && state.senzuBoostUntilMs >= maxUntil - 60_000) {
+      return {
+        ok: false,
+        reason: "L'Éveil Senzu de votre Fusion est déjà au plafond maximal de **6 heures** !",
+      };
+    }
+
+    await this.rewards.addSenzu(userId, -1);
+    const baseStart = isSenzuFusionBoostActive(state.senzuBoostUntilMs, now)
+      ? state.senzuBoostUntilMs!
+      : now;
+    const boostUntilMs = Math.min(maxUntil, baseStart + SENZU_FUSION_BOOST_DURATION_MS);
+    state.senzuBoostUntilMs = boostUntilMs;
+    state.senzuBoostTriggeredBy = userId;
+    await this.saveState(duo.pairKey, state);
+
+    const { rankedUpTo } = await this.addSynergyPoints(
+      userId,
+      duo.partnerId,
+      SENZU_FUSION_BOOST_SYNERGY_PTS,
+      client,
+    );
+
+    return {
+      ok: true,
+      partnerId: duo.partnerId,
+      boostUntilMs,
+      synergyPoints: SENZU_FUSION_BOOST_SYNERGY_PTS,
+      rankedUpTo,
+    };
+  }
+
+  /** Returns the active Éveil Senzu de Fusion XP multiplier (1.5 when active, 1 otherwise). */
+  async getActiveSenzuBoost(
+    userId: string,
+    nowMs = Date.now(),
+  ): Promise<{ active: boolean; multiplier: number; untilMs: number | null }> {
+    const duo = await this.getActivePartner(userId);
+    if (!duo) return { active: false, multiplier: 1, untilMs: null };
+    const state = await this.getState(duo.pairKey, nowMs);
+    if (isSenzuFusionBoostActive(state.senzuBoostUntilMs, nowMs)) {
+      return {
+        active: true,
+        multiplier: SENZU_FUSION_BOOST_MULTIPLIER,
+        untilMs: state.senzuBoostUntilMs!,
+      };
+    }
+    return { active: false, multiplier: 1, untilMs: null };
+  }
+
+  /**
+   * Automatic mutual streak rescue: if a fused member has 0 Senzu left when claiming /daily
+   * after a missed day, borrows 1 Senzu from their Fusion partner so their streak and Duo Combo survive.
+   */
+  async rescueDailyStreakWithPartnerSenzu(
+    userId: string,
+    client?: Client,
+  ): Promise<{ rescued: boolean; partnerId?: string }> {
+    const shareEnabled = await this.settings.getBool("fusion.senzu_share_enabled", true);
+    if (!shareEnabled) return { rescued: false };
+    const duo = await this.getActivePartner(userId);
+    if (!duo) return { rescued: false };
+    const partnerSenzu = await this.rewards.getSenzuCount(duo.partnerId);
+    if (partnerSenzu < 1) return { rescued: false };
+    await this.rewards.addSenzu(duo.partnerId, -1);
+    await this.addSynergyPoints(userId, duo.partnerId, SENZU_FUSION_GIFT_SYNERGY_PTS, client);
+    return { rescued: true, partnerId: duo.partnerId };
+  }
+
+  async getSenzuCount(userId: string): Promise<number> {
+    return this.rewards.getSenzuCount(userId);
   }
 
   async topFusions(limit = 10): Promise<

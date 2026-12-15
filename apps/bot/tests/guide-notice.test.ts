@@ -21,13 +21,20 @@ describe("buildGuideNoticeMessages", () => {
     regen: { xp: 200, zeni: 200 },
     thresholds: [
       { level: 1, xp: 100 },
+      { level: 10, xp: 50_000 },
       { level: 50, xp: 1e29 },
     ],
     xpBoostRolesCount: 83,
+    roleBoostStats: { count: 83, minMultiplier: 1.5, maxMultiplier: 1e27 },
     commands: [
       { name: "profil", description: "Voir le profil d'un membre" },
       { name: "boosts", description: "Tes multiplicateurs d'XP actifs" },
       { name: "daily", description: "Calendrier 7 jours et Senzu" },
+      { name: "help", description: "Open the Shenron help center" },
+      { name: "saiyan", description: "Measure a member's Saiyan blood with Bulma's scouter" },
+      { name: "shop", description: "Boutique retirée" },
+      { name: "eprofil", description: "Édition retirée" },
+      { name: "inventaire", description: "Inventaire retiré" },
       { name: "admin", description: "Admin only", adminOnly: true },
       { name: "ban", description: "Bannir un membre" },
       { name: "tournoi-cell", description: "Nouvelle commande auto-détectée !" },
@@ -35,9 +42,9 @@ describe("buildGuideNoticeMessages", () => {
     updatedAtIso: "2026-12-15T09:00:00.000Z",
   };
 
-  test("stays strictly within Discord embed & field character limits", () => {
+  test("stays strictly within Discord embed & field character limits across all 3 messages", () => {
     const built = buildGuideNoticeMessages(sampleInput);
-    expect(built.messages.length).toBe(2);
+    expect(built.messages.length).toBe(3);
     for (const msg of built.messages) {
       expect(msg.embeds.length).toBeGreaterThan(0);
       expect(msg.embeds.length).toBeLessThanOrEqual(10);
@@ -52,15 +59,21 @@ describe("buildGuideNoticeMessages", () => {
     }
   });
 
-  test("auto-discovers new public commands while excluding staff/admin commands", () => {
+  test("excludes retired shop/inventory/eprofil & staff commands, uses French descriptions, and covers Senzu Fusion powers", () => {
     const built = buildGuideNoticeMessages(sampleInput);
     const serialized = JSON.stringify(built.messages);
     expect(serialized).toContain("/tournoi-cell");
     expect(serialized).toContain("Nouvelles commandes");
+    expect(serialized).toContain("Éveil Senzu de Fusion");
+    expect(serialized).toContain("dragonballfr.com/shop");
+    expect(serialized).not.toContain("`/shop`");
+    expect(serialized).not.toContain("`/buy`");
+    expect(serialized).not.toContain("`/eprofil`");
+    expect(serialized).not.toContain("`/inventaire`");
     expect(serialized).not.toContain("`/admin`");
     expect(serialized).not.toContain("`/ban`");
-    expect(serialized).toContain("83");
-    expect(serialized).toContain("Niv. 1 → Niv. 50");
+    expect(serialized).not.toContain("Open the Shenron help center");
+    expect(serialized).not.toContain("Measure a member");
   });
 
   test("produces a deterministic hash independent of updatedAtIso, and changes when settings change", () => {
