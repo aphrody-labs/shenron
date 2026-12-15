@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  ArrowDown,
-  ArrowUp,
+  ArrowLeft,
+  ArrowRight,
   Check,
+  Crown,
   Heart,
   Plus,
   Search,
@@ -29,21 +30,11 @@ interface SearchHit {
   image: string | null;
 }
 
-function rankBadgeTone(index: number, slot: "favorite" | "hated"): string {
-  if (slot === "hated") {
-    return index === 0
-      ? "border-rose-400/70 bg-rose-500/25 text-rose-200"
-      : "border-rose-500/35 bg-rose-500/10 text-rose-300";
-  }
-  if (index === 0) return "border-amber-300 bg-amber-400/25 text-amber-200";
-  if (index === 1) return "border-zinc-300/60 bg-zinc-400/20 text-zinc-100";
-  if (index === 2) return "border-orange-400/60 bg-orange-500/20 text-orange-200";
-  return "border-white/15 bg-white/5 text-white/75";
-}
-
 /**
- * Displays a member's Top 5 favorite and Top 5 hated Dragon Ball characters on `/profile/[id]`,
- * and lets the profile owner search, click-to-toggle, reorder, and remove characters live.
+ * Compact Podium showcase for a member's Top 5 favorite & Top 5 hated Dragon Ball characters:
+ * - `#1` rendered as a prominent glowing hero card
+ * - `#2`..`#5` rendered in a compact 4-column horizontal thumbnail strip
+ * - Owner gets instant click-to-toggle search picker + left/right reorder + remove controls
  */
 export function ProfileFavoriteCharacters({
   initialCharacters,
@@ -158,8 +149,10 @@ export function ProfileFavoriteCharacters({
     items: ProfileCharacterPick[];
     title: string;
     emptyText: string;
-    borderClass: string;
+    cardClass: string;
+    heroGlowClass: string;
     badgeClass: string;
+    rankPillClass: string;
     icon: "heart" | "dislike";
   }> = [
     {
@@ -167,8 +160,11 @@ export function ProfileFavoriteCharacters({
       items: chars.favorites,
       title: t("favoriteCharacterTop5Title"),
       emptyText: t("favoriteCharacterEmpty"),
-      borderClass: "border-amber-400/35 bg-gradient-to-br from-amber-500/12 via-black/45 to-black/60",
+      cardClass:
+        "border-amber-400/35 bg-[radial-gradient(circle_at_top_left,rgba(251,191,36,0.16),transparent_60%),linear-gradient(145deg,rgba(24,20,14,0.92),rgba(10,10,12,0.94))]",
+      heroGlowClass: "border-amber-400/45 bg-amber-500/10 hover:border-amber-300/80",
       badgeClass: "text-amber-300",
+      rankPillClass: "border-amber-300 bg-amber-400 text-black",
       icon: "heart",
     },
     {
@@ -176,34 +172,40 @@ export function ProfileFavoriteCharacters({
       items: chars.hatedList,
       title: t("hatedCharacterTop5Title"),
       emptyText: t("hatedCharacterEmpty"),
-      borderClass: "border-rose-500/35 bg-gradient-to-br from-rose-500/12 via-black/45 to-black/60",
+      cardClass:
+        "border-rose-500/35 bg-[radial-gradient(circle_at_top_left,rgba(244,63,94,0.16),transparent_60%),linear-gradient(145deg,rgba(24,14,18,0.92),rgba(10,10,12,0.94))]",
+      heroGlowClass: "border-rose-400/45 bg-rose-500/10 hover:border-rose-300/80",
       badgeClass: "text-rose-300",
+      rankPillClass: "border-rose-300 bg-rose-500 text-white",
       icon: "dislike",
     },
   ];
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <section className="mt-5 space-y-3" aria-label={t("charactersSectionLabel")}>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {lists.map((entry) => {
           if (!isOwner && entry.items.length === 0) return null;
           const pickerOpen = pickerSlot === entry.slot;
+          const topOne = entry.items[0] ?? null;
+          const rest = entry.items.slice(1, MAX_PROFILE_CHARACTERS_PER_LIST);
+
           return (
             <div
               key={entry.slot}
-              className={`rounded-2xl border p-3.5 transition ${entry.borderClass}`}
+              className={`rounded-2xl border p-4 shadow-[0_12px_36px_rgba(0,0,0,0.32)] transition ${entry.cardClass}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider ${entry.badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider ${entry.badgeClass}`}
                 >
                   {entry.icon === "heart" ? (
-                    <Heart className="h-3.5 w-3.5 fill-current" />
+                    <Heart className="h-3.5 w-3.5 fill-current" aria-hidden />
                   ) : (
-                    <ThumbsDown className="h-3.5 w-3.5" />
+                    <ThumbsDown className="h-3.5 w-3.5" aria-hidden />
                   )}
                   <span>{entry.title}</span>
-                  <span className="rounded-full border border-white/15 bg-black/50 px-1.5 py-0.5 text-[9px] text-white/80">
+                  <span className="rounded-full border border-white/15 bg-black/50 px-2 py-0.5 text-[10px] text-white/80">
                     {t("characterCountRatio", {
                       count: entry.items.length,
                       max: MAX_PROFILE_CHARACTERS_PER_LIST,
@@ -218,13 +220,13 @@ export function ProfileFavoriteCharacters({
                       setQuery("");
                       setFeedback(null);
                     }}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-bold transition ${
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
                       pickerOpen
                         ? "border-dbz-orange bg-dbz-orange/20 text-dbz-amber"
                         : "border-white/15 bg-black/50 text-white/85 hover:border-dbz-orange/60 hover:text-dbz-amber"
                     }`}
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
                     <span>
                       {entry.items.length > 0 ? t("characterEditTop5Btn") : t("characterChooseBtn")}
                     </span>
@@ -232,93 +234,175 @@ export function ProfileFavoriteCharacters({
                 )}
               </div>
 
-              {entry.items.length > 0 ? (
-                <ol className="mt-2.5 space-y-1.5">
-                  {entry.items.map((pick, idx) => (
-                    <li
-                      key={pick.slug}
-                      className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/35 p-1.5 transition hover:border-white/25"
+              {topOne ? (
+                <div className="mt-3 space-y-2.5">
+                  {/* Podium #1 hero spotlight */}
+                  <div
+                    className={`group flex items-center gap-3 rounded-xl border p-2.5 transition ${entry.heroGlowClass}`}
+                  >
+                    <Link
+                      href={`/wiki/characters/${topOne.slug}`}
+                      className="flex min-w-0 flex-1 items-center gap-3"
                     >
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[10px] font-black ${rankBadgeTone(idx, entry.slot)}`}
-                      >
-                        {t("characterRankNumber", { rank: idx + 1 })}
-                      </span>
-                      <Link
-                        href={`/wiki/characters/${pick.slug}`}
-                        className="flex min-w-0 flex-1 items-center gap-2"
-                      >
-                        {pick.image ? (
+                      <div className="relative shrink-0">
+                        {topOne.image ? (
                           <img
-                            src={pick.image}
-                            alt={pick.name}
-                            className="h-9 w-9 shrink-0 rounded-lg border border-white/15 bg-zinc-900 object-cover object-top"
+                            src={topOne.image}
+                            alt={topOne.name}
+                            className="h-14 w-14 rounded-xl border border-white/20 bg-zinc-900 object-cover object-top transition-transform duration-300 group-hover:scale-105"
                             loading="lazy"
                           />
                         ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-zinc-900 font-saiyan text-sm text-white/70">
-                            {pick.name.charAt(0).toUpperCase()}
+                          <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-white/20 bg-zinc-900 font-saiyan text-xl text-white/75">
+                            {topOne.name.charAt(0).toUpperCase()}
                           </div>
                         )}
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-extrabold text-white">{pick.name}</p>
-                          {pick.race && (
-                            <p className="truncate text-[10px] text-white/50">{pick.race}</p>
-                          )}
-                        </div>
-                      </Link>
-                      {isOwner && (
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <button
-                            type="button"
-                            disabled={idx === 0 || busyKey !== null}
-                            onClick={() =>
-                              void mutateList({
-                                slot: entry.slot,
-                                action: "move_up",
-                                slug: pick.slug,
-                              })
-                            }
-                            aria-label={t("characterMoveUp")}
-                            className="rounded-md p-1 text-white/50 transition hover:bg-white/10 hover:text-white disabled:opacity-25"
-                          >
-                            <ArrowUp className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === entry.items.length - 1 || busyKey !== null}
-                            onClick={() =>
-                              void mutateList({
-                                slot: entry.slot,
-                                action: "move_down",
-                                slug: pick.slug,
-                              })
-                            }
-                            aria-label={t("characterMoveDown")}
-                            className="rounded-md p-1 text-white/50 transition hover:bg-white/10 hover:text-white disabled:opacity-25"
-                          >
-                            <ArrowDown className="h-3 w-3" />
-                          </button>
+                        <span
+                          className={`absolute -left-1.5 -top-1.5 inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[9px] font-black shadow ${entry.rankPillClass}`}
+                        >
+                          <Crown className="h-2.5 w-2.5" aria-hidden />
+                          <span>{t("characterRankNumber", { rank: 1 })}</span>
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-black text-white group-hover:text-dbz-amber">
+                          {topOne.name}
+                        </p>
+                        {topOne.race && (
+                          <p className="truncate text-[11px] text-white/60">{topOne.race}</p>
+                        )}
+                      </div>
+                    </Link>
+
+                    {isOwner && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {rest.length > 0 && (
                           <button
                             type="button"
                             disabled={busyKey !== null}
                             onClick={() =>
                               void mutateList({
                                 slot: entry.slot,
-                                action: "remove",
-                                slug: pick.slug,
+                                action: "move_down",
+                                slug: topOne.slug,
                               })
                             }
-                            aria-label={t("characterRemoveBtn")}
-                            className="rounded-md p-1 text-white/50 transition hover:bg-rose-500/20 hover:text-rose-200 disabled:opacity-30"
+                            aria-label={t("characterMoveDown")}
+                            className="rounded-md border border-white/10 bg-black/40 p-1 text-white/60 transition hover:text-white disabled:opacity-30"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                           </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() =>
+                            void mutateList({
+                              slot: entry.slot,
+                              action: "remove",
+                              slug: topOne.slug,
+                            })
+                          }
+                          aria-label={t("characterRemoveBtn")}
+                          className="rounded-md border border-white/10 bg-black/40 p-1 text-white/60 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-30"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Compact horizontal strip for #2 to #5 */}
+                  {rest.length > 0 && (
+                    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {rest.map((pick, offset) => {
+                        const rank = offset + 2;
+                        const isLast = rank === entry.items.length;
+                        return (
+                          <li
+                            key={pick.slug}
+                            className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/40 transition hover:-translate-y-0.5 hover:border-white/30"
+                          >
+                            <Link
+                              href={`/wiki/characters/${pick.slug}`}
+                              className="flex items-center gap-2 p-1.5 sm:flex-col sm:gap-1 sm:p-2 sm:text-center"
+                            >
+                              <div className="relative shrink-0">
+                                {pick.image ? (
+                                  <img
+                                    src={pick.image}
+                                    alt={pick.name}
+                                    className="h-10 w-10 rounded-lg border border-white/15 bg-zinc-900 object-cover object-top sm:h-11 sm:w-11"
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-zinc-900 font-saiyan text-base text-white/70 sm:h-11 sm:w-11">
+                                    {pick.name.charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+                                <span className="absolute -left-1 -top-1 rounded border border-white/20 bg-zinc-950/90 px-1 text-[9px] font-black text-white/90">
+                                  {t("characterRankNumber", { rank })}
+                                </span>
+                              </div>
+                              <span className="min-w-0 truncate text-[11px] font-bold text-white/90 group-hover:text-dbz-amber sm:w-full">
+                                {pick.name}
+                              </span>
+                            </Link>
+                            {isOwner && (
+                              <div className="flex items-center justify-center gap-1 border-t border-white/10 bg-black/50 px-1 py-0.5">
+                                <button
+                                  type="button"
+                                  disabled={busyKey !== null}
+                                  onClick={() =>
+                                    void mutateList({
+                                      slot: entry.slot,
+                                      action: "move_up",
+                                      slug: pick.slug,
+                                    })
+                                  }
+                                  aria-label={t("characterMoveUp")}
+                                  className="rounded p-0.5 text-white/50 hover:text-white disabled:opacity-25"
+                                >
+                                  <ArrowLeft className="h-3 w-3" aria-hidden />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isLast || busyKey !== null}
+                                  onClick={() =>
+                                    void mutateList({
+                                      slot: entry.slot,
+                                      action: "move_down",
+                                      slug: pick.slug,
+                                    })
+                                  }
+                                  aria-label={t("characterMoveDown")}
+                                  className="rounded p-0.5 text-white/50 hover:text-white disabled:opacity-25"
+                                >
+                                  <ArrowRight className="h-3 w-3" aria-hidden />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyKey !== null}
+                                  onClick={() =>
+                                    void mutateList({
+                                      slot: entry.slot,
+                                      action: "remove",
+                                      slug: pick.slug,
+                                    })
+                                  }
+                                  aria-label={t("characterRemoveBtn")}
+                                  className="rounded p-0.5 text-white/50 hover:text-rose-300 disabled:opacity-25"
+                                >
+                                  <X className="h-3 w-3" aria-hidden />
+                                </button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </div>
               ) : (
                 <p className="mt-2.5 text-xs text-white/50">{entry.emptyText}</p>
               )}
@@ -328,7 +412,7 @@ export function ProfileFavoriteCharacters({
       </div>
 
       {isOwner && pickerSlot && (
-        <div className="rounded-2xl border border-dbz-orange/35 bg-black/80 p-4 shadow-xl">
+        <div className="profile-tab-panel rounded-2xl border border-dbz-orange/35 bg-black/85 p-4 shadow-2xl">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider text-dbz-amber">
@@ -349,12 +433,15 @@ export function ProfileFavoriteCharacters({
               aria-label={t("characterPickerClose")}
               className="rounded-lg border border-white/15 bg-white/5 p-1 text-white/70 hover:text-white"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden />
             </button>
           </div>
 
           <div className="relative mt-2.5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+              aria-hidden
+            />
             <input
               type="search"
               value={query}
@@ -370,7 +457,7 @@ export function ProfileFavoriteCharacters({
             ) : results.length === 0 ? (
               <p className="py-4 text-center text-xs text-white/55">{t("characterNoResults")}</p>
             ) : (
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                 {results.map((hit) => {
                   const selectedIdx = activePickerList.findIndex((c) => c.slug === hit.slug);
                   const isSelected = selectedIdx >= 0;
@@ -427,11 +514,11 @@ export function ProfileFavoriteCharacters({
                       >
                         {isSelected ? (
                           <span className="inline-flex items-center gap-0.5">
-                            <Check className="h-3 w-3" />
+                            <Check className="h-3 w-3" aria-hidden />
                             <span>{t("characterRankNumber", { rank: selectedIdx + 1 })}</span>
                           </span>
                         ) : (
-                          <Plus className="h-3 w-3" />
+                          <Plus className="h-3 w-3" aria-hidden />
                         )}
                       </span>
                     </button>
@@ -462,6 +549,6 @@ export function ProfileFavoriteCharacters({
           {feedback.text}
         </p>
       )}
-    </div>
+    </section>
   );
 }

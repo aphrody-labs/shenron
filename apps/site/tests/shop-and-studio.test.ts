@@ -9,6 +9,7 @@ import {
   CURATED_SHOP_EXTRAS,
   MIN_PAID_SHOP_PRICE,
   applyProfileCharactersMutation,
+  computeCharacterCompatibility,
   enforcePaidShopPrice,
   rarityForPrice,
   resolveShopColorVisual,
@@ -134,6 +135,12 @@ describe("Paid shop catalog, quotes/titles expansion, and daily rotation", () =>
     );
     expect(collectLeafKeys(ja.wiki.characterDetail)).toEqual(
       collectLeafKeys(fr.wiki.characterDetail),
+    );
+    expect(collectLeafKeys(en.community.profileSocial)).toEqual(
+      collectLeafKeys(fr.community.profileSocial),
+    );
+    expect(collectLeafKeys(ja.community.profileSocial)).toEqual(
+      collectLeafKeys(fr.community.profileSocial),
     );
   });
 });
@@ -314,5 +321,31 @@ describe("Profile Card banner overlays, new stats, and favorite/hated characters
     });
     expect(toggledOff.removed).toBe(true);
     expect(toggledOff.state.hatedList).toHaveLength(0);
+  });
+
+  it("computes warrior Top 5 character compatibility and rivalries", () => {
+    const empty = sanitizeProfileCharacters(null);
+    const a = sanitizeProfileCharacters({
+      favorites: [
+        { slug: "son-goku", name: "Son Goku", image: null },
+        { slug: "vegeta", name: "Vegeta", image: null },
+      ],
+      hatedList: [{ slug: "freezer", name: "Freezer", image: null }],
+    });
+    const b = sanitizeProfileCharacters({
+      favorites: [
+        { slug: "son-goku", name: "Son Goku", image: null },
+        { slug: "freezer", name: "Freezer", image: null },
+      ],
+      hatedList: [{ slug: "cell", name: "Cell", image: null }],
+    });
+
+    expect(computeCharacterCompatibility(empty, a).comparable).toBe(false);
+    const report = computeCharacterCompatibility(a, b);
+    expect(report.comparable).toBe(true);
+    expect(report.commonFavorites).toEqual(["Son Goku"]);
+    expect(report.rivalries).toEqual(["Freezer"]);
+    expect(report.scorePct).toBeGreaterThanOrEqual(5);
+    expect(report.scorePct).toBeLessThanOrEqual(100);
   });
 });

@@ -25,6 +25,7 @@ const VALID_ACTIONS = new Set<ProfileCharacterMutationAction>([
 /**
  * GET /api/profile-characters
  * - `?mine=1`: returns the signed-in member's Top 5 favorite & Top 5 hated characters (`private, no-store`).
+ * - `?userId=<discordId>`: returns a member's public Top 5 favorite & Top 5 hated characters.
  * - `?q=...&limit=...`: searches visible wiki characters for the profile picker.
  */
 export async function GET(req: NextRequest) {
@@ -52,6 +53,20 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       { authenticated: true, discordId: me.discordId, ...chars },
       { status: 200, headers: { "cache-control": "private, no-store, max-age=0" } },
+    );
+  }
+
+  const userIdParam = (sp.get("userId") ?? "").trim();
+  if (/^\d{5,25}$/.test(userIdParam)) {
+    const chars = await readProfileCharacters(userIdParam).catch(() => ({
+      favorites: [],
+      hatedList: [],
+      favorite: null,
+      hated: null,
+    }));
+    return NextResponse.json(
+      { discordId: userIdParam, ...chars },
+      { status: 200, headers: { "cache-control": "public, max-age=30, stale-while-revalidate=120" } },
     );
   }
 

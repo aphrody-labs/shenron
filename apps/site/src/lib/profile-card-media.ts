@@ -1924,6 +1924,59 @@ export function applyProfileCharactersMutation(
   return { ok: true, added: true, state: buildState() };
 }
 
+export interface CharacterCompatibilityReport {
+  comparable: boolean;
+  scorePct: number;
+  commonFavorites: string[];
+  commonHated: string[];
+  rivalries: string[];
+}
+
+/**
+ * Computes Dragon Ball affinity compatibility between two warriors' Top 5 favorite & hated lists.
+ */
+export function computeCharacterCompatibility(
+  a: ProfileCharactersPrefs,
+  b: ProfileCharactersPrefs,
+): CharacterCompatibilityReport {
+  const totalA = a.favorites.length + a.hatedList.length;
+  const totalB = b.favorites.length + b.hatedList.length;
+  if (totalA === 0 || totalB === 0) {
+    return { comparable: false, scorePct: 0, commonFavorites: [], commonHated: [], rivalries: [] };
+  }
+
+  const favA = new Map(a.favorites.map((c) => [c.slug, c.name]));
+  const favB = new Map(b.favorites.map((c) => [c.slug, c.name]));
+  const hateA = new Map(a.hatedList.map((c) => [c.slug, c.name]));
+  const hateB = new Map(b.hatedList.map((c) => [c.slug, c.name]));
+
+  const commonFavorites: string[] = [];
+  for (const [slug, name] of favA) {
+    if (favB.has(slug)) commonFavorites.push(name);
+  }
+  const commonHated: string[] = [];
+  for (const [slug, name] of hateA) {
+    if (hateB.has(slug)) commonHated.push(name);
+  }
+  const rivalries: string[] = [];
+  for (const [slug, name] of favA) {
+    if (hateB.has(slug)) rivalries.push(name);
+  }
+  for (const [slug, name] of favB) {
+    if (hateA.has(slug) && !rivalries.includes(name)) rivalries.push(name);
+  }
+
+  // Weighted affinity: base 50% + positive boost per shared pick - rivalry penalty, clamped 5..100%.
+  const raw =
+    50 +
+    commonFavorites.length * 16 +
+    commonHated.length * 10 -
+    rivalries.length * 14 +
+    (a.favorite && b.favorite && a.favorite.slug === b.favorite.slug ? 12 : 0);
+  const scorePct = Math.max(5, Math.min(100, raw));
+  return { comparable: true, scorePct, commonFavorites, commonHated, rivalries };
+}
+
 /**
  * Computes the SVG `<image>` x, y, width, height inside a 1000x360 viewport
  * for a given crop focal point (0..100%) and zoom factor (1..3).

@@ -4,20 +4,27 @@
 import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import { Swords, Zap } from "lucide-react";
+import { Check, Heart, Share2, Swords, Zap } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import type { CommunityMemberSummary } from "@/lib/community-db";
+import {
+  computeCharacterCompatibility,
+  sanitizeProfileCharacters,
+  type ProfileCharactersPrefs,
+} from "@/lib/profile-card-media";
 
 export function ProfileSocialBar({
   target,
   initialKiCount,
   initialCompareId,
   viewerDiscordId,
+  targetCharacters,
 }: {
   target: CommunityMemberSummary;
   initialKiCount: number;
   initialCompareId?: string | null;
   viewerDiscordId?: string | null;
+  targetCharacters?: ProfileCharactersPrefs;
 }) {
   const t = useTranslations("community.profileSocial");
   const format = useFormatter();
@@ -29,42 +36,87 @@ export function ProfileSocialBar({
   const [kiCount, setKiCount] = useState(initialKiCount);
   const [kiSent, setKiSent] = useState(false);
   const [kiBusy, setKiBusy] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [compareOpen, setCompareOpen] = useState(Boolean(initialCompareId));
   const [searchQ, setSearchQ] = useState("");
   const [results, setResults] = useState<CommunityMemberSummary[]>([]);
   const [opponent, setOpponent] = useState<CommunityMemberSummary | null>(null);
+  const [opponentChars, setOpponentChars] = useState<ProfileCharactersPrefs | null>(null);
 
   const isSelf = viewerDiscordId === target.id;
 
   useEffect(() => {
     if (!initialCompareId) return;
-    fetch(`/api/community/members?q=${encodeURIComponent(initialCompareId)}&limit=5`, {
-      cache: "no-store",
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { members?: CommunityMemberSummary[] } | null) => {
-        const match = d?.members?.find((m) => m.id === initialCompareId);
+    let active = true;
+    async function loadInitialOpponent() {
+      try {
+        const res = await fetch(
+          `/api/community/members?q=${encodeURIComponent(initialCompareId!)}&limit=5`,
+          { cache: "no-store" },
+        );
+        const data = res.ok ? ((await res.json()) as { members?: CommunityMemberSummary[] }) : null;
+        if (!active) return;
+        const match = data?.members?.find((m) => m.id === initialCompareId);
         if (match) setOpponent(match);
-      })
-      .catch(() => {});
+      } catch {
+        // ignore
+      }
+    }
+    void loadInitialOpponent();
+    return () => {
+      active = false;
+    };
   }, [initialCompareId]);
 
   useEffect(() => {
     if (!compareOpen) return;
-    const t = setTimeout(() => {
-      fetch(`/api/community/members?q=${encodeURIComponent(searchQ)}&limit=8`, {
-        cache: "no-store",
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { members?: CommunityMemberSummary[] } | null) => {
-          setResults((d?.members ?? []).filter((m) => m.id !== target.id));
-        })
-        .catch(() => {});
+    let active = true;
+    const timer = window.setTimeout(() => {
+      async function runSearch() {
+        try {
+          const res = await fetch(
+            `/api/community/members?q=${encodeURIComponent(searchQ)}&limit=8`,
+            { cache: "no-store" },
+          );
+          const data = res.ok
+            ? ((await res.json()) as { members?: CommunityMemberSummary[] })
+            : null;
+          if (!active) return;
+          setResults((data?.members ?? []).filter((m) => m.id !== target.id));
+        } catch {
+          // ignore
+        }
+      }
+      void runSearch();
     }, 180);
-    return () => clearTimeout(t);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [compareOpen, searchQ, target.id]);
+
+  useEffect(() => {
+    if (!opponent) return;
+    let active = true;
+    async function loadOpponentChars() {
+      try {
+        const res = await fetch(
+          `/api/profile-characters?userId=${encodeURIComponent(opponent!.id)}`,
+        );
+        const data = res.ok ? await res.json() : null;
+        if (!active) return;
+        setOpponentChars(sanitizeProfileCharacters(data));
+      } catch {
+        if (active) setOpponentChars(null);
+      }
+    }
+    void loadOpponentChars();
+    return () => {
+      active = false;
+    };
+  }, [opponent]);
 
   const handleGiveKi = async () => {
     setKiBusy(true);
@@ -96,8 +148,24 @@ export function ProfileSocialBar({
     }
   };
 
+  const handleShareProfile = async () => {
+    const shareUrl = `${window.location.origin}/profile/${target.id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2400);
+    } catch {
+      setFlash({ ok: false, text: shareUrl });
+    }
+  };
+
+  const compatibility =
+    opponent && opponentChars && targetCharacters
+      ? computeCharacterCompatibility(targetCharacters, opponentChars)
+      : null;
+
   return (
-    <div className="mt-4 space-y-3">
+    <div className="mt-3 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {!isSelf && (
           <button
@@ -115,7 +183,7 @@ export function ProfileSocialBar({
           </button>
         )}
         {isSelf && (
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-200">
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200">
             <Zap className="h-3.5 w-3.5" aria-hidden />
             <span>{t("kiReceived", { count: kiCount })}</span>
           </span>
@@ -123,14 +191,30 @@ export function ProfileSocialBar({
         <button
           type="button"
           onClick={() => setCompareOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-500/12 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
         >
           <Swords className="h-3.5 w-3.5" aria-hidden />
           <span>{compareOpen ? t("closeCompare") : t("compareProfile")}</span>
         </button>
+        <button
+          type="button"
+          onClick={() => void handleShareProfile()}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            copiedShare
+              ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+              : "border-fuchsia-400/35 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20"
+          }`}
+        >
+          {copiedShare ? (
+            <Check className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <Share2 className="h-3.5 w-3.5" aria-hidden />
+          )}
+          <span>{copiedShare ? t("shareCopied") : t("shareProfile")}</span>
+        </button>
         <Link
           href="/community"
-          className="rounded-xl border border-white/15 bg-black/35 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:border-white/40 hover:text-white"
+          className="rounded-xl border border-white/15 bg-black/35 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/40 hover:text-white"
         >
           {t("communityHubLink")}
         </Link>
@@ -149,7 +233,7 @@ export function ProfileSocialBar({
       )}
 
       {compareOpen && (
-        <div className="rounded-2xl border border-cyan-400/30 bg-dbz-card p-4">
+        <div className="profile-tab-panel rounded-2xl border border-cyan-400/35 bg-black/70 p-4 backdrop-blur-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
               <Swords className="h-4 w-4 text-cyan-300" aria-hidden />
@@ -170,7 +254,10 @@ export function ProfileSocialBar({
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => setOpponent(m)}
+                  onClick={() => {
+                    setOpponentChars(null);
+                    setOpponent(m);
+                  }}
                   className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/35 p-2 text-left transition hover:border-cyan-400/60"
                 >
                   <Avatar
@@ -212,7 +299,10 @@ export function ProfileSocialBar({
                     </Link>
                     <button
                       type="button"
-                      onClick={() => setOpponent(null)}
+                      onClick={() => {
+                        setOpponent(null);
+                        setOpponentChars(null);
+                      }}
                       className="text-[11px] text-zinc-400 hover:text-white"
                     >
                       {t("changeOpponent")}
@@ -251,6 +341,49 @@ export function ProfileSocialBar({
                   </div>
                 ))}
               </div>
+
+              {compatibility?.comparable && (
+                <div className="rounded-xl border border-amber-400/30 bg-gradient-to-r from-amber-500/12 via-fuchsia-500/10 to-cyan-500/12 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
+                      <Heart className="h-3.5 w-3.5 fill-amber-300 text-amber-300" aria-hidden />
+                      <span>{t("compatibilityTitle")}</span>
+                    </span>
+                    <span className="font-saiyan text-xl text-white">
+                      {t("compatibilityPct", { pct: compatibility.scorePct })}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/50">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 via-fuchsia-400 to-cyan-400"
+                      style={{ width: `${compatibility.scorePct}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+                    {compatibility.commonFavorites.length > 0 && (
+                      <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-emerald-200">
+                        {t("compatibilityCommonFavs", {
+                          names: compatibility.commonFavorites.join(", "),
+                        })}
+                      </span>
+                    )}
+                    {compatibility.commonHated.length > 0 && (
+                      <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-0.5 text-cyan-200">
+                        {t("compatibilityCommonHated", {
+                          names: compatibility.commonHated.join(", "),
+                        })}
+                      </span>
+                    )}
+                    {compatibility.rivalries.length > 0 && (
+                      <span className="rounded-full border border-rose-400/35 bg-rose-500/15 px-2.5 py-0.5 text-rose-200">
+                        {t("compatibilityRivalries", {
+                          names: compatibility.rivalries.join(", "),
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

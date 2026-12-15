@@ -43,6 +43,109 @@ time,
   color: #ffffff;
 }
 
+@keyframes profile-ki-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes profile-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes profile-orb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.15);
+    opacity: 0.78;
+  }
+}
+
+@keyframes profile-tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.profile-ki-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  animation: profile-ki-shimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.profile-aura-pulse {
+  animation: profile-aura-pulse 3.6s ease-in-out infinite;
+}
+
+.profile-orb-float {
+  animation: profile-orb-float 4.8s ease-in-out infinite;
+}
+
+.profile-tab-panel {
+  animation: profile-tab-enter 0.22s ease-out both;
+}
+
+.profile-card-holo {
+  position: relative;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.profile-card-holo:hover {
+  transform: perspective(1100px) rotateX(1.6deg) rotateY(-1.8deg) translateY(-2px);
+}
+
+.profile-card-holo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.14) 46%,
+    rgba(250, 204, 21, 0.12) 52%,
+    transparent 74%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.profile-card-holo:hover::before {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
