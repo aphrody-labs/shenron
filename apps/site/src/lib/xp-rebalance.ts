@@ -227,7 +227,7 @@ export function computeExponentialRoleMultipliers(opts: {
     booster: opts.currentBonuses?.booster ?? 1.5,
     races: {
       ...RECOMMENDED_BONUSES.races,
-      ...(opts.currentBonuses?.races ?? {}),
+      ...opts.currentBonuses?.races,
     },
   };
 

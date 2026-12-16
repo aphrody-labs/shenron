@@ -155,9 +155,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   const [aiScope, setAiScope] = useState<"box" | "all">("box");
   const [shareCopied, setShareCopied] = useState(false);
   const [enemyTrio, setEnemyTrio] = useState<string[]>([]);
-  const [counterResult, setCounterResult] = useState<ReturnType<typeof buildLegendsCounterTeam> | null>(
-    null,
-  );
+  const [counterResult, setCounterResult] = useState<ReturnType<
+    typeof buildLegendsCounterTeam
+  > | null>(null);
   const [boxState, setBoxState] = useState<LegendsBoxState>(() => ({
     owned: initialState.owned ?? {},
     teams: initialState.teams ?? [],
@@ -356,7 +356,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     });
   };
 
-  const setEquipSlot = (unitId: string, slotIndex: number, slotValue: LegendsEquippedSlot | null) => {
+  const setEquipSlot = (
+    unitId: string,
+    slotIndex: number,
+    slotValue: LegendsEquippedSlot | null,
+  ) => {
     updateBox((prev) => {
       const cur = prev.owned[unitId];
       if (!cur) return prev; // Never auto-register an unowned unit into the user's Box
@@ -392,7 +396,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
   const saveCrop = (unitId: string, crop: LegendsCropConfig | null) => {
     updateBox((prev) => {
-      const nextCrops = { ...(prev.crops ?? {}) };
+      const nextCrops = { ...prev.crops };
       if (!crop) delete nextCrops[unitId];
       else nextCrops[unitId] = crop;
       return { ...prev, crops: nextCrops };
@@ -552,9 +556,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         const parsed = JSON.parse(txt) as Partial<LegendsBoxState>;
         if (!parsed || typeof parsed !== "object") return;
         updateBox((prev) => ({
-          owned: { ...prev.owned, ...(parsed.owned ?? {}) },
+          owned: { ...prev.owned, ...parsed.owned },
           teams: Array.isArray(parsed.teams) && parsed.teams.length > 0 ? parsed.teams : prev.teams,
-          crops: { ...(prev.crops ?? {}), ...(parsed.crops ?? {}) },
+          crops: { ...prev.crops, ...parsed.crops },
         }));
       })
       .catch(() => {});
@@ -591,9 +595,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
   };
 
   const toggleTraitFilter = (tr: string) => {
-    setSelectedTraits((prev) =>
-      prev.includes(tr) ? prev.filter((x) => x !== tr) : [...prev, tr],
-    );
+    setSelectedTraits((prev) => (prev.includes(tr) ? prev.filter((x) => x !== tr) : [...prev, tr]));
   };
 
   const activeFilterCount =
@@ -1020,7 +1022,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     };
   }, [compareTeamId, boxState.teams, boxState.owned, unitMap, equipMap]);
 
-  const inspectUnit = inspectUnitId ? unitMap[inspectUnitId] ?? null : null;
+  const inspectUnit = inspectUnitId ? (unitMap[inspectUnitId] ?? null) : null;
 
   const runCounterAi = () => {
     if (enemyTrio.length === 0) return;
@@ -1082,9 +1084,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     [fullRoster, activeSeason],
   );
 
-  const configUnit = configUnitId ? unitMap[configUnitId] ?? null : null;
+  const configUnit = configUnitId ? (unitMap[configUnitId] ?? null) : null;
   const configEntry = configUnitId ? boxState.owned[configUnitId] : undefined;
-  const cropTargetUnit = cropUnitId ? unitMap[cropUnitId] ?? null : null;
+  const cropTargetUnit = cropUnitId ? (unitMap[cropUnitId] ?? null) : null;
 
   return (
     <div className="space-y-5 pb-8">
@@ -1120,11 +1122,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             </Link>
             {initialAuthenticated ? (
               <span className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 text-[11px] sm:text-xs font-semibold text-emerald-200">
-                {syncStatus === "saving"
-                  ? "Sync…"
-                  : syncStatus === "error"
-                    ? "Erreur"
-                    : "Sync ✓"}
+                {syncStatus === "saving" ? "Sync…" : syncStatus === "error" ? "Erreur" : "Sync ✓"}
               </span>
             ) : (
               <Link
@@ -1140,7 +1138,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         {/* KPI strip — 4 compact columns even on phone */}
         <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Box</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              Box
+            </div>
             <div className="text-xs sm:text-lg font-black text-white">
               {ownedCount}
               <span className="hidden sm:inline text-xs font-normal text-zinc-400">
@@ -1150,19 +1150,25 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">UL/LL</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              UL/LL
+            </div>
             <div className="text-xs sm:text-lg font-black text-amber-300">
               {ultraCount}/{llCount}
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Cap. Z</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              Cap. Z
+            </div>
             <div className="text-xs sm:text-lg font-black text-sky-300">
               {analysis.abilityBonusPct.toLocaleString("fr-FR")}%
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Score</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              Score
+            </div>
             <div className="text-xs sm:text-lg font-black text-purple-300">
               {analysis.totalScore.toLocaleString("fr-FR")}
             </div>
@@ -1546,7 +1552,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             })}
           </div>
           <p className="sm:hidden text-[10px] text-center text-zinc-400">
-            Astuce mobile : touche une carte de ton équipe pour modifier ses étoiles, équipements ou la remplacer.
+            Astuce mobile : touche une carte de ton équipe pour modifier ses étoiles, équipements ou
+            la remplacer.
           </p>
 
           {/* Analysis & Saved Teams */}
@@ -1661,8 +1668,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           </span>
                         </div>
                         <div className="text-[10px] text-zinc-400">
-                          Cap. Z reçues : <strong className="text-white">{b.zAbilitiesReceived}/6</strong>{" "}
-                          · Caps Zenkai :{" "}
+                          Cap. Z reçues :{" "}
+                          <strong className="text-white">{b.zAbilitiesReceived}/6</strong> · Caps
+                          Zenkai :{" "}
                           <strong className="text-purple-300">×{b.zenkaiCaps.length}</strong>
                         </div>
                         {b.zenkaiCaps.length > 0 && (
@@ -1810,329 +1818,345 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                 Accès rapide :
               </span>
-              {["Goku", "Vegeta", "Gohan", "Beast", "Broly", "Gogeta", "Vegetto", "Freezer", "Boo", "UI", "SSJ4", "DAIMA"].map(
-                (chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => setSearch((cur) => (cur.toLowerCase() === chip.toLowerCase() ? "" : chip))}
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
-                      search.toLowerCase() === chip.toLowerCase()
-                        ? "border-amber-400 bg-amber-400 text-zinc-950"
-                        : "border-white/12 bg-white/5 text-zinc-300 hover:border-amber-400/50"
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                ),
-              )}
-            </div>
-
-            <div className={`${mobileFiltersOpen ? "space-y-2.5" : "hidden sm:block sm:space-y-3"}`}>
-            {/* Row 2: Clickable Official Element Orbs + Official Rarity Badges */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                  Élément
-                </span>
-                {ALL_ELEMENTS.map((el) => {
-                  const active = selectedElems.includes(el);
-                  return (
-                    <button
-                      key={el}
-                      type="button"
-                      onClick={() => toggleElemFilter(el)}
-                      title={`Filtrer par ${el}`}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
-                        active
-                          ? "border-amber-400 bg-amber-400/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
-                          : "border-white/15 bg-black/50 opacity-70 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={DBL_ELEMENT_ICON[el]}
-                        alt={el}
-                        referrerPolicy="no-referrer"
-                        className="h-6 w-6 object-contain"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="h-6 w-px bg-white/10 hidden sm:block" />
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                  Rareté
-                </span>
-                {ALL_RARITIES.map((rar) => {
-                  const active = selectedRarities.includes(rar);
-                  return (
-                    <button
-                      key={rar}
-                      type="button"
-                      onClick={() => toggleRarityFilter(rar)}
-                      title={`Filtrer ${rar}`}
-                      className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 transition-all cursor-pointer ${
-                        active
-                          ? "border-amber-400 bg-amber-400/20 shadow-[0_0_12px_rgba(251,191,36,0.35)]"
-                          : "border-white/15 bg-black/50 opacity-75 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={DBL_RARITY_ICON[rar]}
-                        alt={rar}
-                        referrerPolicy="no-referrer"
-                        className="h-4 w-auto object-contain"
-                      />
-                      {rar === "LL" && (
-                        <img
-                          src={DBL_LF_BANNER_ICON}
-                          alt="LF"
-                          referrerPolicy="no-referrer"
-                          className="h-3 w-auto object-contain"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Row 3: Saga + Tag + Quick Mechanics Chips */}
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={filterEpisode}
-                onChange={(e) => setFilterEpisode(e.target.value)}
-                className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
-              >
-                <option value="ALL">Toutes les Sagas ({catalogEpisodes.length})</option>
-                {catalogEpisodes.map((ep) => (
-                  <option key={ep} value={ep}>
-                    {ep}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setTagsPanelOpen((v) => !v)}
-                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  selectedTags.length > 0 || tagsPanelOpen
-                    ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                    : "border-white/15 bg-black/60 text-zinc-200"
-                }`}
-              >
-                Tags ({catalogTags.length}){selectedTags.length > 0 ? ` · ${selectedTags.length}` : ""}{" "}
-                {tagsPanelOpen ? "▴" : "▾"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setOnlyZenkai((v) => !v)}
-                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  onlyZenkai
-                    ? "border-purple-400 bg-purple-500/25 text-purple-100"
-                    : "border-white/15 bg-black/50 text-zinc-300"
-                }`}
-              >
-                Zenkai
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyTagSwitch((v) => !v)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  onlyTagSwitch
-                    ? "border-sky-400 bg-sky-500/25 text-sky-100"
-                    : "border-white/15 bg-black/50 text-zinc-300"
-                }`}
-              >
-                <img
-                  src={DBL_TAG_CHANGE_ICON}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="h-3.5 w-3.5 object-contain"
-                />
-                Tag Switch
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlySeasonBoost((v) => !v)}
-                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  onlySeasonBoost
-                    ? "border-amber-400 bg-amber-500/25 text-amber-100"
-                    : "border-white/15 bg-black/50 text-zinc-300"
-                }`}
-              >
-                🏆 Boost Saison
-              </button>
-              {catalogTraits.length > 0 && (
+              {[
+                "Goku",
+                "Vegeta",
+                "Gohan",
+                "Beast",
+                "Broly",
+                "Gogeta",
+                "Vegetto",
+                "Freezer",
+                "Boo",
+                "UI",
+                "SSJ4",
+                "DAIMA",
+              ].map((chip) => (
                 <button
+                  key={chip}
                   type="button"
-                  onClick={() => setTraitsPanelOpen((v) => !v)}
-                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                    selectedTraits.length > 0 || traitsPanelOpen
-                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                      : "border-white/15 bg-black/60 text-zinc-200"
+                  onClick={() =>
+                    setSearch((cur) => (cur.toLowerCase() === chip.toLowerCase() ? "" : chip))
+                  }
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                    search.toLowerCase() === chip.toLowerCase()
+                      ? "border-amber-400 bg-amber-400 text-zinc-950"
+                      : "border-white/12 bg-white/5 text-zinc-300 hover:border-amber-400/50"
                   }`}
                 >
-                  Mécaniques {selectedTraits.length > 0 ? `(${selectedTraits.length})` : ""}{" "}
-                  {traitsPanelOpen ? "▴" : "▾"}
+                  {chip}
                 </button>
-              )}
-
-              <div className="ml-auto inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
-                {(
-                  [
-                    { id: "all", label: "Tous" },
-                    { id: "owned", label: `Box (${ownedCount})` },
-                    { id: "missing", label: "Manquants" },
-                  ] as const
-                ).map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => setOwnedFilter(o.id)}
-                    className={`rounded-lg px-2.5 py-1 cursor-pointer ${
-                      ownedFilter === o.id ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
 
-            {/* Active Checked Tags Chips */}
-            {selectedTags.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {selectedTags.map((tg) => (
-                  <button
-                    key={tg}
-                    type="button"
-                    onClick={() => toggleTagFilter(tg)}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 hover:bg-amber-500/30 cursor-pointer"
-                  >
-                    <span>✓ {tg}</span>
-                    <span className="text-amber-300">✕</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Active Checked Traits Chips */}
-            {selectedTraits.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {selectedTraits.map((tr) => (
-                  <button
-                    key={tr}
-                    type="button"
-                    onClick={() => toggleTraitFilter(tr)}
-                    className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/30 cursor-pointer"
-                  >
-                    <span>⚡ {tr}</span>
-                    <span className="text-emerald-300">✕</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Multi-select Checkable Combat Mechanics Drawer (42 official traits) */}
-            {traitsPanelOpen && catalogTraits.length > 0 && (
-              <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2">
-                <div className="text-[11px] font-bold text-emerald-200">
-                  Mécaniques de combat officielles ({catalogTraits.length}) — coche une ou plusieurs
-                  mécaniques :
-                </div>
-                <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
-                  {catalogTraits.map((tr) => {
-                    const checked = selectedTraits.includes(tr);
+            <div
+              className={`${mobileFiltersOpen ? "space-y-2.5" : "hidden sm:block sm:space-y-3"}`}
+            >
+              {/* Row 2: Clickable Official Element Orbs + Official Rarity Badges */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                    Élément
+                  </span>
+                  {ALL_ELEMENTS.map((el) => {
+                    const active = selectedElems.includes(el);
                     return (
-                      <label
-                        key={tr}
-                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
-                          checked
-                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                            : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                      <button
+                        key={el}
+                        type="button"
+                        onClick={() => toggleElemFilter(el)}
+                        title={`Filtrer par ${el}`}
+                        className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
+                          active
+                            ? "border-amber-400 bg-amber-400/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
+                            : "border-white/15 bg-black/50 opacity-70 hover:opacity-100"
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleTraitFilter(tr)}
-                          className="accent-emerald-400"
+                        <img
+                          src={DBL_ELEMENT_ICON[el]}
+                          alt={el}
+                          referrerPolicy="no-referrer"
+                          className="h-6 w-6 object-contain"
                         />
-                        <span className="truncate">{tr}</span>
-                      </label>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="h-6 w-px bg-white/10 hidden sm:block" />
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                    Rareté
+                  </span>
+                  {ALL_RARITIES.map((rar) => {
+                    const active = selectedRarities.includes(rar);
+                    return (
+                      <button
+                        key={rar}
+                        type="button"
+                        onClick={() => toggleRarityFilter(rar)}
+                        title={`Filtrer ${rar}`}
+                        className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 transition-all cursor-pointer ${
+                          active
+                            ? "border-amber-400 bg-amber-400/20 shadow-[0_0_12px_rgba(251,191,36,0.35)]"
+                            : "border-white/15 bg-black/50 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={DBL_RARITY_ICON[rar]}
+                          alt={rar}
+                          referrerPolicy="no-referrer"
+                          className="h-4 w-auto object-contain"
+                        />
+                        {rar === "LL" && (
+                          <img
+                            src={DBL_LF_BANNER_ICON}
+                            alt="LF"
+                            referrerPolicy="no-referrer"
+                            className="h-3 w-auto object-contain"
+                          />
+                        )}
+                      </button>
                     );
                   })}
                 </div>
               </div>
-            )}
 
-            {/* Multi-select Checkable Tags Drawer */}
-            {tagsPanelOpen && (
-              <div className="rounded-xl border border-amber-400/30 bg-black/60 p-3 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <input
-                    type="search"
-                    value={tagSearch}
-                    onChange={(e) => setTagSearch(e.target.value)}
-                    placeholder="Filtrer les tags (Saiyan, Fusion, Ki divin...)"
-                    className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+              {/* Row 3: Saga + Tag + Quick Mechanics Chips */}
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={filterEpisode}
+                  onChange={(e) => setFilterEpisode(e.target.value)}
+                  className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+                >
+                  <option value="ALL">Toutes les Sagas ({catalogEpisodes.length})</option>
+                  {catalogEpisodes.map((ep) => (
+                    <option key={ep} value={ep}>
+                      {ep}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setTagsPanelOpen((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    selectedTags.length > 0 || tagsPanelOpen
+                      ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                      : "border-white/15 bg-black/60 text-zinc-200"
+                  }`}
+                >
+                  Tags ({catalogTags.length})
+                  {selectedTags.length > 0 ? ` · ${selectedTags.length}` : ""}{" "}
+                  {tagsPanelOpen ? "▴" : "▾"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOnlyZenkai((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    onlyZenkai
+                      ? "border-purple-400 bg-purple-500/25 text-purple-100"
+                      : "border-white/15 bg-black/50 text-zinc-300"
+                  }`}
+                >
+                  Zenkai
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnlyTagSwitch((v) => !v)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    onlyTagSwitch
+                      ? "border-sky-400 bg-sky-500/25 text-sky-100"
+                      : "border-white/15 bg-black/50 text-zinc-300"
+                  }`}
+                >
+                  <img
+                    src={DBL_TAG_CHANGE_ICON}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-3.5 w-3.5 object-contain"
                   />
-                  <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                  Tag Switch
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnlySeasonBoost((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    onlySeasonBoost
+                      ? "border-amber-400 bg-amber-500/25 text-amber-100"
+                      : "border-white/15 bg-black/50 text-zinc-300"
+                  }`}
+                >
+                  🏆 Boost Saison
+                </button>
+                {catalogTraits.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTraitsPanelOpen((v) => !v)}
+                    className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                      selectedTraits.length > 0 || traitsPanelOpen
+                        ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                        : "border-white/15 bg-black/60 text-zinc-200"
+                    }`}
+                  >
+                    Mécaniques {selectedTraits.length > 0 ? `(${selectedTraits.length})` : ""}{" "}
+                    {traitsPanelOpen ? "▴" : "▾"}
+                  </button>
+                )}
+
+                <div className="ml-auto inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
+                  {(
+                    [
+                      { id: "all", label: "Tous" },
+                      { id: "owned", label: `Box (${ownedCount})` },
+                      { id: "missing", label: "Manquants" },
+                    ] as const
+                  ).map((o) => (
                     <button
+                      key={o.id}
                       type="button"
-                      onClick={() => setTagMatchMode("all")}
-                      className={`rounded px-2 py-1 cursor-pointer ${
-                        tagMatchMode === "all" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                      onClick={() => setOwnedFilter(o.id)}
+                      className={`rounded-lg px-2.5 py-1 cursor-pointer ${
+                        ownedFilter === o.id ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
                       }`}
                     >
-                      ET (tous)
+                      {o.label}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setTagMatchMode("any")}
-                      className={`rounded px-2 py-1 cursor-pointer ${
-                        tagMatchMode === "any" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
-                      }`}
-                    >
-                      OU (au moins 1)
-                    </button>
-                  </div>
+                  ))}
                 </div>
-                <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 pr-1">
-                  {catalogTags
-                    .filter(
-                      (tg) =>
-                        !tagSearch.trim() ||
-                        tg.toLowerCase().includes(tagSearch.trim().toLowerCase()),
-                    )
-                    .map((tg) => {
-                      const checked = selectedTags.includes(tg);
+              </div>
+
+              {/* Active Checked Tags Chips */}
+              {selectedTags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedTags.map((tg) => (
+                    <button
+                      key={tg}
+                      type="button"
+                      onClick={() => toggleTagFilter(tg)}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-100 hover:bg-amber-500/30 cursor-pointer"
+                    >
+                      <span>✓ {tg}</span>
+                      <span className="text-amber-300">✕</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Active Checked Traits Chips */}
+              {selectedTraits.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedTraits.map((tr) => (
+                    <button
+                      key={tr}
+                      type="button"
+                      onClick={() => toggleTraitFilter(tr)}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/30 cursor-pointer"
+                    >
+                      <span>⚡ {tr}</span>
+                      <span className="text-emerald-300">✕</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Multi-select Checkable Combat Mechanics Drawer (42 official traits) */}
+              {traitsPanelOpen && catalogTraits.length > 0 && (
+                <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2">
+                  <div className="text-[11px] font-bold text-emerald-200">
+                    Mécaniques de combat officielles ({catalogTraits.length}) — coche une ou
+                    plusieurs mécaniques :
+                  </div>
+                  <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
+                    {catalogTraits.map((tr) => {
+                      const checked = selectedTraits.includes(tr);
                       return (
                         <label
-                          key={tg}
+                          key={tr}
                           className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
                             checked
-                              ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                              ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
                               : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={checked}
-                            onChange={() => toggleTagFilter(tg)}
-                            className="accent-amber-400"
+                            onChange={() => toggleTraitFilter(tr)}
+                            className="accent-emerald-400"
                           />
-                          <span className="truncate">{tg}</span>
+                          <span className="truncate">{tr}</span>
                         </label>
                       );
                     })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+
+              {/* Multi-select Checkable Tags Drawer */}
+              {tagsPanelOpen && (
+                <div className="rounded-xl border border-amber-400/30 bg-black/60 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input
+                      type="search"
+                      value={tagSearch}
+                      onChange={(e) => setTagSearch(e.target.value)}
+                      placeholder="Filtrer les tags (Saiyan, Fusion, Ki divin...)"
+                      className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    />
+                    <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                      <button
+                        type="button"
+                        onClick={() => setTagMatchMode("all")}
+                        className={`rounded px-2 py-1 cursor-pointer ${
+                          tagMatchMode === "all" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                        }`}
+                      >
+                        ET (tous)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTagMatchMode("any")}
+                        className={`rounded px-2 py-1 cursor-pointer ${
+                          tagMatchMode === "any" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
+                        }`}
+                      >
+                        OU (au moins 1)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 pr-1">
+                    {catalogTags
+                      .filter(
+                        (tg) =>
+                          !tagSearch.trim() ||
+                          tg.toLowerCase().includes(tagSearch.trim().toLowerCase()),
+                      )
+                      .map((tg) => {
+                        const checked = selectedTags.includes(tg);
+                        return (
+                          <label
+                            key={tg}
+                            className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                              checked
+                                ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                                : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleTagFilter(tg)}
+                              className="accent-amber-400"
+                            />
+                            <span className="truncate">{tg}</span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2205,7 +2229,10 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       ) : (
                         <span className="text-[8px] font-semibold text-zinc-400">—</span>
                       )}
-                      <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                      <div
+                        className="flex items-center gap-0.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           type="button"
                           onClick={() => toggleOwned(unit)}
@@ -2577,12 +2604,12 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       type="button"
                       onClick={() => toggleOwned(configUnit)}
                       className={`min-h-9 flex-1 rounded-xl px-3 text-xs font-extrabold cursor-pointer ${
-                        Boolean(configEntry)
+                        configEntry
                           ? "bg-emerald-500 text-zinc-950"
                           : "border border-amber-400/50 bg-amber-500/20 text-amber-200"
                       }`}
                     >
-                      {Boolean(configEntry) ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
+                      {configEntry ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
                     </button>
                     <button
                       type="button"
@@ -2650,8 +2677,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   {!configEntry && (
                     <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
                       Ce personnage n&apos;est pas encore dans ta Box. Clique sur{" "}
-                      <strong>« + Ajouter à Ma Box »</strong> ci-dessus pour enregistrer ses étoiles,
-                      son Zenkai et ses équipements.
+                      <strong>« + Ajouter à Ma Box »</strong> ci-dessus pour enregistrer ses
+                      étoiles, son Zenkai et ses équipements.
                     </div>
                   )}
                   <div
@@ -2666,7 +2693,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           entry.stars > 7 ? "text-rose-400" : "text-amber-300"
                         }`}
                       >
-                        {entry.stars > 7 ? `${entry.stars - 7}★ Rouge (${entry.stars}★)` : `${entry.stars}★`}
+                        {entry.stars > 7
+                          ? `${entry.stars - 7}★ Rouge (${entry.stars}★)`
+                          : `${entry.stars}★`}
                       </span>
                     </div>
                     <input
@@ -2847,7 +2876,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     Meilleurs dans Ma Box
                   </div>
                   {pickerSuggestions.bestFromBox.length === 0 ? (
-                    <p className="text-[10px] text-zinc-500">Ajoute des persos dans ta Box pour voir tes suggestions.</p>
+                    <p className="text-[10px] text-zinc-500">
+                      Ajoute des persos dans ta Box pour voir tes suggestions.
+                    </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {pickerSuggestions.bestFromBox.slice(0, 3).map((s) => (

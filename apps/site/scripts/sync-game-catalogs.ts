@@ -90,8 +90,7 @@ async function buildLegendsCatalog() {
   }
 
   // 2. Parse ALL 722 official Legends characters from DOM anchors
-  const anchorRe =
-    /<a\s+href="character\/(\d+)"[^>]*class="chara-list[^"]*"([\s\S]*?)<\/a>/gi;
+  const anchorRe = /<a\s+href="character\/(\d+)"[^>]*class="chara-list[^"]*"([\s\S]*?)<\/a>/gi;
   const units: Array<{
     id: string;
     numId: number;
@@ -167,9 +166,15 @@ async function buildLegendsCatalog() {
     const codeMatch = chunk.match(/title="(DBL[^"]+)"/i);
     const dblCode = codeMatch?.[1] ?? `DBL-${numId}`;
 
-    const imgMatches = [...chunk.matchAll(/src="([^"]*card_icons\/[^"]+)"/gi)].map((im) => im[1] ?? "");
+    const imgMatches = [...chunk.matchAll(/src="([^"]*card_icons\/[^"]+)"/gi)].map(
+      (im) => im[1] ?? "",
+    );
     const toAbs = (rel: string) =>
-      rel ? (rel.startsWith("http") ? rel : `https://fr.dblegends.net${rel.startsWith("/") ? "" : "/"}${rel}`) : "";
+      rel
+        ? rel.startsWith("http")
+          ? rel
+          : `https://fr.dblegends.net${rel.startsWith("/") ? "" : "/"}${rel}`
+        : "";
     const imageUrl = toAbs(imgMatches[0] ?? "");
     const tagImageUrl = imgMatches[1] ? toAbs(imgMatches[1]) : undefined;
     const isTagSwitch = chunk.includes("cicon-tag") || Boolean(tagElement);
@@ -249,7 +254,15 @@ async function buildLegendsCatalog() {
       tagIds: rawTagIds,
       zAbilityTags: tags.slice(0, 3),
       zAbilityBasePct:
-        rarity === "ULTRA" ? 38 : rarity === "LL" ? 34 : rarity === "SP" ? 30 : rarity === "EX" ? 24 : 18,
+        rarity === "ULTRA"
+          ? 38
+          : rarity === "LL"
+            ? 34
+            : rarity === "SP"
+              ? 30
+              : rarity === "EX"
+                ? 24
+                : 18,
       zenkaiEligible,
       ...(zenkaiEligible ? { zenkaiBuffElement: element, zenkaiBuffTag: tags[0] } : {}),
       imageUrl,
@@ -261,8 +274,7 @@ async function buildLegendsCatalog() {
   }
 
   // 2b. Parse ALL official Supporters from fr.dblegends.net/supporters
-  const suppRe =
-    /<a\s+href="\/supporter\/(\d+)"[^>]*class="chara-list[^"]*"([\s\S]*?)<\/a>/gi;
+  const suppRe = /<a\s+href="\/supporter\/(\d+)"[^>]*class="chara-list[^"]*"([\s\S]*?)<\/a>/gi;
   for (const m of suppHtml.matchAll(suppRe)) {
     const numId = Number(m[1]);
     if (!Number.isFinite(numId) || seenIds.has(numId)) continue;
@@ -400,13 +412,9 @@ async function buildLegendsCatalog() {
     });
   }
 
-  const topTags = [...tagCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([label]) => label);
+  const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).map(([label]) => label);
 
-  const topTraits = [...traitCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([label]) => label);
+  const topTraits = [...traitCounts.entries()].sort((a, b) => b[1] - a[1]).map(([label]) => label);
 
   return {
     source: "https://fr.dblegends.net",
@@ -424,32 +432,64 @@ function inferDokkanMeta(name: string, alignment: "Super" | "Extreme") {
   let saga = "Saga Saiyan (Z)";
   if (/(daima|gomah|glorio|tamagami|mini)/.test(n)) saga = "Dragon Ball Daima";
   else if (/(beast|gamma|orange piccolo|cell max|super hero)/.test(n)) saga = "Film : Super Hero";
-  else if (/(ultra instinct|jiren|toppo|dyspo|kale|caulifla|kefla|hit|cabba|universe 7|god toppo|beerus|whis)/.test(n)) {
+  else if (
+    /(ultra instinct|jiren|toppo|dyspo|kale|caulifla|kefla|hit|cabba|universe 7|god toppo|beerus|whis)/.test(
+      n,
+    )
+  ) {
     saga = "Saga Survie de l'Univers";
   } else if (/(zamasu|goku black|rose|future|mai|vegito blue|trunks teen future)/.test(n)) {
     saga = "Saga Futur (DBS)";
-  } else if (/(buu|boo|majin|gotenks|vegito|super vegito|videl|dabura|babidi|hercule|uub|ultimate gohan)/.test(n)) {
+  } else if (
+    /(buu|boo|majin|gotenks|vegito|super vegito|videl|dabura|babidi|hercule|uub|ultimate gohan)/.test(
+      n,
+    )
+  ) {
     saga = "Saga Boo (Z)";
-  } else if (/(cell|android 16|android 17|android 18|android 19|android 20|super saiyan 2 gohan|trunks teen)/.test(n)) {
+  } else if (
+    /(cell|android 16|android 17|android 18|android 19|android 20|super saiyan 2 gohan|trunks teen)/.test(
+      n,
+    )
+  ) {
     saga = "Saga Cell (Z)";
-  } else if (/(frieza|freezer|ginyu|recoome|burter|jeice|guldo|zarbon|dodoria|nail|bardock|namek|king cold)/.test(n)) {
+  } else if (
+    /(frieza|freezer|ginyu|recoome|burter|jeice|guldo|zarbon|dodoria|nail|bardock|namek|king cold)/.test(
+      n,
+    )
+  ) {
     saga = "Saga Freezer (Z)";
   } else if (/(gt|super saiyan 4|ssj4|baby|omega|syn shenron|nouva|eis|pan gt|super 17)/.test(n)) {
     saga = "Dragon Ball GT";
-  } else if (/(broly|gogeta|cooler|janemba|bojack|boujack|tapion|hirudegarn|turles|slug|garlic|android 13|pikkon|paikuhan)/.test(n)) {
-    saga = /(super saiyan god ss|blue|full power)/.test(n) && /broly|gogeta/.test(n)
-      ? "Film : Broly"
-      : "Films (Z)";
-  } else if (/(youth|kid|demon king piccolo|tao|pilaf|bulma|master roshi|roshi|tien|yamcha|krillin|23rd)/.test(n)) {
+  } else if (
+    /(broly|gogeta|cooler|janemba|bojack|boujack|tapion|hirudegarn|turles|slug|garlic|android 13|pikkon|paikuhan)/.test(
+      n,
+    )
+  ) {
+    saga =
+      /(super saiyan god ss|blue|full power)/.test(n) && /broly|gogeta/.test(n)
+        ? "Film : Broly"
+        : "Films (Z)";
+  } else if (
+    /(youth|kid|demon king piccolo|tao|pilaf|bulma|master roshi|roshi|tien|yamcha|krillin|23rd)/.test(
+      n,
+    )
+  ) {
     saga = "Dragon Ball (Origine)";
   }
 
   const categories: string[] = [];
-  if (/(goku|vegeta|broly|bardock|raditz|nappa|cabba|kale|caulifla|turles|saiyan)/.test(n) && !/(gohan|trunks|goten|pan|gotenks|black|zamasu)/.test(n)) {
+  if (
+    /(goku|vegeta|broly|bardock|raditz|nappa|cabba|kale|caulifla|turles|saiyan)/.test(n) &&
+    !/(gohan|trunks|goten|pan|gotenks|black|zamasu)/.test(n)
+  ) {
     categories.push("Pure Saiyans");
   }
   if (/(gohan|trunks|goten|pan|gotenks|bra)/.test(n)) categories.push("Hybrid Saiyans");
-  if (/(super saiyan 2|super saiyan 3|super saiyan 4|super saiyan god|blue|ultra instinct|beast|rose)/.test(n)) {
+  if (
+    /(super saiyan 2|super saiyan 3|super saiyan 4|super saiyan god|blue|ultra instinct|beast|rose)/.test(
+      n,
+    )
+  ) {
     categories.push("Power Beyond Super Saiyan");
   }
   if (/(god|blue|ultra instinct|beerus|whis|zamasu|rose|kai|supreme kai)/.test(n)) {
@@ -457,7 +497,8 @@ function inferDokkanMeta(name: string, alignment: "Super" | "Extreme") {
   }
   if (/(gogeta|gotenks|kefla|fusion)/.test(n)) categories.push("Fusion");
   if (/(vegito|vegetto|zamasu|kefla)/.test(n)) categories.push("Potara");
-  if (/(frieza|freezer|cooler|king cold|chilled|frost)/.test(n)) categories.push("Wicked Bloodline");
+  if (/(frieza|freezer|cooler|king cold|chilled|frost)/.test(n))
+    categories.push("Wicked Bloodline");
   if (/(cell|buu|boo|android|gamma|baby|janemba|hirudegarn)/.test(n)) {
     categories.push("Artificial Life Forms");
   }
@@ -472,7 +513,11 @@ function inferDokkanMeta(name: string, alignment: "Super" | "Extreme") {
   }
   if (alignment === "Super") {
     categories.push("Earth-Bred Fighters");
-    if (saga === "Film : Super Hero" || saga === "Saga Survie de l'Univers" || saga === "Film : Broly") {
+    if (
+      saga === "Film : Super Hero" ||
+      saga === "Saga Survie de l'Univers" ||
+      saga === "Film : Broly"
+    ) {
       categories.push("Super Heroes");
     }
   } else {
@@ -502,7 +547,7 @@ async function fetchPool<T, R>(
   concurrency: number,
   worker: (item: T) => Promise<R>,
 ): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+  const results = Array.from<R>({ length: items.length });
   let cursor = 0;
   const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
     while (cursor < items.length) {
@@ -527,9 +572,15 @@ async function fetchOfficialDokkanTaxonomies() {
       .catch(() => ""),
   ]);
 
-  const catPaths = [...new Set([...catsIndexHtml.matchAll(/href="(\/category\/\d+)"/gi)].map((m) => m[1]!))];
-  const linkPaths = [...new Set([...linksIndexHtml.matchAll(/href="(\/link\/\d+)"/gi)].map((m) => m[1]!))];
-  const gachaPaths = [...new Set([...gachasIndexHtml.matchAll(/href="(\/gacha\/\d+)"/gi)].map((m) => m[1]!))].slice(0, 140);
+  const catPaths = [
+    ...new Set([...catsIndexHtml.matchAll(/href="(\/category\/\d+)"/gi)].map((m) => m[1]!)),
+  ];
+  const linkPaths = [
+    ...new Set([...linksIndexHtml.matchAll(/href="(\/link\/\d+)"/gi)].map((m) => m[1]!)),
+  ];
+  const gachaPaths = [
+    ...new Set([...gachasIndexHtml.matchAll(/href="(\/gacha\/\d+)"/gi)].map((m) => m[1]!)),
+  ].slice(0, 140);
 
   const catsByCard = new Map<number, string[]>();
   const allCategoryNames: string[] = [];
@@ -541,7 +592,10 @@ async function fetchOfficialDokkanTaxonomies() {
       });
       if (!r.ok) return;
       const h = await r.text();
-      const rawTitle = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim();
+      const rawTitle = h
+        .match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+        ?.replace(/<[^>]+>/g, "")
+        .trim();
       if (!rawTitle) return;
       const title = decodeHtml(rawTitle);
       allCategoryNames.push(title);
@@ -566,7 +620,10 @@ async function fetchOfficialDokkanTaxonomies() {
       });
       if (!r.ok) return;
       const h = await r.text();
-      const rawTitle = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").trim();
+      const rawTitle = h
+        .match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+        ?.replace(/<[^>]+>/g, "")
+        .trim();
       if (!rawTitle) return;
       const title = decodeHtml(rawTitle);
       allLinkNames.push(title);
@@ -591,8 +648,10 @@ async function fetchOfficialDokkanTaxonomies() {
       const h = await r.text();
       const gid = Number(path.split("/").pop());
       const rawTitle =
-        h.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s*-\s*Dokkan Battle Database.*$/i, "").trim() ??
-        `Portail #${gid}`;
+        h
+          .match(/<title>([\s\S]*?)<\/title>/i)?.[1]
+          ?.replace(/\s*-\s*Dokkan Battle Database.*$/i, "")
+          .trim() ?? `Portail #${gid}`;
       const name = decodeHtml(rawTitle);
       const dateMatch = h.match(/20\d{2}-\d{2}-\d{2}/);
       const date = dateMatch?.[0];
@@ -641,9 +700,7 @@ async function buildDokkanCatalog() {
   }>;
 
   const jpMatch = jpHtml.match(/window\.DK_CARDS\s*=\s*(\[[\s\S]*?\]);/);
-  const jpCards = jpMatch?.[1]
-    ? (JSON.parse(jpMatch[1]) as typeof globalCards)
-    : [];
+  const jpCards = jpMatch?.[1] ? (JSON.parse(jpMatch[1]) as typeof globalCards) : [];
   const seenIds = new Set(globalCards.map((c) => c.id));
   const rawCards = [...globalCards, ...jpCards.filter((c) => !seenIds.has(c.id))];
 
@@ -693,9 +750,7 @@ async function buildDokkanCatalog() {
     const officialCats = taxo.catsByCard.get(c.id);
     const officialLinks = taxo.linksByCard.get(c.id);
     const mergedCats =
-      officialCats && officialCats.length > 0
-        ? Array.from(new Set(officialCats))
-        : meta.categories;
+      officialCats && officialCats.length > 0 ? Array.from(new Set(officialCats)) : meta.categories;
     const mergedLinks =
       officialLinks && officialLinks.length > 0
         ? Array.from(new Set(officialLinks)).slice(0, 7)
@@ -750,6 +805,4 @@ writeFileSync(dokkanPath, JSON.stringify(dokkan));
 console.log(
   `[sync-game-catalogs] Legends: ${legends.units.length} units, ${legends.equipments.length} equipments, ${legends.episodes.length} episodes -> ${legendsPath}`,
 );
-console.log(
-  `[sync-game-catalogs] Dokkan:  ${dokkan.units.length} cards -> ${dokkanPath}`,
-);
+console.log(`[sync-game-catalogs] Dokkan:  ${dokkan.units.length} cards -> ${dokkanPath}`);

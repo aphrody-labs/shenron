@@ -144,52 +144,292 @@ export interface PowerConsensusFeatMeta {
 
 export const POWER_CONSENSUS_FEATS: readonly PowerConsensusFeatMeta[] = [
   // ── Échelle & Destruction ──
-  { id: "multiversel", category: "Échelle & Destruction", label: "Multiversel / Cosmique", shortLabel: "Multiversel", cls: "border-amber-300/60 bg-amber-400/20 text-amber-200" },
-  { id: "universel", category: "Échelle & Destruction", label: "Destruction Universelle / Macrocosme", shortLabel: "Universel", cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200" },
-  { id: "galactique", category: "Échelle & Destruction", label: "Niveau Galactique", shortLabel: "Galactique", cls: "border-violet-400/55 bg-violet-500/20 text-violet-200" },
-  { id: "solaire", category: "Échelle & Destruction", label: "Système Solaire", shortLabel: "Solaire", cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200" },
-  { id: "stellaire", category: "Échelle & Destruction", label: "Destruction Stellaire (Étoile)", shortLabel: "Stellaire", cls: "border-yellow-400/55 bg-yellow-500/20 text-yellow-200" },
-  { id: "planetaire", category: "Échelle & Destruction", label: "Destruction Planétaire", shortLabel: "Planétaire", cls: "border-orange-400/55 bg-orange-500/20 text-orange-200" },
-  { id: "lunaire", category: "Échelle & Destruction", label: "Destruction Lunaire", shortLabel: "Lunaire", cls: "border-amber-400/45 bg-amber-500/15 text-amber-200" },
+  {
+    id: "multiversel",
+    category: "Échelle & Destruction",
+    label: "Multiversel / Cosmique",
+    shortLabel: "Multiversel",
+    cls: "border-amber-300/60 bg-amber-400/20 text-amber-200",
+  },
+  {
+    id: "universel",
+    category: "Échelle & Destruction",
+    label: "Destruction Universelle / Macrocosme",
+    shortLabel: "Universel",
+    cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
+  },
+  {
+    id: "galactique",
+    category: "Échelle & Destruction",
+    label: "Niveau Galactique",
+    shortLabel: "Galactique",
+    cls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
+  },
+  {
+    id: "solaire",
+    category: "Échelle & Destruction",
+    label: "Système Solaire",
+    shortLabel: "Solaire",
+    cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
+  },
+  {
+    id: "stellaire",
+    category: "Échelle & Destruction",
+    label: "Destruction Stellaire (Étoile)",
+    shortLabel: "Stellaire",
+    cls: "border-yellow-400/55 bg-yellow-500/20 text-yellow-200",
+  },
+  {
+    id: "planetaire",
+    category: "Échelle & Destruction",
+    label: "Destruction Planétaire",
+    shortLabel: "Planétaire",
+    cls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+  },
+  {
+    id: "lunaire",
+    category: "Échelle & Destruction",
+    label: "Destruction Lunaire",
+    shortLabel: "Lunaire",
+    cls: "border-amber-400/45 bg-amber-500/15 text-amber-200",
+  },
 
   // ── Physiologie & Survie ──
-  { id: "immortalite", category: "Physiologie & Survie", label: "Immortalité / Invulnérabilité", shortLabel: "Immortel", cls: "border-yellow-300/55 bg-yellow-400/20 text-yellow-200" },
-  { id: "regeneration", category: "Physiologie & Survie", label: "Régénération (cellulaire / magique)", shortLabel: "Régén.", cls: "border-pink-400/55 bg-pink-500/20 text-pink-200" },
-  { id: "survie-espace", category: "Physiologie & Survie", label: "Survie dans le vide spatial", shortLabel: "Vide spatial", cls: "border-indigo-400/55 bg-indigo-500/20 text-indigo-200" },
-  { id: "zenkai-adaptation", category: "Physiologie & Survie", label: "Zenkai / Adaptation au combat", shortLabel: "Zenkai", cls: "border-rose-400/55 bg-rose-500/20 text-rose-200" },
-  { id: "absorption", category: "Physiologie & Survie", label: "Absorption d'énergie / d'adversaires", shortLabel: "Absorption", cls: "border-purple-400/55 bg-purple-500/20 text-purple-200" },
-  { id: "fusion", category: "Physiologie & Survie", label: "Fusion (Potara / Métamol / Assimilation)", shortLabel: "Fusion", cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200" },
-  { id: "physiologie-abstraite", category: "Physiologie & Survie", label: "Physiologie abstraite / non-existante", shortLabel: "Abstrait", cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200" },
-  { id: "endurance-infinie", category: "Physiologie & Survie", label: "Endurance illimitée (Cyborg / Magie)", shortLabel: "Endurance ∞", cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" },
+  {
+    id: "immortalite",
+    category: "Physiologie & Survie",
+    label: "Immortalité / Invulnérabilité",
+    shortLabel: "Immortel",
+    cls: "border-yellow-300/55 bg-yellow-400/20 text-yellow-200",
+  },
+  {
+    id: "regeneration",
+    category: "Physiologie & Survie",
+    label: "Régénération (cellulaire / magique)",
+    shortLabel: "Régén.",
+    cls: "border-pink-400/55 bg-pink-500/20 text-pink-200",
+  },
+  {
+    id: "survie-espace",
+    category: "Physiologie & Survie",
+    label: "Survie dans le vide spatial",
+    shortLabel: "Vide spatial",
+    cls: "border-indigo-400/55 bg-indigo-500/20 text-indigo-200",
+  },
+  {
+    id: "zenkai-adaptation",
+    category: "Physiologie & Survie",
+    label: "Zenkai / Adaptation au combat",
+    shortLabel: "Zenkai",
+    cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
+  },
+  {
+    id: "absorption",
+    category: "Physiologie & Survie",
+    label: "Absorption d'énergie / d'adversaires",
+    shortLabel: "Absorption",
+    cls: "border-purple-400/55 bg-purple-500/20 text-purple-200",
+  },
+  {
+    id: "fusion",
+    category: "Physiologie & Survie",
+    label: "Fusion (Potara / Métamol / Assimilation)",
+    shortLabel: "Fusion",
+    cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+  },
+  {
+    id: "physiologie-abstraite",
+    category: "Physiologie & Survie",
+    label: "Physiologie abstraite / non-existante",
+    shortLabel: "Abstrait",
+    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+  },
+  {
+    id: "endurance-infinie",
+    category: "Physiologie & Survie",
+    label: "Endurance illimitée (Cyborg / Magie)",
+    shortLabel: "Endurance ∞",
+    cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+  },
 
   // ── Hax, Temps & Espace ──
-  { id: "hax", category: "Hax, Temps & Espace", label: "Hax / Pouvoir spécial hors force brute", shortLabel: "Hax", cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200" },
-  { id: "hakai-effacement", category: "Hax, Temps & Espace", label: "Hakai / Effacement d'existence", shortLabel: "Hakai", cls: "border-purple-400/65 bg-purple-500/25 text-purple-100" },
-  { id: "manipulation-temps", category: "Hax, Temps & Espace", label: "Manipulation du Temps (Saut / Rembobinage)", shortLabel: "Temps", cls: "border-sky-400/55 bg-sky-500/20 text-sky-200" },
-  { id: "bris-dimensionnel", category: "Hax, Temps & Espace", label: "Bris dimensionnel / Voyage interdimensionnel", shortLabel: "Dimensionnel", cls: "border-violet-400/55 bg-violet-500/20 text-violet-200" },
-  { id: "teleportation", category: "Hax, Temps & Espace", label: "Téléportation (Shunkan Idō / Kai-Kai)", shortLabel: "Téléportation", cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200" },
-  { id: "manipulation-realite", category: "Hax, Temps & Espace", label: "Manipulation de la Réalité", shortLabel: "Réalité", cls: "border-amber-300/60 bg-amber-500/20 text-amber-200" },
-  { id: "manipulation-lois", category: "Hax, Temps & Espace", label: "Manipulation des Lois / Concepts", shortLabel: "Lois", cls: "border-rose-400/55 bg-rose-500/20 text-rose-200" },
-  { id: "scellement", category: "Hax, Temps & Espace", label: "Scellement (Mafuba / Épée Z / Magie)", shortLabel: "Scellement", cls: "border-teal-400/55 bg-teal-500/20 text-teal-200" },
-  { id: "transmutation", category: "Hax, Temps & Espace", label: "Transmutation (Bonbon / Pétrification)", shortLabel: "Transmut.", cls: "border-pink-400/55 bg-pink-500/20 text-pink-200" },
-  { id: "bfr", category: "Hax, Temps & Espace", label: "BFR (Bannissement hors champ de bataille)", shortLabel: "BFR", cls: "border-slate-300/50 bg-slate-500/20 text-slate-200" },
+  {
+    id: "hax",
+    category: "Hax, Temps & Espace",
+    label: "Hax / Pouvoir spécial hors force brute",
+    shortLabel: "Hax",
+    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+  },
+  {
+    id: "hakai-effacement",
+    category: "Hax, Temps & Espace",
+    label: "Hakai / Effacement d'existence",
+    shortLabel: "Hakai",
+    cls: "border-purple-400/65 bg-purple-500/25 text-purple-100",
+  },
+  {
+    id: "manipulation-temps",
+    category: "Hax, Temps & Espace",
+    label: "Manipulation du Temps (Saut / Rembobinage)",
+    shortLabel: "Temps",
+    cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
+  },
+  {
+    id: "bris-dimensionnel",
+    category: "Hax, Temps & Espace",
+    label: "Bris dimensionnel / Voyage interdimensionnel",
+    shortLabel: "Dimensionnel",
+    cls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
+  },
+  {
+    id: "teleportation",
+    category: "Hax, Temps & Espace",
+    label: "Téléportation (Shunkan Idō / Kai-Kai)",
+    shortLabel: "Téléportation",
+    cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+  },
+  {
+    id: "manipulation-realite",
+    category: "Hax, Temps & Espace",
+    label: "Manipulation de la Réalité",
+    shortLabel: "Réalité",
+    cls: "border-amber-300/60 bg-amber-500/20 text-amber-200",
+  },
+  {
+    id: "manipulation-lois",
+    category: "Hax, Temps & Espace",
+    label: "Manipulation des Lois / Concepts",
+    shortLabel: "Lois",
+    cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
+  },
+  {
+    id: "scellement",
+    category: "Hax, Temps & Espace",
+    label: "Scellement (Mafuba / Épée Z / Magie)",
+    shortLabel: "Scellement",
+    cls: "border-teal-400/55 bg-teal-500/20 text-teal-200",
+  },
+  {
+    id: "transmutation",
+    category: "Hax, Temps & Espace",
+    label: "Transmutation (Bonbon / Pétrification)",
+    shortLabel: "Transmut.",
+    cls: "border-pink-400/55 bg-pink-500/20 text-pink-200",
+  },
+  {
+    id: "bfr",
+    category: "Hax, Temps & Espace",
+    label: "BFR (Bannissement hors champ de bataille)",
+    shortLabel: "BFR",
+    cls: "border-slate-300/50 bg-slate-500/20 text-slate-200",
+  },
 
   // ── Combat, Ki & Esprit ──
-  { id: "vitesse-mftl", category: "Combat, Ki & Esprit", label: "Vitesse MFTL+ / Réflexes extrêmes", shortLabel: "MFTL+", cls: "border-sky-400/55 bg-sky-500/20 text-sky-200" },
-  { id: "esquive-reflexe-ui", category: "Combat, Ki & Esprit", label: "Esquive réflexe autonome (Ultra Instinct)", shortLabel: "Ultra Instinct", cls: "border-slate-200/65 bg-slate-300/20 text-white" },
-  { id: "puissance-degats-ue", category: "Combat, Ki & Esprit", label: "Montée en puissance par les dégâts (Ultra Ego)", shortLabel: "Ultra Ego", cls: "border-purple-400/60 bg-purple-500/25 text-purple-200" },
-  { id: "copie-techniques", category: "Combat, Ki & Esprit", label: "Copie instantanée de techniques / pouvoirs", shortLabel: "Copie", cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" },
-  { id: "manipulation-ki", category: "Combat, Ki & Esprit", label: "Maîtrise avancée du Ki / Barrières / Lames", shortLabel: "Ki avancé", cls: "border-amber-400/50 bg-amber-500/15 text-amber-200" },
-  { id: "telekinesie", category: "Combat, Ki & Esprit", label: "Télékinésie / Paralysie", shortLabel: "Télékinésie", cls: "border-indigo-400/50 bg-indigo-500/15 text-indigo-200" },
-  { id: "telepathie", category: "Combat, Ki & Esprit", label: "Télépathie / Lecture de pensées", shortLabel: "Télépathie", cls: "border-sky-400/45 bg-sky-500/15 text-sky-200" },
-  { id: "manipulation-mentale", category: "Combat, Ki & Esprit", label: "Manipulation mentale / Possession (Majin / Baby)", shortLabel: "Mental", cls: "border-rose-400/50 bg-rose-500/15 text-rose-200" },
-  { id: "clonage-illusions", category: "Combat, Ki & Esprit", label: "Clonage / Images rémanentes / Illusions", shortLabel: "Clones", cls: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200" },
-  { id: "echange-corps", category: "Combat, Ki & Esprit", label: "Échange de corps (Body Change)", shortLabel: "Body Change", cls: "border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-200" },
-  { id: "manipulation-ame", category: "Combat, Ki & Esprit", label: "Manipulation de l'âme / Esprit (Fission forcée)", shortLabel: "Âme / Fission", cls: "border-violet-400/55 bg-violet-500/20 text-violet-200" },
-  { id: "manipulation-mort", category: "Combat, Ki & Esprit", label: "Manipulation de la mort / Poison / Malédiction", shortLabel: "Mort / Poison", cls: "border-red-400/55 bg-red-500/20 text-red-200" },
-  { id: "annulation-pouvoirs", category: "Combat, Ki & Esprit", label: "Annulation / Neutralisation de pouvoirs", shortLabel: "Anti-Hax", cls: "border-orange-400/55 bg-orange-500/20 text-orange-200" },
-  { id: "evolution-reactive", category: "Combat, Ki & Esprit", label: "Évolution réactive continue en combat (Broly / Hit)", shortLabel: "Évolution", cls: "border-lime-400/55 bg-lime-500/20 text-lime-200" },
-  { id: "toon-force", category: "Combat, Ki & Esprit", label: "Toon Force / Logique Gag (Arale / DB début)", shortLabel: "Toon Force", cls: "border-yellow-300/60 bg-yellow-400/20 text-yellow-100" },
+  {
+    id: "vitesse-mftl",
+    category: "Combat, Ki & Esprit",
+    label: "Vitesse MFTL+ / Réflexes extrêmes",
+    shortLabel: "MFTL+",
+    cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
+  },
+  {
+    id: "esquive-reflexe-ui",
+    category: "Combat, Ki & Esprit",
+    label: "Esquive réflexe autonome (Ultra Instinct)",
+    shortLabel: "Ultra Instinct",
+    cls: "border-slate-200/65 bg-slate-300/20 text-white",
+  },
+  {
+    id: "puissance-degats-ue",
+    category: "Combat, Ki & Esprit",
+    label: "Montée en puissance par les dégâts (Ultra Ego)",
+    shortLabel: "Ultra Ego",
+    cls: "border-purple-400/60 bg-purple-500/25 text-purple-200",
+  },
+  {
+    id: "copie-techniques",
+    category: "Combat, Ki & Esprit",
+    label: "Copie instantanée de techniques / pouvoirs",
+    shortLabel: "Copie",
+    cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+  },
+  {
+    id: "manipulation-ki",
+    category: "Combat, Ki & Esprit",
+    label: "Maîtrise avancée du Ki / Barrières / Lames",
+    shortLabel: "Ki avancé",
+    cls: "border-amber-400/50 bg-amber-500/15 text-amber-200",
+  },
+  {
+    id: "telekinesie",
+    category: "Combat, Ki & Esprit",
+    label: "Télékinésie / Paralysie",
+    shortLabel: "Télékinésie",
+    cls: "border-indigo-400/50 bg-indigo-500/15 text-indigo-200",
+  },
+  {
+    id: "telepathie",
+    category: "Combat, Ki & Esprit",
+    label: "Télépathie / Lecture de pensées",
+    shortLabel: "Télépathie",
+    cls: "border-sky-400/45 bg-sky-500/15 text-sky-200",
+  },
+  {
+    id: "manipulation-mentale",
+    category: "Combat, Ki & Esprit",
+    label: "Manipulation mentale / Possession (Majin / Baby)",
+    shortLabel: "Mental",
+    cls: "border-rose-400/50 bg-rose-500/15 text-rose-200",
+  },
+  {
+    id: "clonage-illusions",
+    category: "Combat, Ki & Esprit",
+    label: "Clonage / Images rémanentes / Illusions",
+    shortLabel: "Clones",
+    cls: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
+  },
+  {
+    id: "echange-corps",
+    category: "Combat, Ki & Esprit",
+    label: "Échange de corps (Body Change)",
+    shortLabel: "Body Change",
+    cls: "border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-200",
+  },
+  {
+    id: "manipulation-ame",
+    category: "Combat, Ki & Esprit",
+    label: "Manipulation de l'âme / Esprit (Fission forcée)",
+    shortLabel: "Âme / Fission",
+    cls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
+  },
+  {
+    id: "manipulation-mort",
+    category: "Combat, Ki & Esprit",
+    label: "Manipulation de la mort / Poison / Malédiction",
+    shortLabel: "Mort / Poison",
+    cls: "border-red-400/55 bg-red-500/20 text-red-200",
+  },
+  {
+    id: "annulation-pouvoirs",
+    category: "Combat, Ki & Esprit",
+    label: "Annulation / Neutralisation de pouvoirs",
+    shortLabel: "Anti-Hax",
+    cls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+  },
+  {
+    id: "evolution-reactive",
+    category: "Combat, Ki & Esprit",
+    label: "Évolution réactive continue en combat (Broly / Hit)",
+    shortLabel: "Évolution",
+    cls: "border-lime-400/55 bg-lime-500/20 text-lime-200",
+  },
+  {
+    id: "toon-force",
+    category: "Combat, Ki & Esprit",
+    label: "Toon Force / Logique Gag (Arale / DB début)",
+    shortLabel: "Toon Force",
+    cls: "border-yellow-300/60 bg-yellow-400/20 text-yellow-100",
+  },
 ];
 
 export const POWER_CONSENSUS_FEAT_CATEGORIES: readonly PowerConsensusFeatCategory[] = [
@@ -303,7 +543,10 @@ export function detectOfficialMultiplier(entry: {
       source: "Doctrine DBFR (SSJ4 > toutes formes Saiyan)",
     };
   }
-  if (/super saiyan blue|ssgss|\bssjb\b|\bssb\b/.test(hay) && !/evolu|[eé]volu|berserk|kai[oō]ken/.test(hay)) {
+  if (
+    /super saiyan blue|ssgss|\bssjb\b|\bssb\b/.test(hay) &&
+    !/evolu|[eé]volu|berserk|kai[oō]ken/.test(hay)
+  ) {
     return {
       label: "Super Saiyan Blue (SSGSS)",
       factor: "×10 SSJG",
@@ -311,10 +554,18 @@ export function detectOfficialMultiplier(entry: {
     };
   }
   if (/super saiyan 3|\bssj3\b/.test(hay)) {
-    return { label: "Super Saiyan 3", factor: "×400 (×4 SSJ2)", source: "Super Exciting Guide p. 62" };
+    return {
+      label: "Super Saiyan 3",
+      factor: "×400 (×4 SSJ2)",
+      source: "Super Exciting Guide p. 62",
+    };
   }
   if (/super saiyan 2|\bssj2\b/.test(hay)) {
-    return { label: "Super Saiyan 2", factor: "×100 (×2 SSJ)", source: "Super Exciting Guide p. 62" };
+    return {
+      label: "Super Saiyan 2",
+      factor: "×100 (×2 SSJ)",
+      source: "Super Exciting Guide p. 62",
+    };
   }
   if (
     /super saiyan\b|\bssj\b/.test(hay) &&
@@ -423,7 +674,11 @@ export const DEFAULT_POWER_SCALING_LINKS: readonly PowerConsensusScalingLink[] =
 export const FULL_ANGEL_SLUG_RE =
   /\b(whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail)\b/i;
 
-export function isFullAngelEntry(entry: { wikiSlug: string; name: string; formLabel: string }): boolean {
+export function isFullAngelEntry(entry: {
+  wikiSlug: string;
+  name: string;
+  formLabel: string;
+}): boolean {
   const slug = entry.wikiSlug.toLowerCase();
   if (/merus/.test(slug)) return false;
   return FULL_ANGEL_SLUG_RE.test(slug) || FULL_ANGEL_SLUG_RE.test(entry.name.toLowerCase());
@@ -705,7 +960,9 @@ export function formatIntuitiveGapBadge(
 
     if (ratio <= 1.08) {
       return {
-        label: cleanTarget ? `▼ Quasi égal à ${cleanTarget} (-${pctStr})` : `▼ Quasi égal (-${pctStr})`,
+        label: cleanTarget
+          ? `▼ Quasi égal à ${cleanTarget} (-${pctStr})`
+          : `▼ Quasi égal (-${pctStr})`,
         compactLabel: cleanTarget ? `▼ -${pctStr} vs ${cleanTarget}` : `▼ -${pctStr}`,
         tooltip: `Légèrement inférieur (-${pctStr}) ${fullTarget}${noteSuffix}`,
         cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
@@ -713,9 +970,7 @@ export function formatIntuitiveGapBadge(
     }
     if (ratio < 1.95) {
       return {
-        label: cleanTarget
-          ? `▼ ${pctStr} moins fort que ${cleanTarget}`
-          : `▼ ${pctStr} moins fort`,
+        label: cleanTarget ? `▼ ${pctStr} moins fort que ${cleanTarget}` : `▼ ${pctStr} moins fort`,
         compactLabel: cleanTarget ? `▼ -${pctStr} que ${cleanTarget}` : `▼ -${pctStr}`,
         tooltip: `${pctStr} moins fort (÷${ratio.toFixed(2).replace(/\.?0+$/, "")}) ${fullTarget}${noteSuffix}`,
         cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
@@ -753,8 +1008,12 @@ export function formatIntuitiveGapBadge(
   }
   if (ratio <= 1.22) {
     return {
-      label: cleanTarget ? `▲ Un peu plus fort que ${cleanTarget} (${r})` : `▲ Un peu plus fort (${r})`,
-      compactLabel: cleanTarget ? `▲ Un peu + fort que ${cleanTarget} (${r})` : `▲ Un peu + fort (${r})`,
+      label: cleanTarget
+        ? `▲ Un peu plus fort que ${cleanTarget} (${r})`
+        : `▲ Un peu plus fort (${r})`,
+      compactLabel: cleanTarget
+        ? `▲ Un peu + fort que ${cleanTarget} (${r})`
+        : `▲ Un peu + fort (${r})`,
       tooltip: `Légèrement plus fort (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
     };
@@ -1061,7 +1320,8 @@ export function describeCombatGap(
   if (!Number.isFinite(ratio) || ratio >= 100) {
     return {
       label: "Gouffre abyssal",
-      detail: "Écart de plusieurs ordres de grandeur : victoire instantanée, aucune chance pour le plus faible.",
+      detail:
+        "Écart de plusieurs ordres de grandeur : victoire instantanée, aucune chance pour le plus faible.",
       cls: "border-rose-400/70 bg-rose-600/25 text-rose-100",
       isChasm: true,
     };
@@ -1069,7 +1329,8 @@ export function describeCombatGap(
   if (ratio >= 4.0 || (tierComp && tierComp.stepDiff >= 3)) {
     return {
       label: "Gouffre / One-shot absolu",
-      detail: "Écart insurmontable : le plus faible est mis hors combat en un seul coup sans pouvoir résister.",
+      detail:
+        "Écart insurmontable : le plus faible est mis hors combat en un seul coup sans pouvoir résister.",
       cls: "border-rose-400/60 bg-rose-500/20 text-rose-200",
       isChasm: true,
     };
@@ -1077,7 +1338,8 @@ export function describeCombatGap(
   if (ratio <= 1.01 && (!tierComp || tierComp.stepDiff <= 0)) {
     return {
       label: "Égalité parfaite (50 / 50)",
-      detail: "Aucun avantage chiffré : le combat se joue à la technique, à l'endurance ou au terrain.",
+      detail:
+        "Aucun avantage chiffré : le combat se joue à la technique, à l'endurance ou au terrain.",
       cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
       isChasm: false,
     };
@@ -1200,7 +1462,7 @@ export function computeHypotheticalLogPowers(
   // Precompute official BP anchors so unanchored entries between two official BP figures
   // interpolate monotonically instead of overshooting or collapsing flat.
   const officialBpByIdx = active.map((e) => parseOfficialBpNumber(e.officialPowerNote));
-  const nextAnchorIdxAbove: number[] = new Array(active.length).fill(-1);
+  const nextAnchorIdxAbove: number[] = Array.from({ length: active.length }, () => -1);
   let lastSeenAnchorIdx = -1;
   for (let idx = 0; idx < active.length; idx++) {
     nextAnchorIdxAbove[idx] = lastSeenAnchorIdx;
@@ -1278,7 +1540,10 @@ export function computeHypotheticalLogPowers(
           const b = active[k - 1]!;
           if (a.rank !== b.rank && !a.tiedWithPrev) remainingSteps += 1;
         }
-        const stepLog = Math.max(0.005, Math.min(0.6, (anchorAboveLog - currentLog) / remainingSteps));
+        const stepLog = Math.max(
+          0.005,
+          Math.min(0.6, (anchorAboveLog - currentLog) / remainingSteps),
+        );
         ratio = 10 ** stepLog;
         ratioMin = 10 ** (stepLog * 0.8);
         ratioMax = 10 ** (stepLog * 1.2);
@@ -1348,16 +1613,18 @@ export function computeHypotheticalLogPowers(
       const bounds = cur.gapConfidence
         ? computeConfidenceBounds(r, cur.gapConfidence)
         : {
-            gapMin:
-              typeof cur.gapMin === "number" && cur.gapMin >= 1 ? Math.min(r, cur.gapMin) : r,
-            gapMax:
-              typeof cur.gapMax === "number" && cur.gapMax >= r ? cur.gapMax : r,
+            gapMin: typeof cur.gapMin === "number" && cur.gapMin >= 1 ? Math.min(r, cur.gapMin) : r,
+            gapMax: typeof cur.gapMax === "number" && cur.gapMax >= r ? cur.gapMax : r,
           };
 
       const isWeaker = cur.gapDirection === "weaker";
       const nextLog = isWeaker ? tLog - Math.log10(r) : tLog + Math.log10(r);
-      const nextMin = isWeaker ? tMin - Math.log10(bounds.gapMax) : tMin + Math.log10(bounds.gapMin);
-      const nextMax = isWeaker ? tMax - Math.log10(bounds.gapMin) : tMax + Math.log10(bounds.gapMax);
+      const nextMin = isWeaker
+        ? tMin - Math.log10(bounds.gapMax)
+        : tMin + Math.log10(bounds.gapMin);
+      const nextMax = isWeaker
+        ? tMax - Math.log10(bounds.gapMin)
+        : tMax + Math.log10(bounds.gapMax);
 
       if (Math.abs((logPowerById.get(cur.id) ?? 0) - nextLog) > 1e-6) {
         logPowerById.set(cur.id, nextLog);
@@ -1411,21 +1678,18 @@ export function computeDuelWinProbability(
   right: DuelWinFighterInput,
   leftOverRightRatio: number,
 ): DuelWinProbabilityResult {
-  const safeRatio =
-    !Number.isFinite(leftOverRightRatio)
-      ? leftOverRightRatio > 0
-        ? 1e12
-        : 1e-12
-      : Math.max(1e-12, Math.min(1e12, leftOverRightRatio));
+  const safeRatio = !Number.isFinite(leftOverRightRatio)
+    ? leftOverRightRatio > 0
+      ? 1e12
+      : 1e-12
+    : Math.max(1e-12, Math.min(1e12, leftOverRightRatio));
 
   const leftFavored =
     safeRatio > 1.0005 ||
-    (Math.abs(safeRatio - 1) <= 0.0005 &&
-      (left.rank ?? 9999) < (right.rank ?? 9999));
+    (Math.abs(safeRatio - 1) <= 0.0005 && (left.rank ?? 9999) < (right.rank ?? 9999));
   const rightFavored =
     safeRatio < 0.9995 ||
-    (Math.abs(safeRatio - 1) <= 0.0005 &&
-      (right.rank ?? 9999) < (left.rank ?? 9999));
+    (Math.abs(safeRatio - 1) <= 0.0005 && (right.rank ?? 9999) < (left.rank ?? 9999));
 
   const absRatio = leftFavored ? safeRatio : rightFavored ? 1 / safeRatio : 1;
   const strong = leftFavored ? left : right;
@@ -1434,9 +1698,7 @@ export function computeDuelWinProbability(
   const weakSide: "left" | "right" = leftFavored ? "right" : "left";
 
   const tierComp =
-    strong.tierId && weak.tierId
-      ? comparePwsTiers(strong.tierId, weak.tierId)
-      : null;
+    strong.tierId && weak.tierId ? comparePwsTiers(strong.tierId, weak.tierId) : null;
   const isDimensionalGap = Boolean(tierComp?.isInfiniteDimensionalGap);
   const tierGapSteps = Math.max(0, tierComp?.stepDiff ?? 0);
 
@@ -1518,7 +1780,8 @@ export function computeDuelWinProbability(
   // Speed modifier for competitive fights
   if (Math.abs(speedAdvantage) >= 2 && absRatio < 4) {
     const speedShift = Math.min(0.08, Math.abs(speedAdvantage) * 0.025);
-    const speedDir = speedAdvantage > 0 ? (strongSide === "left" ? 1 : -1) : strongSide === "left" ? -1 : 1;
+    const speedDir =
+      speedAdvantage > 0 ? (strongSide === "left" ? 1 : -1) : strongSide === "left" ? -1 : 1;
     probLeft += speedShift * speedDir;
   }
 
@@ -1588,7 +1851,12 @@ export function computeDuelWinProbability(
 
 export interface PwsAuditIssue {
   id: string;
-  kind: "form_inversion" | "bp_inversion" | "multiplier_violation" | "missing_image" | "missing_source";
+  kind:
+    | "form_inversion"
+    | "bp_inversion"
+    | "multiplier_violation"
+    | "missing_image"
+    | "missing_source";
   severity: "high" | "medium" | "low";
   entryId: string;
   otherEntryId?: string;

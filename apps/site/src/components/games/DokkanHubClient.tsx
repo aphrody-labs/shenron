@@ -166,7 +166,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
   const [catMatchMode, setCatMatchMode] = useState<"all" | "any">("all");
   const [catsPanelOpen, setCatsPanelOpen] = useState(false);
   const [catSearch, setCatSearch] = useState("");
-  const [catalogCategories, setCatalogCategories] = useState<string[]>(() => [...DOKKAN_CATEGORIES]);
+  const [catalogCategories, setCatalogCategories] = useState<string[]>(() => [
+    ...DOKKAN_CATEGORIES,
+  ]);
   const [catalogLinks, setCatalogLinks] = useState<string[]>([]);
   const [selectedLinks, setSelectedLinks] = useState<string[]>([]);
   const [linkMatchMode, setLinkMatchMode] = useState<"all" | "any">("all");
@@ -339,7 +341,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           ...prev.owned,
           [unitId]: {
             ...cur,
-            skillOrbs: { ...(cur.skillOrbs ?? {}), [tier]: orbId },
+            skillOrbs: { ...cur.skillOrbs, [tier]: orbId },
           },
         },
       };
@@ -348,7 +350,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
   const saveCrop = (unitId: string, crop: DokkanCropConfig | null) => {
     updateBox((prev) => {
-      const nextCrops = { ...(prev.crops ?? {}) };
+      const nextCrops = { ...prev.crops };
       if (!crop) delete nextCrops[unitId];
       else nextCrops[unitId] = crop;
       return { ...prev, crops: nextCrops };
@@ -512,9 +514,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         const parsed = JSON.parse(txt) as Partial<DokkanBoxState>;
         if (!parsed || typeof parsed !== "object") return;
         updateBox((prev) => ({
-          owned: { ...prev.owned, ...(parsed.owned ?? {}) },
+          owned: { ...prev.owned, ...parsed.owned },
           teams: Array.isArray(parsed.teams) && parsed.teams.length > 0 ? parsed.teams : prev.teams,
-          crops: { ...(prev.crops ?? {}), ...(parsed.crops ?? {}) },
+          crops: { ...prev.crops, ...parsed.crops },
           supportMemoryId: parsed.supportMemoryId ?? prev.supportMemoryId,
         }));
       })
@@ -665,7 +667,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     if (sortBy === "power") return [...list].sort((a, b) => b.basePower - a.basePower);
     if (sortBy === "rarity") {
       return [...list].sort(
-        (a, b) => (b.rarity === "LR" ? 2 : 1) - (a.rarity === "LR" ? 2 : 1) || b.basePower - a.basePower,
+        (a, b) =>
+          (b.rarity === "LR" ? 2 : 1) - (a.rarity === "LR" ? 2 : 1) || b.basePower - a.basePower,
       );
     }
     if (sortBy === "owned") {
@@ -926,16 +929,16 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     [fullRoster, dkSeason],
   );
 
-  const inspectUnit = inspectUnitId ? unitMap[inspectUnitId] ?? null : null;
+  const inspectUnit = inspectUnitId ? (unitMap[inspectUnitId] ?? null) : null;
 
   const runBossCounter = () => {
     const boss = DOKKAN_BOSSES.find((b) => b.id === selectedBossId) ?? DOKKAN_BOSSES[0]!;
     setBossCounterResult(buildDokkanCounterTeam(boss, boxState.owned, fullRoster));
   };
 
-  const configUnit = configUnitId ? unitMap[configUnitId] ?? null : null;
+  const configUnit = configUnitId ? (unitMap[configUnitId] ?? null) : null;
   const configEntry = configUnitId ? boxState.owned[configUnitId] : undefined;
-  const cropTargetUnit = cropUnitId ? unitMap[cropUnitId] ?? null : null;
+  const cropTargetUnit = cropUnitId ? (unitMap[cropUnitId] ?? null) : null;
 
   return (
     <div className="space-y-5 pb-8">
@@ -970,11 +973,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             </Link>
             {initialAuthenticated ? (
               <span className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 text-[11px] sm:text-xs font-semibold text-emerald-200">
-                {syncStatus === "saving"
-                  ? "Sync…"
-                  : syncStatus === "error"
-                    ? "Erreur"
-                    : "Sync ✓"}
+                {syncStatus === "saving" ? "Sync…" : syncStatus === "error" ? "Erreur" : "Sync ✓"}
               </span>
             ) : (
               <Link
@@ -990,7 +989,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         {/* KPI strip — 4 compact columns even on phone */}
         <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Box</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              Box
+            </div>
             <div className="text-xs sm:text-lg font-black text-white">
               {ownedCount}
               <span className="hidden sm:inline text-xs font-normal text-zinc-400">
@@ -1000,19 +1001,25 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">PV ×2</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              PV ×2
+            </div>
             <div className="text-xs sm:text-lg font-black text-emerald-300">
               {fmtStat(analysis.totalTeamHp)}
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">200%</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              200%
+            </div>
             <div className="text-xs sm:text-lg font-black text-amber-300">
               {analysis.covered200}/6
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
-            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">Liens</div>
+            <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
+              Liens
+            </div>
             <div className="text-xs sm:text-lg font-black text-sky-300">
               {analysis.avgLinksPerPair}
               <span className="hidden sm:inline text-xs font-normal text-zinc-400">
@@ -1143,7 +1150,13 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   type="button"
                   onClick={() =>
                     setSlots((prev) =>
-                      autoFillDokkanMissingSlots(prev, "box", boxState.owned, fullRoster, maxStatsMode),
+                      autoFillDokkanMissingSlots(
+                        prev,
+                        "box",
+                        boxState.owned,
+                        fullRoster,
+                        maxStatsMode,
+                      ),
                     )
                   }
                   className="min-h-9 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer"
@@ -1333,7 +1346,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             })}
           </div>
           <p className="sm:hidden text-[10px] text-center text-zinc-400">
-            Astuce mobile : touche une carte de ton équipe pour modifier son Potentiel, ses Liens, Sphères ou la remplacer.
+            Astuce mobile : touche une carte de ton équipe pour modifier son Potentiel, ses Liens,
+            Sphères ou la remplacer.
           </p>
 
           {/* Rotations + Analysis + Saved Teams */}
@@ -1376,7 +1390,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       Rotation 1 · {analysis.rotations.rot1Links.length} liens partagés
                     </div>
                     <div className="text-xs font-bold text-white">
-                      {analysis.rotations.rotation1[0].name} + {analysis.rotations.rotation1[1].name}
+                      {analysis.rotations.rotation1[0].name} +{" "}
+                      {analysis.rotations.rotation1[1].name}
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {analysis.rotations.rot1Links.map((l) => (
@@ -1394,7 +1409,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       Rotation 2 · {analysis.rotations.rot2Links.length} liens partagés
                     </div>
                     <div className="text-xs font-bold text-white">
-                      {analysis.rotations.rotation2[0].name} + {analysis.rotations.rotation2[1].name}
+                      {analysis.rotations.rotation2[0].name} +{" "}
+                      {analysis.rotations.rotation2[1].name}
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {analysis.rotations.rot2Links.map((l) => (
@@ -1608,208 +1624,224 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               )}
             </div>
 
-            <div className={`${mobileFiltersOpen ? "space-y-2.5" : "hidden sm:block sm:space-y-3"}`}>
-            {/* Row 2: Clickable Official Type Orbs + Rarity Icons + Alignment */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                  Type
-                </span>
-                {ALL_TYPES.map((tp) => {
-                  const active = selectedTypes.includes(tp);
-                  return (
+            <div
+              className={`${mobileFiltersOpen ? "space-y-2.5" : "hidden sm:block sm:space-y-3"}`}
+            >
+              {/* Row 2: Clickable Official Type Orbs + Rarity Icons + Alignment */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                    Type
+                  </span>
+                  {ALL_TYPES.map((tp) => {
+                    const active = selectedTypes.includes(tp);
+                    return (
+                      <button
+                        key={tp}
+                        type="button"
+                        onClick={() => toggleTypeFilter(tp)}
+                        title={`Filtrer ${DOKKAN_TYPES[tp].label} (${tp})`}
+                        className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
+                          active
+                            ? "border-amber-400 bg-amber-400/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
+                            : "border-white/15 bg-black/50 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={
+                            filterAlign === "ALL"
+                              ? getDokkanNeutralTypeIcon(tp)
+                              : getDokkanTypeIcon(tp, filterAlign)
+                          }
+                          alt={tp}
+                          referrerPolicy="no-referrer"
+                          className="h-7 w-7 object-contain"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="h-6 w-px bg-white/10 hidden sm:block" />
+
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                    Rareté
+                  </span>
+                  {ALL_RARITIES.map((rar) => {
+                    const active = selectedRarities.includes(rar);
+                    return (
+                      <button
+                        key={rar}
+                        type="button"
+                        onClick={() => toggleRarityFilter(rar)}
+                        className={`inline-flex h-9 items-center rounded-xl border px-2.5 transition-all cursor-pointer ${
+                          active
+                            ? "border-red-400 bg-red-500/20 shadow-[0_0_12px_rgba(239,68,68,0.4)]"
+                            : "border-white/15 bg-black/50 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={DOKKAN_RARITY_ICON[rar]}
+                          alt={rar}
+                          referrerPolicy="no-referrer"
+                          className="h-5 w-auto object-contain"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
+                  {(
+                    [
+                      { id: "ALL", label: "Tous" },
+                      { id: "Super", label: "Super" },
+                      { id: "Extreme", label: "Extrême" },
+                    ] as const
+                  ).map((al) => (
                     <button
-                      key={tp}
+                      key={al.id}
                       type="button"
-                      onClick={() => toggleTypeFilter(tp)}
-                      title={`Filtrer ${DOKKAN_TYPES[tp].label} (${tp})`}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
-                        active
-                          ? "border-amber-400 bg-amber-400/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
-                          : "border-white/15 bg-black/50 opacity-75 hover:opacity-100"
+                      onClick={() => setFilterAlign(al.id)}
+                      className={`rounded-lg px-2.5 py-1 cursor-pointer ${
+                        filterAlign === al.id ? "bg-red-500 text-white" : "text-zinc-300"
                       }`}
                     >
-                      <img
-                        src={
-                          filterAlign === "ALL"
-                            ? getDokkanNeutralTypeIcon(tp)
-                            : getDokkanTypeIcon(tp, filterAlign)
-                        }
-                        alt={tp}
-                        referrerPolicy="no-referrer"
-                        className="h-7 w-7 object-contain"
-                      />
+                      {al.label}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
 
-              <div className="h-6 w-px bg-white/10 hidden sm:block" />
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                  Rareté
-                </span>
-                {ALL_RARITIES.map((rar) => {
-                  const active = selectedRarities.includes(rar);
-                  return (
-                    <button
-                      key={rar}
-                      type="button"
-                      onClick={() => toggleRarityFilter(rar)}
-                      className={`inline-flex h-9 items-center rounded-xl border px-2.5 transition-all cursor-pointer ${
-                        active
-                          ? "border-red-400 bg-red-500/20 shadow-[0_0_12px_rgba(239,68,68,0.4)]"
-                          : "border-white/15 bg-black/50 opacity-75 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={DOKKAN_RARITY_ICON[rar]}
-                        alt={rar}
-                        referrerPolicy="no-referrer"
-                        className="h-5 w-auto object-contain"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
-                {(
-                  [
-                    { id: "ALL", label: "Tous" },
-                    { id: "Super", label: "Super" },
-                    { id: "Extreme", label: "Extrême" },
-                  ] as const
-                ).map((al) => (
-                  <button
-                    key={al.id}
-                    type="button"
-                    onClick={() => setFilterAlign(al.id)}
-                    className={`rounded-lg px-2.5 py-1 cursor-pointer ${
-                      filterAlign === al.id ? "bg-red-500 text-white" : "text-zinc-300"
-                    }`}
-                  >
-                    {al.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 3: Saga + Category + EZA/SEZA + Owned */}
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={filterSaga}
-                onChange={(e) => setFilterSaga(e.target.value)}
-                className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
-              >
-                <option value="ALL">Toutes les Sagas</option>
-                {DOKKAN_SAGAS.map((sg) => (
-                  <option key={sg} value={sg}>
-                    {sg}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setCatsPanelOpen((v) => !v)}
-                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  selectedCats.length > 0 || catsPanelOpen
-                    ? "border-red-400 bg-red-500/20 text-red-100"
-                    : "border-white/15 bg-black/60 text-zinc-200"
-                }`}
-              >
-                Catégories ({catalogCategories.length})
-                {selectedCats.length > 0 ? ` · ${selectedCats.length}` : ""}{" "}
-                {catsPanelOpen ? "▴" : "▾"}
-              </button>
-              {catalogLinks.length > 0 && (
+              {/* Row 3: Saga + Category + EZA/SEZA + Owned */}
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={filterSaga}
+                  onChange={(e) => setFilterSaga(e.target.value)}
+                  className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
+                >
+                  <option value="ALL">Toutes les Sagas</option>
+                  {DOKKAN_SAGAS.map((sg) => (
+                    <option key={sg} value={sg}>
+                      {sg}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
-                  onClick={() => setLinksPanelOpen((v) => !v)}
+                  onClick={() => setCatsPanelOpen((v) => !v)}
                   className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                    selectedLinks.length > 0 || linksPanelOpen
-                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                    selectedCats.length > 0 || catsPanelOpen
+                      ? "border-red-400 bg-red-500/20 text-red-100"
                       : "border-white/15 bg-black/60 text-zinc-200"
                   }`}
                 >
-                  Liens ({catalogLinks.length})
-                  {selectedLinks.length > 0 ? ` · ${selectedLinks.length}` : ""}{" "}
-                  {linksPanelOpen ? "▴" : "▾"}
+                  Catégories ({catalogCategories.length})
+                  {selectedCats.length > 0 ? ` · ${selectedCats.length}` : ""}{" "}
+                  {catsPanelOpen ? "▴" : "▾"}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOnlyEza((v) => !v)}
-                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  onlyEza
-                    ? "border-purple-400 bg-purple-500/25 text-purple-100"
-                    : "border-white/15 bg-black/50 text-zinc-300"
-                }`}
-              >
-                ZLR / EZA
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlySeza((v) => !v)}
-                className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-                  onlySeza
-                    ? "border-amber-400 bg-amber-500/25 text-amber-100"
-                    : "border-white/15 bg-black/50 text-zinc-300"
-                }`}
-              >
-                Super EZA
-              </button>
-
-              <div className="ml-auto inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
-                {(
-                  [
-                    { id: "all", label: "Toutes" },
-                    { id: "owned", label: `Box (${ownedCount})` },
-                    { id: "missing", label: "Manquantes" },
-                  ] as const
-                ).map((o) => (
+                {catalogLinks.length > 0 && (
                   <button
-                    key={o.id}
                     type="button"
-                    onClick={() => setOwnedFilter(o.id)}
-                    className={`rounded-lg px-2.5 py-1 cursor-pointer ${
-                      ownedFilter === o.id ? "bg-red-500 text-white" : "text-zinc-300"
+                    onClick={() => setLinksPanelOpen((v) => !v)}
+                    className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                      selectedLinks.length > 0 || linksPanelOpen
+                        ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                        : "border-white/15 bg-black/60 text-zinc-200"
                     }`}
                   >
-                    {o.label}
+                    Liens ({catalogLinks.length})
+                    {selectedLinks.length > 0 ? ` · ${selectedLinks.length}` : ""}{" "}
+                    {linksPanelOpen ? "▴" : "▾"}
                   </button>
-                ))}
-              </div>
-            </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOnlyEza((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    onlyEza
+                      ? "border-purple-400 bg-purple-500/25 text-purple-100"
+                      : "border-white/15 bg-black/50 text-zinc-300"
+                  }`}
+                >
+                  ZLR / EZA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnlySeza((v) => !v)}
+                  className={`min-h-9 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                    onlySeza
+                      ? "border-amber-400 bg-amber-500/25 text-amber-100"
+                      : "border-white/15 bg-black/50 text-zinc-300"
+                  }`}
+                >
+                  Super EZA
+                </button>
 
-            {selectedCats.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {selectedCats.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => toggleCatFilter(c)}
-                    className="inline-flex items-center gap-1 rounded-full border border-red-400/50 bg-red-500/20 px-2.5 py-0.5 text-[11px] font-bold text-red-100 hover:bg-red-500/30 cursor-pointer"
-                  >
-                    <span>✓ {c}</span>
-                    <span className="text-red-300">✕</span>
-                  </button>
-                ))}
+                <div className="ml-auto inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
+                  {(
+                    [
+                      { id: "all", label: "Toutes" },
+                      { id: "owned", label: `Box (${ownedCount})` },
+                      { id: "missing", label: "Manquantes" },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => setOwnedFilter(o.id)}
+                      className={`rounded-lg px-2.5 py-1 cursor-pointer ${
+                        ownedFilter === o.id ? "bg-red-500 text-white" : "text-zinc-300"
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
 
-            {/* Quick Search Chips */}
-            <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5">
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Accès rapide :
-              </span>
-              {["Goku", "Vegeta", "Gohan", "Beast", "Broly", "Gogeta", "Vegetto", "Freezer", "Boo", "UI", "SSJ4", "DAIMA"].map(
-                (chip) => (
+              {selectedCats.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedCats.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => toggleCatFilter(c)}
+                      className="inline-flex items-center gap-1 rounded-full border border-red-400/50 bg-red-500/20 px-2.5 py-0.5 text-[11px] font-bold text-red-100 hover:bg-red-500/30 cursor-pointer"
+                    >
+                      <span>✓ {c}</span>
+                      <span className="text-red-300">✕</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Quick Search Chips */}
+              <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                  Accès rapide :
+                </span>
+                {[
+                  "Goku",
+                  "Vegeta",
+                  "Gohan",
+                  "Beast",
+                  "Broly",
+                  "Gogeta",
+                  "Vegetto",
+                  "Freezer",
+                  "Boo",
+                  "UI",
+                  "SSJ4",
+                  "DAIMA",
+                ].map((chip) => (
                   <button
                     key={chip}
                     type="button"
-                    onClick={() => setSearch((cur) => (cur.toLowerCase() === chip.toLowerCase() ? "" : chip))}
+                    onClick={() =>
+                      setSearch((cur) => (cur.toLowerCase() === chip.toLowerCase() ? "" : chip))
+                    }
                     className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
                       search.toLowerCase() === chip.toLowerCase()
                         ? "border-amber-400 bg-amber-400 text-zinc-950"
@@ -1818,150 +1850,150 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   >
                     {chip}
                   </button>
-                ),
-              )}
-            </div>
-
-            {selectedLinks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {selectedLinks.map((lnk) => (
-                  <button
-                    key={lnk}
-                    type="button"
-                    onClick={() => toggleLinkFilter(lnk)}
-                    className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/30 cursor-pointer"
-                  >
-                    <span>🔗 {lnk}</span>
-                    <span className="text-emerald-300">✕</span>
-                  </button>
                 ))}
               </div>
-            )}
 
-            {linksPanelOpen && catalogLinks.length > 0 && (
-              <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <input
-                    type="search"
-                    value={linkSearch}
-                    onChange={(e) => setLinkSearch(e.target.value)}
-                    placeholder={`Rechercher parmi les ${catalogLinks.length} liens (Fierce Battle, Big Bad Bosses...)`}
-                    className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                  />
-                  <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+              {selectedLinks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedLinks.map((lnk) => (
                     <button
+                      key={lnk}
                       type="button"
-                      onClick={() => setLinkMatchMode("all")}
-                      className={`rounded px-2 py-1 cursor-pointer ${
-                        linkMatchMode === "all" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
-                      }`}
+                      onClick={() => toggleLinkFilter(lnk)}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-500/30 cursor-pointer"
                     >
-                      ET (tous)
+                      <span>🔗 {lnk}</span>
+                      <span className="text-emerald-300">✕</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setLinkMatchMode("any")}
-                      className={`rounded px-2 py-1 cursor-pointer ${
-                        linkMatchMode === "any" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
-                      }`}
-                    >
-                      OU (au moins 1)
-                    </button>
+                  ))}
+                </div>
+              )}
+
+              {linksPanelOpen && catalogLinks.length > 0 && (
+                <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input
+                      type="search"
+                      value={linkSearch}
+                      onChange={(e) => setLinkSearch(e.target.value)}
+                      placeholder={`Rechercher parmi les ${catalogLinks.length} liens (Fierce Battle, Big Bad Bosses...)`}
+                      className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                    />
+                    <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                      <button
+                        type="button"
+                        onClick={() => setLinkMatchMode("all")}
+                        className={`rounded px-2 py-1 cursor-pointer ${
+                          linkMatchMode === "all" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
+                        }`}
+                      >
+                        ET (tous)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkMatchMode("any")}
+                        className={`rounded px-2 py-1 cursor-pointer ${
+                          linkMatchMode === "any" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
+                        }`}
+                      >
+                        OU (au moins 1)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-48 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
+                    {catalogLinks
+                      .filter((l) => !linkSearch.trim() || matchesGameSearch(linkSearch, l))
+                      .map((l) => {
+                        const checked = selectedLinks.includes(l);
+                        return (
+                          <label
+                            key={l}
+                            className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                              checked
+                                ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                                : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleLinkFilter(l)}
+                              className="accent-emerald-400"
+                            />
+                            <span className="truncate">{l}</span>
+                          </label>
+                        );
+                      })}
                   </div>
                 </div>
-                <div className="max-h-48 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
-                  {catalogLinks
-                    .filter((l) => !linkSearch.trim() || matchesGameSearch(linkSearch, l))
-                    .map((l) => {
-                      const checked = selectedLinks.includes(l);
-                      return (
-                        <label
-                          key={l}
-                          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
-                            checked
-                              ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                              : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleLinkFilter(l)}
-                            className="accent-emerald-400"
-                          />
-                          <span className="truncate">{l}</span>
-                        </label>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
+              )}
 
-            {catsPanelOpen && (
-              <div className="rounded-xl border border-red-400/30 bg-black/60 p-3 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <input
-                    type="search"
-                    value={catSearch}
-                    onChange={(e) => setCatSearch(e.target.value)}
-                    placeholder={`Rechercher parmi les ${catalogCategories.length} catégories (Saiyan pur, Fusion, Divin...)`}
-                    className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-red-400 focus:outline-none"
-                  />
-                  <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
-                    <button
-                      type="button"
-                      onClick={() => setCatMatchMode("all")}
-                      className={`rounded px-2 py-1 cursor-pointer ${
-                        catMatchMode === "all" ? "bg-red-500 text-white" : "text-zinc-300"
-                      }`}
-                    >
-                      ET (toutes)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCatMatchMode("any")}
-                      className={`rounded px-2 py-1 cursor-pointer ${
-                        catMatchMode === "any" ? "bg-red-500 text-white" : "text-zinc-300"
-                      }`}
-                    >
-                      OU (au moins 1)
-                    </button>
+              {catsPanelOpen && (
+                <div className="rounded-xl border border-red-400/30 bg-black/60 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input
+                      type="search"
+                      value={catSearch}
+                      onChange={(e) => setCatSearch(e.target.value)}
+                      placeholder={`Rechercher parmi les ${catalogCategories.length} catégories (Saiyan pur, Fusion, Divin...)`}
+                      className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-red-400 focus:outline-none"
+                    />
+                    <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
+                      <button
+                        type="button"
+                        onClick={() => setCatMatchMode("all")}
+                        className={`rounded px-2 py-1 cursor-pointer ${
+                          catMatchMode === "all" ? "bg-red-500 text-white" : "text-zinc-300"
+                        }`}
+                      >
+                        ET (toutes)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCatMatchMode("any")}
+                        className={`rounded px-2 py-1 cursor-pointer ${
+                          catMatchMode === "any" ? "bg-red-500 text-white" : "text-zinc-300"
+                        }`}
+                      >
+                        OU (au moins 1)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="max-h-52 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
+                    {catalogCategories
+                      .filter((c) => !catSearch.trim() || matchesGameSearch(catSearch, c))
+                      .map((c) => {
+                        const checked = selectedCats.includes(c);
+                        return (
+                          <label
+                            key={c}
+                            className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                              checked
+                                ? "border-red-400 bg-red-500/20 text-red-100"
+                                : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCatFilter(c)}
+                              className="accent-red-500"
+                            />
+                            <span className="truncate">{c}</span>
+                          </label>
+                        );
+                      })}
                   </div>
                 </div>
-                <div className="max-h-52 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
-                  {catalogCategories
-                    .filter((c) => !catSearch.trim() || matchesGameSearch(catSearch, c))
-                    .map((c) => {
-                      const checked = selectedCats.includes(c);
-                      return (
-                        <label
-                          key={c}
-                          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
-                            checked
-                              ? "border-red-400 bg-red-500/20 text-red-100"
-                              : "border-white/10 bg-zinc-900/80 text-zinc-300 hover:border-white/25"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleCatFilter(c)}
-                            className="accent-red-500"
-                          />
-                          <span className="truncate">{c}</span>
-                        </label>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
+              )}
             </div>
           </div>
 
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 px-1">
             <span>
               <strong className="text-white">{Math.min(visibleCount, filteredBox.length)}</strong> /{" "}
-              <strong className="text-white">{filteredBox.length}</strong> cartes (12/ligne sur PC · 6/ligne sur mobile)
+              <strong className="text-white">{filteredBox.length}</strong> cartes (12/ligne sur PC ·
+              6/ligne sur mobile)
             </span>
             <span className="text-[10px] sm:text-[11px] text-zinc-500">
               Clique sur une carte pour Box / Potentiel / Sphères / Fiche
@@ -2297,7 +2329,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             onClick={(e) => e.stopPropagation()}
           >
             {(() => {
-              const entry = configEntry ?? { dupePct: 55 as DokkanDupePct, eza: false, linkLevel: 5 };
+              const entry = configEntry ?? {
+                dupePct: 55 as DokkanDupePct,
+                eza: false,
+                linkLevel: 5,
+              };
               const stats = computeDokkanUnitStats(configUnit, entry, 200, analysis.supportMemory);
               return (
                 <>
@@ -2333,12 +2369,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       type="button"
                       onClick={() => toggleOwned(configUnit)}
                       className={`min-h-9 flex-1 rounded-xl px-3 text-xs font-extrabold cursor-pointer ${
-                        Boolean(configEntry)
+                        configEntry
                           ? "bg-emerald-500 text-zinc-950"
                           : "border border-red-400/50 bg-red-500/20 text-red-200"
                       }`}
                     >
-                      {Boolean(configEntry) ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
+                      {configEntry ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
                     </button>
                     <button
                       type="button"
@@ -2583,7 +2619,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     Meilleures dans Ma Box
                   </div>
                   {pickerSuggestions.bestFromBox.length === 0 ? (
-                    <p className="text-[10px] text-zinc-500">Ajoute des cartes dans ta Box pour voir tes suggestions.</p>
+                    <p className="text-[10px] text-zinc-500">
+                      Ajoute des cartes dans ta Box pour voir tes suggestions.
+                    </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {pickerSuggestions.bestFromBox.slice(0, 3).map((s) => (

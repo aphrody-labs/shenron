@@ -15,7 +15,12 @@ interface StoredPwsVotes {
 
 function toRows<T>(res: unknown): T[] {
   if (Array.isArray(res)) return res as T[];
-  if (res && typeof res === "object" && "rows" in res && Array.isArray((res as { rows?: unknown }).rows)) {
+  if (
+    res &&
+    typeof res === "object" &&
+    "rows" in res &&
+    Array.isArray((res as { rows?: unknown }).rows)
+  ) {
     return (res as { rows: T[] }).rows;
   }
   return [];
@@ -74,10 +79,7 @@ function summarizeVotes(store: StoredPwsVotes, userId: string | null) {
 }
 
 export async function GET() {
-  const [store, session] = await Promise.all([
-    readVotes(),
-    getSessionUser().catch(() => null),
-  ]);
+  const [store, session] = await Promise.all([readVotes(), getSessionUser().catch(() => null)]);
   const userId = session?.user?.id ? String(session.user.id) : null;
   return NextResponse.json(
     { ok: true, authenticated: Boolean(userId), votes: summarizeVotes(store, userId) },
@@ -100,13 +102,17 @@ export async function POST(req: NextRequest) {
     vote?: "agree" | "debate";
   } | null;
 
-  if (!body?.entryId || typeof body.entryId !== "string" || (body.vote !== "agree" && body.vote !== "debate")) {
+  if (
+    !body?.entryId ||
+    typeof body.entryId !== "string" ||
+    (body.vote !== "agree" && body.vote !== "debate")
+  ) {
     return NextResponse.json({ ok: false, error: "Requête invalide." }, { status: 400 });
   }
 
   const entryId = body.entryId.trim().slice(0, 100);
   const store = await readVotes();
-  const entryVotes = { ...(store.byEntry[entryId] ?? {}) };
+  const entryVotes = { ...store.byEntry[entryId] };
   if (entryVotes[userId] === body.vote) {
     delete entryVotes[userId];
   } else {
