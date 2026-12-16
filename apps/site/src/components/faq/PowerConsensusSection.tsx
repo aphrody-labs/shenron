@@ -84,6 +84,7 @@ import {
   POWER_CONSENSUS_FEATS,
   POWER_GAP_CONFIDENCE_OPTIONS,
   POWER_GAP_PRESETS,
+  POWER_GAP_WEAKER_PRESETS,
   PWS_MAJOR_TIER_GROUPS,
   PWS_SPEED_TIERS,
   PWS_TIERING_SYSTEM,
@@ -93,8 +94,10 @@ import {
   getGapConfidenceMeta,
   hasOfficialNumericBp,
   parsePowerGapInput,
+  parsePowerGapInputWithDirection,
   runPwsConsistencyAudit,
   type PowerGapConfidence,
+  type PowerGapDirection,
   type PwsMajorTierGroup,
   type ScalingContradiction,
 } from "@/lib/power-consensus-shared";
@@ -385,6 +388,7 @@ export function PowerConsensusSection({
   const [saveNotice, setSaveNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [rankJumpInputs, setRankJumpInputs] = useState<Record<string, string>>({});
   const [gapCustomInputs, setGapCustomInputs] = useState<Record<string, string>>({});
+  const [gapTargetQuery, setGapTargetQuery] = useState("");
 
   // Drag & Drop state
   const [dragEntryId, setDragEntryId] = useState<string | null>(null);
@@ -484,6 +488,18 @@ export function PowerConsensusSection({
     return map;
   }, [visibleRoster]);
 
+  const entryById = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
+
+  const resolveGapTarget = useCallback(
+    (entry: ResolvedPowerConsensusEntry): ResolvedPowerConsensusEntry | undefined => {
+      if (entry.gapTargetId) {
+        return entryById.get(entry.gapTargetId);
+      }
+      return nextBelowById.get(entry.id);
+    },
+    [entryById, nextBelowById],
+  );
+
   // Sync URL ?vs=id1,id2 or ?char=slug on mount & load community votes
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -571,6 +587,8 @@ export function PowerConsensusSection({
           ? { officialPowerNote: c.officialPowerNote || undefined }
           : {}),
         ...(c.gapOverNext !== undefined ? { gapOverNext: c.gapOverNext } : {}),
+        ...(c.gapTargetId !== undefined ? { gapTargetId: c.gapTargetId || undefined } : {}),
+        ...(c.gapDirection !== undefined ? { gapDirection: c.gapDirection } : {}),
         ...(c.gapConfidence !== undefined ? { gapConfidence: c.gapConfidence } : {}),
         ...(c.gapNote !== undefined ? { gapNote: c.gapNote || undefined } : {}),
         ...(c.justification ? { justification: c.justification } : {}),
@@ -605,6 +623,8 @@ export function PowerConsensusSection({
           ...(c.speedTier ? { speedTier: c.speedTier } : {}),
           ...(c.officialPowerNote !== undefined ? { officialPowerNote: c.officialPowerNote } : {}),
           ...(c.gapOverNext !== undefined ? { gapOverNext: c.gapOverNext } : {}),
+          ...(c.gapTargetId !== undefined ? { gapTargetId: c.gapTargetId } : {}),
+          ...(c.gapDirection !== undefined ? { gapDirection: c.gapDirection } : {}),
           ...(c.gapConfidence !== undefined ? { gapConfidence: c.gapConfidence } : {}),
           ...(c.gapNote !== undefined ? { gapNote: c.gapNote } : {}),
           ...(c.justification ? { justification: c.justification } : {}),
@@ -752,7 +772,12 @@ export function PowerConsensusSection({
     setDirty(true);
   }
 
-  function setEntryGapOverNext(entryId: string, ratio: number | undefined, note?: string) {
+  function setEntryGapOverNext(
+    entryId: string,
+    ratio: number | undefined,
+    note?: string,
+    direction?: PowerGapDirection,
+  ) {
     pushUndoSnapshot();
     const cleanRatio =
       typeof ratio === "number" && Number.isFinite(ratio) && ratio >= 1
@@ -768,6 +793,7 @@ export function PowerConsensusSection({
         return {
           ...e,
           gapOverNext: cleanRatio,
+          ...(direction !== undefined ? { gapDirection: direction } : {}),
           ...(cleanRatio && e.gapConfidence ? bounds : {}),
           ...(note !== undefined ? { gapNote: note || undefined } : {}),
         };
@@ -778,6 +804,7 @@ export function PowerConsensusSection({
       [entryId]: {
         ...prev[entryId],
         gapOverNext: cleanRatio,
+        ...(direction !== undefined ? { gapDirection: direction } : {}),
         ...(note !== undefined ? { gapNote: note } : {}),
       },
     }));
@@ -1326,6 +1353,8 @@ export function PowerConsensusSection({
         needsReview: updated.needsReview ?? false,
         faqSlug: updated.faqSlug ?? "",
         gapOverNext: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapOverNext,
+        gapTargetId: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapTargetId,
+        gapDirection: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapDirection,
         gapConfidence: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapConfidence,
         gapMin: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMin,
         gapMax: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMax,
@@ -2563,9 +2592,12 @@ export function PowerConsensusSection({
                             <form
                               onSubmit={(ev) => {
                                 ev.preventDefault();
-                                const parsed = parsePowerGapInput(gapCustomInputs[entry.id] ?? "");
+                                const parsed = parsePowerGapInputWithDirection(
+                                  gapCustomInputs[entry.id] ?? "",
+                                  entry.gapDirection ?? "stronger",
+                                );
                                 if (parsed !== null) {
-                                  setEntryGapOverNext(entry.id, parsed);
+                                  setEntryGapOverNext(entry.id, parsed.ratio, undefined, parsed.direction);
                                   setGapCustomInputs((p) => ({ ...p, [entry.id]: "" }));
                                 }
                               }}
@@ -2577,26 +2609,28 @@ export function PowerConsensusSection({
                                 onChange={(ev) =>
                                   setGapCustomInputs((p) => ({ ...p, [entry.id]: ev.target.value }))
                                 }
-                                placeholder="+8% / ×2"
-                                title="Saisir un écart libre (ex. +8%, 1.12, ×2.5) puis Entrée"
-                                className="w-16 rounded-md border border-white/15 bg-black/70 px-1.5 py-0.5 text-[10px] text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
+                                placeholder="+8% / -25% / ÷2"
+                                title="Saisir un écart libre (+8%, -25%, ×2, ÷2) puis Entrée"
+                                className="w-20 rounded-md border border-white/15 bg-black/70 px-1.5 py-0.5 text-[10px] text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
                               />
                             </form>
                           </div>
                         ) : entry.gapOverNext || entry.gapConfidence ? (
                           <div className="flex flex-wrap items-center gap-1">
                             {entry.gapOverNext && (() => {
+                              const target = resolveGapTarget(entry);
                               const badge = formatIntuitiveGapBadge(
                                 entry.gapOverNext,
-                                nextBelowById.get(entry.id)?.name,
+                                target?.name,
                                 entry.gapNote,
+                                entry.gapDirection ?? "stronger",
                               );
                               return (
                                 <span
                                   title={badge.tooltip}
                                   className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-black ${badge.cls}`}
                                 >
-                                  {badge.compactLabel}
+                                  {entry.gapTargetId ? badge.label : badge.compactLabel}
                                 </span>
                               );
                             })()}
@@ -2884,10 +2918,12 @@ export function PowerConsensusSection({
                           {!hasOfficialNumericBp(entry.officialPowerNote) &&
                             entry.gapOverNext &&
                             (() => {
+                              const target = resolveGapTarget(entry);
                               const badge = formatIntuitiveGapBadge(
                                 entry.gapOverNext,
-                                nextBelowById.get(entry.id)?.name,
+                                target?.name,
                                 entry.gapNote,
+                                entry.gapDirection ?? "stronger",
                               );
                               return (
                                 <span
@@ -3392,10 +3428,12 @@ export function PowerConsensusSection({
                               {!hasOfficialNumericBp(entry.officialPowerNote) &&
                                 entry.gapOverNext &&
                                 (() => {
+                                  const target = resolveGapTarget(entry);
                                   const badge = formatIntuitiveGapBadge(
                                     entry.gapOverNext,
-                                    nextBelowById.get(entry.id)?.name,
+                                    target?.name,
                                     entry.gapNote,
+                                    entry.gapDirection ?? "stronger",
                                   );
                                   return (
                                     <span
@@ -3921,21 +3959,46 @@ export function PowerConsensusSection({
                 <div className="space-y-3 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
                   {(() => {
                     const nextBelow = nextBelowById.get(editingEntry.id);
+                    const activeTarget = editingEntry.gapTargetId
+                      ? entryById.get(editingEntry.gapTargetId)
+                      : nextBelow;
+                    const direction: PowerGapDirection = editingEntry.gapDirection ?? "stronger";
+                    const activePresets =
+                      direction === "weaker" ? POWER_GAP_WEAKER_PRESETS : POWER_GAP_PRESETS;
+                    const normQ = gapTargetQuery
+                      .normalize("NFD")
+                      .replace(/[\u0300-\u036f]/g, "")
+                      .trim()
+                      .toLowerCase();
+                    const mentionOptions = entries.filter((e) => {
+                      if (e.id === editingEntry.id || e.hidden) return false;
+                      if (!normQ) return true;
+                      const sMeta = sagaMap.get(e.sagaId);
+                      const hay = `#${e.rank} ${e.name} ${e.formLabel} ${sMeta?.shortLabel ?? ""}`
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "")
+                        .toLowerCase();
+                      return normQ.split(/\s+/).every((tok) => hay.includes(tok));
+                    });
                     const previewBadge = editingEntry.gapOverNext
                       ? formatIntuitiveGapBadge(
                           editingEntry.gapOverNext,
-                          nextBelow?.name,
+                          activeTarget?.name,
                           editingEntry.gapNote,
+                          direction,
                         )
                       : null;
                     const previewConf = getGapConfidenceMeta(editingEntry.gapConfidence);
+
                     return (
                       <>
+                        {/* Live preview header */}
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-amber-200">
-                            {nextBelow
-                              ? `Écart de puissance par rapport à ${nextBelow.name} (#${nextBelow.rank})`
-                              : "Écart de puissance par rapport au personnage juste en dessous"}
+                            Comparaison de puissance{" "}
+                            {activeTarget
+                              ? `par rapport à ${activeTarget.name} (#${activeTarget.rank})`
+                              : "(sans BP officiel)"}
                           </span>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {previewBadge && (
@@ -3955,11 +4018,103 @@ export function PowerConsensusSection({
                           </div>
                         </div>
 
+                        {/* Direct Character Mention Picker (any fighter in the entire roster!) */}
+                        <div className="space-y-1.5 rounded-lg border border-cyan-400/25 bg-black/45 p-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-cyan-200">
+                              @ Personnage comparé (juste en dessous ou n&apos;importe quel personnage)
+                            </span>
+                            {editingEntry.gapTargetId && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingEntry({
+                                    ...editingEntry,
+                                    gapTargetId: undefined,
+                                    gapDirection: "stronger",
+                                  });
+                                  setGapTargetQuery("");
+                                }}
+                                className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-white/75 hover:text-white"
+                              >
+                                Revenir au rang en dessous
+                              </button>
+                            )}
+                          </div>
+                          <div className="grid gap-1.5 sm:grid-cols-2">
+                            <input
+                              type="text"
+                              value={gapTargetQuery}
+                              onChange={(ev) => setGapTargetQuery(ev.target.value)}
+                              placeholder="Mentionner un perso (ex. Goku Base, Freezer 100%, #12)…"
+                              className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
+                            />
+                            <select
+                              value={editingEntry.gapTargetId ?? ""}
+                              onChange={(ev) =>
+                                setEditingEntry({
+                                  ...editingEntry,
+                                  gapTargetId: ev.target.value || undefined,
+                                })
+                              }
+                              className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-[11px] font-semibold text-white focus:border-cyan-400 focus:outline-none"
+                            >
+                              <option value="">
+                                {nextBelow
+                                  ? `Par défaut : juste en dessous (${nextBelow.name} #${nextBelow.rank})`
+                                  : "Par défaut : personnage juste en dessous"}
+                              </option>
+                              {mentionOptions.map((e) => (
+                                <option key={e.id} value={e.id}>
+                                  #{e.rank} · {e.name} — {e.formLabel}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Direction Toggle: Stronger vs Weaker */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingEntry({
+                                ...editingEntry,
+                                gapDirection: "stronger",
+                              })
+                            }
+                            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-black transition ${
+                              direction === "stronger"
+                                ? "border-amber-300 bg-amber-400 text-black shadow"
+                                : "border-white/15 bg-black/50 text-white/75 hover:border-amber-400/50"
+                            }`}
+                          >
+                            ▲ Plus fort que {activeTarget ? activeTarget.name : "la cible"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingEntry({
+                                ...editingEntry,
+                                gapDirection: "weaker",
+                              })
+                            }
+                            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-black transition ${
+                              direction === "weaker"
+                                ? "border-sky-300 bg-sky-400 text-black shadow"
+                                : "border-white/15 bg-black/50 text-white/75 hover:border-sky-400/50"
+                            }`}
+                          >
+                            ▼ Moins fort que {activeTarget ? activeTarget.name : "la cible"}
+                          </button>
+                        </div>
+
+                        {/* Preset Multiplier & Percentage Buttons */}
                         <div className="flex flex-wrap gap-1.5">
-                          {POWER_GAP_PRESETS.map((p) => {
+                          {activePresets.map((p) => {
                             const active =
                               typeof editingEntry.gapOverNext === "number" &&
-                              Math.abs(editingEntry.gapOverNext - p.ratio) < 0.005;
+                              Math.abs(editingEntry.gapOverNext - p.ratio) < 0.008;
                             return (
                               <button
                                 key={p.id}
@@ -3970,7 +4125,8 @@ export function PowerConsensusSection({
                                     : { gapMin: undefined, gapMax: undefined };
                                   setEditingEntry({
                                     ...editingEntry,
-                                    gapOverNext: p.ratio,
+                                    gapOverNext: Math.round(p.ratio * 1000) / 1000,
+                                    gapDirection: direction,
                                     gapMin: bounds.gapMin,
                                     gapMax: bounds.gapMax,
                                   });
@@ -3978,7 +4134,9 @@ export function PowerConsensusSection({
                                 title={p.desc}
                                 className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
                                   active
-                                    ? "border-amber-300 bg-amber-400 text-black"
+                                    ? direction === "weaker"
+                                      ? "border-sky-300 bg-sky-400 text-black"
+                                      : "border-amber-300 bg-amber-400 text-black"
                                     : "border-white/15 bg-black/50 text-white/80 hover:border-amber-400/60"
                                 }`}
                               >
@@ -3992,6 +4150,8 @@ export function PowerConsensusSection({
                               setEditingEntry({
                                 ...editingEntry,
                                 gapOverNext: undefined,
+                                gapTargetId: undefined,
+                                gapDirection: undefined,
                                 gapConfidence: undefined,
                                 gapMin: undefined,
                                 gapMax: undefined,
@@ -3999,11 +4159,11 @@ export function PowerConsensusSection({
                             }
                             className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
                           >
-                            Auto
+                            Réinitialiser (Auto)
                           </button>
                         </div>
 
-                        {/* Intuitive Certainty Buttons replacing cryptic min/max decimals */}
+                        {/* Intuitive Certainty Buttons */}
                         <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/40 p-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[11px] font-bold text-white/85">
@@ -4050,21 +4210,30 @@ export function PowerConsensusSection({
                         <div className="grid gap-2 sm:grid-cols-2">
                           <input
                             type="text"
-                            placeholder="Écart libre (ex. +8%, ×1.8, ×4)"
+                            key={`gap-free-${editingEntry.id}-${direction}-${editingEntry.gapOverNext ?? ""}`}
+                            placeholder="Libre : +12%, ×2.5, -25%, ÷3, 0.5"
                             defaultValue={
                               editingEntry.gapOverNext
-                                ? formatPowerGapRatio(editingEntry.gapOverNext)
+                                ? direction === "weaker"
+                                  ? editingEntry.gapOverNext < 1.95
+                                    ? `-${Math.round((1 - 1 / editingEntry.gapOverNext) * 1000) / 10}%`
+                                    : `÷${formatPowerGapRatio(editingEntry.gapOverNext).replace(/^×/, "")}`
+                                  : formatPowerGapRatio(editingEntry.gapOverNext)
                                 : ""
                             }
                             onBlur={(ev) => {
-                              const parsed = parsePowerGapInput(ev.target.value);
+                              const parsed = parsePowerGapInputWithDirection(
+                                ev.target.value,
+                                direction,
+                              );
                               if (parsed !== null) {
                                 const bounds = editingEntry.gapConfidence
-                                  ? computeConfidenceBounds(parsed, editingEntry.gapConfidence)
+                                  ? computeConfidenceBounds(parsed.ratio, editingEntry.gapConfidence)
                                   : { gapMin: undefined, gapMax: undefined };
                                 setEditingEntry({
                                   ...editingEntry,
-                                  gapOverNext: parsed,
+                                  gapOverNext: parsed.ratio,
+                                  gapDirection: parsed.direction,
                                   gapMin: bounds.gapMin,
                                   gapMax: bounds.gapMax,
                                 });
@@ -4081,7 +4250,7 @@ export function PowerConsensusSection({
                                 gapNote: ev.target.value || undefined,
                               })
                             }
-                            placeholder="Précision courte (ex. meilleur en endurance)"
+                            placeholder="Précision courte (ex. multiplicateur SSJ2 = ×2 SSJ1)"
                             className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
                           />
                         </div>

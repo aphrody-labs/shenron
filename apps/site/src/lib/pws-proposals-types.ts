@@ -11,6 +11,7 @@ import type {
   PowerConsensusSagaId,
   PowerConsensusTierId,
   PowerGapConfidence,
+  PowerGapDirection,
   PwsSpeedTier,
 } from "@/lib/power-consensus-shared";
 
@@ -36,6 +37,8 @@ export interface PwsProposedChanges {
   speedTier?: PwsSpeedTier;
   officialPowerNote?: string;
   gapOverNext?: number;
+  gapTargetId?: string;
+  gapDirection?: PowerGapDirection;
   gapConfidence?: PowerGapConfidence;
   gapNote?: string;
   justification?: string;

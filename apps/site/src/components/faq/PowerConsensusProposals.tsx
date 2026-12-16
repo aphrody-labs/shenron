@@ -25,17 +25,20 @@ import type {
 } from "@/lib/power-consensus";
 import {
   deriveDefaultTierId,
+  formatIntuitiveGapBadge,
   formatPowerGapRatio,
   getGapConfidenceMeta,
   hasOfficialNumericBp,
-  parsePowerGapInput,
+  parsePowerGapInputWithDirection,
   POWER_CONSENSUS_FEAT_CATEGORIES,
   POWER_CONSENSUS_FEATS,
   POWER_GAP_CONFIDENCE_OPTIONS,
   POWER_GAP_PRESETS,
+  POWER_GAP_WEAKER_PRESETS,
   PWS_SPEED_TIERS,
   PWS_TIERING_SYSTEM,
   type PowerGapConfidence,
+  type PowerGapDirection,
 } from "@/lib/power-consensus-shared";
 import {
   dataUrlToFile,
@@ -80,6 +83,11 @@ export function ProposalFormModal({
   const [speedTier, setSpeedTier] = useState<PwsSpeedTier>(currentEntry.speedTier ?? "MFTL+");
   const [officialPowerNote, setOfficialPowerNote] = useState(currentEntry.officialPowerNote ?? "");
   const [gapOverNext, setGapOverNext] = useState<number | undefined>(currentEntry.gapOverNext);
+  const [gapTargetId, setGapTargetId] = useState<string | undefined>(currentEntry.gapTargetId);
+  const [gapTargetQuery, setGapTargetQuery] = useState("");
+  const [gapDirection, setGapDirection] = useState<PowerGapDirection>(
+    currentEntry.gapDirection ?? "stronger",
+  );
   const [gapConfidence, setGapConfidence] = useState<PowerGapConfidence | undefined>(
     currentEntry.gapConfidence,
   );
@@ -117,6 +125,8 @@ export function ProposalFormModal({
     setSpeedTier(next.speedTier ?? "MFTL+");
     setOfficialPowerNote(next.officialPowerNote ?? "");
     setGapOverNext(next.gapOverNext);
+    setGapTargetId(next.gapTargetId);
+    setGapDirection(next.gapDirection ?? "stronger");
     setGapConfidence(next.gapConfidence);
     setGapNote(next.gapNote ?? "");
     setJustification(next.justification);
@@ -173,6 +183,13 @@ export function ProposalFormModal({
           : {}),
         ...(!hasOfficialNumericBp(officialPowerNote) && gapOverNext !== currentEntry.gapOverNext
           ? { gapOverNext }
+          : {}),
+        ...(!hasOfficialNumericBp(officialPowerNote) && gapTargetId !== currentEntry.gapTargetId
+          ? { gapTargetId }
+          : {}),
+        ...(!hasOfficialNumericBp(officialPowerNote) &&
+        gapDirection !== (currentEntry.gapDirection ?? "stronger")
+          ? { gapDirection }
           : {}),
         ...(!hasOfficialNumericBp(officialPowerNote) && gapConfidence !== currentEntry.gapConfidence
           ? { gapConfidence }
@@ -395,74 +412,148 @@ export function ProposalFormModal({
           </div>
 
           {!hasOfficialNumericBp(officialPowerNote) && (
-            <div className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-500/[0.05] p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-amber-200">
-                  Écart relatif proposé vs le personnage en dessous (optionnel)
-                </span>
-                {gapOverNext && (
-                  <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black">
-                    {formatPowerGapRatio(gapOverNext)}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {POWER_GAP_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setGapOverNext(p.ratio)}
-                    className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
-                      gapOverNext && Math.abs(gapOverNext - p.ratio) < 0.005
-                        ? "border-amber-300 bg-amber-400 text-black"
-                        : "border-white/15 bg-black/50 text-white/80"
-                    }`}
-                  >
-                    {p.shortLabel}
-                  </button>
-                ))}
-                <input
-                  type="text"
-                  placeholder="Libre : +8%, ×2.5"
-                  onBlur={(ev) => {
-                    const parsed = parsePowerGapInput(ev.target.value);
-                    if (parsed !== null) setGapOverNext(parsed);
-                  }}
-                  className="w-28 rounded-md border border-white/15 bg-black/60 px-2 py-0.5 text-[10px] text-white"
-                />
-              </div>
-              <div className="space-y-1 pt-1">
-                <span className="block text-[10px] font-bold text-white/75">
-                  Degré de certitude de ton estimation :
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => {
-                    const active = gapConfidence === c.id;
-                    return (
+            <div className="space-y-2.5 rounded-xl border border-amber-400/25 bg-amber-500/[0.05] p-3">
+              {(() => {
+                const targetEntry = gapTargetId
+                  ? allEntries.find((e) => e.id === gapTargetId)
+                  : undefined;
+                const presets =
+                  gapDirection === "weaker" ? POWER_GAP_WEAKER_PRESETS : POWER_GAP_PRESETS;
+                const tq = gapTargetQuery.trim().toLowerCase();
+                const mentionList = allEntries.filter(
+                  (e) =>
+                    !e.hidden &&
+                    e.id !== currentEntry.id &&
+                    (!tq || `${e.name} ${e.formLabel} #${e.rank}`.toLowerCase().includes(tq)),
+                );
+                const preview = gapOverNext
+                  ? formatIntuitiveGapBadge(gapOverNext, targetEntry?.name, gapNote, gapDirection)
+                  : null;
+                return (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-amber-200">
+                        Comparaison de puissance proposée (optionnel)
+                      </span>
+                      {preview && (
+                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${preview.cls}`}>
+                          {preview.label}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid gap-1.5 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={gapTargetQuery}
+                        onChange={(ev) => setGapTargetQuery(ev.target.value)}
+                        placeholder="@ Mentionner un perso (ex. Goku Base, Freezer…)"
+                        className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
+                      />
+                      <select
+                        value={gapTargetId ?? ""}
+                        onChange={(ev) => setGapTargetId(ev.target.value || undefined)}
+                        className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2 py-1 text-[11px] text-white focus:border-cyan-400 focus:outline-none"
+                      >
+                        <option value="">Par défaut : personnage juste en dessous</option>
+                        {mentionList.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            #{e.rank} · {e.name} — {e.formLabel}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
                       <button
-                        key={c.id}
                         type="button"
-                        onClick={() => setGapConfidence(active ? undefined : c.id)}
-                        title={c.desc}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-black transition ${
-                          active
-                            ? c.activeBtnCls
-                            : "border-white/15 bg-black/50 text-white/75 hover:border-white/40"
+                        onClick={() => setGapDirection("stronger")}
+                        className={`rounded-md border px-2 py-1 text-[10px] font-black ${
+                          gapDirection === "stronger"
+                            ? "border-amber-300 bg-amber-400 text-black"
+                            : "border-white/15 bg-black/50 text-white/75"
                         }`}
                       >
-                        {c.shortLabel}
+                        ▲ Plus fort que {targetEntry ? targetEntry.name : "la cible"}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <input
-                type="text"
-                value={gapNote}
-                onChange={(ev) => setGapNote(ev.target.value)}
-                placeholder="Note sur l'écart (optionnel)"
-                className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
-              />
+                      <button
+                        type="button"
+                        onClick={() => setGapDirection("weaker")}
+                        className={`rounded-md border px-2 py-1 text-[10px] font-black ${
+                          gapDirection === "weaker"
+                            ? "border-sky-300 bg-sky-400 text-black"
+                            : "border-white/15 bg-black/50 text-white/75"
+                        }`}
+                      >
+                        ▼ Moins fort que {targetEntry ? targetEntry.name : "la cible"}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {presets.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setGapOverNext(Math.round(p.ratio * 1000) / 1000)}
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                            gapOverNext && Math.abs(gapOverNext - p.ratio) < 0.008
+                              ? gapDirection === "weaker"
+                                ? "border-sky-300 bg-sky-400 text-black"
+                                : "border-amber-300 bg-amber-400 text-black"
+                              : "border-white/15 bg-black/50 text-white/80"
+                          }`}
+                        >
+                          {p.shortLabel}
+                        </button>
+                      ))}
+                      <input
+                        type="text"
+                        placeholder="Libre : +8%, -25%, ×2, ÷3"
+                        onBlur={(ev) => {
+                          const parsed = parsePowerGapInputWithDirection(
+                            ev.target.value,
+                            gapDirection,
+                          );
+                          if (parsed !== null) {
+                            setGapOverNext(parsed.ratio);
+                            setGapDirection(parsed.direction);
+                          }
+                        }}
+                        className="w-36 rounded-md border border-white/15 bg-black/60 px-2 py-0.5 text-[10px] text-white"
+                      />
+                    </div>
+                    <div className="space-y-1 pt-1">
+                      <span className="block text-[10px] font-bold text-white/75">
+                        Degré de certitude de ton estimation :
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => {
+                          const active = gapConfidence === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => setGapConfidence(active ? undefined : c.id)}
+                              title={c.desc}
+                              className={`rounded-md border px-2 py-0.5 text-[10px] font-black transition ${
+                                active
+                                  ? c.activeBtnCls
+                                  : "border-white/15 bg-black/50 text-white/75 hover:border-white/40"
+                              }`}
+                            >
+                              {c.shortLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={gapNote}
+                      onChange={(ev) => setGapNote(ev.target.value)}
+                      placeholder="Note sur l'écart (optionnel)"
+                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
+                    />
+                  </>
+                );
+              })()}
             </div>
           )}
 
@@ -846,11 +937,19 @@ export function ProposalsInboxModal({
                         BP → {c.officialPowerNote || "(retiré)"}
                       </span>
                     )}
-                    {c.gapOverNext && (
-                      <span className="rounded-md border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-bold text-amber-200">
-                        Écart → {formatPowerGapRatio(c.gapOverNext)}
-                      </span>
-                    )}
+                    {c.gapOverNext && (() => {
+                      const badge = formatIntuitiveGapBadge(
+                        c.gapOverNext,
+                        c.gapTargetId ? `#${c.gapTargetId}` : undefined,
+                        c.gapNote,
+                        c.gapDirection ?? "stronger",
+                      );
+                      return (
+                        <span className={`rounded-md border px-2 py-0.5 font-bold ${badge.cls}`}>
+                          {badge.label}
+                        </span>
+                      );
+                    })()}
                     {c.gapConfidence && (() => {
                       const conf = getGapConfidenceMeta(c.gapConfidence);
                       return conf ? (

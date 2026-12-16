@@ -27,6 +27,7 @@ import {
   type PowerConsensusSnapshot,
   type PowerConsensusTierId,
   type PowerGapConfidence,
+  type PowerGapDirection,
   type PwsSpeedTier,
 } from "@/lib/power-consensus-shared";
 
@@ -38,6 +39,7 @@ export type {
   PowerConsensusSnapshot,
   PowerConsensusTierId,
   PowerGapConfidence,
+  PowerGapDirection,
   PwsSpeedTier,
 };
 
@@ -89,8 +91,12 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   reviewNote?: string;
   needsReview?: boolean;
   faqSlug?: string;
-  /** Relative power multiplier over the next entry directly below in the list (>= 1.0, only when no official BP) */
+  /** Relative power multiplier over the next entry below OR over gapTargetId (>= 1.0, only when no official BP) */
   gapOverNext?: number;
+  /** Optional explicit entry ID referenced for the power gap (instead of the entry directly below) */
+  gapTargetId?: string;
+  /** Direction of comparison vs gapTargetId ("stronger" = X×/+% stronger, "weaker" = X×/-% weaker) */
+  gapDirection?: PowerGapDirection;
   /** Intuitive certainty level displayed next to the gap badge (e.g. "certain", "pas-trop-sur") */
   gapConfidence?: PowerGapConfidence;
   /** Optional uncertainty range lower bound (>= 1.0) */
@@ -120,6 +126,8 @@ export interface PowerConsensusEntryOverride {
   needsReview?: boolean;
   faqSlug?: string;
   gapOverNext?: number;
+  gapTargetId?: string;
+  gapDirection?: PowerGapDirection;
   gapConfidence?: PowerGapConfidence;
   gapMin?: number;
   gapMax?: number;
@@ -4468,6 +4476,12 @@ export async function savePowerConsensusConfig(
       if (typeof ov.gapOverNext === "number" && Number.isFinite(ov.gapOverNext) && ov.gapOverNext >= 1) {
         cleaned.gapOverNext = Math.min(1e9, Math.round(ov.gapOverNext * 1000) / 1000);
       }
+      if (typeof ov.gapTargetId === "string" && ov.gapTargetId.trim() && ov.gapTargetId.trim() !== id) {
+        cleaned.gapTargetId = ov.gapTargetId.trim().slice(0, 120);
+      }
+      if (ov.gapDirection === "stronger" || ov.gapDirection === "weaker") {
+        cleaned.gapDirection = ov.gapDirection;
+      }
       if (typeof ov.gapConfidence === "string" && VALID_GAP_CONFIDENCE_LEVELS.has(ov.gapConfidence as PowerGapConfidence)) {
         cleaned.gapConfidence = ov.gapConfidence as PowerGapConfidence;
       }
@@ -5454,6 +5468,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       needsReview: ov.needsReview ?? false,
       faqSlug: ov.faqSlug || undefined,
       gapOverNext: ov.gapOverNext,
+      gapTargetId: ov.gapTargetId,
+      gapDirection: ov.gapDirection,
       gapConfidence: ov.gapConfidence,
       gapMin: ov.gapMin,
       gapMax: ov.gapMax,

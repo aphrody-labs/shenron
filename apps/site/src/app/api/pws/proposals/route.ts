@@ -170,6 +170,16 @@ export async function POST(req: NextRequest) {
     cleanChanges.gapOverNext = Math.min(1e9, Math.round(rawChanges.gapOverNext * 1000) / 1000);
   }
   if (
+    typeof rawChanges.gapTargetId === "string" &&
+    rawChanges.gapTargetId.trim() &&
+    rawChanges.gapTargetId.trim() !== body.entryId.trim()
+  ) {
+    cleanChanges.gapTargetId = rawChanges.gapTargetId.trim().slice(0, 120);
+  }
+  if (rawChanges.gapDirection === "stronger" || rawChanges.gapDirection === "weaker") {
+    cleanChanges.gapDirection = rawChanges.gapDirection;
+  }
+  if (
     typeof rawChanges.gapConfidence === "string" &&
     VALID_GAP_CONFIDENCE_LEVELS.has(rawChanges.gapConfidence as PowerGapConfidence)
   ) {

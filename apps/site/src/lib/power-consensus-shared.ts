@@ -540,6 +540,8 @@ export interface PowerGapPreset {
   cls: string;
 }
 
+export type PowerGapDirection = "stronger" | "weaker";
+
 export type PowerGapConfidence =
   | "certain"
   | "tres-probable"
@@ -642,38 +644,86 @@ export function computeConfidenceBounds(
 }
 
 /**
- * Produces an intuitive, plain-French badge describing how much stronger an entry is
- * compared to the character immediately below it in the ranking.
+ * Produces an intuitive, plain-French badge describing how much stronger OR weaker an entry is
+ * compared to either the character directly below it or any explicitly referenced character.
  */
 export function formatIntuitiveGapBadge(
   ratio: number,
-  nextEntryName?: string,
+  targetEntryName?: string,
   gapNote?: string,
+  direction: PowerGapDirection = "stronger",
 ): {
   label: string;
   compactLabel: string;
   tooltip: string;
   cls: string;
 } {
-  const r = formatPowerGapRatio(ratio);
-  const shortNext =
-    nextEntryName && nextEntryName.length > 20
-      ? `${nextEntryName.slice(0, 19).trim()}…`
-      : nextEntryName;
-  const fullTarget = nextEntryName ? `par rapport à ${nextEntryName}` : "par rapport au rang juste en dessous";
+  const shortTarget =
+    targetEntryName && targetEntryName.length > 22
+      ? `${targetEntryName.slice(0, 21).trim()}…`
+      : targetEntryName;
+  const fullTarget = targetEntryName
+    ? `par rapport à ${targetEntryName}`
+    : "par rapport au rang juste en dessous";
   const noteSuffix = gapNote ? ` — ${gapNote}` : "";
 
   if (ratio <= 1.005) {
     return {
-      label: shortNext ? `= Même niveau que ${shortNext}` : "= Même niveau",
+      label: shortTarget ? `= Même niveau que ${shortTarget}` : "= Même niveau",
       compactLabel: "= Même niveau",
-      tooltip: `Même niveau (${r}) ${fullTarget}${noteSuffix}`,
+      tooltip: `Même niveau (= 1×) ${fullTarget}${noteSuffix}`,
       cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
     };
   }
+
+  if (direction === "weaker") {
+    const pctLess = Math.round((1 - 1 / ratio) * 1000) / 10;
+    const pctStr = `${Number.isInteger(pctLess) ? pctLess.toFixed(0) : pctLess.toFixed(1)}%`;
+    const multStr = formatPowerGapRatio(ratio).replace(/^×/, "");
+
+    if (ratio <= 1.08) {
+      return {
+        label: shortTarget ? `▼ Quasi égal à ${shortTarget} (-${pctStr})` : `▼ Quasi égal (-${pctStr})`,
+        compactLabel: `▼ -${pctStr}`,
+        tooltip: `Légèrement inférieur (-${pctStr}) ${fullTarget}${noteSuffix}`,
+        cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
+      };
+    }
+    if (ratio < 1.95) {
+      return {
+        label: shortTarget
+          ? `▼ ${pctStr} moins fort que ${shortTarget}`
+          : `▼ ${pctStr} moins fort`,
+        compactLabel: `▼ -${pctStr}`,
+        tooltip: `${pctStr} moins fort (÷${ratio.toFixed(2).replace(/\.?0+$/, "")}) ${fullTarget}${noteSuffix}`,
+        cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
+      };
+    }
+    if (ratio < 9.5) {
+      return {
+        label: shortTarget
+          ? `▼ ${multStr}× moins fort que ${shortTarget}`
+          : `▼ ${multStr}× moins fort`,
+        compactLabel: `▼ ÷${multStr}`,
+        tooltip: `${multStr}× moins fort (-${pctStr}) ${fullTarget}${noteSuffix}`,
+        cls: "border-indigo-400/55 bg-indigo-500/18 text-indigo-200",
+      };
+    }
+    return {
+      label: shortTarget
+        ? `▼ ${multStr}× moins fort que ${shortTarget}`
+        : `▼ Gouffre inférieur (÷${multStr})`,
+      compactLabel: `▼ ÷${multStr}`,
+      tooltip: `${multStr}× moins fort ${fullTarget}${noteSuffix}`,
+      cls: "border-purple-400/55 bg-purple-500/20 text-purple-200",
+    };
+  }
+
+  const r = formatPowerGapRatio(ratio);
+
   if (ratio <= 1.08) {
     return {
-      label: shortNext ? `▲ Quasi égal à ${shortNext} (${r})` : `▲ Quasi égal (${r})`,
+      label: shortTarget ? `▲ Quasi égal à ${shortTarget} (${r})` : `▲ Quasi égal (${r})`,
       compactLabel: `▲ Quasi égal (${r})`,
       tooltip: `Quasi égal, micro-avantage (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
@@ -681,7 +731,7 @@ export function formatIntuitiveGapBadge(
   }
   if (ratio <= 1.22) {
     return {
-      label: shortNext ? `▲ Un peu + fort que ${shortNext} (${r})` : `▲ Un peu + fort (${r})`,
+      label: shortTarget ? `▲ Un peu + fort que ${shortTarget} (${r})` : `▲ Un peu + fort (${r})`,
       compactLabel: `▲ Un peu + fort (${r})`,
       tooltip: `Légèrement plus fort (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
@@ -689,7 +739,7 @@ export function formatIntuitiveGapBadge(
   }
   if (ratio <= 1.45) {
     return {
-      label: shortNext ? `▲ Plus fort que ${shortNext} (${r})` : `▲ Plus fort (${r})`,
+      label: shortTarget ? `▲ Plus fort que ${shortTarget} (${r})` : `▲ Plus fort (${r})`,
       compactLabel: `▲ Plus fort (${r})`,
       tooltip: `Nettement plus fort (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
@@ -697,7 +747,7 @@ export function formatIntuitiveGapBadge(
   }
   if (ratio <= 1.85) {
     return {
-      label: shortNext ? `▲ Domine ${shortNext} (${r})` : `▲ Domine (${r})`,
+      label: shortTarget ? `▲ Domine ${shortTarget} (${r})` : `▲ Domine (${r})`,
       compactLabel: `▲ Domine (${r})`,
       tooltip: `Domination franche (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-amber-400/55 bg-amber-500/18 text-amber-200",
@@ -705,7 +755,7 @@ export function formatIntuitiveGapBadge(
   }
   if (ratio <= 2.6) {
     return {
-      label: shortNext ? `▲ ${r} plus fort que ${shortNext}` : `▲ ${r} plus fort`,
+      label: shortTarget ? `▲ ${r} plus fort que ${shortTarget}` : `▲ ${r} plus fort`,
       compactLabel: `▲ ${r} + fort`,
       tooltip: `Écrase son adversaire (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-orange-400/55 bg-orange-500/18 text-orange-200",
@@ -713,19 +763,94 @@ export function formatIntuitiveGapBadge(
   }
   if (ratio < 9.5) {
     return {
-      label: shortNext ? `▲ One-shot ${shortNext} (${r})` : `▲ One-shot (${r})`,
+      label: shortTarget ? `▲ One-shot ${shortTarget} (${r})` : `▲ One-shot (${r})`,
       compactLabel: `▲ One-shot (${r})`,
       tooltip: `One-shot / Gouffre (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
     };
   }
   return {
-    label: shortNext ? `▲ Gouffre sur ${shortNext} (${r})` : `▲ Gouffre (${r})`,
+    label: shortTarget ? `▲ Gouffre sur ${shortTarget} (${r})` : `▲ Gouffre (${r})`,
     compactLabel: `▲ Gouffre (${r})`,
     tooltip: `Gouffre colossal (${r}) ${fullTarget}${noteSuffix}`,
     cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
   };
 }
+
+export const POWER_GAP_WEAKER_PRESETS: readonly PowerGapPreset[] = [
+  {
+    id: "w-equal",
+    ratio: 1.0,
+    shortLabel: "= Même niveau",
+    label: "Égal / Même niveau (=)",
+    desc: "Strictement au même niveau (0 % d'écart)",
+    cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
+  },
+  {
+    id: "w-5pct",
+    ratio: 1 / 0.95,
+    shortLabel: "-5% moins fort",
+    label: "5 % moins fort",
+    desc: "Quasi égal, 5 % en dessous",
+    cls: "border-teal-400/55 bg-teal-500/20 text-teal-200",
+  },
+  {
+    id: "w-15pct",
+    ratio: 1 / 0.85,
+    shortLabel: "-15% moins fort",
+    label: "15 % moins fort",
+    desc: "Légèrement moins fort (-15 %)",
+    cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
+  },
+  {
+    id: "w-25pct",
+    ratio: 1 / 0.75,
+    shortLabel: "-25% moins fort",
+    label: "25 % moins fort",
+    desc: "Nettement inférieur (-25 %, soit 3/4 de sa force)",
+    cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
+  },
+  {
+    id: "w-33pct",
+    ratio: 1.5,
+    shortLabel: "-33% (÷1.5)",
+    label: "33 % moins fort (÷1.5)",
+    desc: "Un tiers plus faible (÷1.5)",
+    cls: "border-blue-400/55 bg-blue-500/20 text-blue-200",
+  },
+  {
+    id: "w-half",
+    ratio: 2.0,
+    shortLabel: "2× moins fort (-50%)",
+    label: "Deux fois moins fort (÷2 / -50%)",
+    desc: "Exactement la moitié de la puissance (ex. Freezer 50 % vs 100 %)",
+    cls: "border-indigo-400/55 bg-indigo-500/20 text-indigo-200",
+  },
+  {
+    id: "w-3x",
+    ratio: 3.0,
+    shortLabel: "3× moins fort (÷3)",
+    label: "Trois fois moins fort (÷3)",
+    desc: "En zone de one-shot face à la référence",
+    cls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
+  },
+  {
+    id: "w-10x",
+    ratio: 10.0,
+    shortLabel: "10× moins fort (÷10)",
+    label: "Dix fois moins fort (÷10)",
+    desc: "Palier entier en dessous (ex. Base vs Oozaru)",
+    cls: "border-purple-400/55 bg-purple-500/20 text-purple-200",
+  },
+  {
+    id: "w-50x",
+    ratio: 50.0,
+    shortLabel: "50× moins fort (÷50)",
+    label: "Cinquante fois moins fort (÷50)",
+    desc: "Gouffre colossal en dessous (ex. Base vs Super Saiyan)",
+    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+  },
+];
 
 export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
   {
@@ -832,17 +957,66 @@ export function formatPowerGapRatio(ratio: number): string {
  * Parses user input like "+12%", "12%", "1.15", "x2.5", "×50" into a clamped ratio >= 1.
  */
 export function parsePowerGapInput(raw: string): number | null {
+  const res = parsePowerGapInputWithDirection(raw);
+  return res ? res.ratio : null;
+}
+
+/**
+ * Parses signed/directional power inputs:
+ * - "+15%", "15%", "×2", "x50" -> { ratio, direction: "stronger" }
+ * - "-25%", "÷2", "/3", "-×4", "0.5" -> { ratio, direction: "weaker" }
+ */
+export function parsePowerGapInputWithDirection(
+  raw: string,
+  defaultDirection: PowerGapDirection = "stronger",
+): { ratio: number; direction: PowerGapDirection } | null {
   const s = raw.trim().replace(/,/g, ".").replace(/\s+/g, "");
   if (!s) return null;
+
+  if (s.startsWith("-") && s.endsWith("%")) {
+    const pct = Number.parseFloat(s.slice(1, -1));
+    if (!Number.isFinite(pct) || pct < 0 || pct >= 99.99) return null;
+    if (pct === 0) return { ratio: 1, direction: "weaker" };
+    return {
+      ratio: Math.min(1e9, Math.round((1 / (1 - pct / 100)) * 1000) / 1000),
+      direction: "weaker",
+    };
+  }
+
   if (s.endsWith("%")) {
+    const hasPlus = s.startsWith("+");
     const pct = Number.parseFloat(s.replace(/^[+]/, "").slice(0, -1));
     if (!Number.isFinite(pct) || pct < 0) return null;
-    return Math.min(1e9, Math.max(1, 1 + pct / 100));
+    const dir: PowerGapDirection = hasPlus ? "stronger" : defaultDirection;
+    if (dir === "weaker") {
+      if (pct >= 99.99) return null;
+      return {
+        ratio: pct === 0 ? 1 : Math.min(1e9, Math.round((1 / (1 - pct / 100)) * 1000) / 1000),
+        direction: "weaker",
+      };
+    }
+    return { ratio: Math.min(1e9, Math.max(1, 1 + pct / 100)), direction: "stronger" };
   }
-  const cleaned = s.replace(/^[x×]/i, "");
+
+  if (/^(÷|\/|-x|-×)/i.test(s)) {
+    const cleaned = s.replace(/^(÷|\/|-x|-×)/i, "");
+    const val = Number.parseFloat(cleaned);
+    if (!Number.isFinite(val) || val < 1) return null;
+    return { ratio: Math.min(1e9, val), direction: "weaker" };
+  }
+
+  const hasExplicitMult = /^[+x×]/i.test(s);
+  const cleaned = s.replace(/^[+x×]/i, "");
   const val = Number.parseFloat(cleaned);
-  if (!Number.isFinite(val) || val < 1) return null;
-  return Math.min(1e9, val);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  if (val < 1 && !hasExplicitMult) {
+    return {
+      ratio: Math.min(1e9, Math.round((1 / val) * 1000) / 1000),
+      direction: "weaker",
+    };
+  }
+  if (val < 1) return null;
+  return { ratio: Math.min(1e9, val), direction: defaultDirection };
 }
 
 export function describeCombatGap(
@@ -965,6 +1139,8 @@ export function computeHypotheticalLogPowers(
     tiedWithPrev?: boolean;
     tierId?: PowerConsensusTierId;
     gapOverNext?: number;
+    gapTargetId?: string;
+    gapDirection?: PowerGapDirection;
     gapConfidence?: PowerGapConfidence;
     gapMin?: number;
     gapMax?: number;
@@ -1049,8 +1225,13 @@ export function computeHypotheticalLogPowers(
       ratio = 1.0;
       ratioMin = 1.0;
       ratioMax = 1.0;
-    } else if (typeof cur.gapOverNext === "number" && Number.isFinite(cur.gapOverNext) && cur.gapOverNext >= 1) {
-      ratio = cur.gapOverNext;
+    } else if (
+      !cur.gapTargetId &&
+      typeof cur.gapOverNext === "number" &&
+      Number.isFinite(cur.gapOverNext) &&
+      cur.gapOverNext >= 1
+    ) {
+      ratio = cur.gapDirection === "weaker" ? 1 : cur.gapOverNext;
       if (cur.gapConfidence) {
         const bounds = computeConfidenceBounds(ratio, cur.gapConfidence);
         ratioMin = bounds.gapMin;
@@ -1108,6 +1289,53 @@ export function computeHypotheticalLogPowers(
     logMinById.set(cur.id, currentLogMin);
     logMaxById.set(cur.id, currentLogMax);
     effectiveGapById.set(cur.id, ratio);
+  }
+
+  // Pass 2: Resolve explicit direct character mentions (gapTargetId + gapDirection "stronger" | "weaker")
+  // Iteratively propagate chained mentions (e.g. Base -> SSJ x50 -> SSJ2 x2 -> SSJ3 x4, or 50% = ÷2 of 100%)
+  // while NEVER overriding locked official BP anchors.
+  const directRefs = active.filter(
+    (e) =>
+      !isOfficialAnchorById.get(e.id) &&
+      Boolean(e.gapTargetId) &&
+      e.gapTargetId !== e.id &&
+      typeof e.gapOverNext === "number" &&
+      Number.isFinite(e.gapOverNext) &&
+      e.gapOverNext >= 1,
+  );
+  for (let pass = 0; pass < 8 && directRefs.length > 0; pass++) {
+    let changed = false;
+    for (const cur of directRefs) {
+      const targetId = cur.gapTargetId!;
+      const tLog = logPowerById.get(targetId);
+      if (tLog === undefined) continue;
+      const tMin = logMinById.get(targetId) ?? tLog;
+      const tMax = logMaxById.get(targetId) ?? tLog;
+
+      const r = cur.gapOverNext!;
+      const bounds = cur.gapConfidence
+        ? computeConfidenceBounds(r, cur.gapConfidence)
+        : {
+            gapMin:
+              typeof cur.gapMin === "number" && cur.gapMin >= 1 ? Math.min(r, cur.gapMin) : r,
+            gapMax:
+              typeof cur.gapMax === "number" && cur.gapMax >= r ? cur.gapMax : r,
+          };
+
+      const isWeaker = cur.gapDirection === "weaker";
+      const nextLog = isWeaker ? tLog - Math.log10(r) : tLog + Math.log10(r);
+      const nextMin = isWeaker ? tMin - Math.log10(bounds.gapMax) : tMin + Math.log10(bounds.gapMin);
+      const nextMax = isWeaker ? tMax - Math.log10(bounds.gapMin) : tMax + Math.log10(bounds.gapMax);
+
+      if (Math.abs((logPowerById.get(cur.id) ?? 0) - nextLog) > 1e-6) {
+        logPowerById.set(cur.id, nextLog);
+        logMinById.set(cur.id, nextMin);
+        logMaxById.set(cur.id, nextMax);
+        effectiveGapById.set(cur.id, r);
+        changed = true;
+      }
+    }
+    if (!changed) break;
   }
 
   return { logPowerById, logMinById, logMaxById, effectiveGapById, isOfficialAnchorById };
