@@ -4454,7 +4454,7 @@ export async function savePowerConsensusConfig(
       if (Array.isArray(ov.feats)) {
         cleaned.feats = ov.feats
           .filter((f): f is PowerConsensusFeatTag => VALID_FEAT_TAGS.has(f))
-          .slice(0, 6);
+          .slice(0, 40);
       }
       if (typeof ov.reviewNote === "string") cleaned.reviewNote = ov.reviewNote.trim().slice(0, 300);
       if (typeof ov.needsReview === "boolean") cleaned.needsReview = ov.needsReview;
@@ -5823,7 +5823,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       ...entry,
       tierId,
       speedTier: entry.speedTier ?? deriveDragonBallSpeed(tierId, entry.sagaId, hay),
-      feats: entry.feats && entry.feats.length > 0 ? entry.feats : deriveDefaultFeats({ ...entry, tierId }),
+      feats: entry.feats && entry.feats.length > 0 ? entry.feats : [],
     };
   });
 

@@ -69,78 +69,120 @@ export type PowerConsensusTierId = PwsTierCode;
 export type PowerConsensusScalingOp = ">" | ">=" | "≈" | "≫" | "one-shot";
 
 export type PowerConsensusFeatTag =
+  // Échelle & Capacité Destructrice
   | "multiversel"
   | "universel"
   | "galactique"
   | "solaire"
+  | "stellaire"
   | "planetaire"
-  | "hax"
+  | "lunaire"
+  // Physiologie & Survie
   | "immortalite"
   | "regeneration"
-  | "vitesse-mftl";
+  | "survie-espace"
+  | "zenkai-adaptation"
+  | "absorption"
+  | "fusion"
+  | "physiologie-abstraite"
+  | "endurance-infinie"
+  // Hax, Temps & Espace
+  | "hax"
+  | "hakai-effacement"
+  | "manipulation-temps"
+  | "bris-dimensionnel"
+  | "teleportation"
+  | "manipulation-realite"
+  | "manipulation-lois"
+  | "scellement"
+  | "transmutation"
+  | "bfr"
+  // Combat, Ki & Esprit
+  | "vitesse-mftl"
+  | "esquive-reflexe-ui"
+  | "puissance-degats-ue"
+  | "copie-techniques"
+  | "manipulation-ki"
+  | "telekinesie"
+  | "telepathie"
+  | "manipulation-mentale"
+  | "clonage-illusions"
+  | "echange-corps"
+  | "manipulation-ame"
+  | "manipulation-mort"
+  | "annulation-pouvoirs"
+  | "evolution-reactive"
+  | "toon-force";
+
+export type PowerConsensusFeatCategory =
+  | "Échelle & Destruction"
+  | "Physiologie & Survie"
+  | "Hax, Temps & Espace"
+  | "Combat, Ki & Esprit";
 
 export interface PowerConsensusFeatMeta {
   id: PowerConsensusFeatTag;
+  category: PowerConsensusFeatCategory;
   label: string;
   shortLabel: string;
   cls: string;
 }
 
 export const POWER_CONSENSUS_FEATS: readonly PowerConsensusFeatMeta[] = [
-  {
-    id: "multiversel",
-    label: "Multiversel / Cosmique",
-    shortLabel: "Multiversel",
-    cls: "border-amber-300/60 bg-amber-400/20 text-amber-200",
-  },
-  {
-    id: "universel",
-    label: "Destruction Universelle",
-    shortLabel: "Universel",
-    cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
-  },
-  {
-    id: "galactique",
-    label: "Niveau Galactique",
-    shortLabel: "Galactique",
-    cls: "border-violet-400/55 bg-violet-500/20 text-violet-200",
-  },
-  {
-    id: "solaire",
-    label: "Système Solaire",
-    shortLabel: "Solaire",
-    cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
-  },
-  {
-    id: "planetaire",
-    label: "Planétaire / Stellaire",
-    shortLabel: "Planétaire",
-    cls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
-  },
-  {
-    id: "hax",
-    label: "Hax / Hakai / Magie / Temps",
-    shortLabel: "Hax",
-    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
-  },
-  {
-    id: "immortalite",
-    label: "Immortalité / Invulnérabilité",
-    shortLabel: "Immortel",
-    cls: "border-yellow-300/55 bg-yellow-400/20 text-yellow-200",
-  },
-  {
-    id: "regeneration",
-    label: "Régénération cellulaire / magique",
-    shortLabel: "Régén.",
-    cls: "border-pink-400/55 bg-pink-500/20 text-pink-200",
-  },
-  {
-    id: "vitesse-mftl",
-    label: "Vitesse MFTL+ / Téléportation",
-    shortLabel: "MFTL+",
-    cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
-  },
+  // ── Échelle & Destruction ──
+  { id: "multiversel", category: "Échelle & Destruction", label: "Multiversel / Cosmique", shortLabel: "Multiversel", cls: "border-amber-300/60 bg-amber-400/20 text-amber-200" },
+  { id: "universel", category: "Échelle & Destruction", label: "Destruction Universelle / Macrocosme", shortLabel: "Universel", cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200" },
+  { id: "galactique", category: "Échelle & Destruction", label: "Niveau Galactique", shortLabel: "Galactique", cls: "border-violet-400/55 bg-violet-500/20 text-violet-200" },
+  { id: "solaire", category: "Échelle & Destruction", label: "Système Solaire", shortLabel: "Solaire", cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200" },
+  { id: "stellaire", category: "Échelle & Destruction", label: "Destruction Stellaire (Étoile)", shortLabel: "Stellaire", cls: "border-yellow-400/55 bg-yellow-500/20 text-yellow-200" },
+  { id: "planetaire", category: "Échelle & Destruction", label: "Destruction Planétaire", shortLabel: "Planétaire", cls: "border-orange-400/55 bg-orange-500/20 text-orange-200" },
+  { id: "lunaire", category: "Échelle & Destruction", label: "Destruction Lunaire", shortLabel: "Lunaire", cls: "border-amber-400/45 bg-amber-500/15 text-amber-200" },
+
+  // ── Physiologie & Survie ──
+  { id: "immortalite", category: "Physiologie & Survie", label: "Immortalité / Invulnérabilité", shortLabel: "Immortel", cls: "border-yellow-300/55 bg-yellow-400/20 text-yellow-200" },
+  { id: "regeneration", category: "Physiologie & Survie", label: "Régénération (cellulaire / magique)", shortLabel: "Régén.", cls: "border-pink-400/55 bg-pink-500/20 text-pink-200" },
+  { id: "survie-espace", category: "Physiologie & Survie", label: "Survie dans le vide spatial", shortLabel: "Vide spatial", cls: "border-indigo-400/55 bg-indigo-500/20 text-indigo-200" },
+  { id: "zenkai-adaptation", category: "Physiologie & Survie", label: "Zenkai / Adaptation au combat", shortLabel: "Zenkai", cls: "border-rose-400/55 bg-rose-500/20 text-rose-200" },
+  { id: "absorption", category: "Physiologie & Survie", label: "Absorption d'énergie / d'adversaires", shortLabel: "Absorption", cls: "border-purple-400/55 bg-purple-500/20 text-purple-200" },
+  { id: "fusion", category: "Physiologie & Survie", label: "Fusion (Potara / Métamol / Assimilation)", shortLabel: "Fusion", cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200" },
+  { id: "physiologie-abstraite", category: "Physiologie & Survie", label: "Physiologie abstraite / non-existante", shortLabel: "Abstrait", cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200" },
+  { id: "endurance-infinie", category: "Physiologie & Survie", label: "Endurance illimitée (Cyborg / Magie)", shortLabel: "Endurance ∞", cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" },
+
+  // ── Hax, Temps & Espace ──
+  { id: "hax", category: "Hax, Temps & Espace", label: "Hax / Pouvoir spécial hors force brute", shortLabel: "Hax", cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200" },
+  { id: "hakai-effacement", category: "Hax, Temps & Espace", label: "Hakai / Effacement d'existence", shortLabel: "Hakai", cls: "border-purple-400/65 bg-purple-500/25 text-purple-100" },
+  { id: "manipulation-temps", category: "Hax, Temps & Espace", label: "Manipulation du Temps (Saut / Rembobinage)", shortLabel: "Temps", cls: "border-sky-400/55 bg-sky-500/20 text-sky-200" },
+  { id: "bris-dimensionnel", category: "Hax, Temps & Espace", label: "Bris dimensionnel / Voyage interdimensionnel", shortLabel: "Dimensionnel", cls: "border-violet-400/55 bg-violet-500/20 text-violet-200" },
+  { id: "teleportation", category: "Hax, Temps & Espace", label: "Téléportation (Shunkan Idō / Kai-Kai)", shortLabel: "Téléportation", cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200" },
+  { id: "manipulation-realite", category: "Hax, Temps & Espace", label: "Manipulation de la Réalité", shortLabel: "Réalité", cls: "border-amber-300/60 bg-amber-500/20 text-amber-200" },
+  { id: "manipulation-lois", category: "Hax, Temps & Espace", label: "Manipulation des Lois / Concepts", shortLabel: "Lois", cls: "border-rose-400/55 bg-rose-500/20 text-rose-200" },
+  { id: "scellement", category: "Hax, Temps & Espace", label: "Scellement (Mafuba / Épée Z / Magie)", shortLabel: "Scellement", cls: "border-teal-400/55 bg-teal-500/20 text-teal-200" },
+  { id: "transmutation", category: "Hax, Temps & Espace", label: "Transmutation (Bonbon / Pétrification)", shortLabel: "Transmut.", cls: "border-pink-400/55 bg-pink-500/20 text-pink-200" },
+  { id: "bfr", category: "Hax, Temps & Espace", label: "BFR (Bannissement hors champ de bataille)", shortLabel: "BFR", cls: "border-slate-300/50 bg-slate-500/20 text-slate-200" },
+
+  // ── Combat, Ki & Esprit ──
+  { id: "vitesse-mftl", category: "Combat, Ki & Esprit", label: "Vitesse MFTL+ / Réflexes extrêmes", shortLabel: "MFTL+", cls: "border-sky-400/55 bg-sky-500/20 text-sky-200" },
+  { id: "esquive-reflexe-ui", category: "Combat, Ki & Esprit", label: "Esquive réflexe autonome (Ultra Instinct)", shortLabel: "Ultra Instinct", cls: "border-slate-200/65 bg-slate-300/20 text-white" },
+  { id: "puissance-degats-ue", category: "Combat, Ki & Esprit", label: "Montée en puissance par les dégâts (Ultra Ego)", shortLabel: "Ultra Ego", cls: "border-purple-400/60 bg-purple-500/25 text-purple-200" },
+  { id: "copie-techniques", category: "Combat, Ki & Esprit", label: "Copie instantanée de techniques / pouvoirs", shortLabel: "Copie", cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" },
+  { id: "manipulation-ki", category: "Combat, Ki & Esprit", label: "Maîtrise avancée du Ki / Barrières / Lames", shortLabel: "Ki avancé", cls: "border-amber-400/50 bg-amber-500/15 text-amber-200" },
+  { id: "telekinesie", category: "Combat, Ki & Esprit", label: "Télékinésie / Paralysie", shortLabel: "Télékinésie", cls: "border-indigo-400/50 bg-indigo-500/15 text-indigo-200" },
+  { id: "telepathie", category: "Combat, Ki & Esprit", label: "Télépathie / Lecture de pensées", shortLabel: "Télépathie", cls: "border-sky-400/45 bg-sky-500/15 text-sky-200" },
+  { id: "manipulation-mentale", category: "Combat, Ki & Esprit", label: "Manipulation mentale / Possession (Majin / Baby)", shortLabel: "Mental", cls: "border-rose-400/50 bg-rose-500/15 text-rose-200" },
+  { id: "clonage-illusions", category: "Combat, Ki & Esprit", label: "Clonage / Images rémanentes / Illusions", shortLabel: "Clones", cls: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200" },
+  { id: "echange-corps", category: "Combat, Ki & Esprit", label: "Échange de corps (Body Change)", shortLabel: "Body Change", cls: "border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-200" },
+  { id: "manipulation-ame", category: "Combat, Ki & Esprit", label: "Manipulation de l'âme / Esprit (Fission forcée)", shortLabel: "Âme / Fission", cls: "border-violet-400/55 bg-violet-500/20 text-violet-200" },
+  { id: "manipulation-mort", category: "Combat, Ki & Esprit", label: "Manipulation de la mort / Poison / Malédiction", shortLabel: "Mort / Poison", cls: "border-red-400/55 bg-red-500/20 text-red-200" },
+  { id: "annulation-pouvoirs", category: "Combat, Ki & Esprit", label: "Annulation / Neutralisation de pouvoirs", shortLabel: "Anti-Hax", cls: "border-orange-400/55 bg-orange-500/20 text-orange-200" },
+  { id: "evolution-reactive", category: "Combat, Ki & Esprit", label: "Évolution réactive continue en combat (Broly / Hit)", shortLabel: "Évolution", cls: "border-lime-400/55 bg-lime-500/20 text-lime-200" },
+  { id: "toon-force", category: "Combat, Ki & Esprit", label: "Toon Force / Logique Gag (Arale / DB début)", shortLabel: "Toon Force", cls: "border-yellow-300/60 bg-yellow-400/20 text-yellow-100" },
+];
+
+export const POWER_CONSENSUS_FEAT_CATEGORIES: readonly PowerConsensusFeatCategory[] = [
+  "Échelle & Destruction",
+  "Physiologie & Survie",
+  "Hax, Temps & Espace",
+  "Combat, Ki & Esprit",
 ];
 
 export const VALID_FEAT_TAGS = new Set<PowerConsensusFeatTag>(
@@ -385,44 +427,18 @@ export function getTierMeta(tierId: PowerConsensusTierId): {
   };
 }
 
-export function deriveDefaultFeats(entry: {
+/**
+ * Characters start with NO auto-assigned feats/attributes so the admin can curate
+ * them manually via the categorized checkbox list.
+ */
+export function deriveDefaultFeats(_entry: {
   tierId?: PowerConsensusTierId;
   wikiSlug: string;
   name: string;
   formLabel: string;
   justification: string;
 }): PowerConsensusFeatTag[] {
-  const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel} ${entry.justification}`.toLowerCase();
-  const tags: PowerConsensusFeatTag[] = [];
-  const def = entry.tierId ? getPwsTierDefinition(normalizePwsTierCode(entry.tierId) ?? "8-C") : null;
-  if (def && (def.group === "tier-0" || def.group === "tier-1" || def.code === "2-A" || def.code === "2-B" || def.code === "2-C")) {
-    tags.push("multiversel");
-  } else if (def && (def.code === "Low 2-C" || def.code === "High 3-A" || def.code === "3-A")) {
-    tags.push("universel");
-  } else if (def && (def.code === "3-B" || def.code === "3-C")) {
-    tags.push("galactique");
-  } else if (def && def.group === "tier-4") {
-    tags.push("solaire");
-  } else if (def && def.group === "tier-5") {
-    tags.push("planetaire");
-  }
-
-  if (/\b(hakai|destruction|temps|hit|guldo|babidi|buu|moro|zeno|ange|whis|vados|mafuba|dabra|janemba)\b/.test(hay)) {
-    tags.push("hax");
-  }
-  if (/\b(immortel|zamasu|garlic)\b/.test(hay)) {
-    tags.push("immortalite");
-  }
-  if (/\b(buu|boo|cell|piccolo|namek|zamasu|moro|metal-cooler)\b/.test(hay)) {
-    tags.push("regeneration");
-  }
-  if (
-    (def && (def.group === "tier-0" || def.group === "tier-1" || def.group === "tier-2")) ||
-    /\b(dyspo|whis|vados|instant|t[eé]l[eé]portation|ultra instinct)\b/.test(hay)
-  ) {
-    tags.push("vitesse-mftl");
-  }
-  return tags.slice(0, 3);
+  return [];
 }
 
 /**

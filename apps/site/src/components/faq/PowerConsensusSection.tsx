@@ -74,6 +74,7 @@ import {
   deriveDefaultTierId,
   detectScalingContradictions,
   getTierMeta,
+  POWER_CONSENSUS_FEAT_CATEGORIES,
   POWER_CONSENSUS_FEATS,
   POWER_GAP_PRESETS,
   PWS_MAJOR_TIER_GROUPS,
@@ -373,6 +374,7 @@ export function PowerConsensusSection({
 
   // Modals: Edit Entry, Edit Saga, Add Custom Entry
   const [editingEntry, setEditingEntry] = useState<ResolvedPowerConsensusEntry | null>(null);
+  const [featSearch, setFeatSearch] = useState("");
   const [editingSaga, setEditingSaga] = useState<PowerConsensusSagaMeta | null>(null);
   const [addingCustom, setAddingCustom] = useState(false);
   const [newEntryForm, setNewEntryForm] = useState<{
@@ -1946,14 +1948,18 @@ export function PowerConsensusSection({
               <select
                 value={featFilter}
                 onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
-                aria-label="Filtrer par exploit PWS"
-                className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
+                aria-label="Filtrer par exploit ou attribut PWS"
+                className="max-w-[14rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
               >
-                <option value="ALL">Tous les Exploits</option>
-                {POWER_CONSENSUS_FEATS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
+                <option value="ALL">Tous les Exploits &amp; Attributs</option>
+                {POWER_CONSENSUS_FEAT_CATEGORIES.map((cat) => (
+                  <optgroup key={cat} label={cat}>
+                    {POWER_CONSENSUS_FEATS.filter((f) => f.category === cat).map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
 
@@ -3644,30 +3650,79 @@ export function PowerConsensusSection({
                 </label>
               </div>
 
-              <div className="space-y-1.5">
-                <span className="font-semibold text-white/80">Exploits &amp; Attributs (Feats PWS)</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {POWER_CONSENSUS_FEATS.map((f) => {
-                    const currentFeats = editingEntry.feats ?? [];
-                    const active = currentFeats.includes(f.id);
-                    return (
+              <div className="space-y-2 rounded-xl border border-white/12 bg-black/45 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-white/90">
+                    Exploits &amp; Attributs (liste à cocher · {(editingEntry.feats ?? []).length} coché{(editingEntry.feats ?? []).length > 1 ? "s" : ""})
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={featSearch}
+                      onChange={(ev) => setFeatSearch(ev.target.value)}
+                      placeholder="Filtrer la liste..."
+                      className="w-36 rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
+                    />
+                    {(editingEntry.feats ?? []).length > 0 && (
                       <button
-                        key={f.id}
                         type="button"
-                        onClick={() => {
-                          const next = active
-                            ? currentFeats.filter((x) => x !== f.id)
-                            : [...currentFeats, f.id].slice(0, 6);
-                          setEditingEntry({ ...editingEntry, feats: next });
-                        }}
-                        className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
-                          active
-                            ? f.cls
-                            : "border-white/12 bg-white/[0.03] text-white/55 hover:text-white"
-                        }`}
+                        onClick={() => setEditingEntry({ ...editingEntry, feats: [] })}
+                        className="rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1 text-[10px] font-bold text-white/70 hover:text-rose-200"
                       >
-                        {f.shortLabel}
+                        Tout décocher
                       </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="max-h-56 space-y-3 overflow-y-auto pr-1">
+                  {POWER_CONSENSUS_FEAT_CATEGORIES.map((cat) => {
+                    const q = featSearch.trim().toLowerCase();
+                    const catItems = POWER_CONSENSUS_FEATS.filter(
+                      (f) =>
+                        f.category === cat &&
+                        (!q ||
+                          f.label.toLowerCase().includes(q) ||
+                          f.shortLabel.toLowerCase().includes(q)),
+                    );
+                    if (catItems.length === 0) return null;
+                    return (
+                      <div key={cat} className="space-y-1.5">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-amber-300/85">
+                          {cat}
+                        </p>
+                        <div className="grid gap-1.5 sm:grid-cols-2">
+                          {catItems.map((f) => {
+                            const currentFeats = editingEntry.feats ?? [];
+                            const checked = currentFeats.includes(f.id);
+                            return (
+                              <label
+                                key={f.id}
+                                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition ${
+                                  checked
+                                    ? `${f.cls} font-bold`
+                                    : "border-white/10 bg-white/[0.02] text-slate-300 hover:border-white/25 hover:text-white"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => {
+                                    const next = checked
+                                      ? currentFeats.filter((x) => x !== f.id)
+                                      : [...currentFeats, f.id];
+                                    setEditingEntry({ ...editingEntry, feats: next });
+                                  }}
+                                  className="h-3.5 w-3.5 shrink-0 accent-amber-400"
+                                />
+                                <span className="truncate" title={f.label}>
+                                  {f.label}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
