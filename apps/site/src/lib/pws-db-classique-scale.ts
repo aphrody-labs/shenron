@@ -27,7 +27,7 @@ import type {
  * db-classique ordering & metadata while preserving all custom imageUrl overrides and
  * all other sagas untouched. Any future admin save supersedes this calibration cleanly.
  */
-export const DB_CLASSIQUE_CALIBRATION_TIMESTAMP = "2026-12-16T19:00:00.000Z";
+export const DB_CLASSIQUE_CALIBRATION_TIMESTAMP = "2026-12-16T21:00:00.000Z";
 
 export interface DbClassiqueSeedEntry {
   id: string;
@@ -735,7 +735,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
     order: 29,
     name: "Tambourine",
     formLabel: "Assassin démoniaque de Piccolo Daimaō",
-    tierId: "High 7-C",
+    tierId: "5-C",
     officialPowerNote: null,
     gapOverNext: 1.0,
     gapTargetId: "pws-yajirobe-db",
@@ -749,7 +749,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
   "pws-yajirobe-db": {
     order: 30,
     tiedWithPrev: true,
-    tierId: "High 7-C",
+    tierId: "5-C",
     gapOverNext: 1.0,
     gapTargetId: "wiki-var-2551",
     gapDirection: "stronger",
@@ -761,7 +761,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
   },
   "pws-chaozu-23tb": {
     order: 31,
-    tierId: "High 7-C",
+    tierId: "5-C",
     gapOverNext: 1.5,
     gapTargetId: "pws-chaozu-22tb",
     gapDirection: "stronger",
@@ -773,7 +773,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
   },
   "pws-roi-chapa-23tb": {
     order: 32,
-    tierId: "High 7-C",
+    tierId: "5-C",
     gapOverNext: 1.0,
     gapTargetId: "pws-chaozu-23tb",
     gapDirection: "stronger",

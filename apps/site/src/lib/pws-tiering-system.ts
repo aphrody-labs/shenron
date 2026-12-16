@@ -911,10 +911,10 @@ export function deriveCalibratedPwsTierFromLogPower(
   logPower: number,
   entryId?: string,
 ): PwsTierCode {
-  if (logPower >= 27.72) return "1-C";
-  if (logPower >= 24.6) return "Low 1-C";
-  if (logPower >= 13.05) return "2-C";
-  if (logPower >= 12.65) return "Low 2-C";
+  if (logPower >= 22.95) return "1-C";
+  if (logPower >= 20.7) return "Low 1-C";
+  if (logPower >= 13.45) return "2-C";
+  if (logPower >= 13.05) return "Low 2-C";
   if (logPower >= 5.95) return "3-A";
   if (logPower >= 5.28) return "Low 4-C";
   if (logPower >= 4.08) return "High 5-A";
