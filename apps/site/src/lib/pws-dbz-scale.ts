@@ -32,7 +32,7 @@ import type {
  * 100% of custom imageUrl / feats / reviewNote overrides and all other sagas untouched.
  * Any future admin save supersedes this calibration cleanly.
  */
-export const DBZ_CALIBRATION_TIMESTAMP = "2026-12-16T18:00:00.000Z";
+export const DBZ_CALIBRATION_TIMESTAMP = "2026-12-16T19:00:00.000Z";
 
 export interface DbzSeedEntry {
   id: string;
@@ -669,37 +669,37 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   // =========================================================================
   // SAGA CYBORGS & CELL — Ordre intégral calibré (#1 à #35 actifs)
   // =========================================================================
-  "pws-gohan-ssj2": {
-    sagaId: "cell",
-    order: 1,
-    name: "Son Gohan Super Saiyan 2 (Enragé · Cell Game)",
-    formLabel: "SSJ2 Pleine Puissance · Sommet de la Saga Cell",
-    tierId: "3-A",
-    officialPowerNote: null,
-    gapOverNext: 1.25,
-    gapTargetId: "pws-super-perfect-cell",
-    gapDirection: "stronger",
-    gapConfidence: "tres-probable",
-    gapNote: "Enragé > Super Perfect Cell · Vainc le Solar Kamehameha même blessé à un bras",
-    justification:
-      "Éveil absolu du Super Saiyan 2 sous le choc du sacrifice de C-16 (Ch. 407-408) : surclasse totalement Cell Parfait 100 % et surpasse encore Super Perfect Cell. Même blessé au bras gauche avec son Ki tombé sous la moitié (Ch. 415), sa libération finale guidée par Goku (Kamehameha Père-Fils) désintègre Super Perfect Cell.",
-    source: "Manga DB T.34-35 Ch. 407-416",
-  },
   "pws-super-perfect-cell": {
     sagaId: "cell",
-    order: 2,
+    order: 1,
     name: "Super Perfect Cell",
-    formLabel: "Retour post-autodestruction · Zenkai Saiyan & Déplacement Instantané",
+    formLabel: "Retour post-autodestruction · Être le plus fort de la Saga Cell (Daizenshuu n°2 & Anime)",
+    tierId: "3-A",
+    officialPowerNote: null,
+    gapOverNext: 1.2,
+    gapTargetId: "pws-gohan-ssj2",
+    gapDirection: "stronger",
+    gapConfidence: "certain",
+    gapNote: "Daizenshuu n°2 & Anime DBZ : être le plus puissant de la Saga Cell après son Zenkai post-autodestruction (> Gohan SSJ2)",
+    justification:
+      "Régénéré à partir de son noyau intact avec un Zenkai Saiyan colossal (Ch. 413), Super Perfect Cell acquiert les éclairs du palier SSJ2, le Déplacement Instantané et est confirmé par le Daizenshuu n°2 et l'anime DBZ comme l'être le plus puissant de toute la Saga Cell, surpassant Gohan SSJ2 (qui ne l'emporte au Kamehameha Père-Fils que grâce à la diversion décisive de Vegeta).",
+    source: "Manga DB T.35 Ch. 413-416 · Daizenshuu n°2 · Anime DBZ",
+  },
+  "pws-gohan-ssj2": {
+    sagaId: "cell",
+    order: 2,
+    name: "Son Gohan Super Saiyan 2 (Enragé · Cell Game)",
+    formLabel: "SSJ2 Pleine Puissance · Écrase Cell Parfait 100 % · Sous Super Perfect Cell (Daizenshuu n°2)",
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 2.0,
     gapTargetId: "pws-perfect-cell",
     gapDirection: "stronger",
-    gapConfidence: "tres-probable",
-    gapNote: "Zenkai massif (×2 Cell Parfait 100 %) · Éclairs de niveau SSJ2",
+    gapConfidence: "certain",
+    gapNote: "×2 Cell Parfait 100 % · Vainc Super Perfect Cell au Kamehameha Père-Fils grâce à l'intervention de Vegeta",
     justification:
-      "Régénéré à partir de son noyau intact sans C-18, Cell reçoit un Zenkai Saiyan colossal le portant au palier SSJ2 (Ch. 413), acquiert le Déplacement Instantané et charge un Solar Kamehameha capable de détruire tout le système solaire (et menace cosmologique en continuité anime).",
-    source: "Manga DB T.35 Ch. 413-415",
+      "Éveil absolu du Super Saiyan 2 sous le choc du sacrifice de C-16 (Ch. 407-408) : surclasse totalement Cell Parfait 100 % (×2). Après le retour de Super Perfect Cell (confirmé comme le plus fort de la saga par le Daizenshuu n°2 et l'anime), Gohan blessé au bras l'emporte grâce au soutien spirituel de Goku et à l'attaque de diversion décisive de Vegeta (Ch. 415-416).",
+    source: "Manga DB T.34-35 Ch. 407-416 · Daizenshuu n°2",
   },
   "pws-perfect-cell": {
     sagaId: "cell",
@@ -1949,11 +1949,11 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     formLabel: "Potentiel libéré par Babidi · Égal à Goku SSJ2 Babidi",
     tierId: "3-A",
     officialPowerNote: null,
-    gapOverNext: 1.2,
+    gapOverNext: 1.5,
     gapTargetId: "pws-gohan-ssj2",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Strictement égal à Goku SSJ2 (Ch. 458) · Supérieur à Gohan SSJ2 Cell Game (Ch. 465)",
+    gapNote: "Strictement égal à Goku SSJ2 (Ch. 458) · Supérieur à Gohan SSJ2 Cell Game (Ch. 465) & Super Perfect Cell",
     justification:
       "En acceptant l'emprise de Babidi, Vegeta comble l'écart qui le séparait de Goku SSJ2 (Ch. 458) et surpasse Gohan SSJ2 du Cell Game selon Piccolo (Ch. 465). Son sacrifice (Final Explosion) ne suffit cependant pas à détruire Gros Buu.",
     source: "Manga DB T.38-39 Ch. 456-467",
@@ -1994,7 +1994,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     name: "Pan (4 ans · 28e Tenkaichi Budōkai)",
     formLabel: "Fille de Gohan & Videl · Post-Super Hero · Bat Goten Base (Anime Ep. 291)",
     hidden: false,
-    tierId: "3-A",
+    tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 1.25,
     gapTargetId: "pws-goten-28tb",
@@ -2265,7 +2265,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     order: 4.6,
     name: "Son Goten (Base · 28e Tenkaichi Budōkai)",
     formLabel: "Base ado (1 an après Super Hero · Pré-DBGT) · Légèrement au-dessus de sa base SH",
-    tierId: "3-A",
+    tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 25.0,
     gapTargetId: "pws-trunks-sh",
@@ -2283,7 +2283,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     formLabel: "Base ado (1 an après Super Hero · Pré-DBGT) · Égal à Goten Base 28e TB",
     tiedWithPrev: true,
     tieGroupLabel: "Égalité Goten & Trunks Base (28e TB · Post-Super Hero)",
-    tierId: "3-A",
+    tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 1.0,
     gapTargetId: "pws-goten-28tb",

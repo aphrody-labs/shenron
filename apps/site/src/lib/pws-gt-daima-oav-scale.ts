@@ -30,7 +30,7 @@ import type {
  * Saved admin configs older than this timestamp receive these calibrated sagas while
  * preserving 100% of custom imageUrl / feats / reviewNote overrides and pws-goku-100-ans-gt at #1.
  */
-export const GT_DAIMA_OAV_CALIBRATION_TIMESTAMP = "2026-12-16T18:00:00.000Z";
+export const GT_DAIMA_OAV_CALIBRATION_TIMESTAMP = "2026-12-16T19:00:00.000Z";
 
 export interface GtDaimaOavSeedEntry {
   id: string;
@@ -1244,33 +1244,33 @@ export const GT_DAIMA_OAV_SCALE_MAP: Record<string, GtDaimaOavScaleRule> = {
     sagaId: "films-dbz",
     order: 2,
     name: "Super Janemba (Forme Finale · Film 12)",
-    formLabel: "Démon de l'Autre Monde · Surclasse Goku SSJ3 & altère la réalité",
+    formLabel: "Démon de l'Autre Monde · Supérieur à Hirudegân & Buuhan · Surclasse Goku SSJ3",
     tierId: "2-C",
     officialPowerNote: null,
-    gapOverNext: 2.0,
-    gapTargetId: "pws-goku-ssj3",
+    gapOverNext: 1.5,
+    gapTargetId: "wiki-char-hirudegan",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Surclasse Goku SSJ3 & Vegeta SSJ2 dans l'Autre Monde · Altère les dimensions de l'Enfer",
+    gapNote: "Hiérarchie DBZ : Super Janemba > Hirudegân > Buuhan · Surclasse Goku SSJ3 & altère l'Autre Monde",
     justification:
-      "Incarnation du mal concentré de l'Autre Monde : sa transformation en Super Janemba écrase aisément Goku SSJ3 et Vegeta SSJ2 grâce à son épée dimensionnelle et sa téléportation moléculaire, forçant la naissance de Gogeta (Film DBZ n°12).",
-    source: "Film DBZ n°12 (Fusions)",
+      "Incarnation du mal concentré de l'Autre Monde : supérieur à Hirudegân et à Buuhan, sa transformation en Super Janemba écrase aisément Goku SSJ3 et Vegeta SSJ2 grâce à son épée dimensionnelle et sa téléportation moléculaire, forçant la naissance de Gogeta (Film DBZ n°12).",
+    source: "Film DBZ n°12 (Fusions) · Doctrine DBFR",
   },
   "wiki-char-hirudegan": {
     sagaId: "films-dbz",
     order: 3,
     name: "Hirudegân (Forme Finale · Film 13)",
-    formLabel: "Post-Kid Buu · Écrase Gotenks SSJ3 & Gohan Ultime · Vaincu par le Poing du Dragon",
+    formLabel: "Post-Kid Buu · Supérieur à Buuhan, inférieur à Super Janemba · Écrase Gohan Ultime & Gotenks SSJ3",
     tierId: "2-C",
     officialPowerNote: null,
-    gapOverNext: 1.5,
-    gapTargetId: "pws-goku-ssj3",
+    gapOverNext: 1.35,
+    gapTargetId: "pws-buuhan",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Post-Buu : écrase Gohan Ultime, Gotenks SSJ3 (Daizenshuu 6) & Vegeta SSJ2 · Battu par Goku SSJ3 Ryūken",
+    gapNote: "Hiérarchie DBZ : Super Janemba > Hirudegân > Buuhan · Écrase Gohan Ultime & Gotenks SSJ3 (Daizenshuu 6)",
     justification:
-      "Monstre géant konatsien : après sa mue en forme ailée, il terrasse Gotenks SSJ3 (Daizenshuu 6), Gohan Ultime et Vegeta SSJ2 ; seul Goku SSJ3 parvient à percer son corps grâce à l'attaque ultime du Poing du Dragon (Film DBZ n°13).",
-    source: "Film DBZ n°13 (L'Attaque du Dragon) · Daizenshuu 6",
+      "Monstre géant konatsien supérieur à Buuhan (et sous Super Janemba) : après sa mue en forme ailée, il terrasse Gotenks SSJ3 (Daizenshuu 6), Gohan Ultime et Vegeta SSJ2 ; seul Goku SSJ3 parvient à percer son corps grâce à l'attaque ultime du Poing du Dragon (Film DBZ n°13).",
+    source: "Film DBZ n°13 (L'Attaque du Dragon) · Daizenshuu 6 · Doctrine DBFR",
   },
   "wiki-char-aca": {
     sagaId: "films-dbz",

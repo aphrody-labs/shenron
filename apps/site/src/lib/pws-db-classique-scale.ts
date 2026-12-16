@@ -27,7 +27,7 @@ import type {
  * db-classique ordering & metadata while preserving all custom imageUrl overrides and
  * all other sagas untouched. Any future admin save supersedes this calibration cleanly.
  */
-export const DB_CLASSIQUE_CALIBRATION_TIMESTAMP = "2026-12-16T18:00:00.000Z";
+export const DB_CLASSIQUE_CALIBRATION_TIMESTAMP = "2026-12-16T19:00:00.000Z";
 
 export interface DbClassiqueSeedEntry {
   id: string;

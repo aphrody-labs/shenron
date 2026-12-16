@@ -30,7 +30,7 @@ import type {
  * Saved admin configs older than this timestamp receive the full coherent global ordering
  * while keeping #1..#6 locked untouched and preserving 100% of custom imageUrl/feats/reviewNotes.
  */
-export const GLOBAL_CALIBRATION_TIMESTAMP = "2026-12-16T18:00:00.000Z";
+export const GLOBAL_CALIBRATION_TIMESTAMP = "2026-12-16T19:00:00.000Z";
 
 /**
  * Immutable Top 6 global characters — NEVER modified, NEVER reordered, custom portraits preserved.
