@@ -50,9 +50,13 @@ import {
   TrendingUp,
   Trophy,
   Undo2,
+  Upload,
   X,
   Zap,
 } from "lucide-react";
+import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
+import { assetUrl } from "@/lib/assets";
+import { ADMIN_IMAGE_ACCEPT } from "@/lib/admin-image-upload";
 import type {
   PowerConsensusCustomEntry,
   PowerConsensusEntryOverride,
@@ -377,6 +381,12 @@ export function PowerConsensusSection({
   const [featSearch, setFeatSearch] = useState("");
   const [editingSaga, setEditingSaga] = useState<PowerConsensusSagaMeta | null>(null);
   const [addingCustom, setAddingCustom] = useState(false);
+  const [cropRequest, setCropRequest] = useState<{
+    file: File;
+    target: "edit" | "new";
+  } | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadImageError, setUploadImageError] = useState<string | null>(null);
   const [newEntryForm, setNewEntryForm] = useState<{
     name: string;
     formLabel: string;
@@ -1143,6 +1153,42 @@ export function PowerConsensusSection({
     setCustomEntries((prev) => prev.filter((c) => c.id !== entryId));
     setEditingEntry(null);
     setDirty(true);
+  }
+
+  async function handleCroppedImageUpload(cropped: File, target: "edit" | "new") {
+    setCropRequest(null);
+    setUploadingImage(true);
+    setUploadImageError(null);
+    try {
+      const form = new FormData();
+      form.append("file", cropped, cropped.name);
+      form.append("subdir", "pws");
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: form,
+      });
+      const data = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
+      if (!res.ok || !data.path) {
+        setUploadImageError(
+          data.error === "forbidden"
+            ? "Session admin requise pour envoyer une image."
+            : "Impossible d'envoyer l'image rognée. Réessaie.",
+        );
+        return;
+      }
+      const resolvedUrl = assetUrl(data.path) ?? data.path;
+      if (target === "edit") {
+        setEditingEntry((prev) =>
+          prev ? { ...prev, imageUrl: resolvedUrl, imageOrigin: "custom" } : prev,
+        );
+      } else {
+        setNewEntryForm((prev) => ({ ...prev, imageUrl: resolvedUrl }));
+      }
+    } catch {
+      setUploadImageError("Erreur réseau lors de l'envoi de l'image.");
+    } finally {
+      setUploadingImage(false);
+    }
   }
 
   function applySagaEdit(updated: PowerConsensusSagaMeta) {
@@ -3750,31 +3796,60 @@ export function PowerConsensusSection({
                 />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-[1fr_5rem] sm:items-end">
-                <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">URL de l&apos;image (Wiki, Dokkan, Legends ou perso)</span>
-                  <input
-                    value={editingEntry.imageUrl ?? ""}
-                    onChange={(ev) =>
-                      setEditingEntry({
-                        ...editingEntry,
-                        imageUrl: ev.target.value || null,
-                        imageOrigin: ev.target.value ? "custom" : editingEntry.imageOrigin,
-                      })
-                    }
-                    placeholder="https://..."
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
-                  />
-                </label>
-                <div className="h-14 w-14 overflow-hidden rounded-xl border border-white/15 bg-black/60">
-                  {editingEntry.imageUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={editingEntry.imageUrl}
-                      alt="Aperçu"
-                      className="h-full w-full object-cover object-top"
+              <div className="space-y-2 rounded-xl border border-cyan-400/25 bg-cyan-500/[0.05] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-cyan-200">
+                    Illustration du personnage (import sans limite de taille + rognage)
+                  </span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/55 bg-cyan-500/20 px-3 py-1.5 text-[11px] font-black text-cyan-100 transition hover:bg-cyan-500/35">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingImage ? "Envoi en cours..." : "Importer & Rogner"}
+                    <input
+                      type="file"
+                      accept={ADMIN_IMAGE_ACCEPT}
+                      disabled={uploadingImage}
+                      onChange={(ev) => {
+                        const file = ev.target.files?.[0];
+                        ev.target.value = "";
+                        if (!file) return;
+                        setUploadImageError(null);
+                        setCropRequest({ file, target: "edit" });
+                      }}
+                      className="hidden"
                     />
-                  )}
+                  </label>
+                </div>
+                {uploadImageError && (
+                  <p className="text-[11px] font-semibold text-rose-300">{uploadImageError}</p>
+                )}
+                <div className="grid gap-3 sm:grid-cols-[1fr_5rem] sm:items-end">
+                  <label className="block space-y-1">
+                    <span className="font-semibold text-white/75">
+                      Ou URL directe (Wiki, Dokkan, Legends ou perso)
+                    </span>
+                    <input
+                      value={editingEntry.imageUrl ?? ""}
+                      onChange={(ev) =>
+                        setEditingEntry({
+                          ...editingEntry,
+                          imageUrl: ev.target.value || null,
+                          imageOrigin: ev.target.value ? "custom" : editingEntry.imageOrigin,
+                        })
+                      }
+                      placeholder="https://..."
+                      className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
+                    />
+                  </label>
+                  <div className="h-16 w-16 overflow-hidden rounded-xl border border-white/20 bg-black/60">
+                    {editingEntry.imageUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={editingEntry.imageUrl}
+                        alt="Aperçu"
+                        className="h-full w-full object-cover object-top"
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -4052,17 +4127,56 @@ export function PowerConsensusSection({
                 </label>
               </div>
 
-              <label className="block space-y-1">
-                <span className="font-semibold text-white/80">URL d&apos;image</span>
-                <input
-                  value={newEntryForm.imageUrl}
-                  onChange={(ev) =>
-                    setNewEntryForm({ ...newEntryForm, imageUrl: ev.target.value })
-                  }
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
-                />
-              </label>
+              <div className="space-y-2 rounded-xl border border-fuchsia-400/25 bg-fuchsia-500/[0.05] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-fuchsia-200">
+                    Illustration (import sans limite de taille + rognage)
+                  </span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-400/55 bg-fuchsia-500/20 px-3 py-1.5 text-[11px] font-black text-fuchsia-100 transition hover:bg-fuchsia-500/35">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingImage ? "Envoi en cours..." : "Importer & Rogner"}
+                    <input
+                      type="file"
+                      accept={ADMIN_IMAGE_ACCEPT}
+                      disabled={uploadingImage}
+                      onChange={(ev) => {
+                        const file = ev.target.files?.[0];
+                        ev.target.value = "";
+                        if (!file) return;
+                        setUploadImageError(null);
+                        setCropRequest({ file, target: "new" });
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                {uploadImageError && (
+                  <p className="text-[11px] font-semibold text-rose-300">{uploadImageError}</p>
+                )}
+                <div className="grid gap-3 sm:grid-cols-[1fr_4.5rem] sm:items-end">
+                  <label className="block space-y-1">
+                    <span className="font-semibold text-white/75">Ou URL d&apos;image</span>
+                    <input
+                      value={newEntryForm.imageUrl}
+                      onChange={(ev) =>
+                        setNewEntryForm({ ...newEntryForm, imageUrl: ev.target.value })
+                      }
+                      placeholder="https://..."
+                      className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
+                    />
+                  </label>
+                  <div className="h-14 w-14 overflow-hidden rounded-xl border border-white/20 bg-black/60">
+                    {newEntryForm.imageUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={newEntryForm.imageUrl}
+                        alt="Aperçu"
+                        className="h-full w-full object-cover object-top"
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
 
               <label className="block space-y-1">
                 <span className="font-semibold text-white/80">Justification</span>
@@ -4227,6 +4341,17 @@ export function PowerConsensusSection({
       {/* ── MODAL 10: COMPLETE TIERING SYSTEM, SPEED & COSMOLOGY GUIDE ── */}
       {showTieringGuideModal && (
         <TieringGuideModal onClose={() => setShowTieringGuideModal(false)} />
+      )}
+
+      {/* ── MODAL 11: UNLIMITED-SIZE IMAGE CROPPER & R2 UPLOAD ── */}
+      {cropRequest && (
+        <ImageCropDialog
+          file={cropRequest.file}
+          defaultAspect="square"
+          aspectBadges={{ square: "Recommandé PWS" }}
+          onCancel={() => setCropRequest(null)}
+          onConfirm={(cropped) => void handleCroppedImageUpload(cropped, cropRequest.target)}
+        />
       )}
     </section>
   );
