@@ -38,6 +38,10 @@ const JOURNEY_EN: Record<Journey, { label: string; blurb: string }> = {
     label: "Works and broadcasts",
     blurb: "What to watch: episodes, movies, games, and the timeline that links them.",
   },
+  jeux: {
+    label: "Games",
+    blurb: "Dragon Ball video games catalog, Dragon Ball Legends HQ and Dokkan Battle.",
+  },
   archives: {
     label: "Books and archives",
     blurb: "The sources: manga, official databooks, Toriyama's words and the canon doctrine.",

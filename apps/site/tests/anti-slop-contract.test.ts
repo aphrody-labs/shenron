@@ -1098,7 +1098,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "utf8",
     );
     expect(messageXp).not.toContain("gain += regen.xp;");
-    expect(messageXp).toContain("+ regenBonusXp");
+    expect(messageXp).toMatch(/\+\s*regenBonusXp/);
 
     // AdSense publisher ID must stay aligned across public/ads.txt, production.env, and cloudflare.config.ts,
     // and PublicAdsScript must never deadlock Google's certified IAB TCF CMP behind the fallback consent banner.
@@ -1115,5 +1115,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(prodEnv).toContain(`NEXT_PUBLIC_ADSENSE_CLIENT=${expectedClient}`);
     expect(cfConfig).toContain(`NEXT_PUBLIC_ADSENSE_CLIENT: bindings.text("${expectedClient}")`);
     expect(publicAdsScript).not.toContain("getConsent().analytics");
+
+    // shenron-pull.service runs as root and supports either /etc/shenron/pull.env or
+    // /etc/shenron/cloudflare/api-token; mandatory LoadCredential= aborts startup whenever the
+    // token file is absent even if pull.env is configured.
+    const pullService = readFileSync(
+      join(REPO_ROOT, "infra", "systemd", "shenron-pull.service"),
+      "utf8",
+    );
+    expect(pullService).not.toMatch(/^LoadCredential=/m);
+    expect(pullService).toContain("EnvironmentFile=-/etc/shenron/pull.env");
+    expect(pullService).toContain(
+      "Environment=CLOUDFLARE_API_TOKEN_FILE=/etc/shenron/cloudflare/api-token",
+    );
   });
 });

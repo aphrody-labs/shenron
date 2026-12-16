@@ -159,7 +159,7 @@ describe("Profile Card banner overlays, new stats, and favorite/hated characters
     achievements: ["a1", "a2"],
     inventory: ["i1", "i2", "i3"],
     equipped: { card: "default", badge: null, color: null, title: null, banner: null },
-  } as Parameters<typeof renderOfficialProfileCardSvg>[0]["user"];
+  } as unknown as Parameters<typeof renderOfficialProfileCardSvg>[0]["user"];
 
   it("sanitizes bannerOverlay and supports all new stat keys", () => {
     expect(BANNER_OVERLAY_OPTIONS.some((o) => o.id === "noir")).toBe(true);

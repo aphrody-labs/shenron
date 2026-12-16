@@ -164,6 +164,14 @@ const rawChars = JSON.parse(readFileSync(snapshotPath, "utf8")) as RawCharacter[
 
 const fiches: Record<number, CharacterFicheRecord> = {};
 
+function normalizeCapabilityItems(
+  items: readonly (string | CharacterFicheCapabilityItem)[],
+): CharacterFicheCapabilityItem[] {
+  return items.map((item) =>
+    typeof item === "string" ? { nameFr: item, description: "" } : item,
+  );
+}
+
 for (const c of rawChars) {
   const missingCurated = MISSING_45_FICHES[c.id];
   const majorOverride = MAJOR_CHARACTER_OVERRIDES[c.id];
@@ -172,6 +180,8 @@ for (const c of rawChars) {
     fiches[c.id] = enrichFicheWithCorpus(
       {
         ...missingCurated,
+        techniques: normalizeCapabilityItems(missingCurated.techniques),
+        transformations: normalizeCapabilityItems(missingCurated.transformations),
         slug: c.slug || String(c.id),
       },
       { name: c.name, nameJa: c.name_ja, nameRomaji: c.name_romaji },

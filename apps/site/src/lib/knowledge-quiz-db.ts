@@ -414,13 +414,12 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
           subject: (QUIZ_SUBJECT_IDS as readonly string[]).includes(String(x.subject))
             ? (String(x.subject) as QuizSubject)
             : "dbz",
-          difficulty:
-            x.difficulty === "easy" ||
-            x.difficulty === "medium" ||
-            x.difficulty === "hard" ||
-            x.difficulty === "trap"
-              ? x.difficulty
-              : "medium",
+          difficulty: (x.difficulty === "easy" ||
+          x.difficulty === "medium" ||
+          x.difficulty === "hard" ||
+          x.difficulty === "trap"
+            ? x.difficulty
+            : "medium") as QuizDifficulty,
           correct: Boolean(x.correct),
           selectedIndex: Math.trunc(num(x.selectedIndex, -1)),
           correctIndex: Math.trunc(num(x.correctIndex, 0)),
@@ -647,13 +646,12 @@ export async function readQuizGlobalTelemetry(): Promise<QuizGlobalTelemetry> {
         .map((x) => ({
           id: String(x.id ?? ""),
           qid: String(x.qid ?? ""),
-          reason:
-            x.reason === "factual" ||
-            x.reason === "ambiguous" ||
-            x.reason === "typo" ||
-            x.reason === "duplicate"
-              ? x.reason
-              : "factual",
+          reason: (x.reason === "factual" ||
+          x.reason === "ambiguous" ||
+          x.reason === "typo" ||
+          x.reason === "duplicate"
+            ? x.reason
+            : "factual") as QuizQuestionReport["reason"],
           note: String(x.note ?? "").slice(0, 240),
           reporterId: String(x.reporterId ?? "guest"),
           createdAt: Math.max(0, Math.trunc(num(x.createdAt, 0))),

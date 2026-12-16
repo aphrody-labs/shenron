@@ -20,8 +20,10 @@ Environment=SHENRON_PULL_CREDENTIAL_CACHE=/run/shenron-pull/s3.json
 # issues a one-hour read-only credential scoped to server/.
 EnvironmentFile=-/etc/shenron/pull.env
 EnvironmentFile=-/etc/shenron/cloudflare/s3-renew.env
-LoadCredential=api-token:/etc/shenron/cloudflare/api-token
-Environment=CLOUDFLARE_API_TOKEN_FILE=/run/credentials/shenron-pull.service/api-token
+# Do not use LoadCredential= here: it is mandatory in systemd and aborts startup when n3
+# authenticates via /etc/shenron/pull.env instead of /etc/shenron/cloudflare/api-token.
+# The unit runs as root, so shenron-pull reads CLOUDFLARE_API_TOKEN_FILE directly when present.
+Environment=CLOUDFLARE_API_TOKEN_FILE=/etc/shenron/cloudflare/api-token
 RuntimeDirectory=shenron-pull
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes

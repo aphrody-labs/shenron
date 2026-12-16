@@ -6,9 +6,18 @@
  * Strictly grounded in SOUL.md (Manga original > Anime / Films > Daizenshuu /
  * Chōzenshū / V-Jump). Any unverified date or stat is marked "Non établi".
  */
-import type { CharacterFicheRecord } from "../../src/lib/character-fiches-enrichment";
+import type {
+  CharacterFicheCapabilityItem,
+  CharacterFicheRecord,
+} from "../../src/lib/character-fiches-enrichment";
 
-export type CuratedFicheSeed = Omit<CharacterFicheRecord, "slug">;
+export type CuratedFicheSeed = Omit<
+  CharacterFicheRecord,
+  "slug" | "techniques" | "transformations"
+> & {
+  techniques: Array<string | CharacterFicheCapabilityItem>;
+  transformations: Array<string | CharacterFicheCapabilityItem>;
+};
 
 export const MISSING_45_FICHES: Record<number, CuratedFicheSeed> = {
   396: {
