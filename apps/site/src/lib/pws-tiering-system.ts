@@ -885,12 +885,13 @@ export function getPwsTierDefinition(code: PwsTierCode): PwsTierDefinition {
  * Locked Top 6 (#7..N), derived purely from Dragon Ball Cosmology & verified feats (completely
  * independent of the locked Top 6 meta/crossover entries):
  *
- * - 1-C (6-D..9-D): Zamasu Infinite (6-D Hypertimeline), Beerus, 12 Angels, Daishinkan, Rymus,
- *   Zalama, Zeno, 28th TB, Kid Buu (> Daishinkan), DBGT Elite (Goku Base GT = Oob GT -> Gogeta SSJ4),
- *   and SDBH / Xenoverse (Infinite 6-D timelines, Crack of Time 7-D, Beat's World 8-D/9-D).
- * - Low 1-C (5-D): Neutral Space / World of Void / Super-Dimensional peak DBS (UI Sign TdP -> Black Frieza).
+ * - 1-C (6-D..9-D): 11 GoDs (Champa/9 GoDs/Beerus/Quitela), 12 Angels, Daishinkan, Rymus, Zalama,
+ *   Zeno, 28th TB, Kid Buu (> Daishinkan), ALL DBGT combatants (Ledgic -> Gogeta SSJ4, strictly
+ *   above DBS), and ALL SDBH / Xenoverse (Super Hearts -> Universal Tree -> LB Fusions).
+ * - Low 1-C (5-D): Neutral Space / World of Void / Super-Dimensional peak DBS (UI Sign TdP /
+ *   Belmod / Jiren / Broly LSSJ / Gogeta Blue / Moro / Granola / Gas / Super Hero / Black Frieza).
  * - 2-C (3..12 4-D Universes): Buuhan (Vice Shout), Hirudegarn, Daima SSJ3/SSJ4/Gomah, Super Janemba,
- *   Gogeta SSJ F12, Vegetto SSJ, BoG SSJG -> DBS -> Mid-DBGT.
+ *   Gogeta SSJ F12, Vegetto SSJ, BoG SSJG -> RF -> U6 -> Goku Black -> TdP up to SSBE -> Broly SSB.
  * - Low 2-C (1 4-D Space-Time): Super Buu / Gotenks SSJ3 (RoSaT space-time tear), Gohan Ultime,
  *   Goku SSJ3 Final (shakes Afterlife), Buutenks.
  * - 3-A (Finite 3-D Living Universe): Frieza 2nd Form (1M+ BP, DBZ Ep. 82 + Jump Gold Selection 5)
@@ -911,8 +912,8 @@ export function deriveCalibratedPwsTierFromLogPower(
   logPower: number,
   entryId?: string,
 ): PwsTierCode {
-  if (logPower >= 22.95) return "1-C";
-  if (logPower >= 20.7) return "Low 1-C";
+  if (logPower >= 24.9) return "1-C";
+  if (logPower >= 21.0) return "Low 1-C";
   if (logPower >= 13.45) return "2-C";
   if (logPower >= 13.05) return "Low 2-C";
   if (logPower >= 5.95) return "3-A";

@@ -32,7 +32,7 @@ import type {
  * 100% of custom imageUrl / feats / reviewNote overrides and all other sagas untouched.
  * Any future admin save supersedes this calibration cleanly.
  */
-export const DBZ_CALIBRATION_TIMESTAMP = "2026-12-16T21:00:00.000Z";
+export const DBZ_CALIBRATION_TIMESTAMP = "2026-12-16T22:00:00.000Z";
 
 export interface DbzSeedEntry {
   id: string;
@@ -542,7 +542,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   // =========================================================================
   "wiki-char-grand-roi-enma": {
     sagaId: "saiyan",
-    order: 12,
+    order: 14,
     name: "Grand Roi Enma (Enma Daiō)",
     formLabel: "Juge des Âmes de l'Autre Monde · Saga Saiyan",
     hidden: false,
@@ -633,7 +633,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "pws-goku-namek-3m",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Film 5 · Plus fort que sur Namek (base)",
+    gapNote: "Film 5 · Plus fort que sur Namek en base",
     justification:
       "Tortue Géniale confirme que Goku a encore progressé depuis Namek ; sa base rivalise avec Cooler 4e Forme réprimé, amenant Cooler à pressentir qu'il cache le Kaiōken.",
     source: "Film DBZ n°5 · Daizenshuu 6",
@@ -662,7 +662,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "pws-freezer-form2",
     gapDirection: "stronger",
     gapConfidence: "pas-trop-sur",
-    gapNote: "Film 5 · Escadron de Cooler (ajusté au-dessus de Gohan Namek)",
+    gapNote: "Film 5 · Escadron de Cooler (au-dessus de Gohan Namek)",
     justification:
       "L'escadron blindé de Cooler (Sauza, Neizu, Dore) domine nettement Gohan et Krilin post-Namek. Le WSJ 1991 indique 163 000 BP pour Neizu (et Dore en tête), mais ce chiffre contredit le film face à Gohan (> 200 000 BP sur Namek) et n'est donc pas verrouillé comme ancre officielle.",
     source: "Film DBZ n°5 · Weekly Shōnen Jump 1991 (comparatif)",
@@ -673,23 +673,23 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   // =========================================================================
   "pws-super-perfect-cell": {
     sagaId: "cell",
-    order: 2,
+    order: 1,
     name: "Super Perfect Cell",
     formLabel: "Retour post-autodestruction · Être le plus fort de la Saga Cell (Daizenshuu n°2 & Anime)",
     tierId: "3-A",
     officialPowerNote: null,
-    gapOverNext: 2,
-    gapTargetId: "pws-perfect-cell",
+    gapOverNext: 1.06667,
+    gapTargetId: "pws-gohan-ssj2",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Zenkai post-autodestruction (×2 Perfect Cell · aura SSJ2)",
+    gapNote: "Daizenshuu 2 & Anime · Être le plus fort de la saga Cell après résurrection",
     justification:
       "Régénéré à partir de son noyau intact avec un Zenkai Saiyan colossal (Ch. 413), Super Perfect Cell acquiert les éclairs du palier SSJ2, le Déplacement Instantané et est confirmé par le Daizenshuu n°2 et l'anime DBZ comme l'être le plus puissant de toute la Saga Cell, surpassant Gohan SSJ2 (qui ne l'emporte au Kamehameha Père-Fils que grâce à la diversion décisive de Vegeta).",
     source: "Manga DB T.35 Ch. 413-416 · Daizenshuu n°2 · Anime DBZ",
   },
   "pws-gohan-ssj2": {
     sagaId: "cell",
-    order: 1,
+    order: 2,
     name: "Son Gohan Super Saiyan 2 (Enragé · Cell Game)",
     formLabel: "SSJ2 Pleine Puissance · Écrase Cell Parfait 100 % · Sous Super Perfect Cell (Daizenshuu n°2)",
     tierId: "3-A",
@@ -698,7 +698,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "pws-gohan-ssj1-cell",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "SSJ2 Enragé · Colère du Cell Game (×4 SSJ1 · > Super Perfect Cell)",
+    gapNote: "SSJ2 Enragé · Colère du Cell Game (×4 SSJ1)",
     justification:
       "Éveil absolu du Super Saiyan 2 sous le choc du sacrifice de C-16 (Ch. 407-408) : surclasse totalement Cell Parfait 100 % (×2). Après le retour de Super Perfect Cell (confirmé comme le plus fort de la saga par le Daizenshuu n°2 et l'anime), Gohan blessé au bras l'emporte grâce au soutien spirituel de Goku et à l'attaque de diversion décisive de Vegeta (Ch. 415-416).",
     source: "Manga DB T.34-35 Ch. 407-416 · Daizenshuu n°2",
@@ -775,7 +775,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "pws-super-trunks-g3",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "2e passage Salle de l'Esprit et du Temps (×1,5 Piccolo Cell Game)",
+    gapNote: "2e passage SET (×1,5 Piccolo Cell Game)",
     tiedWithPrev: true,
     justification:
       "Après un second passage d'un an dans la Salle de l'Esprit et du Temps, Vegeta SSJ dépasse les 50 % de Goku montrés à Karine (Ch. 395) et résiste à égalité face à un Cell Junior (Ch. 407).",
@@ -1118,7 +1118,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "wiki-char-c-17-futur",
     gapDirection: "stronger",
     gapConfidence: "probable",
-    gapNote: "TV Special Anime · Post-entraînement manchot (égal aux cyborgs individuellement)",
+    gapNote: "TV Special Anime · Égal aux cyborgs du futur individuellement",
     justification:
       "Dernier défenseur de la Terre dans le futur de Trunks ; plus puissant que Trunks SSJ à son premier voyage dans le passé, mais battu par C-17 Futur (qui n'avait utilisé que moins de 50 % lors de leur duel précédent).",
     source: "Manga DB Chapitre Spécial (L'Histoire de Trunks)",
@@ -1520,16 +1520,16 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   // =========================================================================
   "pws-kid-buu": {
     sagaId: "majin-buu",
-    order: 3,
+    order: 1,
     name: "Kid Buu (Majin Buu Pur)",
     formLabel: "Forme originelle · Vraie puissance non bridée · Palier référence > Daishinkan & DBS",
-    tierId: "2-C",
+    tierId: "1-C",
     officialPowerNote: null,
-    gapOverNext: 3,
-    gapTargetId: "pws-super-buu-base",
-    gapDirection: "stronger",
+    gapOverNext: 1.11111,
+    gapTargetId: "pws-goku-base-gt",
+    gapDirection: "weaker",
     gapConfidence: "tres-probable",
-    gapNote: "Majin Buu Pur · ×3 Super Buu (> Buuhan · Anime Ep. 278-279)",
+    gapNote: "Majin Buu Pur · Palier absolu au-dessus du Daishinkan & DBS, dépassé par Goku & Oob début GT",
     tiedWithPrev: true,
     justification:
       "Forme originelle et la plus puissante de Majin Buu une fois libéré de l'influence inhibitrice des Kaio Shins (FAQ Kid Buu DBFR, Anime DBZ Ep. 278-279, guides officiels). Dans la chronologie unifiée DBFR (DBS → 28e TB → DBGT), Kid Buu surpasse le Grand Prêtre (Daishinkan) et l'ensemble de DBS et sert de palier référence que Goku Base et Oob dépassent enfin au début de DBGT ; durant l'arc Buu, Kid Buu s'amusait face à Goku SSJ3 sans déployer sa pleine puissance.",
@@ -1537,16 +1537,16 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-eoz": {
     sagaId: "majin-buu",
-    order: 18,
+    order: 2,
     name: "Son Goku (Base · 28e Tenkaichi Budōkai)",
     formLabel: "Fin de Z (10 ans après Kid Buu · Post-DBS / Pré-DBGT) · Approche le palier Kid Buu",
-    tierId: "3-A",
+    tierId: "1-C",
     officialPowerNote: null,
-    gapOverNext: 20,
+    gapOverNext: 1.09091,
     gapTargetId: "pws-kid-buu",
     gapDirection: "weaker",
     gapConfidence: "tres-probable",
-    gapNote: "28e TB · Base (×20 sa base fin Buu · canalise le SSJ contre Oob)",
+    gapNote: "28e TB (Post-DBS) · Base amplifiée juste sous Kid Buu, au-dessus d'Oob 28e TB",
     tiedWithPrev: true,
     justification:
       "Sur la frise chronologique DBFR, le 28e Tenkaichi Budōkai se déroule 10 ans après Kid Buu, soit APRÈS l'ensemble de Dragon Ball Super et 5 ans avant DBGT. Goku Base y frôle déjà le niveau de Kid Buu en affrontant Oob, avant que leurs 5 années d'entraînement commun ne leur fassent dépasser ce palier au début de DBGT (Ch. 518-519).",
@@ -1554,16 +1554,16 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-vegeta-eoz": {
     sagaId: "majin-buu",
-    order: 19,
+    order: 3,
     tiedWithPrev: true,
     tieGroupLabel: "Égalité Fin de Z (28e TB · Post-DBS / Pré-DBGT)",
-    tierId: "3-A",
+    tierId: "1-C",
     officialPowerNote: null,
     gapOverNext: 1,
     gapTargetId: "pws-goku-eoz",
     gapDirection: "stronger",
     gapConfidence: "probable",
-    gapNote: "28e TB · Base (= Goku 28e TB)",
+    gapNote: "28e TB (Post-DBS) · Rival et égal de Goku 28e TB",
     justification:
       "Demande à participer au 28e Tenkaichi Budōkai pour affronter Goku ; demeure l'égal de Goku en forme de base dans la continuité unifiée DBFR (post-DBS, pré-DBGT).",
     source: "Manga DB T.42 Ch. 518-519 · Chronologie DBFR",
@@ -1573,13 +1573,13 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     order: 4,
     name: "Oob (Enfant · Colère au 28e Tenkaichi Budōkai)",
     formLabel: "Réincarnation de Kid Buu · Se rapproche du niveau de Kid Buu sans encore l'égaler",
-    tierId: "2-C",
+    tierId: "1-C",
     officialPowerNote: null,
-    gapOverNext: 1,
-    gapTargetId: "pws-kid-buu",
-    gapDirection: "stronger",
+    gapOverNext: 1.1,
+    gapTargetId: "pws-goku-eoz",
+    gapDirection: "weaker",
     gapConfidence: "certain",
-    gapNote: "28e TB en colère · Réincarnation exacte de Kid Buu",
+    gapNote: "28e TB en colère · Se rapproche du palier Kid Buu sans l'égaler encore",
     tiedWithPrev: true,
     justification:
       "Réincarnation humaine de Majin Buu Pur. Absent du niveau de Kid Buu durant DBS (arc Moro) et encore en deçà au 28e Tenkaichi Budōkai, sa colère provoquée par Goku lui permet néanmoins de s'approcher du niveau de Kid Buu (Ch. 518-519) — convainquant Goku de l'entraîner 5 ans pour dépasser ce palier au début de DBGT.",
@@ -1587,7 +1587,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-vegetto-ssj": {
     sagaId: "majin-buu",
-    order: 1,
+    order: 6,
     name: "Vegetto (Super Saiyan)",
     formLabel: "Fusion Potara SSJ · Sommet des guerriers de l'arc Buu (hors Kid Buu non bridé)",
     tierId: "2-C",
@@ -1596,7 +1596,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "wiki-var-2309",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Super Vegetto (×50 Vegetto Base)",
+    gapNote: "Super Vegetto (×50 Vegetto Base · Potara > Métamol)",
     tiedWithPrev: true,
     justification:
       "Fusion Potara (formule DBFR Vados : ((A+B)×10)×[boost de rivalité estimé ~×20], supérieure à la fusion Métamol (A+B)×5), multipliée par ×50 en Super Saiyan (SEG). Domine et humilie Buuhan sans jamais forcer (Ch. 504-506), mais reste en dessous du Super Saiyan God de Battle of Gods (Goku Ep. 5).",
@@ -1604,7 +1604,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-var-2309": {
     sagaId: "majin-buu",
-    order: 2,
+    order: 9,
     name: "Vegetto (Base)",
     formLabel: "Fusion Potara (Goku + Vegeta) · Domine Buuhan dès sa forme de base",
     tierId: "2-C",
@@ -1621,16 +1621,16 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-buff-buu": {
     sagaId: "majin-buu",
-    order: 5,
+    order: 10,
     name: "Super Buu (Kaio Shin du Sud absorbé · Buff Buu)",
     formLabel: "Forme musclée transitoire · Force brute supérieure à Buuhan, vitesse réduite",
     tierId: "2-C",
     officialPowerNote: null,
-    gapOverNext: 1,
-    gapTargetId: "pws-kid-buu",
+    gapOverNext: 1.19923,
+    gapTargetId: "pws-buuhan",
     gapDirection: "stronger",
     gapConfidence: "probable",
-    gapNote: "Kaio Shin du Sud absorbé (= Kid Buu en puissance brute)",
+    gapNote: "Kaio Shin du Sud absorbé · Ki en hausse au-dessus de Buuhan (Ch. 507)",
     tiedWithPrev: true,
     justification:
       "État transitoire avant le retour à Majin Buu Pur : Goku et Vegeta sentent son Ki monter brutalement (Ch. 508), mais le site officiel compare cette forme musclée au SSJ Grade 3 de Trunks (hypertrophie freinant la vitesse et très loin de la vraie puissance de Kid Buu).",
@@ -1638,7 +1638,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-buuhan": {
     sagaId: "majin-buu",
-    order: 7,
+    order: 11,
     name: "Super Buu (Gohan Absorbé · Buuhan)",
     formLabel: "Gohan Ultime + Piccolo + Goten + Trunks absorbés",
     tierId: "2-C",
@@ -1654,7 +1654,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-buutenks": {
     sagaId: "majin-buu",
-    order: 8,
+    order: 12,
     name: "Super Buu (Gotenks Absorbé · Buutenks)",
     formLabel: "Gotenks SSJ3 + Piccolo absorbés · Surclasse Gohan Ultime",
     tierId: "Low 2-C",
@@ -1670,24 +1670,24 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-ssj3": {
     sagaId: "majin-buu",
-    order: 6,
+    order: 13,
     name: "Son Goku Super Saiyan 3 (Combat final · Planète Kaio Shin)",
     formLabel: "Post-résurrection & Post-Vegetto · Non égal à Kid Buu (Kid Buu se retenait)",
     tiedWithPrev: true,
-    tierId: "2-C",
+    tierId: "Low 2-C",
     officialPowerNote: null,
-    gapOverNext: 1,
-    gapTargetId: "pws-kid-buu",
+    gapOverNext: 1.11111,
+    gapTargetId: "pws-gohan-ultime",
     gapDirection: "stronger",
     gapConfidence: "tres-probable",
-    gapNote: "Post-Vegetto · SSJ3 combat final (= Kid Buu)",
+    gapNote: "SSJ3 combat final · Inférieur à Kid Buu (règle DBFR · ne rivalise pas avec le vrai pic de Kid Buu)",
     justification:
       "Renforcé après sa résurrection par le Vieux Kaio Shin, Goku SSJ3 affronte Kid Buu sur la planète Kaio Shin (Ch. 510-514), mais Kid Buu s'amuse et ne libère pas sa vraie puissance ; Goku SSJ3 reste donc loin du véritable palier de Kid Buu et s'épuise dans son corps vivant.",
     source: "Manga DB T.42 Ch. 510-514 · Anime DBZ Ep. 279-280 · Doctrine DBFR",
   },
   "pws-gohan-ultime": {
     sagaId: "majin-buu",
-    order: 9,
+    order: 14,
     name: "Son Gohan Ultime (Potentiel Libéré)",
     formLabel: "Rituel du Doyen Kaio Shin · Écrase Super Buu",
     tierId: "Low 2-C",
@@ -1704,7 +1704,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-buuccolo-gt": {
     sagaId: "majin-buu",
-    order: 10,
+    order: 15,
     name: "Super Buu (Buuccolo · Piccolo + Goten & Trunks)",
     formLabel: "Défusion de Gotenks dans Buutenks · Tome 42 Ch. 502",
     tierId: "Low 2-C",
@@ -1720,7 +1720,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-buuccolo-piccolo": {
     sagaId: "majin-buu",
-    order: 11,
+    order: 16,
     name: "Super Buu (Buuccolo · Piccolo seul absorbé)",
     formLabel: "Forme Piccolo dominante sans Goten & Trunks",
     tierId: "Low 2-C",
@@ -1737,7 +1737,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-super-buu-base": {
     sagaId: "majin-buu",
-    order: 12,
+    order: 17,
     name: "Super Buu (Base · Majin Buu Mal)",
     formLabel: "Buu Gris ayant absorbé Bon Buu · Corps adapté au combat",
     tierId: "Low 2-C",
@@ -1754,7 +1754,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-gotenks-ssj3": {
     sagaId: "majin-buu",
-    order: 13,
+    order: 18,
     name: "Gotenks Super Saiyan 3 (Post-SET)",
     formLabel: "Fusion Métamol (A+B)×5 · Post-Salle de l'Esprit et du Temps",
     tiedWithPrev: true,
@@ -1772,7 +1772,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-mr-buu-final": {
     sagaId: "majin-buu",
-    order: 14,
+    order: 19,
     tiedWithPrev: true,
     tieGroupLabel: "Égalité Super Buu / Gotenks SSJ3 / Mr. Buu Final",
     tierId: "Low 2-C",
@@ -1788,7 +1788,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-vegeta-ssj2-buu": {
     sagaId: "majin-buu",
-    order: 15,
+    order: 21,
     name: "Vegeta Super Saiyan 2 (Combat final · Planète Kaio Shin)",
     formLabel: "Nouveau corps (Dragon Box) & Post-Vegetto · Contre Kid Buu",
     tierId: "3-A",
@@ -1822,7 +1822,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-char-kaio-shin-du-sud": {
     sagaId: "majin-buu",
-    order: 16,
+    order: 20,
     name: "Kaio Shin du Sud",
     formLabel: "Le plus puissant des Kaio Shins · Absorbé par Kid Buu",
     tierId: "3-A",
@@ -1854,7 +1854,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-ssj-buu-final": {
     sagaId: "majin-buu",
-    order: 17,
+    order: 22,
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 8,
@@ -1869,7 +1869,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-gotenks-ssj1": {
     sagaId: "majin-buu",
-    order: 20,
+    order: 23,
     name: "Gotenks Super Saiyan (Post-SET)",
     formLabel: "Fusion Métamol SSJ1 post-SET · Super Ghost Kamikaze Attack",
     tierId: "3-A",
@@ -1885,7 +1885,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-ssj3-initial": {
     sagaId: "majin-buu",
-    order: 21,
+    order: 24,
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 4,
@@ -1900,7 +1900,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-fat-buu": {
     sagaId: "majin-buu",
-    order: 22,
+    order: 25,
     name: "Majin Buu (Gros Buu · Pleine colère initiale)",
     formLabel: "Forme éveillée · Monte de son niveau calme jusqu'à sa fureur avant scission",
     tiedWithPrev: true,
@@ -1918,7 +1918,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-evil-buu": {
     sagaId: "majin-buu",
-    order: 23,
+    order: 26,
     name: "Majin Buu Gris (Pur Mal · Scission)",
     formLabel: "Part maléfique expulsée par Gros Buu · Tome 41 Ch. 485",
     tierId: "3-A",
@@ -1934,7 +1934,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-gotenks-ssj1-preset": {
     sagaId: "majin-buu",
-    order: 24,
+    order: 27,
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 2.22222,
@@ -1948,7 +1948,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-good-buu-split": {
     sagaId: "majin-buu",
-    order: 25,
+    order: 28,
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 3,
@@ -1962,7 +1962,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-majin-vegeta": {
     sagaId: "majin-buu",
-    order: 26,
+    order: 29,
     name: "Majin Vegeta (Super Saiyan 2)",
     formLabel: "Potentiel libéré par Babidi · Égal à Goku SSJ2 Babidi",
     tierId: "3-A",
@@ -1979,7 +1979,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-ssj2-babidi": {
     sagaId: "majin-buu",
-    order: 27,
+    order: 30,
     tiedWithPrev: true,
     tieGroupLabel: "Égalité Goku SSJ2 / Majin Vegeta",
     tierId: "3-A",
@@ -1995,14 +1995,14 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-gohan-ssj2-buu": {
     sagaId: "majin-buu",
-    order: 29,
+    order: 31,
     tierId: "3-A",
     officialPowerNote: null,
-    gapOverNext: 1,
-    gapTargetId: "pws-super-perfect-cell",
+    gapOverNext: 2,
+    gapTargetId: "pws-perfect-cell",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "SSJ2 post-Zenkai Kibito (= Super Perfect Cell · sous colère Cell Game)",
+    gapNote: "SSJ2 post-Zenkai Kibito (×2 Perfect Cell · sous colère Cell Game)",
     tiedWithPrev: true,
     justification:
       "Gohan retrouve le SSJ2 devant Kibito au 25e TB mais Vegeta souligne qu'il était nettement plus fort 7 ans plus tôt contre Cell (Ch. 444, 455). Note la divergence entre Daizenshuu 2 et Daizenshuu 7 sur sa transformation exacte face à Dabra.",
@@ -2010,17 +2010,17 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-char-pan": {
     sagaId: "majin-buu",
-    order: 28,
+    order: 5,
     name: "Pan (4 ans · 28e Tenkaichi Budōkai)",
     formLabel: "Fille de Gohan & Videl · Post-Super Hero · Bat Goten Base (Anime Ep. 291)",
     hidden: false,
-    tierId: "3-A",
+    tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 20,
     gapTargetId: "pws-goten-28tb",
     gapDirection: "stronger",
     gapConfidence: "probable",
-    gapNote: "28e TB · ×20 Goten Base 28e TB",
+    gapNote: "28e TB (4 ans) · ×20 Goten Base 28e TB",
     tiedWithPrev: true,
     justification:
       "Malgré ses 4 ans, Pan a poursuivi son entraînement quotidien avec Piccolo depuis Super Hero, fait le tour du monde en un temps record et bat Goten Base au 28e Tenkaichi Budōkai (Anime DBZ Ep. 289-291, Ch. 518).",
@@ -2028,7 +2028,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-super-kaioken": {
     sagaId: "majin-buu",
-    order: 32,
+    order: 34,
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 2,
@@ -2043,7 +2043,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-char-kibito-shin": {
     sagaId: "majin-buu",
-    order: 30,
+    order: 32,
     name: "Kibito-Shin (Fusion Potara)",
     formLabel: "Kaio Shin de l'Est + Kibito · Potara permanent",
     tierId: "3-A",
@@ -2059,7 +2059,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-ssj-babidi": {
     sagaId: "majin-buu",
-    order: 31,
+    order: 33,
     tierId: "3-A",
     officialPowerNote: "3 000 Kiri (Babidi · Manga T.38 Ch. 451)",
     gapOverNext: 3,
@@ -2090,7 +2090,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-var-2392": {
     sagaId: "majin-buu",
-    order: 44,
+    order: 46,
     name: "Dai-Kaio (Grand Kaio)",
     formLabel: "Dirigeant des quatre Kaios · Tournoi de l'Autre Monde",
     hidden: false,
@@ -2108,7 +2108,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-var-2338": {
     sagaId: "majin-buu",
-    order: 33,
+    order: 35,
     name: "Dabra (Roi du Royaume des Démons)",
     formLabel: "Emprise de Babidi · Niveau Cell Parfait (Ch. 450)",
     tierId: "3-A",
@@ -2125,7 +2125,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goku-ssj-autremonde": {
     sagaId: "majin-buu",
-    order: 36,
+    order: 38,
     tiedWithPrev: true,
     tieGroupLabel: "Palier Cell Parfait / Dabra / Finale Autre Monde",
     tierId: "3-A",
@@ -2141,7 +2141,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-char-kaio-shin-de-l-ouest": {
     sagaId: "majin-buu",
-    order: 34,
+    order: 36,
     name: "Kaio Shin de l'Ouest",
     formLabel: "Génération originelle des Kaio Shins · Tuée par Kid Buu",
     tiedWithPrev: true,
@@ -2177,7 +2177,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-char-kaio-shin-du-nord": {
     sagaId: "majin-buu",
-    order: 35,
+    order: 37,
     name: "Kaio Shin du Nord",
     formLabel: "Génération originelle des Kaio Shins · Tué par Kid Buu",
     tierId: "3-A",
@@ -2194,7 +2194,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-var-2262": {
     sagaId: "majin-buu",
-    order: 37,
+    order: 39,
     name: "Gotenks (Base · Post-SET)",
     formLabel: "Fusion Métamol base après Salle de l'Esprit et du Temps",
     tierId: "3-A",
@@ -2211,7 +2211,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-char-kaio-shin-de-l-est": {
     sagaId: "majin-buu",
-    order: 38,
+    order: 40,
     name: "Kaio Shin de l'Est (Shin)",
     formLabel: "Dernier survivant des Kaio Shins · Supérieur à Piccolo Buu",
     tierId: "3-A",
@@ -2228,7 +2228,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-trunks-kid-ssj-buu": {
     sagaId: "majin-buu",
-    order: 39,
+    order: 41,
     name: "Trunks Enfant (Super Saiyan · 25e TB)",
     formLabel: "Vainqueur division junior · Légèrement au-dessus de Goten SSJ",
     tierId: "3-A",
@@ -2244,7 +2244,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goten-ssj-buu": {
     sagaId: "majin-buu",
-    order: 40,
+    order: 42,
     name: "Son Goten (Super Saiyan · 25e TB)",
     formLabel: "Éveil précoce au SSJ · Rival direct de Trunks Enfant",
     tierId: "3-A",
@@ -2260,7 +2260,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-var-2165": {
     sagaId: "majin-buu",
-    order: 41,
+    order: 43,
     name: "Piccolo (Saga Majin Buu)",
     formLabel: "7 ans d'entraînement après le Cell Game · 25e TB",
     tierId: "3-A",
@@ -2291,16 +2291,16 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-goten-28tb": {
     sagaId: "majin-buu",
-    order: 45,
+    order: 7,
     name: "Son Goten (Base · 28e Tenkaichi Budōkai)",
     formLabel: "Base ado (1 an après Super Hero · Pré-DBGT) · Légèrement au-dessus de sa base SH",
-    tierId: "3-A",
+    tierId: "2-C",
     officialPowerNote: null,
-    gapOverNext: 15,
-    gapTargetId: "wiki-var-2319",
-    gapDirection: "stronger",
+    gapOverNext: 30,
+    gapTargetId: "pws-goten-sh",
+    gapDirection: "weaker",
     gapConfidence: "probable",
-    gapNote: "28e TB · Base (×10 sa base post-SET)",
+    gapNote: "28e TB (Post-DBS) · Base après Super Hero",
     tiedWithPrev: true,
     justification:
       "Dans la chronologie DBFR, le 28e Tenkaichi Budōkai se situe 1 an après DBS Super Hero (où Goten et Trunks avaient impressionné Gohan au Ch. 102) : malgré son léger relâchement noté par Goku (Ch. 519), sa forme de base reste nettement supérieure à celle de l'arc Buu et cohérente entre Super Hero (SSJ) et DBGT.",
@@ -2308,18 +2308,18 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-trunks-28tb": {
     sagaId: "majin-buu",
-    order: 46,
+    order: 8,
     name: "Trunks (Base · 28e Tenkaichi Budōkai)",
     formLabel: "Base ado (1 an après Super Hero · Pré-DBGT) · Égal à Goten Base 28e TB",
     tiedWithPrev: true,
     tieGroupLabel: "Égalité Goten & Trunks Base (28e TB · Post-Super Hero)",
-    tierId: "3-A",
+    tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 1,
     gapTargetId: "pws-goten-28tb",
     gapDirection: "stronger",
     gapConfidence: "probable",
-    gapNote: "28e TB · Base (= Goten 28e TB)",
+    gapNote: "28e TB (Post-DBS) · Base (= Goten 28e TB)",
     justification:
       "Participe au 28e Tenkaichi Budōkai un an après Super Hero sous la pression de Vegeta ; conserve en base son niveau post-Super Hero avant de continuer à progresser jusqu'à DBGT.",
     source: "Manga DB T.42 Ch. 518-519 · DBS Ch. 102 · Chronologie DBFR",
@@ -2340,7 +2340,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "wiki-var-2558": {
     sagaId: "majin-buu",
-    order: 42,
+    order: 44,
     name: "Yakon (Monstre de la Planète Obscure)",
     formLabel: "2e niveau du vaisseau de Babidi · 800 Kiri officiels",
     tierId: "3-A",
@@ -2356,7 +2356,7 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
   },
   "pws-c18-buu": {
     sagaId: "majin-buu",
-    order: 43,
+    order: 45,
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 8,

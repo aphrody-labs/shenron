@@ -6177,7 +6177,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         else if (sl === "saibaimen") officialPowerNote = "1 200 BP (Manga T.18 · Daizenshuu 7)";
         else if (sl === "chaozu") officialPowerNote = "610 BP (Daizenshuu 7 p. 82)";
         else if (sl === "bardock") officialPowerNote = "~10 000 BP (TV Special DBZ)";
-      } else if (entry.sagaId === "namek") {
+      } else if (entry.sagaId === "namek" && !SDBH_GLOBAL_SCALE_MAP[entry.id]) {
         if (sl === "piccolo") officialPowerNote = "> 1 000 000 BP (Fusion avec Nail · Manga T.25)";
         else if (sl === "nail") officialPowerNote = "42 000 BP (Manga T.24 Ch. 286 · Daizenshuu 7)";
         else if (sl === "zabon" && !/metamorphose|monstre/.test(hayBp)) officialPowerNote = "23 000 BP (Daizenshuu 7 p. 83)";
@@ -6275,18 +6275,20 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         : entryOverrides[entry.id]?.tiedWithPrev ?? entry.tiedWithPrev;
     const sharesPowerWithPrev =
       !globalLogPowerById || !prevActiveEntryId
-        ? true
+        ? false
         : Math.abs(
             (globalLogPowerById.get(entry.id) ?? -999) -
               (globalLogPowerById.get(prevActiveEntryId) ?? -998),
-          ) < 0.02;
+          ) < 0.005;
     const tiedWithPrev = entry.hidden
       ? false
       : LOCKED_TOP_6_SET.has(entry.id)
         ? Boolean(explicitTie)
-        : explicitTie !== undefined
-          ? Boolean(explicitTie) && sharesPowerWithPrev
-          : isAngel && prevActiveWasAngel && sharesPowerWithPrev;
+        : globalCalibrationActive && globalLogPowerById
+          ? sharesPowerWithPrev
+          : explicitTie !== undefined
+            ? Boolean(explicitTie) && sharesPowerWithPrev
+            : isAngel && prevActiveWasAngel && sharesPowerWithPrev;
     if (!entry.hidden) {
       prevActiveWasAngel = isAngel;
       prevActiveEntryId = entry.id;
