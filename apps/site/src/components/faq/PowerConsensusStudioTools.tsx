@@ -16,10 +16,14 @@ import {
   Equal,
   ExternalLink,
   GitCompareArrows,
+  Image as ImageIcon,
+  Inbox,
   Link2,
   Network,
   Plus,
+  RefreshCw,
   Share2,
+  ShieldCheck,
   Sparkles,
   Swords,
   Trash2,
@@ -46,7 +50,15 @@ import {
   type PowerConsensusScalingOp,
   type ScalingContradiction,
 } from "@/lib/power-consensus-shared";
+import type { PwsChangeProposal } from "@/lib/pws-proposals-types";
 import { exportDuelPng } from "@/components/faq/PowerConsensusAdvancedPanels";
+
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 
 /* ── 1. SCALING CHAINS, INTERACTIVE GRAPH & CONTRADICTION DETECTOR PANEL (#9 & #10) ── */
 
@@ -56,6 +68,12 @@ export function ScalingChainsPanel({
   contradictions,
   isAdmin,
   editMode,
+  proposals = [],
+  pendingProposalsCount = 0,
+  onOpenProposalsInbox,
+  onApplyAndApproveProposal,
+  onStatusActionProposal,
+  onRefreshProposals,
   onAddLink,
   onDeleteLink,
   onFixContradiction,
@@ -65,12 +83,20 @@ export function ScalingChainsPanel({
   contradictions: ScalingContradiction[];
   isAdmin: boolean;
   editMode: boolean;
+  proposals?: PwsChangeProposal[];
+  pendingProposalsCount?: number;
+  onOpenProposalsInbox?: () => void;
+  onApplyAndApproveProposal?: (prop: PwsChangeProposal) => Promise<void>;
+  onStatusActionProposal?: (id: string, action: "reject" | "delete") => Promise<void>;
+  onRefreshProposals?: () => Promise<void>;
   onAddLink: (link: PowerConsensusScalingLink) => void;
   onDeleteLink: (linkId: string) => void;
   onFixContradiction: (contradiction: ScalingContradiction) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"list" | "graph">("list");
+  const [viewMode, setViewMode] = useState<"list" | "graph" | "proposals">("list");
+  const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
+  const [showResolvedProposals, setShowResolvedProposals] = useState(false);
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const [fromQuery, setFromQuery] = useState("");
   const [toQuery, setToQuery] = useState("");
@@ -80,6 +106,14 @@ export function ScalingChainsPanel({
   const [source, setSource] = useState("");
   const [note, setNote] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
+
+  const visibleProposals = useMemo(
+    () =>
+      showResolvedProposals
+        ? proposals
+        : proposals.filter((p) => p.status === "pending"),
+    [proposals, showResolvedProposals],
+  );
 
   const entryMap = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const contradictionIds = useMemo(
@@ -110,19 +144,17 @@ export function ScalingChainsPanel({
   }, [visibleLinks, focusedNodeId]);
 
   const fromOptions = useMemo(() => {
-    const q = fromQuery.trim().toLowerCase();
+    const q = normalizeSearchText(fromQuery.trim());
     return entries
       .filter((e) => !e.hidden)
-      .filter((e) => !q || `${e.name} ${e.formLabel}`.toLowerCase().includes(q))
-      .slice(0, 60);
+      .filter((e) => !q || normalizeSearchText(`#${e.rank} ${e.name} ${e.formLabel}`).includes(q));
   }, [entries, fromQuery]);
 
   const toOptions = useMemo(() => {
-    const q = toQuery.trim().toLowerCase();
+    const q = normalizeSearchText(toQuery.trim());
     return entries
       .filter((e) => !e.hidden)
-      .filter((e) => !q || `${e.name} ${e.formLabel}`.toLowerCase().includes(q))
-      .slice(0, 60);
+      .filter((e) => !q || normalizeSearchText(`#${e.rank} ${e.name} ${e.formLabel}`).includes(q));
   }, [entries, toQuery]);
 
   function handleSubmit(ev: React.FormEvent) {
@@ -162,6 +194,28 @@ export function ScalingChainsPanel({
               0 contradiction · Classement cohérent
             </span>
           )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode("proposals");
+                setOpen(true);
+                void onRefreshProposals?.();
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-black transition ${
+                pendingProposalsCount > 0
+                  ? "border-amber-400/75 bg-amber-500/25 text-amber-100 shadow-sm shadow-amber-500/20 hover:bg-amber-400 hover:text-black"
+                  : "border-white/20 bg-white/[0.06] text-white/80 hover:border-amber-400/50 hover:text-amber-100"
+              }`}
+              title="Voir les propositions de scale soumises par les membres"
+            >
+              <Inbox className="h-3.5 w-3.5" />
+              Propositions de scale ({pendingProposalsCount})
+              {pendingProposalsCount > 0 && (
+                <span className="h-2 w-2 rounded-full bg-amber-300 animate-pulse" />
+              )}
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -186,6 +240,25 @@ export function ScalingChainsPanel({
                 <Network className="h-3 w-3" />
                 Graphe
               </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode("proposals");
+                    void onRefreshProposals?.();
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
+                    viewMode === "proposals"
+                      ? "bg-amber-400 text-black"
+                      : pendingProposalsCount > 0
+                        ? "text-amber-200 hover:text-white"
+                        : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  <Inbox className="h-3 w-3" />
+                  Propositions ({pendingProposalsCount})
+                </button>
+              )}
             </div>
           )}
           <button
@@ -229,7 +302,246 @@ export function ScalingChainsPanel({
             </div>
           )}
 
-          {viewMode === "graph" ? (
+          {isAdmin && pendingProposalsCount > 0 && viewMode !== "proposals" && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-amber-500/12 px-3 py-2 text-xs">
+              <span className="flex items-center gap-2 font-bold text-amber-100">
+                <Inbox className="h-4 w-4 text-amber-300" />
+                {pendingProposalsCount}{" "}
+                {pendingProposalsCount > 1
+                  ? "propositions de scale en attente de validation Admin"
+                  : "proposition de scale en attente de validation Admin"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewMode("proposals")}
+                className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-black text-black hover:brightness-110"
+              >
+                Voir ici
+              </button>
+            </div>
+          )}
+
+          {viewMode === "proposals" && isAdmin ? (
+            <div className="space-y-3 rounded-2xl border border-amber-400/35 bg-black/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-200">
+                    <ShieldCheck className="h-4 w-4 text-amber-300" />
+                    Propositions de scale & modifications (Vue privée Admin)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/60">
+                    Les justifications et preuves visuelles ci-dessous sont visibles uniquement par toi.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowResolvedProposals((v) => !v)}
+                    className="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:text-white"
+                  >
+                    {showResolvedProposals
+                      ? `Masquer traitées (${proposals.length - pendingProposalsCount})`
+                      : `Afficher tout (${proposals.length})`}
+                  </button>
+                  {onRefreshProposals && (
+                    <button
+                      type="button"
+                      onClick={() => void onRefreshProposals()}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:text-white"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Actualiser
+                    </button>
+                  )}
+                  {onOpenProposalsInbox && (
+                    <button
+                      type="button"
+                      onClick={onOpenProposalsInbox}
+                      className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-1 text-[11px] font-black text-cyan-100 hover:bg-cyan-400 hover:text-black"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Boîte complète & images
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {visibleProposals.length === 0 ? (
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center text-xs text-white/60">
+                  Aucune proposition {showResolvedProposals ? "" : "en attente "}pour le moment.
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {visibleProposals.map((prop) => {
+                    const isBusy = busyProposalId === prop.id;
+                    const ch = prop.changes;
+                    const diffBadges: string[] = [];
+                    if (ch.proposedRank && ch.proposedRank !== prop.entryCurrentRank) {
+                      diffBadges.push(
+                        `Rang #${prop.entryCurrentRank} → #${ch.proposedRank}${ch.tiedWithPrev ? " (ex-æquo)" : ""}`,
+                      );
+                    }
+                    if (ch.tierId) diffBadges.push(`Tier → ${ch.tierId}`);
+                    if (ch.speedTier) diffBadges.push(`Vitesse → ${ch.speedTier}`);
+                    if (ch.officialPowerNote) diffBadges.push(`BP → ${ch.officialPowerNote}`);
+                    if (typeof ch.gapOverNext === "number") {
+                      diffBadges.push(`Écart → ${formatPowerGapRatio(ch.gapOverNext)}`);
+                    }
+                    if (ch.formLabel) diffBadges.push(`Forme → ${ch.formLabel}`);
+                    if (ch.source) diffBadges.push(`Source modifiée`);
+                    if (ch.justification) diffBadges.push(`Justification fiche modifiée`);
+
+                    return (
+                      <div
+                        key={prop.id}
+                        className={`flex flex-col gap-2.5 rounded-xl border p-3 text-xs ${
+                          prop.status === "pending"
+                            ? "border-amber-400/45 bg-amber-500/[0.07]"
+                            : prop.status === "approved"
+                              ? "border-emerald-400/30 bg-emerald-500/[0.05] opacity-80"
+                              : "border-white/10 bg-white/[0.03] opacity-70"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-black text-white">{prop.entryName}</span>
+                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white/75">
+                                {ch.targetScope === "saga" ? "Saga" : "Général"} · #{prop.entryCurrentRank}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                                  prop.status === "pending"
+                                    ? "bg-amber-400/25 text-amber-200"
+                                    : prop.status === "approved"
+                                      ? "bg-emerald-400/25 text-emerald-200"
+                                      : "bg-rose-400/25 text-rose-200"
+                                }`}
+                              >
+                                {prop.status === "pending"
+                                  ? "En attente"
+                                  : prop.status === "approved"
+                                    ? "Approuvée"
+                                    : "Refusée"}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[10px] text-white/55">
+                              Par <span className="font-bold text-white/80">{prop.authorName}</span> ·{" "}
+                              {new Date(prop.createdAt).toLocaleString("fr-FR")}
+                            </p>
+                          </div>
+                        </div>
+
+                        {diffBadges.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {diffBadges.map((b, idx) => (
+                              <span
+                                key={idx}
+                                className="rounded-md border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-100"
+                              >
+                                {b}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="rounded-lg border border-white/10 bg-black/55 p-2.5">
+                          <p className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                            Argumentaire privé (Admin uniquement)
+                          </p>
+                          <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-white/85">
+                            {prop.privateArgument}
+                          </p>
+                        </div>
+
+                        {prop.evidenceImages.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-fuchsia-200">
+                              <ImageIcon className="h-3 w-3" />
+                              {prop.evidenceImages.length}{" "}
+                              {prop.evidenceImages.length > 1 ? "preuves visuelles" : "preuve visuelle"} (non stockées R2)
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {prop.evidenceImages.slice(0, 4).map((img) => (
+                                <button
+                                  key={img.id}
+                                  type="button"
+                                  onClick={() => onOpenProposalsInbox?.()}
+                                  className="h-11 w-16 overflow-hidden rounded-md border border-white/20 bg-black/70 hover:border-amber-400"
+                                  title="Ouvrir en grand dans la boîte des propositions"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={img.savedSiteUrl || img.dataUrl}
+                                    alt={img.name}
+                                    className="h-full w-full object-cover"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                          {prop.status === "pending" ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {onApplyAndApproveProposal && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={async () => {
+                                    setBusyProposalId(prop.id);
+                                    try {
+                                      await onApplyAndApproveProposal(prop);
+                                    } finally {
+                                      setBusyProposalId(null);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-400 px-2.5 py-1 text-[11px] font-black text-black hover:brightness-110 disabled:opacity-50"
+                                >
+                                  <Check className="h-3 w-3" />
+                                  Appliquer & Approuver
+                                </button>
+                              )}
+                              {onStatusActionProposal && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={async () => {
+                                    setBusyProposalId(prop.id);
+                                    try {
+                                      await onStatusActionProposal(prop.id, "reject");
+                                    } finally {
+                                      setBusyProposalId(null);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-rose-400/50 bg-rose-500/20 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/35 disabled:opacity-50"
+                                >
+                                  <X className="h-3 w-3" />
+                                  Refuser
+                                </button>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-white/50">Déjà traitée</span>
+                          )}
+                          {onOpenProposalsInbox && (
+                            <button
+                              type="button"
+                              onClick={onOpenProposalsInbox}
+                              className="text-[11px] font-bold text-cyan-300 hover:underline"
+                            >
+                              Ouvrir en grand →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : viewMode === "graph" ? (
             <div className="space-y-3 rounded-2xl border border-cyan-400/25 bg-black/55 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <p className="font-bold text-cyan-200">
@@ -696,6 +1008,7 @@ export function CompareModal({
   const [queries, setQueries] = useState<Record<number, string>>({});
   const [copiedLink, setCopiedLink] = useState(false);
   const [chartScale, setChartScale] = useState<"auto" | "linear" | "log">("auto");
+  const [showLadder, setShowLadder] = useState(false);
   const [editingStepId, setEditingStepId] = useState<string | null>(null);
 
   const entryMap = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
@@ -739,29 +1052,46 @@ export function CompareModal({
     const effectiveScale: "linear" | "log" =
       chartScale === "auto" ? (topVsBottomRatio > 6 ? "log" : "linear") : chartScale;
 
-    const bars = sorted.map((e) => {
+    // Keep slot order (Fighter 1 left -> Fighter 2 right, etc.) for the vertical pillar stage
+    const pillars = selectedEntries.map((e, slotIndex) => {
       const lp = logPowerById.get(e.id) ?? 1;
-      const ratioToWeakest = Math.min(1e12, 10 ** Math.max(0, lp - minLog));
-      const ratioBelowStrongest = Math.min(1e12, 10 ** Math.max(0, maxLog - lp));
+      const isRanked = !e.hidden && e.rank > 0;
+      const ratioToWeakest = isRanked ? Math.min(1e12, 10 ** Math.max(0, lp - minLog)) : 1;
+      const ratioBelowStrongest = isRanked ? Math.min(1e12, 10 ** Math.max(0, maxLog - lp)) : 1;
       let pct = 100;
-      if (effectiveScale === "linear") {
-        pct = topVsBottomRatio > 0 && Number.isFinite(topVsBottomRatio)
-          ? Math.max(4, Math.round((ratioToWeakest / topVsBottomRatio) * 100))
-          : e.id === strongest.id ? 100 : 4;
+      if (!isRanked) {
+        pct = 18;
+      } else if (effectiveScale === "linear") {
+        pct =
+          topVsBottomRatio > 0 && Number.isFinite(topVsBottomRatio)
+            ? Math.max(8, Math.round((ratioToWeakest / topVsBottomRatio) * 100))
+            : e.id === strongest.id
+              ? 100
+              : 8;
       } else {
-        pct = logDiff > 0.0001
-          ? Math.max(12, Math.round(((lp - minLog) / logDiff) * 88 + 12))
-          : 100;
+        pct =
+          logDiff > 0.0001
+            ? Math.max(20, Math.round(((lp - minLog) / logDiff) * 80 + 20))
+            : 100;
       }
+      const isOfficial = Boolean(isOfficialAnchorById.get(e.id));
+      const powerDisplay = isOfficial && e.officialPowerNote
+        ? e.officialPowerNote
+        : `~${formatHypotheticalBp(lp)}`;
       return {
         entry: e,
+        slotIndex,
         logPower: lp,
-        isOfficial: Boolean(isOfficialAnchorById.get(e.id)),
+        isOfficial,
+        powerDisplay,
         ratioToWeakest,
         ratioBelowStrongest,
+        isStrongest: e.id === strongest.id,
         pct,
       };
     });
+
+    const bars = [...pillars].sort((a, b) => a.entry.rank - b.entry.rank);
 
     // Build step-by-step ladder between weakest and strongest (from lower to higher power)
     const activeAll = entries.filter((e) => !e.hidden && e.rank > 0);
@@ -811,6 +1141,7 @@ export function CompareModal({
       hasUncertaintyRange,
       winProb,
       effectiveScale,
+      pillars,
       bars,
       ladderSteps,
       isSampled: idxWeak - idxStrong + 1 > 12,
@@ -897,7 +1228,23 @@ export function CompareModal({
             {left && right && (
               <button
                 type="button"
-                onClick={() => exportDuelPng(left, right, sagaMap, verdict)}
+                onClick={() => {
+                  const leftPillar = duelPowerAnalysis?.pillars[0];
+                  const rightPillar = duelPowerAnalysis?.pillars[1];
+                  exportDuelPng(left, right, sagaMap, verdict, {
+                    leftPct: leftPillar?.pct ?? 100,
+                    rightPct: rightPillar?.pct ?? 75,
+                    leftPowerLabel: leftPillar?.powerDisplay ?? left.officialPowerNote ?? "",
+                    rightPowerLabel: rightPillar?.powerDisplay ?? right.officialPowerNote ?? "",
+                    ratioLabel: duelPowerAnalysis
+                      ? `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · ${duelPowerAnalysis.combat.label}`
+                      : undefined,
+                    scaleLabel:
+                      duelPowerAnalysis?.effectiveScale === "log"
+                        ? "Échelle logarithmique"
+                        : "Échelle linéaire",
+                  });
+                }}
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30"
               >
                 <Download className="h-3 w-3" />
@@ -920,28 +1267,32 @@ export function CompareModal({
           </div>
         )}
 
-        {/* ── INTERACTIVE 1V1 POWER RATIO & STEP LADDER GRAPH ── */}
+        {/* ── INTERACTIVE 1V1 VERTICAL PILLAR DUEL GRAPH (DB POWER LEVELS STYLE) ── */}
         {duelPowerAnalysis && (
-          <div className="mt-4 space-y-4 rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/[0.08] via-black/60 to-fuchsia-500/[0.08] p-4">
+          <div className="mt-4 space-y-4 rounded-2xl border border-amber-400/30 bg-gradient-to-b from-[#0b0e18] via-[#101524] to-[#0a0d15] p-4 sm:p-5 shadow-xl">
+            {/* Top controls + centered duel headline */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-cyan-200">
-                  Graphique de Rapport de Force (Calcul hypothétique cumulé)
-                </span>
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-black ${duelPowerAnalysis.combat.cls}`}
                 >
                   {formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · {duelPowerAnalysis.combat.label}
                 </span>
+                {duelPowerAnalysis.hasUncertaintyRange && (
+                  <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+                    Fourchette : {formatPowerGapRatio(duelPowerAnalysis.minRatio)} –{" "}
+                    {formatPowerGapRatio(duelPowerAnalysis.maxRatio)}
+                  </span>
+                )}
               </div>
-              <div className="inline-flex rounded-lg border border-white/15 bg-black/50 p-0.5 text-[10px] font-bold">
+              <div className="inline-flex rounded-lg border border-white/15 bg-black/60 p-0.5 text-[10px] font-bold">
                 {(["auto", "linear", "log"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setChartScale(m)}
-                    className={`rounded-md px-2 py-0.5 transition ${
-                      chartScale === m ? "bg-cyan-400 text-black" : "text-white/65 hover:text-white"
+                    className={`rounded-md px-2.5 py-0.5 transition ${
+                      chartScale === m ? "bg-amber-400 text-black" : "text-white/65 hover:text-white"
                     }`}
                   >
                     {m === "auto" ? "Auto" : m === "linear" ? "Linéaire" : "Log"}
@@ -950,39 +1301,255 @@ export function CompareModal({
               </div>
             </div>
 
-            <p className="text-[11px] text-white/70">
-              {duelPowerAnalysis.combat.detail}{" "}
-              {duelPowerAnalysis.hasUncertaintyRange && (
-                <span className="font-bold text-amber-200">
-                  · Fourchette estimée : {formatPowerGapRatio(duelPowerAnalysis.minRatio)} à{" "}
-                  {formatPowerGapRatio(duelPowerAnalysis.maxRatio)}{" "}
+            {/* Bold centered VS title like classic DB Power Levels comparison */}
+            <div className="text-center">
+              <h4 className="text-lg font-black uppercase tracking-wider text-white sm:text-2xl">
+                {selectedEntries.length === 2 ? (
+                  <>
+                    <span className="text-amber-300">{left?.name}</span>
+                    <span className="mx-2.5 text-white/45">VS</span>
+                    <span className="text-sky-300">{right?.name}</span>
+                  </>
+                ) : (
+                  <span className="text-amber-200">
+                    BATTLE ROYALE PWS — {selectedEntries.length} COMBATTANTS
+                  </span>
+                )}
+              </h4>
+              <p className="mt-1 text-[11px] text-white/60">
+                {duelPowerAnalysis.combat.detail} ·{" "}
+                <span className="text-white/45">
+                  Échelle {duelPowerAnalysis.effectiveScale === "log" ? "logarithmique" : "linéaire"} · calibrée sur les BP officiels verrouillés
                 </span>
-              )}
-              <span className="text-white/45">
-                (Échelle {duelPowerAnalysis.effectiveScale === "log" ? "logarithmique" : "linéaire"} · calibrée sur les BP officiels verrouillés)
-              </span>
-            </p>
+              </p>
+            </div>
 
-            {/* Win probability bar + non-raw-power combat factors (#2) */}
+            {/* ── VERTICAL PILLAR STAGE: [LEFT FIGHTER] [ORANGE & BLUE VERTICAL PILLARS] [RIGHT FIGHTER] ── */}
+            {selectedEntries.length === 2 && left && right ? (
+              <div className="grid items-end gap-4 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] via-black/40 to-black/70 p-4 md:grid-cols-[200px_minmax(0,1fr)_200px] lg:grid-cols-[230px_minmax(0,1fr)_230px]">
+                {/* Left fighter tall portrait */}
+                <div className="flex flex-col items-center text-center">
+                  <div className="relative h-56 w-full max-w-[210px] overflow-hidden rounded-2xl border-2 border-orange-400/60 bg-gradient-to-b from-orange-500/20 via-black/70 to-black/90 shadow-lg shadow-orange-500/15 sm:h-72">
+                    {left.imageUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={left.imageUrl}
+                        alt={left.name}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-4xl font-black text-orange-200/80">
+                        {left.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                    <span className="absolute left-2 top-2 rounded-lg bg-orange-400 px-2 py-0.5 text-xs font-black tabular-nums text-black shadow">
+                      {left.hidden ? "Hors cl." : `#${left.rank}${left.tiedWithPrev ? " =" : ""}`}
+                    </span>
+                    {left.tierId && (
+                      <span className="absolute right-2 top-2 rounded-md border border-white/25 bg-black/75 px-1.5 py-0.5 text-[10px] font-black text-amber-200">
+                        {getTierMeta(left.tierId).shortLabel}
+                      </span>
+                    )}
+                    <div className="absolute inset-x-2 bottom-2 text-left">
+                      <p className="truncate text-xs font-black text-white">{left.name}</p>
+                      <p className="truncate text-[10px] font-bold text-orange-200">{left.formLabel}</p>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-[10px] font-semibold text-white/55">
+                    {sagaMap.get(left.sagaId)?.shortLabel}
+                  </p>
+                </div>
+
+                {/* Center Dual Vertical Pillars rising from crisp horizontal baseline */}
+                <div className="flex flex-col">
+                  <div className="relative flex h-64 items-end justify-center gap-4 px-2 pt-8 sm:h-80 sm:gap-7 sm:px-6">
+                    {/* Subtle horizontal measurement guide lines */}
+                    <div className="pointer-events-none absolute inset-x-2 bottom-0 top-8 flex flex-col justify-between">
+                      <div className="border-t border-dashed border-white/[0.08]" />
+                      <div className="border-t border-dashed border-white/[0.08]" />
+                      <div className="border-t border-dashed border-white/[0.08]" />
+                      <div className="border-t border-dashed border-white/[0.08]" />
+                    </div>
+
+                    {duelPowerAnalysis.pillars.map((p, idx) => {
+                      const isLeft = idx === 0;
+                      const pillarGrad = isLeft
+                        ? "from-[#ea580c] via-[#f97316] to-[#b45309]"
+                        : "from-[#0284c7] via-[#0369a1] to-[#0c4a6e]";
+                      const borderCls = isLeft
+                        ? "border-orange-300/60 shadow-orange-500/25"
+                        : "border-sky-300/60 shadow-sky-500/25";
+                      const badgeText = p.isStrongest
+                        ? duelPowerAnalysis.topVsBottomRatio <= 1.005
+                          ? "= Égal"
+                          : formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)
+                        : p.ratioBelowStrongest <= 1.005
+                          ? "= Égal"
+                          : `÷${p.ratioBelowStrongest < 10 ? p.ratioBelowStrongest.toFixed(2).replace(/\.?0+$/, "") : Math.round(p.ratioBelowStrongest)}`;
+                      const showValueInside = p.pct >= 28;
+
+                      return (
+                        <div
+                          key={`${idx}-${p.entry.id}`}
+                          className="relative z-10 flex h-full flex-1 max-w-[170px] flex-col items-center justify-end"
+                        >
+                          {/* Ratio callout floating above pillar */}
+                          <span
+                            className={`mb-1.5 rounded-full border px-2 py-0.5 text-[10px] font-black tabular-nums shadow ${
+                              isLeft
+                                ? "border-orange-300/50 bg-orange-500/20 text-orange-100"
+                                : "border-sky-300/50 bg-sky-500/20 text-sky-100"
+                            }`}
+                          >
+                            {badgeText}
+                          </span>
+                          {!showValueInside && (
+                            <span className="mb-1 text-center text-[11px] font-black tabular-nums text-white drop-shadow">
+                              {p.powerDisplay}
+                            </span>
+                          )}
+                          {/* Vertical solid/gradient power column */}
+                          <div
+                            className={`relative flex w-full items-center justify-center rounded-t-md border-x border-t bg-gradient-to-t px-2 shadow-xl transition-all duration-500 ${pillarGrad} ${borderCls}`}
+                            style={{ height: `${p.pct}%` }}
+                            title={`${p.entry.name} (${p.entry.formLabel}) — ${p.powerDisplay}`}
+                          >
+                            {showValueInside && (
+                              <div className="flex flex-col items-center text-center">
+                                <span className="break-all text-xs font-black tabular-nums leading-tight text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] sm:text-sm">
+                                  {p.powerDisplay}
+                                </span>
+                                <span className="mt-1 rounded bg-black/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/90">
+                                  {p.isOfficial ? "BP officiel" : "Est. PWS"}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Crisp horizontal baseline + bold fighter names underneath (matching reference image) */}
+                  <div className="border-t-2 border-white/85 pt-2.5">
+                    <div className="flex items-start justify-center gap-4 px-2 sm:gap-7 sm:px-6">
+                      {duelPowerAnalysis.pillars.map((p, idx) => (
+                        <div key={`lbl-${idx}-${p.entry.id}`} className="flex-1 max-w-[170px] text-center">
+                          <p
+                            className={`truncate text-sm font-black uppercase tracking-wide sm:text-base ${
+                              idx === 0 ? "text-orange-300" : "text-sky-300"
+                            }`}
+                          >
+                            {p.entry.name}
+                          </p>
+                          <p className="truncate text-[10px] font-semibold text-white/60">
+                            {p.entry.formLabel}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right fighter tall portrait */}
+                <div className="flex flex-col items-center text-center">
+                  <div className="relative h-56 w-full max-w-[210px] overflow-hidden rounded-2xl border-2 border-sky-400/60 bg-gradient-to-b from-sky-500/20 via-black/70 to-black/90 shadow-lg shadow-sky-500/15 sm:h-72">
+                    {right.imageUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={right.imageUrl}
+                        alt={right.name}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-4xl font-black text-sky-200/80">
+                        {right.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                    <span className="absolute left-2 top-2 rounded-lg bg-sky-400 px-2 py-0.5 text-xs font-black tabular-nums text-black shadow">
+                      {right.hidden ? "Hors cl." : `#${right.rank}${right.tiedWithPrev ? " =" : ""}`}
+                    </span>
+                    {right.tierId && (
+                      <span className="absolute right-2 top-2 rounded-md border border-white/25 bg-black/75 px-1.5 py-0.5 text-[10px] font-black text-sky-200">
+                        {getTierMeta(right.tierId).shortLabel}
+                      </span>
+                    )}
+                    <div className="absolute inset-x-2 bottom-2 text-left">
+                      <p className="truncate text-xs font-black text-white">{right.name}</p>
+                      <p className="truncate text-[10px] font-bold text-sky-200">{right.formLabel}</p>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-[10px] font-semibold text-white/55">
+                    {sagaMap.get(right.sagaId)?.shortLabel}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              /* Battle Royale 3–4 Fighters Vertical Pillars */
+              <div className="rounded-2xl border border-white/10 bg-black/50 p-4">
+                <div className="relative flex h-64 items-end justify-center gap-3 px-2 pt-8 sm:h-72 sm:gap-5">
+                  {duelPowerAnalysis.pillars.map((p, idx) => {
+                    const palette = [
+                      "from-[#ea580c] via-[#f97316] to-[#b45309] border-orange-300/60",
+                      "from-[#0284c7] via-[#0369a1] to-[#0c4a6e] border-sky-300/60",
+                      "from-[#059669] via-[#10b981] to-[#047857] border-emerald-300/60",
+                      "from-[#9333ea] via-[#a855f7] to-[#6b21a8] border-fuchsia-300/60",
+                    ][idx % 4]!;
+                    return (
+                      <div
+                        key={`${idx}-${p.entry.id}`}
+                        className="flex h-full flex-1 max-w-[165px] flex-col items-center justify-end"
+                      >
+                        <span className="mb-1 text-[10px] font-black text-amber-200">
+                          {p.isStrongest ? "Leader" : `÷${p.ratioBelowStrongest < 10 ? p.ratioBelowStrongest.toFixed(2).replace(/\.?0+$/, "") : Math.round(p.ratioBelowStrongest)}`}
+                        </span>
+                        <div
+                          className={`flex w-full items-center justify-center rounded-t-md border-x border-t bg-gradient-to-t px-1.5 shadow-lg transition-all duration-500 ${palette}`}
+                          style={{ height: `${p.pct}%` }}
+                        >
+                          {p.pct >= 26 && (
+                            <span className="break-all text-center text-[11px] font-black tabular-nums text-white drop-shadow">
+                              {p.powerDisplay}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-center gap-3 border-t-2 border-white/85 pt-2.5 sm:gap-5">
+                  {duelPowerAnalysis.pillars.map((p, idx) => (
+                    <div key={`br-lbl-${idx}-${p.entry.id}`} className="flex-1 max-w-[165px] text-center">
+                      <p className="truncate text-xs font-black uppercase text-white">{p.entry.name}</p>
+                      <p className="truncate text-[10px] text-white/60">#{p.entry.rank} · {p.entry.formLabel}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Win probability bar + non-raw-power combat factors */}
             <div className="rounded-xl border border-white/10 bg-black/45 p-2.5">
               <div className="flex items-center justify-between text-[11px] font-black">
-                <span className="text-amber-300">
+                <span className="text-orange-300">
                   {duelPowerAnalysis.strongest.name} · {duelPowerAnalysis.winProb.leftPct} %
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">
                   Probabilité de victoire estimée
                 </span>
-                <span className="text-cyan-300">
+                <span className="text-sky-300">
                   {duelPowerAnalysis.winProb.rightPct} % · {duelPowerAnalysis.weakest.name}
                 </span>
               </div>
               <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-500"
                   style={{ width: `${duelPowerAnalysis.winProb.leftPct}%` }}
                 />
                 <div
-                  className="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-sky-400 to-blue-600 transition-all duration-500"
                   style={{ width: `${duelPowerAnalysis.winProb.rightPct}%` }}
                 />
               </div>
@@ -996,171 +1563,135 @@ export function CompareModal({
               )}
             </div>
 
-            {/* Horizontal comparative bars */}
-            <div className="space-y-2">
-              {duelPowerAnalysis.bars.map((b, i) => (
-                <div key={b.entry.id} className="space-y-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="truncate font-black text-white">
-                      #{b.entry.rank} {b.entry.name}{" "}
-                      <span className="font-normal text-white/55">({b.entry.formLabel})</span>{" "}
-                      <span
-                        className={`ml-1 rounded px-1.5 py-0.5 text-[9px] font-bold ${
-                          b.isOfficial
-                            ? "bg-emerald-500/20 text-emerald-200"
-                            : "bg-white/10 text-white/60"
-                        }`}
-                      >
-                        {b.isOfficial
-                          ? `BP officiel`
-                          : `Est. hypoth. ~${formatHypotheticalBp(b.logPower)}`}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-black tabular-nums text-amber-300">
-                      {i === 0
-                        ? duelPowerAnalysis.topVsBottomRatio <= 1.005
-                          ? "= Référence"
-                          : `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} vs ${duelPowerAnalysis.weakest.name}`
-                        : b.ratioBelowStrongest <= 1.005
-                          ? "= Ex-æquo"
-                          : `÷${b.ratioBelowStrongest < 10 ? b.ratioBelowStrongest.toFixed(2).replace(/\.?0+$/, "") : Math.round(b.ratioBelowStrongest)} sous #${duelPowerAnalysis.strongest.rank}`}
-                    </span>
-                  </div>
-                  <div className="h-3.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${b.pct}%`,
-                        background:
-                          i === 0
-                            ? "linear-gradient(90deg, #fbbf24, #f97316, #ec4899)"
-                            : "linear-gradient(90deg, #38bdf8, #818cf8)",
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Step-by-step ladder chart showing how each character surpasses the previous one */}
+            {/* Collapsible step-by-step ladder (keeps the vertical pillar chart front-and-center) */}
             {duelPowerAnalysis.ladderSteps.length >= 2 && (
-              <div className="border-t border-white/10 pt-3">
-                <div className="mb-2 flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-white/80">
-                    Progression palier par palier ({duelPowerAnalysis.weakest.name} → {duelPowerAnalysis.strongest.name})
+              <div className="border-t border-white/10 pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowLadder((v) => !v)}
+                  className="flex w-full items-center justify-between text-[11px] font-bold text-white/75 hover:text-white"
+                >
+                  <span>
+                    Progression palier par palier ({duelPowerAnalysis.weakest.name} →{" "}
+                    {duelPowerAnalysis.strongest.name})
+                    {duelPowerAnalysis.isSampled &&
+                      ` · 10 repères sur ${duelPowerAnalysis.totalSpan} rangs`}
                   </span>
-                  {duelPowerAnalysis.isSampled && (
-                    <span className="text-white/50">
-                      Échantillon de 10 paliers sur {duelPowerAnalysis.totalSpan} rangs d&apos;écart
-                    </span>
-                  )}
-                </div>
+                  <span className="inline-flex items-center gap-1 text-cyan-300">
+                    {showLadder ? "Masquer les paliers" : "Voir les paliers intermédiaires"}
+                    {showLadder ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  </span>
+                </button>
 
-                <div className="flex items-end gap-1.5 overflow-x-auto pb-1 pt-5">
-                  {duelPowerAnalysis.ladderSteps.map((step, idx) => {
-                    const canEditGap =
-                      isAdmin &&
-                      editMode &&
-                      idx > 0 &&
-                      !hasOfficialNumericBp(step.entry.officialPowerNote) &&
-                      Boolean(onQuickGapChange);
-                    return (
-                      <div
-                        key={step.entry.id}
-                        className="flex min-w-[4.6rem] flex-1 flex-col items-center gap-1"
-                      >
-                        {canEditGap ? (
+                {showLadder && (
+                  <>
+                    <div className="mt-2 flex items-end gap-1.5 overflow-x-auto pb-1 pt-5">
+                      {duelPowerAnalysis.ladderSteps.map((step, idx) => {
+                        const canEditGap =
+                          isAdmin &&
+                          editMode &&
+                          idx > 0 &&
+                          !hasOfficialNumericBp(step.entry.officialPowerNote) &&
+                          Boolean(onQuickGapChange);
+                        return (
+                          <div
+                            key={step.entry.id}
+                            className="flex min-w-[4.6rem] flex-1 flex-col items-center gap-1"
+                          >
+                            {canEditGap ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingStepId(
+                                    editingStepId === step.entry.id ? null : step.entry.id,
+                                  )
+                                }
+                                className="rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-amber-200 hover:bg-amber-400 hover:text-black"
+                                title="Cliquer pour ajuster l'écart en direct"
+                              >
+                                {formatPowerGapRatio(step.stepRatio)} ✎
+                              </button>
+                            ) : (
+                              <span
+                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-black tabular-nums ${
+                                  idx === 0
+                                    ? "bg-white/10 text-white/65"
+                                    : hasOfficialNumericBp(step.entry.officialPowerNote)
+                                      ? "bg-emerald-500/25 text-emerald-200"
+                                      : step.stepRatio <= 1.005
+                                        ? "bg-emerald-500/20 text-emerald-200"
+                                        : step.stepRatio < 1.25
+                                          ? "bg-cyan-500/20 text-cyan-200"
+                                          : "bg-amber-500/25 text-amber-200"
+                                }`}
+                                title={
+                                  idx === 0
+                                    ? "Point de départ"
+                                    : hasOfficialNumericBp(step.entry.officialPowerNote)
+                                      ? `BP officiel verrouillé : ${step.entry.officialPowerNote}`
+                                      : `${step.entry.name} est ${formatPowerGapRatio(step.stepRatio)} par rapport au palier précédent${step.entry.gapNote ? ` (${step.entry.gapNote})` : ""}`
+                                }
+                              >
+                                {idx === 0 ? "Base" : formatPowerGapRatio(step.stepRatio)}
+                              </span>
+                            )}
+                            <div className="flex h-24 w-full items-end justify-center rounded-lg bg-white/[0.04] p-1">
+                              <div
+                                className={`w-full rounded-md transition-all ${
+                                  step.isSelected
+                                    ? "bg-gradient-to-t from-amber-500 via-orange-400 to-yellow-300 shadow-md shadow-amber-500/30"
+                                    : "bg-gradient-to-t from-cyan-600/70 to-sky-400/80"
+                                }`}
+                                style={{ height: `${step.heightPct}%` }}
+                              />
+                            </div>
+                            <span
+                              className={`line-clamp-1 w-full text-center text-[10px] font-bold ${
+                                step.isSelected ? "text-amber-200" : "text-white/75"
+                              }`}
+                              title={`#${step.entry.rank} ${step.entry.name} (${step.entry.formLabel})`}
+                            >
+                              {step.entry.name}
+                            </span>
+                            <span className="text-[9px] tabular-nums text-white/45">
+                              #{step.entry.rank}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Live inline step-gap adjuster inside 1v1 chart */}
+                    {editingStepId && onQuickGapChange && (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-black/70 px-3 py-2 text-[11px]">
+                        <span className="font-bold text-amber-200">
+                          Ajuster l&apos;écart de {entryMap.get(editingStepId)?.name} en direct :
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {POWER_GAP_PRESETS.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                onQuickGapChange(editingStepId, p.ratio);
+                                setEditingStepId(null);
+                              }}
+                              className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-white hover:border-amber-400 hover:bg-amber-400 hover:text-black"
+                            >
+                              {p.shortLabel}
+                            </button>
+                          ))}
                           <button
                             type="button"
-                            onClick={() =>
-                              setEditingStepId(
-                                editingStepId === step.entry.id ? null : step.entry.id,
-                              )
-                            }
-                            className="rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-amber-200 hover:bg-amber-400 hover:text-black"
-                            title="Cliquer pour ajuster l'écart en direct"
+                            onClick={() => setEditingStepId(null)}
+                            className="rounded-md px-1.5 py-0.5 text-white/50 hover:text-white"
                           >
-                            {formatPowerGapRatio(step.stepRatio)} ✎
+                            ✕
                           </button>
-                        ) : (
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[9px] font-black tabular-nums ${
-                              idx === 0
-                                ? "bg-white/10 text-white/65"
-                                : hasOfficialNumericBp(step.entry.officialPowerNote)
-                                  ? "bg-emerald-500/25 text-emerald-200"
-                                  : step.stepRatio <= 1.005
-                                    ? "bg-emerald-500/20 text-emerald-200"
-                                    : step.stepRatio < 1.25
-                                      ? "bg-cyan-500/20 text-cyan-200"
-                                      : "bg-amber-500/25 text-amber-200"
-                            }`}
-                            title={
-                              idx === 0
-                                ? "Point de départ"
-                                : hasOfficialNumericBp(step.entry.officialPowerNote)
-                                  ? `BP officiel verrouillé : ${step.entry.officialPowerNote}`
-                                  : `${step.entry.name} est ${formatPowerGapRatio(step.stepRatio)} par rapport au palier précédent${step.entry.gapNote ? ` (${step.entry.gapNote})` : ""}`
-                            }
-                          >
-                            {idx === 0 ? "Base" : formatPowerGapRatio(step.stepRatio)}
-                          </span>
-                        )}
-                        <div className="flex h-24 w-full items-end justify-center rounded-lg bg-white/[0.04] p-1">
-                          <div
-                            className={`w-full rounded-md transition-all ${
-                              step.isSelected
-                                ? "bg-gradient-to-t from-amber-500 via-orange-400 to-yellow-300 shadow-md shadow-amber-500/30"
-                                : "bg-gradient-to-t from-cyan-600/70 to-sky-400/80"
-                            }`}
-                            style={{ height: `${step.heightPct}%` }}
-                          />
                         </div>
-                        <span
-                          className={`line-clamp-1 w-full text-center text-[10px] font-bold ${
-                            step.isSelected ? "text-amber-200" : "text-white/75"
-                          }`}
-                          title={`#${step.entry.rank} ${step.entry.name} (${step.entry.formLabel})`}
-                        >
-                          {step.entry.name}
-                        </span>
-                        <span className="text-[9px] tabular-nums text-white/45">
-                          #{step.entry.rank}
-                        </span>
                       </div>
-                    );
-                  })}
-                </div>
-
-                {/* Live inline step-gap adjuster inside 1v1 chart (#6) */}
-                {editingStepId && onQuickGapChange && (
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-black/70 px-3 py-2 text-[11px]">
-                    <span className="font-bold text-amber-200">
-                      Ajuster l&apos;écart de {entryMap.get(editingStepId)?.name} en direct :
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1">
-                      {POWER_GAP_PRESETS.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => {
-                            onQuickGapChange(editingStepId, p.ratio);
-                            setEditingStepId(null);
-                          }}
-                          className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-white hover:border-amber-400 hover:bg-amber-400 hover:text-black"
-                        >
-                          {p.shortLabel}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setEditingStepId(null)}
-                        className="rounded-md px-1.5 py-0.5 text-white/50 hover:text-white"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -1173,10 +1704,19 @@ export function CompareModal({
           }`}
         >
           {selectedEntries.map((entry, idx) => {
-            const q = (queries[idx] ?? "").trim().toLowerCase();
-            const options = entries
-              .filter((e) => !q || `${e.name} ${e.formLabel}`.toLowerCase().includes(q))
-              .slice(0, 80);
+            const q = normalizeSearchText((queries[idx] ?? "").trim());
+            const options = entries.filter((e) => {
+              if (!q) return true;
+              const sMeta = sagaMap.get(e.sagaId);
+              const haystack = normalizeSearchText(
+                `#${e.rank} ${e.name} ${e.formLabel} ${sMeta?.shortLabel ?? ""} ${sMeta?.title ?? ""} ${e.officialPowerNote ?? ""}`,
+              );
+              return q.split(/\s+/).every((tok) => haystack.includes(tok));
+            });
+            // Ensure currently selected entry always remains visible in the dropdown
+            const selectOptions = options.some((e) => e.id === entry.id)
+              ? options
+              : [entry, ...options];
             const saga = sagaMap.get(entry.sagaId);
             const tier = entry.tierId ? getTierMeta(entry.tierId) : null;
             const mult = detectOfficialMultiplier(entry);
@@ -1191,9 +1731,19 @@ export function CompareModal({
                     type="text"
                     value={queries[idx] ?? ""}
                     onChange={(ev) => setQueries((p) => ({ ...p, [idx]: ev.target.value }))}
-                    placeholder={`Chercher Combattant ${idx + 1}...`}
+                    onKeyDown={(ev) => {
+                      if (ev.key === "Enter" && options.length > 0) {
+                        ev.preventDefault();
+                        const first = options[0]!;
+                        setSlotIds((prev) => prev.map((v, i) => (i === idx ? first.id : v)));
+                      }
+                    }}
+                    placeholder={`Rechercher parmi ${entries.length} persos (nom, forme, saga, #rang)...`}
                     className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
                   />
+                  <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/70">
+                    {options.length}
+                  </span>
                   {slotIds.length > 2 && (
                     <button
                       type="button"
@@ -1212,11 +1762,15 @@ export function CompareModal({
                   }
                   className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-cyan-400 focus:outline-none"
                 >
-                  {options.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.hidden ? "(Hors cl.)" : `#${e.rank}`} · {e.name} — {e.formLabel}
-                    </option>
-                  ))}
+                  {selectOptions.map((e) => {
+                    const eSaga = sagaMap.get(e.sagaId);
+                    return (
+                      <option key={e.id} value={e.id}>
+                        {e.hidden ? "(Hors cl.)" : `#${e.rank}`} · {e.name} — {e.formLabel}
+                        {eSaga ? ` [${eSaga.shortLabel}]` : ""}
+                      </option>
+                    );
+                  })}
                 </select>
 
                 <div className="flex items-start gap-3">

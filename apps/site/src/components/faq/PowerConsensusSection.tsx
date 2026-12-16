@@ -2004,7 +2004,7 @@ export function PowerConsensusSection({
         </div>
       )}
 
-      {/* Interactive Scaling Chains & Contradiction Detector */}
+      {/* Interactive Scaling Chains, Contradiction Detector & Admin Scale Proposals */}
       {!presentationMode && (
         <ScalingChainsPanel
           entries={entries}
@@ -2012,6 +2012,15 @@ export function PowerConsensusSection({
           contradictions={contradictions}
           isAdmin={isAdmin}
           editMode={editMode}
+          proposals={adminProposals}
+          pendingProposalsCount={pendingProposalsCount}
+          onOpenProposalsInbox={() => {
+            void refreshAdminProposals();
+            setShowProposalsInbox(true);
+          }}
+          onApplyAndApproveProposal={handleApplyAndApproveProposal}
+          onStatusActionProposal={handleProposalStatusAction}
+          onRefreshProposals={refreshAdminProposals}
           onAddLink={handleAddScalingLink}
           onDeleteLink={handleDeleteScalingLink}
           onFixContradiction={handleFixContradiction}

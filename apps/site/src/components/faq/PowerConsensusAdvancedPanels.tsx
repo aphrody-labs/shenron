@@ -32,6 +32,7 @@ import {
   formatPowerGapRatio,
   getTierMeta,
   PWS_SPEED_TIERS,
+  PWS_TIERING_CORE_RULES,
   PWS_TIERING_SYSTEM,
   type PowerConsensusSagaId,
   type PwsAuditIssue,
@@ -128,107 +129,191 @@ export function exportDuelPng(
   right: ResolvedPowerConsensusEntry,
   sagaMap: Map<string, PowerConsensusSagaMeta>,
   verdict: string,
+  pillarMetrics?: {
+    leftPct?: number;
+    rightPct?: number;
+    leftPowerLabel?: string;
+    rightPowerLabel?: string;
+    ratioLabel?: string;
+    scaleLabel?: string;
+  },
 ) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 630;
+  canvas.width = 1280;
+  canvas.height = 720;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const bg = ctx.createLinearGradient(0, 0, 1200, 630);
-  bg.addColorStop(0, "#0b1120");
-  bg.addColorStop(0.5, "#191128");
-  bg.addColorStop(1, "#1c1016");
+  const bg = ctx.createLinearGradient(0, 0, 1280, 720);
+  bg.addColorStop(0, "#090d18");
+  bg.addColorStop(0.5, "#111626");
+  bg.addColorStop(1, "#0a0e19");
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1200, 630);
+  ctx.fillRect(0, 0, 1280, 720);
 
-  // Header
+  // Top centered title (classic DB Power Levels comparison header)
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 34px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    `${left.name.toUpperCase()}  VS  ${right.name.toUpperCase()}`,
+    640,
+    58,
+  );
+
   ctx.fillStyle = "#fbbf24";
-  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText("DUEL PWS 1v1 — DRAGONBALLFR.COM/PWS", 48, 56);
+  ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+  const subHeader = [
+    pillarMetrics?.ratioLabel,
+    pillarMetrics?.scaleLabel,
+    "DRAGONBALLFR.COM/PWS",
+  ]
+    .filter(Boolean)
+    .join("  ·  ");
+  ctx.fillText(subHeader, 640, 86);
 
-  // Verdict bar
-  ctx.fillStyle = "rgba(251, 191, 36, 0.16)";
-  ctx.fillRect(48, 80, 1104, 48);
-  ctx.fillStyle = "#fde68a";
-  ctx.font = "800 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(verdict.slice(0, 95), 68, 111);
-
-  const drawSide = (entry: ResolvedPowerConsensusEntry, x: number, accent: string) => {
+  // Left & Right fighter cards flanking the central vertical pillars
+  const drawFighterCard = (
+    entry: ResolvedPowerConsensusEntry,
+    x: number,
+    accent: string,
+    bgTint: string,
+  ) => {
     const saga = sagaMap.get(entry.sagaId);
     const tier = getTierMeta(entry.tierId ?? deriveDefaultTierId(entry));
-    const mult = detectOfficialMultiplier(entry);
 
-    ctx.fillStyle = "rgba(255,255,255,0.05)";
-    ctx.fillRect(x, 156, 510, 415);
-    ctx.fillStyle = accent;
-    ctx.fillRect(x, 156, 510, 6);
+    ctx.textAlign = "left";
+    ctx.fillStyle = bgTint;
+    ctx.fillRect(x, 120, 310, 500);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, 120, 310, 500);
 
     ctx.fillStyle = accent;
-    ctx.font = "900 32px system-ui, -apple-system, sans-serif";
-    ctx.fillText(entry.hidden ? "HORS CL." : `#${entry.rank}${entry.tiedWithPrev ? " =" : ""}`, x + 24, 212);
+    ctx.font = "900 30px system-ui, -apple-system, sans-serif";
+    ctx.fillText(
+      entry.hidden ? "HORS CL." : `#${entry.rank}${entry.tiedWithPrev ? " =" : ""}`,
+      x + 20,
+      166,
+    );
 
     ctx.fillStyle = tier.accentHex;
-    ctx.font = "800 15px system-ui, -apple-system, sans-serif";
-    ctx.fillText(tier.label, x + 24, 240);
+    ctx.font = "800 14px system-ui, -apple-system, sans-serif";
+    ctx.fillText(tier.label.slice(0, 32), x + 20, 194);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText(entry.name.slice(0, 28), x + 24, 285);
+    ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText(entry.name.slice(0, 22), x + 20, 236);
 
-    ctx.fillStyle = "#bae6fd";
-    ctx.font = "700 16px system-ui, -apple-system, sans-serif";
-    ctx.fillText(entry.formLabel.slice(0, 44), x + 24, 315);
+    ctx.fillStyle = accent;
+    ctx.font = "700 15px system-ui, -apple-system, sans-serif";
+    ctx.fillText(entry.formLabel.slice(0, 30), x + 20, 264);
 
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`Saga : ${saga?.shortLabel ?? entry.sagaId}`, x + 24, 348);
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`Saga : ${saga?.shortLabel ?? entry.sagaId}`, x + 20, 294);
 
     if (entry.officialPowerNote) {
       ctx.fillStyle = "#6ee7b7";
-      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`BP : ${entry.officialPowerNote.slice(0, 42)}`, x + 24, 382);
-    }
-    if (mult) {
-      ctx.fillStyle = "#f0abfc";
-      ctx.font = "700 14px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`Multiplicateur : ${mult.label} (${mult.factor})`, x + 24, 412);
+      ctx.font = "800 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`BP : ${entry.officialPowerNote.slice(0, 28)}`, x + 20, 326);
     }
 
+    // Wrapped justification excerpt
     ctx.fillStyle = "rgba(255,255,255,0.78)";
-    ctx.font = "500 14px system-ui, -apple-system, sans-serif";
+    ctx.font = "500 13px system-ui, -apple-system, sans-serif";
     const words = entry.justification.split(" ");
     let line = "";
-    let ly = 455;
+    let ly = 368;
     for (const w of words) {
-      if ((line + w).length > 56) {
-        ctx.fillText(line.trim(), x + 24, ly);
+      if ((line + w).length > 34) {
+        ctx.fillText(line.trim(), x + 20, ly);
         line = `${w} `;
-        ly += 21;
-        if (ly > 535) break;
+        ly += 20;
+        if (ly > 560) break;
       } else {
         line += `${w} `;
       }
     }
-    if (line.trim() && ly <= 535) ctx.fillText(line.trim(), x + 24, ly);
+    if (line.trim() && ly <= 560) ctx.fillText(line.trim(), x + 20, ly);
 
     ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`Source : ${entry.source.slice(0, 56)}`, x + 24, 554);
+    ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`Source : ${entry.source.slice(0, 34)}`, x + 20, 600);
   };
 
-  drawSide(left, 48, "#22d3ee");
-  drawSide(right, 642, "#fb923c");
+  drawFighterCard(left, 36, "#fb923c", "rgba(249, 115, 22, 0.08)");
+  drawFighterCard(right, 934, "#38bdf8", "rgba(14, 165, 233, 0.08)");
 
-  // VS medallion
-  ctx.fillStyle = "#fbbf24";
-  ctx.beginPath();
-  ctx.arc(600, 360, 32, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#000000";
-  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
+  // Center Vertical Pillars Arena (Orange left, Blue right, crisp horizontal baseline)
+  const baselineY = 568;
+  const maxBarH = 420;
+  const leftPct = Math.max(12, Math.min(100, pillarMetrics?.leftPct ?? 100));
+  const rightPct = Math.max(12, Math.min(100, pillarMetrics?.rightPct ?? 78));
+  const leftH = Math.round((leftPct / 100) * maxBarH);
+  const rightH = Math.round((rightPct / 100) * maxBarH);
+
+  // Subtle horizontal reference lines
+  ctx.strokeStyle = "rgba(255,255,255,0.08)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) {
+    const gy = baselineY - Math.round((maxBarH / 4) * i);
+    ctx.beginPath();
+    ctx.moveTo(384, gy);
+    ctx.lineTo(896, gy);
+    ctx.stroke();
+  }
+
+  // Left Orange/Gold vertical column
+  const leftGrad = ctx.createLinearGradient(0, baselineY - leftH, 0, baselineY);
+  leftGrad.addColorStop(0, "#b45309");
+  leftGrad.addColorStop(0.5, "#f97316");
+  leftGrad.addColorStop(1, "#fb923c");
+  ctx.fillStyle = leftGrad;
+  ctx.fillRect(424, baselineY - leftH, 196, leftH);
+
+  // Right Royal Blue/Cyan vertical column
+  const rightGrad = ctx.createLinearGradient(0, baselineY - rightH, 0, baselineY);
+  rightGrad.addColorStop(0, "#0c4a6e");
+  rightGrad.addColorStop(0.5, "#0284c7");
+  rightGrad.addColorStop(1, "#38bdf8");
+  ctx.fillStyle = rightGrad;
+  ctx.fillRect(660, baselineY - rightH, 196, rightH);
+
+  // Power values printed directly inside each vertical pillar
   ctx.textAlign = "center";
-  ctx.fillText("VS", 600, 369);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 17px system-ui, -apple-system, sans-serif";
+  const leftVal = (pillarMetrics?.leftPowerLabel || left.officialPowerNote || `#${left.rank}`).slice(0, 22);
+  const rightVal = (pillarMetrics?.rightPowerLabel || right.officialPowerNote || `#${right.rank}`).slice(0, 22);
+  ctx.fillText(leftVal, 522, baselineY - Math.max(28, Math.round(leftH / 2)));
+  ctx.fillText(rightVal, 758, baselineY - Math.max(28, Math.round(rightH / 2)));
+
+  // Crisp horizontal baseline
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.fillRect(388, baselineY, 504, 3);
+
+  // Bold names centered beneath baseline
+  ctx.fillStyle = "#fdba74";
+  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(left.name.toUpperCase().slice(0, 16), 522, baselineY + 34);
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+  ctx.fillText(left.formLabel.slice(0, 22), 522, baselineY + 54);
+
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(right.name.toUpperCase().slice(0, 16), 758, baselineY + 34);
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+  ctx.fillText(right.formLabel.slice(0, 22), 758, baselineY + 54);
+
+  // Bottom verdict strip
+  ctx.fillStyle = "rgba(251, 191, 36, 0.14)";
+  ctx.fillRect(36, 650, 1208, 44);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+  ctx.fillText(verdict.slice(0, 110), 640, 678);
   ctx.textAlign = "left";
 
   triggerPngDownload(canvas, `duel-${left.wikiSlug}-vs-${right.wikiSlug}.png`);
@@ -946,7 +1031,7 @@ export function GlobalCurveModal({
 /* ── 5. COMPLETE TIERING SYSTEM, SPEED & COSMOLOGY GUIDE MODAL ── */
 
 export function TieringGuideModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<"tiers" | "cosmology" | "speed">("tiers");
+  const [tab, setTab] = useState<"tiers" | "rules" | "cosmology" | "speed">("tiers");
 
   return (
     <div
@@ -959,10 +1044,10 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div>
             <h3 className="text-base font-black text-white">
-              Système de Tiering PWS (Tier 0 → 11-C), Vitesse &amp; Cosmologie Dragon Ball
+              Système de Tiering PWS (Tier 0 → 11-C), Règles, Vitesse &amp; Cosmologie Dragon Ball
             </h3>
-            <p className="text-xs text-white/65">
-              Échelle complète d&apos;Attack Potency, Dimensionalité, Vitesse et structure cosmologique Dragon Ball.
+            <p className="text-xs text-slate-300">
+              Définitions détaillées d&apos;Attack Potency, critères dimensionnels, exemples Dragon Ball et échelle de vitesse.
             </p>
           </div>
           <button
@@ -985,6 +1070,17 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
             }`}
           >
             Tiering System (0 → 11-C)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("rules")}
+            className={`rounded-xl border px-3.5 py-1.5 transition ${
+              tab === "rules"
+                ? "border-emerald-300 bg-emerald-400 text-black"
+                : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
+            }`}
+          >
+            Règles &amp; Méthode PWS
           </button>
           <button
             type="button"
@@ -1011,11 +1107,11 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {tab === "tiers" && (
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {PWS_TIERING_SYSTEM.map((t) => (
               <div
                 key={t.code}
-                className="rounded-xl border border-white/10 bg-black/50 p-3 text-xs"
+                className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-black/55 p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -1025,12 +1121,34 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
                     <span className="font-black text-white">{t.nameFr}</span>
                   </div>
                   {(t.dimension || t.energyRange) && (
-                    <span className="text-[10px] font-bold text-cyan-300">
+                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
                       {t.dimension ?? t.energyRange}
                     </span>
                   )}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{t.summary}</p>
+                <p className="text-xs leading-relaxed text-slate-200">{t.summary}</p>
+                <p className="text-[11px] leading-snug text-slate-400">
+                  <strong className="text-white/80">Critère :</strong> {t.criteria}
+                </p>
+                {t.exampleDb && (
+                  <p className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+                    Repères DB : {t.exampleDb}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "rules" && (
+          <div className="mt-4 space-y-2.5">
+            {PWS_TIERING_CORE_RULES.map((rule) => (
+              <div
+                key={rule.title}
+                className="rounded-xl border border-emerald-400/25 bg-black/55 p-4 text-xs"
+              >
+                <h4 className="text-sm font-black text-emerald-200">{rule.title}</h4>
+                <p className="mt-1.5 leading-relaxed text-slate-200">{rule.body}</p>
               </div>
             ))}
           </div>
