@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable } from "tsyringe";
 import { Discord, Guard, Slash, SlashOption } from "discordx";
-import {
-  ApplicationCommandOptionType,
-  EmbedBuilder,
-  type CommandInteraction,
-} from "discord.js";
+import { ApplicationCommandOptionType, EmbedBuilder, type CommandInteraction } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { SITE_URL, clip, wikiAuthor, wikiFooter } from "~/lib/wiki-embeds";
@@ -54,10 +50,9 @@ export class PwsCommands {
   ): Promise<void> {
     await interaction.deferReply();
     try {
-      const res = await fetch(
-        `${SITE_URL}/api/pws?q=${encodeURIComponent(personnage)}&limit=5`,
-        { signal: AbortSignal.timeout(8000) },
-      );
+      const res = await fetch(`${SITE_URL}/api/pws?q=${encodeURIComponent(personnage)}&limit=5`, {
+        signal: AbortSignal.timeout(8000),
+      });
       if (!res.ok) {
         await interaction.editReply("Impossible de joindre le classement PWS pour le moment.");
         return;
@@ -95,7 +90,11 @@ export class PwsCommands {
             .join("\n"),
         )
         .addFields({ name: "Source", value: clip(top.source, 250) })
-        .setFooter(wikiFooter(`Rang #${top.rank} sur ${data.totalRanked ?? entries.length} classés · dragonballfr.com/pws`));
+        .setFooter(
+          wikiFooter(
+            `Rang #${top.rank} sur ${data.totalRanked ?? entries.length} classés · dragonballfr.com/pws`,
+          ),
+        );
 
       if (top.imageUrl?.startsWith("http")) {
         embed.setThumbnail(top.imageUrl);

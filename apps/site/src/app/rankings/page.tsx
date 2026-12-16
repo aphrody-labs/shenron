@@ -60,7 +60,12 @@ async function loadCharacterRankings(
     const consensusByCharId = new Map<number, { score: number; votes: number; sPercent: number }>();
     for (const c of consensus.topFavorites) {
       const m = /^char:(\d+)$/.exec(c.id);
-      if (m) consensusByCharId.set(Number(m[1]), { score: c.score, votes: c.votes, sPercent: c.sPercent });
+      if (m)
+        consensusByCharId.set(Number(m[1]), {
+          score: c.score,
+          votes: c.votes,
+          sPercent: c.sPercent,
+        });
     }
 
     return rows
@@ -109,7 +114,12 @@ async function loadTechniqueRankings(
     const consensusByTechId = new Map<number, { score: number; votes: number; sPercent: number }>();
     for (const c of techConsensus.topFavorites) {
       const m = /^tech:(\d+)$/.exec(c.id);
-      if (m) consensusByTechId.set(Number(m[1]), { score: c.score, votes: c.votes, sPercent: c.sPercent });
+      if (m)
+        consensusByTechId.set(Number(m[1]), {
+          score: c.score,
+          votes: c.votes,
+          sPercent: c.sPercent,
+        });
     }
 
     return rows

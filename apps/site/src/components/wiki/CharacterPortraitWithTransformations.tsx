@@ -136,7 +136,9 @@ export function CharacterPortraitWithTransformations({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange/70 bg-black/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-dbz-orange shadow-md backdrop-blur-sm transition-all hover:bg-dbz-orange hover:text-black"
               >
                 <Pencil className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{liveAppearances.length > 0 ? "Formes du portrait" : "+ Photo de forme"}</span>
+                <span>
+                  {liveAppearances.length > 0 ? "Formes du portrait" : "+ Photo de forme"}
+                </span>
               </button>
             )}
           </div>
@@ -155,9 +157,7 @@ export function CharacterPortraitWithTransformations({
                     aria-label={appearance.label}
                     aria-pressed={selected?.id === appearance.id}
                     onClick={() =>
-                      setSelectedId((current) =>
-                        current === appearance.id ? null : appearance.id,
-                      )
+                      setSelectedId((current) => (current === appearance.id ? null : appearance.id))
                     }
                     className={`group/appearance relative size-10 shrink-0 overflow-hidden rounded-lg border-2 bg-black/75 p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${selected?.id === appearance.id ? "border-dbz-orange" : "border-white/50 hover:border-white"}`}
                   >

@@ -114,17 +114,21 @@ import {
   SnapshotsModal,
   TieringGuideModal,
 } from "@/components/faq/PowerConsensusAdvancedPanels";
-import {
-  ProposalFormModal,
-  ProposalsInboxModal,
-} from "@/components/faq/PowerConsensusProposals";
+import { ProposalFormModal, ProposalsInboxModal } from "@/components/faq/PowerConsensusProposals";
 import type { PwsChangeProposal } from "@/lib/pws-proposals-types";
 
 type SagaFilter = "ALL" | PowerConsensusSagaId;
 type TierFilter = "ALL" | PwsMajorTierGroup | PowerConsensusTierId;
 type FeatFilter = "ALL" | PowerConsensusFeatTag;
 type DisplayMode = "general_list" | "by_saga" | "compact_table" | "tier_list";
-type ScopeFilter = "all" | "curated" | "variants" | "official_bp" | "tied" | "hot_debates" | "needs_review";
+type ScopeFilter =
+  | "all"
+  | "curated"
+  | "variants"
+  | "official_bp"
+  | "tied"
+  | "hot_debates"
+  | "needs_review";
 
 interface StudioSnapshot {
   entries: ResolvedPowerConsensusEntry[];
@@ -461,9 +465,7 @@ export function PowerConsensusSection({
       if (cur) cur.count += 1;
       else counts.set(e.wikiSlug, { slug: e.wikiSlug, name: e.name.split(" (")[0]!, count: 1 });
     }
-    return [...counts.values()]
-      .filter((c) => c.count >= 2)
-      .sort((a, b) => b.count - a.count);
+    return [...counts.values()].filter((c) => c.count >= 2).sort((a, b) => b.count - a.count);
   }, [visibleRoster]);
   const reviewCount = useMemo(
     () => visibleRoster.filter((e) => e.needsReview).length,
@@ -473,8 +475,14 @@ export function PowerConsensusSection({
     () => visibleRoster.filter((e) => Boolean(e.officialPowerNote)).length,
     [visibleRoster],
   );
-  const curatedCount = useMemo(() => visibleRoster.filter((e) => e.curated).length, [visibleRoster]);
-  const variantCount = useMemo(() => visibleRoster.filter((e) => e.isVariant).length, [visibleRoster]);
+  const curatedCount = useMemo(
+    () => visibleRoster.filter((e) => e.curated).length,
+    [visibleRoster],
+  );
+  const variantCount = useMemo(
+    () => visibleRoster.filter((e) => e.isVariant).length,
+    [visibleRoster],
+  );
   const wikiCount = useMemo(
     () => visibleRoster.filter((e) => e.imageOrigin === "wiki").length,
     [visibleRoster],
@@ -518,7 +526,10 @@ export function PowerConsensusSection({
       const params = new URLSearchParams(window.location.search);
       const vs = params.get("vs");
       if (vs) {
-        const parts = vs.split(",").map((s) => s.trim()).filter(Boolean);
+        const parts = vs
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
         if (parts.length >= 2) {
           setComparePair({ leftId: parts[0]!, rightId: parts[1]! });
         }
@@ -531,12 +542,20 @@ export function PowerConsensusSection({
     }
     fetch("/api/pws/vote")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { ok?: boolean; authenticated?: boolean; votes?: Record<string, { agree: number; debate: number; mine?: "agree" | "debate" }> } | null) => {
-        if (d?.ok && d.votes) {
-          setVotesMap(d.votes);
-          setVoteAuthenticated(Boolean(d.authenticated));
-        }
-      })
+      .then(
+        (
+          d: {
+            ok?: boolean;
+            authenticated?: boolean;
+            votes?: Record<string, { agree: number; debate: number; mine?: "agree" | "debate" }>;
+          } | null,
+        ) => {
+          if (d?.ok && d.votes) {
+            setVotesMap(d.votes);
+            setVoteAuthenticated(Boolean(d.authenticated));
+          }
+        },
+      )
       .catch(() => {});
     if (isAdmin) {
       fetch("/api/pws/proposals")
@@ -544,7 +563,9 @@ export function PowerConsensusSection({
         .then((d: { ok?: boolean; items?: PwsChangeProposal[]; pendingCount?: number } | null) => {
           if (d?.ok && Array.isArray(d.items)) {
             setAdminProposals(d.items);
-            setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+            setPendingProposalsCount(
+              d.pendingCount ?? d.items.filter((x) => x.status === "pending").length,
+            );
           }
         })
         .catch(() => {});
@@ -562,7 +583,9 @@ export function PowerConsensusSection({
     } | null;
     if (d?.ok && Array.isArray(d.items)) {
       setAdminProposals(d.items);
-      setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+      setPendingProposalsCount(
+        d.pendingCount ?? d.items.filter((x) => x.status === "pending").length,
+      );
     }
   }
 
@@ -579,7 +602,9 @@ export function PowerConsensusSection({
     } | null;
     if (d?.ok && Array.isArray(d.items)) {
       setAdminProposals(d.items);
-      setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+      setPendingProposalsCount(
+        d.pendingCount ?? d.items.filter((x) => x.status === "pending").length,
+      );
     }
   }
 
@@ -661,7 +686,9 @@ export function PowerConsensusSection({
     } | null;
     if (d?.ok && Array.isArray(d.items)) {
       setAdminProposals(d.items);
-      setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+      setPendingProposalsCount(
+        d.pendingCount ?? d.items.filter((x) => x.status === "pending").length,
+      );
     }
     setSaveNotice({
       ok: true,
@@ -774,9 +801,7 @@ export function PowerConsensusSection({
     pushUndoSnapshot();
     const cur = entries.find((e) => e.id === entryId);
     const nextVal = !(cur?.needsReview ?? false);
-    setEntries((prev) =>
-      prev.map((e) => (e.id === entryId ? { ...e, needsReview: nextVal } : e)),
-    );
+    setEntries((prev) => prev.map((e) => (e.id === entryId ? { ...e, needsReview: nextVal } : e)));
     setEntryOverrides((prev) => ({
       ...prev,
       [entryId]: { ...prev[entryId], needsReview: nextVal },
@@ -1145,9 +1170,7 @@ export function PowerConsensusSection({
     if (selectedIds.size === 0) return;
     pushUndoSnapshot();
     const ids = new Set(selectedIds);
-    setEntries((prev) =>
-      prev.map((e) => (ids.has(e.id) ? { ...e, sagaId: newSagaId } : e)),
-    );
+    setEntries((prev) => prev.map((e) => (ids.has(e.id) ? { ...e, sagaId: newSagaId } : e)));
     setSagaOverrides((prev) => {
       const next = { ...prev };
       for (const id of ids) next[id] = newSagaId;
@@ -1167,9 +1190,7 @@ export function PowerConsensusSection({
     pushUndoSnapshot();
     const ids = new Set(selectedIds);
     setEntries((prev) => {
-      const moving = prev
-        .filter((e) => ids.has(e.id))
-        .map((e) => ({ ...e, hidden: false }));
+      const moving = prev.filter((e) => ids.has(e.id)).map((e) => ({ ...e, hidden: false }));
       const rankedRest = prev.filter((e) => !e.hidden && !ids.has(e.id));
       const unrankedRest = prev.filter((e) => e.hidden && !ids.has(e.id));
       const clampedIdx = Math.max(0, Math.min(rankedRest.length, Math.round(desiredRank) - 1));
@@ -1189,8 +1210,7 @@ export function PowerConsensusSection({
   function adaptGeneralToSagaOrder() {
     // When sagas are in chronological order (Dragon Ball Classique first), reverse them so
     // the power ranking goes from strongest/most recent era (#1) down to Dragon Ball Classique.
-    const orderedForPower =
-      sagas[0]?.id === "db-classique" ? [...sagas].reverse() : sagas;
+    const orderedForPower = sagas[0]?.id === "db-classique" ? [...sagas].reverse() : sagas;
     const sagaIdx = new Map(orderedForPower.map((s, idx) => [s.id, idx]));
     const adapted = [...entries].sort((a, b) => {
       const sa = sagaIdx.get(a.sagaId) ?? 99;
@@ -1303,9 +1323,7 @@ export function PowerConsensusSection({
   }
 
   function changeEntrySaga(entryId: string, newSagaId: PowerConsensusSagaId) {
-    setEntries((prev) =>
-      prev.map((e) => (e.id === entryId ? { ...e, sagaId: newSagaId } : e)),
-    );
+    setEntries((prev) => prev.map((e) => (e.id === entryId ? { ...e, sagaId: newSagaId } : e)));
     setSagaOverrides((prev) => ({ ...prev, [entryId]: newSagaId }));
     setEntryOverrides((prev) => ({
       ...prev,
@@ -1340,9 +1358,7 @@ export function PowerConsensusSection({
 
   function applyEntryEdit(updated: ResolvedPowerConsensusEntry) {
     pushUndoSnapshot();
-    setEntries((prev) =>
-      withSequentialRanks(prev.map((e) => (e.id === updated.id ? updated : e))),
-    );
+    setEntries((prev) => withSequentialRanks(prev.map((e) => (e.id === updated.id ? updated : e))));
     setSagaOverrides((prev) => ({ ...prev, [updated.id]: updated.sagaId }));
     setEntryOverrides((prev) => ({
       ...prev,
@@ -1364,10 +1380,18 @@ export function PowerConsensusSection({
         reviewNote: updated.reviewNote ?? "",
         needsReview: updated.needsReview ?? false,
         faqSlug: updated.faqSlug ?? "",
-        gapOverNext: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapOverNext,
-        gapTargetId: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapTargetId,
-        gapDirection: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapDirection,
-        gapConfidence: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapConfidence,
+        gapOverNext: hasOfficialNumericBp(updated.officialPowerNote)
+          ? undefined
+          : updated.gapOverNext,
+        gapTargetId: hasOfficialNumericBp(updated.officialPowerNote)
+          ? undefined
+          : updated.gapTargetId,
+        gapDirection: hasOfficialNumericBp(updated.officialPowerNote)
+          ? undefined
+          : updated.gapDirection,
+        gapConfidence: hasOfficialNumericBp(updated.officialPowerNote)
+          ? undefined
+          : updated.gapConfidence,
         gapMin: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMin,
         gapMax: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMax,
         gapNote: hasOfficialNumericBp(updated.officialPowerNote) ? "" : (updated.gapNote ?? ""),
@@ -1646,11 +1670,7 @@ export function PowerConsensusSection({
     Boolean(search.trim()) || activeSaga !== "ALL" || activeAdvancedFilterCount > 0;
 
   return (
-    <section
-      id="power-consensus"
-      aria-labelledby="power-consensus-heading"
-      className="space-y-3.5"
-    >
+    <section id="power-consensus" aria-labelledby="power-consensus-heading" className="space-y-3.5">
       {/* Compact Editorial PWS Header */}
       <div className="pws-hero-panel rounded-2xl border border-amber-400/30 p-4 sm:p-5">
         <div className="relative z-10 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
@@ -1803,19 +1823,29 @@ export function PowerConsensusSection({
         {/* Compact Telemetry Strip */}
         <div className="relative z-10 mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-4">
           <div className="flex items-baseline justify-between rounded-lg border border-amber-400/20 bg-black/40 px-2.5 py-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75">Classés</span>
-            <span className="text-sm font-black tabular-nums text-white">{visibleRoster.length}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75">
+              Classés
+            </span>
+            <span className="text-sm font-black tabular-nums text-white">
+              {visibleRoster.length}
+            </span>
           </div>
           <div className="flex items-baseline justify-between rounded-lg border border-cyan-400/20 bg-black/40 px-2.5 py-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200/75">Sourcés</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200/75">
+              Sourcés
+            </span>
             <span className="text-sm font-black tabular-nums text-cyan-300">{curatedCount}</span>
           </div>
           <div className="flex items-baseline justify-between rounded-lg border border-fuchsia-400/20 bg-black/40 px-2.5 py-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200/75">Versions</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200/75">
+              Versions
+            </span>
             <span className="text-sm font-black tabular-nums text-fuchsia-300">{variantCount}</span>
           </div>
           <div className="flex items-baseline justify-between rounded-lg border border-emerald-400/20 bg-black/40 px-2.5 py-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200/75">Portraits Wiki</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200/75">
+              Portraits Wiki
+            </span>
             <span className="text-sm font-black tabular-nums text-emerald-300">{wikiCount}</span>
           </div>
         </div>
@@ -1829,8 +1859,9 @@ export function PowerConsensusSection({
                 1. Intégralité officielle de l&apos;œuvre
               </p>
               <p>
-                Sur Dragon Ball FR, <strong className="text-white">toutes les continuités officielles</strong>{" "}
-                sont intégrées au classement : Manga original (42 tomes), Anime,{" "}
+                Sur Dragon Ball FR,{" "}
+                <strong className="text-white">toutes les continuités officielles</strong> sont
+                intégrées au classement : Manga original (42 tomes), Anime,{" "}
                 <em>Dragon Ball Super</em> (Manga &amp; Films), <em>Dragon Ball Daima</em>,{" "}
                 <em>Dragon Ball GT</em>, Films DBZ, <em>Super Dragon Ball Heroes</em> et{" "}
                 <em>Xenoverse</em>.
@@ -1842,10 +1873,11 @@ export function PowerConsensusSection({
                 2. Modèle Saga vers Classement Général
               </p>
               <p>
-                Le bouton <strong className="text-white">« Adapter à l&apos;ordre des Sagas »</strong>{" "}
-                prend l&apos;ordre exact des strates de Sagas comme modèle pour générer le
-                Classement Général unifié. L&apos;administrateur peut tout retoucher (glisser-déposer,
-                rang exact, textes, images, couleurs et sagas).
+                Le bouton{" "}
+                <strong className="text-white">« Adapter à l&apos;ordre des Sagas »</strong> prend
+                l&apos;ordre exact des strates de Sagas comme modèle pour générer le Classement
+                Général unifié. L&apos;administrateur peut tout retoucher (glisser-déposer, rang
+                exact, textes, images, couleurs et sagas).
               </p>
             </div>
             <div className="space-y-1.5">
@@ -1856,8 +1888,8 @@ export function PowerConsensusSection({
               <p>
                 Tous les personnages et leurs versions du Wiki DBFR sont classés automatiquement par
                 ordre de puissance établi (transformations, puissances officielles et rôle), avec
-                des visuels vérifiés <em>Dokkan Battle</em> / <em>DB Legends</em> en repère temporaire
-                pour les formes sans portrait dédié sur le Wiki.
+                des visuels vérifiés <em>Dokkan Battle</em> / <em>DB Legends</em> en repère
+                temporaire pour les formes sans portrait dédié sur le Wiki.
               </p>
             </div>
           </div>
@@ -1879,11 +1911,15 @@ export function PowerConsensusSection({
             </p>
             <p className="text-xs text-white/70">
               Glisse ou clique sur une ligne puis utilise le clavier :{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">↑/↓</kbd> déplacer,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">E</kbd> ex-æquo,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">H</kbd> hors cl.,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">D</kbd> duel,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">Ctrl+Z</kbd> annuler.
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">↑/↓</kbd>{" "}
+              déplacer,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">E</kbd>{" "}
+              ex-æquo,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">H</kbd> hors
+              cl., <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">D</kbd>{" "}
+              duel,{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">Ctrl+Z</kbd>{" "}
+              annuler.
             </p>
           </div>
 
@@ -2125,228 +2161,230 @@ export function PowerConsensusSection({
 
       {/* Ultra-Compact Single-Bar Filter & View Switcher (No Continuity filter) */}
       {!presentationMode && (
-      <div className="space-y-2 rounded-2xl border border-white/12 bg-[#0d1019]/90 px-3 py-2.5 backdrop-blur-md">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          {/* 4 View Mode Tabs */}
-          <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/55 p-0.5 lg:w-auto">
-            <button
-              type="button"
-              onClick={() => setDisplayMode("general_list")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
-                displayMode === "general_list"
-                  ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 text-black shadow-sm"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              <ListOrdered className="h-3.5 w-3.5" />
-              Général ({visibleRoster.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setDisplayMode("by_saga")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
-                displayMode === "by_saga"
-                  ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-black shadow-sm"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Par Saga
-            </button>
-            <button
-              type="button"
-              onClick={() => setDisplayMode("tier_list")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
-                displayMode === "tier_list"
-                  ? "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-amber-300 text-black shadow-sm"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Tier List (0–11)
-            </button>
-            <button
-              type="button"
-              onClick={() => setDisplayMode("compact_table")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
-                displayMode === "compact_table"
-                  ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-sm"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              <Table2 className="h-3.5 w-3.5" />
-              Tableau
-            </button>
-          </div>
-
-          {/* Compact Search + Saga Select + Advanced Filters Toggle */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className="relative min-w-[11rem] flex-1 sm:w-52 sm:flex-initial">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/50" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher perso, tier (2-C, 3-A)..."
-                aria-label="Filtrer le classement de puissance"
-                className="w-full rounded-lg border border-white/15 bg-black/60 py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-white/45 focus:border-cyan-400/70 focus:outline-none"
-              />
-            </div>
-
-            <select
-              value={activeSaga}
-              onChange={(ev) => {
-                const v = ev.target.value as SagaFilter;
-                setActiveSaga(v);
-                if (v !== "ALL") setExpandedSagas((prev) => ({ ...prev, [v]: true }));
-              }}
-              aria-label="Filtrer par saga"
-              className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
-            >
-              <option value="ALL">Toutes les Sagas ({visibleSagas.length})</option>
-              {visibleSagas.map((saga) => (
-                <option key={saga.id} value={saga.id}>
-                  {saga.shortLabel} ({visibleRoster.filter((e) => e.sagaId === saga.id).length})
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setShowFiltersDrawer((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-                showFiltersDrawer || activeAdvancedFilterCount > 0
-                  ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
-                  : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/35 hover:text-white"
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Filtres
-              {activeAdvancedFilterCount > 0 && (
-                <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">
-                  {activeAdvancedFilterCount}
-                </span>
-              )}
-            </button>
-
-            {isSearchingOrFiltered && (
+        <div className="space-y-2 rounded-2xl border border-white/12 bg-[#0d1019]/90 px-3 py-2.5 backdrop-blur-md">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            {/* 4 View Mode Tabs */}
+            <div className="inline-flex w-full flex-wrap rounded-xl border border-white/15 bg-black/55 p-0.5 lg:w-auto">
               <button
                 type="button"
-                onClick={() => {
-                  setActiveSaga("ALL");
-                  setTierFilter("ALL");
-                  setFeatFilter("ALL");
-                  setCharFilter("ALL");
-                  setScopeFilter("all");
-                  setSearch("");
-                }}
-                title="Réinitialiser tous les filtres"
-                className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                onClick={() => setDisplayMode("general_list")}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
+                  displayMode === "general_list"
+                    ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 text-black shadow-sm"
+                    : "text-white/75 hover:text-white"
+                }`}
               >
-                <X className="h-3.5 w-3.5" />
+                <ListOrdered className="h-3.5 w-3.5" />
+                Général ({visibleRoster.length})
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Collapsible Advanced Filters Drawer (only takes space when opened!) */}
-        {showFiltersDrawer && (
-          <div className="space-y-2.5 border-t border-white/10 pt-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={tierFilter}
-                onChange={(ev) => setTierFilter(ev.target.value as TierFilter)}
-                aria-label="Filtrer par Tier PWS"
-                className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+              <button
+                type="button"
+                onClick={() => setDisplayMode("by_saga")}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
+                  displayMode === "by_saga"
+                    ? "bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-black shadow-sm"
+                    : "text-white/75 hover:text-white"
+                }`}
               >
-                <option value="ALL">Tous les Tiers (0 → 11-C)</option>
-                <optgroup label="Grands Paliers (Tier 0 → 11)">
-                  {PWS_MAJOR_TIER_GROUPS.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.label}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Tiers exacts">
-                  {PWS_TIERING_SYSTEM.map((t) => (
-                    <option key={t.code} value={t.code}>
-                      {t.code} — {t.nameFr}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
+                <Layers className="h-3.5 w-3.5" />
+                Par Saga
+              </button>
+              <button
+                type="button"
+                onClick={() => setDisplayMode("tier_list")}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
+                  displayMode === "tier_list"
+                    ? "bg-gradient-to-r from-fuchsia-400 via-purple-400 to-amber-300 text-black shadow-sm"
+                    : "text-white/75 hover:text-white"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Tier List (0–11)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDisplayMode("compact_table")}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition lg:flex-initial ${
+                  displayMode === "compact_table"
+                    ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-sm"
+                    : "text-white/75 hover:text-white"
+                }`}
+              >
+                <Table2 className="h-3.5 w-3.5" />
+                Tableau
+              </button>
+            </div>
+
+            {/* Compact Search + Saga Select + Advanced Filters Toggle */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="relative min-w-[11rem] flex-1 sm:w-52 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/50" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher perso, tier (2-C, 3-A)..."
+                  aria-label="Filtrer le classement de puissance"
+                  className="w-full rounded-lg border border-white/15 bg-black/60 py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-white/45 focus:border-cyan-400/70 focus:outline-none"
+                />
+              </div>
 
               <select
-                value={featFilter}
-                onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
-                aria-label="Filtrer par exploit ou attribut PWS"
-                className="max-w-[14rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
+                value={activeSaga}
+                onChange={(ev) => {
+                  const v = ev.target.value as SagaFilter;
+                  setActiveSaga(v);
+                  if (v !== "ALL") setExpandedSagas((prev) => ({ ...prev, [v]: true }));
+                }}
+                aria-label="Filtrer par saga"
+                className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
               >
-                <option value="ALL">Tous les Exploits &amp; Attributs</option>
-                {POWER_CONSENSUS_FEAT_CATEGORIES.map((cat) => (
-                  <optgroup key={cat} label={cat}>
-                    {POWER_CONSENSUS_FEATS.filter((f) => f.category === cat).map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-
-              <select
-                value={charFilter}
-                onChange={(ev) => setCharFilter(ev.target.value)}
-                aria-label="Filtrer toutes les versions d'un personnage"
-                className="max-w-[13rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-cyan-400 focus:outline-none"
-              >
-                <option value="ALL">Tous les personnages</option>
-                {characterChoices.map((c) => (
-                  <option key={c.slug} value={c.slug}>
-                    {c.name} ({c.count} versions)
+                <option value="ALL">Toutes les Sagas ({visibleSagas.length})</option>
+                {visibleSagas.map((saga) => (
+                  <option key={saga.id} value={saga.id}>
+                    {saga.shortLabel} ({visibleRoster.filter((e) => e.sagaId === saga.id).length})
                   </option>
                 ))}
               </select>
 
-              <div className="inline-flex flex-wrap rounded-lg border border-white/12 bg-black/50 p-0.5 text-[11px] font-bold">
-                {(
-                  [
-                    ["all", "Tout"],
-                    ["curated", `Sourcés (${curatedCount})`],
-                    ["official_bp", `BP officiels (${bpCount})`],
-                    ["tied", "Ex-æquo (=)"],
-                    ["hot_debates", "Débats"],
-                  ] as const
-                ).map(([k, lbl]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setScopeFilter(k)}
-                    className={`rounded-md px-2 py-1 transition ${
-                      scopeFilter === k ? "bg-amber-400 text-black" : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setScopeFilter("needs_review")}
-                    className={`rounded-md px-2 py-1 transition ${
-                      scopeFilter === "needs_review"
-                        ? "bg-rose-400 text-black"
-                        : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    À revérifier ({reviewCount})
-                  </button>
+              <button
+                type="button"
+                onClick={() => setShowFiltersDrawer((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                  showFiltersDrawer || activeAdvancedFilterCount > 0
+                    ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                    : "border-white/15 bg-white/[0.05] text-white/80 hover:border-white/35 hover:text-white"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Filtres
+                {activeAdvancedFilterCount > 0 && (
+                  <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">
+                    {activeAdvancedFilterCount}
+                  </span>
                 )}
-              </div>
+              </button>
+
+              {isSearchingOrFiltered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSaga("ALL");
+                    setTierFilter("ALL");
+                    setFeatFilter("ALL");
+                    setCharFilter("ALL");
+                    setScopeFilter("all");
+                    setSearch("");
+                  }}
+                  title="Réinitialiser tous les filtres"
+                  className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
-        )}
-      </div>
+
+          {/* Collapsible Advanced Filters Drawer (only takes space when opened!) */}
+          {showFiltersDrawer && (
+            <div className="space-y-2.5 border-t border-white/10 pt-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={tierFilter}
+                  onChange={(ev) => setTierFilter(ev.target.value as TierFilter)}
+                  aria-label="Filtrer par Tier PWS"
+                  className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="ALL">Tous les Tiers (0 → 11-C)</option>
+                  <optgroup label="Grands Paliers (Tier 0 → 11)">
+                    {PWS_MAJOR_TIER_GROUPS.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Tiers exacts">
+                    {PWS_TIERING_SYSTEM.map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {t.code} — {t.nameFr}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+
+                <select
+                  value={featFilter}
+                  onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
+                  aria-label="Filtrer par exploit ou attribut PWS"
+                  className="max-w-[14rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
+                >
+                  <option value="ALL">Tous les Exploits &amp; Attributs</option>
+                  {POWER_CONSENSUS_FEAT_CATEGORIES.map((cat) => (
+                    <optgroup key={cat} label={cat}>
+                      {POWER_CONSENSUS_FEATS.filter((f) => f.category === cat).map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+
+                <select
+                  value={charFilter}
+                  onChange={(ev) => setCharFilter(ev.target.value)}
+                  aria-label="Filtrer toutes les versions d'un personnage"
+                  className="max-w-[13rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-cyan-400 focus:outline-none"
+                >
+                  <option value="ALL">Tous les personnages</option>
+                  {characterChoices.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.name} ({c.count} versions)
+                    </option>
+                  ))}
+                </select>
+
+                <div className="inline-flex flex-wrap rounded-lg border border-white/12 bg-black/50 p-0.5 text-[11px] font-bold">
+                  {(
+                    [
+                      ["all", "Tout"],
+                      ["curated", `Sourcés (${curatedCount})`],
+                      ["official_bp", `BP officiels (${bpCount})`],
+                      ["tied", "Ex-æquo (=)"],
+                      ["hot_debates", "Débats"],
+                    ] as const
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setScopeFilter(k)}
+                      className={`rounded-md px-2 py-1 transition ${
+                        scopeFilter === k
+                          ? "bg-amber-400 text-black"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setScopeFilter("needs_review")}
+                      className={`rounded-md px-2 py-1 transition ${
+                        scopeFilter === "needs_review"
+                          ? "bg-rose-400 text-black"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      À revérifier ({reviewCount})
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Results Area */}
@@ -2410,7 +2448,8 @@ export function PowerConsensusSection({
                       onClick={() => {
                         if (isAdmin && editMode) setEditingEntry(entry);
                         else {
-                          const partner = visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
+                          const partner =
+                            visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
                           setComparePair({ leftId: entry.id, rightId: partner });
                         }
                       }}
@@ -2494,9 +2533,15 @@ export function PowerConsensusSection({
                               ev.stopPropagation();
                               toggleSelectId(entry.id);
                             }}
-                            className={isSelected ? "text-cyan-300" : "text-white/35 hover:text-white"}
+                            className={
+                              isSelected ? "text-cyan-300" : "text-white/35 hover:text-white"
+                            }
                           >
-                            {isSelected ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
+                            {isSelected ? (
+                              <CheckSquare className="h-3.5 w-3.5" />
+                            ) : (
+                              <Square className="h-3.5 w-3.5" />
+                            )}
                           </button>
                         </td>
                       )}
@@ -2527,19 +2572,26 @@ export function PowerConsensusSection({
                         </div>
                       </td>
                       <td className="px-2.5 py-1.5">
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}
+                        >
                           {tier.shortLabel}
                         </span>
                       </td>
                       <td className="px-2.5 py-1.5">
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
+                        >
                           {saga.shortLabel}
                         </span>
                       </td>
                       <td className="px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-emerald-200">
                         {entry.officialPowerNote ?? "—"}
                       </td>
-                      <td className="min-w-[220px] px-2.5 py-1.5" onClick={(ev) => ev.stopPropagation()}>
+                      <td
+                        className="min-w-[220px] px-2.5 py-1.5"
+                        onClick={(ev) => ev.stopPropagation()}
+                      >
                         {hasOfficialNumericBp(entry.officialPowerNote) ? (
                           <span
                             title="Puissance officielle vérifiée — l'écart relatif est réservé aux personnages sans BP officiel"
@@ -2609,7 +2661,12 @@ export function PowerConsensusSection({
                                   entry.gapDirection ?? "stronger",
                                 );
                                 if (parsed !== null) {
-                                  setEntryGapOverNext(entry.id, parsed.ratio, undefined, parsed.direction);
+                                  setEntryGapOverNext(
+                                    entry.id,
+                                    parsed.ratio,
+                                    undefined,
+                                    parsed.direction,
+                                  );
                                   setGapCustomInputs((p) => ({ ...p, [entry.id]: "" }));
                                 }
                               }}
@@ -2629,33 +2686,35 @@ export function PowerConsensusSection({
                           </div>
                         ) : entry.gapOverNext || entry.gapConfidence ? (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {entry.gapOverNext && (() => {
-                              const badge = formatIntuitiveGapBadge(
-                                entry.gapOverNext,
-                                resolveGapTargetLabel(entry),
-                                entry.gapNote,
-                                entry.gapDirection ?? "stronger",
-                              );
-                              return (
-                                <span
-                                  title={badge.tooltip}
-                                  className={`inline-flex whitespace-normal break-words rounded-md border px-2 py-0.5 text-[11px] font-bold leading-snug ${badge.cls}`}
-                                >
-                                  {badge.label}
-                                </span>
-                              );
-                            })()}
-                            {entry.gapConfidence && (() => {
-                              const conf = getGapConfidenceMeta(entry.gapConfidence);
-                              return conf ? (
-                                <span
-                                  title={conf.desc}
-                                  className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-extrabold leading-snug ${conf.badgeCls}`}
-                                >
-                                  {conf.shortLabel}
-                                </span>
-                              ) : null;
-                            })()}
+                            {entry.gapOverNext &&
+                              (() => {
+                                const badge = formatIntuitiveGapBadge(
+                                  entry.gapOverNext,
+                                  resolveGapTargetLabel(entry),
+                                  entry.gapNote,
+                                  entry.gapDirection ?? "stronger",
+                                );
+                                return (
+                                  <span
+                                    title={badge.tooltip}
+                                    className={`inline-flex whitespace-normal break-words rounded-md border px-2 py-0.5 text-[11px] font-bold leading-snug ${badge.cls}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                );
+                              })()}
+                            {entry.gapConfidence &&
+                              (() => {
+                                const conf = getGapConfidenceMeta(entry.gapConfidence);
+                                return conf ? (
+                                  <span
+                                    title={conf.desc}
+                                    className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-extrabold leading-snug ${conf.badgeCls}`}
+                                  >
+                                    {conf.shortLabel}
+                                  </span>
+                                ) : null;
+                              })()}
                           </div>
                         ) : (
                           <span className="text-[10px] text-white/35">Auto</span>
@@ -2732,7 +2791,8 @@ export function PowerConsensusSection({
                             <button
                               type="button"
                               onClick={() => {
-                                const partner = visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
+                                const partner =
+                                  visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
                                 setComparePair({ leftId: entry.id, rightId: partner });
                               }}
                               className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200"
@@ -2769,7 +2829,8 @@ export function PowerConsensusSection({
                 Classement Général Unifié — Toutes les sagas ({filteredEntries.length})
               </h2>
               <p className="text-[11px] text-white/70">
-                Du rang #1 au rang #{maxRank} ({visibleRoster.length} combattants, égalités ex-æquo incluses).
+                Du rang #1 au rang #{maxRank} ({visibleRoster.length} combattants, égalités ex-æquo
+                incluses).
               </p>
             </div>
 
@@ -3290,8 +3351,7 @@ export function PowerConsensusSection({
 
                 <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                   {visibleItems.map((entry) => {
-                    const isCardDragOver =
-                      dragOverEntryId === entry.id && dragEntryId !== entry.id;
+                    const isCardDragOver = dragOverEntryId === entry.id && dragEntryId !== entry.id;
                     const isTied = (rankCounts.get(entry.rank) ?? 0) > 1;
                     const tier = getTierMeta(entry.tierId ?? deriveDefaultTierId(entry));
                     const isSelected = selectedIds.has(entry.id);
@@ -3319,9 +3379,7 @@ export function PowerConsensusSection({
                           setDragOverEntryId(null);
                         }}
                         className={`pws-card group flex flex-col justify-between overflow-hidden rounded-2xl border p-4 hover:border-white/30 ${
-                          isSelected
-                            ? "border-cyan-400/70 bg-cyan-500/10"
-                            : "border-white/12"
+                          isSelected ? "border-cyan-400/70 bg-cyan-500/10" : "border-white/12"
                         } ${entry.hidden ? "opacity-45" : ""} ${
                           isCardDragOver ? "ring-2 ring-cyan-400 scale-[1.01]" : ""
                         }`}
@@ -3383,7 +3441,9 @@ export function PowerConsensusSection({
                               </span>
                               {isTied && (
                                 <span className="inline-flex items-center gap-0.5 rounded-md border border-emerald-400/50 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
-                                  {entry.tieGroupLabel ? `${entry.tieGroupLabel} (#${entry.rank})` : `Ex-æquo #${entry.rank}`}
+                                  {entry.tieGroupLabel
+                                    ? `${entry.tieGroupLabel} (#${entry.rank})`
+                                    : `Ex-æquo #${entry.rank}`}
                                 </span>
                               )}
                               {(entry.feats ?? []).slice(0, 2).map((fid) => {
@@ -3408,32 +3468,32 @@ export function PowerConsensusSection({
                                 </span>
                               )}
                               {entry.tieGroupLabel && isTied && (
-                            <span className="inline-flex items-center rounded-md border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
-                              {entry.tieGroupLabel}
-                            </span>
-                          )}
-                          {(entry.feats ?? []).slice(0, 2).map((fid) => {
-                            const fm = POWER_CONSENSUS_FEATS.find((f) => f.id === fid);
-                            return fm ? (
-                              <span
-                                key={fid}
-                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9px] font-bold ${fm.cls}`}
-                                title={fm.label}
-                              >
-                                {fm.shortLabel}
-                              </span>
-                            ) : null;
-                          })}
-                          {isAdmin && entry.needsReview && (
-                            <span
-                              title={entry.reviewNote || "Marqué à revérifier"}
-                              className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
-                            >
-                              <Flag className="h-2.5 w-2.5" />
-                              À revérifier
-                            </span>
-                          )}
-                          {entry.curated && (
+                                <span className="inline-flex items-center rounded-md border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
+                                  {entry.tieGroupLabel}
+                                </span>
+                              )}
+                              {(entry.feats ?? []).slice(0, 2).map((fid) => {
+                                const fm = POWER_CONSENSUS_FEATS.find((f) => f.id === fid);
+                                return fm ? (
+                                  <span
+                                    key={fid}
+                                    className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9px] font-bold ${fm.cls}`}
+                                    title={fm.label}
+                                  >
+                                    {fm.shortLabel}
+                                  </span>
+                                ) : null;
+                              })}
+                              {isAdmin && entry.needsReview && (
+                                <span
+                                  title={entry.reviewNote || "Marqué à revérifier"}
+                                  className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
+                                >
+                                  <Flag className="h-2.5 w-2.5" />
+                                  À revérifier
+                                </span>
+                              )}
+                              {entry.curated && (
                                 <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
                                   Palier sourcé
                                 </span>
@@ -3568,7 +3628,10 @@ export function PowerConsensusSection({
                                   }}
                                   onSubmit={(ev) => {
                                     ev.preventDefault();
-                                    const raw = (rankJumpInputs[entry.id] ?? "").replace(/[^0-9]/g, "");
+                                    const raw = (rankJumpInputs[entry.id] ?? "").replace(
+                                      /[^0-9]/g,
+                                      "",
+                                    );
                                     const n = Number.parseInt(raw, 10);
                                     if (Number.isFinite(n) && n >= 1) {
                                       jumpEntryToRank(entry.id, n);
@@ -3692,9 +3755,7 @@ export function PowerConsensusSection({
                   <div className="flex justify-center">
                     <button
                       type="button"
-                      onClick={() =>
-                        setExpandedSagas((prev) => ({ ...prev, [saga.id]: true }))
-                      }
+                      onClick={() => setExpandedSagas((prev) => ({ ...prev, [saga.id]: true }))}
                       className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-2 text-xs font-bold text-white transition hover:border-amber-400/50 hover:bg-amber-400/15 hover:text-amber-200"
                     >
                       <ChevronDown className="h-4 w-4" />
@@ -3727,7 +3788,11 @@ export function PowerConsensusSection({
               onClick={() => setShowHidden((v) => !v)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
             >
-              {showHidden ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {showHidden ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
               {showHidden ? "Replier" : `Afficher les ${unrankedRoster.length} fiches`}
             </button>
           </div>
@@ -3831,9 +3896,7 @@ export function PowerConsensusSection({
         >
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-black text-white">
-                Modifier : {editingEntry.name}
-              </h3>
+              <h3 className="text-base font-black text-white">Modifier : {editingEntry.name}</h3>
               <button
                 type="button"
                 onClick={() => setEditingEntry(null)}
@@ -3856,9 +3919,7 @@ export function PowerConsensusSection({
                   <input
                     required
                     value={editingEntry.name}
-                    onChange={(ev) =>
-                      setEditingEntry({ ...editingEntry, name: ev.target.value })
-                    }
+                    onChange={(ev) => setEditingEntry({ ...editingEntry, name: ev.target.value })}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
                   />
                 </label>
@@ -3897,7 +3958,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Puissance officielle (optionnel)</span>
+                  <span className="font-semibold text-white/80">
+                    Puissance officielle (optionnel)
+                  </span>
                   <input
                     value={editingEntry.officialPowerNote ?? ""}
                     onChange={(ev) =>
@@ -4039,7 +4102,8 @@ export function PowerConsensusSection({
                         <div className="space-y-1.5 rounded-lg border border-cyan-400/25 bg-black/45 p-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[11px] font-bold text-cyan-200">
-                              @ Personnage comparé (juste en dessous ou n&apos;importe quel personnage)
+                              @ Personnage comparé (juste en dessous ou n&apos;importe quel
+                              personnage)
                             </span>
                             {editingEntry.gapTargetId && (
                               <button
@@ -4201,7 +4265,10 @@ export function PowerConsensusSection({
                                     const nextConf = active ? undefined : c.id;
                                     const bounds =
                                       editingEntry.gapOverNext && nextConf
-                                        ? computeConfidenceBounds(editingEntry.gapOverNext, nextConf)
+                                        ? computeConfidenceBounds(
+                                            editingEntry.gapOverNext,
+                                            nextConf,
+                                          )
                                         : { gapMin: undefined, gapMax: undefined };
                                     setEditingEntry({
                                       ...editingEntry,
@@ -4245,7 +4312,10 @@ export function PowerConsensusSection({
                               );
                               if (parsed !== null) {
                                 const bounds = editingEntry.gapConfidence
-                                  ? computeConfidenceBounds(parsed.ratio, editingEntry.gapConfidence)
+                                  ? computeConfidenceBounds(
+                                      parsed.ratio,
+                                      editingEntry.gapConfidence,
+                                    )
                                   : { gapMin: undefined, gapMax: undefined };
                                 setEditingEntry({
                                   ...editingEntry,
@@ -4279,7 +4349,9 @@ export function PowerConsensusSection({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Nom du bloc Ex-æquo (optionnel)</span>
+                  <span className="font-semibold text-white/80">
+                    Nom du bloc Ex-æquo (optionnel)
+                  </span>
                   <input
                     value={editingEntry.tieGroupLabel ?? ""}
                     onChange={(ev) =>
@@ -4294,7 +4366,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Slug dossier FAQ associé (optionnel)</span>
+                  <span className="font-semibold text-white/80">
+                    Slug dossier FAQ associé (optionnel)
+                  </span>
                   <input
                     value={editingEntry.faqSlug ?? ""}
                     onChange={(ev) =>
@@ -4312,7 +4386,8 @@ export function PowerConsensusSection({
               <div className="space-y-2 rounded-xl border border-white/12 bg-black/45 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-white/90">
-                    Exploits &amp; Attributs (liste à cocher · {(editingEntry.feats ?? []).length} coché{(editingEntry.feats ?? []).length > 1 ? "s" : ""})
+                    Exploits &amp; Attributs (liste à cocher · {(editingEntry.feats ?? []).length}{" "}
+                    coché{(editingEntry.feats ?? []).length > 1 ? "s" : ""})
                   </span>
                   <div className="flex items-center gap-2">
                     <input
@@ -4483,9 +4558,7 @@ export function PowerConsensusSection({
                   <span className="font-semibold text-white/80">Source</span>
                   <input
                     value={editingEntry.source}
-                    onChange={(ev) =>
-                      setEditingEntry({ ...editingEntry, source: ev.target.value })
-                    }
+                    onChange={(ev) => setEditingEntry({ ...editingEntry, source: ev.target.value })}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-emerald-400 focus:outline-none"
                   />
                 </label>
@@ -4520,7 +4593,11 @@ export function PowerConsensusSection({
                     }
                     className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 font-semibold text-white/80 hover:border-amber-400"
                   >
-                    {editingEntry.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {editingEntry.hidden ? (
+                      <Eye className="h-3.5 w-3.5" />
+                    ) : (
+                      <EyeOff className="h-3.5 w-3.5" />
+                    )}
                     {editingEntry.hidden ? "Réafficher" : "Masquer"}
                   </button>
                 )}
@@ -4580,9 +4657,7 @@ export function PowerConsensusSection({
                 <input
                   required
                   value={editingSaga.shortLabel}
-                  onChange={(ev) =>
-                    setEditingSaga({ ...editingSaga, shortLabel: ev.target.value })
-                  }
+                  onChange={(ev) => setEditingSaga({ ...editingSaga, shortLabel: ev.target.value })}
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-amber-400 focus:outline-none"
                 />
               </label>
@@ -4592,9 +4667,7 @@ export function PowerConsensusSection({
                 <input
                   required
                   value={editingSaga.title}
-                  onChange={(ev) =>
-                    setEditingSaga({ ...editingSaga, title: ev.target.value })
-                  }
+                  onChange={(ev) => setEditingSaga({ ...editingSaga, title: ev.target.value })}
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-amber-400 focus:outline-none"
                 />
               </label>
@@ -4604,9 +4677,7 @@ export function PowerConsensusSection({
                 <textarea
                   rows={2}
                   value={editingSaga.subtitle}
-                  onChange={(ev) =>
-                    setEditingSaga({ ...editingSaga, subtitle: ev.target.value })
-                  }
+                  onChange={(ev) => setEditingSaga({ ...editingSaga, subtitle: ev.target.value })}
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-amber-400 focus:outline-none"
                 />
               </label>
@@ -4628,7 +4699,9 @@ export function PowerConsensusSection({
                       type="button"
                       onClick={() => setEditingSaga({ ...editingSaga, accentHex: hex })}
                       className={`h-6 w-6 rounded-full border-2 transition ${
-                        editingSaga.accentHex === hex ? "border-white scale-110" : "border-transparent"
+                        editingSaga.accentHex === hex
+                          ? "border-white scale-110"
+                          : "border-transparent"
                       }`}
                       style={{ backgroundColor: hex }}
                       aria-label={`Choisir la couleur ${hex}`}
@@ -4686,9 +4759,7 @@ export function PowerConsensusSection({
                   <input
                     required
                     value={newEntryForm.name}
-                    onChange={(ev) =>
-                      setNewEntryForm({ ...newEntryForm, name: ev.target.value })
-                    }
+                    onChange={(ev) => setNewEntryForm({ ...newEntryForm, name: ev.target.value })}
                     placeholder="ex. Son Goku Super Saiyan God"
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
                   />
@@ -4729,7 +4800,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Puissance officielle (optionnel)</span>
+                  <span className="font-semibold text-white/80">
+                    Puissance officielle (optionnel)
+                  </span>
                   <input
                     value={newEntryForm.officialPowerNote}
                     onChange={(ev) =>
@@ -4808,9 +4881,7 @@ export function PowerConsensusSection({
                   <span className="font-semibold text-white/80">Source</span>
                   <input
                     value={newEntryForm.source}
-                    onChange={(ev) =>
-                      setNewEntryForm({ ...newEntryForm, source: ev.target.value })
-                    }
+                    onChange={(ev) => setNewEntryForm({ ...newEntryForm, source: ev.target.value })}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
                   />
                 </label>

@@ -114,7 +114,12 @@
       color-mix(in srgb, var(--color-dbz-yellow) 16%, transparent),
       transparent 55%
     ),
-    linear-gradient(135deg, rgba(14, 18, 26, 0.96), rgba(12, 24, 22, 0.94) 55%, rgba(22, 16, 12, 0.96));
+    linear-gradient(
+      135deg,
+      rgba(14, 18, 26, 0.96),
+      rgba(12, 24, 22, 0.94) 55%,
+      rgba(22, 16, 12, 0.96)
+    );
   box-shadow:
     0 24px 70px rgba(0, 0, 0, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -130,7 +135,12 @@
   background:
     radial-gradient(circle at 24% 28%, rgba(56, 189, 248, 0.3), transparent 46%),
     radial-gradient(circle at 78% 85%, rgba(249, 115, 22, 0.16), transparent 50%),
-    linear-gradient(145deg, rgba(8, 17, 34, 0.97), rgba(11, 27, 52, 0.94) 52%, rgba(15, 19, 32, 0.97));
+    linear-gradient(
+      145deg,
+      rgba(8, 17, 34, 0.97),
+      rgba(11, 27, 52, 0.94) 52%,
+      rgba(15, 19, 32, 0.97)
+    );
   box-shadow:
     0 20px 60px rgba(3, 12, 28, 0.55),
     inset 0 1px 0 rgba(125, 211, 252, 0.18);

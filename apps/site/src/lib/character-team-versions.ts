@@ -792,10 +792,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
           "Enchaîne trois victoires consécutives contre Frost, Magetta et Cabba (qu'il pousse à éveiller le Super Saiyan) avant de tomber face au Saut Temporel de Hit.",
         article:
           "## Histoire\n\nLors du tournoi organisé par Champa, Vegeta terrasse Frost et Magetta puis joue les mentors rigoureux pour éveiller le jeune Cabba au Super Saiyan avant de se heurter à Hit (Manga DBS, Tome 2).",
-        highlights: [
-          "Élimine Frost, Magetta et Cabba.",
-          "Devient le maître respecté de Cabba.",
-        ],
+        highlights: ["Élimine Frost, Magetta et Cabba.", "Devient le maître respecté de Cabba."],
         firstVolume: 2,
         lastVolume: 2,
         firstEpisode: 35,
@@ -879,9 +876,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
           "Sur la planète de Beerus, Vegeta privilégie la méditation et la maîtrise de l'économie d'énergie (inspiré par Jiren), et remporte son duel en forme de base contre Son Goku.",
         article:
           "## Histoire\n\nS'entraînant aux côtés de Goku et Broly sous le regard de Whis, Vegeta analyse la supériorité de Jiren en termes de contrôle d'énergie et finit par l'emporter d'un fil face à Goku en forme de base (Film *DBS: Super Hero* / Manga Tome 21–24).",
-        highlights: [
-          "Remporte enfin son duel en forme de base contre Son Goku.",
-        ],
+        highlights: ["Remporte enfin son duel en forme de base contre Son Goku."],
         firstVolume: 21,
         lastVolume: 24,
         firstEpisode: null,
@@ -3004,10 +2999,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
           "Parvenu à sa forme parfaite après l'absorption de C-18, Cell écrase Vegeta et Trunks, organise le Cell Game, affronte Son Goku puis provoque l'éveil de Son Gohan en Super Saiyan 2.",
         article:
           "## Histoire\n\nAtteignant la perfection physique, Cell organise le **Cell Game** pour tester sa puissance. Après un duel technique contre Son Goku, il écrase la tête de C-16, déclenchant la colère de Son Gohan SSJ2 qui le force à recracher C-18 (Manga, Tome 32–35).",
-        highlights: [
-          "Organise le Cell Game.",
-          "Déclenche l'éveil de Son Gohan en Super Saiyan 2.",
-        ],
+        highlights: ["Organise le Cell Game.", "Déclenche l'éveil de Son Gohan en Super Saiyan 2."],
         firstVolume: 32,
         lastVolume: 35,
         firstEpisode: 160,
@@ -3335,10 +3327,7 @@ const TEAM_PROFILES: CharacterTeamProfile[] = [
   },
 ];
 
-export const ALL_TEAM_PROFILES: CharacterTeamProfile[] = [
-  ...TEAM_PROFILES,
-  ...EXTRA_TEAM_PROFILES,
-];
+export const ALL_TEAM_PROFILES: CharacterTeamProfile[] = [...TEAM_PROFILES, ...EXTRA_TEAM_PROFILES];
 
 const PROFILE_BY_ID = new Map<number, CharacterTeamProfile>(
   ALL_TEAM_PROFILES.map((profile) => [profile.characterId, profile]),

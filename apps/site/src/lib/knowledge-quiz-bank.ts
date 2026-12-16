@@ -29,15 +29,60 @@ export interface QuizSubjectMeta {
 }
 
 export const QUIZ_SUBJECTS: readonly QuizSubjectMeta[] = [
-  { id: "db", label: "Dragon Ball (Enfance)", shortLabel: "DB", desc: "Tomes 1–16, Tournois, Ruban Rouge, Piccolo Daimaō" },
-  { id: "dbz", label: "Dragon Ball Z", shortLabel: "DBZ", desc: "Tomes 17–42, Saiyans, Namek, Cell, Majin Buu, Films Z" },
-  { id: "dbs", label: "Dragon Ball Super", shortLabel: "DBS", desc: "Battle of Gods à Super Hero, Moro, Granola, Tournoi du Pouvoir" },
-  { id: "dbgt", label: "Dragon Ball GT", shortLabel: "DBGT", desc: "Baby, Super C-17, Dragons Maléfiques, Super Saiyan 4" },
-  { id: "daima", label: "Dragon Ball Daima", shortLabel: "Daima", desc: "Royaume des Démons, Tamagami, Neva, Gomah, Glind" },
-  { id: "spin_offs", label: "Dr. Slump, Jaco & Neko Majin", shortLabel: "Spin-offs", desc: "Arale, Village Pingouin, Jaco, Neko Majin, Crossovers" },
-  { id: "sdbh", label: "Jeux Vidéo & SDBH", shortLabel: "Jeux / SDBH", desc: "Budokai, Tenkaichi, Sparking! ZERO, FighterZ, Xenoverse, Kakarot, Dokkan, Legends, SDBH" },
-  { id: "interviews", label: "Interviews & Coulisses", shortLabel: "Interviews", desc: "Akira Toriyama, éditeurs, animateurs, seiyū, compositeurs" },
-  { id: "databooks", label: "Databooks, WSJ & V-Jump", shortLabel: "Databooks", desc: "Daizenshuu, Chōzenshū, SEG, WSJ, V-Jump, lexique japonais" },
+  {
+    id: "db",
+    label: "Dragon Ball (Enfance)",
+    shortLabel: "DB",
+    desc: "Tomes 1–16, Tournois, Ruban Rouge, Piccolo Daimaō",
+  },
+  {
+    id: "dbz",
+    label: "Dragon Ball Z",
+    shortLabel: "DBZ",
+    desc: "Tomes 17–42, Saiyans, Namek, Cell, Majin Buu, Films Z",
+  },
+  {
+    id: "dbs",
+    label: "Dragon Ball Super",
+    shortLabel: "DBS",
+    desc: "Battle of Gods à Super Hero, Moro, Granola, Tournoi du Pouvoir",
+  },
+  {
+    id: "dbgt",
+    label: "Dragon Ball GT",
+    shortLabel: "DBGT",
+    desc: "Baby, Super C-17, Dragons Maléfiques, Super Saiyan 4",
+  },
+  {
+    id: "daima",
+    label: "Dragon Ball Daima",
+    shortLabel: "Daima",
+    desc: "Royaume des Démons, Tamagami, Neva, Gomah, Glind",
+  },
+  {
+    id: "spin_offs",
+    label: "Dr. Slump, Jaco & Neko Majin",
+    shortLabel: "Spin-offs",
+    desc: "Arale, Village Pingouin, Jaco, Neko Majin, Crossovers",
+  },
+  {
+    id: "sdbh",
+    label: "Jeux Vidéo & SDBH",
+    shortLabel: "Jeux / SDBH",
+    desc: "Budokai, Tenkaichi, Sparking! ZERO, FighterZ, Xenoverse, Kakarot, Dokkan, Legends, SDBH",
+  },
+  {
+    id: "interviews",
+    label: "Interviews & Coulisses",
+    shortLabel: "Interviews",
+    desc: "Akira Toriyama, éditeurs, animateurs, seiyū, compositeurs",
+  },
+  {
+    id: "databooks",
+    label: "Databooks, WSJ & V-Jump",
+    shortLabel: "Databooks",
+    desc: "Daizenshuu, Chōzenshū, SEG, WSJ, V-Jump, lexique japonais",
+  },
 ] as const;
 
 export const QUIZ_SUBJECT_IDS: readonly QuizSubject[] = QUIZ_SUBJECTS.map((s) => s.id);
@@ -67,7 +112,9 @@ export interface QuizQuestion {
   source: string;
 }
 
-export function resolveQuestionSubject(q: Pick<QuizQuestion, "subject" | "category" | "question" | "explanation" | "source">): QuizSubject {
+export function resolveQuestionSubject(
+  q: Pick<QuizQuestion, "subject" | "category" | "question" | "explanation" | "source">,
+): QuizSubject {
   if (q.subject) return q.subject;
   if (q.category === "Dr. Slump & Crossovers") return "spin_offs";
   if (q.category === "SDBH & Univers Étendu") return "sdbh";
@@ -79,13 +126,24 @@ export function resolveQuestionSubject(q: Pick<QuizQuestion, "subject" | "catego
     .replace(/[\u0300-\u036f]/g, "");
   if (/\b(daima|gomah|tamagami|neva|glorio|panzy|arinsu|glind)\b/.test(txt)) return "daima";
   if (/\b(dbgt|dragon ball gt|baby vegeta|omega shenron|gt perfect)\b/.test(txt)) return "dbgt";
-  if (/\b(sdbh|heroes|xeno|cumber|hearts|chronoa|aeos|xenoverse|fighterz)\b/.test(txt)) return "sdbh";
+  if (/\b(sdbh|heroes|xeno|cumber|hearts|chronoa|aeos|xenoverse|fighterz)\b/.test(txt))
+    return "sdbh";
   if (/\b(dr slump|arale|village pingouin|neko majin|jaco)\b/.test(txt)) return "spin_offs";
-  if (/\b(interview|torishima|nozawa|kikuchi|yamamuro|shintani|shida)\b/.test(txt)) return "interviews";
-  if (/\b(dragon ball super|dbs|beerus|whis|jiren|hit|zamasu|goku black|moro|granola|ultra instinct|ultra ego|super hero|broly.*2018)\b/.test(txt))
+  if (/\b(interview|torishima|nozawa|kikuchi|yamamuro|shintani|shida)\b/.test(txt))
+    return "interviews";
+  if (
+    /\b(dragon ball super|dbs|beerus|whis|jiren|hit|zamasu|goku black|moro|granola|ultra instinct|ultra ego|super hero|broly.*2018)\b/.test(
+      txt,
+    )
+  )
     return "dbs";
-  if (/\b(daizenshuu|chozenshu|super exciting guide|wsj|v-jump|lexique|puissance)\b/.test(txt)) return "databooks";
-  if (/\b(pilaf|ruban rouge|tao pai pai|piccolo daimao|jackie chun|21e|22e|23e|karin|tome (1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16)\b)\b/.test(txt))
+  if (/\b(daizenshuu|chozenshu|super exciting guide|wsj|v-jump|lexique|puissance)\b/.test(txt))
+    return "databooks";
+  if (
+    /\b(pilaf|ruban rouge|tao pai pai|piccolo daimao|jackie chun|21e|22e|23e|karin|tome (1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16)\b)\b/.test(
+      txt,
+    )
+  )
     return "db";
   return "dbz";
 }
@@ -884,12 +942,7 @@ export const KNOWLEDGE_QUIZ_BANK_CORE: readonly QuizQuestion[] = [
     timeLimitSec: 10,
     question:
       "Quel est le nom de la technique de Goku consistant à utiliser son pied pour projeter un Kamehameha contre Piccolo Jr. ?",
-    options: [
-      "Ashi-Kamehameha",
-      "Kamehameha des Pieds",
-      "Shunkan Kamehameha",
-      "Super Kamehameha",
-    ],
+    options: ["Ashi-Kamehameha", "Kamehameha des Pieds", "Shunkan Kamehameha", "Super Kamehameha"],
     correctIndex: 1,
     explanation:
       "Au 23e Tenkaichi Budōkai, Goku utilise un Kamehameha avec ses pieds pour se propulser dans les airs face à Piccolo.",
@@ -902,12 +955,7 @@ export const KNOWLEDGE_QUIZ_BANK_CORE: readonly QuizQuestion[] = [
     timeLimitSec: 10,
     question:
       "Combien de fois maximum une personne pouvait-elle entrer dans la Salle de l'Esprit et du Temps dans le manga original ?",
-    options: [
-      "1 jour (1 an)",
-      "2 jours (2 ans)",
-      "3 jours (3 ans)",
-      "Aucune limite",
-    ],
+    options: ["1 jour (1 an)", "2 jours (2 ans)", "3 jours (3 ans)", "Aucune limite"],
     correctIndex: 1,
     explanation:
       "Dans le manga original (arc Cell), la limite était de 48 heures (2 ans) par vie, avant que Dendé ne la réaménage dans DBS.",
@@ -964,12 +1012,7 @@ export const KNOWLEDGE_QUIZ_BANK_CORE: readonly QuizQuestion[] = [
     timeLimitSec: 10,
     question:
       "Comment s'appelle la technique de Vegeta développée dans DBS (arc Granola) alimentée par son instinct de destruction ?",
-    options: [
-      "Ultra Instinct",
-      "Ultra Ego",
-      "Super Saiyan Royal",
-      "Hakai Shin Mode",
-    ],
+    options: ["Ultra Instinct", "Ultra Ego", "Super Saiyan Royal", "Hakai Shin Mode"],
     correctIndex: 1,
     explanation:
       "Vegeta baptise lui-même sa forme divine « Ultra Ego » (我儘の極意, Wagamama no Gokui) face à Granola.",
@@ -1504,7 +1547,10 @@ export function isGeneralOnlyQuestion(q: QuizQuestion): boolean {
 }
 
 export const KNOWLEDGE_QUIZ_SUBJECT_COUNTS: Record<QuizSubject, number> = (() => {
-  const counts = Object.fromEntries(QUIZ_SUBJECT_IDS.map((s) => [s, 0])) as Record<QuizSubject, number>;
+  const counts = Object.fromEntries(QUIZ_SUBJECT_IDS.map((s) => [s, 0])) as Record<
+    QuizSubject,
+    number
+  >;
   for (const q of KNOWLEDGE_QUIZ_BANK) {
     if (isGeneralOnlyQuestion(q)) continue;
     const s = resolveQuestionSubject(q);

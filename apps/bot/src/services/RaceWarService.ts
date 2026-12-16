@@ -41,7 +41,8 @@ export class RaceWarService {
         }
         // Week rolled over -> crown winner of the previous week!
         const ranked = rankRaceWarFactions(parsed);
-        const winner = ranked[0] && ranked[0].normalizedScore > 0 ? ranked[0].race : parsed.championRace;
+        const winner =
+          ranked[0] && ranked[0].normalizedScore > 0 ? ranked[0].race : parsed.championRace;
         const fresh: RaceWarState = {
           weekKey: wk,
           factions: emptyFactions(),
@@ -99,8 +100,20 @@ export class RaceWarService {
     loser: { id: string; name: string },
   ): Promise<{ winnerElo: number; loserElo: number; delta: number }> {
     const map = await this.readEloMap();
-    const w = map[winner.id] ?? { userId: winner.id, username: winner.name, elo: 1000, wins: 0, losses: 0 };
-    const l = map[loser.id] ?? { userId: loser.id, username: loser.name, elo: 1000, wins: 0, losses: 0 };
+    const w = map[winner.id] ?? {
+      userId: winner.id,
+      username: winner.name,
+      elo: 1000,
+      wins: 0,
+      losses: 0,
+    };
+    const l = map[loser.id] ?? {
+      userId: loser.id,
+      username: loser.name,
+      elo: 1000,
+      wins: 0,
+      losses: 0,
+    };
     w.username = winner.name;
     l.username = loser.name;
 

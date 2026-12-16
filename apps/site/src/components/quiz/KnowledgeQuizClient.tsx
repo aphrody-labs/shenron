@@ -144,7 +144,8 @@ export function KnowledgeQuizClient({
   const storageKey = `dbfr_quiz_answered_${monthKey}`;
 
   const subjectById = useMemo(
-    () => Object.fromEntries(subjects.map((s) => [s.id, s])) as Record<QuizSubject, QuizSubjectOption>,
+    () =>
+      Object.fromEntries(subjects.map((s) => [s.id, s])) as Record<QuizSubject, QuizSubjectOption>,
     [subjects],
   );
 
@@ -324,10 +325,7 @@ export function KnowledgeQuizClient({
   );
 
   const loadNextQuestion = useCallback(
-    async (
-      overrideDiff?: QuizDifficulty | "mixed",
-      overrideSubject?: QuizSubject | "all",
-    ) => {
+    async (overrideDiff?: QuizDifficulty | "mixed", overrideSubject?: QuizSubject | "all") => {
       const diff = overrideDiff ?? difficulty;
       const subj = overrideSubject ?? selectedSubject;
       setLoadingNext(true);
@@ -462,10 +460,7 @@ export function KnowledgeQuizClient({
   }, [stats]);
 
   const scorePct = stats ? Math.round((stats.score10 / 10) * 100) : 0;
-  const answeredThisMonth = Math.max(
-    answeredIds.length,
-    stats?.answeredIdsThisMonth?.length ?? 0,
-  );
+  const answeredThisMonth = Math.max(answeredIds.length, stats?.answeredIdsThisMonth?.length ?? 0);
 
   return (
     <div className="space-y-5 overflow-x-clip pb-[calc(2rem+env(safe-area-inset-bottom))] sm:space-y-7">
@@ -481,8 +476,8 @@ export function KnowledgeQuizClient({
                 {totalQuestions.toLocaleString("fr-FR")} Q
               </span>
               <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 sm:px-3 sm:text-[11px]">
-                {answeredThisMonth.toLocaleString("fr-FR")} / {totalQuestions.toLocaleString("fr-FR")}{" "}
-                ce mois
+                {answeredThisMonth.toLocaleString("fr-FR")} /{" "}
+                {totalQuestions.toLocaleString("fr-FR")} ce mois
               </span>
             </div>
             <h1 className="font-saiyan text-2xl tracking-wide text-white sm:text-5xl">
@@ -490,9 +485,10 @@ export function KnowledgeQuizClient({
             </h1>
             <p className="max-w-2xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
               Teste ta maîtrise sur toute l&apos;œuvre (DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco,
-              Neko Majin, Jeux &amp; SDBH, interviews, databooks, WSJ &amp; V-Jump). Chaque matière a
-              sa <strong className="text-emerald-300">sous-note /10</strong> et chaque question est
-              verrouillée jusqu&apos;au <strong className="text-cyan-300">{nextResetLabel}</strong>.
+              Neko Majin, Jeux &amp; SDBH, interviews, databooks, WSJ &amp; V-Jump). Chaque matière
+              a sa <strong className="text-emerald-300">sous-note /10</strong> et chaque question
+              est verrouillée jusqu&apos;au{" "}
+              <strong className="text-cyan-300">{nextResetLabel}</strong>.
             </p>
             {/* Mobile quick actions: start immediately or jump to leaderboard */}
             <div className="flex flex-wrap items-center gap-2 pt-1 lg:hidden">
@@ -544,7 +540,8 @@ export function KnowledgeQuizClient({
                   {stats.evaluatedSubjectsCount < subjects.length && (
                     <p className="text-[10px] text-amber-200/80">
                       Chaque matière non évaluée compte 0/10 dans la moyenne générale — évalue les{" "}
-                      {subjects.length - stats.evaluatedSubjectsCount} restante(s) pour monter ta note !
+                      {subjects.length - stats.evaluatedSubjectsCount} restante(s) pour monter ta
+                      note !
                     </p>
                   )}
                   {discordId && (
@@ -566,8 +563,8 @@ export function KnowledgeQuizClient({
                   Connecte-toi pour enregistrer ton bulletin par matière !
                 </p>
                 <p className="mt-1 text-xs text-zinc-400">
-                  Ta moyenne générale et tes 9 sous-notes s&apos;affichent sur ton profil et dans les
-                  classements.
+                  Ta moyenne générale et tes 9 sous-notes s&apos;affichent sur ton profil et dans
+                  les classements.
                 </p>
                 <Link
                   href="/signin"
@@ -649,7 +646,9 @@ export function KnowledgeQuizClient({
                       <span className="text-[9px] text-zinc-400">/10</span>
                     </div>
                     <span className="mt-1 text-[9px] text-zinc-400">
-                      {st && st.answered > 0 ? `${st.correct}/${st.answered}` : `${subj.totalQuestions} Q`}
+                      {st && st.answered > 0
+                        ? `${st.correct}/${st.answered}`
+                        : `${subj.totalQuestions} Q`}
                     </span>
                   </button>
                 );
@@ -691,7 +690,9 @@ export function KnowledgeQuizClient({
           )}
 
           {/* Sélecteurs Matière + Niveau */}
-          <div className={`${showMobileFilters || !question ? "space-y-4" : "hidden"} lg:block lg:space-y-4`}>
+          <div
+            className={`${showMobileFilters || !question ? "space-y-4" : "hidden"} lg:block lg:space-y-4`}
+          >
             <div>
               <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
                 Matière évaluée
@@ -702,7 +703,8 @@ export function KnowledgeQuizClient({
                   aria-pressed={selectedSubject === "all"}
                   onClick={() => {
                     setSelectedSubject("all");
-                    if ((question && feedback) || exhausted) void loadNextQuestion(difficulty, "all");
+                    if ((question && feedback) || exhausted)
+                      void loadNextQuestion(difficulty, "all");
                   }}
                   className={`quiz-touch-btn min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-extrabold transition active:scale-[0.98] ${
                     selectedSubject === "all"
@@ -719,7 +721,8 @@ export function KnowledgeQuizClient({
                     aria-pressed={selectedSubject === s.id}
                     onClick={() => {
                       setSelectedSubject(s.id);
-                      if ((question && feedback) || exhausted) void loadNextQuestion(difficulty, s.id);
+                      if ((question && feedback) || exhausted)
+                        void loadNextQuestion(difficulty, s.id);
                     }}
                     className={`quiz-touch-btn min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-[0.98] ${
                       selectedSubject === s.id
@@ -753,7 +756,8 @@ export function KnowledgeQuizClient({
                       aria-pressed={active}
                       onClick={() => {
                         setDifficulty(d);
-                        if ((question && feedback) || exhausted) void loadNextQuestion(d, selectedSubject);
+                        if ((question && feedback) || exhausted)
+                          void loadNextQuestion(d, selectedSubject);
                       }}
                       className={`quiz-touch-btn min-h-11 shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-extrabold transition active:scale-[0.98] ${
                         active
@@ -837,9 +841,9 @@ export function KnowledgeQuizClient({
                 Prêt pour l&apos;Examen DB ?
               </p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-300 sm:text-sm">
-                Compte à rebours strict (10 à 15s) vérifié côté serveur, zéro répétition jusqu&apos;au{" "}
-                <strong>{nextResetLabel}</strong>. Quitter l&apos;onglet pendant une question annule
-                automatiquement le point.
+                Compte à rebours strict (10 à 15s) vérifié côté serveur, zéro répétition
+                jusqu&apos;au <strong>{nextResetLabel}</strong>. Quitter l&apos;onglet pendant une
+                question annule automatiquement le point.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
@@ -1099,210 +1103,215 @@ export function KnowledgeQuizClient({
             <>
               {/* Bascule All-Time vs Saison du mois */}
               <div className="mt-3 flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-pressed={leaderboardScope === "all_time"}
-              onClick={() => {
-                setLeaderboardScope("all_time");
-                void refreshLeaderboard(leaderboardSubject, "all_time");
-              }}
-              className={`quiz-touch-btn min-h-9 flex-1 rounded-xl border px-3 text-xs font-extrabold transition ${
-                leaderboardScope === "all_time"
-                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                  : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
-              }`}
-            >
-              Panthéon (Global)
-            </button>
-            <button
-              type="button"
-              aria-pressed={leaderboardScope === "season"}
-              onClick={() => {
-                setLeaderboardScope("season");
-                void refreshLeaderboard(leaderboardSubject, "season");
-              }}
-              className={`quiz-touch-btn min-h-9 flex-1 rounded-xl border px-3 text-xs font-extrabold transition ${
-                leaderboardScope === "season"
-                  ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                  : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
-              }`}
-            >
-              Saison ({monthKey})
-            </button>
-          </div>
-
-          {/* Onglets Classement Général + 9 Matières (défilement horizontal tactile sur mobile) */}
-          <div className="quiz-scroll-row mt-2.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <button
-              type="button"
-              aria-pressed={leaderboardSubject === "all"}
-              onClick={() => {
-                setLeaderboardSubject("all");
-                void refreshLeaderboard("all", leaderboardScope);
-              }}
-              className={`quiz-touch-btn min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
-                leaderboardSubject === "all"
-                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                  : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
-              }`}
-            >
-              Général
-            </button>
-            {subjects.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-pressed={leaderboardSubject === s.id}
-                onClick={() => {
-                  setLeaderboardSubject(s.id);
-                  void refreshLeaderboard(s.id, leaderboardScope);
-                }}
-                className={`quiz-touch-btn min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                  leaderboardSubject === s.id
-                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
-                    : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
-                }`}
-              >
-                {s.shortLabel}
-              </button>
-            ))}
-          </div>
-
-          {/* Graphique Radar 9 Matières & Comparateur 1v1 */}
-          {(compareEntry || (initialAuthenticated && stats && stats.evaluatedSubjectsCount > 0)) && (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-black/45 p-3.5">
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  {compareEntry ? `Comparateur 1v1 · ${compareEntry.username}` : "Ton Radar des 9 Matières"}
-                </p>
-                {compareEntry && (
-                  <button
-                    type="button"
-                    onClick={() => setCompareEntry(null)}
-                    className="text-[11px] font-bold text-zinc-400 hover:text-white"
-                  >
-                    Fermer ✕
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-pressed={leaderboardScope === "all_time"}
+                  onClick={() => {
+                    setLeaderboardScope("all_time");
+                    void refreshLeaderboard(leaderboardSubject, "all_time");
+                  }}
+                  className={`quiz-touch-btn min-h-9 flex-1 rounded-xl border px-3 text-xs font-extrabold transition ${
+                    leaderboardScope === "all_time"
+                      ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                      : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
+                  }`}
+                >
+                  Panthéon (Global)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={leaderboardScope === "season"}
+                  onClick={() => {
+                    setLeaderboardScope("season");
+                    void refreshLeaderboard(leaderboardSubject, "season");
+                  }}
+                  className={`quiz-touch-btn min-h-9 flex-1 rounded-xl border px-3 text-xs font-extrabold transition ${
+                    leaderboardScope === "season"
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                      : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
+                  }`}
+                >
+                  Saison ({monthKey})
+                </button>
               </div>
-              <QuizRadarChart
-                axes={subjects}
-                primaryScores={mySubjectScores}
-                primaryLabel={initialAuthenticated ? "Toi" : "Moyenne"}
-                secondaryScores={compareEntry?.subjectScores ?? null}
-                secondaryLabel={compareEntry?.username ?? null}
-              />
-            </div>
-          )}
 
-          {loadingLeaderboard ? (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
-              Chargement du classement…
-            </div>
-          ) : leaderboard.length === 0 ? (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
-              Aucun membre classé dans cette matière pour le moment — sois le premier !
-            </div>
-          ) : (
-            <div className="mt-4 space-y-2.5">
-              {leaderboard.slice(0, 15).map((entry, idx) => {
-                const isTop3 = idx < 3;
-                const displayScore =
-                  leaderboardSubject !== "all"
-                    ? (entry.subjectScore10 ?? entry.score10)
-                    : leaderboardScope === "season"
-                      ? entry.seasonScore10
-                      : entry.score10;
-                const answered =
-                  leaderboardSubject !== "all"
-                    ? (entry.subjectAnswered ?? entry.totalAnswered)
-                    : leaderboardScope === "season"
-                      ? entry.seasonAnswered
-                      : entry.totalAnswered;
-                const correct =
-                  leaderboardSubject !== "all"
-                    ? (entry.subjectCorrect ?? entry.totalCorrect)
-                    : leaderboardScope === "season"
-                      ? entry.seasonCorrect
-                      : entry.totalCorrect;
-                const tierLabel =
-                  entry.reliabilityTier === "certified"
-                    ? "Certifiée"
-                    : entry.reliabilityTier === "confirmed"
-                      ? "Confirmée"
-                      : "Provisoire";
-                return (
-                  <div
-                    key={entry.discordId}
-                    className={`flex min-h-14 items-center justify-between gap-2.5 rounded-2xl border p-3 transition ${
-                      idx === 0
-                        ? "border-amber-400/50 bg-amber-500/15"
-                        : isTop3
-                          ? "border-cyan-400/30 bg-cyan-500/10"
-                          : "border-white/10 bg-black/35"
+              {/* Onglets Classement Général + 9 Matières (défilement horizontal tactile sur mobile) */}
+              <div className="quiz-scroll-row mt-2.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                <button
+                  type="button"
+                  aria-pressed={leaderboardSubject === "all"}
+                  onClick={() => {
+                    setLeaderboardSubject("all");
+                    void refreshLeaderboard("all", leaderboardScope);
+                  }}
+                  className={`quiz-touch-btn min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
+                    leaderboardSubject === "all"
+                      ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                      : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
+                  }`}
+                >
+                  Général
+                </button>
+                {subjects.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={leaderboardSubject === s.id}
+                    onClick={() => {
+                      setLeaderboardSubject(s.id);
+                      void refreshLeaderboard(s.id, leaderboardScope);
+                    }}
+                    className={`quiz-touch-btn min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      leaderboardSubject === s.id
+                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
+                        : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
                     }`}
                   >
-                    <Link
-                      href={`/profile/${entry.discordId}`}
-                      className="flex min-w-0 flex-1 items-center gap-2.5"
-                    >
-                      <span className="w-7 shrink-0 text-center font-mono text-sm font-black text-amber-300">
-                        #{idx + 1}
-                      </span>
-                      <img
-                        src={entry.avatarUrl}
-                        alt={entry.username}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-9 w-9 shrink-0 rounded-full border border-white/15 object-cover"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="truncate text-sm font-extrabold text-white">
-                            {entry.username}
-                          </p>
-                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-zinc-300">
-                            {tierLabel}
-                          </span>
-                          {entry.certifiedExamScore10 !== null && (
-                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
-                              30Q {entry.certifiedExamScore10.toFixed(1)}
-                            </span>
-                          )}
-                        </div>
-                        <p className="truncate text-[11px] text-zinc-400">
-                          {entry.accuracyPct}% ({correct}/{answered})
-                          {leaderboardSubject === "all"
-                            ? ` · ${entry.evaluatedSubjectsCount}/${subjects.length} mat.`
-                            : ""}
-                        </p>
-                      </div>
-                    </Link>
-                    <div className="flex shrink-0 items-center gap-2">
+                    {s.shortLabel}
+                  </button>
+                ))}
+              </div>
+
+              {/* Graphique Radar 9 Matières & Comparateur 1v1 */}
+              {(compareEntry ||
+                (initialAuthenticated && stats && stats.evaluatedSubjectsCount > 0)) && (
+                <div className="mt-4 rounded-2xl border border-white/10 bg-black/45 p-3.5">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                      {compareEntry
+                        ? `Comparateur 1v1 · ${compareEntry.username}`
+                        : "Ton Radar des 9 Matières"}
+                    </p>
+                    {compareEntry && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setCompareEntry((prev) =>
-                            prev?.discordId === entry.discordId ? null : entry,
-                          )
-                        }
-                        className="quiz-touch-btn min-h-8 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                        onClick={() => setCompareEntry(null)}
+                        className="text-[11px] font-bold text-zinc-400 hover:text-white"
                       >
-                        {compareEntry?.discordId === entry.discordId ? "Actif" : "1v1"}
+                        Fermer ✕
                       </button>
-                      <div className="text-right">
-                        <p className="font-saiyan text-xl leading-none text-amber-300">
-                          {displayScore.toFixed(1)}
-                          <span className="text-xs text-zinc-400">/10</span>
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-zinc-400">Série {entry.bestStreak}</p>
-                      </div>
-                    </div>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  <QuizRadarChart
+                    axes={subjects}
+                    primaryScores={mySubjectScores}
+                    primaryLabel={initialAuthenticated ? "Toi" : "Moyenne"}
+                    secondaryScores={compareEntry?.subjectScores ?? null}
+                    secondaryLabel={compareEntry?.username ?? null}
+                  />
+                </div>
+              )}
+
+              {loadingLeaderboard ? (
+                <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
+                  Chargement du classement…
+                </div>
+              ) : leaderboard.length === 0 ? (
+                <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
+                  Aucun membre classé dans cette matière pour le moment — sois le premier !
+                </div>
+              ) : (
+                <div className="mt-4 space-y-2.5">
+                  {leaderboard.slice(0, 15).map((entry, idx) => {
+                    const isTop3 = idx < 3;
+                    const displayScore =
+                      leaderboardSubject !== "all"
+                        ? (entry.subjectScore10 ?? entry.score10)
+                        : leaderboardScope === "season"
+                          ? entry.seasonScore10
+                          : entry.score10;
+                    const answered =
+                      leaderboardSubject !== "all"
+                        ? (entry.subjectAnswered ?? entry.totalAnswered)
+                        : leaderboardScope === "season"
+                          ? entry.seasonAnswered
+                          : entry.totalAnswered;
+                    const correct =
+                      leaderboardSubject !== "all"
+                        ? (entry.subjectCorrect ?? entry.totalCorrect)
+                        : leaderboardScope === "season"
+                          ? entry.seasonCorrect
+                          : entry.totalCorrect;
+                    const tierLabel =
+                      entry.reliabilityTier === "certified"
+                        ? "Certifiée"
+                        : entry.reliabilityTier === "confirmed"
+                          ? "Confirmée"
+                          : "Provisoire";
+                    return (
+                      <div
+                        key={entry.discordId}
+                        className={`flex min-h-14 items-center justify-between gap-2.5 rounded-2xl border p-3 transition ${
+                          idx === 0
+                            ? "border-amber-400/50 bg-amber-500/15"
+                            : isTop3
+                              ? "border-cyan-400/30 bg-cyan-500/10"
+                              : "border-white/10 bg-black/35"
+                        }`}
+                      >
+                        <Link
+                          href={`/profile/${entry.discordId}`}
+                          className="flex min-w-0 flex-1 items-center gap-2.5"
+                        >
+                          <span className="w-7 shrink-0 text-center font-mono text-sm font-black text-amber-300">
+                            #{idx + 1}
+                          </span>
+                          <img
+                            src={entry.avatarUrl}
+                            alt={entry.username}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-9 w-9 shrink-0 rounded-full border border-white/15 object-cover"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-sm font-extrabold text-white">
+                                {entry.username}
+                              </p>
+                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-zinc-300">
+                                {tierLabel}
+                              </span>
+                              {entry.certifiedExamScore10 !== null && (
+                                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                                  30Q {entry.certifiedExamScore10.toFixed(1)}
+                                </span>
+                              )}
+                            </div>
+                            <p className="truncate text-[11px] text-zinc-400">
+                              {entry.accuracyPct}% ({correct}/{answered})
+                              {leaderboardSubject === "all"
+                                ? ` · ${entry.evaluatedSubjectsCount}/${subjects.length} mat.`
+                                : ""}
+                            </p>
+                          </div>
+                        </Link>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCompareEntry((prev) =>
+                                prev?.discordId === entry.discordId ? null : entry,
+                              )
+                            }
+                            className="quiz-touch-btn min-h-8 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                          >
+                            {compareEntry?.discordId === entry.discordId ? "Actif" : "1v1"}
+                          </button>
+                          <div className="text-right">
+                            <p className="font-saiyan text-xl leading-none text-amber-300">
+                              {displayScore.toFixed(1)}
+                              <span className="text-xs text-zinc-400">/10</span>
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-zinc-400">
+                              Série {entry.bestStreak}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </>
           )}
 

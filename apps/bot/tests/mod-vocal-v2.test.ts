@@ -63,7 +63,12 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
         fetch: async () => null,
         create: async (opts: Record<string, unknown>) => {
           createdPayload = opts;
-          return { id: "tempo-new", name: String(opts.name), type: ChannelType.GuildVoice, delete: async () => {} };
+          return {
+            id: "tempo-new",
+            name: String(opts.name),
+            type: ChannelType.GuildVoice,
+            delete: async () => {},
+          };
         },
       },
     };
@@ -137,7 +142,9 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
 
 describe("Ticket Beerus Panel v2", () => {
   test("uses permanent CDN Beerus banner and all 5 hierarchical buttons", () => {
-    expect(TICKET_BANNER_URL).toContain("cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png");
+    expect(TICKET_BANNER_URL).toContain(
+      "cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png",
+    );
     const msg = buildTicketPanelMessage();
     expect(msg.embeds.length).toBeGreaterThanOrEqual(1);
     expect(msg.embeds[0]?.data?.image?.url).toBe(TICKET_BANNER_URL);

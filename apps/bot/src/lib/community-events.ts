@@ -151,10 +151,7 @@ export function bossById(id: string): WorldBossDef {
   return WORLD_BOSSES.find((b) => b.id === id) ?? WORLD_BOSSES[0]!;
 }
 
-export function topRaidParticipants(
-  raid: ActiveWorldRaid,
-  limit = 5,
-): RaidParticipant[] {
+export function topRaidParticipants(raid: ActiveWorldRaid, limit = 5): RaidParticipant[] {
   return Object.values(raid.participants)
     .toSorted((a, b) => b.damage - a.damage)
     .slice(0, limit);
@@ -228,7 +225,8 @@ export async function renderBossRaidCard(raid: ActiveWorldRaid): Promise<Buffer>
       ? "ÉVEIL SENZU ×2 ACTIF"
       : "COMBAT EN COURS";
   ctx.textAlign = "right";
-  ctx.fillStyle = raid.hp <= 0 ? "#4ade80" : raid.senzuBoostUntil > Date.now() ? "#facc15" : "#f8fafc";
+  ctx.fillStyle =
+    raid.hp <= 0 ? "#4ade80" : raid.senzuBoostUntil > Date.now() ? "#facc15" : "#f8fafc";
   ctx.font = font("800 14px");
   ctx.fillText(statusLabel, W - 28, 42);
   ctx.textAlign = "left";

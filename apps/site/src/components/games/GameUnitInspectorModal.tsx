@@ -171,7 +171,11 @@ export function LegendsUnitInspectorModal({
     () =>
       [3, 5, 6, 7, 9, 14].map((stars) => ({
         stars,
-        stats: computeLegendsUnitStats(unit, { ...(entry ?? { stars, zenkai: 0 }), stars }, equipMap),
+        stats: computeLegendsUnitStats(
+          unit,
+          { ...(entry ?? { stars, zenkai: 0 }), stars },
+          equipMap,
+        ),
       })),
     [unit, entry, equipMap],
   );
@@ -334,7 +338,10 @@ export function LegendsUnitInspectorModal({
           {(
             [
               { id: "abilities", label: "Capacités, Z & Boosts" },
-              { id: "arts", label: `Arts & Attaques${detail ? ` (${detail.artsMoves.length})` : ""}` },
+              {
+                id: "arts",
+                label: `Arts & Attaques${detail ? ` (${detail.artsMoves.length})` : ""}`,
+              },
               {
                 id: "tags",
                 label: `Tags (${unit.tags.length}) & Mécaniques (${unit.traits?.length ?? 0})`,
@@ -417,7 +424,9 @@ export function LegendsUnitInspectorModal({
                       <div className="text-[11px] font-black text-emerald-300">
                         Cap. Z {z.tier} {z.title ? `— ${z.title}` : ""}
                       </div>
-                      <p className="whitespace-pre-line text-[11px] text-zinc-200">{z.description}</p>
+                      <p className="whitespace-pre-line text-[11px] text-zinc-200">
+                        {z.description}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -667,8 +676,8 @@ export function LegendsUnitInspectorModal({
                 </div>
               </div>
               <div className="text-xs font-bold text-zinc-300">
-                Apparu dans{" "}
-                <strong className="text-amber-300">{detail?.totalBanners ?? 0}</strong> portail
+                Apparu dans <strong className="text-amber-300">{detail?.totalBanners ?? 0}</strong>{" "}
+                portail
                 {(detail?.totalBanners ?? 0) > 1 ? "s" : ""} d&apos;invocation
               </div>
             </div>
@@ -683,7 +692,8 @@ export function LegendsUnitInspectorModal({
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-extrabold text-white">{b.name}</div>
                       <div className="text-[10px] text-zinc-400">
-                        {fmtDateFr(b.beginDate)} → {b.isPermanent ? "Permanent" : fmtDateFr(b.endDate)}
+                        {fmtDateFr(b.beginDate)} →{" "}
+                        {b.isPermanent ? "Permanent" : fmtDateFr(b.endDate)}
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
@@ -1309,7 +1319,8 @@ export function DokkanUnitInspectorModal({
                 </div>
               </div>
               <div className="text-xs text-zinc-300">
-                ID Carte : <strong className="font-mono text-white">{unit.cardId ?? unit.id}</strong>
+                ID Carte :{" "}
+                <strong className="font-mono text-white">{unit.cardId ?? unit.id}</strong>
               </div>
             </div>
 

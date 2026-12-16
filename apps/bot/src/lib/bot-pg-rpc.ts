@@ -1060,7 +1060,12 @@ export class BotPgRpcStore {
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "");
           if (lower.includes("saiyan")) return "Saiyans";
-          if (lower.includes("froid") || lower.includes("frost") || lower.includes("freezer") || lower.includes("frieza"))
+          if (
+            lower.includes("froid") ||
+            lower.includes("frost") ||
+            lower.includes("freezer") ||
+            lower.includes("frieza")
+          )
             return "Démons du Froid";
           if (lower.includes("namek")) return "Nameks";
           if (lower.includes("humain") || lower.includes("terrien") || lower.includes("human"))
@@ -1068,7 +1073,12 @@ export class BotPgRpcStore {
           if (lower.includes("cyborg") || lower.includes("android")) return "Cyborgs";
           if (lower.includes("majin") || lower.includes("buu") || lower.includes("boo"))
             return "Majins";
-          if (lower.includes("dieu") || lower.includes("divin") || lower.includes("god") || lower.includes("kaio"))
+          if (
+            lower.includes("dieu") ||
+            lower.includes("divin") ||
+            lower.includes("god") ||
+            lower.includes("kaio")
+          )
             return "Divinités";
           return s;
         };
@@ -1076,9 +1086,10 @@ export class BotPgRpcStore {
           const out: string[] = [];
           const push = (item: unknown) => {
             if (!item || typeof item !== "object" || out.length >= 5) return;
-            const name = typeof (item as { name?: unknown }).name === "string"
-              ? (item as { name: string }).name.trim()
-              : "";
+            const name =
+              typeof (item as { name?: unknown }).name === "string"
+                ? (item as { name: string }).name.trim()
+                : "";
             if (name && !out.includes(name)) out.push(name);
           };
           if (Array.isArray(listRaw)) {
@@ -1159,7 +1170,9 @@ export class BotPgRpcStore {
               prefs?.profileCharacters && typeof prefs.profileCharacters === "object"
                 ? (prefs.profileCharacters as Record<string, unknown>)
                 : null;
-            const favorites = rawChars ? extractCharNames(rawChars.favorites, rawChars.favorite) : [];
+            const favorites = rawChars
+              ? extractCharNames(rawChars.favorites, rawChars.favorite)
+              : [];
             const hatedList = rawChars ? extractCharNames(rawChars.hatedList, rawChars.hated) : [];
 
             const rawQuiz =

@@ -260,16 +260,15 @@ export function VipPricingCards() {
                     aria-describedby={activeUnavailable ? `${titleId}-provider-off` : titleId}
                     onClick={() => void subscribe(plan.key, provider)}
                     className={`min-h-11 w-full normal-case tracking-normal text-sm font-bold ${
-                      annual ? "toriyama-btn" : "toriyama-btn-secondary border-dbz-orange/60 hover:border-dbz-yellow"
+                      annual
+                        ? "toriyama-btn"
+                        : "toriyama-btn-secondary border-dbz-orange/60 hover:border-dbz-yellow"
                     }`}
                   >
                     {ctaLabel}
                   </button>
                   {activeUnavailable && (
-                    <p
-                      id={`${titleId}-provider-off`}
-                      className="text-xs text-white/75"
-                    >
+                    <p id={`${titleId}-provider-off`} className="text-xs text-white/75">
                       {tBilling("errors.providerDisabled", {
                         provider: tBilling(PROVIDER_LABEL_KEY[provider]),
                       })}

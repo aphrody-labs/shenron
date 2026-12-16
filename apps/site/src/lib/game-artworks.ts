@@ -203,7 +203,10 @@ const ELEM_CYCLE: readonly LegendsElement[] = ["RED", "YEL", "PUR", "GRN", "BLU"
 const ROLE_CYCLE: readonly LegendsRole[] = ["Melee", "Ranged", "Defense", "Support"];
 const DOKKAN_TYPE_CYCLE: readonly DokkanType[] = ["AGL", "TEQ", "INT", "STR", "PHY"];
 
-function inferCharacterProfile(name: string, raceRaw: string | null): {
+function inferCharacterProfile(
+  name: string,
+  raceRaw: string | null,
+): {
   episode: string;
   alignment: DokkanAlignment;
   legendsTags: string[];
@@ -226,29 +229,52 @@ function inferCharacterProfile(name: string, raceRaw: string | null): {
     episode = "Dragon Ball Daima";
   } else if (/(gamma|hedo|magenta|cell max|beast|orange piccolo)/.test(n)) {
     episode = "Film : Super Hero";
-  } else if (/(jiren|toppo|dyspo|kale|caulifla|kefla|hit|cabba|frost|ribrianne|bergamo|anilaza|champa|vados|zeno|grand pretre|whis|beerus)/.test(n)) {
+  } else if (
+    /(jiren|toppo|dyspo|kale|caulifla|kefla|hit|cabba|frost|ribrianne|bergamo|anilaza|champa|vados|zeno|grand pretre|whis|beerus)/.test(
+      n,
+    )
+  ) {
     episode = "Saga Survie de l'Univers";
   } else if (/(zamasu|goku black|black|mai|gowasu|trunks du futur)/.test(n)) {
     episode = "Saga Futur (DBS)";
-  } else if (/(buu|boo|dabura|babidi|gotenks|vegetto|vegito|videl|spopovich|kaioshin|shin|kibito|mister satan|hercule|ub|uub)/.test(n)) {
+  } else if (
+    /(buu|boo|dabura|babidi|gotenks|vegetto|vegito|videl|spopovich|kaioshin|shin|kibito|mister satan|hercule|ub|uub)/.test(
+      n,
+    )
+  ) {
     episode = "Saga Boo (Z)";
   } else if (/(cell|c 16|c 17|c 18|c 19|c 20|gero|trunks|android)/.test(n)) {
     episode = "Saga Cell (Z)";
-  } else if (/(freezer|frieza|ginyu|recoome|burter|jeice|guldo|zarbon|dodoria|nail|dende|bardock|king cold|cui|appule|namek)/.test(n)) {
+  } else if (
+    /(freezer|frieza|ginyu|recoome|burter|jeice|guldo|zarbon|dodoria|nail|dende|bardock|king cold|cui|appule|namek)/.test(
+      n,
+    )
+  ) {
     episode = "Saga Freezer (Z)";
   } else if (/(raditz|nappa|saibaman|vegeta|kaio|enma|yajirobe)/.test(n)) {
     episode = "Saga Saiyan (Z)";
   } else if (/(baby|omega|li shenron|nouva|eis|pan|giru|super 17|ledgic|rilldo|gt)/.test(n)) {
     episode = "Dragon Ball GT";
-  } else if (/(broly|gogeta|cooler|janemba|bojack|tapion|hirudegarn|slug|thales|turles|garlic|pikkon|paikuhan|android 13|wheelo|paragus|cheelai|lemo)/.test(n)) {
+  } else if (
+    /(broly|gogeta|cooler|janemba|bojack|tapion|hirudegarn|slug|thales|turles|garlic|pikkon|paikuhan|android 13|wheelo|paragus|cheelai|lemo)/.test(
+      n,
+    )
+  ) {
     episode = "Films (Z)";
-  } else if (/(goku|gohan|piccolo|krilin|tenshinhan|yamcha|chaozu|bulma|roshi|tortue geniale|chichi|goten)/.test(n)) {
+  } else if (
+    /(goku|gohan|piccolo|krilin|tenshinhan|yamcha|chaozu|bulma|roshi|tortue geniale|chichi|goten)/.test(
+      n,
+    )
+  ) {
     episode = "Saga Saiyan (Z)";
   }
 
   // Legends Tags
   const legendsTags: string[] = [];
-  if (/(saiyan)/.test(r) || /(goku|vegeta|broly|bardock|raditz|nappa|cabba|kale|caulifla|paragus|tarble)/.test(n)) {
+  if (
+    /(saiyan)/.test(r) ||
+    /(goku|vegeta|broly|bardock|raditz|nappa|cabba|kale|caulifla|paragus|tarble)/.test(n)
+  ) {
     legendsTags.push("Saiyan");
   }
   if (/(hybride|hybrid)/.test(r) || /(gohan|trunks|goten|pan|bra|gotenks)/.test(n)) {
@@ -257,16 +283,28 @@ function inferCharacterProfile(name: string, raceRaw: string | null): {
   if (/(goku|gohan|goten|pan|bardock|chichi)/.test(n)) legendsTags.push("Son Family");
   if (/(vegeta|trunks|bra|bulma|king vegeta|tarble)/.test(n)) legendsTags.push("Vegeta Clan");
   if (/(gogeta|vegetto|vegito|gotenks|kefla|zamasu)/.test(n)) legendsTags.push("Fusion Warrior");
-  if (/(dieu|ange|kaioshin|divin)/.test(r) || /(beerus|whis|vados|champa|zamasu|black|shin|gowasu|zeno|blue|god|ultra instinct)/.test(n)) {
+  if (
+    /(dieu|ange|kaioshin|divin)/.test(r) ||
+    /(beerus|whis|vados|champa|zamasu|black|shin|gowasu|zeno|blue|god|ultra instinct)/.test(n)
+  ) {
     legendsTags.push("God Ki");
   }
-  if (/(demon du froid|frieza)/.test(r) || /(freezer|frieza|cooler|king cold|chilled|frost)/.test(n)) {
+  if (
+    /(demon du froid|frieza)/.test(r) ||
+    /(freezer|frieza|cooler|king cold|chilled|frost)/.test(n)
+  ) {
     legendsTags.push("Lineage of Evil");
   }
-  if (/(cyborg|androide|bio)/.test(r) || /(cell|c 16|c 17|c 18|c 19|c 20|gamma|gero|android)/.test(n)) {
+  if (
+    /(cyborg|androide|bio)/.test(r) ||
+    /(cell|c 16|c 17|c 18|c 19|c 20|gamma|gero|android)/.test(n)
+  ) {
     legendsTags.push("Android");
   }
-  if (/(namek|majin|bio)/.test(r) || /(piccolo|cell|buu|boo|janemba|zamasu|slug|nail|dende)/.test(n)) {
+  if (
+    /(namek|majin|bio)/.test(r) ||
+    /(piccolo|cell|buu|boo|janemba|zamasu|slug|nail|dende)/.test(n)
+  ) {
     legendsTags.push("Regeneration");
   }
   if (episode === "Saga Boo (Z)") legendsTags.push("Majin Buu Saga");
@@ -293,11 +331,13 @@ function inferCharacterProfile(name: string, raceRaw: string | null): {
   if (legendsTags.includes("Fusion Warrior")) dokkanCategories.push("Fusion");
   if (episode === "Saga Boo (Z)") dokkanCategories.push("Majin Buu Saga");
   if (episode === "Saga Futur (DBS)") dokkanCategories.push("Future Saga");
-  if (episode === "Saga Survie de l'Univers") dokkanCategories.push("Representatives of Universe 7");
+  if (episode === "Saga Survie de l'Univers")
+    dokkanCategories.push("Representatives of Universe 7");
   if (episode === "Films (Z)" || episode === "Film : Broly" || episode === "Film : Super Hero") {
     dokkanCategories.push(isVillain ? "Movie Bosses" : "Movie Heroes");
   }
-  if (/(goku|gohan|goten|krilin|roshi|yamcha|cell|buu)/.test(n)) dokkanCategories.push("Kamehameha");
+  if (/(goku|gohan|goten|krilin|roshi|yamcha|cell|buu)/.test(n))
+    dokkanCategories.push("Kamehameha");
   if (!isVillain) {
     dokkanCategories.push("Earth-Bred Fighters");
     if (episode === "Film : Super Hero" || episode === "Saga Survie de l'Univers") {

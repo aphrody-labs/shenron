@@ -11,13 +11,7 @@
  * - Owned items always remain accessible in the member's Vault tab to equip/unequip anytime.
  */
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Gift } from "lucide-react";
 import {
@@ -114,8 +108,7 @@ const RARITY_KEY: Record<CardRarity, string> = {
 
 const ONE_DECIMAL = { maximumFractionDigits: 1 } as const;
 
-const priceOf = (it: ShopItem) =>
-  enforcePaidShopPrice(it.effectivePrice ?? it.price, it.type);
+const priceOf = (it: ShopItem) => enforcePaidShopPrice(it.effectivePrice ?? it.price, it.type);
 
 function canonEquivalent(zeni: number, prices: readonly CanonPrice[]) {
   let best: CanonPrice | null = null;
@@ -266,8 +259,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
         const bare = it.key.replace(/^quote_/, "");
         return state.owned.some(
           (o) =>
-            o.type === "quote" &&
-            (o.key === it.key || o.key === bare || o.key === `quote_${bare}`),
+            o.type === "quote" && (o.key === it.key || o.key === bare || o.key === `quote_${bare}`),
         );
       }
       const bare = it.key.replace(/^card_/, "");
@@ -372,10 +364,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
     }
   }
 
-  const ownedCatalogItems = useMemo(
-    () => paidItems.filter((it) => owns(it)),
-    [paidItems, owns],
-  );
+  const ownedCatalogItems = useMemo(() => paidItems.filter((it) => owns(it)), [paidItems, owns]);
 
   const filterList = useCallback(
     (source: readonly ShopItem[]) => {
@@ -547,10 +536,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
     );
   };
 
-  const renderShopCard = (
-    it: ShopItem,
-    opts: { spotlight?: boolean; availableToday: boolean },
-  ) => {
+  const renderShopCard = (it: ShopItem, opts: { spotlight?: boolean; availableToday: boolean }) => {
     const price = priceOf(it);
     const rarity = rarityForPrice(price);
     const rarityMeta = RARITY_META[rarity];
@@ -1139,7 +1125,10 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                             {t(RARITY_KEY[rarity])}
                           </span>
                         </div>
-                        <p className="mt-2.5 truncate text-xs font-bold text-white" title={item.title}>
+                        <p
+                          className="mt-2.5 truncate text-xs font-bold text-white"
+                          title={item.title}
+                        >
                           {item.title}
                         </p>
                         <p className="truncate text-[11px] text-white/65">{item.subtitle}</p>

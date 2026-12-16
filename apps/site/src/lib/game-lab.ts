@@ -85,7 +85,7 @@ export function suggestLegendsSlotReplacements(
   const isBench = targetIdx >= 3;
   const coreUnits = slots
     .slice(0, 3)
-    .map((id, i) => (i === targetIdx || !id ? null : unitMap[id] ?? null))
+    .map((id, i) => (i === targetIdx || !id ? null : (unitMap[id] ?? null)))
     .filter((u): u is LegendsUnit => Boolean(u));
 
   const scoreCandidate = (u: LegendsUnit): { score: number; reason: string } => {
@@ -327,7 +327,7 @@ export function suggestDokkanSlotReplacements(
   const usedIds = new Set(slots.filter((id, i): id is string => Boolean(id) && i !== targetIdx));
   const leader = targetIdx === 0 ? null : slots[0] ? (unitMap[slots[0]] ?? null) : null;
   const allies = slots
-    .map((id, i) => (i === targetIdx || !id ? null : unitMap[id] ?? null))
+    .map((id, i) => (i === targetIdx || !id ? null : (unitMap[id] ?? null)))
     .filter((u): u is DokkanUnit => Boolean(u));
 
   const scoreCand = (u: DokkanUnit): { score: number; reason: string } => {
@@ -503,7 +503,9 @@ export function runBestInGameLegendsAi(
   let bestScore = -1e9;
   let bestAnalysis = analyzeLegendsTeam(bestSlots, {}, unitMap, equipMap);
 
-  const leaderPool = coreCandidates.filter((u) => u.rarity === "ULTRA" || u.rarity === "LL").slice(0, 8);
+  const leaderPool = coreCandidates
+    .filter((u) => u.rarity === "ULTRA" || u.rarity === "LL")
+    .slice(0, 8);
 
   for (const leader of leaderPool) {
     // Pick 2 strongest Core partners with distinct colors & shared tags

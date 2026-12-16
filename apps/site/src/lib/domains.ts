@@ -93,7 +93,8 @@ const SITE_DOMAINS: readonly SiteDomain[] = [
   {
     key: "canon",
     label: "Examen DB",
-    description: "Examen général Dragon Ball (1 000 questions · 100 par matière), bulletin /10 et classements.",
+    description:
+      "Examen général Dragon Ball (1 000 questions · 100 par matière), bulletin /10 et classements.",
     publicHref: "/wiki/canon",
     adminHref: "/admin/ai?tab=canon",
     publicPrefixes: ["/wiki/canon"],

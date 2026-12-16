@@ -136,7 +136,11 @@ export class CommunityEventsService {
     await this.settings.set(KEY_RAID, JSON.stringify(raid));
   }
 
-  async spawnRaid(channelId: string, bossId?: string, nowMs = Date.now()): Promise<ActiveWorldRaid> {
+  async spawnRaid(
+    channelId: string,
+    bossId?: string,
+    nowMs = Date.now(),
+  ): Promise<ActiveWorldRaid> {
     const countRaw = await this.settings.getRaw(KEY_RAID_COUNT);
     const count = (Number.parseInt(countRaw ?? "0", 10) || 0) + 1;
     await this.settings.set(KEY_RAID_COUNT, String(count));
@@ -286,7 +290,8 @@ export class CommunityEventsService {
       await this.saveRaid(raid);
       return {
         ok: true,
-        reply: "🌿 **Haricot Senzu activé !** Toute l'équipe inflige **×2 dégâts** pendant 3 min (+350 dég.).",
+        reply:
+          "🌿 **Haricot Senzu activé !** Toute l'équipe inflige **×2 dégâts** pendant 3 min (+350 dég.).",
         raid,
         defeated,
       };
@@ -337,8 +342,7 @@ export class CommunityEventsService {
     }
 
     const spec = RACE_SPECIAL_ATTACKS[race ?? "default"] ?? RACE_SPECIAL_ATTACKS.default;
-    let dmg =
-      kind === "kikoha" ? randomInt(180, 320) : randomInt(spec.minDmg, spec.maxDmg);
+    let dmg = kind === "kikoha" ? randomInt(180, 320) : randomInt(spec.minDmg, spec.maxDmg);
     if (kind === "kikoha") existing.lastKikohaAt = nowMs;
     else existing.lastSpecialAt = nowMs;
 
@@ -398,7 +402,11 @@ export class CommunityEventsService {
       const share = Math.max(150, Math.round((p.damage / totalDmg) * boss.rewardZeniPool));
       const bonus = (p.userId === mvpId ? 500 : 0) + (p.userId === raid.lastHitBy ? 350 : 0);
       await this.eco
-        .creditZeni(p.userId, share + bonus, { kind: "game", source: "game", propagateFusion: false })
+        .creditZeni(p.userId, share + bonus, {
+          kind: "game",
+          source: "game",
+          propagateFusion: false,
+        })
         .catch(() => {});
       await this.gameRewards
         .grantGameXp({
@@ -436,10 +444,7 @@ export class CommunityEventsService {
     await this.settings.set(KEY_DBALLS, JSON.stringify(state));
   }
 
-  async maybeSpawnDragonBallDrop(
-    channel: TextBasedChannel,
-    nowMs = Date.now(),
-  ): Promise<boolean> {
+  async maybeSpawnDragonBallDrop(channel: TextBasedChannel, nowMs = Date.now()): Promise<boolean> {
     if (!("send" in channel)) return false;
     const state = await this.getDragonBalls();
     if (state.wishOpen) return false;
@@ -535,7 +540,10 @@ export class CommunityEventsService {
   ): Promise<{ ok: boolean; reply: string; executed?: { wish: ShenronWishId; summary: string } }> {
     const state = await this.getDragonBalls();
     if (!state.wishOpen) {
-      return { ok: false, reply: "Shenron n'est pas encore invoqué — réunissez d'abord les 7 Dragon Balls !" };
+      return {
+        ok: false,
+        reply: "Shenron n'est pas encore invoqué — réunissez d'abord les 7 Dragon Balls !",
+      };
     }
     state.wishVotes[userId] = wish;
     const voteCount = Object.keys(state.wishVotes).length;
@@ -631,10 +639,16 @@ export class CommunityEventsService {
   ): Promise<{ ok: boolean; reply: string }> {
     const state = await this.getWeeklyChallenge(nowMs);
     if (!state.completedAt) {
-      return { ok: false, reply: "Le Défi Communautaire de la semaine n'est pas encore accompli !" };
+      return {
+        ok: false,
+        reply: "Le Défi Communautaire de la semaine n'est pas encore accompli !",
+      };
     }
     if (state.claimedBy.includes(userId)) {
-      return { ok: false, reply: "Tu as déjà réclamé ton coffre du Défi Communautaire cette semaine !" };
+      return {
+        ok: false,
+        reply: "Tu as déjà réclamé ton coffre du Défi Communautaire cette semaine !",
+      };
     }
     state.claimedBy.push(userId);
     await this.settings.set(KEY_WEEKLY, JSON.stringify(state));

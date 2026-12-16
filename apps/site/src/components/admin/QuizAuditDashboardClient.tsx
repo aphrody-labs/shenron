@@ -141,7 +141,11 @@ export function QuizAuditDashboardClient() {
   }, []);
 
   const runPlayerAction = useCallback(
-    async (action: "clear_player" | "disqualify_player" | "reset_player", discordId: string, username: string) => {
+    async (
+      action: "clear_player" | "disqualify_player" | "reset_player",
+      discordId: string,
+      username: string,
+    ) => {
       if (
         action === "reset_player" &&
         !window.confirm(`Réinitialiser définitivement la note et l'historique de ${username} ?`)
@@ -209,7 +213,11 @@ export function QuizAuditDashboardClient() {
     if (!data) return [];
     const q = search.trim().toLowerCase();
     return data.players.filter((p) => {
-      if (filter === "flagged" && p.suspicion.level !== "critical" && p.suspicion.level !== "suspect") {
+      if (
+        filter === "flagged" &&
+        p.suspicion.level !== "critical" &&
+        p.suspicion.level !== "suspect"
+      ) {
         return false;
       }
       if (filter === "watch" && p.suspicion.level === "none") return false;
@@ -428,8 +436,12 @@ export function QuizAuditDashboardClient() {
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="truncate text-sm font-extrabold text-white">{p.username}</p>
-                            <span className={`rounded border px-1.5 py-0.5 text-[9px] font-black ${badge.cls}`}>
+                            <p className="truncate text-sm font-extrabold text-white">
+                              {p.username}
+                            </p>
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[9px] font-black ${badge.cls}`}
+                            >
                               {badge.label}
                             </span>
                             {p.suspicion.quarantined && (
@@ -483,16 +495,20 @@ export function QuizAuditDashboardClient() {
                       />
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-extrabold text-white">{inspection.username}</h3>
+                          <h3 className="text-lg font-extrabold text-white">
+                            {inspection.username}
+                          </h3>
                           <span
                             className={`rounded-md border px-2 py-0.5 text-[10px] font-black ${LEVEL_BADGE[inspection.suspicion.level].cls}`}
                           >
-                            {LEVEL_BADGE[inspection.suspicion.level].label} ({inspection.suspicion.score}
+                            {LEVEL_BADGE[inspection.suspicion.level].label} (
+                            {inspection.suspicion.score}
                             /100)
                           </span>
                         </div>
                         <p className="font-mono text-xs text-zinc-400">
-                          ID: {inspection.discordId} · Note: {inspection.stats.score10.toFixed(1)}/10
+                          ID: {inspection.discordId} · Note: {inspection.stats.score10.toFixed(1)}
+                          /10
                           {inspection.stats.adminVerdict
                             ? ` · Verdict admin: ${inspection.stats.adminVerdict}`
                             : ""}
@@ -510,7 +526,11 @@ export function QuizAuditDashboardClient() {
                         type="button"
                         disabled={busyAction}
                         onClick={() =>
-                          void runPlayerAction("clear_player", inspection.discordId, inspection.username)
+                          void runPlayerAction(
+                            "clear_player",
+                            inspection.discordId,
+                            inspection.username,
+                          )
                         }
                         className="min-h-9 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50"
                       >
@@ -534,7 +554,11 @@ export function QuizAuditDashboardClient() {
                         type="button"
                         disabled={busyAction}
                         onClick={() =>
-                          void runPlayerAction("reset_player", inspection.discordId, inspection.username)
+                          void runPlayerAction(
+                            "reset_player",
+                            inspection.discordId,
+                            inspection.username,
+                          )
                         }
                         className="min-h-9 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 text-xs font-bold text-rose-200 hover:bg-rose-500/30 disabled:opacity-50"
                       >
@@ -602,7 +626,8 @@ export function QuizAuditDashboardClient() {
                     </p>
                     <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
                       {inspection.answers.map((a, idx) => {
-                        const tooFast = a.correct && a.responseTimeMs > 0 && a.responseTimeMs < 1200;
+                        const tooFast =
+                          a.correct && a.responseTimeMs > 0 && a.responseTimeMs < 1200;
                         return (
                           <div
                             key={`${a.qid}-${a.answeredAt}-${idx}`}
@@ -732,8 +757,8 @@ export function QuizAuditDashboardClient() {
         <div className="space-y-3">
           {(data?.abnormalQuestions ?? []).length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-black/35 p-8 text-center text-xs text-zinc-400">
-              Aucune question statistiquement anormale (&le; 15 % ou &ge; 98 % de réussite sur &ge; 8
-              réponses) détectée pour le moment.
+              Aucune question statistiquement anormale (&le; 15 % ou &ge; 98 % de réussite sur &ge;
+              8 réponses) détectée pour le moment.
             </div>
           ) : (
             data!.abnormalQuestions.map((item) => (

@@ -92,12 +92,7 @@ time,
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.55),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
   animation: profile-ki-shimmer 2.8s ease-in-out infinite;
   pointer-events: none;
 }
@@ -116,7 +111,8 @@ time,
 
 .profile-card-holo {
   position: relative;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -159,37 +155,72 @@ time,
 }
 
 .profile-form-aura-ssj {
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.72), rgba(245, 158, 11, 0.25) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.72),
+    rgba(245, 158, 11, 0.25) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 2.4s ease-in-out infinite;
 }
 
 .profile-form-aura-blue {
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.72), rgba(14, 165, 233, 0.28) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.72),
+    rgba(14, 165, 233, 0.28) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 2.6s ease-in-out infinite;
 }
 
 .profile-form-aura-god {
-  background: radial-gradient(circle, rgba(244, 63, 94, 0.7), rgba(236, 72, 153, 0.28) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(244, 63, 94, 0.7),
+    rgba(236, 72, 153, 0.28) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 2.8s ease-in-out infinite;
 }
 
 .profile-form-aura-ui {
-  background: radial-gradient(circle, rgba(244, 244, 245, 0.78), rgba(147, 197, 253, 0.34) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(244, 244, 245, 0.78),
+    rgba(147, 197, 253, 0.34) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 2.2s ease-in-out infinite;
 }
 
 .profile-form-aura-kaioken {
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.76), rgba(185, 28, 28, 0.3) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(239, 68, 68, 0.76),
+    rgba(185, 28, 28, 0.3) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 1.9s ease-in-out infinite;
 }
 
 .profile-form-aura-majin {
-  background: radial-gradient(circle, rgba(232, 121, 249, 0.72), rgba(192, 38, 211, 0.26) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(232, 121, 249, 0.72),
+    rgba(192, 38, 211, 0.26) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 2.7s ease-in-out infinite;
 }
 
 .profile-form-aura-gold {
-  background: radial-gradient(circle, rgba(251, 191, 36, 0.78), rgba(217, 119, 6, 0.3) 55%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(251, 191, 36, 0.78),
+    rgba(217, 119, 6, 0.3) 55%,
+    transparent 74%
+  );
   animation: profile-form-crackle 2.5s ease-in-out infinite;
 }
 

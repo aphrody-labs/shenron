@@ -137,13 +137,17 @@ export function resolveBudokaiTurn(
     // Tactical triangle: Guard halves Strike, Blast pierces Guard (+20%!), Strike counters Blast slightly
     if (defMove === "guard" && atkMove === "strike") {
       finalDmg = Math.round(finalDmg * 0.45);
-      log.push(`${label} de **${atk.name}** bloquée par la garde de **${def.name}** (-${finalDmg} PV).`);
+      log.push(
+        `${label} de **${atk.name}** bloquée par la garde de **${def.name}** (-${finalDmg} PV).`,
+      );
     } else if (defMove === "guard" && atkMove === "blast") {
       finalDmg = Math.round(finalDmg * 1.15);
       log.push(`${label} de **${atk.name}** brise la garde de **${def.name}** (-${finalDmg} PV) !`);
     } else if (defMove === "guard" && atkMove === "ultimate") {
       finalDmg = Math.round(finalDmg * 0.75);
-      log.push(`${label} de **${atk.name}** transperce la défense de **${def.name}** (-${finalDmg} PV) !`);
+      log.push(
+        `${label} de **${atk.name}** transperce la défense de **${def.name}** (-${finalDmg} PV) !`,
+      );
     } else {
       log.push(`${label} de **${atk.name}** touche **${def.name}** (-${finalDmg} PV) !`);
     }
@@ -198,8 +202,7 @@ export function rankRaceWarFactions(state: RaceWarState): RankedRaceFaction[] {
   return RACE_IDS.map((race) => {
     const entry = state.factions[race] ?? { race, rawPoints: 0, activeUserIds: [] };
     const warriors = entry.activeUserIds.length;
-    const normalizedScore =
-      warriors > 0 ? Math.round(entry.rawPoints / Math.sqrt(warriors)) : 0;
+    const normalizedScore = warriors > 0 ? Math.round(entry.rawPoints / Math.sqrt(warriors)) : 0;
     return {
       race,
       name: RACES[race].name,
@@ -211,9 +214,7 @@ export function rankRaceWarFactions(state: RaceWarState): RankedRaceFaction[] {
 }
 
 /** 2× Canvas Skia 6-Faction Banner Card for /race-war (900×420). */
-export async function renderRaceWarCard(
-  state: RaceWarState,
-): Promise<Buffer> {
+export async function renderRaceWarCard(state: RaceWarState): Promise<Buffer> {
   const ranked = rankRaceWarFactions(state);
   const W = 900;
   const H = 420;
@@ -361,11 +362,7 @@ export async function renderTournamentBracketCard(input: {
       const rMatches = input.matches.filter((m) => m.round === r);
       ctx.fillStyle = "#fb923c";
       ctx.font = font("800 13px");
-      ctx.fillText(
-        colIdx === rounds.length - 1 ? "FINALE" : `TOUR ${r}`,
-        x,
-        88,
-      );
+      ctx.fillText(colIdx === rounds.length - 1 ? "FINALE" : `TOUR ${r}`, x, 88);
       rMatches.forEach((m, mIdx) => {
         const y = 104 + mIdx * 74;
         if (y + 56 > H - 46) return;

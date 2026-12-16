@@ -232,12 +232,7 @@ export class VocalCommands {
       }
       await this.vts.transferOwner(channel, ownerId, interaction.user.id);
       await interaction.reply({
-        embeds: [
-          successEmbed(
-            "Vocal revendiqué",
-            `Tu es désormais propriétaire de ${channel}.`,
-          ),
-        ],
+        embeds: [successEmbed("Vocal revendiqué", `Tu es désormais propriétaire de ${channel}.`)],
       });
       return;
     }
@@ -320,14 +315,20 @@ export class VocalCommands {
       if (targetMember?.voice.channelId !== channel.id || target.bot) {
         await this.refuse(
           interaction,
-          errorEmbed("Membre absent", `${target} doit être présent dans ton vocal (et ne pas être un bot).`),
+          errorEmbed(
+            "Membre absent",
+            `${target} doit être présent dans ton vocal (et ne pas être un bot).`,
+          ),
         );
         return;
       }
       await this.vts.transferOwner(channel, ownerId, target.id);
       await interaction.reply({
         embeds: [
-          successEmbed("Propriété transférée", `${target} est maintenant propriétaire de ${channel}.`),
+          successEmbed(
+            "Propriété transférée",
+            `${target} est maintenant propriétaire de ${channel}.`,
+          ),
         ],
       });
       return;
@@ -556,7 +557,10 @@ export class VocalCommands {
     await this.refreshPanelMessage(interaction.message, ctx.channel, ctx.ownerId);
     await interaction.reply({
       embeds: [
-        successEmbed("Thème appliqué", `Ton salon s'appelle désormais **${nextName}** (mémorisé pour tes prochains vocaux).`),
+        successEmbed(
+          "Thème appliqué",
+          `Ton salon s'appelle désormais **${nextName}** (mémorisé pour tes prochains vocaux).`,
+        ),
       ],
       flags: MessageFlags.Ephemeral,
     });
@@ -645,7 +649,10 @@ export class VocalCommands {
     if (!targetMember || targetMember.user.bot || targetMember.voice.channelId !== ctx.channel.id) {
       await this.refuse(
         interaction,
-        errorEmbed("Membre absent", `<@${targetId}> doit être dans le salon vocal (et ne pas être un bot).`),
+        errorEmbed(
+          "Membre absent",
+          `<@${targetId}> doit être dans le salon vocal (et ne pas être un bot).`,
+        ),
       );
       return;
     }

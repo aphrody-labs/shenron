@@ -16,11 +16,7 @@ import {
   LienExterne,
   Trophee,
 } from "@aphrody/shenron-ui/icones";
-import {
-  DragonBallSphere,
-  KiAura,
-  SenzuBean,
-} from "@aphrody/shenron-ui/toriyama";
+import { DragonBallSphere, KiAura, SenzuBean } from "@aphrody/shenron-ui/toriyama";
 import {
   DONATION_TIERS,
   PAYPAL_ME_URL,
@@ -88,7 +84,14 @@ const TIER_STYLES: Record<
   },
 };
 
-const HERO_SPARKS: readonly { left: string; bottom: string; size: number; dur: string; delay: string; dx: string }[] = [
+const HERO_SPARKS: readonly {
+  left: string;
+  bottom: string;
+  size: number;
+  dur: string;
+  delay: string;
+  dx: string;
+}[] = [
   { left: "14%", bottom: "16%", size: 5, dur: "3.8s", delay: "0s", dx: "8px" },
   { left: "42%", bottom: "10%", size: 4, dur: "4.4s", delay: "1.1s", dx: "-10px" },
   { left: "66%", bottom: "18%", size: 6, dur: "3.5s", delay: "0.5s", dx: "12px" },
@@ -96,7 +99,14 @@ const HERO_SPARKS: readonly { left: string; bottom: string; size: number; dur: s
   { left: "92%", bottom: "26%", size: 4, dur: "3.9s", delay: "0.9s", dx: "-14px" },
 ];
 
-const GENKI_SPARKS: readonly { left: string; bottom: string; size: number; dur: string; delay: string; dx: string }[] = [
+const GENKI_SPARKS: readonly {
+  left: string;
+  bottom: string;
+  size: number;
+  dur: string;
+  delay: string;
+  dx: string;
+}[] = [
   { left: "16%", bottom: "18%", size: 5, dur: "2.8s", delay: "0s", dx: "26px" },
   { left: "26%", bottom: "8%", size: 4, dur: "3.2s", delay: "0.6s", dx: "18px" },
   { left: "48%", bottom: "10%", size: 6, dur: "2.9s", delay: "1.2s", dx: "0px" },
@@ -109,9 +119,21 @@ const FAQ_KEYS = ["cancel", "alwaysFree", "payments", "paypalMe", "badges"] as c
 
 const PILLARS = [
   { key: "hosting", icon: Base, accent: "border-sky-400/35 bg-sky-500/12 text-sky-300" },
-  { key: "archives", icon: Bibliotheque, accent: "border-dbz-orange/40 bg-dbz-orange/12 text-dbz-yellow" },
-  { key: "community", icon: Groupe, accent: "border-fuchsia-400/35 bg-fuchsia-500/12 text-fuchsia-300" },
-  { key: "ethics", icon: BouclierCoche, accent: "border-emerald-400/35 bg-emerald-500/12 text-emerald-300" },
+  {
+    key: "archives",
+    icon: Bibliotheque,
+    accent: "border-dbz-orange/40 bg-dbz-orange/12 text-dbz-yellow",
+  },
+  {
+    key: "community",
+    icon: Groupe,
+    accent: "border-fuchsia-400/35 bg-fuchsia-500/12 text-fuchsia-300",
+  },
+  {
+    key: "ethics",
+    icon: BouclierCoche,
+    accent: "border-emerald-400/35 bg-emerald-500/12 text-emerald-300",
+  },
 ] as const;
 
 const NON_FINANCIAL = [
@@ -371,7 +393,9 @@ export function VipExperience() {
               <span>{t("genkiGaugeLead")}</span>
               <span className="flex flex-wrap gap-x-4 gap-y-1 font-medium tabular-nums text-white/85">
                 <span>{t("genkiGaugeVips", { count: community.data.activeVipCount })}</span>
-                <span>{t("genkiGaugeDonations", { count: community.data.monthlyDonationsCount })}</span>
+                <span>
+                  {t("genkiGaugeDonations", { count: community.data.monthlyDonationsCount })}
+                </span>
               </span>
             </div>
           </div>
@@ -436,7 +460,10 @@ export function VipExperience() {
             <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-orange">
               {t("plansEyebrow")}
             </p>
-            <h2 id="vip-plans-heading" className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+            <h2
+              id="vip-plans-heading"
+              className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl"
+            >
               {t("plansTitle")}
             </h2>
           </div>
@@ -479,7 +506,11 @@ export function VipExperience() {
                   key={itemKey}
                   className="flex items-start gap-2 rounded-xl border border-white/10 bg-black/35 p-3 leading-snug"
                 >
-                  <BouclierCoche size={15} className="mt-0.5 shrink-0 text-dbz-yellow" aria-hidden />
+                  <BouclierCoche
+                    size={15}
+                    className="mt-0.5 shrink-0 text-dbz-yellow"
+                    aria-hidden
+                  />
                   <span>{t(itemKey)}</span>
                 </li>
               ),
@@ -568,9 +599,7 @@ export function VipExperience() {
               >
                 {t("oneTimeTitle")}
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-sky-100/80">
-                {t("oneTimeLead")}
-              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-sky-100/80">{t("oneTimeLead")}</p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -703,7 +732,10 @@ export function VipExperience() {
       </section>
 
       {/* 4. Condensed Bento — Capsule Corp Transparency + Non-financial Help + FAQ */}
-      <section aria-labelledby="vip-transparency-heading" className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+      <section
+        aria-labelledby="vip-transparency-heading"
+        className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]"
+      >
         <div className="space-y-4 rounded-2xl border border-white/12 bg-dbz-card p-5 sm:p-6">
           <div>
             <p className="font-scouter text-xs font-bold uppercase tracking-[0.2em] text-dbz-cyan">
@@ -721,7 +753,9 @@ export function VipExperience() {
             {PILLARS.map(({ key, icon: Icon, accent }) => (
               <article key={key} className="rounded-xl border border-white/10 bg-black/30 p-3.5">
                 <div className="flex items-center gap-2.5">
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border ${accent}`}>
+                  <span
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border ${accent}`}
+                  >
                     <Icon size={16} aria-hidden />
                   </span>
                   <h3 className="font-display text-sm font-bold text-white">

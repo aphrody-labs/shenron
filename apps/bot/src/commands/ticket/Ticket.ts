@@ -65,7 +65,8 @@ export function buildTicketPanelMessage() {
       "",
       "🔒 *Accès strictement cloisonné par hiérarchie : les signalements d'abus staff et candidatures ne sont visibles que par la Haute Direction & les Responsables Staff.*",
     ].join("\n"),
-    footer: "Un ticket ouvert par catégorie · Transcription archivée automatiquement · dragonballfr.com",
+    footer:
+      "Un ticket ouvert par catégorie · Transcription archivée automatiquement · dragonballfr.com",
     timestamp: false,
   })
     .setImage(TICKET_BANNER_URL)
@@ -246,14 +247,23 @@ export class TicketCommands {
     }
     if (interaction.user.id === ticket.ownerId) {
       await interaction.reply({
-        embeds: [warningEmbed("Réservé au staff", "Seul un membre de l'équipe peut prendre en charge ce ticket.")],
+        embeds: [
+          warningEmbed(
+            "Réservé au staff",
+            "Seul un membre de l'équipe peut prendre en charge ce ticket.",
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
-    await this.settings.set(`engage.ticket.claimed.${channel.id}`, interaction.user.id).catch(() => {});
+    await this.settings
+      .set(`engage.ticket.claimed.${channel.id}`, interaction.user.id)
+      .catch(() => {});
     await channel
-      .setTopic(`Ticket ${ticket.kind} · <@${ticket.ownerId}> · Pris en charge par ${interaction.user.username}`)
+      .setTopic(
+        `Ticket ${ticket.kind} · <@${ticket.ownerId}> · Pris en charge par ${interaction.user.username}`,
+      )
       .catch(() => {});
     await interaction.reply({
       embeds: [
@@ -339,7 +349,9 @@ export class TicketCommands {
       void channel.delete(`ticket closed by ${interaction.user.username}`).catch(() => {});
     }, closeDelayMs);
 
-    const claimedBy = await this.settings.getRaw(`engage.ticket.claimed.${channel.id}`).catch(() => null);
+    const claimedBy = await this.settings
+      .getRaw(`engage.ticket.claimed.${channel.id}`)
+      .catch(() => null);
     const embed = this.logs.makeEmbed("Ticket fermé · Archive", 0x6b7280).addFields(
       { name: "Fermé par", value: `<@${interaction.user.id}>`, inline: true },
       { name: "Ouvert par", value: `<@${ticket.ownerId}>`, inline: true },
@@ -348,7 +360,9 @@ export class TicketCommands {
         value: isTicketKind(ticket.kind) ? TICKET_KIND_LABELS[ticket.kind] : ticket.kind,
         inline: true,
       },
-      ...(claimedBy ? [{ name: "Pris en charge par", value: `<@${claimedBy}>`, inline: true }] : []),
+      ...(claimedBy
+        ? [{ name: "Pris en charge par", value: `<@${claimedBy}>`, inline: true }]
+        : []),
       { name: "Salon", value: `#${channel.name}` },
     );
     const logChannelId = await this.settings.getSnowflake("channel.log_ticket");
@@ -358,7 +372,9 @@ export class TicketCommands {
         await logCh
           .send({
             embeds: [embed],
-            files: [new AttachmentBuilder(transcriptBuf, { name: `transcript-${channel.name}.txt` })],
+            files: [
+              new AttachmentBuilder(transcriptBuf, { name: `transcript-${channel.name}.txt` }),
+            ],
           })
           .catch(() => {});
       } else {

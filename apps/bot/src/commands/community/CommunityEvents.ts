@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
-import {
-  Bot,
-  ButtonComponent,
-  Discord,
-  Guard,
-  Slash,
-  SlashChoice,
-  SlashOption,
-} from "discordx";
+import { Bot, ButtonComponent, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
 import {
   ActionRowBuilder,
   ApplicationCommandOptionType,
@@ -57,9 +49,7 @@ export class CommunityEventsCommands {
       required: false,
     })
     action: "view" | "spawn" | undefined,
-    @SlashChoice(
-      ...WORLD_BOSSES.map((b) => ({ name: `${b.name} (${b.saga})`, value: b.id })),
-    )
+    @SlashChoice(...WORLD_BOSSES.map((b) => ({ name: `${b.name} (${b.saga})`, value: b.id })))
     @SlashOption({
       name: "boss",
       nameLocalizations: { fr: "boss" },
@@ -262,8 +252,18 @@ export class CommunityEventsCommands {
             state.progress.voiceMinutes,
             state.goals.voiceMinutes,
           ),
-          line("🎮", "Victoires aux mini-jeux & quiz", state.progress.gamesWon, state.goals.gamesWon),
-          line("☄️", "Boss Mondiaux vaincus", state.progress.raidsCleared, state.goals.raidsCleared),
+          line(
+            "🎮",
+            "Victoires aux mini-jeux & quiz",
+            state.progress.gamesWon,
+            state.goals.gamesWon,
+          ),
+          line(
+            "☄️",
+            "Boss Mondiaux vaincus",
+            state.progress.raidsCleared,
+            state.goals.raidsCleared,
+          ),
           "",
           state.completedAt
             ? "🏆 **DÉFI ACCOMPLI !** Boost **×1,5 XP Serveur (6 h)** déclenché — cliquez ci-dessous pour récupérer votre coffre (**+1 500 Ƶ + 1 Senzu 🌿**) !"
@@ -275,7 +275,11 @@ export class CommunityEventsCommands {
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId("weekly:claim")
-        .setLabel(state.completedAt ? "Réclamer mon coffre (+1 500 Ƶ + 1 Senzu)" : "Coffre verrouillé (100 % requis)")
+        .setLabel(
+          state.completedAt
+            ? "Réclamer mon coffre (+1 500 Ƶ + 1 Senzu)"
+            : "Coffre verrouillé (100 % requis)",
+        )
         .setEmoji("🎁")
         .setStyle(state.completedAt ? ButtonStyle.Success : ButtonStyle.Secondary)
         .setDisabled(!state.completedAt),

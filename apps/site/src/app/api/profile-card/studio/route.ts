@@ -37,7 +37,8 @@ function ownsSlot(
   if (type === "quote") {
     const bare = key.replace(/^quote_/, "");
     return owned.some(
-      (it) => it.type === "quote" && (it.key === key || it.key === bare || it.key === `quote_${bare}`),
+      (it) =>
+        it.type === "quote" && (it.key === key || it.key === bare || it.key === `quote_${bare}`),
     );
   }
   const bare = key.replace(/^card_/, "");
@@ -152,7 +153,10 @@ export async function POST(req: NextRequest) {
     }
     if (!isShopItemAvailableToday(shopItem.key, state.shopItems)) {
       return NextResponse.json(
-        { error: "Cet article n'est pas en vente aujourd'hui — reviens à la prochaine rotation quotidienne !" },
+        {
+          error:
+            "Cet article n'est pas en vente aujourd'hui — reviens à la prochaine rotation quotidienne !",
+        },
         { status: 403 },
       );
     }

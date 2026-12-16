@@ -63,7 +63,8 @@ export function sortShopItemsByRarity<
   return items.toSorted((a, b) => {
     const priceA = a.effectivePrice ?? a.price;
     const priceB = b.effectivePrice ?? b.price;
-    const rankDiff = RARITY_SORT_ORDER[rarityForPrice(priceB)] - RARITY_SORT_ORDER[rarityForPrice(priceA)];
+    const rankDiff =
+      RARITY_SORT_ORDER[rarityForPrice(priceB)] - RARITY_SORT_ORDER[rarityForPrice(priceA)];
     if (rankDiff !== 0) return rankDiff;
     if (priceB !== priceA) return priceB - priceA;
     return (a.name ?? a.key).localeCompare(b.name ?? b.key);

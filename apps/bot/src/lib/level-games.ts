@@ -326,7 +326,11 @@ export function renderKarinTowerCard(state: TowerBattleState): Promise<Buffer> {
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = font("600 12px");
-  ctx.fillText(`ATQ ${state.stats.atk} · DÉF ${state.stats.def} · CRIT ${Math.round(state.stats.critChance * 100)}%`, 40, 217);
+  ctx.fillText(
+    `ATQ ${state.stats.atk} · DÉF ${state.stats.def} · CRIT ${Math.round(state.stats.critChance * 100)}%`,
+    40,
+    217,
+  );
 
   // Right: Boss panel
   ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
@@ -379,7 +383,8 @@ export function renderKarinTowerCard(state: TowerBattleState): Promise<Buffer> {
   ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
   roundRectPath(ctx, 24, 246, W - 48, 44, 10);
   ctx.fill();
-  ctx.fillStyle = state.status === "won" ? "#4ade80" : state.status === "lost" ? "#f87171" : "#e2e8f0";
+  ctx.fillStyle =
+    state.status === "won" ? "#4ade80" : state.status === "lost" ? "#f87171" : "#e2e8f0";
   ctx.font = font("700 13px");
   ctx.fillText(state.lastLog.slice(0, 96), 40, 273, W - 80);
 
@@ -501,7 +506,12 @@ export function renderGravityCard(state: GravitySessionState): Promise<Buffer> {
   }
   ctx.fillStyle = "#ffffff";
   ctx.font = font("800 13px");
-  ctx.fillText(`${state.stability}%${state.protectedNext ? " · [BOUCLIER SENZU]" : ""}`, 472, 120, 290);
+  ctx.fillText(
+    `${state.stability}%${state.protectedNext ? " · [BOUCLIER SENZU]" : ""}`,
+    472,
+    120,
+    290,
+  );
 
   const risk20 = Math.round(
     computeGravityOverloadRisk(state.gravityG + 20, 20, state.level, state.stability) * 100,

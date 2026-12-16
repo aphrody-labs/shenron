@@ -17,7 +17,10 @@ export function DokkanRotationSimulator({
   unitMap: Record<string, DokkanUnit>;
 }) {
   const teamUnits = useMemo(
-    () => slots.map((id) => (id ? (unitMap[id] ?? null) : null)).filter((u): u is DokkanUnit => Boolean(u)),
+    () =>
+      slots
+        .map((id) => (id ? (unitMap[id] ?? null) : null))
+        .filter((u): u is DokkanUnit => Boolean(u)),
     [slots, unitMap],
   );
   const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4, 5]);

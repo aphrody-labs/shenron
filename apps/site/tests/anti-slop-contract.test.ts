@@ -1128,5 +1128,15 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(pullService).toContain(
       "Environment=CLOUDFLARE_API_TOKEN_FILE=/etc/shenron/cloudflare/api-token",
     );
+
+    // deploy-rust builds four native release crates on ubuntu-24.04; 30m timed out without cache.
+    const deployPrd = readFileSync(
+      join(REPO_ROOT, ".github", "workflows", "deploy-prd.yml"),
+      "utf8",
+    );
+    const rustBlock = deployPrd.match(/deploy-rust:[\s\S]*?(?=\n  deploy-site:)/)?.[0] ?? "";
+    const rustTimeout = Number(rustBlock.match(/timeout-minutes:\s*(\d+)/)?.[1] ?? "0");
+    expect(rustTimeout).toBeGreaterThanOrEqual(60);
+    expect(rustBlock).toContain("actions/cache@");
   });
 });

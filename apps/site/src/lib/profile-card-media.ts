@@ -204,7 +204,11 @@ export const BANNER_OVERLAY_OPTIONS: ReadonlyArray<{
   { id: "none", label: "Aucun voile", swatch: "linear-gradient(135deg,#18181B,#3F3F46)" },
   { id: "noir", label: "Noir & Blanc pur", swatch: "linear-gradient(135deg,#09090B,#F4F4F5)" },
   { id: "dark", label: "Fumée neutre", swatch: "linear-gradient(135deg,#09090B,#27272A)" },
-  { id: "cinema", label: "Cinéma léger", swatch: "linear-gradient(180deg,rgba(255,255,255,0.18),#09090B)" },
+  {
+    id: "cinema",
+    label: "Cinéma léger",
+    swatch: "linear-gradient(180deg,rgba(255,255,255,0.18),#09090B)",
+  },
   { id: "theme", label: "Aura du thème", swatch: "linear-gradient(135deg,#F97316,#FACC15)" },
   { id: "blue", label: "Voile Bleu Ki", swatch: "linear-gradient(135deg,#0284C7,#38BDF8)" },
   { id: "crimson", label: "Voile Pourpre", swatch: "linear-gradient(135deg,#991B1B,#EF4444)" },
@@ -934,7 +938,8 @@ export const RARITY_META: Record<
   mythic: {
     label: "Divin",
     border: "border-rose-400/80",
-    badge: "bg-gradient-to-r from-amber-400/30 via-fuchsia-500/30 to-cyan-400/30 text-white border border-amber-200/60",
+    badge:
+      "bg-gradient-to-r from-amber-400/30 via-fuchsia-500/30 to-cyan-400/30 text-white border border-amber-200/60",
     text: "text-amber-200",
     glow: "shadow-[0_0_44px_rgba(244,63,94,0.28)]",
   },
@@ -1540,16 +1545,14 @@ export const CURATED_SHOP_EXTRAS: readonly CuratedShopExtra[] = [
   },
 
   // ── Citations de profil canoniques (toutes payantes en boutique) ──────────
-  ...CANON_CARD_QUOTES.map(
-    (quote): CuratedShopExtra => ({
-      key: quote.key,
-      type: "quote",
-      name: quote.text,
-      description: quote.source,
-      price: quote.price,
-      meta: { quoteId: quote.id, source: quote.source },
-    }),
-  ),
+  ...CANON_CARD_QUOTES.map((quote): CuratedShopExtra => ({
+    key: quote.key,
+    type: "quote",
+    name: quote.text,
+    description: quote.source,
+    price: quote.price,
+    meta: { quoteId: quote.id, source: quote.source },
+  })),
 ];
 
 const PREMIUM_DATABOOK_RE =
@@ -2005,7 +2008,12 @@ export function detectFormAuraVariant(roleName: string | null | undefined): Form
     return "ui";
   }
   if (clean.includes("blue") || clean.includes("bleu")) return "blue";
-  if (clean.includes("god") || clean.includes("divin") || clean.includes("rose") || clean.includes("rosé")) {
+  if (
+    clean.includes("god") ||
+    clean.includes("divin") ||
+    clean.includes("rose") ||
+    clean.includes("rosé")
+  ) {
     return "god";
   }
   if (clean.includes("kaioken") || clean.includes("kaio-ken") || clean.includes("kaïoken")) {

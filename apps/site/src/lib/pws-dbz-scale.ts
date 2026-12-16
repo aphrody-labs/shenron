@@ -147,7 +147,8 @@ export const DBZ_NEW_CURATED_ENTRIES: readonly DbzSeedEntry[] = [
     name: "Trunks du Futur Super Saiyan (3 ans après · Retour Futur)",
     formLabel: "Post-Cell Game + 3 ans d'entraînement · Contre Cell du Futur",
     wikiSlug: "trunks-du-futur",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
+    tempGameArtUrl:
+      "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
@@ -173,7 +174,8 @@ export const DBZ_NEW_CURATED_ENTRIES: readonly DbzSeedEntry[] = [
     name: "Trunks du Futur Super Saiyan (Cell Game · 2e passage SET)",
     formLabel: "Post-2e entraînement Salle de l'Esprit · Contre Cell Junior",
     wikiSlug: "trunks-du-futur",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
+    tempGameArtUrl:
+      "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
@@ -225,7 +227,8 @@ export const DBZ_NEW_CURATED_ENTRIES: readonly DbzSeedEntry[] = [
     name: "Trunks du Futur Super Saiyan (Retour Arc Cyborgs)",
     formLabel: "8 mois d'entraînement supplémentaire · Avant SET",
     wikiSlug: "trunks-du-futur",
-    tempGameArtUrl: "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
+    tempGameArtUrl:
+      "https://fr.dblegends.net/assets/card_icons/BChaIco_0721_TrunksFutureSS1_721.webp",
     tempGameArtLabel: "DB Legends",
     preferTempGameArt: true,
     justification:
@@ -675,7 +678,8 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     sagaId: "cell",
     order: 1,
     name: "Super Perfect Cell",
-    formLabel: "Retour post-autodestruction · Être le plus fort de la Saga Cell (Daizenshuu n°2 & Anime)",
+    formLabel:
+      "Retour post-autodestruction · Être le plus fort de la Saga Cell (Daizenshuu n°2 & Anime)",
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 1.06667,
@@ -691,7 +695,8 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     sagaId: "cell",
     order: 2,
     name: "Son Gohan Super Saiyan 2 (Enragé · Cell Game)",
-    formLabel: "SSJ2 Pleine Puissance · Écrase Cell Parfait 100 % · Sous Super Perfect Cell (Daizenshuu n°2)",
+    formLabel:
+      "SSJ2 Pleine Puissance · Écrase Cell Parfait 100 % · Sous Super Perfect Cell (Daizenshuu n°2)",
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 4,
@@ -1522,14 +1527,16 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     sagaId: "majin-buu",
     order: 1,
     name: "Kid Buu (Majin Buu Pur)",
-    formLabel: "Forme originelle · Vraie puissance non bridée · Palier référence > Daishinkan & DBS",
+    formLabel:
+      "Forme originelle · Vraie puissance non bridée · Palier référence > Daishinkan & DBS",
     tierId: "1-C",
     officialPowerNote: null,
     gapOverNext: 1.11111,
     gapTargetId: "pws-goku-base-gt",
     gapDirection: "weaker",
     gapConfidence: "tres-probable",
-    gapNote: "Majin Buu Pur · Palier absolu au-dessus du Daishinkan & DBS, dépassé par Goku & Oob début GT",
+    gapNote:
+      "Majin Buu Pur · Palier absolu au-dessus du Daishinkan & DBS, dépassé par Goku & Oob début GT",
     tiedWithPrev: true,
     justification:
       "Forme originelle et la plus puissante de Majin Buu une fois libéré de l'influence inhibitrice des Kaio Shins (FAQ Kid Buu DBFR, Anime DBZ Ep. 278-279, guides officiels). Dans la chronologie unifiée DBFR (DBS → 28e TB → DBGT), Kid Buu surpasse le Grand Prêtre (Daishinkan) et l'ensemble de DBS et sert de palier référence que Goku Base et Oob dépassent enfin au début de DBGT ; durant l'arc Buu, Kid Buu s'amusait face à Goku SSJ3 sans déployer sa pleine puissance.",
@@ -1680,7 +1687,8 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     gapTargetId: "pws-gohan-ultime",
     gapDirection: "stronger",
     gapConfidence: "tres-probable",
-    gapNote: "SSJ3 combat final · Inférieur à Kid Buu (règle DBFR · ne rivalise pas avec le vrai pic de Kid Buu)",
+    gapNote:
+      "SSJ3 combat final · Inférieur à Kid Buu (règle DBFR · ne rivalise pas avec le vrai pic de Kid Buu)",
     justification:
       "Renforcé après sa résurrection par le Vieux Kaio Shin, Goku SSJ3 affronte Kid Buu sur la planète Kaio Shin (Ch. 510-514), mais Kid Buu s'amuse et ne libère pas sa vraie puissance ; Goku SSJ3 reste donc loin du véritable palier de Kid Buu et s'épuise dans son corps vivant.",
     source: "Manga DB T.42 Ch. 510-514 · Anime DBZ Ep. 279-280 · Doctrine DBFR",
@@ -2838,7 +2846,8 @@ export const DBZ_SCALE_MAP: Record<string, DbzScaleRule> = {
     hidden: true,
     tierId: "9-C",
     officialPowerNote: null,
-    justification: "Groupe générique couvert individuellement par Dabra, Yakon, Pui-Pui, Spopovitch et Yamu.",
+    justification:
+      "Groupe générique couvert individuellement par Dabra, Yakon, Pui-Pui, Spopovitch et Yamu.",
     source: "Manga DB T.38",
   },
   "wiki-char-marron": {

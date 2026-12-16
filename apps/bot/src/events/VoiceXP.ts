@@ -195,12 +195,16 @@ export class VoiceXPEvent {
           .getServerXpBoost(now)
           .catch(() => ({ active: false, multiplier: 1, untilMs: null, label: null }))
       : { active: false, multiplier: 1, untilMs: null, label: null };
-    const gain = Math.floor(baseGain * boost.total * senzuFusion.multiplier * serverBoost.multiplier);
+    const gain = Math.floor(
+      baseGain * boost.total * senzuFusion.multiplier * serverBoost.multiplier,
+    );
 
     // Temps de présence vocal (classement « vocal » + stats de profil).
     await this.levels.addVoiceTime(userId, XP_VOICE_TICK_MS, new Date(sess.joinedAt));
     if (this.communityEvents) {
-      void this.communityEvents.recordWeeklyProgress("voiceMinutes", 1, userId, now).catch(() => {});
+      void this.communityEvents
+        .recordWeeklyProgress("voiceMinutes", 1, userId, now)
+        .catch(() => {});
     }
     if (this.raceWar && u?.race) {
       void this.raceWar.addRacePoints(u.race as RaceId, userId, 3, now).catch(() => {});
@@ -235,7 +239,11 @@ export class VoiceXPEvent {
     let claimed: number[] = [];
     if (raw) {
       try {
-        const parsed = JSON.parse(raw) as { dateKey?: string; minutes?: number; claimed?: number[] };
+        const parsed = JSON.parse(raw) as {
+          dateKey?: string;
+          minutes?: number;
+          claimed?: number[];
+        };
         if (parsed.dateKey === dateKey) {
           minutes = parsed.minutes ?? 0;
           claimed = Array.isArray(parsed.claimed) ? parsed.claimed : [];
@@ -606,11 +614,11 @@ export class VoiceXPEvent {
         const { LogService } = await import("~/services/LogService");
         if (container.isRegistered(LogService)) {
           const logs = container.resolve(LogService);
-          const emb = logs
-            .makeEmbed("🗑️ Vocal temporaire supprimé (vide)", 0x64748b)
-            .addFields(
-              { name: "Salon", value: `\`${refetched.name}\` (${channel.id})`, inline: true },
-            );
+          const emb = logs.makeEmbed("🗑️ Vocal temporaire supprimé (vide)", 0x64748b).addFields({
+            name: "Salon",
+            value: `\`${refetched.name}\` (${channel.id})`,
+            inline: true,
+          });
           await logs.send(channel.client, "voice", emb);
         }
       } catch {

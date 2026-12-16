@@ -124,7 +124,13 @@ describe("character multi-era & saga versions with manga illustrations", () => {
     const before = {
       id: 2133,
       image: null,
-      evidence: { methode: "ocr-manga", tomes: [38], planches: 5, graphies: ["vegeta"], mesureAt: 1 },
+      evidence: {
+        methode: "ocr-manga",
+        tomes: [38],
+        planches: 5,
+        graphies: ["vegeta"],
+        mesureAt: 1,
+      },
     };
     const uploaded = "./assets/wiki/character-variants/dcef5d29-0fd6-4ecc-9fb0-f8a31fb70bc2.png";
     expect(() => assertVariantEvidenceUpdate(before, { image: uploaded })).not.toThrow();

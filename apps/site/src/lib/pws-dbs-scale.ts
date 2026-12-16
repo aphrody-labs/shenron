@@ -398,7 +398,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     sagaId: "battle-of-gods",
     order: 3,
     name: "Son Goku Super Saiyan God (Battle of Gods)",
-    formLabel: "Rituel des 6 Saiyans · Fossé divin massif au-dessus de DBZ (Vegetto SSJ, Janemba, Hirudegân, Buuhan)",
+    formLabel:
+      "Rituel des 6 Saiyans · Fossé divin massif au-dessus de DBZ (Vegetto SSJ, Janemba, Hirudegân, Buuhan)",
     tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 50,
@@ -463,7 +464,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     hidden: true,
     tierId: "4-C",
     officialPowerNote: null,
-    justification: "Premier Super Saiyan légendaire du passé antique, jamais montré en combat (Interview Toriyama).",
+    justification:
+      "Premier Super Saiyan légendaire du passé antique, jamais montré en combat (Interview Toriyama).",
     source: "Interview Akira Toriyama (Saikyō Jump 2018)",
   },
 
@@ -1073,7 +1075,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     sagaId: "goku-black",
     order: 2,
     name: "Zamasu Infini (Fusion avec l'Univers)",
-    formLabel: "Volonté cosmique immortelle · Enveloppe l'Hypertimeline 6-D et déborde sur le présent",
+    formLabel:
+      "Volonté cosmique immortelle · Enveloppe l'Hypertimeline 6-D et déborde sur le présent",
     tierId: "Low 1-C",
     officialPowerNote: null,
     gapOverNext: 2,
@@ -1359,7 +1362,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     hidden: true,
     tierId: "Low 1-C",
     officialPowerNote: null,
-    justification: "Doublon chronologie du futur (mort à la suite du décès de Kaio Shin contre Dabra).",
+    justification:
+      "Doublon chronologie du futur (mort à la suite du décès de Kaio Shin contre Dabra).",
     source: "DBS Manga Ch. 16",
   },
   "wiki-char-zamasu-volonte": {
@@ -1474,7 +1478,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Ange U11 (= Vados · palier Anges supérieurs)",
-    justification: "Ange de l'Univers 11, formatrice de Vermoudh (Belmod) et mentor du palier divin.",
+    justification:
+      "Ange de l'Univers 11, formatrice de Vermoudh (Belmod) et mentor du palier divin.",
     source: "DBS Anime & Manga (Survie de l'Univers)",
   },
   "wiki-char-cacktail": {
@@ -1694,7 +1699,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Dieu de la Destruction U8 (= palier Champa · 0,9× Beerus)",
-    justification: "Dieu de la Destruction de l'Univers 8, participe au match d'exhibition contre Iwan et Arak (Ep. 96) et à la Battle Royale Manga.",
+    justification:
+      "Dieu de la Destruction de l'Univers 8, participe au match d'exhibition contre Iwan et Arak (Ep. 96) et à la Battle Royale Manga.",
     source: "DBS Manga Ch. 28-29 · DBS Anime Ep. 96",
   },
   "wiki-char-arak": {
@@ -1711,7 +1717,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Dieu de la Destruction U5 (= palier Champa · 0,9× Beerus)",
-    justification: "Dieu de la Destruction de l'Univers 5, de niveau comparable aux autres GoDs cardinaux.",
+    justification:
+      "Dieu de la Destruction de l'Univers 5, de niveau comparable aux autres GoDs cardinaux.",
     source: "DBS Manga Ch. 28-29 · DBS Anime Ep. 96",
   },
   "wiki-char-iwan": {
@@ -1728,7 +1735,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Dieu de la Destruction U1 (= palier Champa · 0,9× Beerus)",
-    justification: "Dieu de la Destruction de l'Univers 1, participe au combat d'essai de l'arène du TdP.",
+    justification:
+      "Dieu de la Destruction de l'Univers 1, participe au combat d'essai de l'arène du TdP.",
     source: "DBS Manga Ch. 28-29 · DBS Anime Ep. 96",
   },
   "wiki-char-gin": {
@@ -1762,7 +1770,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Déesse de la Destruction U2 (= palier Champa · 0,9× Beerus)",
-    justification: "Déesse de la Destruction de l'Univers 2, archer divin lors de la Battle Royale des GoDs (Ch. 28-29).",
+    justification:
+      "Déesse de la Destruction de l'Univers 2, archer divin lors de la Battle Royale des GoDs (Ch. 28-29).",
     source: "DBS Manga Ch. 28-29 · DBS Anime",
   },
   "wiki-char-moscow": {
@@ -1779,7 +1788,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Dieu de la Destruction U3 (= palier Champa · 0,9× Beerus)",
-    justification: "Dieu de la Destruction de l'Univers 3 (petit être pilotant l'armure mécanique Mosco).",
+    justification:
+      "Dieu de la Destruction de l'Univers 3 (petit être pilotant l'armure mécanique Mosco).",
     source: "DBS Manga Ch. 28-29 · DBS Anime Ep. 121",
   },
   "wiki-var-2546": {
@@ -1796,7 +1806,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Dieu de la Destruction U9 (= palier Champa · 0,9× Beerus)",
-    justification: "Dieu de la Destruction de l'Univers 9 ; sa sphère Hakai confiée à un assassin est toutefois contenue par Golden Freezer avant le tournoi (Ep. 95).",
+    justification:
+      "Dieu de la Destruction de l'Univers 9 ; sa sphère Hakai confiée à un assassin est toutefois contenue par Golden Freezer avant le tournoi (Ep. 95).",
     source: "DBS Manga Ch. 28-29 · DBS Anime Ep. 95",
   },
   "wiki-char-rhumush": {
@@ -1813,7 +1824,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Dieu de la Destruction U10 (= palier Champa · 0,9× Beerus)",
-    justification: "Dieu de la Destruction de l'Univers 10 : son cri sonique immobilise tous les Kaio Shins et secoue les GoDs dans la Battle Royale (Manga Ch. 28).",
+    justification:
+      "Dieu de la Destruction de l'Univers 10 : son cri sonique immobilise tous les Kaio Shins et secoue les GoDs dans la Battle Royale (Manga Ch. 28).",
     source: "DBS Manga Ch. 28-29 · DBS Anime",
   },
   "pws-jiren-base": {
@@ -2186,7 +2198,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapConfidence: "probable",
     gapNote: "Koitsukai U3 Anime (2/3 Gohan Ultime TdP)",
     tiedWithPrev: true,
-    justification: "Membre du trio robotique d'élite de l'Univers 3 (forme Koicearêta puis Anilaza).",
+    justification:
+      "Membre du trio robotique d'élite de l'Univers 3 (forme Koicearêta puis Anilaza).",
     source: "DBS Anime Ep. 120 · DBS Manga Ch. 37",
   },
   "wiki-char-boraleta": {
@@ -2403,7 +2416,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Catopesra Mode Ultime ×300 U3 (= Piccolo TdP)",
-    justification: "Policier de l'Univers 3 dont l'armure multiplie sa force et sa vitesse par 300 (Ep. 117-119).",
+    justification:
+      "Policier de l'Univers 3 dont l'armure multiplie sa force et sa vitesse par 300 (Ep. 117-119).",
     source: "DBS Anime Ep. 117-119",
   },
   "wiki-char-damom": {
@@ -2420,7 +2434,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Damon U4 (= Piccolo TdP)",
-    justification: "Atout secret de Quitela : minuscule combattant qui expulse Piccolo avant d'être capturé par C-17.",
+    justification:
+      "Atout secret de Quitela : minuscule combattant qui expulse Piccolo avant d'être capturé par C-17.",
     source: "DBS Anime Ep. 119 · DBS Manga Ch. 36",
   },
   "wiki-var-2491": {
@@ -2437,7 +2452,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Napapa U10 (= Piccolo TdP)",
-    justification: "Lutteur sumo de l'Univers 10, résiste à Basil avant d'être éliminé par Caulifla.",
+    justification:
+      "Lutteur sumo de l'Univers 10, résiste à Basil avant d'être éliminé par Caulifla.",
     source: "DBS Anime Ep. 100 · DBS Manga Ch. 34",
   },
   "wiki-char-hyssop": {
@@ -2505,7 +2521,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Nink U4 (= C-18 TdP)",
-    justification: "Premier combattant de l'Univers 4 éliminé en tentant un double hors-ring sur Goku.",
+    justification:
+      "Premier combattant de l'Univers 4 éliminé en tentant un double hors-ring sur Goku.",
     source: "DBS Anime Ep. 97",
   },
   "wiki-char-comfrey": {
@@ -2573,7 +2590,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Zirloin Forme Amour U2 (= Ribrianne)",
-    justification: "Absorbe l'amour de son univers pour atteindre le niveau de Ribrianne avant de céder face à Goku.",
+    justification:
+      "Absorbe l'amour de son univers pour atteindre le niveau de Ribrianne avant de céder face à Goku.",
     source: "DBS Anime Ep. 118 · DBS Manga Ch. 36",
   },
   "wiki-var-2519": {
@@ -2674,7 +2692,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Vuon U11 (= Cocotte)",
-    justification: "Pride Trooper tentant de maîtriser Kale Berserk avant d'être projeté hors du ring.",
+    justification:
+      "Pride Trooper tentant de maîtriser Kale Berserk avant d'être projeté hors du ring.",
     source: "DBS Anime Ep. 100 · DBS Manga Ch. 35",
   },
   "wiki-var-2496": {
@@ -2691,7 +2710,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "pas-trop-sur",
     gapNote: "Narirama U3 (= palier intermédiaire TdP)",
-    justification: "Robot de l'Univers 3 modifié pour la survie, mis hors combat dès le début du tournoi.",
+    justification:
+      "Robot de l'Univers 3 modifié pour la survie, mis hors combat dès le début du tournoi.",
     source: "DBS Anime Ep. 97 · DBS Manga Ch. 34",
   },
   "wiki-char-gammisalas": {
@@ -2708,7 +2728,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "probable",
     gapNote: "Gamisalas U4 (< Piccolo TdP)",
-    justification: "Combattant invisible de l'Univers 4, immédiatement vaincu par Piccolo une fois localisé.",
+    justification:
+      "Combattant invisible de l'Univers 4, immédiatement vaincu par Piccolo une fois localisé.",
     source: "DBS Anime Ep. 119 · DBS Manga Ch. 36",
   },
   "wiki-char-methiop": {
@@ -2822,7 +2843,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapConfidence: "certain",
     gapNote: "Caulifla Base adaptée TdP (÷100 Caulifla SSJ2)",
     tiedWithPrev: true,
-    justification: "Forme normale de la prodige Saiyan de l'Univers 6, déjà plus forte que Cabba Base (Ep. 92).",
+    justification:
+      "Forme normale de la prodige Saiyan de l'Univers 6, déjà plus forte que Cabba Base (Ep. 92).",
     source: "DBS Anime Ep. 92, 113 · DBS Manga Ch. 32",
   },
   "wiki-var-2433": {
@@ -3089,7 +3111,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "pas-trop-sur",
     gapNote: "Prum U2 (= Tenshinhan TdP)",
-    justification: "Partenaire d'Harmira capable de réfléchir les rayons d'énergie, vaincu par des projections de rochers.",
+    justification:
+      "Partenaire d'Harmira capable de réfléchir les rayons d'énergie, vaincu par des projections de rochers.",
     source: "DBS Anime Ep. 106 · DBS Manga Ch. 36",
   },
   "pws-roshi-tdp": {
@@ -3203,7 +3226,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapConfidence: "probable",
     gapNote: "Caway U4 · Inférieure à Tortue Géniale TdP",
     tiedWithPrev: true,
-    justification: "Combattante de l'Univers 4 qui préfère sauter du ring face à Tortue Géniale Max Power.",
+    justification:
+      "Combattante de l'Univers 4 qui préfère sauter du ring face à Tortue Géniale Max Power.",
     source: "DBS Anime Ep. 105 · DBS Manga Ch. 34",
   },
   "wiki-char-dr-rota": {
@@ -3220,7 +3244,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "speculatif",
     gapNote: "Dr. Rota U6 · Éliminé avant de montrer sa capacité",
-    justification: "Combattant comique de l'Univers 6 éliminé avant de pouvoir montrer sa capacité.",
+    justification:
+      "Combattant comique de l'Univers 6 éliminé avant de pouvoir montrer sa capacité.",
     source: "DBS Anime Ep. 106 · DBS Manga Ch. 34",
   },
   "wiki-char-xiangca": {
@@ -3303,14 +3328,78 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     justification: "Acteur civil brièvement possédé par le parasite filler Watagash (Ep. 74).",
     source: "DBS Anime Ep. 74",
   },
-  "wiki-char-ag": { sagaId: "tdp", order: 908, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-anat": { sagaId: "tdp", order: 909, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-cae": { sagaId: "tdp", order: 910, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-ea": { sagaId: "tdp", order: 911, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-ilu": { sagaId: "tdp", order: 912, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-kur": { sagaId: "tdp", order: 913, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-ogma": { sagaId: "tdp", order: 914, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
-  "wiki-char-per": { sagaId: "tdp", order: 915, hidden: true, tierId: "High 3-A", officialPowerNote: null, justification: "Kaio Shin non-combattant.", source: "DBS" },
+  "wiki-char-ag": {
+    sagaId: "tdp",
+    order: 908,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-anat": {
+    sagaId: "tdp",
+    order: 909,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-cae": {
+    sagaId: "tdp",
+    order: 910,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-ea": {
+    sagaId: "tdp",
+    order: 911,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-ilu": {
+    sagaId: "tdp",
+    order: 912,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-kur": {
+    sagaId: "tdp",
+    order: 913,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-ogma": {
+    sagaId: "tdp",
+    order: 914,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-per": {
+    sagaId: "tdp",
+    order: 915,
+    hidden: true,
+    tierId: "High 3-A",
+    officialPowerNote: null,
+    justification: "Kaio Shin non-combattant.",
+    source: "DBS",
+  },
 
   // =========================================================================
   // 6. SAGA DBS : BROLY
@@ -3481,7 +3570,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "weaker",
     gapConfidence: "certain",
     gapNote: "Goku SSG Broly (÷10 Goku SSGSS Broly · règle SSJB = ×10 SSJG)",
-    justification: "Tente de raisonner Broly via le God Bind avant que Broly Ikari (niveau SSJB = ×10 SSJG) ne brise sa technique.",
+    justification:
+      "Tente de raisonner Broly via le God Bind avant que Broly Ikari (niveau SSJB = ×10 SSJG) ne brise sa technique.",
     source: "Film DBS : Broly · Doctrine DBFR (SSJB = SSJG ×10)",
   },
   "pws-vegeta-ssjg": {
@@ -3513,7 +3603,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "weaker",
     gapConfidence: "certain",
     gapNote: "Goku SSJ Broly (×50 Base Broly)",
-    justification: "Premier palier de Goku face à Broly sur la banquise avant de passer SSG puis SSB ; sa base post-TdP dépassant déjà largement Goku SSJG BoG.",
+    justification:
+      "Premier palier de Goku face à Broly sur la banquise avant de passer SSG puis SSB ; sa base post-TdP dépassant déjà largement Goku SSJG BoG.",
     source: "Film DBS : Broly",
   },
   "pws-vegeta-ssj-broly": {
@@ -3530,7 +3621,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "certain",
     gapNote: "Vegeta SSJ Broly (= Goku SSJ Broly)",
-    justification: "Prend d'abord l'avantage sur Broly Base avant que l'adaptation fulgurante de Broly ne le force au SSG.",
+    justification:
+      "Prend d'abord l'avantage sur Broly Base avant que l'adaptation fulgurante de Broly ne le force au SSG.",
     source: "Film DBS : Broly",
   },
   "wiki-char-broly-dbs": {
@@ -3576,15 +3668,87 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
       "Bête titanesque de la planète Vampa dont Broly enfant a appris l'esquive avant que Paragus ne lui tire sur l'oreille.",
     source: "Film DBS : Broly",
   },
-  "pws-berryblue": { sagaId: "broly-dbs", order: 901, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Conseillère civile de Freezer.", source: "Film DBS : Broly" },
-  "wiki-char-beets": { sagaId: "broly-dbs", order: 902, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Mécanicien Saiyan (< 920 BP, tué par Paragus).", source: "Film DBS : Broly" },
-  "wiki-char-gine": { sagaId: "broly-dbs", order: 903, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Mère de Goku non-combattante (DB Minus, interview Toriyama).", source: "DB Minus · Film DBS : Broly" },
-  "wiki-char-leek": { sagaId: "broly-dbs", order: 904, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Coéquipier mineur de Bardock (DB Minus).", source: "DB Minus · Film DBS : Broly" },
-  "wiki-char-nion": { sagaId: "broly-dbs", order: 905, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Scientifique Saiyan non-combattante.", source: "Film DBS : Broly" },
-  "wiki-char-veku-dbs": { sagaId: "broly-dbs", order: 906, hidden: true, tierId: "2-C", officialPowerNote: null, justification: "Fusion ratée comique de Goku & Vegeta.", source: "Film DBS : Broly" },
-  "wiki-char-angol": { sagaId: "broly-dbs", order: 907, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Personnage mineur non-combattant.", source: "DBS" },
-  "wiki-char-cheely": { sagaId: "broly-dbs", order: 908, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Éclaireuse non-combattante.", source: "Film DBS : Broly" },
-  "wiki-char-lemo": { sagaId: "broly-dbs", order: 909, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Ancien logisticien non-combattant.", source: "Film DBS : Broly" },
+  "pws-berryblue": {
+    sagaId: "broly-dbs",
+    order: 901,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Conseillère civile de Freezer.",
+    source: "Film DBS : Broly",
+  },
+  "wiki-char-beets": {
+    sagaId: "broly-dbs",
+    order: 902,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Mécanicien Saiyan (< 920 BP, tué par Paragus).",
+    source: "Film DBS : Broly",
+  },
+  "wiki-char-gine": {
+    sagaId: "broly-dbs",
+    order: 903,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Mère de Goku non-combattante (DB Minus, interview Toriyama).",
+    source: "DB Minus · Film DBS : Broly",
+  },
+  "wiki-char-leek": {
+    sagaId: "broly-dbs",
+    order: 904,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Coéquipier mineur de Bardock (DB Minus).",
+    source: "DB Minus · Film DBS : Broly",
+  },
+  "wiki-char-nion": {
+    sagaId: "broly-dbs",
+    order: 905,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Scientifique Saiyan non-combattante.",
+    source: "Film DBS : Broly",
+  },
+  "wiki-char-veku-dbs": {
+    sagaId: "broly-dbs",
+    order: 906,
+    hidden: true,
+    tierId: "2-C",
+    officialPowerNote: null,
+    justification: "Fusion ratée comique de Goku & Vegeta.",
+    source: "Film DBS : Broly",
+  },
+  "wiki-char-angol": {
+    sagaId: "broly-dbs",
+    order: 907,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Personnage mineur non-combattant.",
+    source: "DBS",
+  },
+  "wiki-char-cheely": {
+    sagaId: "broly-dbs",
+    order: 908,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Éclaireuse non-combattante.",
+    source: "Film DBS : Broly",
+  },
+  "wiki-char-lemo": {
+    sagaId: "broly-dbs",
+    order: 909,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Ancien logisticien non-combattant.",
+    source: "Film DBS : Broly",
+  },
 
   // =========================================================================
   // 7. SAGA MORO (Prisonnier de la Patrouille Galactique · Ch. 42-66)
@@ -3965,19 +4129,101 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapConfidence: "probable",
     gapNote: "Yamcha Arc Moro (moitié de Krilin Moro)",
     tiedWithPrev: true,
-    justification: "Remet son gi pour défendre la Terre et terrasse trois évadés avant l'arrivée de Zauyogi (Ch. 56-57).",
+    justification:
+      "Remet son gi pour défendre la Terre et terrasse trois évadés avant l'arrivée de Zauyogi (Ch. 56-57).",
     source: "DBS Manga Ch. 56-57",
   },
-  "pws-cranberry": { sagaId: "moro", order: 901, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Ex-soldat mineur de Freezer (~1 800 BP) tué par Moro sur Nouvelle Namek (Ch. 48).", source: "DBS Manga Ch. 48" },
-  "wiki-char-aragne": { sagaId: "moro", order: 902, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Figurant mineur.", source: "DBS Manga" },
-  "wiki-char-cabira": { sagaId: "moro", order: 903, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Figurant mineur.", source: "DBS Manga" },
-  "wiki-char-calamis": { sagaId: "moro", order: 904, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Figurant mineur.", source: "DBS Manga" },
-  "wiki-char-chiwak": { sagaId: "moro", order: 905, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Civil non-combattant.", source: "DBS Manga" },
-  "wiki-char-esca": { sagaId: "moro", order: 906, hidden: true, tierId: "10-C", officialPowerNote: null, justification: "Enfant Namek soigneur non-combattant.", source: "DBS Manga Ch. 46" },
-  "wiki-char-fratrie-macareni": { sagaId: "moro", order: 907, hidden: true, tierId: "9-B", officialPowerNote: null, justification: "Brigands mineurs capturés par la Patrouille Galactique.", source: "DBS Manga Ch. 51" },
-  "wiki-char-irico": { sagaId: "moro", order: 908, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Pilote de la Patrouille Galactique non-combattant.", source: "DBS Manga Ch. 51" },
-  "wiki-char-jiya": { sagaId: "moro", order: 909, hidden: true, tierId: "5-B", officialPowerNote: null, justification: "Patrouilleur Galactique secondaire.", source: "DBS Manga" },
-  "wiki-char-pybara": { sagaId: "moro", order: 910, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Maître spirituel Yardrat (mentor de Vegeta, non-combattant direct).", source: "DBS Manga Ch. 52-55" },
+  "pws-cranberry": {
+    sagaId: "moro",
+    order: 901,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification:
+      "Ex-soldat mineur de Freezer (~1 800 BP) tué par Moro sur Nouvelle Namek (Ch. 48).",
+    source: "DBS Manga Ch. 48",
+  },
+  "wiki-char-aragne": {
+    sagaId: "moro",
+    order: 902,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Figurant mineur.",
+    source: "DBS Manga",
+  },
+  "wiki-char-cabira": {
+    sagaId: "moro",
+    order: 903,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Figurant mineur.",
+    source: "DBS Manga",
+  },
+  "wiki-char-calamis": {
+    sagaId: "moro",
+    order: 904,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Figurant mineur.",
+    source: "DBS Manga",
+  },
+  "wiki-char-chiwak": {
+    sagaId: "moro",
+    order: 905,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Civil non-combattant.",
+    source: "DBS Manga",
+  },
+  "wiki-char-esca": {
+    sagaId: "moro",
+    order: 906,
+    hidden: true,
+    tierId: "10-C",
+    officialPowerNote: null,
+    justification: "Enfant Namek soigneur non-combattant.",
+    source: "DBS Manga Ch. 46",
+  },
+  "wiki-char-fratrie-macareni": {
+    sagaId: "moro",
+    order: 907,
+    hidden: true,
+    tierId: "9-B",
+    officialPowerNote: null,
+    justification: "Brigands mineurs capturés par la Patrouille Galactique.",
+    source: "DBS Manga Ch. 51",
+  },
+  "wiki-char-irico": {
+    sagaId: "moro",
+    order: 908,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Pilote de la Patrouille Galactique non-combattant.",
+    source: "DBS Manga Ch. 51",
+  },
+  "wiki-char-jiya": {
+    sagaId: "moro",
+    order: 909,
+    hidden: true,
+    tierId: "5-B",
+    officialPowerNote: null,
+    justification: "Patrouilleur Galactique secondaire.",
+    source: "DBS Manga",
+  },
+  "wiki-char-pybara": {
+    sagaId: "moro",
+    order: 910,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Maître spirituel Yardrat (mentor de Vegeta, non-combattant direct).",
+    source: "DBS Manga Ch. 52-55",
+  },
 
   // =========================================================================
   // 8. SAGA GRANOLA (Survivant Céréalien & Heeters · Ch. 68-87)
@@ -4142,7 +4388,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "weaker",
     gapConfidence: "probable",
     gapNote: "Maki Présent · Entre Oil et Gas pré-vœu",
-    justification: "Membre active du clan Heater, supérieure à Oil et Granola pré-vœu mais nettement inférieure à Gas.",
+    justification:
+      "Membre active du clan Heater, supérieure à Oil et Granola pré-vœu mais nettement inférieure à Gas.",
     source: "DBS Manga Ch. 68-71",
   },
   "wiki-char-oil-heater": {
@@ -4157,7 +4404,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "weaker",
     gapConfidence: "probable",
     gapNote: "Oil Présent · Moitié de Gas pré-vœu (> Granola pré-vœu)",
-    justification: "Troisième combattant des Heeters, jugé capable de contenir Granola avant le vœu de Toronbo.",
+    justification:
+      "Troisième combattant des Heeters, jugé capable de contenir Granola avant le vœu de Toronbo.",
     source: "DBS Manga Ch. 68-71",
   },
   "pws-bardock-granola": {
@@ -4204,10 +4452,42 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
       "Seule mesure numérique officielle de l'arc Granola : le scouter de Bardock lit 5 BP au repos dans les montagnes puis 213 BP lorsque Monaito tente de défendre Granola enfant (Ch. 77).",
     source: "DBS Manga Ch. 77 P20-23",
   },
-  "wiki-char-heater": { sagaId: "granola", order: 901, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Entrée collective du clan Heater (couverts individuellement).", source: "DBS Manga" },
-  "wiki-char-toronbo": { sagaId: "granola", order: 902, hidden: true, tierId: "Low 1-C", officialPowerNote: null, justification: "Dragon d'exaucement de vœux (non-combattant).", source: "DBS Manga Ch. 70" },
-  "wiki-char-flake": { sagaId: "granola", order: 903, hidden: true, tierId: "5-C", officialPowerNote: null, justification: "Céréalien secondaire (~1 000 BP, tué lors de l'invasion Saiyan).", source: "DBS Manga Ch. 77" },
-  "wiki-char-oatmil": { sagaId: "granola", order: 904, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "IA tactique / lunette de Granola (non-combattant).", source: "DBS Manga Ch. 68" },
+  "wiki-char-heater": {
+    sagaId: "granola",
+    order: 901,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Entrée collective du clan Heater (couverts individuellement).",
+    source: "DBS Manga",
+  },
+  "wiki-char-toronbo": {
+    sagaId: "granola",
+    order: 902,
+    hidden: true,
+    tierId: "Low 1-C",
+    officialPowerNote: null,
+    justification: "Dragon d'exaucement de vœux (non-combattant).",
+    source: "DBS Manga Ch. 70",
+  },
+  "wiki-char-flake": {
+    sagaId: "granola",
+    order: 903,
+    hidden: true,
+    tierId: "5-C",
+    officialPowerNote: null,
+    justification: "Céréalien secondaire (~1 000 BP, tué lors de l'invasion Saiyan).",
+    source: "DBS Manga Ch. 77",
+  },
+  "wiki-char-oatmil": {
+    sagaId: "granola",
+    order: 904,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "IA tactique / lunette de Granola (non-combattant).",
+    source: "DBS Manga Ch. 68",
+  },
 
   // =========================================================================
   // 9. SAGA BLACK FREEZER & SUPER HERO (Ch. 87-103 + Film + Toyotarō 2025)
@@ -4249,7 +4529,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     sagaId: "black-frieza-super-hero",
     order: 3,
     name: "Cell Max (Corps Complet · Avant sacrifice Gamma 2)",
-    formLabel: "Affaibli de moitié par Gamma 2 (≈ Orange Piccolo) · Complet > Broly Film (Toriyama)",
+    formLabel:
+      "Affaibli de moitié par Gamma 2 (≈ Orange Piccolo) · Complet > Broly Film (Toriyama)",
     tiedWithPrev: false,
     tieGroupLabel: "Égalité Pic Gohan Beast / Cell Max Complet",
     tierId: "Low 1-C",
@@ -4300,7 +4581,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     sagaId: "black-frieza-super-hero",
     order: 6,
     name: "Orange Piccolo (Forme Orange & Géante)",
-    formLabel: "Bonus de Shenron · Rival de Goku MUI & Cell Max affaibli (Toriyama / Toyotarō 2025)",
+    formLabel:
+      "Bonus de Shenron · Rival de Goku MUI & Cell Max affaibli (Toriyama / Toyotarō 2025)",
     tiedWithPrev: true,
     tieGroupLabel: "Quintette de Parité Super Hero (Toyotarō 2025)",
     tierId: "Low 1-C",
@@ -4410,7 +4692,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "weaker",
     gapConfidence: "probable",
     gapNote: "Gohan SSJ Super Hero (net recul par rapport à Ultime SH)",
-    justification: "Premier palier de Gohan contre Gamma 1 lors du sauvetage de Pan, insuffisant face à l'androïde avant le réveil de sa forme Ultime.",
+    justification:
+      "Premier palier de Gohan contre Gamma 1 lors du sauvetage de Pan, insuffisant face à l'androïde avant le réveil de sa forme Ultime.",
     source: "Film DBS : Super Hero · DBS Manga Ch. 93-94",
   },
   "pws-piccolo-base-sh": {
@@ -4451,7 +4734,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     sagaId: "black-frieza-super-hero",
     order: 15,
     name: "Trunks (Adolescent · Saiyaman X-1 · SSJ)",
-    formLabel: "Arc Super Hero · Impressionne Gohan (Ch. 102) · Au-dessus de Slim Buu & Goku SSJG BoG",
+    formLabel:
+      "Arc Super Hero · Impressionne Gohan (Ch. 102) · Au-dessus de Slim Buu & Goku SSJG BoG",
     tierId: "2-C",
     officialPowerNote: null,
     gapOverNext: 1.5,
@@ -4478,7 +4762,8 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     gapDirection: "stronger",
     gapConfidence: "certain",
     gapNote: "Goten Ado SSJ Saiyaman X-2 (= Trunks Ado SSJ)",
-    justification: "Partenaire de Trunks en Saiyaman X-2, même progression saluée par Gohan au Ch. 102.",
+    justification:
+      "Partenaire de Trunks en Saiyaman X-2, même progression saluée par Gohan au Ch. 102.",
     source: "DBS Manga Ch. 88-90, 97, 102 · Film DBS : Super Hero",
   },
   "pws-gotenks-fat-sh": {
@@ -4514,17 +4799,122 @@ export const DBS_SCALE_MAP: Record<string, DbsScaleRule> = {
     source: "Film DBS : Super Hero · DBS Manga Ch. 91-100",
   },
   // ── Hidden Red Ribbon zombie Alphas & civilians in Super Hero ──
-  "wiki-var-2566": { sagaId: "black-frieza-super-hero", order: 901, hidden: true, tierId: "2-C", officialPowerNote: null, justification: "Doublon Goku Super Hero couvert par pws-goku-mui.", source: "DBS Super Hero" },
-  "wiki-char-alpha-n-12": { sagaId: "black-frieza-super-hero", order: 902, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X (inférieur à Trunks Base, Ch. 88).", source: "DBS Manga Ch. 88-89" },
-  "wiki-char-alpha-n-6": { sagaId: "black-frieza-super-hero", order: 903, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X.", source: "DBS Manga Ch. 88" },
-  "wiki-char-alpha-n-5": { sagaId: "black-frieza-super-hero", order: 904, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X.", source: "DBS Manga Ch. 88" },
-  "wiki-char-alpha-n-4": { sagaId: "black-frieza-super-hero", order: 905, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X.", source: "DBS Manga Ch. 88" },
-  "wiki-char-alpha-n-3": { sagaId: "black-frieza-super-hero", order: 906, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X.", source: "DBS Manga Ch. 88" },
-  "wiki-char-alpha-n-2": { sagaId: "black-frieza-super-hero", order: 907, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X.", source: "DBS Manga Ch. 88" },
-  "wiki-char-alpha-n-1": { sagaId: "black-frieza-super-hero", order: 908, hidden: true, tierId: "3-A", officialPowerNote: null, justification: "Androïde zombie mineur du prélude Saiyaman X.", source: "DBS Manga Ch. 88" },
-  "wiki-char-carmine": { sagaId: "black-frieza-super-hero", order: 909, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Cadre humain non-combattant du Ruban Rouge.", source: "DBS Super Hero" },
-  "wiki-char-dr-hedo": { sagaId: "black-frieza-super-hero", order: 910, hidden: true, tierId: "9-C", officialPowerNote: null, justification: "Scientifique créateur des Gammas (peau renforcée mais non-combattant).", source: "DBS Super Hero" },
-  "wiki-char-magenta": { sagaId: "black-frieza-super-hero", order: 911, hidden: true, tierId: "9-B", officialPowerNote: null, justification: "Dirigeant civil cyborgisé du Ruban Rouge (neutralisé par Hachimaru).", source: "DBS Super Hero" },
-  "wiki-char-gevo": { sagaId: "black-frieza-super-hero", order: 912, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Fils décédé du Dr. Gero (modèle de C-16, non-combattant).", source: "DBS Super Hero" },
-  "wiki-char-vomi": { sagaId: "black-frieza-super-hero", order: 913, hidden: true, tierId: "10-B", officialPowerNote: null, justification: "Épouse du Dr. Gero (modèle de C-21, civile non-combattante).", source: "DBS Super Hero" },
+  "wiki-var-2566": {
+    sagaId: "black-frieza-super-hero",
+    order: 901,
+    hidden: true,
+    tierId: "2-C",
+    officialPowerNote: null,
+    justification: "Doublon Goku Super Hero couvert par pws-goku-mui.",
+    source: "DBS Super Hero",
+  },
+  "wiki-char-alpha-n-12": {
+    sagaId: "black-frieza-super-hero",
+    order: 902,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification:
+      "Androïde zombie mineur du prélude Saiyaman X (inférieur à Trunks Base, Ch. 88).",
+    source: "DBS Manga Ch. 88-89",
+  },
+  "wiki-char-alpha-n-6": {
+    sagaId: "black-frieza-super-hero",
+    order: 903,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Androïde zombie mineur du prélude Saiyaman X.",
+    source: "DBS Manga Ch. 88",
+  },
+  "wiki-char-alpha-n-5": {
+    sagaId: "black-frieza-super-hero",
+    order: 904,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Androïde zombie mineur du prélude Saiyaman X.",
+    source: "DBS Manga Ch. 88",
+  },
+  "wiki-char-alpha-n-4": {
+    sagaId: "black-frieza-super-hero",
+    order: 905,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Androïde zombie mineur du prélude Saiyaman X.",
+    source: "DBS Manga Ch. 88",
+  },
+  "wiki-char-alpha-n-3": {
+    sagaId: "black-frieza-super-hero",
+    order: 906,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Androïde zombie mineur du prélude Saiyaman X.",
+    source: "DBS Manga Ch. 88",
+  },
+  "wiki-char-alpha-n-2": {
+    sagaId: "black-frieza-super-hero",
+    order: 907,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Androïde zombie mineur du prélude Saiyaman X.",
+    source: "DBS Manga Ch. 88",
+  },
+  "wiki-char-alpha-n-1": {
+    sagaId: "black-frieza-super-hero",
+    order: 908,
+    hidden: true,
+    tierId: "3-A",
+    officialPowerNote: null,
+    justification: "Androïde zombie mineur du prélude Saiyaman X.",
+    source: "DBS Manga Ch. 88",
+  },
+  "wiki-char-carmine": {
+    sagaId: "black-frieza-super-hero",
+    order: 909,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Cadre humain non-combattant du Ruban Rouge.",
+    source: "DBS Super Hero",
+  },
+  "wiki-char-dr-hedo": {
+    sagaId: "black-frieza-super-hero",
+    order: 910,
+    hidden: true,
+    tierId: "9-C",
+    officialPowerNote: null,
+    justification: "Scientifique créateur des Gammas (peau renforcée mais non-combattant).",
+    source: "DBS Super Hero",
+  },
+  "wiki-char-magenta": {
+    sagaId: "black-frieza-super-hero",
+    order: 911,
+    hidden: true,
+    tierId: "9-B",
+    officialPowerNote: null,
+    justification: "Dirigeant civil cyborgisé du Ruban Rouge (neutralisé par Hachimaru).",
+    source: "DBS Super Hero",
+  },
+  "wiki-char-gevo": {
+    sagaId: "black-frieza-super-hero",
+    order: 912,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Fils décédé du Dr. Gero (modèle de C-16, non-combattant).",
+    source: "DBS Super Hero",
+  },
+  "wiki-char-vomi": {
+    sagaId: "black-frieza-super-hero",
+    order: 913,
+    hidden: true,
+    tierId: "10-B",
+    officialPowerNote: null,
+    justification: "Épouse du Dr. Gero (modèle de C-21, civile non-combattante).",
+    source: "DBS Super Hero",
+  },
 };

@@ -325,11 +325,15 @@ export default function DashboardPage() {
           <div className="space-y-1">
             <p className="flex items-center gap-2 font-bold text-rose-300">
               <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Alerte anti-triche Examen DB : {quizAudit.data!.summary.flaggedCount} compte(s) suspect(s) détecté(s)
+              Alerte anti-triche Examen DB : {quizAudit.data!.summary.flaggedCount} compte(s)
+              suspect(s) détecté(s)
             </p>
             <p className="text-xs text-muted-foreground">
               {(quizAudit.data?.flagged ?? [])
-                .map((f) => `${f.username} (${f.score}/100 : ${f.reasons[0] ?? "comportement suspect"})`)
+                .map(
+                  (f) =>
+                    `${f.username} (${f.score}/100 : ${f.reasons[0] ?? "comportement suspect"})`,
+                )
                 .join(" · ")}
             </p>
           </div>

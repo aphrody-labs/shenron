@@ -149,7 +149,9 @@ export class ModProCommands {
     @inject(EconomyService) private eco: EconomyService,
   ) {}
 
-  private hasStaffAccess(interaction: ButtonInteraction<"cached"> | ModalSubmitInteraction<"cached">): boolean {
+  private hasStaffAccess(
+    interaction: ButtonInteraction<"cached"> | ModalSubmitInteraction<"cached">,
+  ): boolean {
     const perms = interaction.member.permissions;
     return (
       perms.has(PermissionFlagsBits.ModerateMembers) ||
@@ -163,7 +165,8 @@ export class ModProCommands {
   @Slash({
     name: "dossier",
     nameLocalizations: { fr: "casier" },
-    description: "Dossier modération unifié d'un membre (warns, jail, notes staff & actions rapides)",
+    description:
+      "Dossier modération unifié d'un membre (warns, jail, notes staff & actions rapides)",
   })
   async dossier(
     @SlashOption(
@@ -496,7 +499,10 @@ export class ModProCommands {
 
     try {
       await interaction.guild.members.ban(target.id, {
-        reason: auditReason(`[TEMPBAN ${formatDuration(parsed.ms)}] ${reason ?? ""}`, interaction.user),
+        reason: auditReason(
+          `[TEMPBAN ${formatDuration(parsed.ms)}] ${reason ?? ""}`,
+          interaction.user,
+        ),
         deleteMessageSeconds: (purgeDays ?? 0) * 86_400,
       });
     } catch (err) {
@@ -504,7 +510,11 @@ export class ModProCommands {
       return;
     }
 
-    await this.mod.addBan(target.id, interaction.user.id, `[TEMPBAN ${formatDuration(parsed.ms)}] ${reason ?? ""}`.trim());
+    await this.mod.addBan(
+      target.id,
+      interaction.user.id,
+      `[TEMPBAN ${formatDuration(parsed.ms)}] ${reason ?? ""}`.trim(),
+    );
     const entries = (await loadTempBans(this.settings)).filter((e) => e.userId !== target.id);
     entries.push({
       userId: target.id,
@@ -559,7 +569,10 @@ export class ModProCommands {
     ) {
       await failInteraction(
         interaction,
-        errorEmbed("Permission requise", "Seuls les administrateurs peuvent déclencher `/verrouillage`."),
+        errorEmbed(
+          "Permission requise",
+          "Seuls les administrateurs peuvent déclencher `/verrouillage`.",
+        ),
       );
       return;
     }
@@ -588,7 +601,10 @@ export class ModProCommands {
         const textCh = ch as TextChannel;
         const perms = textCh.permissionsFor(everyoneId);
         // Only lock channels where @everyone can currently view AND write (avoid touching private/staff/read-only channels).
-        if (!perms?.has(PermissionFlagsBits.ViewChannel) || !perms.has(PermissionFlagsBits.SendMessages)) {
+        if (
+          !perms?.has(PermissionFlagsBits.ViewChannel) ||
+          !perms.has(PermissionFlagsBits.SendMessages)
+        ) {
           continue;
         }
         const ow = textCh.permissionOverwrites.cache.get(everyoneId);
@@ -630,7 +646,9 @@ export class ModProCommands {
 
     if (!state?.active) {
       await interaction.editReply({
-        embeds: [warningEmbed("Aucun verrouillage actif", "Le serveur n'est pas en mode verrouillage.")],
+        embeds: [
+          warningEmbed("Aucun verrouillage actif", "Le serveur n'est pas en mode verrouillage."),
+        ],
       });
       return;
     }
@@ -736,7 +754,12 @@ export class ModProCommands {
     if (action === "clear") {
       await saveStaffNotes(this.settings, target.id, []);
       await interaction.reply({
-        embeds: [successEmbed("Notes effacées", `Toutes les notes staff de <@${target.id}> ont été supprimées.`)],
+        embeds: [
+          successEmbed(
+            "Notes effacées",
+            `Toutes les notes staff de <@${target.id}> ont été supprimées.`,
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;

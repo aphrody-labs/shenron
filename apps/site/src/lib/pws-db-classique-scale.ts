@@ -406,7 +406,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
     formLabel: "Réincarnation de Piccolo Daimaō · Finale 23e TB",
     tierId: "Low 5-B",
     officialPowerNote: null,
-    gapOverNext: 1.10,
+    gapOverNext: 1.1,
     gapTargetId: "wiki-char-dieu",
     gapDirection: "stronger",
     gapConfidence: "certain",
@@ -450,7 +450,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
     formLabel: "Gardien de la Terre · Moitié bienveillante du Fils de Katatts",
     tierId: "Low 5-B",
     officialPowerNote: null,
-    gapOverNext: 1.20,
+    gapOverNext: 1.2,
     gapTargetId: "wiki-char-mr-popo",
     gapDirection: "stronger",
     gapConfidence: "certain",
@@ -1023,7 +1023,8 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
     gapTargetId: "wiki-var-2486",
     gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "Ch. 104 : double champion du Tenkaichi, plus fort que Momie mais écrasé par Goku Post-Karin",
+    gapNote:
+      "Ch. 104 : double champion du Tenkaichi, plus fort que Momie mais écrasé par Goku Post-Karin",
     justification:
       "4e champion de Baba, donc strictement plus fort que Momie (Ch. 100). Tortue Géniale rappelle qu'il a remporté deux Tenkaichi Budōkai (Ch. 104) ; son Rayon Diabolique échoue face au cœur pur de Goku.",
     source: "Manga DB T.9 Ch. 103-104",
@@ -1052,8 +1053,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
     gapDirection: "weaker",
     gapConfidence: "pas-trop-sur",
     gapNote: "Inférieure à Gora dans le Royaume des Démons",
-    justification:
-      "Combattante démoniaque au service de Shura, en retrait derrière Gora.",
+    justification: "Combattante démoniaque au service de Shura, en retrait derrière Gora.",
     source: "Anime DB Ep. 81",
   },
   "wiki-var-2117": {
@@ -1629,8 +1629,7 @@ export const DB_CLASSIQUE_SCALE_MAP: Readonly<Record<string, DbClassiqueScaleRul
     gapTargetId: "wiki-var-2166",
     gapDirection: "stronger",
     gapConfidence: "pas-trop-sur",
-    justification:
-      "Sbire ninja maladroit de Pilaf, très largement inférieur à Goku début DB.",
+    justification: "Sbire ninja maladroit de Pilaf, très largement inférieur à Goku début DB.",
     source: "Manga DB T.2 Ch. 18",
   },
   "wiki-var-2276": {

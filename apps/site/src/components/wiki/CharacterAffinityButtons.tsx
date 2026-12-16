@@ -20,13 +20,7 @@ interface AffinityState {
  *
  * Fetches session state client-side so the character wiki page stays cacheable.
  */
-export function CharacterAffinityButtons({
-  slug,
-  name,
-}: {
-  slug: string;
-  name: string;
-}) {
+export function CharacterAffinityButtons({ slug, name }: { slug: string; name: string }) {
   const t = useTranslations("wiki.characterDetail");
   const router = useRouter();
   const [state, setState] = useState<AffinityState>({

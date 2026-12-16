@@ -355,7 +355,8 @@ export class FusionSynergyService {
     if (count < 1) {
       return {
         ok: false,
-        reason: "Tu n'as aucun Haricot Senzu en réserve (gagne-en via `/daily`, `/quetes` ou les Capsules Corp).",
+        reason:
+          "Tu n'as aucun Haricot Senzu en réserve (gagne-en via `/daily`, `/quetes` ou les Capsules Corp).",
       };
     }
 

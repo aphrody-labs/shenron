@@ -278,14 +278,14 @@ async function readExtraProfileStats(
     favorites: [],
     hatedList: [],
   };
-  const extractRows = <T,>(raw: unknown): T[] =>
+  const extractRows = <T>(raw: unknown): T[] =>
     Array.isArray(raw)
       ? (raw as T[])
       : raw &&
           typeof raw === "object" &&
           "rows" in raw &&
           Array.isArray((raw as { rows: unknown }).rows)
-        ? ((raw as { rows: T[] }).rows)
+        ? (raw as { rows: T[] }).rows
         : [];
 
   try {
@@ -623,8 +623,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     const extraStatsJson = await readExtraProfileStats(discordId, effectiveStyle.stats, true);
     const quoteNorm = effectiveStyle.quoteId?.replace(/^quote_/, "") ?? null;
     const quoteText = quoteNorm
-      ? (CANON_CARD_QUOTES.find((q) => q.id === quoteNorm || q.key === effectiveStyle.quoteId)?.text ??
-        null)
+      ? (CANON_CARD_QUOTES.find((q) => q.id === quoteNorm || q.key === effectiveStyle.quoteId)
+          ?.text ?? null)
       : null;
     return NextResponse.json(
       {

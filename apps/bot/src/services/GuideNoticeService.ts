@@ -136,9 +136,7 @@ export class GuideNoticeService {
     let hook =
       (storedWebhookId ? existing.get(storedWebhookId) : undefined) ??
       existing.find(
-        (w) =>
-          w.name === GUIDE_NOTICE_WEBHOOK_NAME &&
-          (!w.owner || w.owner.id === client.user?.id),
+        (w) => w.name === GUIDE_NOTICE_WEBHOOK_NAME && (!w.owner || w.owner.id === client.user?.id),
       );
 
     if (!hook) {
@@ -160,10 +158,7 @@ export class GuideNoticeService {
     return hook;
   }
 
-  async sync(
-    client: Client,
-    options: { force?: boolean } = {},
-  ): Promise<GuideNoticeSyncResult> {
+  async sync(client: Client, options: { force?: boolean } = {}): Promise<GuideNoticeSyncResult> {
     if (this.running) {
       return { status: "unchanged", reason: "sync_in_progress" };
     }

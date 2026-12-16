@@ -147,8 +147,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Absolu (Boundless)",
     nameEn: "Boundless",
     dimension: "Au-delà de toute hiérarchie",
-    summary: "Entités totalement transcendantes à toute extension hiérarchique, ontologie ou distinction d'objets. Elles dépassent entièrement la collection de toutes les qualités possibles (High 1-A+), sont immuables, indivisibles, ineffables et absolument indépassables.",
-    criteria: "Aucune contradiction interne, aucune limite, aucun pair ou supérieur concevable ; transcende même la logique des mondes possibles.",
+    summary:
+      "Entités totalement transcendantes à toute extension hiérarchique, ontologie ou distinction d'objets. Elles dépassent entièrement la collection de toutes les qualités possibles (High 1-A+), sont immuables, indivisibles, ineffables et absolument indépassables.",
+    criteria:
+      "Aucune contradiction interne, aucune limite, aucun pair ou supérieur concevable ; transcende même la logique des mondes possibles.",
     badgeCls: "border-yellow-200/80 bg-yellow-300/25 text-yellow-100",
     accentHex: "#fef08a",
   },
@@ -159,8 +161,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Haut Outerverse",
     nameEn: "High Outerverse level",
     dimension: "Méta-qualitatif",
-    summary: "Entités opérant sur un cadre méta-qualitatif supérieur qui transcende entièrement toute hiérarchie de couches 1-A. Au sommet (High 1-A+), englobe l'espace logique de tous les mondes logiquement possibles.",
-    criteria: "Supériorité méta-qualitative sur l'ensemble d'une hiérarchie 1-A (et non un simple échelon supplémentaire dans le même cadre).",
+    summary:
+      "Entités opérant sur un cadre méta-qualitatif supérieur qui transcende entièrement toute hiérarchie de couches 1-A. Au sommet (High 1-A+), englobe l'espace logique de tous les mondes logiquement possibles.",
+    criteria:
+      "Supériorité méta-qualitative sur l'ensemble d'une hiérarchie 1-A (et non un simple échelon supplémentaire dans le même cadre).",
     badgeCls: "border-amber-200/75 bg-amber-300/25 text-amber-100",
     accentHex: "#fde68a",
   },
@@ -170,8 +174,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Outerverse",
     nameEn: "Outerverse level",
     dimension: "Supériorité qualitative",
-    summary: "Existence dans un état ontologique supérieur dépassant toute composition matérielle ou dimensionnelle. Totalement inaccessible à toute somme, union ou extension quantitative d'espaces dimensionnels inférieurs (même High 1-B+).",
-    criteria: "Transcendance purement qualitative : les réalités inférieures s'effacent littéralement devant cette existence (ex. Transcendance Réalité-Fiction valide).",
+    summary:
+      "Existence dans un état ontologique supérieur dépassant toute composition matérielle ou dimensionnelle. Totalement inaccessible à toute somme, union ou extension quantitative d'espaces dimensionnels inférieurs (même High 1-B+).",
+    criteria:
+      "Transcendance purement qualitative : les réalités inférieures s'effacent littéralement devant cette existence (ex. Transcendance Réalité-Fiction valide).",
     badgeCls: "border-amber-300/75 bg-amber-400/25 text-amber-100",
     accentHex: "#fcd34d",
   },
@@ -181,8 +187,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Bas Outerverse",
     nameEn: "Low Outerverse level",
     dimension: "Univers de Von Neumann",
-    summary: "Puissance à l'échelle de l'Univers de Von Neumann : englobe ou affecte la collection incluant tous les espaces dimensionnels possibles, tout en restant exprimable comme l'union de ces espaces.",
-    criteria: "Déclarations valides d'être « au-dessus de toutes les dimensions » sans preuve de supériorité ontologique qualitative 1-A.",
+    summary:
+      "Puissance à l'échelle de l'Univers de Von Neumann : englobe ou affecte la collection incluant tous les espaces dimensionnels possibles, tout en restant exprimable comme l'union de ces espaces.",
+    criteria:
+      "Déclarations valides d'être « au-dessus de toutes les dimensions » sans preuve de supériorité ontologique qualitative 1-A.",
     badgeCls: "border-amber-300/70 bg-amber-400/20 text-amber-200",
     accentHex: "#fbbf24",
   },
@@ -192,8 +200,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Haut Hyperverse",
     nameEn: "High Hyperverse level",
     dimension: "∞-D (Infinité de dimensions)",
-    summary: "Peut affecter, créer ou détruire de façon significative un espace possédant une infinité dénombrable de dimensions spatiales (ou non-dénombrable pour High 1-B+).",
-    criteria: "Espace de Hilbert / structures à une infinité d'axes dimensionnels orthogonaux significatifs.",
+    summary:
+      "Peut affecter, créer ou détruire de façon significative un espace possédant une infinité dénombrable de dimensions spatiales (ou non-dénombrable pour High 1-B+).",
+    criteria:
+      "Espace de Hilbert / structures à une infinité d'axes dimensionnels orthogonaux significatifs.",
     badgeCls: "border-orange-300/70 bg-orange-400/20 text-orange-100",
     accentHex: "#fb923c",
   },
@@ -203,7 +213,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Hyperverse",
     nameEn: "Hyperverse level",
     dimension: "12-D et + (fini)",
-    summary: "Peut affecter, créer ou détruire des structures dimensionnelles supérieures situées de 8 niveaux d'infini non-dénombrable jusqu'à tout nombre fini supérieur au-dessus de Low 2-C (R^12 et +).",
+    summary:
+      "Peut affecter, créer ou détruire des structures dimensionnelles supérieures situées de 8 niveaux d'infini non-dénombrable jusqu'à tout nombre fini supérieur au-dessus de Low 2-C (R^12 et +).",
     criteria: "Espaces réels de 12 dimensions ou plus (nombre fini).",
     badgeCls: "border-orange-400/70 bg-orange-500/20 text-orange-200",
     accentHex: "#f97316",
@@ -214,7 +225,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Haut Multivers Complexe",
     nameEn: "High Complex Multiverse level",
     dimension: "10-D à 11-D",
-    summary: "Peut affecter, créer ou détruire des structures dimensionnelles supérieures correspondant à 10 ou 11 dimensions (R^10 à R^11), soit 6 à 7 ordres d'infini non-dénombrable au-dessus d'un espace-temps 4-D.",
+    summary:
+      "Peut affecter, créer ou détruire des structures dimensionnelles supérieures correspondant à 10 ou 11 dimensions (R^10 à R^11), soit 6 à 7 ordres d'infini non-dénombrable au-dessus d'un espace-temps 4-D.",
     criteria: "Structures 10-D ou 11-D de taille universelle/cosmologique.",
     badgeCls: "border-rose-300/70 bg-rose-500/20 text-rose-100",
     accentHex: "#fb7185",
@@ -225,10 +237,14 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Multivers Complexe",
     nameEn: "Complex Multiverse level",
     dimension: "6-D à 9-D",
-    summary: "Peut affecter, créer ou détruire des structures dimensionnelles supérieures de 6 à 9 dimensions (R^6 à R^9), situées 2 à 5 niveaux d'infini non-dénombrable au-dessus d'un continuum espace-temps 4-D.",
-    criteria: "Affecte une Hypertimeline complète à 2 axes temporels (6-D) englobant l'Espace Neutre 5-D et les 12 Macrocosmes, jusqu'au multivers SDBH/Xenoverse (Faille du Temps 7-D & Monde de Beat 8-D/9-D).",
-    exampleDb: "Zamasu Infini, Beerus, 12 Anges, Grand Prêtre, Rymus, Zalama, Zen'ō (efface une timeline 6-D), Kid Buu & 28e TB, Élite DBGT (Goku Base GT → Gogeta SSJ4), SDBH / Xenoverse.",
-    badgeCls: "border-amber-300/80 bg-gradient-to-r from-amber-500/30 to-rose-500/30 text-amber-100",
+    summary:
+      "Peut affecter, créer ou détruire des structures dimensionnelles supérieures de 6 à 9 dimensions (R^6 à R^9), situées 2 à 5 niveaux d'infini non-dénombrable au-dessus d'un continuum espace-temps 4-D.",
+    criteria:
+      "Affecte une Hypertimeline complète à 2 axes temporels (6-D) englobant l'Espace Neutre 5-D et les 12 Macrocosmes, jusqu'au multivers SDBH/Xenoverse (Faille du Temps 7-D & Monde de Beat 8-D/9-D).",
+    exampleDb:
+      "Zamasu Infini, Beerus, 12 Anges, Grand Prêtre, Rymus, Zalama, Zen'ō (efface une timeline 6-D), Kid Buu & 28e TB, Élite DBGT (Goku Base GT → Gogeta SSJ4), SDBH / Xenoverse.",
+    badgeCls:
+      "border-amber-300/80 bg-gradient-to-r from-amber-500/30 to-rose-500/30 text-amber-100",
     accentHex: "#fbbf24",
   },
   {
@@ -237,9 +253,12 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Bas Multivers Complexe",
     nameEn: "Low Complex Multiverse level",
     dimension: "5-D",
-    summary: "Peut affecter, créer ou détruire des structures de 5 dimensions (R^5), soit un ordre d'infini non-dénombrable au-dessus d'un espace-temps 4-D (ou un nombre non-dénombrable d'univers).",
-    criteria: "Affecte un espace 5-D significatif (4 axes spatiaux + 1 axe temporel propre) contenant et séparant des Macrocosmes 4-D, ou brise les parois vers un espace super-dimensionnel.",
-    exampleDb: "Espace Neutre des 12 Univers (5-D), Goku UI Signe/MUI, Jiren, Dieux de la Destruction, Vegetto Blue, Broly & Gogeta Blue, Moro, Granola, Gas, Gohan Beast, Black Freezer.",
+    summary:
+      "Peut affecter, créer ou détruire des structures de 5 dimensions (R^5), soit un ordre d'infini non-dénombrable au-dessus d'un espace-temps 4-D (ou un nombre non-dénombrable d'univers).",
+    criteria:
+      "Affecte un espace 5-D significatif (4 axes spatiaux + 1 axe temporel propre) contenant et séparant des Macrocosmes 4-D, ou brise les parois vers un espace super-dimensionnel.",
+    exampleDb:
+      "Espace Neutre des 12 Univers (5-D), Goku UI Signe/MUI, Jiren, Dieux de la Destruction, Vegetto Blue, Broly & Gogeta Blue, Moro, Granola, Gas, Gohan Beast, Black Freezer.",
     badgeCls: "border-fuchsia-400/75 bg-fuchsia-500/25 text-fuchsia-100",
     accentHex: "#e879f9",
   },
@@ -250,8 +269,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Multiversel+",
     nameEn: "Multiverse level+",
     dimension: "∞ univers 4-D (dénombrable)",
-    summary: "Peut affecter, créer ou détruire de façon significative une infinité dénombrable de continuums espace-temps 4-D séparés les uns des autres.",
-    criteria: "Attention : un espace infini contenant un nombre fini d'univers n'est PAS 2-A ; il faut une infinité réelle d'espaces-temps distincts.",
+    summary:
+      "Peut affecter, créer ou détruire de façon significative une infinité dénombrable de continuums espace-temps 4-D séparés les uns des autres.",
+    criteria:
+      "Attention : un espace infini contenant un nombre fini d'univers n'est PAS 2-A ; il faut une infinité réelle d'espaces-temps distincts.",
     exampleDb: "Timelines infinies de Super Dragon Ball Heroes & Dragon Ball Xenoverse.",
     badgeCls: "border-purple-400/70 bg-purple-500/25 text-purple-100",
     accentHex: "#c084fc",
@@ -262,7 +283,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Multiversel",
     nameEn: "Multiverse level",
     dimension: "1 001 à N univers 4-D",
-    summary: "Peut affecter, créer ou détruire un grand multivers composé de 1 001 jusqu'à n'importe quel nombre fini supérieur de continuums espace-temps séparés.",
+    summary:
+      "Peut affecter, créer ou détruire un grand multivers composé de 1 001 jusqu'à n'importe quel nombre fini supérieur de continuums espace-temps séparés.",
     criteria: "Minimum 1 001 continuums espace-temps distincts affectés simultanément.",
     badgeCls: "border-violet-400/70 bg-violet-500/25 text-violet-100",
     accentHex: "#a78bfa",
@@ -273,9 +295,12 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Bas Multiversel",
     nameEn: "Low Multiverse level",
     dimension: "2 à 1 000 univers 4-D",
-    summary: "Peut affecter, créer ou détruire un petit multivers composé de 2 à 1 000 continuums espace-temps séparés. Dans Dragon Ball, chaque Macrocosme est déjà une structure 2-C (3 espaces-temps distincts séparés par le Subspace).",
-    criteria: "Destruction ou menace crédible sur 2 à 1 000 espaces-temps séparés (Monde des Vivants + Autre Monde + Domaine Kaiōshin).",
-    exampleDb: "Buuhan (Vice Shout), Hirudegân, Super Janemba, Gogeta SSJ (Film 12), Daima (Goku SSJ3/SSJ4 / Gomah), Vegetto SSJ, Goku SSJG vs Beerus (3 Univers), DBS (BoG → Super Hero).",
+    summary:
+      "Peut affecter, créer ou détruire un petit multivers composé de 2 à 1 000 continuums espace-temps séparés. Dans Dragon Ball, chaque Macrocosme est déjà une structure 2-C (3 espaces-temps distincts séparés par le Subspace).",
+    criteria:
+      "Destruction ou menace crédible sur 2 à 1 000 espaces-temps séparés (Monde des Vivants + Autre Monde + Domaine Kaiōshin).",
+    exampleDb:
+      "Buuhan (Vice Shout), Hirudegân, Super Janemba, Gogeta SSJ (Film 12), Daima (Goku SSJ3/SSJ4 / Gomah), Vegetto SSJ, Goku SSJG vs Beerus (3 Univers), DBS (BoG → Super Hero).",
     badgeCls: "border-cyan-400/70 bg-cyan-500/25 text-cyan-100",
     accentHex: "#22d3ee",
   },
@@ -285,9 +310,12 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Universel+",
     nameEn: "Universe level+",
     dimension: "4-D (1 espace-temps)",
-    summary: "Puissance infiniment supérieure (infini non-dénombrable) au Tier 3 : peut créer, détruire ou affecter l'intégralité d'un continuum espace-temps 4-D de taille universelle (incluant sa dimension temporelle).",
-    criteria: "Implique la destruction ou rupture du tissu espace-temps 4-D lui-même, pas uniquement de la matière 3-D qu'il contient.",
-    exampleDb: "Super Buu & Gotenks SSJ3 (bris de la SET), Gohan Ultime, Goku SSJ3 (ébranle l'Autre Monde), Buutenks, Palais de Zen'ō.",
+    summary:
+      "Puissance infiniment supérieure (infini non-dénombrable) au Tier 3 : peut créer, détruire ou affecter l'intégralité d'un continuum espace-temps 4-D de taille universelle (incluant sa dimension temporelle).",
+    criteria:
+      "Implique la destruction ou rupture du tissu espace-temps 4-D lui-même, pas uniquement de la matière 3-D qu'il contient.",
+    exampleDb:
+      "Super Buu & Gotenks SSJ3 (bris de la SET), Gohan Ultime, Goku SSJ3 (ébranle l'Autre Monde), Buutenks, Palais de Zen'ō.",
     badgeCls: "border-sky-400/70 bg-sky-500/25 text-sky-100",
     accentHex: "#38bdf8",
   },
@@ -298,9 +326,12 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Haut Universel",
     nameEn: "High Universe level",
     dimension: "3-D infini",
-    summary: "Démontre une énergie infinie sur une échelle 3-D, comme créer/détruire une masse infinie ou affecter un espace 3-D infini (sans affecter de dimension temporelle supérieure).",
-    criteria: "Énergie 3-D strictement infinie : un multiple fini d'un univers 3-D fini (3-A) n'atteint JAMAIS High 3-A selon les règles VSBW.",
-    exampleDb: "Réservé aux exploits d'énergie 3-D infinie (non atteint par simple multiplicateur fini sur le Monde des Vivants fini).",
+    summary:
+      "Démontre une énergie infinie sur une échelle 3-D, comme créer/détruire une masse infinie ou affecter un espace 3-D infini (sans affecter de dimension temporelle supérieure).",
+    criteria:
+      "Énergie 3-D strictement infinie : un multiple fini d'un univers 3-D fini (3-A) n'atteint JAMAIS High 3-A selon les règles VSBW.",
+    exampleDb:
+      "Réservé aux exploits d'énergie 3-D infinie (non atteint par simple multiplicateur fini sur le Monde des Vivants fini).",
     badgeCls: "border-indigo-400/70 bg-indigo-500/25 text-indigo-100",
     accentHex: "#818cf8",
   },
@@ -311,9 +342,12 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameEn: "Universe level",
     dimension: "3-D fini (Univers observable)",
     energyRange: "≥ 2,825 × 10⁹² J (tout multiple fini)",
-    summary: "Peut créer ou détruire l'ensemble des corps célestes d'un espace 3-D fini au moins équivalent à l'univers observable par une explosion omnidirectionnelle, sans détruire le continuum espace-temps 4-D.",
-    criteria: "Destruction de toute la matière d'un univers 3-D fini (Monde des Vivants Dragon Ball). Tout multiple fini au-dessus reste 3-A jusqu'au seuil 4-D (Low 2-C).",
-    exampleDb: "Freezer 2ème Forme → 100 % (Anime DBZ Ép. 82 & Jump Gold Selection 5), Goku SSJ Namek, Cooler, Cyborgs, Cell, Gohan SSJ2, Broly Z, Bojack, Dabra, Majin Vegeta, Gros Buu.",
+    summary:
+      "Peut créer ou détruire l'ensemble des corps célestes d'un espace 3-D fini au moins équivalent à l'univers observable par une explosion omnidirectionnelle, sans détruire le continuum espace-temps 4-D.",
+    criteria:
+      "Destruction de toute la matière d'un univers 3-D fini (Monde des Vivants Dragon Ball). Tout multiple fini au-dessus reste 3-A jusqu'au seuil 4-D (Low 2-C).",
+    exampleDb:
+      "Freezer 2ème Forme → 100 % (Anime DBZ Ép. 82 & Jump Gold Selection 5), Goku SSJ Namek, Cooler, Cyborgs, Cell, Gohan SSJ2, Broly Z, Bojack, Dabra, Majin Vegeta, Gros Buu.",
     badgeCls: "border-emerald-400/70 bg-emerald-500/25 text-emerald-100",
     accentHex: "#34d399",
   },
@@ -323,8 +357,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Multi-Galactique",
     nameEn: "Multi-Galaxy level",
     energyRange: "8,59 × 10⁶⁸ à 2,825 × 10⁹² J",
-    summary: "Peut créer ou détruire plusieurs galaxies simultanément en prenant en compte l'immense espace intergalactique qui les sépare.",
-    criteria: "Ne se limite pas à la somme de la matière : couvre la distance entre plusieurs galaxies.",
+    summary:
+      "Peut créer ou détruire plusieurs galaxies simultanément en prenant en compte l'immense espace intergalactique qui les sépare.",
+    criteria:
+      "Ne se limite pas à la somme de la matière : couvre la distance entre plusieurs galaxies.",
     badgeCls: "border-teal-400/65 bg-teal-500/20 text-teal-100",
     accentHex: "#2dd4bf",
   },
@@ -334,7 +370,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Galactique",
     nameEn: "Galaxy level",
     energyRange: "1,05 × 10⁶⁶ à 8,59 × 10⁶⁸ J",
-    summary: "Peut créer ou détruire une galaxie entière (centaines de milliards d'étoiles et espace interstellaire inclus).",
+    summary:
+      "Peut créer ou détruire une galaxie entière (centaines de milliards d'étoiles et espace interstellaire inclus).",
     criteria: "Exploit ou calcul couvrant le diamètre complet d'une galaxie.",
     badgeCls: "border-teal-400/60 bg-teal-500/15 text-teal-200",
     accentHex: "#14b8a6",
@@ -346,8 +383,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Multi-Système Solaire",
     nameEn: "Multi-Solar System level",
     energyRange: "2,01 × 10⁵⁷ à 1,05 × 10⁶⁶ J",
-    summary: "Peut créer ou détruire plusieurs systèmes solaires ou un ciel étoilé comprenant plusieurs étoiles séparées par des années-lumière.",
-    criteria: "Deux systèmes solaires ou plus détruits simultanément (ex. taille du 2e et 3e Monde Démoniaque dans Daima).",
+    summary:
+      "Peut créer ou détruire plusieurs systèmes solaires ou un ciel étoilé comprenant plusieurs étoiles séparées par des années-lumière.",
+    criteria:
+      "Deux systèmes solaires ou plus détruits simultanément (ex. taille du 2e et 3e Monde Démoniaque dans Daima).",
     exampleDb: "Structure du Royaume des Démons (Daima), Dead Zone (Garlic Jr. Toei).",
     badgeCls: "border-lime-400/60 bg-lime-500/20 text-lime-100",
     accentHex: "#a3e635",
@@ -358,8 +397,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Système Solaire",
     nameEn: "Solar System level",
     energyRange: "2,28 × 10⁴⁵ à 2,01 × 10⁵⁷ J",
-    summary: "Peut créer ou détruire un système solaire complet (étoile + toutes les planètes jusqu'aux orbites externes, ~1,05 KiloFoe).",
-    criteria: "Énergie suffisante pour vaporiser un système planétaire complet depuis une planète interne.",
+    summary:
+      "Peut créer ou détruire un système solaire complet (étoile + toutes les planètes jusqu'aux orbites externes, ~1,05 KiloFoe).",
+    criteria:
+      "Énergie suffisante pour vaporiser un système planétaire complet depuis une planète interne.",
     exampleDb: "Kamehameha de Super Perfect Cell dans le manga original (Tome 35, Ch. 415).",
     badgeCls: "border-lime-400/55 bg-lime-500/15 text-lime-200",
     accentHex: "#84cc16",
@@ -370,7 +411,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Grande Étoile",
     nameEn: "Large Star level",
     energyRange: "7,6 × 10⁴² à 2,28 × 10⁴⁵ J",
-    summary: "Peut créer ou détruire une grande étoile massive (très supérieure à la masse solaire).",
+    summary:
+      "Peut créer ou détruire une grande étoile massive (très supérieure à la masse solaire).",
     criteria: "Énergie de liaison gravitationnelle d'une étoile géante.",
     badgeCls: "border-yellow-400/55 bg-yellow-500/15 text-yellow-200",
     accentHex: "#eab308",
@@ -382,7 +424,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameEn: "Star level",
     energyRange: "5,69 × 10⁴¹ à 7,6 × 10⁴² J",
     summary: "Peut créer ou détruire une étoile standard de type Soleil (naine jaune).",
-    criteria: "Énergie équivalente à l'énergie de liaison gravitationnelle du Soleil (~5,69 × 10⁴¹ J).",
+    criteria:
+      "Énergie équivalente à l'énergie de liaison gravitationnelle du Soleil (~5,69 × 10⁴¹ J).",
     badgeCls: "border-yellow-400/50 bg-yellow-500/15 text-yellow-200",
     accentHex: "#facc15",
   },
@@ -392,9 +435,11 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Petite Étoile",
     nameEn: "Small Star level",
     energyRange: "3,14 × 10⁴⁰ à 5,69 × 10⁴¹ J",
-    summary: "Peut créer ou détruire une petite étoile (naine rouge capable de fusionner le protium, ≥ 78 masses de Jupiter).",
+    summary:
+      "Peut créer ou détruire une petite étoile (naine rouge capable de fusionner le protium, ≥ 78 masses de Jupiter).",
     criteria: "Énergie comprise entre 7,505 et 136,066 Quettatons de TNT.",
-    exampleDb: "Freezer 1ère Forme (530 000 BP) détruisant la Planète Vegeta à gravité ×10 (26,67 Quettatons), Thalès Post-Fruit, Vegeta 250k, Gohan 200k.",
+    exampleDb:
+      "Freezer 1ère Forme (530 000 BP) détruisant la Planète Vegeta à gravité ×10 (26,67 Quettatons), Thalès Post-Fruit, Vegeta 250k, Gohan 200k.",
     badgeCls: "border-amber-400/55 bg-amber-500/15 text-amber-200",
     accentHex: "#f59e0b",
   },
@@ -405,9 +450,11 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Naine Brune",
     nameEn: "Brown Dwarf level",
     energyRange: "6,91 × 10³⁷ à 3,14 × 10⁴⁰ J",
-    summary: "Peut créer ou détruire une naine brune (objet substellaire de 13 à 78 masses de Jupiter, trop petit pour fusionner l'hydrogène protium). Anciennement nommé « Dwarf Star » avant 2024.",
+    summary:
+      "Peut créer ou détruire une naine brune (objet substellaire de 13 à 78 masses de Jupiter, trop petit pour fusionner l'hydrogène protium). Anciennement nommé « Dwarf Star » avant 2024.",
     criteria: "Énergie comprise entre 16,512 Ronnatons et 7,505 Quettatons de TNT.",
-    exampleDb: "Roi Vegeta détruisant 3 planètes d'un geste (1,805 Quettatons), Vegeta Saiyan (18 000 BP), Zabon & Dodoria, Commando Ginyu, Nail (42 000), Vegeta Oozaru (180 000).",
+    exampleDb:
+      "Roi Vegeta détruisant 3 planètes d'un geste (1,805 Quettatons), Vegeta Saiyan (18 000 BP), Zabon & Dodoria, Commando Ginyu, Nail (42 000), Vegeta Oozaru (180 000).",
     badgeCls: "border-orange-400/60 bg-orange-500/20 text-orange-100",
     accentHex: "#fb923c",
   },
@@ -417,7 +464,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Grande Planète",
     nameEn: "Large Planet level",
     energyRange: "1,59 × 10³⁴ à 6,91 × 10³⁷ J",
-    summary: "Peut créer ou détruire une grande planète géante gazeuse ou de glace (Uranus, Neptune, Saturne, Jupiter).",
+    summary:
+      "Peut créer ou détruire une grande planète géante gazeuse ou de glace (Uranus, Neptune, Saturne, Jupiter).",
     criteria: "Entre 3,8 Yottatons et 16,512 Ronnatons de TNT.",
     badgeCls: "border-orange-400/55 bg-orange-500/15 text-orange-200",
     accentHex: "#f97316",
@@ -428,8 +476,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Planétaire",
     nameEn: "Planet level",
     energyRange: "2,49 × 10³² à 1,59 × 10³⁴ J",
-    summary: "Peut créer ou détruire intégralement une planète de taille terrestre (≥ 59,44 Zettatons de TNT).",
-    criteria: "Surmonte l'énergie de liaison gravitationnelle de la Terre (2,49 × 10³² J · Seuil officiel ~10 000 BP).",
+    summary:
+      "Peut créer ou détruire intégralement une planète de taille terrestre (≥ 59,44 Zettatons de TNT).",
+    criteria:
+      "Surmonte l'énergie de liaison gravitationnelle de la Terre (2,49 × 10³² J · Seuil officiel ~10 000 BP).",
     exampleDb: "Goku Base Saga Saiyan (8 000+ BP), Bardock (~10 000 BP), Guldo (~10 000 BP).",
     badgeCls: "border-orange-500/55 bg-orange-500/15 text-orange-200",
     accentHex: "#ea580c",
@@ -452,9 +502,11 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Lunaire",
     nameEn: "Moon level",
     energyRange: "1,24 × 10²⁹ à 1,81 × 10³⁰ J",
-    summary: "Peut détruire la Lune ou un astre de masse et de proportions équivalentes (≥ 29,6 Exatons).",
+    summary:
+      "Peut détruire la Lune ou un astre de masse et de proportions équivalentes (≥ 29,6 Exatons).",
     criteria: "Pulvérisation complète d'un satellite naturel de taille lunaire.",
-    exampleDb: "Tortue Géniale Max Power (21e TB), Piccolo Daimaō, Piccolo détruisant la Lune face à Gohan Oozaru.",
+    exampleDb:
+      "Tortue Géniale Max Power (21e TB), Piccolo Daimaō, Piccolo détruisant la Lune face à Gohan Oozaru.",
     badgeCls: "border-yellow-500/50 bg-yellow-500/15 text-yellow-200",
     accentHex: "#ca8a04",
   },
@@ -465,7 +517,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Multi-Continental",
     nameEn: "Multi-Continent level",
     energyRange: "4,435 à 29,6 Exatons",
-    summary: "Peut détruire plusieurs continents ou ravager l'intégralité de la surface d'une planète.",
+    summary:
+      "Peut détruire plusieurs continents ou ravager l'intégralité de la surface d'une planète.",
     criteria: "Énergie de surface planétaire ou multi-continentale.",
     badgeCls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
     accentHex: "#38bdf8",
@@ -682,7 +735,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Mur",
     nameEn: "Wall level",
     energyRange: "15 kJ à 20,9 MJ",
-    summary: "Capable de briser ou pulvériser pierre, béton armé, acier ou rochers massifs à mains nues.",
+    summary:
+      "Capable de briser ou pulvériser pierre, béton armé, acier ou rochers massifs à mains nues.",
     criteria: "Entre 15 kilojoules et 20,9 Mégajoules.",
     exampleDb: "Mr. Satan (2,57 MJ), Goku Tome 1 (10,1 MJ en broyant un rocher), Nam.",
     badgeCls: "border-zinc-400/45 bg-zinc-500/20 text-zinc-200",
@@ -694,7 +748,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Rue (Seuil surhumain)",
     nameEn: "Street level",
     energyRange: "300 J à 15 kJ",
-    summary: "Seuil des capacités humaines maximales : athlètes olympiques, artistes martiaux d'élite et grands prédateurs (ne signifie pas détruire une rue).",
+    summary:
+      "Seuil des capacités humaines maximales : athlètes olympiques, artistes martiaux d'élite et grands prédateurs (ne signifie pas détruire une rue).",
     criteria: "Entre 300 Joules et 15 kilojoules.",
     badgeCls: "border-zinc-400/45 bg-zinc-500/20 text-zinc-200",
     accentHex: "#a1a1aa",
@@ -729,7 +784,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Sous-humain",
     nameEn: "Below Average Human level",
     energyRange: "< 40 J",
-    summary: "Êtres nettement sous la force humaine moyenne : jeunes enfants, petits animaux ou créatures très fragiles.",
+    summary:
+      "Êtres nettement sous la force humaine moyenne : jeunes enfants, petits animaux ou créatures très fragiles.",
     criteria: "Force physique inférieure à 40 Joules.",
     exampleDb: "Bee, Marron enfant, Pilaf sans robot.",
     badgeCls: "border-stone-400/40 bg-stone-500/20 text-stone-300",
@@ -742,7 +798,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Haut Hypoverse (2-D)",
     nameEn: "High Hypoverse level",
     dimension: "2-D",
-    summary: "Structures ou entités strictement bidimensionnelles (2-D), infiniment inférieures à tout objet 3-D réel.",
+    summary:
+      "Structures ou entités strictement bidimensionnelles (2-D), infiniment inférieures à tout objet 3-D réel.",
     criteria: "Affecte un univers ou plan 2-D infiniment inférieur à la réalité 3-D.",
     badgeCls: "border-neutral-500/40 bg-neutral-700/25 text-neutral-300",
     accentHex: "#737373",
@@ -753,7 +810,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Hypoverse (1-D)",
     nameEn: "Hypoverse level",
     dimension: "1-D",
-    summary: "Structures unidimensionnelles (1-D), infiniment inférieures aux plans 2-D et à la réalité 3-D.",
+    summary:
+      "Structures unidimensionnelles (1-D), infiniment inférieures aux plans 2-D et à la réalité 3-D.",
     criteria: "Affecte une construction 1-D de n'importe quelle taille.",
     badgeCls: "border-neutral-500/40 bg-neutral-700/25 text-neutral-300",
     accentHex: "#737373",
@@ -764,7 +822,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Bas Hypoverse (0-D)",
     nameEn: "Low Hypoverse level",
     dimension: "0-D",
-    summary: "Structures sans dimension (0-D) ou êtres qualitativement inférieurs à la réalité conventionnelle.",
+    summary:
+      "Structures sans dimension (0-D) ou êtres qualitativement inférieurs à la réalité conventionnelle.",
     criteria: "Niveau le plus bas du Tiering System (0-D).",
     badgeCls: "border-neutral-500/40 bg-neutral-700/25 text-neutral-300",
     accentHex: "#737373",
@@ -775,9 +834,7 @@ export const PWS_TIER_MAP = new Map<PwsTierCode, PwsTierDefinition>(
   PWS_TIERING_SYSTEM.map((t) => [t.code, t]),
 );
 
-export const VALID_PWS_TIER_CODES = new Set<PwsTierCode>(
-  PWS_TIERING_SYSTEM.map((t) => t.code),
-);
+export const VALID_PWS_TIER_CODES = new Set<PwsTierCode>(PWS_TIERING_SYSTEM.map((t) => t.code));
 
 /** Major Tier Groups used for the visual Tier List & concise Tier filter */
 export interface PwsTierGroupMeta {
@@ -789,30 +846,134 @@ export interface PwsTierGroupMeta {
 }
 
 export const PWS_MAJOR_TIER_GROUPS: readonly PwsTierGroupMeta[] = [
-  { id: "tier-0", shortLabel: "Tier 0", label: "Tier 0 · Absolu (Boundless)", accentHex: "#fef08a", badgeCls: "border-yellow-200/70 bg-yellow-300/20 text-yellow-100" },
-  { id: "tier-1", shortLabel: "Tier 1", label: "Tier 1 · Multivers Complexe (Low 1-C → 1-C)", accentHex: "#fbbf24", badgeCls: "border-amber-300/70 bg-amber-400/20 text-amber-100" },
-  { id: "tier-2", shortLabel: "Tier 2", label: "Tier 2 · Multiversel / Macrocosme (Low 2-C → 2-A)", accentHex: "#22d3ee", badgeCls: "border-cyan-400/70 bg-cyan-500/20 text-cyan-100" },
-  { id: "tier-3", shortLabel: "Tier 3", label: "Tier 3 · Cosmique / Univers fini (3-C → High 3-A)", accentHex: "#34d399", badgeCls: "border-emerald-400/70 bg-emerald-500/20 text-emerald-100" },
-  { id: "tier-4", shortLabel: "Tier 4", label: "Tier 4 · Stellaire / Solaire (Low 4-C → 4-A)", accentHex: "#a3e635", badgeCls: "border-lime-400/60 bg-lime-500/20 text-lime-100" },
-  { id: "tier-5", shortLabel: "Tier 5", label: "Tier 5 · Planétaire / Lunaire (5-C → High 5-A)", accentHex: "#fb923c", badgeCls: "border-orange-400/60 bg-orange-500/20 text-orange-100" },
-  { id: "tier-6", shortLabel: "Tier 6", label: "Tier 6 · Tectonique (6-C → High 6-A)", accentHex: "#38bdf8", badgeCls: "border-sky-400/55 bg-sky-500/15 text-sky-200" },
-  { id: "tier-7", shortLabel: "Tier 7", label: "Tier 7 · Nucléaire / Montagne (Low 7-C → High 7-A)", accentHex: "#60a5fa", badgeCls: "border-blue-400/55 bg-blue-500/15 text-blue-200" },
-  { id: "tier-8", shortLabel: "Tier 8", label: "Tier 8 · Urbain / Bâtiment (8-C → 8-A)", accentHex: "#94a3b8", badgeCls: "border-slate-400/50 bg-slate-500/20 text-slate-200" },
-  { id: "tier-9", shortLabel: "Tier 9", label: "Tier 9 · Surhumain / Mur (9-C → 9-A)", accentHex: "#a1a1aa", badgeCls: "border-zinc-400/50 bg-zinc-500/20 text-zinc-200" },
-  { id: "tier-10", shortLabel: "Tier 10", label: "Tier 10 · Humain (10-C → 10-A)", accentHex: "#a8a29e", badgeCls: "border-stone-400/45 bg-stone-500/20 text-stone-300" },
-  { id: "tier-11", shortLabel: "Tier 11", label: "Tier 11 · Infinitésimal (11-C → 11-A)", accentHex: "#737373", badgeCls: "border-neutral-500/45 bg-neutral-600/20 text-neutral-300" },
+  {
+    id: "tier-0",
+    shortLabel: "Tier 0",
+    label: "Tier 0 · Absolu (Boundless)",
+    accentHex: "#fef08a",
+    badgeCls: "border-yellow-200/70 bg-yellow-300/20 text-yellow-100",
+  },
+  {
+    id: "tier-1",
+    shortLabel: "Tier 1",
+    label: "Tier 1 · Multivers Complexe (Low 1-C → 1-C)",
+    accentHex: "#fbbf24",
+    badgeCls: "border-amber-300/70 bg-amber-400/20 text-amber-100",
+  },
+  {
+    id: "tier-2",
+    shortLabel: "Tier 2",
+    label: "Tier 2 · Multiversel / Macrocosme (Low 2-C → 2-A)",
+    accentHex: "#22d3ee",
+    badgeCls: "border-cyan-400/70 bg-cyan-500/20 text-cyan-100",
+  },
+  {
+    id: "tier-3",
+    shortLabel: "Tier 3",
+    label: "Tier 3 · Cosmique / Univers fini (3-C → High 3-A)",
+    accentHex: "#34d399",
+    badgeCls: "border-emerald-400/70 bg-emerald-500/20 text-emerald-100",
+  },
+  {
+    id: "tier-4",
+    shortLabel: "Tier 4",
+    label: "Tier 4 · Stellaire / Solaire (Low 4-C → 4-A)",
+    accentHex: "#a3e635",
+    badgeCls: "border-lime-400/60 bg-lime-500/20 text-lime-100",
+  },
+  {
+    id: "tier-5",
+    shortLabel: "Tier 5",
+    label: "Tier 5 · Planétaire / Lunaire (5-C → High 5-A)",
+    accentHex: "#fb923c",
+    badgeCls: "border-orange-400/60 bg-orange-500/20 text-orange-100",
+  },
+  {
+    id: "tier-6",
+    shortLabel: "Tier 6",
+    label: "Tier 6 · Tectonique (6-C → High 6-A)",
+    accentHex: "#38bdf8",
+    badgeCls: "border-sky-400/55 bg-sky-500/15 text-sky-200",
+  },
+  {
+    id: "tier-7",
+    shortLabel: "Tier 7",
+    label: "Tier 7 · Nucléaire / Montagne (Low 7-C → High 7-A)",
+    accentHex: "#60a5fa",
+    badgeCls: "border-blue-400/55 bg-blue-500/15 text-blue-200",
+  },
+  {
+    id: "tier-8",
+    shortLabel: "Tier 8",
+    label: "Tier 8 · Urbain / Bâtiment (8-C → 8-A)",
+    accentHex: "#94a3b8",
+    badgeCls: "border-slate-400/50 bg-slate-500/20 text-slate-200",
+  },
+  {
+    id: "tier-9",
+    shortLabel: "Tier 9",
+    label: "Tier 9 · Surhumain / Mur (9-C → 9-A)",
+    accentHex: "#a1a1aa",
+    badgeCls: "border-zinc-400/50 bg-zinc-500/20 text-zinc-200",
+  },
+  {
+    id: "tier-10",
+    shortLabel: "Tier 10",
+    label: "Tier 10 · Humain (10-C → 10-A)",
+    accentHex: "#a8a29e",
+    badgeCls: "border-stone-400/45 bg-stone-500/20 text-stone-300",
+  },
+  {
+    id: "tier-11",
+    shortLabel: "Tier 11",
+    label: "Tier 11 · Infinitésimal (11-C → 11-A)",
+    accentHex: "#737373",
+    badgeCls: "border-neutral-500/45 bg-neutral-600/20 text-neutral-300",
+  },
 ];
 
 export const PWS_SPEED_TIERS: readonly { tier: PwsSpeedTier; range: string; note: string }[] = [
-  { tier: "Omniprésent", range: "Partout simultanément", note: "État d'existence (ex. Zamasu Infini dans la timeline)" },
-  { tier: "Incommensurable", range: "Au-delà du temps linéaire", note: "Mouvement dépassant le temps linéaire (Top SDBH / Xenoverse)" },
-  { tier: "Infinie", range: "Distance infinie en temps fini", note: "Traversée instantanée d'un espace infini (ex. Autre Monde Toei)" },
-  { tier: "MFTL+", range: "> 1 000 c", note: "Massivement plus rapide que la lumière (DBZ fin / DBS / GT / Anges)" },
-  { tier: "FTL+", range: "10 à 100 c", note: "Plus de 10 fois la vitesse de la lumière (Namek / Cell)" },
+  {
+    tier: "Omniprésent",
+    range: "Partout simultanément",
+    note: "État d'existence (ex. Zamasu Infini dans la timeline)",
+  },
+  {
+    tier: "Incommensurable",
+    range: "Au-delà du temps linéaire",
+    note: "Mouvement dépassant le temps linéaire (Top SDBH / Xenoverse)",
+  },
+  {
+    tier: "Infinie",
+    range: "Distance infinie en temps fini",
+    note: "Traversée instantanée d'un espace infini (ex. Autre Monde Toei)",
+  },
+  {
+    tier: "MFTL+",
+    range: "> 1 000 c",
+    note: "Massivement plus rapide que la lumière (DBZ fin / DBS / GT / Anges)",
+  },
+  {
+    tier: "FTL+",
+    range: "10 à 100 c",
+    note: "Plus de 10 fois la vitesse de la lumière (Namek / Cell)",
+  },
   { tier: "FTL", range: "1 à 10 c", note: "Supérieur à la vitesse de la lumière" },
-  { tier: "Relativiste+", range: "0,5 c à 1 c", note: "Rayon lunaire de Piccolo début DBZ (0,54 c)" },
-  { tier: "Relativiste", range: "0,1 c à 0,5 c", note: "Kamehameha lunaire de Tortue Géniale (0,10 c)" },
-  { tier: "Massivement Hypersonique+", range: "Mach 1 000 à 8 810", note: "Combattants DBZ intermédiaires / Gotenks" },
+  {
+    tier: "Relativiste+",
+    range: "0,5 c à 1 c",
+    note: "Rayon lunaire de Piccolo début DBZ (0,54 c)",
+  },
+  {
+    tier: "Relativiste",
+    range: "0,1 c à 0,5 c",
+    note: "Kamehameha lunaire de Tortue Géniale (0,10 c)",
+  },
+  {
+    tier: "Massivement Hypersonique+",
+    range: "Mach 1 000 à 8 810",
+    note: "Combattants DBZ intermédiaires / Gotenks",
+  },
   { tier: "Hypersonique+", range: "Mach 10 à 25", note: "Goku Chemin du Serpent (Mach 16,8)" },
   { tier: "Supersonique", range: "Mach 1,1 à 2,5", note: "21e–22e TB / début DB" },
   { tier: "Subsonique+", range: "171 à 343 m/s", note: "Goku enfant esquivant des balles" },
@@ -949,18 +1110,30 @@ export function deriveDragonBallPwsTier(entry: {
   const hay = `${slug} ${entry.name} ${entry.formLabel}`.toLowerCase();
 
   // ── 1. Civilians & Non-combatants (10-C -> 9-B) ──
-  if (/\b(bee|pilaf|shu|mai|oolong|plume|puar|puerh|marron|bra|cargo|dende|monite|monaito|flake|oatmil|oatmeel|cheelai|cheely|lemo|kikono|berryblue|angol|sorbet|monaka|bulma|brief|vomi|tights|panzy|pansie|hybis|marba|dr-arinsu|arinsu|degesu|degasu|narrateur|annonceur|agent-de-police|sharpner|eraser|angela|maman-d-idasa|bongo|pasta|lunch|launch|upah)\b/.test(hay)) {
+  if (
+    /\b(bee|pilaf|shu|mai|oolong|plume|puar|puerh|marron|bra|cargo|dende|monite|monaito|flake|oatmil|oatmeel|cheelai|cheely|lemo|kikono|berryblue|angol|sorbet|monaka|bulma|brief|vomi|tights|panzy|pansie|hybis|marba|dr-arinsu|arinsu|degesu|degasu|narrateur|annonceur|agent-de-police|sharpner|eraser|angela|maman-d-idasa|bongo|pasta|lunch|launch|upah)\b/.test(
+      hay,
+    )
+  ) {
     if (/\b(bee|marron|cargo)\b/.test(slug)) return "10-C";
     return "10-B";
   }
-  if (/\b(mr-satan|hercule|videl|chi-chi|chichi|gyumao|bora|nam|giran|pamputt|roi-chapa|murasaki)\b/.test(slug)) {
+  if (
+    /\b(mr-satan|hercule|videl|chi-chi|chichi|gyumao|bora|nam|giran|pamputt|roi-chapa|murasaki)\b/.test(
+      slug,
+    )
+  ) {
     if (/\b(gyumao|pamputt)\b/.test(slug)) return "9-A";
     if (/\b(bora|nam|giran)\b/.test(slug)) return "8-C";
     return "9-B";
   }
 
   // ── 2. Tier 1-C (6-D to 9-D Complex Multiverse): SDBH, DBGT Elite, Kid Buu, 28th TB, Zeno, Daishinkan, Angels, Beerus, Zamasu Infinite ──
-  if (/\b(zeno|zen-o|super-shenron|zalama|rymus|daishinkan|grand-pretre|whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|bills|beerus|quitela)\b/.test(slug)) {
+  if (
+    /\b(zeno|zen-o|super-shenron|zalama|rymus|daishinkan|grand-pretre|whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|bills|beerus|quitela)\b/.test(
+      slug,
+    )
+  ) {
     return "1-C";
   }
   if (/zamasu.*infini|infinite zamasu|kid-buu|buu pur|boo pur/.test(hay)) return "1-C";
@@ -973,28 +1146,47 @@ export function deriveDragonBallPwsTier(entry: {
   // ── 3. Tier Low 1-C (5-D): GoDs, Peak DBS (UI/UE/Beast/Broly/Gogeta/Jiren/Moro/Granola/Gas/Black Frieza) ──
   if (
     slug === "gin" ||
-    /\b(champa|vermoudh|belmod|liquir|liquiir|iwan|heles|jerez|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|geene|merus)\b/.test(slug) ||
+    /\b(champa|vermoudh|belmod|liquir|liquiir|iwan|heles|jerez|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|geene|merus)\b/.test(
+      slug,
+    ) ||
     /dieu de la destruction/.test(hay)
   ) {
     return "Low 1-C";
   }
   if (
-    /\b(black-freezer|black freezer|black frieza|gohan beast|ultra instinct|ultra ego|cell max|orange piccolo|granola|gas|moro|jiren|gogeta.*blue|vegetto.*blue|vegito.*blue|broly.*pleine puissance|broly.*full power|broly.*super saiyan)\b/.test(hay) &&
-    ["black-frieza-super-hero", "granola", "broly-dbs", "moro", "tdp", "goku-black"].includes(entry.sagaId)
+    /\b(black-freezer|black freezer|black frieza|gohan beast|ultra instinct|ultra ego|cell max|orange piccolo|granola|gas|moro|jiren|gogeta.*blue|vegetto.*blue|vegito.*blue|broly.*pleine puissance|broly.*full power|broly.*super saiyan)\b/.test(
+      hay,
+    ) &&
+    ["black-frieza-super-hero", "granola", "broly-dbs", "moro", "tdp", "goku-black"].includes(
+      entry.sagaId,
+    )
   ) {
     return "Low 1-C";
   }
 
   // ── 4. Tier 2-C / Low 2-C: DBS, GT, Daima, Peak Majin Buu & Late DBZ Movies ──
   if (
-    ["black-frieza-super-hero", "granola", "broly-dbs", "moro", "tdp", "goku-black", "champa", "resurrection-f", "battle-of-gods"].includes(
-      entry.sagaId,
-    )
+    [
+      "black-frieza-super-hero",
+      "granola",
+      "broly-dbs",
+      "moro",
+      "tdp",
+      "goku-black",
+      "champa",
+      "resurrection-f",
+      "battle-of-gods",
+    ].includes(entry.sagaId)
   ) {
     return "2-C";
   }
   if (entry.sagaId === "dbgt") {
-    if (/\b(goku|vegeta|gogeta|omega|li-shenron|syn-shenron|super-c-17|super-17|baby|majuub|uub|eis|suu|nova|rild|riildo|gohan|piccolo|c-17|trunks|goten|pan|ledgic|lood|luud|ryu|oceanus|nezi|sigma|u-shinron|chi-shinron|cell|freezer|buu)\b/.test(hay) && !/jr/.test(hay)) {
+    if (
+      /\b(goku|vegeta|gogeta|omega|li-shenron|syn-shenron|super-c-17|super-17|baby|majuub|uub|eis|suu|nova|rild|riildo|gohan|piccolo|c-17|trunks|goten|pan|ledgic|lood|luud|ryu|oceanus|nezi|sigma|u-shinron|chi-shinron|cell|freezer|buu)\b/.test(
+        hay,
+      ) &&
+      !/jr/.test(hay)
+    ) {
       return "1-C";
     }
     return "3-A";
@@ -1004,10 +1196,16 @@ export function deriveDragonBallPwsTier(entry: {
     return "3-A";
   }
   if (entry.sagaId === "majin-buu" || entry.sagaId === "films-dbz") {
-    if (/\b(buuhan|vegetto|vegito|gogeta|janemba|hirudegarn|hirudegan|hildegarn|buff-buu)\b/.test(hay)) {
+    if (
+      /\b(buuhan|vegetto|vegito|gogeta|janemba|hirudegarn|hirudegan|hildegarn|buff-buu)\b/.test(hay)
+    ) {
       return "2-C";
     }
-    if (/\b(buutenks|buuccolo|super-buu|gotenks.*ssj3|gohan ultime|ultimate gohan|goku.*ssj3|mr-buu)\b/.test(hay)) {
+    if (
+      /\b(buutenks|buuccolo|super-buu|gotenks.*ssj3|gohan ultime|ultimate gohan|goku.*ssj3|mr-buu)\b/.test(
+        hay,
+      )
+    ) {
       return "Low 2-C";
     }
     return "3-A";
@@ -1015,7 +1213,11 @@ export function deriveDragonBallPwsTier(entry: {
 
   // ── 5. Tier 3-A (Finite Living Universe · Anime DBZ Ep. 82 + Jump Gold Selection 5): Cell Saga & Namek Freezer 2nd Form+ ──
   if (entry.sagaId === "cell") {
-    if (/\b(cell|gohan|goku|vegeta|trunks|piccolo|c-16|c-17|c-18|android-16|android-17|android-18|c-19|c-20|gero|king-cold|roi-cold|mecha-freezer|super saiyan|ssj|krilin|tenshinhan|yamcha)\b/.test(hay)) {
+    if (
+      /\b(cell|gohan|goku|vegeta|trunks|piccolo|c-16|c-17|c-18|android-16|android-17|android-18|c-19|c-20|gero|king-cold|roi-cold|mecha-freezer|super saiyan|ssj|krilin|tenshinhan|yamcha)\b/.test(
+        hay,
+      )
+    ) {
       return "3-A";
     }
     return "High 5-A";
@@ -1024,12 +1226,17 @@ export function deriveDragonBallPwsTier(entry: {
     // Freezer 2nd Form (>= 1M BP) & above: finite Living Universe threat (3-A, Anime DBZ Ep. 82 & Jump Gold Selection 5)
     if (
       (/\b(freezer|frieza)\b/.test(hay) && !/1[eè]re forme|premi[eè]re forme|530/.test(hay)) ||
-      /\b(super saiyan|ssj|kai[oō]ken|cuve de soin|3 000 000|piccolo|vegeta.*4[eè]me zenkai|zenkai final)\b/.test(hay)
+      /\b(super saiyan|ssj|kai[oō]ken|cuve de soin|3 000 000|piccolo|vegeta.*4[eè]me zenkai|zenkai final)\b/.test(
+        hay,
+      )
     ) {
       return "3-A";
     }
     // Freezer 1st form (530 000 BP): destroys Planet Vegeta -> Low 4-C (26.67 Quettatons)
-    if (/\b(freezer|frieza)\b/.test(hay) || /530\s*000|250\s*000|200\s*000/.test(entry.officialPowerNote ?? "")) {
+    if (
+      /\b(freezer|frieza)\b/.test(hay) ||
+      /530\s*000|250\s*000|200\s*000/.test(entry.officialPowerNote ?? "")
+    ) {
       return "Low 4-C";
     }
     if (/\b(guldo)\b/.test(hay)) return "5-B";
@@ -1046,14 +1253,24 @@ export function deriveDragonBallPwsTier(entry: {
 
   // ── 7. Dragon Ball Classique (9-B -> 9-A -> 8-C -> High 8-C -> High 7-C -> 5-C -> Low 5-B) ──
   if (entry.sagaId === "db-classique") {
-    if (/\b(23e|piccolo junior|ma junior|kami|dieu|tout-puissant|mr-popo|popo|annin|fourneau)\b/.test(hay)) return "Low 5-B";
-    if (/\b(piccolo daima|tambourine|drum|22e|tenshinhan|tortue-geniale|jackie chun|muten|karin|mutaito|yajirobe)\b/.test(hay)) {
+    if (
+      /\b(23e|piccolo junior|ma junior|kami|dieu|tout-puissant|mr-popo|popo|annin|fourneau)\b/.test(
+        hay,
+      )
+    )
+      return "Low 5-B";
+    if (
+      /\b(piccolo daima|tambourine|drum|22e|tenshinhan|tortue-geniale|jackie chun|muten|karin|mutaito|yajirobe)\b/.test(
+        hay,
+      )
+    ) {
       return "5-C";
     }
     if (/\b(tao-pai-pai|black|commandant|baba|akkuman|ackman|c-8|cymbal|shura)\b/.test(hay)) {
       return "High 7-C";
     }
-    if (/\b(general-blue|21e|red ribbon|ruban rouge|boing|momie|robot-pirate)\b/.test(hay)) return "High 8-C";
+    if (/\b(general-blue|21e|red ribbon|ruban rouge|boing|momie|robot-pirate)\b/.test(hay))
+      return "High 8-C";
     return "9-B";
   }
 
@@ -1061,16 +1278,33 @@ export function deriveDragonBallPwsTier(entry: {
 }
 
 /** Derives accurate Combat Speed rating from Dragon_Ball.txt & Dragon_Ball_(Toei).txt */
-export function deriveDragonBallSpeed(tier: PwsTierCode, sagaId: string, hay: string): PwsSpeedTier {
+export function deriveDragonBallSpeed(
+  tier: PwsTierCode,
+  sagaId: string,
+  hay: string,
+): PwsSpeedTier {
   if (/zamasu.*infini/.test(hay)) return "Omniprésent";
   if (tier === "1-C" && sagaId === "sdbh-xenoverse") return "Incommensurable";
-  if (tier === "1-C" || tier === "Low 1-C" || tier === "2-A" || tier === "2-B" || tier === "2-C" || tier === "Low 2-C") {
+  if (
+    tier === "1-C" ||
+    tier === "Low 1-C" ||
+    tier === "2-A" ||
+    tier === "2-B" ||
+    tier === "2-C" ||
+    tier === "Low 2-C"
+  ) {
     return "MFTL+";
   }
   if (tier === "High 3-A" || tier === "3-A" || tier === "3-B" || tier === "3-C") {
     return sagaId === "namek" || sagaId === "cell" ? "FTL+" : "MFTL+";
   }
-  if (tier === "Low 4-C" || tier === "4-C" || tier === "High 4-C" || tier === "4-B" || tier === "4-A") {
+  if (
+    tier === "Low 4-C" ||
+    tier === "4-C" ||
+    tier === "High 4-C" ||
+    tier === "4-B" ||
+    tier === "4-A"
+  ) {
     return "FTL";
   }
   if (tier === "High 5-A" || tier === "5-A" || tier === "5-B") return "Relativiste+";

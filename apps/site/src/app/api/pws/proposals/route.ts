@@ -52,7 +52,12 @@ interface StoredProposals {
 
 function toRows<T>(res: unknown): T[] {
   if (Array.isArray(res)) return res as T[];
-  if (res && typeof res === "object" && "rows" in res && Array.isArray((res as { rows?: unknown }).rows)) {
+  if (
+    res &&
+    typeof res === "object" &&
+    "rows" in res &&
+    Array.isArray((res as { rows?: unknown }).rows)
+  ) {
     return (res as { rows: T[] }).rows;
   }
   return [];
@@ -123,12 +128,14 @@ export async function POST(req: NextRequest) {
   if (!body || typeof body.entryId !== "string" || !body.entryId.trim()) {
     return NextResponse.json({ ok: false, error: "Personnage ciblé manquant." }, { status: 400 });
   }
-  const privateArgument = typeof body.privateArgument === "string" ? body.privateArgument.trim() : "";
+  const privateArgument =
+    typeof body.privateArgument === "string" ? body.privateArgument.trim() : "";
   if (privateArgument.length < 10) {
     return NextResponse.json(
       {
         ok: false,
-        error: "Merci d'écrire une justification détaillée (au moins 10 caractères) pour l'administrateur.",
+        error:
+          "Merci d'écrire une justification détaillée (au moins 10 caractères) pour l'administrateur.",
       },
       { status: 400 },
     );
@@ -145,10 +152,15 @@ export async function POST(req: NextRequest) {
   const cleanChanges: PwsProposedChanges = {
     targetScope: rawChanges.targetScope === "saga" ? "saga" : "general",
   };
-  if (typeof rawChanges.proposedRank === "number" && Number.isFinite(rawChanges.proposedRank) && rawChanges.proposedRank >= 1) {
+  if (
+    typeof rawChanges.proposedRank === "number" &&
+    Number.isFinite(rawChanges.proposedRank) &&
+    rawChanges.proposedRank >= 1
+  ) {
     cleanChanges.proposedRank = Math.round(rawChanges.proposedRank);
   }
-  if (typeof rawChanges.tiedWithPrev === "boolean") cleanChanges.tiedWithPrev = rawChanges.tiedWithPrev;
+  if (typeof rawChanges.tiedWithPrev === "boolean")
+    cleanChanges.tiedWithPrev = rawChanges.tiedWithPrev;
   if (typeof rawChanges.sagaId === "string" && VALID_SAGAS.has(rawChanges.sagaId)) {
     cleanChanges.sagaId = rawChanges.sagaId as PowerConsensusSagaId;
   }
@@ -166,7 +178,11 @@ export async function POST(req: NextRequest) {
   if (typeof rawChanges.officialPowerNote === "string") {
     cleanChanges.officialPowerNote = rawChanges.officialPowerNote.trim().slice(0, 100);
   }
-  if (typeof rawChanges.gapOverNext === "number" && Number.isFinite(rawChanges.gapOverNext) && rawChanges.gapOverNext >= 1) {
+  if (
+    typeof rawChanges.gapOverNext === "number" &&
+    Number.isFinite(rawChanges.gapOverNext) &&
+    rawChanges.gapOverNext >= 1
+  ) {
     cleanChanges.gapOverNext = Math.min(1e9, Math.round(rawChanges.gapOverNext * 1000) / 1000);
   }
   if (
@@ -206,7 +222,10 @@ export async function POST(req: NextRequest) {
       if (!img || typeof img !== "object") continue;
       if (typeof img.dataUrl !== "string" || !img.dataUrl.startsWith("data:image/")) continue;
       cleanImages.push({
-        id: typeof img.id === "string" && img.id.trim() ? img.id.trim().slice(0, 60) : `ev-${cleanImages.length}`,
+        id:
+          typeof img.id === "string" && img.id.trim()
+            ? img.id.trim().slice(0, 60)
+            : `ev-${cleanImages.length}`,
         name: typeof img.name === "string" ? img.name.trim().slice(0, 100) : "preuve.webp",
         dataUrl: img.dataUrl,
         width: Number.isFinite(img.width) ? img.width : 0,
@@ -218,7 +237,10 @@ export async function POST(req: NextRequest) {
   const proposal: PwsChangeProposal = {
     id: `prop-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     entryId: body.entryId.trim().slice(0, 100),
-    entryName: (typeof body.entryName === "string" ? body.entryName.trim() : body.entryId).slice(0, 120),
+    entryName: (typeof body.entryName === "string" ? body.entryName.trim() : body.entryId).slice(
+      0,
+      120,
+    ),
     entryCurrentRank: Number.isFinite(body.entryCurrentRank) ? Number(body.entryCurrentRank) : 0,
     entryCurrentSagaId:
       typeof body.entryCurrentSagaId === "string" && VALID_SAGAS.has(body.entryCurrentSagaId)
@@ -309,7 +331,11 @@ export async function PATCH(req: NextRequest) {
 
   await writeProposals(updated);
   return NextResponse.json(
-    { ok: true, items: updated, pendingCount: updated.filter((i) => i.status === "pending").length },
+    {
+      ok: true,
+      items: updated,
+      pendingCount: updated.filter((i) => i.status === "pending").length,
+    },
     { status: 200, headers: { "cache-control": "no-store" } },
   );
 }

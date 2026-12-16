@@ -73,12 +73,20 @@ export async function POST(req: NextRequest) {
     disabled?: boolean;
   } | null;
 
-  if (body?.action === "reset_player" && typeof body.discordId === "string" && body.discordId.trim()) {
+  if (
+    body?.action === "reset_player" &&
+    typeof body.discordId === "string" &&
+    body.discordId.trim()
+  ) {
     const ok = await resetMemberQuizStats(body.discordId.trim());
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
   }
 
-  if (body?.action === "clear_player" && typeof body.discordId === "string" && body.discordId.trim()) {
+  if (
+    body?.action === "clear_player" &&
+    typeof body.discordId === "string" &&
+    body.discordId.trim()
+  ) {
     const ok = await setMemberQuizAdminVerdict(body.discordId.trim(), "cleared");
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
   }
@@ -92,7 +100,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
   }
 
-  if (body?.action === "resolve_report" && typeof body.reportId === "string" && body.reportId.trim()) {
+  if (
+    body?.action === "resolve_report" &&
+    typeof body.reportId === "string" &&
+    body.reportId.trim()
+  ) {
     const resolution = body.resolution === "disable" ? "disable" : "dismiss";
     const ok = await resolveQuizQuestionReport(body.reportId.trim(), resolution);
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });

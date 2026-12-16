@@ -40,7 +40,8 @@ async function fetchLegendsDetail(numId: number) {
 
   const dataMap = extractScriptJson<Record<string, Record<string, unknown>>>(html, "data");
   const abMap = extractScriptJson<Record<string, [string, string]>>(html, "ab") ?? {};
-  const acMap = extractScriptJson<Record<string, [string, string, number, string[]]>>(html, "ac") ?? {};
+  const acMap =
+    extractScriptJson<Record<string, [string, string, number, string[]]>>(html, "ac") ?? {};
   const amMap = extractScriptJson<Record<string, unknown[]>>(html, "am") ?? {};
   const rawBanners =
     extractScriptJson<
@@ -149,8 +150,7 @@ async function fetchLegendsDetail(numId: number) {
     .sort((a, b) => b.beginTs - a.beginTs);
 
   const debutBanner =
-    banners.find((b) => b.isNew && b.beginDate) ??
-    [...banners].reverse().find((b) => b.beginDate);
+    banners.find((b) => b.isNew && b.beginDate) ?? [...banners].reverse().find((b) => b.beginDate);
 
   const maxStats = (u.max ?? {}) as Record<string, number>;
   const soulStats = (u.soul ?? {}) as Record<string, number>;
@@ -211,19 +211,36 @@ async function fetchDokkanDetail(cardId: number) {
       label: string;
       lv_max?: number;
       skill_lv_max?: number;
-      stats?: { hp?: number; atk?: number; def?: number; leveled?: { hp?: number; atk?: number; def?: number } };
+      stats?: {
+        hp?: number;
+        atk?: number;
+        def?: number;
+        leveled?: { hp?: number; atk?: number; def?: number };
+      };
       leader?: { name?: string; desc?: string };
       passive?: { name?: string; desc?: string };
     }>;
     supers?: Array<{ ki?: number; style?: string; name?: string; desc?: string }>;
-    active?: { name?: string; condition?: string; desc?: string; effect_description?: string } | null;
+    active?: {
+      name?: string;
+      condition?: string;
+      desc?: string;
+      effect_description?: string;
+    } | null;
     standby?: Array<{ name?: string; condition?: string; effect_description?: string }>;
     finish?: Array<{ name?: string; condition?: string; effect_description?: string }>;
     dokkan_field?: { name?: string; desc?: string; description?: string } | null;
     categories?: Array<{ id: number; name: string }>;
     links?: Array<{ name: string; levels?: Array<{ lv: number; desc: string }> }>;
     link_partners?: Array<{ id: number; name: string; rarity?: string; shared?: number }>;
-    top_leaders?: Array<{ id: number; name: string; ki?: number; hp?: number; atk?: number; def?: number }>;
+    top_leaders?: Array<{
+      id: number;
+      name: string;
+      ki?: number;
+      hp?: number;
+      atk?: number;
+      def?: number;
+    }>;
     awakening?: { chain?: Array<{ id: number; name: string; date?: string }> };
     transforms_into?: Array<{ id: number; name: string; via?: string; condition?: string }>;
     transforms_from?: Array<{ id: number; name: string; via?: string }>;
@@ -289,7 +306,8 @@ async function fetchDokkanDetail(cardId: number) {
     categories: (card.categories ?? []).map((c) => c.name),
     links: (card.links ?? []).map((l) => {
       const lv1 = l.levels?.find((x) => x.lv === 1)?.desc ?? "";
-      const lv10 = l.levels?.find((x) => x.lv === 10)?.desc ?? l.levels?.[l.levels.length - 1]?.desc ?? "";
+      const lv10 =
+        l.levels?.find((x) => x.lv === 10)?.desc ?? l.levels?.[l.levels.length - 1]?.desc ?? "";
       return { name: l.name, lv1, lv10 };
     }),
     linkPartners: (card.link_partners ?? []).slice(0, 8).map((p) => ({

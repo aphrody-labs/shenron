@@ -171,7 +171,11 @@ export async function renderWelcomeCard(input: WelcomeCardInput): Promise<Buffer
   ctx.fillText("1. Choisis ta Race avec /race", textX + 16, 238);
   ctx.fillStyle = "#94a3b8";
   ctx.font = font("600 13px");
-  ctx.fillText("2. Récupère ton /daily · 3. Personnalise ta carte sur dragonballfr.com", textX + 16, 258);
+  ctx.fillText(
+    "2. Récupère ton /daily · 3. Personnalise ta carte sur dragonballfr.com",
+    textX + 16,
+    258,
+  );
 
   return canvas.encode("png");
 }

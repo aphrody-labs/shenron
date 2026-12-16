@@ -167,9 +167,7 @@ const fiches: Record<number, CharacterFicheRecord> = {};
 function normalizeCapabilityItems(
   items: readonly (string | CharacterFicheCapabilityItem)[],
 ): CharacterFicheCapabilityItem[] {
-  return items.map((item) =>
-    typeof item === "string" ? { nameFr: item, description: "" } : item,
-  );
+  return items.map((item) => (typeof item === "string" ? { nameFr: item, description: "" } : item));
 }
 
 for (const c of rawChars) {

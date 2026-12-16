@@ -31,10 +31,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import type {
-  PowerConsensusSagaMeta,
-  ResolvedPowerConsensusEntry,
-} from "@/lib/power-consensus";
+import type { PowerConsensusSagaMeta, ResolvedPowerConsensusEntry } from "@/lib/power-consensus";
 import {
   POWER_GAP_PRESETS,
   SCALING_OP_LABELS,
@@ -109,10 +106,7 @@ export function ScalingChainsPanel({
   const [evidenceUrl, setEvidenceUrl] = useState("");
 
   const visibleProposals = useMemo(
-    () =>
-      showResolvedProposals
-        ? proposals
-        : proposals.filter((p) => p.status === "pending"),
+    () => (showResolvedProposals ? proposals : proposals.filter((p) => p.status === "pending")),
     [proposals, showResolvedProposals],
   );
 
@@ -191,8 +185,7 @@ export function ScalingChainsPanel({
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              0 contradiction · Classement cohérent
+              <CheckCircle2 className="h-3.5 w-3.5" />0 contradiction · Classement cohérent
             </span>
           )}
           {isAdmin && (
@@ -226,7 +219,9 @@ export function ScalingChainsPanel({
                 type="button"
                 onClick={() => setViewMode("list")}
                 className={`rounded-lg px-2.5 py-1 ${
-                  viewMode === "list" ? "bg-violet-400 text-black" : "text-white/70 hover:text-white"
+                  viewMode === "list"
+                    ? "bg-violet-400 text-black"
+                    : "text-white/70 hover:text-white"
                 }`}
               >
                 Cartes
@@ -331,7 +326,8 @@ export function ScalingChainsPanel({
                     Propositions de scale & modifications (Vue privée Admin)
                   </p>
                   <p className="mt-0.5 text-[11px] text-white/60">
-                    Les justifications et preuves visuelles ci-dessous sont visibles uniquement par toi.
+                    Les justifications et preuves visuelles ci-dessous sont visibles uniquement par
+                    toi.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -408,7 +404,8 @@ export function ScalingChainsPanel({
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-black text-white">{prop.entryName}</span>
                               <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white/75">
-                                {ch.targetScope === "saga" ? "Saga" : "Général"} · #{prop.entryCurrentRank}
+                                {ch.targetScope === "saga" ? "Saga" : "Général"} · #
+                                {prop.entryCurrentRank}
                               </span>
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
@@ -427,8 +424,8 @@ export function ScalingChainsPanel({
                               </span>
                             </div>
                             <p className="mt-0.5 text-[10px] text-white/55">
-                              Par <span className="font-bold text-white/80">{prop.authorName}</span> ·{" "}
-                              {new Date(prop.createdAt).toLocaleString("fr-FR")}
+                              Par <span className="font-bold text-white/80">{prop.authorName}</span>{" "}
+                              · {new Date(prop.createdAt).toLocaleString("fr-FR")}
                             </p>
                           </div>
                         </div>
@@ -460,7 +457,10 @@ export function ScalingChainsPanel({
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-fuchsia-200">
                               <ImageIcon className="h-3 w-3" />
                               {prop.evidenceImages.length}{" "}
-                              {prop.evidenceImages.length > 1 ? "preuves visuelles" : "preuve visuelle"} (non stockées R2)
+                              {prop.evidenceImages.length > 1
+                                ? "preuves visuelles"
+                                : "preuve visuelle"}{" "}
+                              (non stockées R2)
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {prop.evidenceImages.slice(0, 4).map((img) => (
@@ -599,7 +599,9 @@ export function ScalingChainsPanel({
                         <span className="font-black text-cyan-200">
                           #{a.rank} {a.name}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${opMeta.cls}`}>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${opMeta.cls}`}
+                        >
                           {opMeta.symbol}
                         </span>
                         <span className="font-black text-amber-200">
@@ -1018,7 +1020,10 @@ export function CompareModal({
     [entries],
   );
   const selectedEntries = useMemo(
-    () => slotIds.map((id, i) => entryMap.get(id) ?? entries[i] ?? entries[0]).filter(Boolean) as ResolvedPowerConsensusEntry[],
+    () =>
+      slotIds
+        .map((id, i) => entryMap.get(id) ?? entries[i] ?? entries[0])
+        .filter(Boolean) as ResolvedPowerConsensusEntry[],
     [slotIds, entryMap, entries],
   );
 
@@ -1053,14 +1058,11 @@ export function CompareModal({
       Math.abs(maxRatio - minRatio) / Math.max(1, topVsBottomRatio) > 0.03;
 
     const topTierComp =
-      strongest.tierId && weakest.tierId
-        ? comparePwsTiers(strongest.tierId, weakest.tierId)
-        : null;
+      strongest.tierId && weakest.tierId ? comparePwsTiers(strongest.tierId, weakest.tierId) : null;
 
     // Align win probability strictly with visual Left vs Right in 1v1 (or Top 1 vs #2 in Battle Royale)
     const probLeftFighter = selectedEntries.length === 2 && left ? left : strongest;
-    const probRightFighter =
-      selectedEntries.length === 2 && right ? right : (sorted[1] ?? weakest);
+    const probRightFighter = selectedEntries.length === 2 && right ? right : (sorted[1] ?? weakest);
     const leftLp = logPowerById.get(probLeftFighter.id) ?? 1;
     const rightLp = logPowerById.get(probRightFighter.id) ?? 1;
     const leftVsRightLogDiff = leftLp - rightLp;
@@ -1143,9 +1145,7 @@ export function CompareModal({
 
       const isOfficial = Boolean(isOfficialAnchorById.get(e.id));
       const powerDisplay =
-        isOfficial && e.officialPowerNote
-          ? e.officialPowerNote
-          : `~${formatHypotheticalBp(lp)}`;
+        isOfficial && e.officialPowerNote ? e.officialPowerNote : `~${formatHypotheticalBp(lp)}`;
 
       return {
         entry: e,
@@ -1226,7 +1226,18 @@ export function CompareModal({
       totalSpan: Math.max(0, idxWeak - idxStrong),
       combat,
     };
-  }, [selectedEntries, left, right, entries, logPowerById, logMinById, logMaxById, effectiveGapById, isOfficialAnchorById, chartScale]);
+  }, [
+    selectedEntries,
+    left,
+    right,
+    entries,
+    logPowerById,
+    logMinById,
+    logMaxById,
+    effectiveGapById,
+    isOfficialAnchorById,
+    chartScale,
+  ]);
 
   const directLinks = useMemo(() => {
     const idSet = new Set(selectedEntries.map((e) => e.id));
@@ -1269,7 +1280,8 @@ export function CompareModal({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <h3 className="flex items-center gap-2 text-base font-black text-white">
             <GitCompareArrows className="h-4 w-4 text-cyan-300" />
-            Comparateur {slotIds.length === 2 ? "1v1" : `Battle Royale (${slotIds.length})`} — Face-à-face DBFR
+            Comparateur {slotIds.length === 2 ? "1v1" : `Battle Royale (${slotIds.length})`} —
+            Face-à-face DBFR
           </h3>
           <div className="flex flex-wrap items-center gap-1.5">
             {slotIds.length === 2 && (
@@ -1291,8 +1303,7 @@ export function CompareModal({
                 }}
                 className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/45 bg-fuchsia-500/15 px-2.5 py-1 text-[11px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
               >
-                <Users className="h-3 w-3" />
-                + Combattant
+                <Users className="h-3 w-3" />+ Combattant
               </button>
             )}
             <button
@@ -1363,11 +1374,13 @@ export function CompareModal({
                     ? `∞× · ${duelPowerAnalysis.combat.label}`
                     : `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · ${duelPowerAnalysis.combat.label}`}
                 </span>
-                {duelPowerAnalysis.logDiff >= 1 && !duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap && (
-                  <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-200">
-                    +{duelPowerAnalysis.logDiff.toFixed(1)} ordres de grandeur (10^{duelPowerAnalysis.logDiff.toFixed(1)})
-                  </span>
-                )}
+                {duelPowerAnalysis.logDiff >= 1 &&
+                  !duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap && (
+                    <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-200">
+                      +{duelPowerAnalysis.logDiff.toFixed(1)} ordres de grandeur (10^
+                      {duelPowerAnalysis.logDiff.toFixed(1)})
+                    </span>
+                  )}
                 {duelPowerAnalysis.hasUncertaintyRange && (
                   <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
                     Fourchette : {formatPowerGapRatio(duelPowerAnalysis.minRatio)} –{" "}
@@ -1387,7 +1400,9 @@ export function CompareModal({
                     type="button"
                     onClick={() => setChartScale(m.id)}
                     className={`rounded-md px-2.5 py-0.5 transition ${
-                      chartScale === m.id ? "bg-amber-400 text-black" : "text-white/65 hover:text-white"
+                      chartScale === m.id
+                        ? "bg-amber-400 text-black"
+                        : "text-white/65 hover:text-white"
                     }`}
                   >
                     {m.label}
@@ -1430,15 +1445,16 @@ export function CompareModal({
                     ? `GOUFFRE DIMENSIONNEL : ${duelPowerAnalysis.topTierComp.chasmLabel} — écart infini (∞×)`
                     : `GOUFFRE DE PUISSANCE : ${duelPowerAnalysis.strongest.name} surclasse ${duelPowerAnalysis.weakest.name} d'un facteur ${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)}`}
                 </span>
-                {duelPowerAnalysis.effectiveScale === "linear" && duelPowerAnalysis.logDiff >= 1.5 && (
-                  <button
-                    type="button"
-                    onClick={() => setChartScale("log")}
-                    className="rounded-lg border border-amber-400/50 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-black text-amber-100 hover:bg-amber-400 hover:text-black"
-                  >
-                    Voir en échelle Log (10ⁿ)
-                  </button>
-                )}
+                {duelPowerAnalysis.effectiveScale === "linear" &&
+                  duelPowerAnalysis.logDiff >= 1.5 && (
+                    <button
+                      type="button"
+                      onClick={() => setChartScale("log")}
+                      className="rounded-lg border border-amber-400/50 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-black text-amber-100 hover:bg-amber-400 hover:text-black"
+                    >
+                      Voir en échelle Log (10ⁿ)
+                    </button>
+                  )}
               </div>
             )}
 
@@ -1471,7 +1487,9 @@ export function CompareModal({
                     )}
                     <div className="absolute inset-x-2 bottom-2 text-left">
                       <p className="truncate text-xs font-black text-white">{left.name}</p>
-                      <p className="truncate text-[10px] font-bold text-orange-200">{left.formLabel}</p>
+                      <p className="truncate text-[10px] font-bold text-orange-200">
+                        {left.formLabel}
+                      </p>
                     </div>
                   </div>
                   <p className="mt-1.5 text-[10px] font-semibold text-white/55">
@@ -1485,7 +1503,10 @@ export function CompareModal({
                     {/* Calibrated horizontal guide lines (100%, 75%, 50%, 25% or 10^n) */}
                     <div className="pointer-events-none absolute inset-x-1 bottom-0 top-10 flex flex-col justify-between">
                       {[1, 0.75, 0.5, 0.25].map((frac) => (
-                        <div key={frac} className="relative border-t border-dashed border-white/[0.10]">
+                        <div
+                          key={frac}
+                          className="relative border-t border-dashed border-white/[0.10]"
+                        >
                           <span className="absolute -top-2.5 right-0 text-[9px] font-bold tabular-nums text-white/35">
                             {duelPowerAnalysis.effectiveScale === "linear"
                               ? `${Math.round(frac * 100)}%`
@@ -1573,7 +1594,10 @@ export function CompareModal({
                   <div className="border-t-2 border-white/85 pt-2.5">
                     <div className="flex items-start justify-center gap-4 px-2 sm:gap-7 sm:px-6">
                       {duelPowerAnalysis.pillars.map((p, idx) => (
-                        <div key={`lbl-${idx}-${p.entry.id}`} className="flex-1 max-w-[175px] text-center">
+                        <div
+                          key={`lbl-${idx}-${p.entry.id}`}
+                          className="flex-1 max-w-[175px] text-center"
+                        >
                           <p
                             className={`truncate text-sm font-black uppercase tracking-wide sm:text-base ${
                               idx === 0 ? "text-orange-300" : "text-sky-300"
@@ -1607,7 +1631,9 @@ export function CompareModal({
                     )}
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
                     <span className="absolute left-2 top-2 rounded-lg bg-sky-400 px-2 py-0.5 text-xs font-black tabular-nums text-black shadow">
-                      {right.hidden ? "Hors cl." : `#${right.rank}${right.tiedWithPrev ? " =" : ""}`}
+                      {right.hidden
+                        ? "Hors cl."
+                        : `#${right.rank}${right.tiedWithPrev ? " =" : ""}`}
                     </span>
                     {right.tierId && (
                       <span className="absolute right-2 top-2 rounded-md border border-white/25 bg-black/75 px-1.5 py-0.5 text-[10px] font-black text-sky-200">
@@ -1616,7 +1642,9 @@ export function CompareModal({
                     )}
                     <div className="absolute inset-x-2 bottom-2 text-left">
                       <p className="truncate text-xs font-black text-white">{right.name}</p>
-                      <p className="truncate text-[10px] font-bold text-sky-200">{right.formLabel}</p>
+                      <p className="truncate text-[10px] font-bold text-sky-200">
+                        {right.formLabel}
+                      </p>
                     </div>
                   </div>
                   <p className="mt-1.5 text-[10px] font-semibold text-white/55">
@@ -1668,9 +1696,16 @@ export function CompareModal({
                 </div>
                 <div className="flex justify-center gap-3 border-t-2 border-white/85 pt-2.5 sm:gap-5">
                   {duelPowerAnalysis.pillars.map((p, idx) => (
-                    <div key={`br-lbl-${idx}-${p.entry.id}`} className="flex-1 max-w-[165px] text-center">
-                      <p className="truncate text-xs font-black uppercase text-white">{p.entry.name}</p>
-                      <p className="truncate text-[10px] text-white/60">#{p.entry.rank} · {p.entry.formLabel}</p>
+                    <div
+                      key={`br-lbl-${idx}-${p.entry.id}`}
+                      className="flex-1 max-w-[165px] text-center"
+                    >
+                      <p className="truncate text-xs font-black uppercase text-white">
+                        {p.entry.name}
+                      </p>
+                      <p className="truncate text-[10px] text-white/60">
+                        #{p.entry.rank} · {p.entry.formLabel}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -1761,7 +1796,11 @@ export function CompareModal({
                   </span>
                   <span className="inline-flex items-center gap-1 text-cyan-300">
                     {showLadder ? "Masquer les paliers" : "Voir les paliers intermédiaires"}
-                    {showLadder ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    {showLadder ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
                   </span>
                 </button>
 
@@ -1973,18 +2012,26 @@ export function CompareModal({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="rounded-lg bg-amber-400 px-2 py-0.5 text-xs font-black tabular-nums text-black">
-                        {entry.hidden ? "Hors cl." : `#${entry.rank}${entry.tiedWithPrev ? " =" : ""}`}
+                        {entry.hidden
+                          ? "Hors cl."
+                          : `#${entry.rank}${entry.tiedWithPrev ? " =" : ""}`}
                       </span>
                       {tier && (
-                        <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${tier.badgeCls}`}>
+                        <span
+                          className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${tier.badgeCls}`}
+                        >
                           {tier.shortLabel}
                         </span>
                       )}
                     </div>
                     <h4 className="truncate text-sm font-black text-white">{entry.name}</h4>
-                    <p className="truncate text-[11px] font-semibold text-cyan-200">{entry.formLabel}</p>
+                    <p className="truncate text-[11px] font-semibold text-cyan-200">
+                      {entry.formLabel}
+                    </p>
                     {saga && (
-                      <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}>
+                      <span
+                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
+                      >
                         {saga.shortLabel}
                       </span>
                     )}
@@ -2035,7 +2082,9 @@ export function CompareModal({
               return (
                 <div key={l.id} className="flex flex-wrap items-center gap-2 text-white/85">
                   <span className="font-bold">{a?.name}</span>
-                  <span className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${opMeta.cls}`}>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${opMeta.cls}`}
+                  >
                     {opMeta.symbol}
                   </span>
                   <span className="font-bold">{b?.name}</span>

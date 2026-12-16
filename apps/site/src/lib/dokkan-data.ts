@@ -110,20 +110,140 @@ export const DOKKAN_SAGAS = [
 
 export const DOKKAN_SKILL_ORBS: readonly DokkanSkillOrbDef[] = [
   // Bronze
-  { id: "orb-b-def700", tier: "bronze", name: "DÉF +700 (EX)", hp: 0, atk: 0, def: 700, crit: 0, aa: 0, dodge: 0 },
-  { id: "orb-b-atk700", tier: "bronze", name: "ATQ +700 (EX)", hp: 0, atk: 700, def: 0, crit: 0, aa: 0, dodge: 0 },
-  { id: "orb-b-hp1100", tier: "bronze", name: "PV +1 100 (EX)", hp: 1100, atk: 0, def: 0, crit: 0, aa: 0, dodge: 0 },
-  { id: "orb-b-dodge2", tier: "bronze", name: "Esquive +2 · DÉF +400", hp: 0, atk: 0, def: 400, crit: 0, aa: 0, dodge: 2 },
+  {
+    id: "orb-b-def700",
+    tier: "bronze",
+    name: "DÉF +700 (EX)",
+    hp: 0,
+    atk: 0,
+    def: 700,
+    crit: 0,
+    aa: 0,
+    dodge: 0,
+  },
+  {
+    id: "orb-b-atk700",
+    tier: "bronze",
+    name: "ATQ +700 (EX)",
+    hp: 0,
+    atk: 700,
+    def: 0,
+    crit: 0,
+    aa: 0,
+    dodge: 0,
+  },
+  {
+    id: "orb-b-hp1100",
+    tier: "bronze",
+    name: "PV +1 100 (EX)",
+    hp: 1100,
+    atk: 0,
+    def: 0,
+    crit: 0,
+    aa: 0,
+    dodge: 0,
+  },
+  {
+    id: "orb-b-dodge2",
+    tier: "bronze",
+    name: "Esquive +2 · DÉF +400",
+    hp: 0,
+    atk: 0,
+    def: 400,
+    crit: 0,
+    aa: 0,
+    dodge: 2,
+  },
   // Silver
-  { id: "orb-s-aa5", tier: "silver", name: "Attaque Supp. +5 · DÉF +600", hp: 0, atk: 0, def: 600, crit: 0, aa: 5, dodge: 0 },
-  { id: "orb-s-crit5", tier: "silver", name: "Critique +5 · ATQ +600", hp: 0, atk: 600, def: 0, crit: 5, aa: 0, dodge: 0 },
-  { id: "orb-s-dodge5", tier: "silver", name: "Esquive +5 · DÉF +500", hp: 0, atk: 0, def: 500, crit: 0, aa: 0, dodge: 5 },
-  { id: "orb-s-def900", tier: "silver", name: "DÉF +900 · PV +600", hp: 600, atk: 0, def: 900, crit: 0, aa: 0, dodge: 0 },
+  {
+    id: "orb-s-aa5",
+    tier: "silver",
+    name: "Attaque Supp. +5 · DÉF +600",
+    hp: 0,
+    atk: 0,
+    def: 600,
+    crit: 0,
+    aa: 5,
+    dodge: 0,
+  },
+  {
+    id: "orb-s-crit5",
+    tier: "silver",
+    name: "Critique +5 · ATQ +600",
+    hp: 0,
+    atk: 600,
+    def: 0,
+    crit: 5,
+    aa: 0,
+    dodge: 0,
+  },
+  {
+    id: "orb-s-dodge5",
+    tier: "silver",
+    name: "Esquive +5 · DÉF +500",
+    hp: 0,
+    atk: 0,
+    def: 500,
+    crit: 0,
+    aa: 0,
+    dodge: 5,
+  },
+  {
+    id: "orb-s-def900",
+    tier: "silver",
+    name: "DÉF +900 · PV +600",
+    hp: 600,
+    atk: 0,
+    def: 900,
+    crit: 0,
+    aa: 0,
+    dodge: 0,
+  },
   // Gold
-  { id: "orb-g-aa6-def", tier: "gold", name: "Attaque Supp. +6 · DÉF +800", hp: 0, atk: 0, def: 800, crit: 0, aa: 6, dodge: 0 },
-  { id: "orb-g-crit6-atk", tier: "gold", name: "Critique +6 · ATQ +800", hp: 0, atk: 800, def: 0, crit: 6, aa: 0, dodge: 0 },
-  { id: "orb-g-dodge6-def", tier: "gold", name: "Esquive +6 · DÉF +700", hp: 0, atk: 0, def: 700, crit: 0, aa: 0, dodge: 6 },
-  { id: "orb-g-mix", tier: "gold", name: "ATQ Supp. +4 · Crit +4 · PV +800", hp: 800, atk: 400, def: 400, crit: 4, aa: 4, dodge: 0 },
+  {
+    id: "orb-g-aa6-def",
+    tier: "gold",
+    name: "Attaque Supp. +6 · DÉF +800",
+    hp: 0,
+    atk: 0,
+    def: 800,
+    crit: 0,
+    aa: 6,
+    dodge: 0,
+  },
+  {
+    id: "orb-g-crit6-atk",
+    tier: "gold",
+    name: "Critique +6 · ATQ +800",
+    hp: 0,
+    atk: 800,
+    def: 0,
+    crit: 6,
+    aa: 0,
+    dodge: 0,
+  },
+  {
+    id: "orb-g-dodge6-def",
+    tier: "gold",
+    name: "Esquive +6 · DÉF +700",
+    hp: 0,
+    atk: 0,
+    def: 700,
+    crit: 0,
+    aa: 0,
+    dodge: 6,
+  },
+  {
+    id: "orb-g-mix",
+    tier: "gold",
+    name: "ATQ Supp. +4 · Crit +4 · PV +800",
+    hp: 800,
+    atk: 400,
+    def: 400,
+    crit: 4,
+    aa: 4,
+    dodge: 0,
+  },
 ];
 
 export const DOKKAN_SKILL_ORB_MAP: Record<string, DokkanSkillOrbDef> = Object.fromEntries(
@@ -198,10 +318,17 @@ export function getDokkanUnitSaga(unit: DokkanUnit): string {
   if (txt.includes("beast") || txt.includes("gamma") || txt.includes("orange piccolo")) {
     return "Film : Super Hero";
   }
-  if (cats.has("Representatives of Universe 7") || txt.includes("ultra instinct") || txt.includes("jiren")) {
+  if (
+    cats.has("Representatives of Universe 7") ||
+    txt.includes("ultra instinct") ||
+    txt.includes("jiren")
+  ) {
     return "Saga Survie de l'Univers";
   }
-  if (txt.includes("broly") && (txt.includes("blue") || txt.includes("9e") || txt.includes("super"))) {
+  if (
+    txt.includes("broly") &&
+    (txt.includes("blue") || txt.includes("9e") || txt.includes("super"))
+  ) {
     return "Film : Broly";
   }
   if (cats.has("Majin Buu Saga")) return "Saga Boo (Z)";
@@ -1116,8 +1243,7 @@ export function effectiveDokkanPower(unit: DokkanUnit, entry?: DokkanOwnedEntry)
   const sezaBonus = unit.sezaAvailable && entry?.seza ? 5 : 0;
   const llBonus = ((entry?.linkLevel ?? 5) - 1) * 0.7;
   const orbs = entry?.skillOrbs;
-  const orbBonus =
-    (orbs?.bronze ? 1.5 : 0) + (orbs?.silver ? 2.5 : 0) + (orbs?.gold ? 3.5 : 0);
+  const orbBonus = (orbs?.bronze ? 1.5 : 0) + (orbs?.silver ? 2.5 : 0) + (orbs?.gold ? 3.5 : 0);
   return Math.round(unit.basePower * dupeMult + ezaBonus + sezaBonus + llBonus + orbBonus);
 }
 
@@ -1156,7 +1282,9 @@ export function analyzeDokkanTeam(
   const units = slotIds.map((id) => (id ? (map[id] ?? null) : null));
   const present = units.filter((u): u is DokkanUnit => u !== null);
   const leader = units[0];
-  const supportMemory = supportMemoryId ? (DOKKAN_SUPPORT_MEMORY_MAP[supportMemoryId] ?? null) : null;
+  const supportMemory = supportMemoryId
+    ? (DOKKAN_SUPPORT_MEMORY_MAP[supportMemoryId] ?? null)
+    : null;
 
   const typeCounts: Record<DokkanType, number> = { AGL: 0, TEQ: 0, INT: 0, STR: 0, PHY: 0 };
   for (const u of present) typeCounts[u.type] += 1;
@@ -1354,7 +1482,9 @@ export function optimizeDokkanTeam(
     mode === "leader" && forcedLeaderId && unitMap[forcedLeaderId]
       ? [unitMap[forcedLeaderId]!]
       : [...effectivePool]
-          .sort((a, b) => effectiveDokkanPower(b, owned[b.id]) - effectiveDokkanPower(a, owned[a.id]))
+          .sort(
+            (a, b) => effectiveDokkanPower(b, owned[b.id]) - effectiveDokkanPower(a, owned[a.id]),
+          )
           .slice(0, 35);
 
   let bestSlots = effectivePool.slice(0, 6).map((u) => u.id);

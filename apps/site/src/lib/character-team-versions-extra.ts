@@ -13,9 +13,30 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 22,
     defaultTimeline: "c17-dbz",
     timelines: [
-      { id: -12001, name: "C-17 DBZ", label: "C-17 DBZ", slug: "c17-dbz", seriesGroup: "c17-dbz", series: ["DBZ"] },
-      { id: -12002, name: "C-17 DBS", label: "C-17 DBS", slug: "c17-dbs", seriesGroup: "c17-dbs", series: ["DBS", "DBS_MANGA"] },
-      { id: -12003, name: "C-17 DBGT", label: "C-17 DBGT", slug: "c17-gt", seriesGroup: "c17-gt", series: ["DBGT"] },
+      {
+        id: -12001,
+        name: "C-17 DBZ",
+        label: "C-17 DBZ",
+        slug: "c17-dbz",
+        seriesGroup: "c17-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12002,
+        name: "C-17 DBS",
+        label: "C-17 DBS",
+        slug: "c17-dbs",
+        seriesGroup: "c17-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
+      {
+        id: -12003,
+        name: "C-17 DBGT",
+        label: "C-17 DBGT",
+        slug: "c17-gt",
+        seriesGroup: "c17-gt",
+        series: ["DBGT"],
+      },
     ],
     sagas: [
       {
@@ -33,8 +54,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste puis allié",
         affiliation: "Dr. Gero (rebelle)",
-        summary: "Réveillé par le Dr. Gero qu'il élimine aussitôt, C-17 affronte Piccolo (fusionné avec Kami) dans un duel d'une intensité rare avant d'être absorbé par Cell puis ressuscité par Shenron.",
-        article: "## Histoire\n\nHumain cybernétisé doté d'un générateur d'énergie infinie, C-17 libère C-16 et part à la recherche de Son Goku avec C-18. Son combat contre Piccolo sur les îles reste l'un des affrontements les plus techniques de la saga avant l'intervention de Cell (Manga, Tome 29–31).",
+        summary:
+          "Réveillé par le Dr. Gero qu'il élimine aussitôt, C-17 affronte Piccolo (fusionné avec Kami) dans un duel d'une intensité rare avant d'être absorbé par Cell puis ressuscité par Shenron.",
+        article:
+          "## Histoire\n\nHumain cybernétisé doté d'un générateur d'énergie infinie, C-17 libère C-16 et part à la recherche de Son Goku avec C-18. Son combat contre Piccolo sur les îles reste l'un des affrontements les plus techniques de la saga avant l'intervention de Cell (Manga, Tome 29–31).",
         highlights: ["Élimine le Dr. Gero.", "Duel mémorable contre Piccolo fusionné à Kami."],
         firstVolume: 29,
         lastVolume: 35,
@@ -57,9 +80,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Combattant clé de l'Univers 7",
         affiliation: "Univers 7",
-        summary: "Devenu garde forestier sur Monster Island, C-17 rejoint l'équipe de l'Univers 7, brille par son sens tactique et remporte le Tournoi du Pouvoir en formulant le vœu de restaurer tous les univers effacés.",
-        article: "## Histoire\n\nRecruté par Son Goku, C-17 s'illustre tout au long du Tournoi du Pouvoir grâce à ses barrières d'énergie et son endurance inépuisable. Dernier survivant sur l'arène, il remporte les Super Dragon Balls et demande la restauration de tous les univers (DBS, Tome 6–9).",
-        highlights: ["Dernier survivant et vainqueur du Tournoi du Pouvoir.", "Restaure tous les univers avec les Super Dragon Balls."],
+        summary:
+          "Devenu garde forestier sur Monster Island, C-17 rejoint l'équipe de l'Univers 7, brille par son sens tactique et remporte le Tournoi du Pouvoir en formulant le vœu de restaurer tous les univers effacés.",
+        article:
+          "## Histoire\n\nRecruté par Son Goku, C-17 s'illustre tout au long du Tournoi du Pouvoir grâce à ses barrières d'énergie et son endurance inépuisable. Dernier survivant sur l'arène, il remporte les Super Dragon Balls et demande la restauration de tous les univers (DBS, Tome 6–9).",
+        highlights: [
+          "Dernier survivant et vainqueur du Tournoi du Pouvoir.",
+          "Restaure tous les univers avec les Super Dragon Balls.",
+        ],
         firstVolume: 6,
         lastVolume: 9,
         firstEpisode: 86,
@@ -81,8 +109,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Défenseur de la Terre",
         affiliation: "Guerriers Z",
-        summary: "Défend la Terre contre les sbires de Moro et met en difficulté Seven-Three grâce à sa nature de cyborg sans ki organique absorbable.",
-        article: "## Histoire\n\nAux côtés de C-18 et Son Gohan, C-17 affronte l'armée de Moro et Seven-Three, tirant avantage de son absence de ki détectable et absorbable (Manga DBS, Tome 12–14).",
+        summary:
+          "Défend la Terre contre les sbires de Moro et met en difficulté Seven-Three grâce à sa nature de cyborg sans ki organique absorbable.",
+        article:
+          "## Histoire\n\nAux côtés de C-18 et Son Gohan, C-17 affronte l'armée de Moro et Seven-Three, tirant avantage de son absence de ki détectable et absorbable (Manga DBS, Tome 12–14).",
         highlights: ["Protège la Terre contre Seven-Three et la brigade de Moro."],
         firstVolume: 12,
         lastVolume: 14,
@@ -105,8 +135,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal de l'arc",
         affiliation: "Dr. Gero & Dr. Myū (contrôlé)",
-        summary: "Manipulé à distance par les Docteurs Gero et Myū, C-17 fusionne avec son double infernal Hell Fighter 17 pour former Super C-17, capable d'absorber toute attaque énergétique.",
-        article: "## Histoire\n\nContrôlé mentalement lors de l'ouverture des Enfers, C-17 fusionne avec Hell Fighter 17 pour donner naissance à Super C-17, avant d'être vaincu par Son Goku et C-18 (DBGT, ép. 41–47).",
+        summary:
+          "Manipulé à distance par les Docteurs Gero et Myū, C-17 fusionne avec son double infernal Hell Fighter 17 pour former Super C-17, capable d'absorber toute attaque énergétique.",
+        article:
+          "## Histoire\n\nContrôlé mentalement lors de l'ouverture des Enfers, C-17 fusionne avec Hell Fighter 17 pour donner naissance à Super C-17, avant d'être vaincu par Son Goku et C-18 (DBGT, ép. 41–47).",
         highlights: ["Fusionne en Super C-17."],
         firstVolume: null,
         lastVolume: null,
@@ -122,8 +154,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 64,
     defaultTimeline: "c18-dbz",
     timelines: [
-      { id: -12011, name: "C-18 DBZ", label: "C-18 DBZ", slug: "c18-dbz", seriesGroup: "c18-dbz", series: ["DBZ"] },
-      { id: -12012, name: "C-18 DBS", label: "C-18 DBS", slug: "c18-dbs", seriesGroup: "c18-dbs", series: ["DBS", "DBS_MANGA"] },
+      {
+        id: -12011,
+        name: "C-18 DBZ",
+        label: "C-18 DBZ",
+        slug: "c18-dbz",
+        seriesGroup: "c18-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12012,
+        name: "C-18 DBS",
+        label: "C-18 DBS",
+        slug: "c18-dbs",
+        seriesGroup: "c18-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -141,8 +187,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste puis alliée / épouse de Krilin",
         affiliation: "Guerriers Z",
-        summary: "Vainc facilement Vegeta Super Saiyan, est absorbée puis recrachée par Cell, épouse Krilin et participe au 25e Tenkaichi Budokai.",
-        article: "## Histoire\n\nRéveillée aux côtés de C-17, C-18 brise le bras de Vegeta Super Saiyan sur la route. Sauvée par Son Gohan lors des Cell Games et libérée de sa bombe interne par le vœu de Krilin, elle fonde une famille avec lui (Manga, Tome 29–42).",
+        summary:
+          "Vainc facilement Vegeta Super Saiyan, est absorbée puis recrachée par Cell, épouse Krilin et participe au 25e Tenkaichi Budokai.",
+        article:
+          "## Histoire\n\nRéveillée aux côtés de C-17, C-18 brise le bras de Vegeta Super Saiyan sur la route. Sauvée par Son Gohan lors des Cell Games et libérée de sa bombe interne par le vœu de Krilin, elle fonde une famille avec lui (Manga, Tome 29–42).",
         highlights: ["Domine Vegeta Super Saiyan.", "Épouse Krilin et donne naissance à Marron."],
         firstVolume: 29,
         lastVolume: 42,
@@ -165,9 +213,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Combattante de l'Univers 7",
         affiliation: "Univers 7",
-        summary: "Combat aux côtés de Krilin et C-17 au Tournoi du Pouvoir (éliminant Ribrianne) puis défend la Terre contre les forces de Moro.",
-        article: "## Histoire\n\nMembre de l'équipe de l'Univers 7 au Tournoi du Pouvoir, C-18 élimine Ribrianne et se sacrifie pour sauver C-17 d'une chute hors de l'arène, avant de défendre la Terre durant la saga Moro (DBS, Tome 6–14).",
-        highlights: ["Élimine Ribrianne au Tournoi du Pouvoir.", "Protège la Terre durant la saga Moro."],
+        summary:
+          "Combat aux côtés de Krilin et C-17 au Tournoi du Pouvoir (éliminant Ribrianne) puis défend la Terre contre les forces de Moro.",
+        article:
+          "## Histoire\n\nMembre de l'équipe de l'Univers 7 au Tournoi du Pouvoir, C-18 élimine Ribrianne et se sacrifie pour sauver C-17 d'une chute hors de l'arène, avant de défendre la Terre durant la saga Moro (DBS, Tome 6–14).",
+        highlights: [
+          "Élimine Ribrianne au Tournoi du Pouvoir.",
+          "Protège la Terre durant la saga Moro.",
+        ],
         firstVolume: 6,
         lastVolume: 14,
         firstEpisode: 91,
@@ -182,8 +235,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 15,
     defaultTimeline: "gotenks-dbz",
     timelines: [
-      { id: -12021, name: "Gotenks DBZ", label: "Gotenks DBZ", slug: "gotenks-dbz", seriesGroup: "gotenks-dbz", series: ["DBZ"] },
-      { id: -12022, name: "Gotenks DBS", label: "Gotenks DBS", slug: "gotenks-dbs", seriesGroup: "gotenks-dbs", series: ["DBS", "DBS_MANGA", "DBS_MOVIE"] },
+      {
+        id: -12021,
+        name: "Gotenks DBZ",
+        label: "Gotenks DBZ",
+        slug: "gotenks-dbz",
+        seriesGroup: "gotenks-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12022,
+        name: "Gotenks DBS",
+        label: "Gotenks DBS",
+        slug: "gotenks-dbs",
+        seriesGroup: "gotenks-dbs",
+        series: ["DBS", "DBS_MANGA", "DBS_MOVIE"],
+      },
     ],
     sagas: [
       {
@@ -201,9 +268,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Métamol (Goten + Trunks)",
         affiliation: "Guerriers Z",
-        summary: "Né de la danse de la fusion entre Son Goten et Trunks, Gotenks atteint le Super Saiyan 3 dans la Salle de l'Esprit et du Temps et invente le Super Ghost Kamikaze Attack contre Super Buu.",
-        article: "## Histoire\n\nInitiés à la fusion Métamol par Son Goku et Piccolo, Goten et Trunks forment Gotenks. Après des essais ratés, il déploie le Super Saiyan puis le **Super Saiyan 3** pour briser la dimension de la Salle du Temps et affronter Super Buu avant d'être absorbé (Manga, Tome 40–41).",
-        highlights: ["Atteint le Super Saiyan 3 par entraînement dans la Salle du Temps.", "Crée le Super Ghost Kamikaze Attack et le Galactic Donut."],
+        summary:
+          "Né de la danse de la fusion entre Son Goten et Trunks, Gotenks atteint le Super Saiyan 3 dans la Salle de l'Esprit et du Temps et invente le Super Ghost Kamikaze Attack contre Super Buu.",
+        article:
+          "## Histoire\n\nInitiés à la fusion Métamol par Son Goku et Piccolo, Goten et Trunks forment Gotenks. Après des essais ratés, il déploie le Super Saiyan puis le **Super Saiyan 3** pour briser la dimension de la Salle du Temps et affronter Super Buu avant d'être absorbé (Manga, Tome 40–41).",
+        highlights: [
+          "Atteint le Super Saiyan 3 par entraînement dans la Salle du Temps.",
+          "Crée le Super Ghost Kamikaze Attack et le Galactic Donut.",
+        ],
         firstVolume: 40,
         lastVolume: 42,
         firstEpisode: 251,
@@ -225,9 +297,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Métamol",
         affiliation: "Guerriers Z",
-        summary: "Intervient contre Beerus dans Battle of Gods, puis combat Cell Max sous sa forme ratée (Gotenks Gros) aux côtés de Gohan, Piccolo et Gamma 1 & 2 dans DBS: Super Hero.",
-        article: "## Histoire\n\nDans *Dragon Ball Super*, Gotenks tente d'arrêter Beerus sur le paquebot de Bulma, puis revient adolescent lors de la bataille contre Cell Max où une fusion imparfaite aide néanmoins à fissurer le crâne du monstre (DBS, Tome 1 & 23).",
-        highlights: ["Affronte Beerus (Battle of Gods).", "Fissure le crâne de Cell Max dans Super Hero."],
+        summary:
+          "Intervient contre Beerus dans Battle of Gods, puis combat Cell Max sous sa forme ratée (Gotenks Gros) aux côtés de Gohan, Piccolo et Gamma 1 & 2 dans DBS: Super Hero.",
+        article:
+          "## Histoire\n\nDans *Dragon Ball Super*, Gotenks tente d'arrêter Beerus sur le paquebot de Bulma, puis revient adolescent lors de la bataille contre Cell Max où une fusion imparfaite aide néanmoins à fissurer le crâne du monstre (DBS, Tome 1 & 23).",
+        highlights: [
+          "Affronte Beerus (Battle of Gods).",
+          "Fissure le crâne de Cell Max dans Super Hero.",
+        ],
         firstVolume: 1,
         lastVolume: 23,
         firstEpisode: 6,
@@ -242,8 +319,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 66,
     defaultTimeline: "vegetto-dbz",
     timelines: [
-      { id: -12031, name: "Vegetto DBZ", label: "Vegetto DBZ", slug: "vegetto-dbz", seriesGroup: "vegetto-dbz", series: ["DBZ"] },
-      { id: -12032, name: "Vegetto DBS", label: "Vegetto DBS", slug: "vegetto-dbs", seriesGroup: "vegetto-dbs", series: ["DBS", "DBS_MANGA"] },
+      {
+        id: -12031,
+        name: "Vegetto DBZ",
+        label: "Vegetto DBZ",
+        slug: "vegetto-dbz",
+        seriesGroup: "vegetto-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12032,
+        name: "Vegetto DBS",
+        label: "Vegetto DBS",
+        slug: "vegetto-dbs",
+        seriesGroup: "vegetto-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -261,9 +352,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Potara (Goku + Vegeta)",
         affiliation: "Guerriers Z",
-        summary: "Né des boucles Potara données par le Vieux Kaïōshin, Super Vegetto surclasse Buuhan de bout en bout (même transformé en bonbon) afin de se faire absorber volontairement et libérer ses proches.",
-        article: "## Histoire\n\nFusionné en urgence par Son Goku et Vegeta face à Super Buu (Gohan absorbé), Vegetto passe immédiatement en **Super Vegetto**. Il humilie Buuhan, combat encore sous forme de bonbon au café, puis active un bouclier pour pénétrer dans le corps de Buu et libérer Gohan, Goten, Trunks et Piccolo (Manga, Tome 42).",
-        highlights: ["Surclasse Buuhan en Super Vegetto.", "Continue à combattre transformé en bonbon."],
+        summary:
+          "Né des boucles Potara données par le Vieux Kaïōshin, Super Vegetto surclasse Buuhan de bout en bout (même transformé en bonbon) afin de se faire absorber volontairement et libérer ses proches.",
+        article:
+          "## Histoire\n\nFusionné en urgence par Son Goku et Vegeta face à Super Buu (Gohan absorbé), Vegetto passe immédiatement en **Super Vegetto**. Il humilie Buuhan, combat encore sous forme de bonbon au café, puis active un bouclier pour pénétrer dans le corps de Buu et libérer Gohan, Goten, Trunks et Piccolo (Manga, Tome 42).",
+        highlights: [
+          "Surclasse Buuhan en Super Vegetto.",
+          "Continue à combattre transformé en bonbon.",
+        ],
         firstVolume: 42,
         lastVolume: 42,
         firstEpisode: 268,
@@ -285,9 +381,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Potara (Goku + Vegeta)",
         affiliation: "Guerriers Z",
-        summary: "Refusionné avec les Potaras de Shin face à Zamasu Fusionné, Vegetto atteint le Super Saiyan Blue et déchaîne le Final Kamehameha avant que la puissance divine ne raccourcisse la limite d'une heure.",
-        article: "## Histoire\n\nDevant la puissance de Zamasu Fusionné, Goku et Vegeta utilisent les Potaras de Shin pour devenir **Vegetto Blue**. Il domine son adversaire avec son Épée d'Énergie et le Final Kamehameha mais se sépare prématurément à cause de l'immense dépense d'énergie (DBS, Tome 5, ép. 66).",
-        highlights: ["Atteint le Super Saiyan Blue face à Zamasu Fusionné.", "Déploie le Final Kamehameha."],
+        summary:
+          "Refusionné avec les Potaras de Shin face à Zamasu Fusionné, Vegetto atteint le Super Saiyan Blue et déchaîne le Final Kamehameha avant que la puissance divine ne raccourcisse la limite d'une heure.",
+        article:
+          "## Histoire\n\nDevant la puissance de Zamasu Fusionné, Goku et Vegeta utilisent les Potaras de Shin pour devenir **Vegetto Blue**. Il domine son adversaire avec son Épée d'Énergie et le Final Kamehameha mais se sépare prématurément à cause de l'immense dépense d'énergie (DBS, Tome 5, ép. 66).",
+        highlights: [
+          "Atteint le Super Saiyan Blue face à Zamasu Fusionné.",
+          "Déploie le Final Kamehameha.",
+        ],
         firstVolume: 5,
         lastVolume: 5,
         firstEpisode: 66,
@@ -302,9 +403,30 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 65,
     defaultTimeline: "gogeta-dbs",
     timelines: [
-      { id: -12041, name: "Gogeta DBZ (Fusions)", label: "Gogeta DBZ (Fusions)", slug: "gogeta-dbz", seriesGroup: "gogeta-dbz", series: ["DBZ"] },
-      { id: -12042, name: "Gogeta DBS (Broly)", label: "Gogeta DBS (Broly)", slug: "gogeta-dbs", seriesGroup: "gogeta-dbs", series: ["DBS_MOVIE", "DBS"] },
-      { id: -12043, name: "Gogeta DBGT (SSJ4)", label: "Gogeta DBGT (SSJ4)", slug: "gogeta-gt", seriesGroup: "gogeta-gt", series: ["DBGT"] },
+      {
+        id: -12041,
+        name: "Gogeta DBZ (Fusions)",
+        label: "Gogeta DBZ (Fusions)",
+        slug: "gogeta-dbz",
+        seriesGroup: "gogeta-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12042,
+        name: "Gogeta DBS (Broly)",
+        label: "Gogeta DBS (Broly)",
+        slug: "gogeta-dbs",
+        seriesGroup: "gogeta-dbs",
+        series: ["DBS_MOVIE", "DBS"],
+      },
+      {
+        id: -12043,
+        name: "Gogeta DBGT (SSJ4)",
+        label: "Gogeta DBGT (SSJ4)",
+        slug: "gogeta-gt",
+        seriesGroup: "gogeta-gt",
+        series: ["DBGT"],
+      },
     ],
     sagas: [
       {
@@ -322,8 +444,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Métamol (Goku + Vegeta)",
         affiliation: "Guerriers Z",
-        summary: "Apparu directement en Super Saiyan dans l'Au-delà, Super Gogeta anéantit la malice de Super Janemba d'un seul Soul Punisher (Stardust Breaker).",
-        article: "## Histoire\n\nAprès une tentative ratée (Veku), Goku et Vegeta réussissent la danse de la fusion face à Super Janemba. **Super Gogeta** neutralise immédiatement le démon et purifie son âme avec le *Soul Punisher* (Film DBZ 12 : *Fusions*).",
+        summary:
+          "Apparu directement en Super Saiyan dans l'Au-delà, Super Gogeta anéantit la malice de Super Janemba d'un seul Soul Punisher (Stardust Breaker).",
+        article:
+          "## Histoire\n\nAprès une tentative ratée (Veku), Goku et Vegeta réussissent la danse de la fusion face à Super Janemba. **Super Gogeta** neutralise immédiatement le démon et purifie son âme avec le *Soul Punisher* (Film DBZ 12 : *Fusions*).",
         highlights: ["Élimine Super Janemba avec le Soul Punisher."],
         firstVolume: null,
         lastVolume: null,
@@ -346,9 +470,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Métamol (Goku + Vegeta)",
         affiliation: "Guerriers Z",
-        summary: "Intégré au canon dans *DBS: Broly*, Gogeta combat Broly en Base, Super Saiyan puis Super Saiyan Blue, brisant même les dimensions avant que Cheelai ne téléporte Broly hors de danger.",
-        article: "## Histoire\n\nGuidés par Piccolo loin du champ de bataille, Goku et Vegeta réussissent la fusion au troisième essai. **Gogeta** choisit son propre nom, affronte Broly en SSJ puis le domine totalement en **Super Saiyan Blue** (Film *Dragon Ball Super: Broly*).",
-        highlights: ["Brise la réalité dimensionnelle en duel contre Broly.", "Domine Broly Full Power en Super Saiyan Blue."],
+        summary:
+          "Intégré au canon dans *DBS: Broly*, Gogeta combat Broly en Base, Super Saiyan puis Super Saiyan Blue, brisant même les dimensions avant que Cheelai ne téléporte Broly hors de danger.",
+        article:
+          "## Histoire\n\nGuidés par Piccolo loin du champ de bataille, Goku et Vegeta réussissent la fusion au troisième essai. **Gogeta** choisit son propre nom, affronte Broly en SSJ puis le domine totalement en **Super Saiyan Blue** (Film *Dragon Ball Super: Broly*).",
+        highlights: [
+          "Brise la réalité dimensionnelle en duel contre Broly.",
+          "Domine Broly Full Power en Super Saiyan Blue.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: null,
@@ -370,9 +499,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fusion Métamol (Goku SSJ4 + Vegeta SSJ4)",
         affiliation: "Guerriers Z",
-        summary: "Fusion de Goku et Vegeta en Super Saiyan 4 face à Omega Shenron, Gogeta SSJ4 inverse la sphère d'énergie négative et lance le Big Bang Kamehameha avant la fin prématurée de la fusion.",
-        article: "## Histoire\n\nDoté d'une puissance écrasante, **Gogeta Super Saiyan 4** joue avec Omega Shenron pour le pousser à lancer sa Minus Energy Power Ball afin de purifier l'atmosphère terrestre, avant de se séparer après 10 minutes (DBGT, ép. 60).",
-        highlights: ["Purifie l'énergie négative d'Omega Shenron.", "Déchaîne le Big Bang Kamehameha."],
+        summary:
+          "Fusion de Goku et Vegeta en Super Saiyan 4 face à Omega Shenron, Gogeta SSJ4 inverse la sphère d'énergie négative et lance le Big Bang Kamehameha avant la fin prématurée de la fusion.",
+        article:
+          "## Histoire\n\nDoté d'une puissance écrasante, **Gogeta Super Saiyan 4** joue avec Omega Shenron pour le pousser à lancer sa Minus Energy Power Ball afin de purifier l'atmosphère terrestre, avant de se séparer après 10 minutes (DBGT, ép. 60).",
+        highlights: [
+          "Purifie l'énergie négative d'Omega Shenron.",
+          "Déchaîne le Big Bang Kamehameha.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: 60,
@@ -387,8 +521,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 68,
     defaultTimeline: "broly-dbs",
     timelines: [
-      { id: -12051, name: "Broly DBS (Canon)", label: "Broly DBS (Canon)", slug: "broly-dbs", seriesGroup: "broly-dbs", series: ["DBS_MOVIE", "DBS_MANGA"] },
-      { id: -12052, name: "Broly DBZ (Films)", label: "Broly DBZ (Films)", slug: "broly-dbz", seriesGroup: "broly-dbz", series: ["DBZ"] },
+      {
+        id: -12051,
+        name: "Broly DBS (Canon)",
+        label: "Broly DBS (Canon)",
+        slug: "broly-dbs",
+        seriesGroup: "broly-dbs",
+        series: ["DBS_MOVIE", "DBS_MANGA"],
+      },
+      {
+        id: -12052,
+        name: "Broly DBZ (Films)",
+        label: "Broly DBZ (Films)",
+        slug: "broly-dbz",
+        seriesGroup: "broly-dbz",
+        series: ["DBZ"],
+      },
     ],
     sagas: [
       {
@@ -406,9 +554,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Saiyan exilé sur Vampa",
         affiliation: "Cheelai & Lemo",
-        summary: "Exilé enfant sur la planète Vampa par le Roi Vegeta, Broly est recueilli par Freezer et affronte Vegeta, Goku puis Gogeta dans un combat titanesque où sa puissance croît sans limite.",
-        article: "## Histoire\n\nRéécrit par Akira Toriyama pour *Dragon Ball Super: Broly*, ce Broly au cœur doux libère la puissance du Grand Singe sous forme humaine (*Ikari*), puis s'éveille au Super Saiyan à la mort de Paragus avant d'être sauvé par le vœu de Cheelai.",
-        highlights: ["Canalise la force d'Ōzaru sous forme humaine (Ikari).", "Affronte Goku, Vegeta, Golden Freezer et Gogeta Blue."],
+        summary:
+          "Exilé enfant sur la planète Vampa par le Roi Vegeta, Broly est recueilli par Freezer et affronte Vegeta, Goku puis Gogeta dans un combat titanesque où sa puissance croît sans limite.",
+        article:
+          "## Histoire\n\nRéécrit par Akira Toriyama pour *Dragon Ball Super: Broly*, ce Broly au cœur doux libère la puissance du Grand Singe sous forme humaine (*Ikari*), puis s'éveille au Super Saiyan à la mort de Paragus avant d'être sauvé par le vœu de Cheelai.",
+        highlights: [
+          "Canalise la force d'Ōzaru sous forme humaine (Ikari).",
+          "Affronte Goku, Vegeta, Golden Freezer et Gogeta Blue.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: null,
@@ -430,8 +583,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Allié en entraînement",
         affiliation: "Planète de Beerus (Goku & Vegeta)",
-        summary: "S'entraîne sur la planète de Beerus avec Goku et Vegeta pour contrôler sa colère, et parvient enfin à maintenir son Super Saiyan avec lucidité en observant Gohan Beast.",
-        article: "## Histoire\n\nDans l'épilogue de *DBS: Super Hero* (Manga DBS, Tome 24), Broly s'entraîne avec Goku et Vegeta, puis affronte Gohan Beast et réussit pour la première fois à maîtriser son Super Saiyan sans perdre la raison.",
+        summary:
+          "S'entraîne sur la planète de Beerus avec Goku et Vegeta pour contrôler sa colère, et parvient enfin à maintenir son Super Saiyan avec lucidité en observant Gohan Beast.",
+        article:
+          "## Histoire\n\nDans l'épilogue de *DBS: Super Hero* (Manga DBS, Tome 24), Broly s'entraîne avec Goku et Vegeta, puis affronte Gohan Beast et réussit pour la première fois à maîtriser son Super Saiyan sans perdre la raison.",
         highlights: ["Maîtrise le Super Saiyan sans perdre le contrôle (Tome 24)."],
         firstVolume: 21,
         lastVolume: 24,
@@ -454,9 +609,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste des films DBZ 8 & 10",
         affiliation: "Paragus (puis indépendant)",
-        summary: "Né le même jour que Son Goku avec 10 000 unités, le Broly des films DBZ brise le diadème de Paragus sur la Nouvelle Planète Vegeta et déchaîne sa forme de Super Saiyan Légendaire.",
-        article: "## Histoire\n\nAntagoniste emblématique de *Broly le Super Guerrier* et *Rivaux Dangereux*, Broly terrasse Goku, Vegeta, Gohan, Trunks et Piccolo en Super Saiyan Légendaire avant d'être vaincu par l'énergie combinée des Guerriers Z puis par le Kamehameha Familial.",
-        highlights: ["10 000 BP dès la naissance.", "Vaincu par le Kamehameha Familial dans le Retour de Broly."],
+        summary:
+          "Né le même jour que Son Goku avec 10 000 unités, le Broly des films DBZ brise le diadème de Paragus sur la Nouvelle Planète Vegeta et déchaîne sa forme de Super Saiyan Légendaire.",
+        article:
+          "## Histoire\n\nAntagoniste emblématique de *Broly le Super Guerrier* et *Rivaux Dangereux*, Broly terrasse Goku, Vegeta, Gohan, Trunks et Piccolo en Super Saiyan Légendaire avant d'être vaincu par l'énergie combinée des Guerriers Z puis par le Kamehameha Familial.",
+        highlights: [
+          "10 000 BP dès la naissance.",
+          "Vaincu par le Kamehameha Familial dans le Retour de Broly.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: null,
@@ -471,8 +631,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 18,
     defaultTimeline: "bardock-origines",
     timelines: [
-      { id: -12061, name: "Bardock (Planète Vegeta)", label: "Bardock (Planète Vegeta)", slug: "bardock-origines", seriesGroup: "bardock-origines", series: ["DBZ"] },
-      { id: -12062, name: "Bardock (DBS Granola)", label: "Bardock (DBS Granola)", slug: "bardock-dbs", seriesGroup: "bardock-dbs", series: ["DBS_MANGA"] },
+      {
+        id: -12061,
+        name: "Bardock (Planète Vegeta)",
+        label: "Bardock (Planète Vegeta)",
+        slug: "bardock-origines",
+        seriesGroup: "bardock-origines",
+        series: ["DBZ"],
+      },
+      {
+        id: -12062,
+        name: "Bardock (DBS Granola)",
+        label: "Bardock (DBS Granola)",
+        slug: "bardock-dbs",
+        seriesGroup: "bardock-dbs",
+        series: ["DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -490,9 +664,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Père de Son Goku et Raditz",
         affiliation: "Armée Saiyan",
-        summary: "Père de Son Goku, Bardock pressent la trahison de Freezer, envoie son fils Kakarot sur Terre avec Gine et affronte seul l'armée de Freezer en orbite de la planète Vegeta.",
-        article: "## Histoire\n\nApparu dans le manga original (Tome 26, chap. 307), le TV Special *Le Père de Son Gokū* et *Dragon Ball Minus / DBS: Broly*, Bardock tente jusqu'au bout de s'opposer à la destruction de la planète Vegeta par Freezer.",
-        highlights: ["Envoie Kakarot sur Terre avant la destruction de Vegeta.", "Affronte seul Freezer en orbite (Manga Tome 26)."],
+        summary:
+          "Père de Son Goku, Bardock pressent la trahison de Freezer, envoie son fils Kakarot sur Terre avec Gine et affronte seul l'armée de Freezer en orbite de la planète Vegeta.",
+        article:
+          "## Histoire\n\nApparu dans le manga original (Tome 26, chap. 307), le TV Special *Le Père de Son Gokū* et *Dragon Ball Minus / DBS: Broly*, Bardock tente jusqu'au bout de s'opposer à la destruction de la planète Vegeta par Freezer.",
+        highlights: [
+          "Envoie Kakarot sur Terre avant la destruction de Vegeta.",
+          "Affronte seul Freezer en orbite (Manga Tome 26).",
+        ],
         firstVolume: 26,
         lastVolume: 26,
         firstEpisode: null,
@@ -514,9 +693,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Sauveur de Granola et Monaito",
         affiliation: "Armée Saiyan (dissident)",
-        summary: "Quarante ans avant la saga Granola, Bardock épargne le jeune Granola et le Namekien Monaito sur la planète Céréale et bat Gas en duel, laissant son scouter et son souvenir à Goku.",
-        article: "## Histoire\n\nLe flashback de la saga Granola (Manga DBS, Tome 18–19) révèle comment Bardock a protégé Granola et Monaito face aux Heeters et vaincu Gas grâce à sa détermination absolue, permettant à Goku de retrouver la mémoire de ses parents.",
-        highlights: ["Sauve Granola et Monaito sur Céréale.", "Vainc Gas en duel singulier (DBS Tome 19)."],
+        summary:
+          "Quarante ans avant la saga Granola, Bardock épargne le jeune Granola et le Namekien Monaito sur la planète Céréale et bat Gas en duel, laissant son scouter et son souvenir à Goku.",
+        article:
+          "## Histoire\n\nLe flashback de la saga Granola (Manga DBS, Tome 18–19) révèle comment Bardock a protégé Granola et Monaito face aux Heeters et vaincu Gas grâce à sa détermination absolue, permettant à Goku de retrouver la mémoire de ses parents.",
+        highlights: [
+          "Sauve Granola et Monaito sur Céréale.",
+          "Vainc Gas en duel singulier (DBS Tome 19).",
+        ],
         firstVolume: 18,
         lastVolume: 19,
         firstEpisode: null,
@@ -531,7 +715,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 33,
     defaultTimeline: "beerus-dbs",
     timelines: [
-      { id: -12071, name: "Beerus DBS", label: "Beerus DBS", slug: "beerus-dbs", seriesGroup: "beerus-dbs", series: ["DBS", "DBS_MANGA"] },
+      {
+        id: -12071,
+        name: "Beerus DBS",
+        label: "Beerus DBS",
+        slug: "beerus-dbs",
+        seriesGroup: "beerus-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -549,8 +740,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste / Mentor divin",
         affiliation: "Univers 7",
-        summary: "Réveillé après 39 ans de sommeil à la recherche du Super Saiyan God, Beerus affronte Son Goku au-dessus de la Terre et décide finalement d'épargner la planète.",
-        article: "## Histoire\n\nDieu de la Destruction de l'Univers 7, Beerus terrasse Goku SSJ3 sur la planète de Kaïo, puis livre un combat cosmique contre Goku Super Saiyan God avant de s'attacher à la gastronomie terrestre (DBS, Tome 1).",
+        summary:
+          "Réveillé après 39 ans de sommeil à la recherche du Super Saiyan God, Beerus affronte Son Goku au-dessus de la Terre et décide finalement d'épargner la planète.",
+        article:
+          "## Histoire\n\nDieu de la Destruction de l'Univers 7, Beerus terrasse Goku SSJ3 sur la planète de Kaïo, puis livre un combat cosmique contre Goku Super Saiyan God avant de s'attacher à la gastronomie terrestre (DBS, Tome 1).",
         highlights: ["Introduit le royaume des dieux et le Super Saiyan God."],
         firstVolume: 1,
         lastVolume: 1,
@@ -573,9 +766,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Superviseur de l'Univers 7",
         affiliation: "Univers 7",
-        summary: "Affronte son frère jumeau Champa lors du tournoi U6/U7, efface Zamasu du présent par le Hakai, puis domine la bataille royale des Dieux de la Destruction dans le manga.",
-        article: "## Histoire\n\nDans le manga DBS, Beerus affronte simultanément plusieurs Dieux de la Destruction lors du match d'exhibition Zeno grâce à son ébauche d'Ultra Instinct (DBS, Tome 6).",
-        highlights: ["Efface Zamasu du présent via le Hakai.", "Domine le match d'exhibition des Dieux de la Destruction."],
+        summary:
+          "Affronte son frère jumeau Champa lors du tournoi U6/U7, efface Zamasu du présent par le Hakai, puis domine la bataille royale des Dieux de la Destruction dans le manga.",
+        article:
+          "## Histoire\n\nDans le manga DBS, Beerus affronte simultanément plusieurs Dieux de la Destruction lors du match d'exhibition Zeno grâce à son ébauche d'Ultra Instinct (DBS, Tome 6).",
+        highlights: [
+          "Efface Zamasu du présent via le Hakai.",
+          "Domine le match d'exhibition des Dieux de la Destruction.",
+        ],
         firstVolume: 2,
         lastVolume: 9,
         firstEpisode: 28,
@@ -597,9 +795,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Mentor de Vegeta (Hakai)",
         affiliation: "Univers 7",
-        summary: "Enseigne les principes de la Destruction à Vegeta (menant à l'Ultra Ego) et accueille Broly, Cheelai et Lemo sur sa planète.",
-        article: "## Histoire\n\nBeerus révèle à Vegeta que la voie des Dieux de la Destruction diffère de l'Ultra Instinct des Anges et lui offre une boucle d'oreille de destructeur (Manga DBS, Tome 16–24).",
-        highlights: ["Initie Vegeta à la Destruction (Ultra Ego).", "Héberge Broly et Cheelai sur sa planète."],
+        summary:
+          "Enseigne les principes de la Destruction à Vegeta (menant à l'Ultra Ego) et accueille Broly, Cheelai et Lemo sur sa planète.",
+        article:
+          "## Histoire\n\nBeerus révèle à Vegeta que la voie des Dieux de la Destruction diffère de l'Ultra Instinct des Anges et lui offre une boucle d'oreille de destructeur (Manga DBS, Tome 16–24).",
+        highlights: [
+          "Initie Vegeta à la Destruction (Ultra Ego).",
+          "Héberge Broly et Cheelai sur sa planète.",
+        ],
         firstVolume: 16,
         lastVolume: 24,
         firstEpisode: null,
@@ -614,7 +817,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 34,
     defaultTimeline: "whis-dbs",
     timelines: [
-      { id: -12081, name: "Whis DBS", label: "Whis DBS", slug: "whis-dbs", seriesGroup: "whis-dbs", series: ["DBS", "DBS_MANGA"] },
+      {
+        id: -12081,
+        name: "Whis DBS",
+        label: "Whis DBS",
+        slug: "whis-dbs",
+        seriesGroup: "whis-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -632,9 +842,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Maître et guide de Beerus, Goku & Vegeta",
         affiliation: "Anges / Univers 7",
-        summary: "Accompagne Beerus sur Terre, accepte d'entraîner Vegeta et Son Goku au ki divin et remonte le temps de trois minutes pour sauver la Terre face à Freezer.",
-        article: "## Histoire\n\nAnge serviteur et maître en arts martiaux de Beerus, Whis forme Goku et Vegeta au ki divin (Super Saiyan Blue) et pose dès la Résurrection de F les bases conceptuelles de l'Ultra Instinct.",
-        highlights: ["Entraîne Goku et Vegeta au ki divin.", "Remonte le temps de 3 minutes face à Freezer."],
+        summary:
+          "Accompagne Beerus sur Terre, accepte d'entraîner Vegeta et Son Goku au ki divin et remonte le temps de trois minutes pour sauver la Terre face à Freezer.",
+        article:
+          "## Histoire\n\nAnge serviteur et maître en arts martiaux de Beerus, Whis forme Goku et Vegeta au ki divin (Super Saiyan Blue) et pose dès la Résurrection de F les bases conceptuelles de l'Ultra Instinct.",
+        highlights: [
+          "Entraîne Goku et Vegeta au ki divin.",
+          "Remonte le temps de 3 minutes face à Freezer.",
+        ],
         firstVolume: 1,
         lastVolume: 2,
         firstEpisode: 1,
@@ -656,8 +871,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Mentor divin",
         affiliation: "Anges / Univers 7",
-        summary: "Guide Son Goku dans l'appropriation de son propre Ultra Instinct et supervise les entraînements sur la planète de Beerus avec Broly et Gohan.",
-        article: "## Histoire\n\nWhis explique à Goku les nuances de l'Ultra Instinct après le sacrifice de Merus et supervise la progression conjointe des Saiyans (Manga DBS, Tome 14–24).",
+        summary:
+          "Guide Son Goku dans l'appropriation de son propre Ultra Instinct et supervise les entraînements sur la planète de Beerus avec Broly et Gohan.",
+        article:
+          "## Histoire\n\nWhis explique à Goku les nuances de l'Ultra Instinct après le sacrifice de Merus et supervise la progression conjointe des Saiyans (Manga DBS, Tome 14–24).",
         highlights: ["Aide Goku à trouver son propre Ultra Instinct."],
         firstVolume: 14,
         lastVolume: 24,
@@ -673,9 +890,30 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 91,
     defaultTimeline: "pan-dbs",
     timelines: [
-      { id: -12091, name: "Pan DBS (Super Hero)", label: "Pan DBS (3 ans)", slug: "pan-dbs", seriesGroup: "pan-dbs", series: ["DBS_MOVIE", "DBS_MANGA"] },
-      { id: -12092, name: "Pan Fin DBZ", label: "Pan Fin DBZ (4 ans)", slug: "pan-dbz", seriesGroup: "pan-dbz", series: ["DBZ"] },
-      { id: -12093, name: "Pan DBGT", label: "Pan DBGT (Ado)", slug: "pan-gt", seriesGroup: "pan-gt", series: ["DBGT"] },
+      {
+        id: -12091,
+        name: "Pan DBS (Super Hero)",
+        label: "Pan DBS (3 ans)",
+        slug: "pan-dbs",
+        seriesGroup: "pan-dbs",
+        series: ["DBS_MOVIE", "DBS_MANGA"],
+      },
+      {
+        id: -12092,
+        name: "Pan Fin DBZ",
+        label: "Pan Fin DBZ (4 ans)",
+        slug: "pan-dbz",
+        seriesGroup: "pan-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12093,
+        name: "Pan DBGT",
+        label: "Pan DBGT (Ado)",
+        slug: "pan-gt",
+        seriesGroup: "pan-gt",
+        series: ["DBGT"],
+      },
     ],
     sagas: [
       {
@@ -693,9 +931,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fille de Gohan et Videl",
         affiliation: "Famille Son",
-        summary: "Entraînée par Piccolo à l'âge de 3 ans, Pan participe au stratagème destiné à réveiller l'esprit combatif de son père Gohan et apprend à voler face à l'Armée du Ruban Rouge.",
-        article: "## Histoire\n\nDéjà pleine d'énergie à 3 ans, Pan s'entraîne avec Piccolo et joue un rôle central dans *Dragon Ball Super: Super Hero*, maîtrisant le vol en plein combat (Manga DBS, Tome 21–23).",
-        highlights: ["S'entraîne avec Piccolo à 3 ans.", "Apprend à voler durant l'opération Super Hero."],
+        summary:
+          "Entraînée par Piccolo à l'âge de 3 ans, Pan participe au stratagème destiné à réveiller l'esprit combatif de son père Gohan et apprend à voler face à l'Armée du Ruban Rouge.",
+        article:
+          "## Histoire\n\nDéjà pleine d'énergie à 3 ans, Pan s'entraîne avec Piccolo et joue un rôle central dans *Dragon Ball Super: Super Hero*, maîtrisant le vol en plein combat (Manga DBS, Tome 21–23).",
+        highlights: [
+          "S'entraîne avec Piccolo à 3 ans.",
+          "Apprend à voler durant l'opération Super Hero.",
+        ],
         firstVolume: 21,
         lastVolume: 23,
         firstEpisode: null,
@@ -717,8 +960,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Combattante du 28e Tournoi",
         affiliation: "Famille Son",
-        summary: "À 4 ans, Pan participe au 28e Tenkaichi Budokai aux côtés de son grand-père Son Goku et terrasse son adversaire adulte Wild Tiger d'un seul coup.",
-        article: "## Histoire\n\nDans les derniers chapitres du manga original (Tome 42), Pan, âgée de 4 ans, fait le tour de la Terre en volant avec Goku et remporte son premier combat au 28e Tenkaichi Budokai.",
+        summary:
+          "À 4 ans, Pan participe au 28e Tenkaichi Budokai aux côtés de son grand-père Son Goku et terrasse son adversaire adulte Wild Tiger d'un seul coup.",
+        article:
+          "## Histoire\n\nDans les derniers chapitres du manga original (Tome 42), Pan, âgée de 4 ans, fait le tour de la Terre en volant avec Goku et remporte son premier combat au 28e Tenkaichi Budokai.",
         highlights: ["Participe au 28e Tenkaichi Budokai à 4 ans (Tome 42)."],
         firstVolume: 42,
         lastVolume: 42,
@@ -741,8 +986,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Co-protagoniste de DBGT",
         affiliation: "Guerriers Z",
-        summary: "Embarque clandestinement avec Goku et Trunks à la recherche des Black Star Dragon Balls, aide Goku à retrouver la raison en Golden Ōzaru pour devenir SSJ4 et combat les Dragons Maléfiques.",
-        article: "## Histoire\n\nCo-héroïne de *Dragon Ball GT*, Pan parcourt l'univers avec Goku et Trunks. Ses larmes permettent à Goku Golden Ōzaru de reprendre conscience et d'éveiller le **Super Saiyan 4** (DBGT, ép. 1–64).",
+        summary:
+          "Embarque clandestinement avec Goku et Trunks à la recherche des Black Star Dragon Balls, aide Goku à retrouver la raison en Golden Ōzaru pour devenir SSJ4 et combat les Dragons Maléfiques.",
+        article:
+          "## Histoire\n\nCo-héroïne de *Dragon Ball GT*, Pan parcourt l'univers avec Goku et Trunks. Ses larmes permettent à Goku Golden Ōzaru de reprendre conscience et d'éveiller le **Super Saiyan 4** (DBGT, ép. 1–64).",
         highlights: ["Déclenche l'éveil du Super Saiyan 4 de Goku grâce à son lien familial."],
         firstVolume: null,
         lastVolume: null,
@@ -758,9 +1005,30 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 923,
     defaultTimeline: "oob-dbz",
     timelines: [
-      { id: -12101, name: "Oob Fin DBZ", label: "Oob Fin DBZ", slug: "oob-dbz", seriesGroup: "oob-dbz", series: ["DBZ"] },
-      { id: -12102, name: "Oob DBS (Moro)", label: "Oob DBS (Moro)", slug: "oob-dbs", seriesGroup: "oob-dbs", series: ["DBS_MANGA"] },
-      { id: -12103, name: "Oob / Majuub DBGT", label: "Oob / Majuub DBGT", slug: "oob-gt", seriesGroup: "oob-gt", series: ["DBGT"] },
+      {
+        id: -12101,
+        name: "Oob Fin DBZ",
+        label: "Oob Fin DBZ",
+        slug: "oob-dbz",
+        seriesGroup: "oob-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12102,
+        name: "Oob DBS (Moro)",
+        label: "Oob DBS (Moro)",
+        slug: "oob-dbs",
+        seriesGroup: "oob-dbs",
+        series: ["DBS_MANGA"],
+      },
+      {
+        id: -12103,
+        name: "Oob / Majuub DBGT",
+        label: "Oob / Majuub DBGT",
+        slug: "oob-gt",
+        seriesGroup: "oob-gt",
+        series: ["DBGT"],
+      },
     ],
     sagas: [
       {
@@ -778,9 +1046,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Disciple de Son Goku",
         affiliation: "Village natal / Son Goku",
-        summary: "Réincarnation bonne de Kid Buu exaucée par Enma, le jeune Oob affronte Goku au 28e Tenkaichi Budokai et part s'entraîner avec lui pour protéger la Terre.",
-        article: "## Histoire\n\nDans les ultimes chapitres du manga (Tome 42), Son Goku provoque Oob pour libérer son potentiel enfoui, puis quitte le tournoi avec lui pour en faire son successeur.",
-        highlights: ["Réincarnation humaine de Kid Buu.", "Devient le disciple officiel de Son Goku (Tome 42)."],
+        summary:
+          "Réincarnation bonne de Kid Buu exaucée par Enma, le jeune Oob affronte Goku au 28e Tenkaichi Budokai et part s'entraîner avec lui pour protéger la Terre.",
+        article:
+          "## Histoire\n\nDans les ultimes chapitres du manga (Tome 42), Son Goku provoque Oob pour libérer son potentiel enfoui, puis quitte le tournoi avec lui pour en faire son successeur.",
+        highlights: [
+          "Réincarnation humaine de Kid Buu.",
+          "Devient le disciple officiel de Son Goku (Tome 42).",
+        ],
         firstVolume: 42,
         lastVolume: 42,
         firstEpisode: 289,
@@ -802,8 +1075,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Soutien décisif à distance",
         affiliation: "Terre",
-        summary: "Guidé par le Grand Kaïōshin, le jeune Oob envoie son gigantesque ki divin à Goku, rechargeant instantanément son Ultra Instinct pour vaincre Moro.",
-        article: "## Histoire\n\nLe manga *Dragon Ball Super* (Tome 15) révèle qu'Oob a hérité du ki divin du Grand Kaïōshin : un seul don d'énergie suffit à restaurer pleinement Goku Ultra Instinct.",
+        summary:
+          "Guidé par le Grand Kaïōshin, le jeune Oob envoie son gigantesque ki divin à Goku, rechargeant instantanément son Ultra Instinct pour vaincre Moro.",
+        article:
+          "## Histoire\n\nLe manga *Dragon Ball Super* (Tome 15) révèle qu'Oob a hérité du ki divin du Grand Kaïōshin : un seul don d'énergie suffit à restaurer pleinement Goku Ultra Instinct.",
         highlights: ["Transmet un ki divin massif permettant de vaincre Moro (DBS Tome 15)."],
         firstVolume: 15,
         lastVolume: 15,
@@ -826,8 +1101,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Défenseur de la Terre",
         affiliation: "Guerriers Z",
-        summary: "Après cinq ans d'entraînement avec Goku, Oob fusionne définitivement avec Mr. Buu face à Baby Vegeta pour devenir Majuub.",
-        article: "## Histoire\n\nAu début de *Dragon Ball GT*, Oob achève son entraînement avec Goku. Face à Super Baby 2, il fusionne avec Mr. Buu pour devenir **Majuub**, puis combat Super C-17 et Omega Shenron (DBGT, ép. 1–64).",
+        summary:
+          "Après cinq ans d'entraînement avec Goku, Oob fusionne définitivement avec Mr. Buu face à Baby Vegeta pour devenir Majuub.",
+        article:
+          "## Histoire\n\nAu début de *Dragon Ball GT*, Oob achève son entraînement avec Goku. Face à Super Baby 2, il fusionne avec Mr. Buu pour devenir **Majuub**, puis combat Super C-17 et Omega Shenron (DBGT, ép. 1–64).",
         highlights: ["Fusionne avec Mr. Buu pour devenir Majuub."],
         firstVolume: null,
         lastVolume: null,
@@ -843,8 +1120,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 21,
     defaultTimeline: "dende-dbz",
     timelines: [
-      { id: -12111, name: "Dende DBZ", label: "Dende DBZ", slug: "dende-dbz", seriesGroup: "dende-dbz", series: ["DBZ"] },
-      { id: -12112, name: "Dende DBS & Daima", label: "Dende DBS & Daima", slug: "dende-dbs", seriesGroup: "dende-dbs", series: ["DBS_MANGA", "DB_DAIMA"] },
+      {
+        id: -12111,
+        name: "Dende DBZ",
+        label: "Dende DBZ",
+        slug: "dende-dbz",
+        seriesGroup: "dende-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12112,
+        name: "Dende DBS & Daima",
+        label: "Dende DBS & Daima",
+        slug: "dende-dbs",
+        seriesGroup: "dende-dbs",
+        series: ["DBS_MANGA", "DB_DAIMA"],
+      },
     ],
     sagas: [
       {
@@ -862,8 +1153,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Allié sur Namek",
         affiliation: "Namek",
-        summary: "Sauvé de Dodoria par Gohan et Krilin, le jeune Dende les conduit chez le Grand Chef, invoque Polunga et soigne les combattants face à Freezer avant d'être tué puis ressuscité.",
-        article: "## Histoire\n\nJeune Namekien du clan du Dragon, Dende utilise son don de guérison sur Gohan, Krilin, Piccolo et Vegeta durant la bataille contre Freezer (Manga, Tome 21–26).",
+        summary:
+          "Sauvé de Dodoria par Gohan et Krilin, le jeune Dende les conduit chez le Grand Chef, invoque Polunga et soigne les combattants face à Freezer avant d'être tué puis ressuscité.",
+        article:
+          "## Histoire\n\nJeune Namekien du clan du Dragon, Dende utilise son don de guérison sur Gohan, Krilin, Piccolo et Vegeta durant la bataille contre Freezer (Manga, Tome 21–26).",
         highlights: ["Invoque Polunga en langue Namek.", "Soigne les Guerriers Z face à Freezer."],
         firstVolume: 21,
         lastVolume: 27,
@@ -886,9 +1179,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Dieu de la Terre",
         affiliation: "Palais de Dieu",
-        summary: "Recruté par Goku avant les Cell Games pour devenir le nouveau Dieu de la Terre, Dende réactive Shenron et aide les survivants durant la saga Majin Boo.",
-        article: "## Histoire\n\nChoisi pour remplacer Kami après sa fusion avec Piccolo, Dende recrée les Dragon Balls terrestres (désormais capables d'exaucer deux vœux) et grandit au Palais de Dieu jusqu'à la fin de la saga Majin Boo (Manga, Tome 33–42).",
-        highlights: ["Devient le nouveau Dieu de la Terre.", "Améliore les Dragon Balls terrestres."],
+        summary:
+          "Recruté par Goku avant les Cell Games pour devenir le nouveau Dieu de la Terre, Dende réactive Shenron et aide les survivants durant la saga Majin Boo.",
+        article:
+          "## Histoire\n\nChoisi pour remplacer Kami après sa fusion avec Piccolo, Dende recrée les Dragon Balls terrestres (désormais capables d'exaucer deux vœux) et grandit au Palais de Dieu jusqu'à la fin de la saga Majin Boo (Manga, Tome 33–42).",
+        highlights: [
+          "Devient le nouveau Dieu de la Terre.",
+          "Améliore les Dragon Balls terrestres.",
+        ],
         firstVolume: 33,
         lastVolume: 42,
         firstEpisode: 172,
@@ -910,9 +1208,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Dieu de la Terre",
         affiliation: "Palais de Dieu",
-        summary: "Améliore Shenron dans *DBS: Super Hero* (permettant l'éveil d'Orange Piccolo) et est rajeuni en bébé puis enlevé par Gomah au début de *Dragon Ball Daima*.",
-        article: "## Histoire\n\nDans *DBS: Super Hero*, Dende met à jour Shenron à la demande de Piccolo. Dans *Dragon Ball Daima*, son enlèvement par le roi Gomah déclenche l'expédition vers le Royaume des Démons.",
-        highlights: ["Améliore Shenron dans DBS: Super Hero.", "Enlevé par Gomah dans Dragon Ball Daima."],
+        summary:
+          "Améliore Shenron dans *DBS: Super Hero* (permettant l'éveil d'Orange Piccolo) et est rajeuni en bébé puis enlevé par Gomah au début de *Dragon Ball Daima*.",
+        article:
+          "## Histoire\n\nDans *DBS: Super Hero*, Dende met à jour Shenron à la demande de Piccolo. Dans *Dragon Ball Daima*, son enlèvement par le roi Gomah déclenche l'expédition vers le Royaume des Démons.",
+        highlights: [
+          "Améliore Shenron dans DBS: Super Hero.",
+          "Enlevé par Gomah dans Dragon Ball Daima.",
+        ],
         firstVolume: 12,
         lastVolume: 21,
         firstEpisode: null,
@@ -927,8 +1230,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 73,
     defaultTimeline: "shin-dbz",
     timelines: [
-      { id: -12121, name: "Kaïōshin DBZ", label: "Kaïōshin DBZ", slug: "shin-dbz", seriesGroup: "shin-dbz", series: ["DBZ"] },
-      { id: -12122, name: "Kaïōshin DBS & Daima", label: "Kaïōshin DBS & Daima", slug: "shin-dbs", seriesGroup: "shin-dbs", series: ["DBS", "DB_DAIMA"] },
+      {
+        id: -12121,
+        name: "Kaïōshin DBZ",
+        label: "Kaïōshin DBZ",
+        slug: "shin-dbz",
+        seriesGroup: "shin-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12122,
+        name: "Kaïōshin DBS & Daima",
+        label: "Kaïōshin DBS & Daima",
+        slug: "shin-dbs",
+        seriesGroup: "shin-dbs",
+        series: ["DBS", "DB_DAIMA"],
+      },
     ],
     sagas: [
       {
@@ -946,9 +1263,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Kaïōshin de l'Univers 7",
         affiliation: "Kaiōshinkai",
-        summary: "Descend sur Terre au 25e Tenkaichi Budokai pour empêcher le réveil de Majin Buu, emmène Gohan au Kaiōshinkai et fusionne involontairement avec Kibito.",
-        article: "## Histoire\n\nDernier survivant des Kaïōshin face à Kid Buu, Shin recrute les Guerriers Z contre Babidi, brise la Z-Sword avec Gohan (libérant le Vieux Kaïōshin) et remet les Potaras à Goku (Manga, Tome 37–42).",
-        highlights: ["Alerte les Guerriers Z sur la menace Majin Buu.", "Fusionne avec Kibito en Kibito-Shin."],
+        summary:
+          "Descend sur Terre au 25e Tenkaichi Budokai pour empêcher le réveil de Majin Buu, emmène Gohan au Kaiōshinkai et fusionne involontairement avec Kibito.",
+        article:
+          "## Histoire\n\nDernier survivant des Kaïōshin face à Kid Buu, Shin recrute les Guerriers Z contre Babidi, brise la Z-Sword avec Gohan (libérant le Vieux Kaïōshin) et remet les Potaras à Goku (Manga, Tome 37–42).",
+        highlights: [
+          "Alerte les Guerriers Z sur la menace Majin Buu.",
+          "Fusionne avec Kibito en Kibito-Shin.",
+        ],
         firstVolume: 37,
         lastVolume: 42,
         firstEpisode: 213,
@@ -970,9 +1292,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Kaïōshin de l'Univers 7 / Compagnon dans Daima",
         affiliation: "Univers 7",
-        summary: "Défusionné de Kibito grâce aux Dragon Balls de Namek, Shin accompagne Goku dans le futur contre Zamasu, supervise l'Univers 7 au Tournoi du Pouvoir et guide Goku dans le Royaume des Démons (*Daima*).",
-        article: "## Histoire\n\nDéfusionné dans *DBS*, Shin prête ses Potaras pour former Vegetto Blue. Dans *Dragon Ball Daima*, son origine Glind est révélée et il voyage aux côtés de Goku Mini.",
-        highlights: ["Prête ses Potaras pour Vegetto Blue.", "Origine Glind révélée dans Dragon Ball Daima."],
+        summary:
+          "Défusionné de Kibito grâce aux Dragon Balls de Namek, Shin accompagne Goku dans le futur contre Zamasu, supervise l'Univers 7 au Tournoi du Pouvoir et guide Goku dans le Royaume des Démons (*Daima*).",
+        article:
+          "## Histoire\n\nDéfusionné dans *DBS*, Shin prête ses Potaras pour former Vegetto Blue. Dans *Dragon Ball Daima*, son origine Glind est révélée et il voyage aux côtés de Goku Mini.",
+        highlights: [
+          "Prête ses Potaras pour Vegetto Blue.",
+          "Origine Glind révélée dans Dragon Ball Daima.",
+        ],
         firstVolume: 3,
         lastVolume: 9,
         firstEpisode: 47,
@@ -987,7 +1314,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 108,
     defaultTimeline: "goku-black-dbs",
     timelines: [
-      { id: -12131, name: "Goku Black DBS", label: "Goku Black DBS", slug: "goku-black-dbs", seriesGroup: "goku-black-dbs", series: ["DBS", "DBS_MANGA"] },
+      {
+        id: -12131,
+        name: "Goku Black DBS",
+        label: "Goku Black DBS",
+        slug: "goku-black-dbs",
+        seriesGroup: "goku-black-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -1005,9 +1339,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal",
         affiliation: "Plan Zéro Mortel",
-        summary: "Zamasu ayant échangé son corps avec Son Goku via les Super Dragon Balls, Goku Black ravage la Terre du Futur et affronte Trunks, Goku et Vegeta en progressant à chaque blessure.",
-        article: "## Histoire\n\nDans le manga DBS (Tome 3–4), Goku Black utilise d'abord le Super Saiyan doré face à Vegeta Super Saiyan 2 avant d'être soigné par Zamasu du Futur et d'éveiller le Super Saiyan Rosé.",
-        highlights: ["S'empare du corps de Goku via les Super Dragon Balls.", "Utilise le Super Saiyan classique dans le manga DBS."],
+        summary:
+          "Zamasu ayant échangé son corps avec Son Goku via les Super Dragon Balls, Goku Black ravage la Terre du Futur et affronte Trunks, Goku et Vegeta en progressant à chaque blessure.",
+        article:
+          "## Histoire\n\nDans le manga DBS (Tome 3–4), Goku Black utilise d'abord le Super Saiyan doré face à Vegeta Super Saiyan 2 avant d'être soigné par Zamasu du Futur et d'éveiller le Super Saiyan Rosé.",
+        highlights: [
+          "S'empare du corps de Goku via les Super Dragon Balls.",
+          "Utilise le Super Saiyan classique dans le manga DBS.",
+        ],
         firstVolume: 3,
         lastVolume: 4,
         firstEpisode: 47,
@@ -1029,8 +1368,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal",
         affiliation: "Plan Zéro Mortel",
-        summary: "Éveille la version divine du Super Saiyan Blue — le Super Saiyan Rosé —, façonne une lame et une faux de ki, puis fusionne avec Zamasu du Futur par les Potaras.",
-        article: "## Histoire\n\nParce que son âme est originellement celle d'un dieu, le Super Saiyan divin de Goku Black prend une teinte rosée. Il domine Goku et Vegeta avant de fusionner avec Zamasu (DBS, Tome 4–5, ép. 56–64).",
+        summary:
+          "Éveille la version divine du Super Saiyan Blue — le Super Saiyan Rosé —, façonne une lame et une faux de ki, puis fusionne avec Zamasu du Futur par les Potaras.",
+        article:
+          "## Histoire\n\nParce que son âme est originellement celle d'un dieu, le Super Saiyan divin de Goku Black prend une teinte rosée. Il domine Goku et Vegeta avant de fusionner avec Zamasu (DBS, Tome 4–5, ép. 56–64).",
         highlights: ["Éveille le Super Saiyan Rosé.", "Fusionne avec Zamasu du Futur."],
         firstVolume: 4,
         lastVolume: 5,
@@ -1046,7 +1387,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 114,
     defaultTimeline: "zamasu-dbs",
     timelines: [
-      { id: -12141, name: "Zamasu DBS", label: "Zamasu DBS", slug: "zamasu-dbs", seriesGroup: "zamasu-dbs", series: ["DBS", "DBS_MANGA"] },
+      {
+        id: -12141,
+        name: "Zamasu DBS",
+        label: "Zamasu DBS",
+        slug: "zamasu-dbs",
+        seriesGroup: "zamasu-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
     ],
     sagas: [
       {
@@ -1064,8 +1412,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Apprenti de Gowasu",
         affiliation: "Univers 10",
-        summary: "Disciple de Gowasu obsédé par la violence des mortels, Zamasu conçoit le Plan Zéro Mortel avant d'être effacé dans le présent par Beerus.",
-        article: "## Histoire\n\nConvaincu que les mortels souillent la création divine, Zamasu tente d'assassiner Gowasu pour s'emparer des Anneaux du Temps, avant d'être neutralisé par le Hakai de Beerus dans la ligne présente (DBS, Tome 3).",
+        summary:
+          "Disciple de Gowasu obsédé par la violence des mortels, Zamasu conçoit le Plan Zéro Mortel avant d'être effacé dans le présent par Beerus.",
+        article:
+          "## Histoire\n\nConvaincu que les mortels souillent la création divine, Zamasu tente d'assassiner Gowasu pour s'emparer des Anneaux du Temps, avant d'être neutralisé par le Hakai de Beerus dans la ligne présente (DBS, Tome 3).",
         highlights: ["Conçoit le Plan Zéro Mortel."],
         firstVolume: 3,
         lastVolume: 3,
@@ -1088,9 +1438,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal",
         affiliation: "Plan Zéro Mortel",
-        summary: "Rendu immortel par les Super Dragon Balls, il s'allie à Goku Black et fusionne avec lui pour affronter Vegetto Blue et Trunks jusqu'à l'intervention de Zeno du Futur.",
-        article: "## Histoire\n\nAllié à son double Goku Black, Zamasu du Futur utilise son immortalité pour encaisser les coups puis fusionne par Potaras en **Zamasu Fusionné** (DBS, Tome 4–5).",
-        highlights: ["Immortalité absolue accordée par Super Shenron.", "Fusionne avec Goku Black en Zamasu Fusionné."],
+        summary:
+          "Rendu immortel par les Super Dragon Balls, il s'allie à Goku Black et fusionne avec lui pour affronter Vegetto Blue et Trunks jusqu'à l'intervention de Zeno du Futur.",
+        article:
+          "## Histoire\n\nAllié à son double Goku Black, Zamasu du Futur utilise son immortalité pour encaisser les coups puis fusionne par Potaras en **Zamasu Fusionné** (DBS, Tome 4–5).",
+        highlights: [
+          "Immortalité absolue accordée par Super Shenron.",
+          "Fusionne avec Goku Black en Zamasu Fusionné.",
+        ],
         firstVolume: 4,
         lastVolume: 5,
         firstEpisode: 56,
@@ -1105,7 +1460,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 89,
     defaultTimeline: "super-buu-dbz",
     timelines: [
-      { id: -12151, name: "Super Buu DBZ", label: "Super Buu DBZ", slug: "super-buu-dbz", seriesGroup: "super-buu-dbz", series: ["DBZ"] },
+      {
+        id: -12151,
+        name: "Super Buu DBZ",
+        label: "Super Buu DBZ",
+        slug: "super-buu-dbz",
+        seriesGroup: "super-buu-dbz",
+        series: ["DBZ"],
+      },
     ],
     sagas: [
       {
@@ -1123,8 +1485,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal",
         affiliation: "Aucune",
-        summary: "Forme maléfique née de l'absorption de Good Buu par Evil Buu ; extermine l'humanité et affronte Gotenks SSJ3 puis Gohan Ultime.",
-        article: "## Histoire\n\nSuper Buu détruit l'humanité depuis le Palais de Dieu, brise la dimension de la Salle du Temps par un cri et affronte Gotenks SSJ3 (Manga, Tome 40–41).",
+        summary:
+          "Forme maléfique née de l'absorption de Good Buu par Evil Buu ; extermine l'humanité et affronte Gotenks SSJ3 puis Gohan Ultime.",
+        article:
+          "## Histoire\n\nSuper Buu détruit l'humanité depuis le Palais de Dieu, brise la dimension de la Salle du Temps par un cri et affronte Gotenks SSJ3 (Manga, Tome 40–41).",
         highlights: ["Extermine l'humanité.", "Duel dans la Salle du Temps contre Gotenks SSJ3."],
         firstVolume: 40,
         lastVolume: 41,
@@ -1147,8 +1511,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal",
         affiliation: "Aucune",
-        summary: "Absorbe Gotenks SSJ3 et Piccolo, dominant aisément Gohan Ultime jusqu'à l'expiration de la fusion.",
-        article: "## Histoire\n\nCombinant la force de Gotenks SSJ3 et l'intelligence de Piccolo, Buutenks surclasse Gohan Ultime (Manga, Tome 41–42).",
+        summary:
+          "Absorbe Gotenks SSJ3 et Piccolo, dominant aisément Gohan Ultime jusqu'à l'expiration de la fusion.",
+        article:
+          "## Histoire\n\nCombinant la force de Gotenks SSJ3 et l'intelligence de Piccolo, Buutenks surclasse Gohan Ultime (Manga, Tome 41–42).",
         highlights: ["Absorbe Gotenks SSJ3 et Piccolo."],
         firstVolume: 41,
         lastVolume: 42,
@@ -1171,8 +1537,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal",
         affiliation: "Aucune",
-        summary: "Absorbe Son Gohan Ultime et affronte Super Vegetto avant que Goku et Vegeta ne libèrent les guerriers absorbés de son corps.",
-        article: "## Histoire\n\nForme la plus savante de Super Buu, Buuhan affronte Super Vegetto et menace de faire s'effondrer les dimensions (Manga, Tome 42).",
+        summary:
+          "Absorbe Son Gohan Ultime et affronte Super Vegetto avant que Goku et Vegeta ne libèrent les guerriers absorbés de son corps.",
+        article:
+          "## Histoire\n\nForme la plus savante de Super Buu, Buuhan affronte Super Vegetto et menace de faire s'effondrer les dimensions (Manga, Tome 42).",
         highlights: ["Absorbe Gohan Ultime.", "Affronte Super Vegetto."],
         firstVolume: 42,
         lastVolume: 42,
@@ -1186,7 +1554,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 90,
     defaultTimeline: "kid-buu-dbz",
     timelines: [
-      { id: -12161, name: "Kid Buu DBZ", label: "Kid Buu DBZ", slug: "kid-buu-dbz", seriesGroup: "kid-buu-dbz", series: ["DBZ"] },
+      {
+        id: -12161,
+        name: "Kid Buu DBZ",
+        label: "Kid Buu DBZ",
+        slug: "kid-buu-dbz",
+        seriesGroup: "kid-buu-dbz",
+        series: ["DBZ"],
+      },
     ],
     sagas: [
       {
@@ -1204,8 +1579,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste final de DBZ",
         affiliation: "Aucune",
-        summary: "Lorsque Vegeta détache Good Buu du corps de Super Buu, Majin Buu retrouve sa forme originelle incontrôlable et détruit immédiatement la Terre.",
-        article: "## Histoire\n\nRevenu à sa forme originelle pure et dénuée de raison, Kid Buu détruit la Terre sans hésitation puis se téléporte au Kaiōshinkai (Manga, Tome 42).",
+        summary:
+          "Lorsque Vegeta détache Good Buu du corps de Super Buu, Majin Buu retrouve sa forme originelle incontrôlable et détruit immédiatement la Terre.",
+        article:
+          "## Histoire\n\nRevenu à sa forme originelle pure et dénuée de raison, Kid Buu détruit la Terre sans hésitation puis se téléporte au Kaiōshinkai (Manga, Tome 42).",
         highlights: ["Détruit la Terre quelques instants après sa réapparition."],
         firstVolume: 42,
         lastVolume: 42,
@@ -1228,9 +1605,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste final de DBZ",
         affiliation: "Aucune",
-        summary: "Livre l'ultime combat de *Dragon Ball* sur le Kaiōshinkai contre Goku SSJ3, Vegeta et Good Buu, avant d'être désintégré par le Super Genki Dama et réincarné en Oob.",
-        article: "## Histoire\n\nAu terme d'un affrontement acharné sur la planète des Kaïōshin, Kid Buu est annihilé par le Super Genki Dama alimenté par toute la Terre grâce à l'appel de Mr. Satan (Manga, Tome 42).",
-        highlights: ["Duel final contre Goku SSJ3, Vegeta et Good Buu.", "Désintégré par le Super Genki Dama."],
+        summary:
+          "Livre l'ultime combat de *Dragon Ball* sur le Kaiōshinkai contre Goku SSJ3, Vegeta et Good Buu, avant d'être désintégré par le Super Genki Dama et réincarné en Oob.",
+        article:
+          "## Histoire\n\nAu terme d'un affrontement acharné sur la planète des Kaïōshin, Kid Buu est annihilé par le Super Genki Dama alimenté par toute la Terre grâce à l'appel de Mr. Satan (Manga, Tome 42).",
+        highlights: [
+          "Duel final contre Goku SSJ3, Vegeta et Good Buu.",
+          "Désintégré par le Super Genki Dama.",
+        ],
         firstVolume: 42,
         lastVolume: 42,
         firstEpisode: 279,
@@ -1244,7 +1626,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 106,
     defaultTimeline: "hit-dbs",
-    timelines: [{ id: -12171, name: "Hit DBS", label: "Hit DBS", slug: "hit-dbs", seriesGroup: "hit-dbs", series: ["DBS", "DBS_MANGA"] }],
+    timelines: [
+      {
+        id: -12171,
+        name: "Hit DBS",
+        label: "Hit DBS",
+        slug: "hit-dbs",
+        seriesGroup: "hit-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
+    ],
     sagas: [
       {
         slug: "hit-u6",
@@ -1261,8 +1652,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Assassin légendaire de l'Univers 6",
         affiliation: "Univers 6",
-        summary: "Assassin millénaire de l'Univers 6, Hit bat Vegeta SSB grâce à son Saut Temporel (Tokitobashi) et livre un duel d'anthologie face à Son Goku.",
-        article: "## Histoire\n\nCombattant d'élite de l'équipe de Champa, Hit fait progresser son Tokitobashi en plein combat face à Son Goku avant de laisser Monaka remporter le tournoi par respect (DBS, Tome 2).",
+        summary:
+          "Assassin millénaire de l'Univers 6, Hit bat Vegeta SSB grâce à son Saut Temporel (Tokitobashi) et livre un duel d'anthologie face à Son Goku.",
+        article:
+          "## Histoire\n\nCombattant d'élite de l'équipe de Champa, Hit fait progresser son Tokitobashi en plein combat face à Son Goku avant de laisser Monaka remporter le tournoi par respect (DBS, Tome 2).",
         highlights: ["Vainc Vegeta SSB.", "Fait évoluer son Saut Temporel face à Goku."],
         firstVolume: 2,
         lastVolume: 2,
@@ -1285,8 +1678,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Capitaine de l'Univers 6",
         affiliation: "Univers 6",
-        summary: "Affronte Dyspo puis Jiren au Tournoi du Pouvoir, parvenant à immobiliser ce dernier dans sa cage temporelle avant d'être éliminé.",
-        article: "## Histoire\n\nLeader de l'Univers 6 au Tournoi du Pouvoir, Hit tente un assaut frontal sur Jiren afin d'offrir une ouverture aux autres univers (DBS, Tome 7–8).",
+        summary:
+          "Affronte Dyspo puis Jiren au Tournoi du Pouvoir, parvenant à immobiliser ce dernier dans sa cage temporelle avant d'être éliminé.",
+        article:
+          "## Histoire\n\nLeader de l'Univers 6 au Tournoi du Pouvoir, Hit tente un assaut frontal sur Jiren afin d'offrir une ouverture aux autres univers (DBS, Tome 7–8).",
         highlights: ["Immobilise brièvement Jiren grâce à sa technique temporelle."],
         firstVolume: 7,
         lastVolume: 8,
@@ -1299,7 +1694,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 38,
     defaultTimeline: "jiren-dbs",
-    timelines: [{ id: -12181, name: "Jiren DBS", label: "Jiren DBS", slug: "jiren-dbs", seriesGroup: "jiren-dbs", series: ["DBS", "DBS_MANGA"] }],
+    timelines: [
+      {
+        id: -12181,
+        name: "Jiren DBS",
+        label: "Jiren DBS",
+        slug: "jiren-dbs",
+        seriesGroup: "jiren-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
+    ],
     sagas: [
       {
         slug: "jiren-top-base",
@@ -1316,8 +1720,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste principal du Tournoi",
         affiliation: "Univers 11 / Pride Troopers",
-        summary: "Mortel plus puissant que son propre Dieu de la Destruction, Jiren domine facilement Goku Blue, Hit et Vegeta avant l'éveil de l'Ultra Instinct.",
-        article: "## Histoire\n\nGuerrier solitaire des Pride Troopers, Jiren repousse le Genki Dama de Goku d'un simple regard et neutralise Hit avant d'affronter Goku Ultra Instinct Sign (DBS, Tome 6–8).",
+        summary:
+          "Mortel plus puissant que son propre Dieu de la Destruction, Jiren domine facilement Goku Blue, Hit et Vegeta avant l'éveil de l'Ultra Instinct.",
+        article:
+          "## Histoire\n\nGuerrier solitaire des Pride Troopers, Jiren repousse le Genki Dama de Goku d'un simple regard et neutralise Hit avant d'affronter Goku Ultra Instinct Sign (DBS, Tome 6–8).",
         highlights: ["Plus fort que Vermoudh.", "Repousse le Genki Dama d'un regard."],
         firstVolume: 6,
         lastVolume: 8,
@@ -1340,9 +1746,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Combattant final de l'Univers 11",
         affiliation: "Univers 11 / Pride Troopers",
-        summary: "Poussé dans ses retranchements par Goku Ultra Instinct Maîtrisé, Jiren brise ses propres limites avant d'être éliminé par l'alliance finale de Goku et Freezer.",
-        article: "## Histoire\n\nEn libérant toute sa puissance cachée, Jiren tient tête à Goku Ultra Instinct Maîtrisé, avant de succomber au travail d'équipe de Goku, Freezer et C-17 (DBS, Tome 9, ép. 130–131).",
-        highlights: ["Tient tête à Goku Ultra Instinct Maîtrisé.", "Vaincu par l'alliance Goku, Freezer et C-17."],
+        summary:
+          "Poussé dans ses retranchements par Goku Ultra Instinct Maîtrisé, Jiren brise ses propres limites avant d'être éliminé par l'alliance finale de Goku et Freezer.",
+        article:
+          "## Histoire\n\nEn libérant toute sa puissance cachée, Jiren tient tête à Goku Ultra Instinct Maîtrisé, avant de succomber au travail d'équipe de Goku, Freezer et C-17 (DBS, Tome 9, ép. 130–131).",
+        highlights: [
+          "Tient tête à Goku Ultra Instinct Maîtrisé.",
+          "Vaincu par l'alliance Goku, Freezer et C-17.",
+        ],
         firstVolume: 9,
         lastVolume: 9,
         firstEpisode: 129,
@@ -1354,7 +1765,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 111,
     defaultTimeline: "cabba-dbs",
-    timelines: [{ id: -12191, name: "Cabba DBS", label: "Cabba DBS", slug: "cabba-dbs", seriesGroup: "cabba-dbs", series: ["DBS", "DBS_MANGA"] }],
+    timelines: [
+      {
+        id: -12191,
+        name: "Cabba DBS",
+        label: "Cabba DBS",
+        slug: "cabba-dbs",
+        seriesGroup: "cabba-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
+    ],
     sagas: [
       {
         slug: "cabba-u6-top",
@@ -1371,9 +1791,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Saiyan de l'Univers 6",
         affiliation: "Planète Sadala (Univers 6)",
-        summary: "Éveillé au Super Saiyan par Vegeta lors du tournoi U6/U7, Cabba recrute Caulifla et Kale et atteint le Super Saiyan 2 au Tournoi du Pouvoir.",
-        article: "## Histoire\n\nJeune soldat de la planète Sadala, Cabba devient le disciple de Vegeta qui lui apprend à éveiller le Super Saiyan, avant de représenter l'Univers 6 au Tournoi du Pouvoir (DBS, Tome 2–8).",
-        highlights: ["Éveille le Super Saiyan grâce à Vegeta.", "Atteint le Super Saiyan 2 au Tournoi du Pouvoir."],
+        summary:
+          "Éveillé au Super Saiyan par Vegeta lors du tournoi U6/U7, Cabba recrute Caulifla et Kale et atteint le Super Saiyan 2 au Tournoi du Pouvoir.",
+        article:
+          "## Histoire\n\nJeune soldat de la planète Sadala, Cabba devient le disciple de Vegeta qui lui apprend à éveiller le Super Saiyan, avant de représenter l'Univers 6 au Tournoi du Pouvoir (DBS, Tome 2–8).",
+        highlights: [
+          "Éveille le Super Saiyan grâce à Vegeta.",
+          "Atteint le Super Saiyan 2 au Tournoi du Pouvoir.",
+        ],
         firstVolume: 2,
         lastVolume: 8,
         firstEpisode: 37,
@@ -1385,7 +1810,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 342,
     defaultTimeline: "caulifla-dbs",
-    timelines: [{ id: -12201, name: "Caulifla DBS", label: "Caulifla DBS", slug: "caulifla-dbs", seriesGroup: "caulifla-dbs", series: ["DBS", "DBS_MANGA"] }],
+    timelines: [
+      {
+        id: -12201,
+        name: "Caulifla DBS",
+        label: "Caulifla DBS",
+        slug: "caulifla-dbs",
+        seriesGroup: "caulifla-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
+    ],
     sagas: [
       {
         slug: "caulifla-top",
@@ -1402,8 +1836,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Combattante de l'Univers 6",
         affiliation: "Univers 6",
-        summary: "Première femme Super Saiyan de la série, Caulifla maîtrise rapidement le SSJ2 au Tournoi du Pouvoir et fusionne par Potaras avec Kale pour former Kefla.",
-        article: "## Histoire\n\nChef de bande sur Sadala dotée d'un génie martial naturel, Caulifla affronte Goku puis fusionne avec Kale en Kefla (DBS, Tome 7–8).",
+        summary:
+          "Première femme Super Saiyan de la série, Caulifla maîtrise rapidement le SSJ2 au Tournoi du Pouvoir et fusionne par Potaras avec Kale pour former Kefla.",
+        article:
+          "## Histoire\n\nChef de bande sur Sadala dotée d'un génie martial naturel, Caulifla affronte Goku puis fusionne avec Kale en Kefla (DBS, Tome 7–8).",
         highlights: ["Maîtrise SSJ1 et SSJ2 en un temps record.", "Fusionne avec Kale en Kefla."],
         firstVolume: 7,
         lastVolume: 8,
@@ -1416,7 +1852,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 669,
     defaultTimeline: "kale-dbs",
-    timelines: [{ id: -12211, name: "Kale DBS", label: "Kale DBS", slug: "kale-dbs", seriesGroup: "kale-dbs", series: ["DBS", "DBS_MANGA"] }],
+    timelines: [
+      {
+        id: -12211,
+        name: "Kale DBS",
+        label: "Kale DBS",
+        slug: "kale-dbs",
+        seriesGroup: "kale-dbs",
+        series: ["DBS", "DBS_MANGA"],
+      },
+    ],
     sagas: [
       {
         slug: "kale-top",
@@ -1433,8 +1878,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Combattante de l'Univers 6",
         affiliation: "Univers 6",
-        summary: "Protégée de Caulifla, Kale déchaîne une forme Super Saiyan Berserk colossale qui élimine plusieurs univers dans le manga avant de fusionner avec Caulifla en Kefla.",
-        article: "## Histoire\n\nTimide en apparence mais dotée d'une puissance dévastatrice, Kale élimine seule de nombreux combattants au Tournoi du Pouvoir avant de former Kefla avec Caulifla (DBS, Tome 7–8).",
+        summary:
+          "Protégée de Caulifla, Kale déchaîne une forme Super Saiyan Berserk colossale qui élimine plusieurs univers dans le manga avant de fusionner avec Caulifla en Kefla.",
+        article:
+          "## Histoire\n\nTimide en apparence mais dotée d'une puissance dévastatrice, Kale élimine seule de nombreux combattants au Tournoi du Pouvoir avant de former Kefla avec Caulifla (DBS, Tome 7–8).",
         highlights: ["Éveille le Super Saiyan Berserk.", "Fusionne avec Caulifla en Kefla."],
         firstVolume: 7,
         lastVolume: 8,
@@ -1450,8 +1897,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 975,
     defaultTimeline: "pilaf-db",
     timelines: [
-      { id: -12221, name: "Pilaf DB", label: "Pilaf DB", slug: "pilaf-db", seriesGroup: "pilaf-db", series: ["DB"] },
-      { id: -12222, name: "Pilaf DBS & GT", label: "Pilaf DBS & GT", slug: "pilaf-dbs", seriesGroup: "pilaf-dbs", series: ["DBS", "DBS_MANGA", "DBGT"] },
+      {
+        id: -12221,
+        name: "Pilaf DB",
+        label: "Pilaf DB",
+        slug: "pilaf-db",
+        seriesGroup: "pilaf-db",
+        series: ["DB"],
+      },
+      {
+        id: -12222,
+        name: "Pilaf DBS & GT",
+        label: "Pilaf DBS & GT",
+        slug: "pilaf-dbs",
+        seriesGroup: "pilaf-dbs",
+        series: ["DBS", "DBS_MANGA", "DBGT"],
+      },
     ],
     sagas: [
       {
@@ -1469,8 +1930,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Antagoniste comique",
         affiliation: "Bande à Pilaf",
-        summary: "Premier rival de Goku et Bulma dans la quête des Dragon Balls, il libère plus tard Piccolo Daimaō de son autocuiseur.",
-        article: "## Histoire\n\nAspirant maître du monde accompagné de Maï et Shū, Pilaf réunit les sept Dragon Balls avant de se faire doubler par le vœu d'Oolong, puis libère Piccolo Daimaō (Manga, Tome 1–12).",
+        summary:
+          "Premier rival de Goku et Bulma dans la quête des Dragon Balls, il libère plus tard Piccolo Daimaō de son autocuiseur.",
+        article:
+          "## Histoire\n\nAspirant maître du monde accompagné de Maï et Shū, Pilaf réunit les sept Dragon Balls avant de se faire doubler par le vœu d'Oolong, puis libère Piccolo Daimaō (Manga, Tome 1–12).",
         highlights: ["Premier antagoniste de la série.", "Libère Piccolo Daimaō."],
         firstVolume: 1,
         lastVolume: 12,
@@ -1493,9 +1956,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Allié comique",
         affiliation: "Capsule Corporation",
-        summary: "Accidentellement rajeuni en enfant par Shenron dans DBS, il vit chez Bulma ; dans DBGT, son vœu sur les Black Star Dragon Balls rajeunit Goku.",
-        article: "## Histoire\n\nDans *Dragon Ball Super*, la bande à Pilaf vit à Capsule Corporation après avoir rajeuni. Dans *DBGT*, Pilaf déclenche toute l'intrigue en souhaitant par erreur que Goku redevienne enfant.",
-        highlights: ["Rajeuni en enfant dans DBS.", "Déclenche DBGT avec les Black Star Dragon Balls."],
+        summary:
+          "Accidentellement rajeuni en enfant par Shenron dans DBS, il vit chez Bulma ; dans DBGT, son vœu sur les Black Star Dragon Balls rajeunit Goku.",
+        article:
+          "## Histoire\n\nDans *Dragon Ball Super*, la bande à Pilaf vit à Capsule Corporation après avoir rajeuni. Dans *DBGT*, Pilaf déclenche toute l'intrigue en souhaitant par erreur que Goku redevienne enfant.",
+        highlights: [
+          "Rajeuni en enfant dans DBS.",
+          "Déclenche DBGT avec les Black Star Dragon Balls.",
+        ],
         firstVolume: 1,
         lastVolume: 21,
         firstEpisode: 1,
@@ -1508,8 +1976,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 926,
     defaultTimeline: "oolong-db",
     timelines: [
-      { id: -12231, name: "Oolong DB", label: "Oolong DB", slug: "oolong-db", seriesGroup: "oolong-db", series: ["DB"] },
-      { id: -12232, name: "Oolong DBZ & DBS", label: "Oolong DBZ & DBS", slug: "oolong-dbz", seriesGroup: "oolong-dbz", series: ["DBZ", "DBS"] },
+      {
+        id: -12231,
+        name: "Oolong DB",
+        label: "Oolong DB",
+        slug: "oolong-db",
+        seriesGroup: "oolong-db",
+        series: ["DB"],
+      },
+      {
+        id: -12232,
+        name: "Oolong DBZ & DBS",
+        label: "Oolong DBZ & DBS",
+        slug: "oolong-dbz",
+        seriesGroup: "oolong-dbz",
+        series: ["DBZ", "DBS"],
+      },
     ],
     sagas: [
       {
@@ -1527,8 +2009,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Compagnon de la quête initiale",
         affiliation: "Équipe Goku",
-        summary: "Cochon métamorphe qui accompagne Goku et Bulma et empêche Pilaf de dominer le monde en formulant le premier vœu de l'histoire à Shenron.",
-        article: "## Histoire\n\nRecruté par Bulma et Goku, Oolong sauve le monde au château de Pilaf en demandant à Shenron une culotte avant Pilaf (Manga, Tome 1–2).",
+        summary:
+          "Cochon métamorphe qui accompagne Goku et Bulma et empêche Pilaf de dominer le monde en formulant le premier vœu de l'histoire à Shenron.",
+        article:
+          "## Histoire\n\nRecruté par Bulma et Goku, Oolong sauve le monde au château de Pilaf en demandant à Shenron une culotte avant Pilaf (Manga, Tome 1–2).",
         highlights: ["Formule le tout premier vœu à Shenron dans le manga."],
         firstVolume: 1,
         lastVolume: 16,
@@ -1551,8 +2035,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Allié / Soutien",
         affiliation: "Kame House",
-        summary: "Réside à Kame House avec Tortue Géniale et défie même Beerus au pierre-feuille-ciseaux dans *Battle of Gods*.",
-        article: "## Histoire\n\nPrésent tout au long de DBZ et DBS à Kame House et Capsule Corp., Oolong joue notamment le sort de la Terre au chifoumi contre Beerus (DBS, Tome 1).",
+        summary:
+          "Réside à Kame House avec Tortue Géniale et défie même Beerus au pierre-feuille-ciseaux dans *Battle of Gods*.",
+        article:
+          "## Histoire\n\nPrésent tout au long de DBZ et DBS à Kame House et Capsule Corp., Oolong joue notamment le sort de la Terre au chifoumi contre Beerus (DBS, Tome 1).",
         highlights: ["Affronte Beerus au pierre-feuille-ciseaux."],
         firstVolume: 17,
         lastVolume: 42,
@@ -1566,8 +2052,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 996,
     defaultTimeline: "puerh-db",
     timelines: [
-      { id: -12241, name: "Puerh DB", label: "Puerh DB", slug: "puerh-db", seriesGroup: "puerh-db", series: ["DB"] },
-      { id: -12242, name: "Puerh DBZ & DBS", label: "Puerh DBZ & DBS", slug: "puerh-dbz", seriesGroup: "puerh-dbz", series: ["DBZ", "DBS"] },
+      {
+        id: -12241,
+        name: "Puerh DB",
+        label: "Puerh DB",
+        slug: "puerh-db",
+        seriesGroup: "puerh-db",
+        series: ["DB"],
+      },
+      {
+        id: -12242,
+        name: "Puerh DBZ & DBS",
+        label: "Puerh DBZ & DBS",
+        slug: "puerh-dbz",
+        seriesGroup: "puerh-dbz",
+        series: ["DBZ", "DBS"],
+      },
     ],
     sagas: [
       {
@@ -1585,8 +2085,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Compagnon inséparable de Yamcha",
         affiliation: "Équipe Goku",
-        summary: "Diplômé de l'école de métamorphose, Puerh sauve ses amis en coupant la queue de Goku Ōzaru (transformé en ciseaux géants) et bat Dracula Man chez Baba.",
-        article: "## Histoire\n\nFidèle ami de Yamcha, Puerh maîtrise parfaitement la transformation sans limite de durée et s'illustre contre Goku Ōzaru puis chez Baba la Voyante (Manga, Tome 1–9).",
+        summary:
+          "Diplômé de l'école de métamorphose, Puerh sauve ses amis en coupant la queue de Goku Ōzaru (transformé en ciseaux géants) et bat Dracula Man chez Baba.",
+        article:
+          "## Histoire\n\nFidèle ami de Yamcha, Puerh maîtrise parfaitement la transformation sans limite de durée et s'illustre contre Goku Ōzaru puis chez Baba la Voyante (Manga, Tome 1–9).",
         highlights: ["Coupe la queue de Goku Ōzaru.", "Vainc Dracula Man chez Baba la Voyante."],
         firstVolume: 1,
         lastVolume: 16,
@@ -1609,8 +2111,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Allié fidèle",
         affiliation: "Guerriers Z",
-        summary: "Accompagne Yamcha tout au long de DBZ et aide Tortue Géniale à vaincre ses pulsions avant le Tournoi du Pouvoir dans DBS.",
-        article: "## Histoire\n\nToujours fidèle à Yamcha durant DBZ et DBS, Puerh aide également Tortue Géniale dans sa préparation mentale pour le Tournoi du Pouvoir.",
+        summary:
+          "Accompagne Yamcha tout au long de DBZ et aide Tortue Géniale à vaincre ses pulsions avant le Tournoi du Pouvoir dans DBS.",
+        article:
+          "## Histoire\n\nToujours fidèle à Yamcha durant DBZ et DBS, Puerh aide également Tortue Géniale dans sa préparation mentale pour le Tournoi du Pouvoir.",
         highlights: ["Soutien indéfectible de Yamcha."],
         firstVolume: 17,
         lastVolume: 42,
@@ -1624,8 +2128,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 684,
     defaultTimeline: "karin-db",
     timelines: [
-      { id: -12251, name: "Maître Karin DB", label: "Maître Karin DB", slug: "karin-db", seriesGroup: "karin-db", series: ["DB"] },
-      { id: -12252, name: "Maître Karin DBZ & DBS", label: "Maître Karin DBZ & DBS", slug: "karin-dbz", seriesGroup: "karin-dbz", series: ["DBZ", "DBS"] },
+      {
+        id: -12251,
+        name: "Maître Karin DB",
+        label: "Maître Karin DB",
+        slug: "karin-db",
+        seriesGroup: "karin-db",
+        series: ["DB"],
+      },
+      {
+        id: -12252,
+        name: "Maître Karin DBZ & DBS",
+        label: "Maître Karin DBZ & DBS",
+        slug: "karin-dbz",
+        seriesGroup: "karin-dbz",
+        series: ["DBZ", "DBS"],
+      },
     ],
     sagas: [
       {
@@ -1643,9 +2161,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: "190",
         role: "Maître de Goku et Tortue Géniale",
         affiliation: "Tour Karin",
-        summary: "Entraîne Son Goku au sommet de la Tour Karin face à Tao Paï Paï, puis lui fait boire la Super Eau Sacrée avant le combat contre Piccolo Daimaō.",
-        article: "## Histoire\n\nVénérable maître félin vivant au sommet de la Tour Karin, il cultive les Senzus et guide Son Goku jusqu'au Palais de Dieu (Manga, Tome 8–14).",
-        highlights: ["Entraîne Son Goku en 3 jours contre Tao Paï Paï.", "Cultive les haricots Senzu."],
+        summary:
+          "Entraîne Son Goku au sommet de la Tour Karin face à Tao Paï Paï, puis lui fait boire la Super Eau Sacrée avant le combat contre Piccolo Daimaō.",
+        article:
+          "## Histoire\n\nVénérable maître félin vivant au sommet de la Tour Karin, il cultive les Senzus et guide Son Goku jusqu'au Palais de Dieu (Manga, Tome 8–14).",
+        highlights: [
+          "Entraîne Son Goku en 3 jours contre Tao Paï Paï.",
+          "Cultive les haricots Senzu.",
+        ],
         firstVolume: 8,
         lastVolume: 16,
         firstEpisode: 61,
@@ -1667,8 +2190,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Fournisseur de Senzus",
         affiliation: "Tour Karin",
-        summary: "Fournit les Senzus vitaux à chaque crise de DBZ et DBS et vit à la Tour Karin aux côtés de Yajirobé.",
-        article: "## Histoire\n\nPendant DBZ et DBS, Maître Karin reste le pourvoyeur indispensable de Senzus pour les Guerriers Z, évaluant notamment la force de Goku à 50 % avant les Cell Games (Manga, Tome 33).",
+        summary:
+          "Fournit les Senzus vitaux à chaque crise de DBZ et DBS et vit à la Tour Karin aux côtés de Yajirobé.",
+        article:
+          "## Histoire\n\nPendant DBZ et DBS, Maître Karin reste le pourvoyeur indispensable de Senzus pour les Guerriers Z, évaluant notamment la force de Goku à 50 % avant les Cell Games (Manga, Tome 33).",
         highlights: ["Fournit les Senzus à chaque saga majeure."],
         firstVolume: 18,
         lastVolume: 42,
@@ -1682,8 +2207,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 853,
     defaultTimeline: "popo-db",
     timelines: [
-      { id: -12261, name: "Mr. Popo DB", label: "Mr. Popo DB", slug: "popo-db", seriesGroup: "popo-db", series: ["DB"] },
-      { id: -12262, name: "Mr. Popo DBZ & DBS", label: "Mr. Popo DBZ & DBS", slug: "popo-dbz", seriesGroup: "popo-dbz", series: ["DBZ", "DBS"] },
+      {
+        id: -12261,
+        name: "Mr. Popo DB",
+        label: "Mr. Popo DB",
+        slug: "popo-db",
+        seriesGroup: "popo-db",
+        series: ["DB"],
+      },
+      {
+        id: -12262,
+        name: "Mr. Popo DBZ & DBS",
+        label: "Mr. Popo DBZ & DBS",
+        slug: "popo-dbz",
+        seriesGroup: "popo-dbz",
+        series: ["DBZ", "DBS"],
+      },
     ],
     sagas: [
       {
@@ -1701,8 +2240,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Serviteur de Kami / Instructeur",
         affiliation: "Palais de Dieu",
-        summary: "Enseigne à Son Goku à ressentir le ki, à vider son esprit et à économiser ses mouvements avant le 23e Tenkaichi Budokai.",
-        article: "## Histoire\n\nGardien millénaire du Palais de Dieu, Mr. Popo surclasse aisément Goku à son arrivée et lui apprend les bases de la perception du ki (Manga, Tome 14).",
+        summary:
+          "Enseigne à Son Goku à ressentir le ki, à vider son esprit et à économiser ses mouvements avant le 23e Tenkaichi Budokai.",
+        article:
+          "## Histoire\n\nGardien millénaire du Palais de Dieu, Mr. Popo surclasse aisément Goku à son arrivée et lui apprend les bases de la perception du ki (Manga, Tome 14).",
         highlights: ["Apprend à Son Goku à ressentir le ki."],
         firstVolume: 14,
         lastVolume: 16,
@@ -1725,8 +2266,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Assistant de Dende",
         affiliation: "Palais de Dieu",
-        summary: "Fait découvrir le vaisseau Namek à Bulma, sert Dende au Palais de Dieu et sauve la vie de ce dernier en le projetant hors du sanctuaire face à Super Buu.",
-        article: "## Histoire\n\nFidèle serviteur du Palais de Dieu, Mr. Popo permet l'expédition sur Namek puis sauve Dende lors de l'attaque de Super Buu (Manga, Tome 21–42).",
+        summary:
+          "Fait découvrir le vaisseau Namek à Bulma, sert Dende au Palais de Dieu et sauve la vie de ce dernier en le projetant hors du sanctuaire face à Super Buu.",
+        article:
+          "## Histoire\n\nFidèle serviteur du Palais de Dieu, Mr. Popo permet l'expédition sur Namek puis sauve Dende lors de l'attaque de Super Buu (Manga, Tome 21–42).",
         highlights: ["Sauve Dende de Super Buu."],
         firstVolume: 21,
         lastVolume: 42,
@@ -1740,8 +2283,22 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
     characterId: 63,
     defaultTimeline: "kaio-dbz",
     timelines: [
-      { id: -12271, name: "Kaïo du Nord DBZ", label: "Kaïo du Nord DBZ", slug: "kaio-dbz", seriesGroup: "kaio-dbz", series: ["DBZ"] },
-      { id: -12272, name: "Kaïo du Nord DBS", label: "Kaïo du Nord DBS", slug: "kaio-dbs", seriesGroup: "kaio-dbs", series: ["DBS"] },
+      {
+        id: -12271,
+        name: "Kaïo du Nord DBZ",
+        label: "Kaïo du Nord DBZ",
+        slug: "kaio-dbz",
+        seriesGroup: "kaio-dbz",
+        series: ["DBZ"],
+      },
+      {
+        id: -12272,
+        name: "Kaïo du Nord DBS",
+        label: "Kaïo du Nord DBS",
+        slug: "kaio-dbs",
+        seriesGroup: "kaio-dbs",
+        series: ["DBS"],
+      },
     ],
     sagas: [
       {
@@ -1759,9 +2316,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: "3500",
         role: "Maître céleste de Son Goku",
         affiliation: "Galaxie du Nord",
-        summary: "Enseigne le Kaiōken et le Genki Dama à Son Goku, entraîne Piccolo, Tenshinhan, Yamcha et Chaozu, et coordonne la télépathie durant les sagas Freezer et Majin Boo.",
-        article: "## Histoire\n\nDivinité de la Galaxie du Nord, Kaïo entraîne Goku sous gravité x10, puis meurt en héros lorsque Goku téléporte Cell prêt à exploser sur sa planète (Manga, Tome 18–42).",
-        highlights: ["Enseigne le Kaiōken et le Genki Dama à Goku.", "Relie télépathiquement la Terre et Namek."],
+        summary:
+          "Enseigne le Kaiōken et le Genki Dama à Son Goku, entraîne Piccolo, Tenshinhan, Yamcha et Chaozu, et coordonne la télépathie durant les sagas Freezer et Majin Boo.",
+        article:
+          "## Histoire\n\nDivinité de la Galaxie du Nord, Kaïo entraîne Goku sous gravité x10, puis meurt en héros lorsque Goku téléporte Cell prêt à exploser sur sa planète (Manga, Tome 18–42).",
+        highlights: [
+          "Enseigne le Kaiōken et le Genki Dama à Goku.",
+          "Relie télépathiquement la Terre et Namek.",
+        ],
         firstVolume: 18,
         lastVolume: 42,
         firstEpisode: 18,
@@ -1783,8 +2345,10 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Mentor / Relais télépathique",
         affiliation: "Galaxie du Nord",
-        summary: "Accueille l'entraînement de Goku au début de *Dragon Ball Super* et tente en vain d'empêcher sa rencontre avec Beerus.",
-        article: "## Histoire\n\nToujours muni de son auréole, Kaïo voit sa planète à nouveau dévastée lors de la visite de Beerus dans *Battle of Gods* (DBS, Tome 1).",
+        summary:
+          "Accueille l'entraînement de Goku au début de *Dragon Ball Super* et tente en vain d'empêcher sa rencontre avec Beerus.",
+        article:
+          "## Histoire\n\nToujours muni de son auréole, Kaïo voit sa planète à nouveau dévastée lors de la visite de Beerus dans *Battle of Gods* (DBS, Tome 1).",
         highlights: ["Avertit Goku de la puissance de Beerus."],
         firstVolume: 1,
         lastVolume: 1,
@@ -1797,7 +2361,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 398,
     defaultTimeline: "cooler-dbz",
-    timelines: [{ id: -12281, name: "Cooler DBZ Films", label: "Cooler DBZ Films", slug: "cooler-dbz", seriesGroup: "cooler-dbz", series: ["DBZ"] }],
+    timelines: [
+      {
+        id: -12281,
+        name: "Cooler DBZ Films",
+        label: "Cooler DBZ Films",
+        slug: "cooler-dbz",
+        seriesGroup: "cooler-dbz",
+        series: ["DBZ"],
+      },
+    ],
     sagas: [
       {
         slug: "cooler-dbz",
@@ -1814,9 +2387,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Frère aîné de Freezer",
         affiliation: "Empire de Cooler / Big Gete Star",
-        summary: "Frère aîné de Freezer capable d'une transformation supplémentaire (5e forme), il affronte Goku Super Saiyan puis revient fusionné à la Big Gete Star en Métal Cooler.",
-        article: "## Histoire\n\nVenu venger l'honneur de sa famille, Cooler déploie sa 5e forme avant d'être projeté dans le Soleil par Goku SSJ, puis ressurgit sur Nouvelle Namek en **Métal Cooler** (Films DBZ 5 & 6).",
-        highlights: ["Possède une transformation supplémentaire par rapport à Freezer.", "Revient sous forme de Métal Cooler grâce à la Big Gete Star."],
+        summary:
+          "Frère aîné de Freezer capable d'une transformation supplémentaire (5e forme), il affronte Goku Super Saiyan puis revient fusionné à la Big Gete Star en Métal Cooler.",
+        article:
+          "## Histoire\n\nVenu venger l'honneur de sa famille, Cooler déploie sa 5e forme avant d'être projeté dans le Soleil par Goku SSJ, puis ressurgit sur Nouvelle Namek en **Métal Cooler** (Films DBZ 5 & 6).",
+        highlights: [
+          "Possède une transformation supplémentaire par rapport à Freezer.",
+          "Revient sous forme de Métal Cooler grâce à la Big Gete Star.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: null,
@@ -1828,7 +2406,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 179,
     defaultTimeline: "baby-gt",
-    timelines: [{ id: -12291, name: "Baby DBGT", label: "Baby DBGT", slug: "baby-gt", seriesGroup: "baby-gt", series: ["DBGT"] }],
+    timelines: [
+      {
+        id: -12291,
+        name: "Baby DBGT",
+        label: "Baby DBGT",
+        slug: "baby-gt",
+        seriesGroup: "baby-gt",
+        series: ["DBGT"],
+      },
+    ],
     sagas: [
       {
         slug: "baby-gt",
@@ -1845,9 +2432,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Ultime création des Tsufuls",
         affiliation: "Tsufuls",
-        summary: "Parasite créé à partir des cellules du Roi Tsuful, Baby possède l'humanité et le corps de Vegeta pour recréer la planète Plant avant d'être vaincu par Goku Super Saiyan 4.",
-        article: "## Histoire\n\nAnimé par la vengeance des Tsufuls contre les Saiyans, Baby passe de Trunks à Goten, Gohan puis Vegeta, évoluant jusqu'à **Super Baby 2** et **Golden Ōzaru** (DBGT, ép. 22–39).",
-        highlights: ["Prend le contrôle de Vegeta et de toute la Terre.", "Affronte Goku Super Saiyan 4 en Golden Ōzaru."],
+        summary:
+          "Parasite créé à partir des cellules du Roi Tsuful, Baby possède l'humanité et le corps de Vegeta pour recréer la planète Plant avant d'être vaincu par Goku Super Saiyan 4.",
+        article:
+          "## Histoire\n\nAnimé par la vengeance des Tsufuls contre les Saiyans, Baby passe de Trunks à Goten, Gohan puis Vegeta, évoluant jusqu'à **Super Baby 2** et **Golden Ōzaru** (DBGT, ép. 22–39).",
+        highlights: [
+          "Prend le contrôle de Vegeta et de toute la Terre.",
+          "Affronte Goku Super Saiyan 4 en Golden Ōzaru.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: 22,
@@ -1859,7 +2451,16 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
   {
     characterId: 94,
     defaultTimeline: "li-shenron-gt",
-    timelines: [{ id: -12301, name: "Li / Omega Shenron DBGT", label: "Li / Omega Shenron DBGT", slug: "li-shenron-gt", seriesGroup: "li-shenron-gt", series: ["DBGT"] }],
+    timelines: [
+      {
+        id: -12301,
+        name: "Li / Omega Shenron DBGT",
+        label: "Li / Omega Shenron DBGT",
+        slug: "li-shenron-gt",
+        seriesGroup: "li-shenron-gt",
+        series: ["DBGT"],
+      },
+    ],
     sagas: [
       {
         slug: "li-shenron-gt",
@@ -1876,9 +2477,14 @@ export const EXTRA_TEAM_PROFILES: CharacterTeamProfile[] = [
         maxKi: null,
         role: "Dragon à 1 étoile / Boss final de DBGT",
         affiliation: "Dragons Maléfiques",
-        summary: "Né du vœu de résurrection des victimes de Freezer sur Namek, Li Shenron absorbe les six autres Dragon Balls pour devenir Omega Shenron et affronter Gogeta SSJ4.",
-        article: "## Histoire\n\nLe plus puissant des sept Dragons Maléfiques, Li Shenron devient **Omega Shenron** en absorbant toutes les boules. Il résiste jusqu'au Super Genki Dama universel de Son Goku (DBGT, ép. 57–64).",
-        highlights: ["Absorbe les 7 Dragon Balls pour devenir Omega Shenron.", "Vaincu par le Super Genki Dama universel."],
+        summary:
+          "Né du vœu de résurrection des victimes de Freezer sur Namek, Li Shenron absorbe les six autres Dragon Balls pour devenir Omega Shenron et affronter Gogeta SSJ4.",
+        article:
+          "## Histoire\n\nLe plus puissant des sept Dragons Maléfiques, Li Shenron devient **Omega Shenron** en absorbant toutes les boules. Il résiste jusqu'au Super Genki Dama universel de Son Goku (DBGT, ép. 57–64).",
+        highlights: [
+          "Absorbe les 7 Dragon Balls pour devenir Omega Shenron.",
+          "Vaincu par le Super Genki Dama universel.",
+        ],
         firstVolume: null,
         lastVolume: null,
         firstEpisode: 57,

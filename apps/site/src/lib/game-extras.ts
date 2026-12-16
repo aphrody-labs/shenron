@@ -250,7 +250,8 @@ export function encodeTeamShare(payload: SharedTeamPayload): string {
 export function decodeTeamShare(param: string | null | undefined): SharedTeamPayload | null {
   if (!param || param.length > 600) return null;
   try {
-    const padded = param.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((param.length + 3) % 4);
+    const padded =
+      param.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((param.length + 3) % 4);
     const bin = atob(padded);
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
@@ -265,7 +266,10 @@ export function decodeTeamShare(param: string | null | undefined): SharedTeamPay
       return typeof v === "string" && /^[a-z0-9_-]{2,64}$/.test(v) ? v : null;
     });
     return {
-      name: typeof parsed.n === "string" && parsed.n.trim() ? parsed.n.trim().slice(0, 48) : "Équipe partagée",
+      name:
+        typeof parsed.n === "string" && parsed.n.trim()
+          ? parsed.n.trim().slice(0, 48)
+          : "Équipe partagée",
       slots,
       memoryId: typeof parsed.m === "string" ? parsed.m : null,
     };
@@ -414,7 +418,8 @@ export async function exportTeamBannerPng(opts: {
 
     if (c) {
       // Slot pill top-left
-      ctx.fillStyle = i === 0 ? (opts.game === "legends" ? "#fbbf24" : "#ef4444") : "rgba(0,0,0,0.72)";
+      ctx.fillStyle =
+        i === 0 ? (opts.game === "legends" ? "#fbbf24" : "#ef4444") : "rgba(0,0,0,0.72)";
       ctx.beginPath();
       ctx.roundRect(x + 8, y + 8, 66, 20, 6);
       ctx.fill();
@@ -476,7 +481,12 @@ export async function exportTeamBannerPng(opts: {
   ctx.fillText("dragonballfr.com — QG Dragon Ball Legends & Dokkan Battle", 36, H - 18);
 
   const link = document.createElement("a");
-  link.download = `dbfr-${opts.game}-${opts.teamName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24) || "team"}.png`;
+  link.download = `dbfr-${opts.game}-${
+    opts.teamName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, 24) || "team"
+  }.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
@@ -593,7 +603,8 @@ export const DOKKAN_BOSSES: readonly DokkanBossDef[] = [
     finalType: "PHY",
     counterType: "STR",
     difficulty: "Blue Zone",
-    gimmick: "AoE massif & annulation d'esquive en phase finale — privilégie PUI (STR) + Garde/Réduction.",
+    gimmick:
+      "AoE massif & annulation d'esquive en phase finale — privilégie PUI (STR) + Garde/Réduction.",
   },
   {
     id: "boss-beast-gohan",
@@ -602,7 +613,8 @@ export const DOKKAN_BOSSES: readonly DokkanBossDef[] = [
     finalType: "STR",
     counterType: "AGL",
     difficulty: "Suprême",
-    gimmick: "Lock de rotation & Spé dévastatrice — privilégie AGI (AGL) et persos avec Esquive/Garde.",
+    gimmick:
+      "Lock de rotation & Spé dévastatrice — privilégie AGI (AGL) et persos avec Esquive/Garde.",
   },
   {
     id: "boss-cell-max",
@@ -629,7 +641,8 @@ export const DOKKAN_BOSSES: readonly DokkanBossDef[] = [
     finalType: "INT",
     counterType: "PHY",
     difficulty: "Red Zone",
-    gimmick: "Annule les Spé Ki & monte en ATQ à chaque coup — privilégie END (PHY) et Spé Physiques.",
+    gimmick:
+      "Annule les Spé Ki & monte en ATQ à chaque coup — privilégie END (PHY) et Spé Physiques.",
   },
   {
     id: "boss-broly-movie",
@@ -638,7 +651,8 @@ export const DOKKAN_BOSSES: readonly DokkanBossDef[] = [
     finalType: "AGL",
     counterType: "TEQ",
     difficulty: "Red Zone",
-    gimmick: "Annule l'esquive tout le combat — privilégie TEC (TEQ) avec réduction de dégâts pure.",
+    gimmick:
+      "Annule l'esquive tout le combat — privilégie TEC (TEQ) avec réduction de dégâts pure.",
   },
 ];
 
@@ -801,7 +815,8 @@ export function getDokkanBoxAdvice(
       items.push({
         tag: "Link Leveling",
         title: `${unit.name} (LL ${entry.linkLevel} → 10)`,
-        detail: "Prioritaire en farm de liens : Big Bad Bosses / Fierce Battle / Ki +2 au niveau 10.",
+        detail:
+          "Prioritaire en farm de liens : Big Bad Bosses / Fierce Battle / Ki +2 au niveau 10.",
       });
     } else if (unit.ezaAvailable && !entry.eza) {
       items.push({
@@ -813,9 +828,7 @@ export function getDokkanBoxAdvice(
   }
 
   // Missing top LR / Leader (Dokkan Coins recommendation)
-  const missingTop = fullRoster
-    .filter((u) => !owned[u.id] && u.rarity === "LR")
-    .slice(0, 2);
+  const missingTop = fullRoster.filter((u) => !owned[u.id] && u.rarity === "LR").slice(0, 2);
   for (const m of missingTop) {
     items.push({
       tag: "Pièces Dokkan",

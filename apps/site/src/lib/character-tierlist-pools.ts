@@ -8,10 +8,7 @@
  */
 import type { TierlistItem } from "@/db/schema";
 import { ALL_TEAM_PROFILES } from "@/lib/character-team-versions";
-import {
-  CHARACTER_SAGA_VISUALS,
-  resolveCharacterSagaVisual,
-} from "@/lib/character-manga-panels";
+import { CHARACTER_SAGA_VISUALS, resolveCharacterSagaVisual } from "@/lib/character-manga-panels";
 
 function eraCategory(series: string | null | undefined): string {
   switch (series) {

@@ -77,8 +77,14 @@ describe("buildGuideNoticeMessages", () => {
   });
 
   test("produces a deterministic hash independent of updatedAtIso, and changes when settings change", () => {
-    const a = buildGuideNoticeMessages({ ...sampleInput, updatedAtIso: "2026-12-15T09:00:00.000Z" });
-    const b = buildGuideNoticeMessages({ ...sampleInput, updatedAtIso: "2026-12-15T10:00:00.000Z" });
+    const a = buildGuideNoticeMessages({
+      ...sampleInput,
+      updatedAtIso: "2026-12-15T09:00:00.000Z",
+    });
+    const b = buildGuideNoticeMessages({
+      ...sampleInput,
+      updatedAtIso: "2026-12-15T10:00:00.000Z",
+    });
     expect(a.hash).toBe(b.hash);
 
     const c = buildGuideNoticeMessages({

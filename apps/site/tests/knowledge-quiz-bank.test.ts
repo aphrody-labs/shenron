@@ -154,7 +154,11 @@ describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
         correct: 120,
         weightedPoints: 240,
         weightedPossible: 240,
-        score10: computeSubjectScore10({ answered: 120, weightedPoints: 240, weightedPossible: 240 }),
+        score10: computeSubjectScore10({
+          answered: 120,
+          weightedPoints: 240,
+          weightedPossible: 240,
+        }),
       };
     }
     const scoreFive = computeKnowledgeScore10({
@@ -174,7 +178,11 @@ describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
         correct: 120,
         weightedPoints: 240,
         weightedPossible: 240,
-        score10: computeSubjectScore10({ answered: 120, weightedPoints: 240, weightedPossible: 240 }),
+        score10: computeSubjectScore10({
+          answered: 120,
+          weightedPoints: 240,
+          weightedPossible: 240,
+        }),
       };
     }
     const scoreAll = computeKnowledgeScore10({
@@ -195,8 +203,32 @@ describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
       tabSwitchCount: 0,
       fastCorrectCount: 0,
       recentAnswers: [
-        { qid: "q001", subject: "db", difficulty: "easy", correct: true, selectedIndex: 2, correctIndex: 2, responseTimeMs: 4200, timeLimitSec: 15, timedOut: false, tabSwitched: false, answeredAt: 10000 },
-        { qid: "q002", subject: "dbz", difficulty: "medium", correct: true, selectedIndex: 1, correctIndex: 1, responseTimeMs: 6100, timeLimitSec: 12, timedOut: false, tabSwitched: false, answeredAt: 20000 },
+        {
+          qid: "q001",
+          subject: "db",
+          difficulty: "easy",
+          correct: true,
+          selectedIndex: 2,
+          correctIndex: 2,
+          responseTimeMs: 4200,
+          timeLimitSec: 15,
+          timedOut: false,
+          tabSwitched: false,
+          answeredAt: 10000,
+        },
+        {
+          qid: "q002",
+          subject: "dbz",
+          difficulty: "medium",
+          correct: true,
+          selectedIndex: 1,
+          correctIndex: 1,
+          responseTimeMs: 6100,
+          timeLimitSec: 12,
+          timedOut: false,
+          tabSwitched: false,
+          answeredAt: 20000,
+        },
       ],
     });
     const cleanReport = evaluateQuizSuspicion(clean);

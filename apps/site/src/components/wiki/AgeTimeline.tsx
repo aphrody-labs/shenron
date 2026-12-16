@@ -844,11 +844,7 @@ export function AgeTimeline({
                     key={col.key}
                     data-era={isNewEra ? col.era : undefined}
                     className={`relative flex items-stretch shrink-0 hover:z-30 ${
-                      idx > 0
-                        ? isNewEra
-                          ? "ml-4 sm:ml-5"
-                          : "-ml-[96px] sm:-ml-[108px]"
-                        : ""
+                      idx > 0 ? (isNewEra ? "ml-4 sm:ml-5" : "-ml-[96px] sm:-ml-[108px]") : ""
                     }`}
                   >
                     {/* Compact Era Divider Pillar */}

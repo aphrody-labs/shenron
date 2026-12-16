@@ -94,7 +94,8 @@ export function exportTop10Png(
     ctx.fillRect(40, y, 6, 54);
 
     // Rank
-    ctx.fillStyle = idx === 0 ? "#fbbf24" : idx === 1 ? "#67e8f9" : idx === 2 ? "#fb923c" : "#e2e8f0";
+    ctx.fillStyle =
+      idx === 0 ? "#fbbf24" : idx === 1 ? "#67e8f9" : idx === 2 ? "#fb923c" : "#e2e8f0";
     ctx.font = "900 22px system-ui, -apple-system, sans-serif";
     ctx.fillText(`#${e.rank}${e.tiedWithPrev ? " =" : ""}`, 62, y + 35);
 
@@ -156,19 +157,11 @@ export function exportDuelPng(
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 34px system-ui, -apple-system, sans-serif";
-  ctx.fillText(
-    `${left.name.toUpperCase()}  VS  ${right.name.toUpperCase()}`,
-    640,
-    58,
-  );
+  ctx.fillText(`${left.name.toUpperCase()}  VS  ${right.name.toUpperCase()}`, 640, 58);
 
   ctx.fillStyle = "#fbbf24";
   ctx.font = "800 15px system-ui, -apple-system, sans-serif";
-  const subHeader = [
-    pillarMetrics?.ratioLabel,
-    pillarMetrics?.scaleLabel,
-    "DRAGONBALLFR.COM/PWS",
-  ]
+  const subHeader = [pillarMetrics?.ratioLabel, pillarMetrics?.scaleLabel, "DRAGONBALLFR.COM/PWS"]
     .filter(Boolean)
     .join("  ·  ");
   ctx.fillText(subHeader, 640, 86);
@@ -286,10 +279,26 @@ export function exportDuelPng(
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 17px system-ui, -apple-system, sans-serif";
-  const leftVal = (pillarMetrics?.leftPowerLabel || left.officialPowerNote || `#${left.rank}`).slice(0, 22);
-  const rightVal = (pillarMetrics?.rightPowerLabel || right.officialPowerNote || `#${right.rank}`).slice(0, 22);
-  ctx.fillText(leftVal, 522, leftH >= 70 ? baselineY - Math.round(leftH / 2) : baselineY - leftH - 16);
-  ctx.fillText(rightVal, 758, rightH >= 70 ? baselineY - Math.round(rightH / 2) : baselineY - rightH - 16);
+  const leftVal = (
+    pillarMetrics?.leftPowerLabel ||
+    left.officialPowerNote ||
+    `#${left.rank}`
+  ).slice(0, 22);
+  const rightVal = (
+    pillarMetrics?.rightPowerLabel ||
+    right.officialPowerNote ||
+    `#${right.rank}`
+  ).slice(0, 22);
+  ctx.fillText(
+    leftVal,
+    522,
+    leftH >= 70 ? baselineY - Math.round(leftH / 2) : baselineY - leftH - 16,
+  );
+  ctx.fillText(
+    rightVal,
+    758,
+    rightH >= 70 ? baselineY - Math.round(rightH / 2) : baselineY - rightH - 16,
+  );
 
   // Crisp horizontal baseline
   ctx.fillStyle = "rgba(255,255,255,0.9)";
@@ -528,7 +537,12 @@ export function SnapshotsModal({
     if (!diffSnap) return [];
     const oldPos = new Map(diffSnap.generalOrder.map((id, i) => [id, i + 1]));
     const active = entries.filter((e) => !e.hidden);
-    const changes: Array<{ entry: ResolvedPowerConsensusEntry; oldRank: number; newRank: number; delta: number }> = [];
+    const changes: Array<{
+      entry: ResolvedPowerConsensusEntry;
+      oldRank: number;
+      newRank: number;
+      delta: number;
+    }> = [];
     active.forEach((e, idx) => {
       const oldR = oldPos.get(e.id);
       if (oldR !== undefined && oldR !== idx + 1) {
@@ -641,7 +655,12 @@ export function SnapshotsModal({
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 font-bold text-white/85 hover:border-amber-400">
             <Upload className="h-3.5 w-3.5" />
             Importer JSON
-            <input type="file" accept="application/json" onChange={handleFileImport} className="hidden" />
+            <input
+              type="file"
+              accept="application/json"
+              onChange={handleFileImport}
+              className="hidden"
+            />
           </label>
           {importError && <span className="text-rose-300">{importError}</span>}
         </div>
@@ -649,7 +668,8 @@ export function SnapshotsModal({
         <div className="mt-4 space-y-2">
           {snapshots.length === 0 ? (
             <p className="text-xs text-white/55">
-              Aucun snapshot enregistré pour le moment. Crée une sauvegarde avant de gros changements !
+              Aucun snapshot enregistré pour le moment. Crée une sauvegarde avant de gros
+              changements !
             </p>
           ) : (
             snapshots.map((snap) => (
@@ -756,9 +776,7 @@ export function CharacterProgressionModal({
       if (cur) cur.count += 1;
       else counts.set(e.wikiSlug, { slug: e.wikiSlug, name: e.name.split(" (")[0]!, count: 1 });
     }
-    return [...counts.values()]
-      .filter((c) => c.count >= 2)
-      .sort((a, b) => b.count - a.count);
+    return [...counts.values()].filter((c) => c.count >= 2).sort((a, b) => b.count - a.count);
   }, [entries]);
 
   const sagaOrderIdx = useMemo(() => new Map(sagas.map((s, i) => [s.id, i])), [sagas]);
@@ -829,7 +847,9 @@ export function CharacterProgressionModal({
                       #{e.rank}
                       {e.tiedWithPrev ? " =" : ""}
                     </span>
-                    <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}>
+                    <span
+                      className={`rounded-md border px-1.5 py-0.5 text-[10px] font-black ${tier.badgeCls}`}
+                    >
                       {tier.shortLabel}
                     </span>
                     <span className="font-black text-white">{e.name}</span>
@@ -842,7 +862,9 @@ export function CharacterProgressionModal({
                       </span>
                     )}
                     {saga && (
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
+                      >
                         {saga.shortLabel}
                       </span>
                     )}
@@ -1049,7 +1071,8 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
               Système de Tiering PWS (Tier 0 → 11-C), Règles, Vitesse &amp; Cosmologie Dragon Ball
             </h3>
             <p className="text-xs text-slate-300">
-              Définitions détaillées d&apos;Attack Potency, critères dimensionnels, exemples Dragon Ball et échelle de vitesse.
+              Définitions détaillées d&apos;Attack Potency, critères dimensionnels, exemples Dragon
+              Ball et échelle de vitesse.
             </p>
           </div>
           <button
@@ -1117,7 +1140,9 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className={`rounded-md border px-2 py-0.5 text-[11px] font-black ${t.badgeCls}`}>
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-black ${t.badgeCls}`}
+                    >
                       {t.code}
                     </span>
                     <span className="font-black text-white">{t.nameFr}</span>

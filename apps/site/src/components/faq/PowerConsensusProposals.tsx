@@ -159,7 +159,9 @@ export function ProposalFormModal({
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault();
     if (privateArgument.trim().length < 10) {
-      setError("Merci de rédiger une justification argumentée d'au moins 10 caractères pour l'administrateur.");
+      setError(
+        "Merci de rédiger une justification argumentée d'au moins 10 caractères pour l'administrateur.",
+      );
       return;
     }
 
@@ -176,7 +178,9 @@ export function ProposalFormModal({
         ...(sagaId !== currentEntry.sagaId ? { sagaId } : {}),
         ...(name.trim() !== currentEntry.name ? { name: name.trim() } : {}),
         ...(formLabel.trim() !== currentEntry.formLabel ? { formLabel: formLabel.trim() } : {}),
-        ...(tierId !== (currentEntry.tierId ?? deriveDefaultTierId(currentEntry)) ? { tierId } : {}),
+        ...(tierId !== (currentEntry.tierId ?? deriveDefaultTierId(currentEntry))
+          ? { tierId }
+          : {}),
         ...(speedTier !== (currentEntry.speedTier ?? "MFTL+") ? { speedTier } : {}),
         ...(officialPowerNote.trim() !== (currentEntry.officialPowerNote ?? "")
           ? { officialPowerNote: officialPowerNote.trim() }
@@ -194,7 +198,8 @@ export function ProposalFormModal({
         ...(!hasOfficialNumericBp(officialPowerNote) && gapConfidence !== currentEntry.gapConfidence
           ? { gapConfidence }
           : {}),
-        ...(!hasOfficialNumericBp(officialPowerNote) && gapNote.trim() !== (currentEntry.gapNote ?? "")
+        ...(!hasOfficialNumericBp(officialPowerNote) &&
+        gapNote.trim() !== (currentEntry.gapNote ?? "")
           ? { gapNote: gapNote.trim() }
           : {}),
         ...(justification.trim() !== currentEntry.justification
@@ -249,7 +254,8 @@ export function ProposalFormModal({
               Proposer une modification : {currentEntry.name}
             </h3>
             <p className="mt-0.5 text-xs text-slate-300">
-              Ajuste le rang, le tier ou les infos ci-dessous, puis explique ton raisonnement à l&apos;admin.
+              Ajuste le rang, le tier ou les infos ci-dessous, puis explique ton raisonnement à
+              l&apos;admin.
             </p>
           </div>
           <button
@@ -392,7 +398,9 @@ export function ProposalFormModal({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Battle Power officiel (Manga/Anime/Databook)</span>
+              <span className="font-semibold text-white/80">
+                Battle Power officiel (Manga/Anime/Databook)
+              </span>
               <input
                 value={officialPowerNote}
                 onChange={(ev) => setOfficialPowerNote(ev.target.value)}
@@ -436,7 +444,9 @@ export function ProposalFormModal({
                         Comparaison de puissance proposée (optionnel)
                       </span>
                       {preview && (
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${preview.cls}`}>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-black ${preview.cls}`}
+                        >
                           {preview.label}
                         </span>
                       )}
@@ -558,7 +568,9 @@ export function ProposalFormModal({
           )}
 
           <label className="block space-y-1">
-            <span className="font-semibold text-white/80">Texte de description publique proposé</span>
+            <span className="font-semibold text-white/80">
+              Texte de description publique proposé
+            </span>
             <textarea
               rows={2}
               value={justification}
@@ -571,7 +583,8 @@ export function ProposalFormModal({
           <div className="space-y-2 rounded-xl border border-white/12 bg-black/40 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-white/85">
-                Exploits &amp; Attributs proposés ({feats.length} coché{feats.length > 1 ? "s" : ""})
+                Exploits &amp; Attributs proposés ({feats.length} coché{feats.length > 1 ? "s" : ""}
+                )
               </span>
               <input
                 type="text"
@@ -587,7 +600,9 @@ export function ProposalFormModal({
                 const items = POWER_CONSENSUS_FEATS.filter(
                   (f) =>
                     f.category === cat &&
-                    (!q || f.label.toLowerCase().includes(q) || f.shortLabel.toLowerCase().includes(q)),
+                    (!q ||
+                      f.label.toLowerCase().includes(q) ||
+                      f.shortLabel.toLowerCase().includes(q)),
                 );
                 if (items.length === 0) return null;
                 return (
@@ -665,7 +680,8 @@ export function ProposalFormModal({
                     Images d&apos;arguments (scans, planches, captures — sans limite de taille)
                   </p>
                   <p className="text-[11px] text-slate-300">
-                    Ces images ne sont pas enregistrées dans le stockage du site sauf si l&apos;admin le choisit.
+                    Ces images ne sont pas enregistrées dans le stockage du site sauf si
+                    l&apos;admin le choisit.
                   </p>
                 </div>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-fuchsia-400/60 bg-fuchsia-500/25 px-3 py-2 text-xs font-black text-fuchsia-100 transition hover:bg-fuchsia-500/40">
@@ -693,11 +709,7 @@ export function ProposalFormModal({
                       className="group relative overflow-hidden rounded-xl border border-white/15 bg-black/70"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={img.dataUrl}
-                        alt={img.name}
-                        className="h-24 w-full object-cover"
-                      />
+                      <img src={img.dataUrl} alt={img.name} className="h-24 w-full object-cover" />
                       <button
                         type="button"
                         onClick={() =>
@@ -772,10 +784,7 @@ export function ProposalsInboxModal({
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const sagaMap = useMemo(() => new Map(sagas.map((s) => [s.id, s.shortLabel])), [sagas]);
-  const filtered = useMemo(
-    () => proposals.filter((p) => p.status === tab),
-    [proposals, tab],
-  );
+  const filtered = useMemo(() => proposals.filter((p) => p.status === tab), [proposals, tab]);
 
   async function saveImageToSiteR2(
     proposalId: string,
@@ -827,7 +836,8 @@ export function ProposalsInboxModal({
               Propositions communautaires PWS (Privé Admin)
             </h3>
             <p className="text-xs text-slate-300">
-              Les images jointes sont temporaires et purgées automatiquement à l&apos;approbation ou au refus, sauf si tu cliques sur « Enregistrer sur le site ».
+              Les images jointes sont temporaires et purgées automatiquement à l&apos;approbation ou
+              au refus, sauf si tu cliques sur « Enregistrer sur le site ».
             </p>
           </div>
           <button
@@ -937,27 +947,31 @@ export function ProposalsInboxModal({
                         BP → {c.officialPowerNote || "(retiré)"}
                       </span>
                     )}
-                    {c.gapOverNext && (() => {
-                      const badge = formatIntuitiveGapBadge(
-                        c.gapOverNext,
-                        c.gapTargetId ? `#${c.gapTargetId}` : undefined,
-                        c.gapNote,
-                        c.gapDirection ?? "stronger",
-                      );
-                      return (
-                        <span className={`rounded-md border px-2 py-0.5 font-bold ${badge.cls}`}>
-                          {badge.label}
-                        </span>
-                      );
-                    })()}
-                    {c.gapConfidence && (() => {
-                      const conf = getGapConfidenceMeta(c.gapConfidence);
-                      return conf ? (
-                        <span className={`rounded-md border px-2 py-0.5 font-bold ${conf.badgeCls}`}>
-                          Certitude → {conf.shortLabel}
-                        </span>
-                      ) : null;
-                    })()}
+                    {c.gapOverNext &&
+                      (() => {
+                        const badge = formatIntuitiveGapBadge(
+                          c.gapOverNext,
+                          c.gapTargetId ? `#${c.gapTargetId}` : undefined,
+                          c.gapNote,
+                          c.gapDirection ?? "stronger",
+                        );
+                        return (
+                          <span className={`rounded-md border px-2 py-0.5 font-bold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        );
+                      })()}
+                    {c.gapConfidence &&
+                      (() => {
+                        const conf = getGapConfidenceMeta(c.gapConfidence);
+                        return conf ? (
+                          <span
+                            className={`rounded-md border px-2 py-0.5 font-bold ${conf.badgeCls}`}
+                          >
+                            Certitude → {conf.shortLabel}
+                          </span>
+                        ) : null;
+                      })()}
                     {c.feats && (
                       <span className="rounded-md border border-violet-400/45 bg-violet-500/15 px-2 py-0.5 font-bold text-violet-200">
                         Exploits : {c.feats.length} sélectionné(s)

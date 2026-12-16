@@ -16,11 +16,7 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
-import {
-  MAX_PINNED_ACHIEVEMENTS,
-  RARITY_META,
-  type CardRarity,
-} from "@/lib/profile-card-media";
+import { MAX_PINNED_ACHIEVEMENTS, RARITY_META, type CardRarity } from "@/lib/profile-card-media";
 
 export interface ResolvedProfileInventoryItem {
   key: string;
@@ -121,9 +117,8 @@ export function ProfileTabsHub({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTabId>("overview");
   const [invFilter, setInvFilter] = useState<string>("all");
-  const [equippedKeys, setEquippedKeys] = useState<Record<string, string | null>>(
-    initialEquippedKeys,
-  );
+  const [equippedKeys, setEquippedKeys] =
+    useState<Record<string, string | null>>(initialEquippedKeys);
   const [pinnedAch, setPinnedAch] = useState<string[]>(initialPinnedAchievements);
   const [busyEquipKey, setBusyEquipKey] = useState<string | null>(null);
   const [busyPinCode, setBusyPinCode] = useState<string | null>(null);
@@ -136,9 +131,7 @@ export function ProfileTabsHub({
     (kind) => kind === "all" || inventoryItems.some((item) => item.type === kind),
   );
   const filteredInventory =
-    invFilter === "all"
-      ? inventoryItems
-      : inventoryItems.filter((item) => item.type === invFilter);
+    invFilter === "all" ? inventoryItems : inventoryItems.filter((item) => item.type === invFilter);
 
   const tabs: Array<{
     id: ProfileTabId;

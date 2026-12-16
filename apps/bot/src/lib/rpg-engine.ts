@@ -133,9 +133,38 @@ export const RPG_ZONES: readonly RpgZoneDef[] = [
     accentDark: "#052e16",
     rewardMult: 1.0,
     enemies: [
-      { id: "pilaf_bot", name: "Robo-Pilaf", title: "Machine de la Bande a Pilaf", hp: 320, atk: 44, def: 8, zeni: 180, rpgXp: 55 },
-      { id: "pterodactyl", name: "Pterodactyle Geant", title: "Predateur du Mont Paozu", hp: 380, atk: 52, def: 10, zeni: 210, rpgXp: 65 },
-      { id: "yamcha_bandit", name: "Yamcha du Desert", title: "Boss · Technique du Loup", hp: 460, atk: 62, def: 14, zeni: 320, rpgXp: 95, isBoss: true, senzuDropChance: 0.25 },
+      {
+        id: "pilaf_bot",
+        name: "Robo-Pilaf",
+        title: "Machine de la Bande a Pilaf",
+        hp: 320,
+        atk: 44,
+        def: 8,
+        zeni: 180,
+        rpgXp: 55,
+      },
+      {
+        id: "pterodactyl",
+        name: "Pterodactyle Geant",
+        title: "Predateur du Mont Paozu",
+        hp: 380,
+        atk: 52,
+        def: 10,
+        zeni: 210,
+        rpgXp: 65,
+      },
+      {
+        id: "yamcha_bandit",
+        name: "Yamcha du Desert",
+        title: "Boss · Technique du Loup",
+        hp: 460,
+        atk: 62,
+        def: 14,
+        zeni: 320,
+        rpgXp: 95,
+        isBoss: true,
+        senzuDropChance: 0.25,
+      },
     ],
   },
   {
@@ -146,9 +175,38 @@ export const RPG_ZONES: readonly RpgZoneDef[] = [
     accentDark: "#450a0a",
     rewardMult: 1.25,
     enemies: [
-      { id: "metallic", name: "Sergent Metallic", title: "Cyborg de la Tour du Muscle", hp: 540, atk: 74, def: 20, zeni: 280, rpgXp: 90 },
-      { id: "general_blue", name: "General Blue", title: "Pouvoirs Telekinetiques", hp: 620, atk: 84, def: 22, zeni: 330, rpgXp: 110 },
-      { id: "tao_pai_pai", name: "Tao Pai Pai", title: "Boss · Dodompa Mortel", hp: 760, atk: 98, def: 26, zeni: 480, rpgXp: 155, isBoss: true, senzuDropChance: 0.3 },
+      {
+        id: "metallic",
+        name: "Sergent Metallic",
+        title: "Cyborg de la Tour du Muscle",
+        hp: 540,
+        atk: 74,
+        def: 20,
+        zeni: 280,
+        rpgXp: 90,
+      },
+      {
+        id: "general_blue",
+        name: "General Blue",
+        title: "Pouvoirs Telekinetiques",
+        hp: 620,
+        atk: 84,
+        def: 22,
+        zeni: 330,
+        rpgXp: 110,
+      },
+      {
+        id: "tao_pai_pai",
+        name: "Tao Pai Pai",
+        title: "Boss · Dodompa Mortel",
+        hp: 760,
+        atk: 98,
+        def: 26,
+        zeni: 480,
+        rpgXp: 155,
+        isBoss: true,
+        senzuDropChance: 0.3,
+      },
     ],
   },
   {
@@ -159,9 +217,38 @@ export const RPG_ZONES: readonly RpgZoneDef[] = [
     accentDark: "#0c4a6e",
     rewardMult: 1.5,
     enemies: [
-      { id: "tambourine", name: "Tambourine", title: "Chasseur de Guerriers", hp: 820, atk: 110, def: 30, zeni: 390, rpgXp: 140 },
-      { id: "drum", name: "Drum", title: "Demon Vitesse Eclair", hp: 920, atk: 122, def: 32, zeni: 430, rpgXp: 160 },
-      { id: "piccolo_daimao", name: "Piccolo Daimao", title: "Boss · Roi des Demons", hp: 1150, atk: 142, def: 38, zeni: 650, rpgXp: 230, isBoss: true, senzuDropChance: 0.35 },
+      {
+        id: "tambourine",
+        name: "Tambourine",
+        title: "Chasseur de Guerriers",
+        hp: 820,
+        atk: 110,
+        def: 30,
+        zeni: 390,
+        rpgXp: 140,
+      },
+      {
+        id: "drum",
+        name: "Drum",
+        title: "Demon Vitesse Eclair",
+        hp: 920,
+        atk: 122,
+        def: 32,
+        zeni: 430,
+        rpgXp: 160,
+      },
+      {
+        id: "piccolo_daimao",
+        name: "Piccolo Daimao",
+        title: "Boss · Roi des Demons",
+        hp: 1150,
+        atk: 142,
+        def: 38,
+        zeni: 650,
+        rpgXp: 230,
+        isBoss: true,
+        senzuDropChance: 0.35,
+      },
     ],
   },
   {
@@ -172,9 +259,38 @@ export const RPG_ZONES: readonly RpgZoneDef[] = [
     accentDark: "#2e1065",
     rewardMult: 1.85,
     enemies: [
-      { id: "dodoria", name: "Dodoria", title: "Bras Droit de Freezer", hp: 1250, atk: 156, def: 44, zeni: 520, rpgXp: 210 },
-      { id: "ginyu", name: "Capitaine Ginyu", title: "Chef du Commando Ginyu", hp: 1480, atk: 175, def: 50, zeni: 640, rpgXp: 260 },
-      { id: "freezer_namek", name: "Freezer Forme Finale", title: "Boss · Empereur de l'Univers", hp: 1850, atk: 205, def: 58, zeni: 950, rpgXp: 360, isBoss: true, senzuDropChance: 0.45 },
+      {
+        id: "dodoria",
+        name: "Dodoria",
+        title: "Bras Droit de Freezer",
+        hp: 1250,
+        atk: 156,
+        def: 44,
+        zeni: 520,
+        rpgXp: 210,
+      },
+      {
+        id: "ginyu",
+        name: "Capitaine Ginyu",
+        title: "Chef du Commando Ginyu",
+        hp: 1480,
+        atk: 175,
+        def: 50,
+        zeni: 640,
+        rpgXp: 260,
+      },
+      {
+        id: "freezer_namek",
+        name: "Freezer Forme Finale",
+        title: "Boss · Empereur de l'Univers",
+        hp: 1850,
+        atk: 205,
+        def: 58,
+        zeni: 950,
+        rpgXp: 360,
+        isBoss: true,
+        senzuDropChance: 0.45,
+      },
     ],
   },
   {
@@ -185,9 +301,38 @@ export const RPG_ZONES: readonly RpgZoneDef[] = [
     accentDark: "#022c22",
     rewardMult: 2.25,
     enemies: [
-      { id: "c17", name: "C-17", title: "Energie Infinie", hp: 1950, atk: 225, def: 66, zeni: 760, rpgXp: 320 },
-      { id: "cell_jr", name: "Cell Jr.", title: "Clone de Terreur", hp: 2200, atk: 245, def: 72, zeni: 850, rpgXp: 370 },
-      { id: "cell_perfect", name: "Cell Parfait", title: "Boss · Etre Ultime", hp: 2700, atk: 275, def: 82, zeni: 1300, rpgXp: 500, isBoss: true, senzuDropChance: 0.5 },
+      {
+        id: "c17",
+        name: "C-17",
+        title: "Energie Infinie",
+        hp: 1950,
+        atk: 225,
+        def: 66,
+        zeni: 760,
+        rpgXp: 320,
+      },
+      {
+        id: "cell_jr",
+        name: "Cell Jr.",
+        title: "Clone de Terreur",
+        hp: 2200,
+        atk: 245,
+        def: 72,
+        zeni: 850,
+        rpgXp: 370,
+      },
+      {
+        id: "cell_perfect",
+        name: "Cell Parfait",
+        title: "Boss · Etre Ultime",
+        hp: 2700,
+        atk: 275,
+        def: 82,
+        zeni: 1300,
+        rpgXp: 500,
+        isBoss: true,
+        senzuDropChance: 0.5,
+      },
     ],
   },
   {
@@ -198,9 +343,38 @@ export const RPG_ZONES: readonly RpgZoneDef[] = [
     accentDark: "#422006",
     rewardMult: 2.8,
     enemies: [
-      { id: "goku_black", name: "Goku Black Rose", title: "Faux Dieu Immortel", hp: 2950, atk: 305, def: 90, zeni: 1050, rpgXp: 470 },
-      { id: "broly_rage", name: "Broly Furie", title: "Puissance Sans Limite", hp: 3400, atk: 335, def: 98, zeni: 1250, rpgXp: 560 },
-      { id: "beerus_rpg", name: "Beerus", title: "Boss Divin · Dieu de la Destruction", hp: 4100, atk: 380, def: 112, zeni: 1900, rpgXp: 780, isBoss: true, senzuDropChance: 0.65 },
+      {
+        id: "goku_black",
+        name: "Goku Black Rose",
+        title: "Faux Dieu Immortel",
+        hp: 2950,
+        atk: 305,
+        def: 90,
+        zeni: 1050,
+        rpgXp: 470,
+      },
+      {
+        id: "broly_rage",
+        name: "Broly Furie",
+        title: "Puissance Sans Limite",
+        hp: 3400,
+        atk: 335,
+        def: 98,
+        zeni: 1250,
+        rpgXp: 560,
+      },
+      {
+        id: "beerus_rpg",
+        name: "Beerus",
+        title: "Boss Divin · Dieu de la Destruction",
+        hp: 4100,
+        atk: 380,
+        def: 112,
+        zeni: 1900,
+        rpgXp: 780,
+        isBoss: true,
+        senzuDropChance: 0.65,
+      },
     ],
   },
 ] as const;
@@ -211,7 +385,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "paozu_capsule",
     zoneId: "paozu",
     title: "Une Capsule Hoipoi abandonnee",
-    narrative: "Au pied d'une cascade du Mont Paozu, tu reperes une capsule Capsule Corp scintillante gardee par un robot de Pilaf.",
+    narrative:
+      "Au pied d'une cascade du Mont Paozu, tu reperes une capsule Capsule Corp scintillante gardee par un robot de Pilaf.",
     choices: [
       {
         id: "a",
@@ -252,7 +427,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "paozu_roshi",
     zoneId: "paozu",
     title: "Le Defi de Tortue Geniale",
-    narrative: "Kame Sennin t'observe depuis son rocher : 'Prouve-moi que tu merites de monter sur le Nuage Magique !'",
+    narrative:
+      "Kame Sennin t'observe depuis son rocher : 'Prouve-moi que tu merites de monter sur le Nuage Magique !'",
     choices: [
       {
         id: "a",
@@ -296,7 +472,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "rr_convoy",
     zoneId: "red_ribbon",
     title: "Convoi Blinde du Ruban Rouge",
-    narrative: "Un convoi transporte des detecteurs prototypes et une caisse de Zenis pres de la Tour du Muscle.",
+    narrative:
+      "Un convoi transporte des detecteurs prototypes et une caisse de Zenis pres de la Tour du Muscle.",
     choices: [
       {
         id: "a",
@@ -339,7 +516,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "karin_water",
     zoneId: "karin_palace",
     title: "L'Eau Sacree de Maitre Karin",
-    narrative: "Au sommet de la Tour, Maitre Karin tient la jarre d'Eau Sacree. Ses yeux malicieux te defient.",
+    narrative:
+      "Au sommet de la Tour, Maitre Karin tient la jarre d'Eau Sacree. Ses yeux malicieux te defient.",
     choices: [
       {
         id: "a",
@@ -382,7 +560,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "namek_village",
     zoneId: "namek",
     title: "Village Namek en Danger",
-    narrative: "Des soldats de Freezer encerclent la maison du Doyen pour voler une Dragon Ball de Namek !",
+    narrative:
+      "Des soldats de Freezer encerclent la maison du Doyen pour voler une Dragon Ball de Namek !",
     choices: [
       {
         id: "a",
@@ -425,7 +604,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "cell_chamber",
     zoneId: "cell_games",
     title: "L'Entree de la Salle du Temps",
-    narrative: "Avant de monter sur le ring des Cell Games, tu peux pousser ton corps a sa limite ou defier l'elite.",
+    narrative:
+      "Avant de monter sur le ring des Cell Games, tu peux pousser ton corps a sa limite ou defier l'elite.",
     choices: [
       {
         id: "a",
@@ -444,7 +624,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
         label: "Pousser le Super Saiyan au-dela du seuil",
         style: "tactical",
         successChance: 0.68,
-        successText: "Percee d'energie ! Ton aura illumine le sanctuaire et attire de belles primes.",
+        successText:
+          "Percee d'energie ! Ton aura illumine le sanctuaire et attire de belles primes.",
         successZeni: 880,
         successRpgXp: 420,
         failTriggersCombat: true,
@@ -468,7 +649,8 @@ export const RPG_EVENTS: readonly RpgEventDef[] = [
     id: "u7_whis",
     zoneId: "universe7",
     title: "L'Invitation de Whis",
-    narrative: "Sur la planete de Beerus, Whis fait tournoyer son sceptre : 'Montrez-moi la lueur de l'Ultra Instinct.'",
+    narrative:
+      "Sur la planete de Beerus, Whis fait tournoyer son sceptre : 'Montrez-moi la lueur de l'Ultra Instinct.'",
     choices: [
       {
         id: "a",
@@ -582,7 +764,11 @@ export function getUnlockedZones(rpgLevel: number, discordLevel: number): RpgZon
   return RPG_ZONES.filter((z) => effective >= z.minLevel);
 }
 
-export function pickZoneForPlayer(rpgLevel: number, discordLevel: number, zoneId?: string): RpgZoneDef {
+export function pickZoneForPlayer(
+  rpgLevel: number,
+  discordLevel: number,
+  zoneId?: string,
+): RpgZoneDef {
   const unlocked = getUnlockedZones(rpgLevel, discordLevel);
   if (zoneId) {
     const found = unlocked.find((z) => z.id === zoneId);
@@ -755,7 +941,12 @@ export function renderRpgHubCard(state: RpgGlobalState): Promise<Buffer> {
   if (feed.length === 0) {
     ctx.fillStyle = "#94a3b8";
     ctx.font = font("600 14px");
-    ctx.fillText("Clique sur 'Partir en Quete' ci-dessous pour ecrire la premiere page !", 44, 214, W - 90);
+    ctx.fillText(
+      "Clique sur 'Partir en Quete' ci-dessous pour ecrire la premiere page !",
+      44,
+      214,
+      W - 90,
+    );
   } else {
     feed.forEach((item, idx) => {
       ctx.fillStyle = idx === 0 ? "#ffffff" : "#cbd5e1";
@@ -800,7 +991,11 @@ export function renderRpgBattleCard(session: ActiveRpgSession): Promise<Buffer> 
   ctx.textAlign = "right";
   ctx.fillStyle = "#e2e8f0";
   ctx.font = font("700 13px");
-  ctx.fillText(`TOUR ${session.turn}${session.heroicBonus ? " · DEFI HEROIQUE x1.5" : ""}`, W - 26, 39);
+  ctx.fillText(
+    `TOUR ${session.turn}${session.heroicBonus ? " · DEFI HEROIQUE x1.5" : ""}`,
+    W - 26,
+    39,
+  );
   ctx.textAlign = "left";
 
   // Left: Hero
@@ -850,7 +1045,11 @@ export function renderRpgBattleCard(session: ActiveRpgSession): Promise<Buffer> 
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = font("600 12px");
-  ctx.fillText(`ATQ ${session.stats.atk} · DEF ${session.stats.def} · CRIT ${Math.round(session.stats.critChance * 100)}%`, 40, 214);
+  ctx.fillText(
+    `ATQ ${session.stats.atk} · DEF ${session.stats.def} · CRIT ${Math.round(session.stats.critChance * 100)}%`,
+    40,
+    214,
+  );
 
   // Right: Enemy
   const enemy = session.enemy!;

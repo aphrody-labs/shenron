@@ -37,26 +37,29 @@ export function ProfileCuratedLoadout({
     if (!picker) return;
     const kind: "sagas" | "techniques" = picker;
     let active = true;
-    const timer = window.setTimeout(() => {
-      async function runSearch() {
-        setLoading(true);
-        try {
-          const params = new URLSearchParams({ kind, limit: "24" });
-          if (query.trim()) params.set("q", query.trim());
-          const res = await fetch(`/api/profile-loadout?${params.toString()}`);
-          const data = res.ok
-            ? ((await res.json()) as { items?: LoadoutOption[] })
-            : { items: [] };
-          if (!active) return;
-          setOptions(Array.isArray(data.items) ? data.items : []);
-        } catch {
-          if (active) setOptions([]);
-        } finally {
-          if (active) setLoading(false);
+    const timer = window.setTimeout(
+      () => {
+        async function runSearch() {
+          setLoading(true);
+          try {
+            const params = new URLSearchParams({ kind, limit: "24" });
+            if (query.trim()) params.set("q", query.trim());
+            const res = await fetch(`/api/profile-loadout?${params.toString()}`);
+            const data = res.ok
+              ? ((await res.json()) as { items?: LoadoutOption[] })
+              : { items: [] };
+            if (!active) return;
+            setOptions(Array.isArray(data.items) ? data.items : []);
+          } catch {
+            if (active) setOptions([]);
+          } finally {
+            if (active) setLoading(false);
+          }
         }
-      }
-      void runSearch();
-    }, query.trim() ? 160 : 0);
+        void runSearch();
+      },
+      query.trim() ? 160 : 0,
+    );
 
     return () => {
       active = false;

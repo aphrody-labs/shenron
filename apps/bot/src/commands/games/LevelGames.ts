@@ -171,7 +171,8 @@ export class LevelGameCommands {
   @Slash({
     name: "tower",
     nameLocalizations: { fr: "tour-karin" },
-    description: "Gravir la Tour de Karin (10 étages débloqués & boostés par ton vrai Niveau Discord)",
+    description:
+      "Gravir la Tour de Karin (10 étages débloqués & boostés par ton vrai Niveau Discord)",
   })
   async tower(
     @SlashChoice({ name: "climb", value: "climb" })
@@ -206,16 +207,15 @@ export class LevelGameCommands {
 
     if (selectedMode === "top") {
       const ranked = Object.entries(progressMap)
-        .toSorted((a, b) => b[1].highestCleared - a[1].highestCleared || a[1].updatedAt - b[1].updatedAt)
+        .toSorted(
+          (a, b) => b[1].highestCleared - a[1].highestCleared || a[1].updatedAt - b[1].updatedAt,
+        )
         .slice(0, 10);
       const desc =
         ranked.length === 0
           ? "Aucun guerrier n'a encore franchi le premier étage. Lance `/tour-karin` !"
           : ranked
-              .map(
-                ([uid, r], i) =>
-                  `**${i + 1}.** <@${uid}> — Étage **${r.highestCleared}/10**`,
-              )
+              .map(([uid, r], i) => `**${i + 1}.** <@${uid}> — Étage **${r.highestCleared}/10**`)
               .join("\n");
       await interaction.reply({
         embeds: [
@@ -287,7 +287,9 @@ export class LevelGameCommands {
     await interaction.deferReply();
     const race = memberRaceId(interaction.member);
     let fusionRank = 0;
-    const partner = await this.fusionSynergy.getActivePartner(interaction.user.id).catch(() => null);
+    const partner = await this.fusionSynergy
+      .getActivePartner(interaction.user.id)
+      .catch(() => null);
     if (partner) {
       const fState = await this.fusionSynergy.getState(partner.pairKey).catch(() => null);
       if (fState) fusionRank = resolveFusionRank(fState.points).current.rank;
@@ -417,7 +419,10 @@ export class LevelGameCommands {
       state.lastLog = `VICTOIRE Etage ${state.floor.floor} ! +${formatZeni(zeniGain, "fr-FR")}${isFirstClear && state.floor.firstClearSenzu > 0 ? ` + ${state.floor.firstClearSenzu} Senzu` : ""}${xpGrant.xp > 0 ? ` + ${xpGrant.xp} XP` : ""}`;
     } else {
       const rawBoss = state.floor.bossAtk * (0.88 + Math.random() * 0.24);
-      const mitigated = Math.max(12, Math.round((rawBoss - state.stats.def * 0.45) * (guardActive ? 0.45 : 1)));
+      const mitigated = Math.max(
+        12,
+        Math.round((rawBoss - state.stats.def * 0.45) * (guardActive ? 0.45 : 1)),
+      );
       state.playerHp = Math.max(0, state.playerHp - mitigated);
       state.turn++;
       if (state.playerHp <= 0) {
@@ -449,7 +454,8 @@ export class LevelGameCommands {
   @Slash({
     name: "gravity",
     nameLocalizations: { fr: "gravite" },
-    description: "Salle de Gravité ×100 : pousse la gravité selon ton Niveau Discord ou encaisse avant surcharge !",
+    description:
+      "Salle de Gravité ×100 : pousse la gravité selon ton Niveau Discord ou encaisse avant surcharge !",
   })
   async gravity(
     @SlashChoice({ name: "train", value: "train" })

@@ -171,7 +171,7 @@ export default async function ProfilePage({
             typeof raw === "object" &&
             "rows" in raw &&
             Array.isArray((raw as { rows: unknown }).rows)
-          ? ((raw as { rows: Array<{ race?: string | null }> }).rows)
+          ? (raw as { rows: Array<{ race?: string | null }> }).rows
           : [];
       return rows[0]?.race?.trim() || null;
     })
@@ -346,7 +346,9 @@ export default async function ProfilePage({
       const theme = PROFILE_CARD_THEMES[key.replace(/^card_/, "")];
       if (theme) return theme.label;
     }
-    return key.replace(/^(card_|title_|badge_|banner_|quote_|couleur_|color_)/, "").replace(/_/g, " ");
+    return key
+      .replace(/^(card_|title_|badge_|banner_|quote_|couleur_|color_)/, "")
+      .replace(/_/g, " ");
   };
 
   const equippedSlots: ResolvedEquippedSlot[] = [
@@ -394,10 +396,7 @@ export default async function ProfilePage({
           ? CANON_CARD_QUOTES.find((q) => q.key === item.key || q.id === item.key)
           : null;
       const label =
-        hit?.name ??
-        quoteHit?.text ??
-        resolveEquippedLabel(item.type, item.key) ??
-        item.key;
+        hit?.name ?? quoteHit?.text ?? resolveEquippedLabel(item.type, item.key) ?? item.key;
       const rarity = hit?.rarity ?? (quoteHit ? rarityForPrice(quoteHit.price) : "common");
       const colorVis =
         item.type === "color"
@@ -588,7 +587,9 @@ export default async function ProfilePage({
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/70">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-amber-400 to-cyan-300"
-                      style={{ width: `${Math.min(100, Math.max(6, Math.round(stat.score10 * 10)))}%` }}
+                      style={{
+                        width: `${Math.min(100, Math.max(6, Math.round(stat.score10 * 10)))}%`,
+                      }}
                     />
                   </div>
                 </div>

@@ -373,7 +373,13 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
         answered > 0
           ? computeSubjectScore10({ answered, weightedPoints: wp, weightedPossible: wposs })
           : 0;
-      subjects[s] = { answered, correct, weightedPoints: wp, weightedPossible: wposs, score10: s10 };
+      subjects[s] = {
+        answered,
+        correct,
+        weightedPoints: wp,
+        weightedPossible: wposs,
+        score10: s10,
+      };
       if (answered > 0) evaluatedSubjectsCount++;
     }
   }
@@ -382,7 +388,9 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
   const isSameMonth = storedMonth === currentMonth;
   const answeredIdsThisMonth =
     isSameMonth && Array.isArray(r.answeredIdsThisMonth)
-      ? Array.from(new Set(r.answeredIdsThisMonth.filter((x): x is string => typeof x === "string")))
+      ? Array.from(
+          new Set(r.answeredIdsThisMonth.filter((x): x is string => typeof x === "string")),
+        )
       : [];
 
   const seasonAnswered = isSameMonth ? Math.max(0, Math.trunc(num(r.seasonAnswered, 0))) : 0;
@@ -450,8 +458,7 @@ export function parseKnowledgeStats(raw: unknown): MemberKnowledgeStats {
   const adminVerdict: QuizAdminVerdict =
     r.adminVerdict === "cleared" || r.adminVerdict === "disqualified" ? r.adminVerdict : null;
 
-  const certifiedExamMonth =
-    typeof r.certifiedExamMonth === "string" ? r.certifiedExamMonth : null;
+  const certifiedExamMonth = typeof r.certifiedExamMonth === "string" ? r.certifiedExamMonth : null;
   const certifiedExamScore10 =
     certifiedExamMonth === currentMonth && num(r.certifiedExamScore10, 0) > 0
       ? Math.round(num(r.certifiedExamScore10, 0) * 10) / 10
@@ -525,7 +532,9 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
   // 1. Inhumanly fast correct answers (< 1.2s)
   if (fastCorrectCount >= 3) {
     score += 45;
-    reasons.push(`${fastCorrectCount} bonnes réponses en moins de 1,2s (vitesse anormale / script)`);
+    reasons.push(
+      `${fastCorrectCount} bonnes réponses en moins de 1,2s (vitesse anormale / script)`,
+    );
   } else if (fastCorrectCount >= 1) {
     score += 15;
     reasons.push(`${fastCorrectCount} bonne(s) réponse(s) très rapide(s) (< 1,2s)`);
@@ -574,8 +583,7 @@ export function evaluateQuizSuspicion(stats: MemberKnowledgeStats): QuizSuspicio
 
   // 6. Robotic timing consistency (very low std dev across >= 8 correct answers)
   if (correctTimed.length >= 8) {
-    const mean =
-      correctTimed.reduce((sum, a) => sum + a.responseTimeMs, 0) / correctTimed.length;
+    const mean = correctTimed.reduce((sum, a) => sum + a.responseTimeMs, 0) / correctTimed.length;
     const variance =
       correctTimed.reduce((sum, a) => sum + (a.responseTimeMs - mean) ** 2, 0) /
       correctTimed.length;
@@ -684,7 +692,10 @@ async function writeQuizGlobalTelemetry(next: QuizGlobalTelemetry): Promise<void
   `);
 }
 
-export async function recordQuestionCommunityOutcome(qid: string, isCorrect: boolean): Promise<void> {
+export async function recordQuestionCommunityOutcome(
+  qid: string,
+  isCorrect: boolean,
+): Promise<void> {
   const cur = await readQuizGlobalTelemetry();
   const prev = cur.questionStats[qid] ?? { answered: 0, correct: 0 };
   cur.questionStats[qid] = {
@@ -908,8 +919,7 @@ function applyAnswerToStats(
   const tabSwitched = Boolean(auditMeta?.tabSwitched);
   const timedOut = Boolean(auditMeta?.timedOut);
   const abandoned = Boolean(auditMeta?.abandoned);
-  const promptChars =
-    question.question.length + question.options.reduce((s, o) => s + o.length, 0);
+  const promptChars = question.question.length + question.options.reduce((s, o) => s + o.length, 0);
 
   const auditEntry: QuizAnswerAuditEntry = {
     qid: question.id,
@@ -1140,7 +1150,8 @@ export async function readKnowledgeLeaderboard(
         `Guerrier #${r.discord_id.slice(-4)}`;
       const avatarUrl = r.avatar_hash
         ? `https://cdn.discordapp.com/avatars/${r.discord_id}/${r.avatar_hash}.png?size=128`
-        : (discordDefaultAvatarUrl(r.discord_id) ?? "https://cdn.discordapp.com/embed/avatars/0.png");
+        : (discordDefaultAvatarUrl(r.discord_id) ??
+          "https://cdn.discordapp.com/embed/avatars/0.png");
       const accuracyPct =
         st.totalAnswered > 0 ? Math.round((st.totalCorrect / st.totalAnswered) * 100) : 0;
       const subjectScores: Partial<Record<QuizSubject, number>> = {};
@@ -1266,7 +1277,9 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
     disabledQuestionsCount: number;
   };
   players: QuizAuditPlayerRow[];
-  reports: Array<QuizQuestionReport & { question: string; correctOption: string; subject: QuizSubject }>;
+  reports: Array<
+    QuizQuestionReport & { question: string; correctOption: string; subject: QuizSubject }
+  >;
   abnormalQuestions: Array<{
     qid: string;
     question: string;
@@ -1391,7 +1404,9 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
         disabled: disabledSet.has(qid),
       };
     })
-    .filter((item) => item.answered >= 8 && (item.successRatePct <= 15 || item.successRatePct >= 98))
+    .filter(
+      (item) => item.answered >= 8 && (item.successRatePct <= 15 || item.successRatePct >= 98),
+    )
     .sort((a, b) => a.successRatePct - b.successRatePct)
     .slice(0, 60);
 

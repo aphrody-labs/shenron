@@ -66,7 +66,10 @@ export async function GET(req: NextRequest) {
     }));
     return NextResponse.json(
       { discordId: userIdParam, ...chars },
-      { status: 200, headers: { "cache-control": "public, max-age=30, stale-while-revalidate=120" } },
+      {
+        status: 200,
+        headers: { "cache-control": "public, max-age=30, stale-while-revalidate=120" },
+      },
     );
   }
 
@@ -126,8 +129,7 @@ export async function POST(req: NextRequest) {
     typeof body.characterId === "number" && Number.isInteger(body.characterId)
       ? body.characterId
       : null;
-  const rank =
-    typeof body.rank === "number" && Number.isInteger(body.rank) ? body.rank : null;
+  const rank = typeof body.rank === "number" && Number.isInteger(body.rank) ? body.rank : null;
 
   const action: ProfileCharacterMutationAction =
     typeof body.action === "string" &&

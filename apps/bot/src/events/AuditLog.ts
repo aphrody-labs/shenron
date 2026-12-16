@@ -44,7 +44,10 @@ function diffPermissionOverwrites(oldC: GuildChannel, newC: GuildChannel): strin
     const mention = ow.type === 0 ? `<@&${id}>` : `<@${id}>`;
     if (!prev) {
       changes.push(`➕ Ajout overwrite ${mention}`);
-    } else if (prev.allow.bitfield !== ow.allow.bitfield || prev.deny.bitfield !== ow.deny.bitfield) {
+    } else if (
+      prev.allow.bitfield !== ow.allow.bitfield ||
+      prev.deny.bitfield !== ow.deny.bitfield
+    ) {
       changes.push(`✏️ Permissions modifiées pour ${mention}`);
     }
   }
@@ -153,14 +156,20 @@ export class AuditLogEventHandler {
     if (added.length > 0) {
       fields.push({
         name: "➕ Rôle(s) ajouté(s)",
-        value: added.map((r) => `<@&${r}>`).join(" ").slice(0, 1024),
+        value: added
+          .map((r) => `<@&${r}>`)
+          .join(" ")
+          .slice(0, 1024),
         inline: false,
       });
     }
     if (removed.length > 0) {
       fields.push({
         name: "➖ Rôle(s) retiré(s)",
-        value: removed.map((r) => `<@&${r}>`).join(" ").slice(0, 1024),
+        value: removed
+          .map((r) => `<@&${r}>`)
+          .join(" ")
+          .slice(0, 1024),
         inline: false,
       });
     }
@@ -627,9 +636,7 @@ export class AuditLogEventHandler {
             (e) => e.targetId === targetId && Date.now() - e.createdTimestamp < 10_000,
           )
         : logs.entries.find((e) => Date.now() - e.createdTimestamp < 5_000);
-      return entry?.executor
-        ? { id: entry.executor.id, reason: entry.reason ?? null }
-        : null;
+      return entry?.executor ? { id: entry.executor.id, reason: entry.reason ?? null } : null;
     } catch (err) {
       logger.debug({ err, type, targetId }, "audit-log fetch failed (perms ?)");
       return null;

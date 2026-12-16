@@ -18,9 +18,12 @@ import { drawScanlines, rgba, textWithShadow, font } from "~/lib/canvas-kit";
 import { formatCompact } from "~/render/text";
 
 function kiComment(xp: number): { line: string; accent: string } {
-  if (xp >= 1e15) return { line: "**DÉTECTEUR PULVÉRISÉ !** Puissance Divine détectée 💥", accent: "#f97316" };
-  if (xp >= 1e12) return { line: "**PUISSANCE D'UN DIEU DE LA DESTRUCTION !** 🟣", accent: "#a855f7" };
-  if (xp >= 1e9) return { line: "**ULTRA INSTINCT DÉTECTÉ !** Puissance cosmique ✨", accent: "#38bdf8" };
+  if (xp >= 1e15)
+    return { line: "**DÉTECTEUR PULVÉRISÉ !** Puissance Divine détectée 💥", accent: "#f97316" };
+  if (xp >= 1e12)
+    return { line: "**PUISSANCE D'UN DIEU DE LA DESTRUCTION !** 🟣", accent: "#a855f7" };
+  if (xp >= 1e9)
+    return { line: "**ULTRA INSTINCT DÉTECTÉ !** Puissance cosmique ✨", accent: "#38bdf8" };
   if (xp >= 10_000_000) return { line: "**IT'S OVER 9'000'000 !** ⚡", accent: "#f59e0b" };
   if (xp >= 100_000)
     return { line: "Puissance hors normes — Super Saiyan détecté", accent: "#facc15" };

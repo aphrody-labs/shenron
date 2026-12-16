@@ -684,14 +684,16 @@ export const SETTINGS_KEYS: SettingDef[] = [
     type: "snowflake",
     category: "channels",
     channelType: "text",
-    description: "Logs invitations (qui a invité qui, compteur d'invitations, liens créés/supprimés)",
+    description:
+      "Logs invitations (qui a invité qui, compteur d'invitations, liens créés/supprimés)",
   },
   {
     key: "channel.log_voice",
     type: "snowflake",
     category: "channels",
     channelType: "text",
-    description: "Logs vocal (connexions, durées, vocaux temporaires, kicks/déplacements/mutes serveur)",
+    description:
+      "Logs vocal (connexions, durées, vocaux temporaires, kicks/déplacements/mutes serveur)",
   },
   {
     key: "channel.log_members",
@@ -1491,14 +1493,16 @@ export const SETTINGS_KEYS: SettingDef[] = [
     key: "engage.raid.channel_id",
     type: "snowflake",
     category: "channels",
-    description: "Salon d'apparition des Boss Mondiaux et chasses Dragon Balls (défaut: salon annonces/commandes).",
+    description:
+      "Salon d'apparition des Boss Mondiaux et chasses Dragon Balls (défaut: salon annonces/commandes).",
     default: "",
   },
   {
     key: "engage.dragonball.drop_chance",
     type: "float",
     category: "features",
-    description: "Probabilité qu'une Dragon Ball apparaisse dans un salon actif sur un message (0 à 0.1).",
+    description:
+      "Probabilité qu'une Dragon Ball apparaisse dans un salon actif sur un message (0 à 0.1).",
     default: 0.008,
     min: 0,
     max: 0.25,

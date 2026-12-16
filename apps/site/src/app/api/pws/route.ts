@@ -58,7 +58,10 @@ export async function GET(req: NextRequest) {
     };
 
     if (vs) {
-      const parts = vs.split(",").map((p) => p.trim()).filter(Boolean);
+      const parts = vs
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
       const findBest = (term: string) => {
         const n = norm(term);
         return (

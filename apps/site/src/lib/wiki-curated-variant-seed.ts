@@ -60,7 +60,12 @@ export async function findExistingDbVariant(
   );
   const rows = res.rows ?? [];
   const target = slug.trim().toLowerCase();
-  const bySlug = rows.find((r) => String(r.slug ?? "").trim().toLowerCase() === target);
+  const bySlug = rows.find(
+    (r) =>
+      String(r.slug ?? "")
+        .trim()
+        .toLowerCase() === target,
+  );
   if (bySlug) return bySlug;
   if (typeof sagaId === "number" && sagaId > 0) {
     const bySaga = rows.find((r) => Number(r.sagaId) === sagaId);

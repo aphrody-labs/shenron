@@ -36,7 +36,8 @@ export function GameArtworkCropModal({
   onReset: () => void;
   onClose: () => void;
 }) {
-  const hasDualArt = Boolean(isTagSwitch && tagImageUrl) || Boolean(tagImageUrl) || Boolean(initialCrop?.customUrl2);
+  const hasDualArt =
+    Boolean(isTagSwitch && tagImageUrl) || Boolean(tagImageUrl) || Boolean(initialCrop?.customUrl2);
 
   // Artwork #1 (primary)
   const [x1, setX1] = useState<number>(initialCrop?.x ?? (hasDualArt ? 32 : 50));
@@ -339,12 +340,7 @@ export function GameArtworkCropModal({
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25">
               <span>📁 Importer une image</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="sr-only"
-              />
+              <input type="file" accept="image/*" onChange={handleFileUpload} className="sr-only" />
             </label>
             {curCustomUrl && (
               <button

@@ -133,7 +133,9 @@ export async function POST(req: Request) {
     let penalizedAbandonedQid: string | null = null;
     let updatedStats = memberStats;
     if (session?.discordId) {
-      const issued = await issuePendingQuizQuestion(session.discordId, q, now, exp).catch(() => null);
+      const issued = await issuePendingQuizQuestion(session.discordId, q, now, exp).catch(
+        () => null,
+      );
       if (issued) {
         penalizedAbandonedQid = issued.penalizedAbandonedQid;
         updatedStats = issued.stats;

@@ -58,10 +58,7 @@ export default async function PwsRankingPage() {
 
       <Breadcrumbs
         className="mb-6"
-        items={[
-          { label: "Communauté", href: "/news" },
-          { label: "Classement PWS" },
-        ]}
+        items={[{ label: "Communauté", href: "/news" }, { label: "Classement PWS" }]}
       />
 
       <PowerConsensusSection

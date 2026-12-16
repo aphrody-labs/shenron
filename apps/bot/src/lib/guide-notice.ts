@@ -180,8 +180,10 @@ const PUBLIC_COMMAND_CATEGORIES: readonly CommandCategorySpec[] = [
     frDescriptions: {
       raid: "Combattre le Boss Mondial en équipe (Genki Dama, Spéciale Race, Combo Fusion & Senzu)",
       dragonballs: "Chasse aux 7 Dragon Balls & Vœu Collectif de Shenron (XP ×2, Zénis ou Senzu)",
-      "race-war": "Guerre des Races hebdomadaire (6 factions normalisées, +10 % Zénis pour les champions)",
-      "weekly-challenge": "Défi Communautaire de la semaine & coffre collectif (+1 500 Ƶ + 1 Senzu)",
+      "race-war":
+        "Guerre des Races hebdomadaire (6 factions normalisées, +10 % Zénis pour les champions)",
+      "weekly-challenge":
+        "Défi Communautaire de la semaine & coffre collectif (+1 500 Ƶ + 1 Senzu)",
       "capsule-pull": "Invocation Capsule Corp 100 % Zénis (cartes N → LR ULTRA)",
       "capsule-box": "Ta collection de cartes Capsule Corp & échanges entre membres",
       chamber: "Salle de l'Esprit et du Temps : coffres 1 h / 3 h / 6 h de vocal continu",
@@ -205,8 +207,10 @@ const PUBLIC_COMMAND_CATEGORIES: readonly CommandCategorySpec[] = [
     ],
     frDescriptions: {
       rpg: "Chroniques RPG Dragon Ball sur un seul Webhook : choix, combats de Boss, Reliques, XP & Zénis",
-      tower: "Tour de Karin (10 étages débloqués & boostés par ton vrai Niveau Discord, Zénis + Senzu)",
-      gravity: "Salle de Gravité ×100 : repousse tes limites selon ton Niveau Discord avant surcharge !",
+      tower:
+        "Tour de Karin (10 étages débloqués & boostés par ton vrai Niveau Discord, Zénis + Senzu)",
+      gravity:
+        "Salle de Gravité ×100 : repousse tes limites selon ton Niveau Discord avant surcharge !",
       duel: "Combat Budokai PvP / IA au tour par tour (Ki, Ultime de race, mise Zéni & ELO)",
       "fusion-duel": "Duel 2v2 entre deux Fusions avec rang de Synergie & Haricot Senzu en combat",
       budokai: "Tenkaichi Budokai : tournois automatisés, arbre Canvas & paris Zénis",
@@ -248,7 +252,17 @@ const PUBLIC_COMMAND_CATEGORIES: readonly CommandCategorySpec[] = [
   {
     id: "utility",
     title: "🛠️ Utilitaires, Vocal & Communauté",
-    commands: ["help", "notifs", "poll", "remind", "voc", "ticket", "close", "notif-tiktok", "report"],
+    commands: [
+      "help",
+      "notifs",
+      "poll",
+      "remind",
+      "voc",
+      "ticket",
+      "close",
+      "notif-tiktok",
+      "report",
+    ],
     frDescriptions: {
       help: "Ouvrir le centre d'aide interactif Shenron",
       notifs: "Choisir comment recevoir tes notifications Shenron",
@@ -290,7 +304,11 @@ function formatCommandLine(cmd: GuideCommandEntry, curatedFr?: string): string {
   return `▸ \`/${cmd.name}\`${subs} — ${cleanDesc}`;
 }
 
-function formatRaceLine(id: RaceId, cfg: XpBoostConfig, regen: { xp: number; zeni: number }): string {
+function formatRaceLine(
+  id: RaceId,
+  cfg: XpBoostConfig,
+  regen: { xp: number; zeni: number },
+): string {
   const def = RACES[id];
   const mult = cfg.race[id];
   const parts: string[] = [];
@@ -392,7 +410,10 @@ export function buildGuideNoticeMessages(input: GuideNoticeInput): BuiltGuideNot
   const exMsgGain = Math.floor(exMsgBase * exMsgMult);
 
   const groupFor = (members: number) =>
-    Math.min(boosts.group.maxMultiplier, 1 + Math.max(0, members - 1) * boosts.group.bonusPerMember);
+    Math.min(
+      boosts.group.maxMultiplier,
+      1 + Math.max(0, members - 1) * boosts.group.bonusPerMember,
+    );
   const exVoiceGroup4 = groupFor(4);
   const exVoiceNight = boosts.night.enabled ? boosts.night.voiceMultiplier : 1;
   const exVoiceRace = boosts.race.cyborg.voice;
@@ -680,9 +701,7 @@ export function buildGuideNoticeMessages(input: GuideNoticeInput): BuiltGuideNot
     { embeds: [embedCmdsA, embedCmdsB] },
   ];
 
-  const hash = createHash("sha256")
-    .update(JSON.stringify(messagesWithoutTimestamp))
-    .digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify(messagesWithoutTimestamp)).digest("hex");
 
   const finalMessages: GuideNoticeMessagePayload[] = [
     { embeds: msg1Embeds },

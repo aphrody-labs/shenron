@@ -629,7 +629,10 @@ export async function writeProfileCardPrefs(
 }
 
 /** Ensures a `bot.users` row exists for a signed-in Discord member before updating equipped slots. */
-export async function ensureBotUserRow(discordId: string, _username?: string | null): Promise<void> {
+export async function ensureBotUserRow(
+  discordId: string,
+  _username?: string | null,
+): Promise<void> {
   const nowMs = Date.now();
   await db.execute(sql`
     INSERT INTO bot.users (id, xp, zeni, message_count, total_voice_ms, daily_streak, zeni_frozen, created_at, updated_at)
@@ -1034,7 +1037,9 @@ export async function syncDiscordCosmeticRole(opts: {
 export async function readActiveLevelThresholdsFromDb(): Promise<
   Array<{ level: number; xp: number }>
 > {
-  const thresholdMap = new Map<number, number>(DEFAULT_LEVEL_THRESHOLDS.map((t) => [t.level, t.xp]));
+  const thresholdMap = new Map<number, number>(
+    DEFAULT_LEVEL_THRESHOLDS.map((t) => [t.level, t.xp]),
+  );
 
   const settingsRes = await db
     .execute(sql`
@@ -1132,9 +1137,7 @@ export async function readMemberNextFormMilestone(opts: {
   }>(raceRolesRes);
 
   const formRows =
-    raceRows.length > 0
-      ? raceRows
-      : rewardRows.filter((r) => Boolean(r.role_id && r.role_name));
+    raceRows.length > 0 ? raceRows : rewardRows.filter((r) => Boolean(r.role_id && r.role_name));
 
   // Keep highest level per roleId (matches bot `normalizeLadder` behavior)
   const highestByRole = new Map<string, FormLadderEntry>();

@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
-import {
-  Bot,
-  ButtonComponent,
-  Discord,
-  Guard,
-  Slash,
-  SlashOption,
-} from "discordx";
+import { Bot, ButtonComponent, Discord, Guard, Slash, SlashOption } from "discordx";
 import {
   ActionRowBuilder,
   ApplicationCommandOptionType,
@@ -318,7 +311,9 @@ export class DragonBallCorpusGames {
       .setDescription(
         top.length === 0
           ? "*Personne n'a encore résolu le DragonBalldle du jour !*"
-          : top.map(([uid, s], i) => `**#${i + 1}** <@${uid}> — **${s} jour(s) consécutif(s)**`).join("\n"),
+          : top
+              .map(([uid, s], i) => `**#${i + 1}** <@${uid}> — **${s} jour(s) consécutif(s)**`)
+              .join("\n"),
       );
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }
@@ -412,7 +407,11 @@ export class DragonBallCorpusGames {
     const rowHint = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(`epquiz:hint:${session.id}`)
-        .setLabel(session.stage < 3 ? `Élargir l'image (Indice ${session.stage + 1}/3)` : "Image complète affichée")
+        .setLabel(
+          session.stage < 3
+            ? `Élargir l'image (Indice ${session.stage + 1}/3)`
+            : "Image complète affichée",
+        )
         .setEmoji("🔎")
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(session.answered || session.stage >= 3),
@@ -426,7 +425,10 @@ export class DragonBallCorpusGames {
     const id = interaction.customId.slice("epquiz:hint:".length);
     const session = episodeSessions.get(id);
     if (!session || session.answered) {
-      await interaction.reply({ content: "Cette manche est terminée.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: "Cette manche est terminée.",
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     if (session.userId !== interaction.user.id) {
@@ -447,7 +449,10 @@ export class DragonBallCorpusGames {
     const [, , id, idxRaw] = interaction.customId.split(":");
     const session = episodeSessions.get(id ?? "");
     if (!session || session.answered) {
-      await interaction.reply({ content: "Manche expirée ou déjà répondue.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: "Manche expirée ou déjà répondue.",
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     if (session.userId !== interaction.user.id) {
@@ -518,8 +523,7 @@ export class DragonBallCorpusGames {
       return;
     }
     await interaction.deferUpdate();
-    const clue =
-      FALLBACK_EPISODE_FRAMES[randomInt(0, FALLBACK_EPISODE_FRAMES.length - 1)]!;
+    const clue = FALLBACK_EPISODE_FRAMES[randomInt(0, FALLBACK_EPISODE_FRAMES.length - 1)]!;
     let chosenClue: EpisodeFrameClue = clue;
     try {
       const res = await this.backend.gallery.search({ kind: "image", limit: 24 });
@@ -601,7 +605,9 @@ export class DragonBallCorpusGames {
           "Choisis la technique correspondante ci-dessous :",
         ].join("\n"),
       )
-      .setFooter({ text: `Récompense : +${rewardPreview} Ƶ + XP équilibrée · Corpus Databooks Shenron` });
+      .setFooter({
+        text: `Récompense : +${rewardPreview} Ƶ + XP équilibrée · Corpus Databooks Shenron`,
+      });
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       choices.map((c, i) =>
@@ -619,7 +625,10 @@ export class DragonBallCorpusGames {
     const [, id, idxRaw] = interaction.customId.split(":");
     const session = techSessions.get(id ?? "");
     if (!session || session.answered) {
-      await interaction.reply({ content: "Manche terminée ou expirée.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: "Manche terminée ou expirée.",
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     if (session.userId !== interaction.user.id) {
@@ -655,7 +664,9 @@ export class DragonBallCorpusGames {
         [
           `**${session.correctName}** — *${session.userLabel}*`,
           `📚 *${session.source}*`,
-          won ? `\n🎁 **+${formatZeni(reward, "fr")}** + XP · Série : **${nextStreak}** !` : `\n💔 Série terminée à **${session.streak}**.`,
+          won
+            ? `\n🎁 **+${formatZeni(reward, "fr")}** + XP · Série : **${nextStreak}** !`
+            : `\n💔 Série terminée à **${session.streak}**.`,
         ].join("\n"),
       );
     const nextRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -705,7 +716,9 @@ export class DragonBallCorpusGames {
     const embed = new EmbedBuilder()
       .setColor(SHENRON_THEME.gold)
       .setTitle(`📜 VRAI OU FAUX CANON · Série : ${streak}`)
-      .setDescription(`> **« ${item.statement} »**\n\nCette affirmation est-elle **VRAIE** ou **FAUSSE** selon la doctrine canonique ?`)
+      .setDescription(
+        `> **« ${item.statement} »**\n\nCette affirmation est-elle **VRAIE** ou **FAUSSE** selon la doctrine canonique ?`,
+      )
       .setFooter({ text: "Enchaîne les bonnes réponses pour booster ta série et tes Zénis !" });
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -756,7 +769,11 @@ export class DragonBallCorpusGames {
     if (won) {
       const zeni = Math.min(400, 120 + nextStreak * 30);
       await this.eco
-        .creditZeni(interaction.user.id, zeni, { kind: "game", source: "game", propagateFusion: false })
+        .creditZeni(interaction.user.id, zeni, {
+          kind: "game",
+          source: "game",
+          propagateFusion: false,
+        })
         .catch(() => {});
       await this.gameRewards
         .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "canon_quiz" })
@@ -808,7 +825,11 @@ export class DragonBallCorpusGames {
       .setDescription(
         top.length === 0
           ? "*Aucun record encore établi — lance `/vrai-ou-faux-canon` !*"
-          : top.map(([uid, s], i) => `**#${i + 1}** <@${uid}> — **${s} bonne(s) réponse(s) d'affilée**`).join("\n"),
+          : top
+              .map(
+                ([uid, s], i) => `**#${i + 1}** <@${uid}> — **${s} bonne(s) réponse(s) d'affilée**`,
+              )
+              .join("\n"),
       );
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }

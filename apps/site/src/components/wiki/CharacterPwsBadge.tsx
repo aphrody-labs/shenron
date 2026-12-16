@@ -52,9 +52,7 @@ export function CharacterPwsBadge({ slug }: { slug: string }) {
         </span>
       )}
       {items.length > 1 && (
-        <span className="text-[11px] text-white/70">
-          · {items.length} versions classées
-        </span>
+        <span className="text-[11px] text-white/70">· {items.length} versions classées</span>
       )}
       <ArrowUpRight className="h-3.5 w-3.5 text-amber-300" />
     </Link>

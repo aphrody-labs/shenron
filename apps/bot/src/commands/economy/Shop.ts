@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { DEFAULT_PUBLIC_ORIGINS, resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import { injectable, inject } from "tsyringe";
-import {
-  Bot,
-  ButtonComponent,
-  Discord,
-  Guard,
-  Slash,
-  SlashChoice,
-  SlashOption,
-} from "discordx";
+import { Bot, ButtonComponent, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
 import {
   ActionRowBuilder,
   ApplicationCommandOptionType,

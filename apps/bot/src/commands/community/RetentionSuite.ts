@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
-import {
-  Bot,
-  ButtonComponent,
-  Discord,
-  Guard,
-  Slash,
-  SlashChoice,
-  SlashOption,
-} from "discordx";
+import { Bot, ButtonComponent, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
 import {
   ActionRowBuilder,
   ApplicationCommandOptionType,
@@ -101,7 +93,12 @@ export class RetentionSuiteCommands {
     isMulti: boolean,
   ): Promise<
     | { ok: false; content: string }
-    | { ok: true; embeds: EmbedBuilder[]; files: AttachmentBuilder[]; components: ActionRowBuilder<ButtonBuilder>[] }
+    | {
+        ok: true;
+        embeds: EmbedBuilder[];
+        files: AttachmentBuilder[];
+        components: ActionRowBuilder<ButtonBuilder>[];
+      }
   > {
     const cost = isMulti ? CAPSULE_MULTI_COST : CAPSULE_PULL_COST;
     const user = await this.levels.getUser(userId);
@@ -114,7 +111,10 @@ export class RetentionSuiteCommands {
 
     const paid = await this.eco.removeZeni(userId, cost);
     if (!paid) {
-      return { ok: false, content: `💰 Solde insuffisant pour payer **${formatZeni(cost, "fr")}**.` };
+      return {
+        ok: false,
+        content: `💰 Solde insuffisant pour payer **${formatZeni(cost, "fr")}**.`,
+      };
     }
 
     const pityKey = `engage.capsule.pity.${userId}`;
@@ -177,7 +177,9 @@ export class RetentionSuiteCommands {
           .join("\n"),
       )
       .setImage(`attachment://${file.name}`)
-      .setFooter({ text: "100 % Zénis · SSR/LR garanti tous les 10 tirages · /collection pour échanger" });
+      .setFooter({
+        text: "100 % Zénis · SSR/LR garanti tous les 10 tirages · /collection pour échanger",
+      });
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
@@ -227,7 +229,11 @@ export class RetentionSuiteCommands {
       await interaction.editReply({ content: res.content });
       return;
     }
-    await interaction.editReply({ embeds: res.embeds, files: res.files, components: res.components });
+    await interaction.editReply({
+      embeds: res.embeds,
+      files: res.files,
+      components: res.components,
+    });
   }
 
   @ButtonComponent({ id: /^cappull:(single|multi):\d+$/ })
@@ -250,7 +256,11 @@ export class RetentionSuiteCommands {
       await interaction.followUp({ content: res.content, flags: MessageFlags.Ephemeral });
       return;
     }
-    await interaction.editReply({ embeds: res.embeds, files: res.files, components: res.components });
+    await interaction.editReply({
+      embeds: res.embeds,
+      files: res.files,
+      components: res.components,
+    });
   }
 
   // ─── 2. /capsule-box (FR: /collection) — Collection & Échanges ───────────
@@ -384,11 +394,12 @@ export class RetentionSuiteCommands {
 
     const lines =
       filtered.length === 0
-        ? ["*Aucune carte dans cette catégorie — lance `/invoquer` pour tirer tes premières cartes !*"]
-        : filtered.slice(0, 20).map(
-            (c) =>
-              `**[${c.rarity}] ${c.name}** *(${c.title})* ×${box[c.id]} · \`${c.id}\``,
-          );
+        ? [
+            "*Aucune carte dans cette catégorie — lance `/invoquer` pour tirer tes premières cartes !*",
+          ]
+        : filtered
+            .slice(0, 20)
+            .map((c) => `**[${c.rarity}] ${c.name}** *(${c.title})* ×${box[c.id]} · \`${c.id}\``);
 
     const embed = new EmbedBuilder()
       .setColor(SHENRON_THEME.saiyanBlue)
@@ -411,7 +422,10 @@ export class RetentionSuiteCommands {
     const id = interaction.customId.slice("captrade:accept:".length);
     const offer = activeTrades.get(id);
     if (!offer || offer.accepted) {
-      await interaction.reply({ content: "Offre expirée ou déjà acceptée.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: "Offre expirée ou déjà acceptée.",
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     if (interaction.user.id !== offer.toId) {
@@ -423,7 +437,10 @@ export class RetentionSuiteCommands {
     }
     const fromBox = await this.getCollection(offer.fromId);
     if ((fromBox[offer.cardId] ?? 0) < 1) {
-      await interaction.reply({ content: "L'expéditeur ne possède plus cette carte.", flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: "L'expéditeur ne possède plus cette carte.",
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     offer.accepted = true;
@@ -457,7 +474,11 @@ export class RetentionSuiteCommands {
     let claimed: number[] = [];
     if (raw) {
       try {
-        const parsed = JSON.parse(raw) as { dateKey?: string; minutes?: number; claimed?: number[] };
+        const parsed = JSON.parse(raw) as {
+          dateKey?: string;
+          minutes?: number;
+          claimed?: number[];
+        };
         if (parsed.dateKey === dateKey) {
           minutesToday = parsed.minutes ?? 0;
           claimed = parsed.claimed ?? [];
@@ -483,7 +504,9 @@ export class RetentionSuiteCommands {
           }),
         ].join("\n"),
       )
-      .setFooter({ text: "Les coffres sont crédités automatiquement pendant tes sessions vocales !" });
+      .setFooter({
+        text: "Les coffres sont crédités automatiquement pendant tes sessions vocales !",
+      });
 
     await interaction.editReply({ embeds: [embed] });
   }
@@ -504,7 +527,9 @@ export class RetentionSuiteCommands {
   async buildDebatePayload(dateKey: string) {
     const topic = debateForDate(dateKey);
     const raw = await this.settings.getRaw(`engage.debate.votes.${dateKey}`);
-    const votes: Record<string, "A" | "B"> = raw ? (JSON.parse(raw) as Record<string, "A" | "B">) : {};
+    const votes: Record<string, "A" | "B"> = raw
+      ? (JSON.parse(raw) as Record<string, "A" | "B">)
+      : {};
     const countA = Object.values(votes).filter((v) => v === "A").length;
     const countB = Object.values(votes).filter((v) => v === "B").length;
     const total = countA + countB;
@@ -550,7 +575,9 @@ export class RetentionSuiteCommands {
     if (!dateKey || (side !== "A" && side !== "B")) return;
     const kvKey = `engage.debate.votes.${dateKey}`;
     const raw = await this.settings.getRaw(kvKey);
-    const votes: Record<string, "A" | "B"> = raw ? (JSON.parse(raw) as Record<string, "A" | "B">) : {};
+    const votes: Record<string, "A" | "B"> = raw
+      ? (JSON.parse(raw) as Record<string, "A" | "B">)
+      : {};
     const firstVote = !votes[interaction.user.id];
     votes[interaction.user.id] = side;
     await this.settings.set(kvKey, JSON.stringify(votes));

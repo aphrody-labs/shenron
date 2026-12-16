@@ -301,7 +301,9 @@ export function RankingsHubClient({
   const tb = useTranslations("communaute.classements.boards");
 
   const [tab, setTab] = useState<RankingsTab>("works");
-  const [selectedBoardId, setSelectedBoardId] = useState<string>(tops.boards[0]?.def.id ?? "global");
+  const [selectedBoardId, setSelectedBoardId] = useState<string>(
+    tops.boards[0]?.def.id ?? "global",
+  );
   const [raceFilter, setRaceFilter] = useState<string>("ALL");
   const [techTypeFilter, setTechTypeFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
@@ -431,7 +433,8 @@ export function RankingsHubClient({
       })
       .filter((tk) => {
         if (techTypeFilter !== "ALL" && tk.type !== techTypeFilter) return false;
-        if (q && scoreGameSearch(q, tk.name, `${tk.type} ${tk.description ?? ""}`) < 0) return false;
+        if (q && scoreGameSearch(q, tk.name, `${tk.type} ${tk.description ?? ""}`) < 0)
+          return false;
         return true;
       })
       .sort((a, b) => b.liveVotes - a.liveVotes || b.score - a.score || a.id - b.id);
@@ -948,7 +951,9 @@ export function RankingsHubClient({
                     {c.name}
                   </Link>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate text-[9px] font-semibold text-zinc-400">{c.race}</span>
+                    <span className="truncate text-[9px] font-semibold text-zinc-400">
+                      {c.race}
+                    </span>
                     <button
                       type="button"
                       onClick={() => toggleFunVote(`char:${c.id}`)}
@@ -1127,7 +1132,9 @@ export function RankingsHubClient({
                   >
                     {tk.name}
                   </Link>
-                  <div className="truncate text-[10px] font-semibold text-cyan-200/80">{tk.type}</div>
+                  <div className="truncate text-[10px] font-semibold text-cyan-200/80">
+                    {tk.type}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -1198,9 +1205,7 @@ export function RankingsHubClient({
                         )}
                         <span
                           className={`absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-black shadow ${
-                            idx === 0
-                              ? "bg-amber-400 text-zinc-950"
-                              : "bg-black/80 text-amber-300"
+                            idx === 0 ? "bg-amber-400 text-zinc-950" : "bg-black/80 text-amber-300"
                           }`}
                         >
                           #{idx + 1}
@@ -1284,7 +1289,10 @@ export function RankingsHubClient({
                             loading="lazy"
                             referrerPolicy="no-referrer"
                             onError={(e) => {
-                              if (u.fallbackImageUrl && e.currentTarget.src !== u.fallbackImageUrl) {
+                              if (
+                                u.fallbackImageUrl &&
+                                e.currentTarget.src !== u.fallbackImageUrl
+                              ) {
                                 e.currentTarget.src = u.fallbackImageUrl;
                               }
                             }}

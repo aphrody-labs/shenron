@@ -801,9 +801,7 @@ export async function renderProfileCard(
         image: null,
         gradient: overlayVis.gradient,
         angle: theme.gradientAngle,
-        tint: overlayVis.auraColor
-          ? { color: overlayVis.auraColor, strength: 0.06 }
-          : undefined,
+        tint: overlayVis.auraColor ? { color: overlayVis.auraColor, strength: 0.06 } : undefined,
         focal: { x: AV.x, y: AV.y },
         accent,
         seed,
@@ -830,9 +828,7 @@ export async function renderProfileCard(
         image: null,
         gradient: overlayVis.gradient,
         angle: theme.gradientAngle,
-        tint: overlayVis.auraColor
-          ? { color: overlayVis.auraColor, strength: 0.06 }
-          : undefined,
+        tint: overlayVis.auraColor ? { color: overlayVis.auraColor, strength: 0.06 } : undefined,
         focal: { x: AV.x, y: AV.y },
         accent,
         seed,

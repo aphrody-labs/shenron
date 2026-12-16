@@ -61,7 +61,8 @@ const DOKKAN_BANNERS: readonly ThemedBanner[] = [
     id: "super-hero",
     label: "Super Héros & Survie U7",
     desc: "Beast Gohan, Ultra Instinct, Gogeta Blue, Gammas",
-    filter: (u) => /beast|ultra instinct|gogeta|gamma|jiren|vegeta|broly/i.test(`${u.name} ${u.episode ?? ""}`),
+    filter: (u) =>
+      /beast|ultra instinct|gogeta|gamma|jiren|vegeta|broly/i.test(`${u.name} ${u.episode ?? ""}`),
   },
   {
     id: "extreme",
@@ -89,9 +90,9 @@ export function GameSummonSimulator({
   const banners = game === "legends" ? LEGENDS_BANNERS : DOKKAN_BANNERS;
   const [bannerId, setBannerId] = useState(banners[0]!.id);
   const [results, setResults] = useState<SummonUnitView[]>([]);
-  const [history, setHistory] = useState<Array<{ multiNum: number; banner: string; tops: string[] }>>(
-    [],
-  );
+  const [history, setHistory] = useState<
+    Array<{ multiNum: number; banner: string; tops: string[] }>
+  >([]);
   const [bannerMsg, setBannerMsg] = useState<string>("");
   const [spent, setSpent] = useState(0);
   const [totalPulls, setTotalPulls] = useState(0);
@@ -232,8 +233,8 @@ export function GameSummonSimulator({
                   : "bg-red-500 text-white hover:bg-red-400"
               }`}
             >
-              Invoquer ×10 ({multiCost.toLocaleString("fr-FR")}{" "}
-              {game === "legends" ? "CC" : "DS"}) ⚡
+              Invoquer ×10 ({multiCost.toLocaleString("fr-FR")} {game === "legends" ? "CC" : "DS"})
+              ⚡
             </button>
             {results.length > 0 && (
               <button
@@ -560,30 +561,48 @@ export function GameTacticalGuide({ game }: { game: "legends" | "dokkan" }) {
             <>
               <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
                 <div className="font-black text-amber-300">1. Roue des Éléments</div>
-                <p>RED &gt; YEL &gt; PUR &gt; GRN &gt; BLU &gt; RED. Vise 3 couleurs distinctes sur ton Core (Slots 1–3).</p>
+                <p>
+                  RED &gt; YEL &gt; PUR &gt; GRN &gt; BLU &gt; RED. Vise 3 couleurs distinctes sur
+                  ton Core (Slots 1–3).
+                </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
                 <div className="font-black text-sky-300">2. Règle du Leader Slot (#1)</div>
-                <p>Le Leader reçoit toutes les Capacités Z de l&apos;équipe et donne la sienne à tout le monde — idéal pour un ULTRA hors-tag !</p>
+                <p>
+                  Le Leader reçoit toutes les Capacités Z de l&apos;équipe et donne la sienne à tout
+                  le monde — idéal pour un ULTRA hors-tag !
+                </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
                 <div className="font-black text-purple-300">3. Banc Zenkai & Paliers ★</div>
-                <p>Les 3 unités du Banc (Slots 4–6) doivent booster le Core par Zenkai (même couleur + tag) ou par bonus PV. Paliers clés : 6★ et 9★.</p>
+                <p>
+                  Les 3 unités du Banc (Slots 4–6) doivent booster le Core par Zenkai (même couleur
+                  + tag) ou par bonus PV. Paliers clés : 6★ et 9★.
+                </p>
               </div>
             </>
           ) : (
             <>
               <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
                 <div className="font-black text-red-300">1. Roue des Types</div>
-                <p>AGI &gt; PUI &gt; END &gt; INT &gt; TEC &gt; AGI. Les unités Super infligent plus aux Extrêmes et inversement.</p>
+                <p>
+                  AGI &gt; PUI &gt; END &gt; INT &gt; TEC &gt; AGI. Les unités Super infligent plus
+                  aux Extrêmes et inversement.
+                </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
                 <div className="font-black text-amber-300">2. Double Leader 200 %</div>
-                <p>Base +170 % (catégorie principale) + bonus +30 % (catégorie secondaire). Vérifie que 6/6 de ton équipe est couverte !</p>
+                <p>
+                  Base +170 % (catégorie principale) + bonus +30 % (catégorie secondaire). Vérifie
+                  que 6/6 de ton équipe est couverte !
+                </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1">
                 <div className="font-black text-emerald-300">3. Rotations & Floaters</div>
-                <p>Les emplacements 1 &amp; 2 reviennent tous les 2 tours (tes duos à 4–7 liens communs). L&apos;emplacement 3 (Floater) revient tous les 3 tours.</p>
+                <p>
+                  Les emplacements 1 &amp; 2 reviennent tous les 2 tours (tes duos à 4–7 liens
+                  communs). L&apos;emplacement 3 (Floater) revient tous les 3 tours.
+                </p>
               </div>
             </>
           )}
@@ -777,13 +796,7 @@ export function GameCommunityPanel({
   );
 }
 
-export function GameBoxAdvisorStrip({
-  title,
-  items,
-}: {
-  title: string;
-  items: BoxAdviceItem[];
-}) {
+export function GameBoxAdvisorStrip({ title, items }: { title: string; items: BoxAdviceItem[] }) {
   if (items.length === 0) return null;
   return (
     <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-4 space-y-2.5">

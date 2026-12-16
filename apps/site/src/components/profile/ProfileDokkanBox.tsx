@@ -233,10 +233,7 @@ export function ProfileDokkanBox({
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
             {teams.slice(0, 4).map((team) => (
-              <div
-                key={team.id}
-                className="rounded-xl border border-white/10 bg-black/40 p-3"
-              >
+              <div key={team.id} className="rounded-xl border border-white/10 bg-black/40 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-xs font-extrabold text-white">{team.name}</p>
                   <Link

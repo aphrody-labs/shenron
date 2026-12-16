@@ -51,25 +51,23 @@ export class JoinLeaveEvent {
     if (!invite.guild || invite.guild.id !== env.GUILD_ID) return;
     await this.invites.sync(invite.guild as Guild);
     const inviter = invite.inviter;
-    const embed = this.logs
-      .makeEmbed("📨 Lien d'invitation créé", 0x38bdf8)
-      .addFields(
-        { name: "Créé par", value: inviter ? `${inviter} (${inviter.id})` : "Inconnu", inline: true },
-        { name: "Code", value: `\`${invite.code}\``, inline: true },
-        { name: "Salon", value: invite.channel ? `<#${invite.channel.id}>` : "—", inline: true },
-        {
-          name: "Limite d'utilisations",
-          value: invite.maxUses ? String(invite.maxUses) : "Illimitée",
-          inline: true,
-        },
-        {
-          name: "Expiration",
-          value: invite.expiresTimestamp
-            ? `<t:${Math.floor(invite.expiresTimestamp / 1000)}:R>`
-            : "Jamais",
-          inline: true,
-        },
-      );
+    const embed = this.logs.makeEmbed("📨 Lien d'invitation créé", 0x38bdf8).addFields(
+      { name: "Créé par", value: inviter ? `${inviter} (${inviter.id})` : "Inconnu", inline: true },
+      { name: "Code", value: `\`${invite.code}\``, inline: true },
+      { name: "Salon", value: invite.channel ? `<#${invite.channel.id}>` : "—", inline: true },
+      {
+        name: "Limite d'utilisations",
+        value: invite.maxUses ? String(invite.maxUses) : "Illimitée",
+        inline: true,
+      },
+      {
+        name: "Expiration",
+        value: invite.expiresTimestamp
+          ? `<t:${Math.floor(invite.expiresTimestamp / 1000)}:R>`
+          : "Jamais",
+        inline: true,
+      },
+    );
     await this.logs.send(invite.client, "invites", embed);
   }
 
@@ -82,9 +80,7 @@ export class JoinLeaveEvent {
       const guild = invite.guild as Guild;
       if (typeof guild.fetchAuditLogs === "function") {
         const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.InviteDelete, limit: 3 });
-        const entry = logs.entries.find(
-          (e) => Date.now() - e.createdTimestamp < 10_000,
-        );
+        const entry = logs.entries.find((e) => Date.now() - e.createdTimestamp < 10_000);
         if (entry?.executor) deletedBy = `<@${entry.executor.id}>`;
       }
     } catch {
@@ -262,7 +258,9 @@ export class JoinLeaveEvent {
               .setStyle(ButtonStyle.Link)
               .setLabel("Notice & Commandes")
               .setEmoji("📖")
-              .setURL(`https://discord.com/channels/${member.guild.id}/${GUIDE_NOTICE_DEFAULT_CHANNEL_ID}`),
+              .setURL(
+                `https://discord.com/channels/${member.guild.id}/${GUIDE_NOTICE_DEFAULT_CHANNEL_ID}`,
+              ),
             new ButtonBuilder()
               .setStyle(ButtonStyle.Link)
               .setLabel("dragonballfr.com")
@@ -386,7 +384,11 @@ export class JoinLeaveEvent {
       .makeEmbed("🔴 Départ d'un membre", 0xef4444)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
-        { name: "Membre", value: `${member.user.username} (<@${member.id}> · ${member.id})`, inline: true },
+        {
+          name: "Membre",
+          value: `${member.user.username} (<@${member.id}> · ${member.id})`,
+          inline: true,
+        },
         {
           name: "Avait rejoint",
           value: member.joinedTimestamp
@@ -407,22 +409,20 @@ export class JoinLeaveEvent {
           null,
         )
         .catch(() => null);
-      const invLeaveEmbed = this.logs
-        .makeEmbed("📤 Départ d'un membre invité", 0xf97316)
-        .addFields(
-          { name: "Membre parti", value: `${member.user.username} (${member.id})`, inline: true },
-          { name: "Avait été invité par", value: `<@${invRecord.inviterId}>`, inline: true },
-          {
-            name: "Code initial",
-            value: invRecord.code ? `\`${invRecord.code}\`` : "—",
-            inline: true,
-          },
-          {
-            name: "Historique inviteur",
-            value: invStats ? `**${invStats.total}** arrivées enregistrées` : "—",
-            inline: false,
-          },
-        );
+      const invLeaveEmbed = this.logs.makeEmbed("📤 Départ d'un membre invité", 0xf97316).addFields(
+        { name: "Membre parti", value: `${member.user.username} (${member.id})`, inline: true },
+        { name: "Avait été invité par", value: `<@${invRecord.inviterId}>`, inline: true },
+        {
+          name: "Code initial",
+          value: invRecord.code ? `\`${invRecord.code}\`` : "—",
+          inline: true,
+        },
+        {
+          name: "Historique inviteur",
+          value: invStats ? `**${invStats.total}** arrivées enregistrées` : "—",
+          inline: false,
+        },
+      );
       await this.logs.send(member.client, "invites", invLeaveEmbed);
     }
 

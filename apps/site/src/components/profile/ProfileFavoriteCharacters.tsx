@@ -56,27 +56,28 @@ export function ProfileFavoriteCharacters({
   useEffect(() => {
     if (!pickerSlot) return;
     let active = true;
-    const timer = window.setTimeout(() => {
-      async function runSearch() {
-        setLoading(true);
-        try {
-          const params = new URLSearchParams();
-          if (query.trim()) params.set("q", query.trim());
-          params.set("limit", "20");
-          const res = await fetch(`/api/profile-characters?${params.toString()}`);
-          const data = res.ok
-            ? ((await res.json()) as { items?: SearchHit[] })
-            : { items: [] };
-          if (!active) return;
-          setResults(Array.isArray(data.items) ? data.items : []);
-        } catch {
-          if (active) setResults([]);
-        } finally {
-          if (active) setLoading(false);
+    const timer = window.setTimeout(
+      () => {
+        async function runSearch() {
+          setLoading(true);
+          try {
+            const params = new URLSearchParams();
+            if (query.trim()) params.set("q", query.trim());
+            params.set("limit", "20");
+            const res = await fetch(`/api/profile-characters?${params.toString()}`);
+            const data = res.ok ? ((await res.json()) as { items?: SearchHit[] }) : { items: [] };
+            if (!active) return;
+            setResults(Array.isArray(data.items) ? data.items : []);
+          } catch {
+            if (active) setResults([]);
+          } finally {
+            if (active) setLoading(false);
+          }
         }
-      }
-      void runSearch();
-    }, query.trim() ? 180 : 0);
+        void runSearch();
+      },
+      query.trim() ? 180 : 0,
+    );
 
     return () => {
       active = false;

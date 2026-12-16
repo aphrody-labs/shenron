@@ -347,7 +347,9 @@ export class ServerUtilityCommands {
       interaction.member.permissions.has(PermissionFlagsBits.Administrator);
     if (!canClose) {
       await interaction.reply({
-        embeds: [errorEmbed("Refusé", "Seul le créateur du sondage ou un modérateur peut le clore.")],
+        embeds: [
+          errorEmbed("Refusé", "Seul le créateur du sondage ou un modérateur peut le clore."),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;

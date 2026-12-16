@@ -39,10 +39,7 @@ export default async function FaqIndexPage() {
 
       <Breadcrumbs
         className="mb-6"
-        items={[
-          { label: "Communauté", href: "/news" },
-          { label: "FAQ publique" },
-        ]}
+        items={[{ label: "Communauté", href: "/news" }, { label: "FAQ publique" }]}
       />
 
       <FaqHubClient

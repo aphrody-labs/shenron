@@ -166,11 +166,15 @@ export class DragonBallRpgCommands {
         [
           "Explore **6 arcs Dragon Ball**, fais des choix décisifs, affronte des Boss emblématiques et gagne **XP serveur**, **Zénis**, **Reliques** et **Haricots Senzu** !",
           "",
-          top3 ? `**🏆 Podium des Aventuriers**\n${top3}` : "*Lance la première quête pour entrer dans la légende !*",
+          top3
+            ? `**🏆 Podium des Aventuriers**\n${top3}`
+            : "*Lance la première quête pour entrer dans la légende !*",
         ].join("\n"),
       )
       .setImage(`attachment://rpg-hub-${state.totalQuests}.png`)
-      .setFooter({ text: `Un seul Webhook live · ${state.totalQuests} quêtes accomplies · ${BRAND_FOOTER}` })
+      .setFooter({
+        text: `Un seul Webhook live · ${state.totalQuests} quêtes accomplies · ${BRAND_FOOTER}`,
+      })
       .setTimestamp(new Date());
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -280,7 +284,10 @@ export class DragonBallRpgCommands {
     const ev = session.event!;
     const embed = new EmbedBuilder()
       .setColor(0xf59e0b)
-      .setAuthor({ name: `SHENRON RPG · ${session.zone.name.toUpperCase()}`, iconURL: BRAND_ICON_URL })
+      .setAuthor({
+        name: `SHENRON RPG · ${session.zone.name.toUpperCase()}`,
+        iconURL: BRAND_ICON_URL,
+      })
       .setTitle(`📜 ${ev.title}`)
       .setDescription(
         [
@@ -313,7 +320,12 @@ export class DragonBallRpgCommands {
         .setEmoji("🛡️")
         .setStyle(ButtonStyle.Secondary),
     );
-    return { embeds: [embed], components: [row], files: [] as AttachmentBuilder[], attachments: [] as [] };
+    return {
+      embeds: [embed],
+      components: [row],
+      files: [] as AttachmentBuilder[],
+      attachments: [] as [],
+    };
   }
 
   private async buildBattlePayload(session: ActiveRpgSession) {
@@ -409,7 +421,11 @@ export class DragonBallRpgCommands {
     const userRow = await this.levels.getUser(member.id).catch(() => undefined);
     const discordLevel = levelFromXp(userRow?.xp ?? 0);
     const race = memberRaceId(member);
-    const zone = pickZoneForPlayer(profile.rpgLevel, discordLevel, selectedPlayerZones.get(member.id));
+    const zone = pickZoneForPlayer(
+      profile.rpgLevel,
+      discordLevel,
+      selectedPlayerZones.get(member.id),
+    );
     const event = pickEventForZone(zone.id);
     const stats = computeRpgCombatStats(profile, discordLevel, race);
 
@@ -443,7 +459,8 @@ export class DragonBallRpgCommands {
   @Slash({
     name: "rpg",
     nameLocalizations: { fr: "aventure" },
-    description: "Chroniques RPG Dragon Ball sur un même Webhook : choix, combats, Reliques, XP & Zénis",
+    description:
+      "Chroniques RPG Dragon Ball sur un même Webhook : choix, combats, Reliques, XP & Zénis",
   })
   async rpg(
     @SlashChoice({ name: "panel", value: "panel" })
@@ -535,7 +552,10 @@ export class DragonBallRpgCommands {
     // Default mode: "play" — ensure the channel's single RPG Webhook exists (if allowed), then start quest!
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const state = await this.loadState();
-    if (interaction.channel?.type === ChannelType.GuildText && !state.webhooks[interaction.channelId]) {
+    if (
+      interaction.channel?.type === ChannelType.GuildText &&
+      !state.webhooks[interaction.channelId]
+    ) {
       await this.upsertChannelWebhookHub(interaction.channel, state).catch(() => null);
     }
     const started = await this.startQuestForMember(interaction.member, interaction.channelId);
@@ -616,7 +636,12 @@ export class DragonBallRpgCommands {
     const chosen = unlocked.find((z) => z.id === zoneId);
     if (!chosen) {
       await interaction.reply({
-        embeds: [warningEmbed("Zone verrouillée", "Cette zone n'est pas encore débloquée pour ton niveau.")],
+        embeds: [
+          warningEmbed(
+            "Zone verrouillée",
+            "Cette zone n'est pas encore débloquée pour ton niveau.",
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -647,7 +672,12 @@ export class DragonBallRpgCommands {
     const profile = this.ensureProfile(state, interaction.user.id, interaction.member.displayName);
     if (profile.energy >= RPG_MAX_ENERGY) {
       await interaction.reply({
-        embeds: [warningEmbed("Énergie déjà pleine", `Tu as déjà **${RPG_MAX_ENERGY}/${RPG_MAX_ENERGY}** d'énergie.`)],
+        embeds: [
+          warningEmbed(
+            "Énergie déjà pleine",
+            `Tu as déjà **${RPG_MAX_ENERGY}/${RPG_MAX_ENERGY}** d'énergie.`,
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -655,7 +685,12 @@ export class DragonBallRpgCommands {
     const senzuCount = await this.rewards.getSenzuCount(interaction.user.id).catch(() => 0);
     if (senzuCount < 1) {
       await interaction.reply({
-        embeds: [warningEmbed("Aucun Senzu", "Tu n'as aucun Haricot Senzu en stock (gagne-en via `/daily` ou les Boss).")],
+        embeds: [
+          warningEmbed(
+            "Aucun Senzu",
+            "Tu n'as aucun Haricot Senzu en stock (gagne-en via `/daily` ou les Boss).",
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -692,7 +727,12 @@ export class DragonBallRpgCommands {
     const session = sessionId ? activeRpgSessions.get(sessionId) : undefined;
     if (!session || session.phase !== "event" || !session.event) {
       await interaction.reply({
-        embeds: [warningEmbed("Quête expirée", "Clique sur **⚔️ Partir en Quête** sur le Webhook pour repartir !")],
+        embeds: [
+          warningEmbed(
+            "Quête expirée",
+            "Clique sur **⚔️ Partir en Quête** sur le Webhook pour repartir !",
+          ),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -736,10 +776,10 @@ export class DragonBallRpgCommands {
     const state = await this.loadState();
     const profile = this.ensureProfile(state, session.userId, session.username);
     const zeniGain = Math.round(
-      (succeeded ? choice.successZeni : choice.failZeni ?? 60) * session.zone.rewardMult,
+      (succeeded ? choice.successZeni : (choice.failZeni ?? 60)) * session.zone.rewardMult,
     );
     const rpgXpGain = Math.round(
-      (succeeded ? choice.successRpgXp : choice.failRpgXp ?? 40) * session.zone.rewardMult,
+      (succeeded ? choice.successRpgXp : (choice.failRpgXp ?? 40)) * session.zone.rewardMult,
     );
 
     profile.eventsCompleted++;
@@ -819,7 +859,9 @@ export class DragonBallRpgCommands {
     const session = sessionId ? activeRpgSessions.get(sessionId) : undefined;
     if (!session || session.phase !== "battle" || !session.enemy) {
       await interaction.reply({
-        embeds: [warningEmbed("Combat terminé", "Clique sur **⚔️ Partir en Quête** sur le Webhook !")],
+        embeds: [
+          warningEmbed("Combat terminé", "Clique sur **⚔️ Partir en Quête** sur le Webhook !"),
+        ],
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -903,7 +945,11 @@ export class DragonBallRpgCommands {
       }
 
       let relicName: string | null = null;
-      if (session.relicDropId && !profile.relics.includes(session.relicDropId) && Math.random() < 0.5) {
+      if (
+        session.relicDropId &&
+        !profile.relics.includes(session.relicDropId) &&
+        Math.random() < 0.5
+      ) {
         profile.relics.push(session.relicDropId);
         relicName = RPG_RELICS.find((r) => r.id === session.relicDropId)?.name ?? null;
       }
@@ -929,7 +975,10 @@ export class DragonBallRpgCommands {
       session.lastLog = `VICTOIRE ! +${formatZeni(zeniGain, "fr-FR")} · +${rpgXpGain} XP RPG${xpGrant.xp > 0 ? ` · +${xpGrant.xp} XP` : ""}${senzuDropped ? " · +1 SENZU" : ""}${leveledUp ? ` · NIV RPG ${profile.rpgLevel}!` : ""}`;
     } else {
       const rawEnemy = session.enemy.atk * (0.88 + Math.random() * 0.24);
-      const dmg = Math.max(10, Math.round((rawEnemy - session.stats.def * 0.45) * (guardActive ? 0.45 : 1)));
+      const dmg = Math.max(
+        10,
+        Math.round((rawEnemy - session.stats.def * 0.45) * (guardActive ? 0.45 : 1)),
+      );
       session.playerHp = Math.max(0, session.playerHp - dmg);
       session.turn++;
       if (session.playerHp <= 0) {
@@ -1011,7 +1060,10 @@ export class DragonBallRpgCommands {
 
   private buildLeaderboardEmbed(state: RpgGlobalState): EmbedBuilder {
     const ranked = Object.values(state.profiles)
-      .toSorted((a, b) => b.rpgLevel - a.rpgLevel || b.wins - a.wins || b.totalZeniEarned - a.totalZeniEarned)
+      .toSorted(
+        (a, b) =>
+          b.rpgLevel - a.rpgLevel || b.wins - a.wins || b.totalZeniEarned - a.totalZeniEarned,
+      )
       .slice(0, 10);
     const desc =
       ranked.length === 0

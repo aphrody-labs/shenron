@@ -1176,9 +1176,7 @@ export function ProfileCardCustomizer({
                     <p className="mb-1 text-xs font-bold uppercase tracking-wider text-amber-200">
                       {t("styleBannerOverlay")}
                     </p>
-                    <p className="mb-2 text-[11px] text-zinc-400">
-                      {t("styleBannerOverlayHelp")}
-                    </p>
+                    <p className="mb-2 text-[11px] text-zinc-400">{t("styleBannerOverlayHelp")}</p>
                     <div className="flex flex-wrap gap-2">
                       {BANNER_OVERLAY_OPTIONS.map((ov) => (
                         <button
@@ -1315,8 +1313,7 @@ export function ProfileCardCustomizer({
                     >
                       <option value="">{t("defaultXpProgress")}</option>
                       {CANON_CARD_QUOTES.map((q) => {
-                        const unlocked =
-                          q.id === savedStyle.quoteId || isOwned("quote", q.key);
+                        const unlocked = q.id === savedStyle.quoteId || isOwned("quote", q.key);
                         return (
                           <option key={q.id} value={q.id} disabled={!unlocked}>
                             {unlocked ? "" : `[${formatZ(q.price)}] `}

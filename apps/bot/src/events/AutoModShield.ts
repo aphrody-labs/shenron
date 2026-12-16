@@ -32,7 +32,8 @@ const KNOWN_SCAM_PATTERNS: readonly RegExp[] = [
   /\bfree\s+nitro\b[\s\S]{0,80}https?:\/\//i,
 ];
 
-const SAFE_DOMAINS = /(?:^|\/\/)(?:www\.|cdn\.|ptb\.|canary\.)?(?:discord\.com|discord\.gg|discordapp\.com|dragonballfr\.com)(?:\/|$)/i;
+const SAFE_DOMAINS =
+  /(?:^|\/\/)(?:www\.|cdn\.|ptb\.|canary\.)?(?:discord\.com|discord\.gg|discordapp\.com|dragonballfr\.com)(?:\/|$)/i;
 
 /** Returns the matched scam snippet if a known phishing/scam URL is detected, otherwise null. */
 export function detectScamLink(content: string): string | null {
@@ -79,7 +80,12 @@ export class SpamTracker {
     userId: string,
     content: string,
     now = Date.now(),
-    opts: { burstLimit?: number; burstWindowMs?: number; dupLimit?: number; dupWindowMs?: number } = {},
+    opts: {
+      burstLimit?: number;
+      burstWindowMs?: number;
+      dupLimit?: number;
+      dupWindowMs?: number;
+    } = {},
   ): "flood" | "duplicate" | null {
     const burstLimit = opts.burstLimit ?? 6;
     const burstWindowMs = opts.burstWindowMs ?? 4_000;
@@ -98,7 +104,9 @@ export class SpamTracker {
       return "flood";
     }
     if (normalized.length >= 4) {
-      const recentDups = list.filter((m) => now - m.at <= dupWindowMs && m.normalized === normalized);
+      const recentDups = list.filter(
+        (m) => now - m.at <= dupWindowMs && m.normalized === normalized,
+      );
       if (recentDups.length >= dupLimit) {
         this.buckets.delete(userId);
         return "duplicate";
@@ -112,7 +120,12 @@ export class RaidTracker {
   private joins: number[] = [];
   private lastAlertAt = Number.NEGATIVE_INFINITY;
 
-  recordJoin(now = Date.now(), threshold = 8, windowMs = 20_000, cooldownMs = 60_000): number | null {
+  recordJoin(
+    now = Date.now(),
+    threshold = 8,
+    windowMs = 20_000,
+    cooldownMs = 60_000,
+  ): number | null {
     this.joins = this.joins.filter((t) => now - t <= windowMs);
     this.joins.push(now);
     if (this.joins.length >= threshold && now - this.lastAlertAt >= cooldownMs) {
@@ -190,7 +203,9 @@ export class AutoModShieldEvent {
         unbanned++;
       } catch (err) {
         logger.warn({ err, userId: item.userId }, "Failed to auto-unban expired tempban");
-        await this.mod.removeBan(item.userId, "bot", "Tempban expiré (déjà débanni)").catch(() => null);
+        await this.mod
+          .removeBan(item.userId, "bot", "Tempban expiré (déjà débanni)")
+          .catch(() => null);
       }
     }
     await saveTempBans(this.settings, remaining);
@@ -209,18 +224,19 @@ export class AutoModShieldEvent {
     // 1. Phishing / Scam link blocker
     const scam = detectScamLink(message.content);
     if (scam) {
-      await this.punishMessage(message, "Lien suspect / phishing détecté", 10 * 60_000, `URL : \`${scam}\``);
+      await this.punishMessage(
+        message,
+        "Lien suspect / phishing détecté",
+        10 * 60_000,
+        `URL : \`${scam}\``,
+      );
       return;
     }
 
     // 2. Mass-mention blocker
     const mentionThreshold = await this.settings.getInt("automod.mass_mention_max", 5);
     if (
-      detectMassMention(
-        message.mentions.users.size,
-        message.mentions.roles.size,
-        mentionThreshold,
-      )
+      detectMassMention(message.mentions.users.size, message.mentions.roles.size, mentionThreshold)
     ) {
       await this.punishMessage(
         message,

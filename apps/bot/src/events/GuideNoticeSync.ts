@@ -37,7 +37,8 @@ export class GuideNoticeSyncEvent {
     try {
       this.cron.register({
         name: "guide-notice-sync",
-        description: "Synchronisation automatique du webhook notice Shenron (niveaux, boosts, commandes)",
+        description:
+          "Synchronisation automatique du webhook notice Shenron (niveaux, boosts, commandes)",
         intervalMs: SYNC_INTERVAL_MS,
         fn: run,
       });
