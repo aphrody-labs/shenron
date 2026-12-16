@@ -30,7 +30,7 @@ import type {
  * Saved admin configs older than this timestamp receive the full coherent global ordering
  * while keeping #1..#6 locked untouched and preserving 100% of custom imageUrl/feats/reviewNotes.
  */
-export const GLOBAL_CALIBRATION_TIMESTAMP = "2026-12-16T16:00:00.000Z";
+export const GLOBAL_CALIBRATION_TIMESTAMP = "2026-12-16T18:00:00.000Z";
 
 /**
  * Immutable Top 6 global characters — NEVER modified, NEVER reordered, custom portraits preserved.
@@ -437,33 +437,35 @@ export const SDBH_GLOBAL_SCALE_MAP: Record<string, SdbhGlobalScaleRule> = {
   "wiki-var-2574": {
     sagaId: "sdbh-xenoverse",
     order: 19,
-    name: "Son Goku CC (Nouvelle Guerre Spatio-Temporelle · SSGSS Berserk)",
-    formLabel: "Capsule Corp · SSGSS Berserk (×10 SSGSS BBM)",
+    name: "Son Goku CC (Nouvelle Guerre Spatio-Temporelle · SSGSS Berserk Maîtrisé)",
+    formLabel: "Capsule Corp · SSGSS Berserk Maîtrisé (×100 SSGSS BBM · Égal à UI Signe)",
+    tiedWithPrev: true,
+    tieGroupLabel: "Palier UI Signe / Berserk Maîtrisé / Aeos",
     tierId: "1-C",
     officialPowerNote: null,
-    gapOverNext: 10.0,
+    gapOverNext: 1.0,
     gapTargetId: "wiki-var-2575",
-    gapDirection: "weaker",
+    gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "×10 SSGSS BBM (÷10 UI Signe) · Contaminé par le Ki maléfique",
+    gapNote: "×100 SSGSS BBM · Égal à UI Signe & Vegeta CC Berserk Maîtrisé (strictement > Gogeta SSJ4 GT)",
     justification:
-      "Stade SSGSS Berserk de Goku CC lors de la Guerre Spatio-Temporelle (BBM) : 10× supérieur à son SSGSS standard mais 10× inférieur à son Ultra Instinct Signe.",
+      "Stade SSGSS Berserk Maîtrisé de Goku CC lors de la Nouvelle Guerre Spatio-Temporelle (BBM) : 100× supérieur à son SSGSS BBM et égal à son Ultra Instinct Signe et à Vegeta CC Berserk Maîtrisé.",
     source: "SDBH Big Bang Mission",
   },
   "wiki-var-2573": {
     sagaId: "sdbh-xenoverse",
     order: 20,
     name: "Son Goku CC (Création de l'Univers · SSGSS BBM)",
-    formLabel: "Capsule Corp · Super Saiyan Blue standard (BBM/UGM/MM)",
+    formLabel: "Capsule Corp · Super Saiyan Blue standard (BBM/UGM/MM · ×3 Oméga Shenron GT)",
     tierId: "1-C",
     officialPowerNote: null,
-    gapOverNext: 10.0,
-    gapTargetId: "wiki-var-2574",
-    gapDirection: "weaker",
+    gapOverNext: 3.0,
+    gapTargetId: "pws-omega-shenron",
+    gapDirection: "stronger",
     gapConfidence: "certain",
-    gapNote: "÷10 SSGSS Berserk · Égal à Xeno Goku SSJ4 (BBM), Xeno Trunks SSG & Mira fusionné",
+    gapNote: "Pont DBH/SDBH : ×3 Oméga Shenron GT (×2 sa version UM) · Égal à Xeno Goku SSJ4 BBM & Xeno Trunks SSG",
     justification:
-      "Forme Super Saiyan Blue de référence de Goku CC dans la seconde moitié de SDBH (BBM → MM), doublée par rapport à Universe Mission et égale à Xeno Goku SSJ4 et Xeno Trunks SSG.",
+      "Forme Super Saiyan Blue de référence de Goku CC dans la seconde moitié de SDBH (BBM → MM), doublée par rapport à Universe Mission (×1,5 Oméga Shenron GT) et égale à Xeno Goku SSJ4 BBM et Xeno Trunks SSG.",
     source: "SDBH Big Bang Mission",
   },
   "pws-trunks-xeno": {

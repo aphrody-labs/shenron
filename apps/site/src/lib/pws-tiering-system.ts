@@ -275,7 +275,7 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     dimension: "2 à 1 000 univers 4-D",
     summary: "Peut affecter, créer ou détruire un petit multivers composé de 2 à 1 000 continuums espace-temps séparés. Dans Dragon Ball, chaque Macrocosme est déjà une structure 2-C (3 espaces-temps distincts séparés par le Subspace).",
     criteria: "Destruction ou menace crédible sur 2 à 1 000 espaces-temps séparés (Monde des Vivants + Autre Monde + Domaine Kaiōshin).",
-    exampleDb: "Buuhan (Vice Shout), Hirudegân, Super Janemba, Gogeta SSJ (Film 12), Daima (Goku SSJ4 / Gomah), Vegetto SSJ, Goku SSJG vs Beerus (3 Univers), DBS (BoG → Super Hero), DBGT (milieu).",
+    exampleDb: "Buuhan (Vice Shout), Hirudegân, Super Janemba, Gogeta SSJ (Film 12), Daima (Goku SSJ3/SSJ4 / Gomah), Vegetto SSJ, Goku SSJG vs Beerus (3 Univers), DBS (BoG → Super Hero).",
     badgeCls: "border-cyan-400/70 bg-cyan-500/25 text-cyan-100",
     accentHex: "#22d3ee",
   },
@@ -911,7 +911,7 @@ export function deriveCalibratedPwsTierFromLogPower(
   logPower: number,
   entryId?: string,
 ): PwsTierCode {
-  if (logPower >= 22.28) return "1-C";
+  if (logPower >= 23.27) return "1-C";
   if (logPower >= 20.0) return "Low 1-C";
   if (logPower >= 13.05) return "2-C";
   if (logPower >= 12.65) return "Low 2-C";
@@ -993,10 +993,9 @@ export function deriveDragonBallPwsTier(entry: {
     return "2-C";
   }
   if (entry.sagaId === "dbgt") {
-    if (/\b(goku|vegeta|gogeta|omega|li-shenron|syn-shenron|super-c-17|super-17|baby|majuub|uub|eis|suu|nova|rild|riildo|gohan|piccolo|c-17)\b/.test(hay) && !/jr/.test(hay)) {
+    if (/\b(goku|vegeta|gogeta|omega|li-shenron|syn-shenron|super-c-17|super-17|baby|majuub|uub|eis|suu|nova|rild|riildo|gohan|piccolo|c-17|trunks|goten|pan|ledgic|lood|luud|ryu|oceanus|nezi|sigma|u-shinron|chi-shinron|cell|freezer|buu)\b/.test(hay) && !/jr/.test(hay)) {
       return "1-C";
     }
-    if (/\b(trunks|goten|pan|ledgic|lood|luud|ryu|oceanus|nezi|sigma)\b/.test(hay)) return "2-C";
     return "3-A";
   }
   if (entry.sagaId === "daima") {

@@ -303,6 +303,13 @@ export function detectOfficialMultiplier(entry: {
       source: "Doctrine DBFR (SSJ4 > toutes formes Saiyan)",
     };
   }
+  if (/super saiyan blue|ssgss|\bssjb\b|\bssb\b/.test(hay) && !/evolu|[eé]volu|berserk|kai[oō]ken/.test(hay)) {
+    return {
+      label: "Super Saiyan Blue (SSGSS)",
+      factor: "×10 SSJG",
+      source: "Doctrine DBFR (SSJB = SSJG ×10)",
+    };
+  }
   if (/super saiyan 3|\bssj3\b/.test(hay)) {
     return { label: "Super Saiyan 3", factor: "×400 (×4 SSJ2)", source: "Super Exciting Guide p. 62" };
   }
