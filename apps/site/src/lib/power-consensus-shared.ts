@@ -294,6 +294,13 @@ export function detectOfficialMultiplier(entry: {
   if (/oozaru|singe g[eé]ant|gorille/.test(hay) && !/dor[eé]|golden/.test(hay)) {
     return { label: "Oozaru (Singe Géant)", factor: "×10", source: "Manga T.20 Ch. 233 (Vegeta)" };
   }
+  if (/super saiyan 4|\bssj4\b/.test(hay)) {
+    return {
+      label: "Super Saiyan 4",
+      factor: "Plus haut multiplicateur Saiyan",
+      source: "Doctrine DBFR (SSJ4 > toutes formes Saiyan)",
+    };
+  }
   if (/super saiyan 3|\bssj3\b/.test(hay)) {
     return { label: "Super Saiyan 3", factor: "×400 (×4 SSJ2)", source: "Super Exciting Guide p. 62" };
   }
@@ -306,11 +313,19 @@ export function detectOfficialMultiplier(entry: {
   ) {
     return { label: "Super Saiyan", factor: "×50", source: "Daizenshuu 7 & SEG p. 62" };
   }
-  if (/vegetto|vegito|kefla|kafla|zamasu fusion/.test(hay)) {
-    return { label: "Fusion Potara", factor: "A × B (SEG)", source: "Super Exciting Guide p. 63" };
+  if (/vegetto|vegito|kefla|kafla|zamasu fusion|kibito-shin/.test(hay)) {
+    return {
+      label: "Fusion Potara",
+      factor: "((A+B)×10) × [rivalité ~×20]",
+      source: "DBS Anime (Vados) · Doctrine DBFR (Potara > Métamol)",
+    };
   }
   if (/gogeta|gotenks/.test(hay)) {
-    return { label: "Fusion Métamol", factor: "Somme × dizaines", source: "DBS : Broly & SEG" };
+    return {
+      label: "Fusion Métamol",
+      factor: "(A + B) × 5",
+      source: "GT Perfect Files · Doctrine DBFR",
+    };
   }
   return null;
 }
@@ -1308,9 +1323,12 @@ export function computeHypotheticalLogPowers(
       Number.isFinite(e.gapOverNext) &&
       e.gapOverNext >= 1,
   );
-  for (let pass = 0; pass < 8 && directRefs.length > 0; pass++) {
+  // Iterate bottom-to-top (stronger entries typically reference weaker anchors) then top-to-bottom,
+  // up to 64 passes with early exit when converged — handles deep multi-saga DAG chains in ~2-4 passes.
+  for (let pass = 0; pass < 64 && directRefs.length > 0; pass++) {
     let changed = false;
-    for (const cur of directRefs) {
+    const orderedRefs = pass % 2 === 0 ? [...directRefs].reverse() : directRefs;
+    for (const cur of orderedRefs) {
       const targetId = cur.gapTargetId!;
       const tLog = logPowerById.get(targetId);
       if (tLog === undefined) continue;
@@ -1570,7 +1588,7 @@ export interface PwsAuditIssue {
 
 export function parseOfficialBpNumber(raw?: string): number | null {
   if (!raw) return null;
-  if (/kili/i.test(raw)) return null; // Kili is a different unit than BP
+  if (/ki[lr]i/i.test(raw)) return null; // Kili / Kiri is Babidi's unit, not Scouter BP
   const cleaned = raw.replace(/\s+/g, "").replace(/,/g, ".");
   const m = cleaned.match(/(\d+(?:\.\d+)?)/);
   if (!m) return null;
