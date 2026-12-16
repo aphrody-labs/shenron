@@ -136,6 +136,7 @@ export function exportDuelPng(
     rightPowerLabel?: string;
     ratioLabel?: string;
     scaleLabel?: string;
+    winProbSummary?: string;
   },
 ) {
   const canvas = document.createElement("canvas");
@@ -248,10 +249,11 @@ export function exportDuelPng(
   // Center Vertical Pillars Arena (Orange left, Blue right, crisp horizontal baseline)
   const baselineY = 568;
   const maxBarH = 420;
-  const leftPct = Math.max(12, Math.min(100, pillarMetrics?.leftPct ?? 100));
-  const rightPct = Math.max(12, Math.min(100, pillarMetrics?.rightPct ?? 78));
-  const leftH = Math.round((leftPct / 100) * maxBarH);
-  const rightH = Math.round((rightPct / 100) * maxBarH);
+  const leftPct = Math.max(0, Math.min(100, pillarMetrics?.leftPct ?? 100));
+  const rightPct = Math.max(0, Math.min(100, pillarMetrics?.rightPct ?? 78));
+  // Strictly proportional heights (3px baseline sliver for massive/dimensional chasms)
+  const leftH = Math.max(3, Math.round((leftPct / 100) * maxBarH));
+  const rightH = Math.max(3, Math.round((rightPct / 100) * maxBarH));
 
   // Subtle horizontal reference lines
   ctx.strokeStyle = "rgba(255,255,255,0.08)";
@@ -280,14 +282,14 @@ export function exportDuelPng(
   ctx.fillStyle = rightGrad;
   ctx.fillRect(660, baselineY - rightH, 196, rightH);
 
-  // Power values printed directly inside each vertical pillar
+  // Power values printed inside tall pillars or neatly floating above crushed chasm slivers
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 17px system-ui, -apple-system, sans-serif";
   const leftVal = (pillarMetrics?.leftPowerLabel || left.officialPowerNote || `#${left.rank}`).slice(0, 22);
   const rightVal = (pillarMetrics?.rightPowerLabel || right.officialPowerNote || `#${right.rank}`).slice(0, 22);
-  ctx.fillText(leftVal, 522, baselineY - Math.max(28, Math.round(leftH / 2)));
-  ctx.fillText(rightVal, 758, baselineY - Math.max(28, Math.round(rightH / 2)));
+  ctx.fillText(leftVal, 522, leftH >= 70 ? baselineY - Math.round(leftH / 2) : baselineY - leftH - 16);
+  ctx.fillText(rightVal, 758, rightH >= 70 ? baselineY - Math.round(rightH / 2) : baselineY - rightH - 16);
 
   // Crisp horizontal baseline
   ctx.fillStyle = "rgba(255,255,255,0.9)";
@@ -308,12 +310,12 @@ export function exportDuelPng(
   ctx.font = "600 13px system-ui, -apple-system, sans-serif";
   ctx.fillText(right.formLabel.slice(0, 22), 758, baselineY + 54);
 
-  // Bottom verdict strip
+  // Bottom verdict & probability strip
   ctx.fillStyle = "rgba(251, 191, 36, 0.14)";
   ctx.fillRect(36, 650, 1208, 44);
   ctx.fillStyle = "#fde68a";
   ctx.font = "800 15px system-ui, -apple-system, sans-serif";
-  ctx.fillText(verdict.slice(0, 110), 640, 678);
+  ctx.fillText((pillarMetrics?.winProbSummary || verdict).slice(0, 118), 640, 678);
   ctx.textAlign = "left";
 
   triggerPngDownload(canvas, `duel-${left.wikiSlug}-vs-${right.wikiSlug}.png`);

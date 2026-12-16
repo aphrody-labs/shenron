@@ -1041,3 +1041,158 @@ export function deriveDragonBallSpeed(tier: PwsTierCode, sagaId: string, hay: st
   if (tier.includes("9")) return "Subsonique+";
   return "Humain moyen";
 }
+
+const PWS_TIER_INDEX_MAP = new Map<PwsTierCode, number>(
+  PWS_TIERING_SYSTEM.map((t, idx) => [t.code, idx]),
+);
+
+const PWS_SPEED_ORDER: readonly PwsSpeedTier[] = [
+  "Omniprésent",
+  "Incommensurable",
+  "Infinie",
+  "MFTL+",
+  "MFTL",
+  "FTL+",
+  "FTL",
+  "Relativiste+",
+  "Relativiste",
+  "Sub-Relativiste",
+  "Massivement Hypersonique+",
+  "Massivement Hypersonique",
+  "Hypersonique+",
+  "Hypersonique",
+  "Supersonique+",
+  "Supersonique",
+  "Transsonique",
+  "Subsonique+",
+  "Subsonique",
+  "Surhumain",
+  "Athlétique",
+  "Humain moyen",
+  "Sous-humain",
+  "Immobile",
+];
+
+const PWS_SPEED_INDEX_MAP = new Map<PwsSpeedTier, number>(
+  PWS_SPEED_ORDER.map((s, idx) => [s, idx]),
+);
+
+/** Returns 0 (Tier 0 Boundless) down to 53 (Tier 11-C). Lower index = stronger tier. */
+export function getPwsTierRankIndex(code?: PwsTierCode | string): number {
+  const normalized = normalizePwsTierCode(code);
+  if (!normalized) return PWS_TIERING_SYSTEM.length - 1;
+  return PWS_TIER_INDEX_MAP.get(normalized) ?? PWS_TIERING_SYSTEM.length - 1;
+}
+
+/**
+ * Returns the qualitative / dimensional hierarchy level of a tier:
+ * - 0..2: Hypoverse (0-D..2-D)
+ * - 3.0: Finite 3-D (10-C up to 3-A)
+ * - 3.5: Infinite 3-D (High 3-A)
+ * - 4.0..4.2: Finite count of 4-D space-time continuums (Low 2-C / 2-C / 2-B)
+ * - 4.5: Infinite 4-D multiversal (2-A)
+ * - 5.0+: Higher-dimensional (Low 1-C = 5-D, 1-C = 6-D, High 1-C = 7-D+, 1-B = 12-D+, 1-A/0 = Outer/Boundless)
+ */
+export function getPwsTierDimensionLevel(code?: PwsTierCode | string): number {
+  const c = normalizePwsTierCode(code);
+  if (!c) return 3.0;
+  switch (c) {
+    case "0":
+      return 100;
+    case "High 1-A":
+      return 30;
+    case "1-A":
+      return 25;
+    case "Low 1-A":
+      return 20;
+    case "High 1-B":
+      return 15;
+    case "1-B":
+      return 12;
+    case "High 1-C":
+      return 8;
+    case "1-C":
+      return 6;
+    case "Low 1-C":
+      return 5;
+    case "2-A":
+      return 4.5;
+    case "2-B":
+      return 4.2;
+    case "2-C":
+      return 4.1;
+    case "Low 2-C":
+      return 4.0;
+    case "High 3-A":
+      return 3.5;
+    case "11-A":
+      return 2.0;
+    case "11-B":
+      return 1.0;
+    case "11-C":
+      return 0.0;
+    default:
+      return 3.0;
+  }
+}
+
+export function getPwsSpeedRankIndex(speed?: PwsSpeedTier): number {
+  if (!speed) return 15;
+  return PWS_SPEED_INDEX_MAP.get(speed) ?? 15;
+}
+
+export interface PwsTierComparison {
+  strongCode: PwsTierCode;
+  weakCode: PwsTierCode;
+  /** Positive if strongCode is strictly higher than weakCode */
+  stepDiff: number;
+  /** Positive if strongCode sits in a higher dimensional / infinite qualitative level */
+  dimensionDiff: number;
+  /** True when the gap is qualitatively infinite (e.g. 4-D Low 2-C vs 3-D 3-A, 5-D Low 1-C vs 4-D 2-C, High 3-A vs 3-A) */
+  isInfiniteDimensionalGap: boolean;
+  /** Human-readable French summary of the dimensional or tier chasm */
+  chasmLabel: string | null;
+}
+
+export function comparePwsTiers(
+  strongRaw?: PwsTierCode | string,
+  weakRaw?: PwsTierCode | string,
+): PwsTierComparison {
+  const strongCode = normalizePwsTierCode(strongRaw) ?? "8-C";
+  const weakCode = normalizePwsTierCode(weakRaw) ?? "8-C";
+  const strongIdx = getPwsTierRankIndex(strongCode);
+  const weakIdx = getPwsTierRankIndex(weakCode);
+  const stepDiff = weakIdx - strongIdx;
+
+  const strongDim = getPwsTierDimensionLevel(strongCode);
+  const weakDim = getPwsTierDimensionLevel(weakCode);
+  const dimensionDiff = Math.max(0, strongDim - weakDim);
+
+  const isInfiniteDimensionalGap =
+    Math.floor(strongDim) > Math.floor(weakDim) ||
+    (strongDim >= 3.5 && weakDim < 3.5) ||
+    (strongDim >= 4.5 && weakDim < 4.5);
+
+  const strongDef = getPwsTierDefinition(strongCode);
+  const weakDef = getPwsTierDefinition(weakCode);
+
+  let chasmLabel: string | null = null;
+  if (isInfiniteDimensionalGap) {
+    const sDimLabel = strongDef.dimension ?? strongCode;
+    const wDimLabel = weakDef.dimension ?? weakCode;
+    chasmLabel = `Gouffre dimensionnel (${strongCode} ${sDimLabel} vs ${weakCode} ${wDimLabel})`;
+  } else if (stepDiff >= 4) {
+    chasmLabel = `Gouffre cosmologique (+${stepDiff} paliers de Tier : ${strongCode} vs ${weakCode})`;
+  } else if (stepDiff >= 2) {
+    chasmLabel = `Écart de Tier majeur (${strongCode} vs ${weakCode})`;
+  }
+
+  return {
+    strongCode,
+    weakCode,
+    stepDiff,
+    dimensionDiff,
+    isInfiniteDimensionalGap,
+    chasmLabel,
+  };
+}

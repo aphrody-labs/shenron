@@ -38,6 +38,7 @@ import type {
 import {
   POWER_GAP_PRESETS,
   SCALING_OP_LABELS,
+  comparePwsTiers,
   computeDuelWinProbability,
   computeHypotheticalLogPowers,
   describeCombatGap,
@@ -1007,7 +1008,7 @@ export function CompareModal({
   const [slotIds, setSlotIds] = useState<string[]>([initialLeftId, initialRightId]);
   const [queries, setQueries] = useState<Record<number, string>>({});
   const [copiedLink, setCopiedLink] = useState(false);
-  const [chartScale, setChartScale] = useState<"auto" | "linear" | "log">("auto");
+  const [chartScale, setChartScale] = useState<"linear" | "log">("linear");
   const [showLadder, setShowLadder] = useState(false);
   const [editingStepId, setEditingStepId] = useState<string | null>(null);
 
@@ -1045,47 +1046,119 @@ export function CompareModal({
     );
     const minRatio = minRangeDiff > 300 ? Infinity : 10 ** minRangeDiff;
     const maxRatio = maxRangeDiff > 300 ? Infinity : 10 ** maxRangeDiff;
-    const hasUncertaintyRange = Math.abs(maxRatio - minRatio) / Math.max(1, topVsBottomRatio) > 0.03;
+    const hasUncertaintyRange =
+      Number.isFinite(topVsBottomRatio) &&
+      Number.isFinite(minRatio) &&
+      Number.isFinite(maxRatio) &&
+      Math.abs(maxRatio - minRatio) / Math.max(1, topVsBottomRatio) > 0.03;
 
-    const winProb = computeDuelWinProbability(strongest, weakest, topVsBottomRatio);
+    const topTierComp =
+      strongest.tierId && weakest.tierId
+        ? comparePwsTiers(strongest.tierId, weakest.tierId)
+        : null;
 
-    const effectiveScale: "linear" | "log" =
-      chartScale === "auto" ? (topVsBottomRatio > 6 ? "log" : "linear") : chartScale;
+    // Align win probability strictly with visual Left vs Right in 1v1 (or Top 1 vs #2 in Battle Royale)
+    const probLeftFighter = selectedEntries.length === 2 && left ? left : strongest;
+    const probRightFighter =
+      selectedEntries.length === 2 && right ? right : (sorted[1] ?? weakest);
+    const leftLp = logPowerById.get(probLeftFighter.id) ?? 1;
+    const rightLp = logPowerById.get(probRightFighter.id) ?? 1;
+    const leftVsRightLogDiff = leftLp - rightLp;
+    const leftOverRightRatio =
+      leftVsRightLogDiff > 300
+        ? Infinity
+        : leftVsRightLogDiff < -300
+          ? 0
+          : 10 ** leftVsRightLogDiff;
+
+    const winProb = computeDuelWinProbability(
+      probLeftFighter,
+      probRightFighter,
+      leftOverRightRatio,
+    );
+
+    const effectiveScale: "linear" | "log" = chartScale;
+    const absMaxLog = Math.max(1, maxLog);
 
     // Keep slot order (Fighter 1 left -> Fighter 2 right, etc.) for the vertical pillar stage
     const pillars = selectedEntries.map((e, slotIndex) => {
       const lp = logPowerById.get(e.id) ?? 1;
       const isRanked = !e.hidden && e.rank > 0;
-      const ratioToWeakest = isRanked ? Math.min(1e12, 10 ** Math.max(0, lp - minLog)) : 1;
-      const ratioBelowStrongest = isRanked ? Math.min(1e12, 10 ** Math.max(0, maxLog - lp)) : 1;
+      const logGapBelowTop = Math.max(0, maxLog - lp);
+      const ratioToWeakest = isRanked
+        ? logDiff > 300
+          ? e.id === strongest.id
+            ? Infinity
+            : 1
+          : 10 ** Math.max(0, lp - minLog)
+        : 1;
+      const ratioBelowStrongest = isRanked
+        ? logGapBelowTop > 300
+          ? Infinity
+          : 10 ** logGapBelowTop
+        : 1;
+      const fighterTierComp =
+        strongest.tierId && e.tierId && e.id !== strongest.id
+          ? comparePwsTiers(strongest.tierId, e.tierId)
+          : null;
+      const isDimensionallyCrushed = Boolean(fighterTierComp?.isInfiniteDimensionalGap);
+
+      // True mathematical share (0..100%) relative to the strongest fighter — NO artificial inflation!
+      const trueRelativePct = !isRanked
+        ? 0
+        : isDimensionallyCrushed
+          ? 0
+          : e.id === strongest.id
+            ? 100
+            : !Number.isFinite(ratioBelowStrongest)
+              ? 0
+              : Math.min(100, (1 / Math.max(1, ratioBelowStrongest)) * 100);
+
       let pct = 100;
       if (!isRanked) {
-        pct = 18;
+        pct = 0;
       } else if (effectiveScale === "linear") {
-        pct =
-          topVsBottomRatio > 0 && Number.isFinite(topVsBottomRatio)
-            ? Math.max(8, Math.round((ratioToWeakest / topVsBottomRatio) * 100))
-            : e.id === strongest.id
-              ? 100
-              : 8;
+        // Exact true proportion (0% -> tiny 3px baseline sliver on chasms)
+        pct = trueRelativePct;
       } else {
-        pct =
-          logDiff > 0.0001
-            ? Math.max(20, Math.round(((lp - minLog) / logDiff) * 80 + 20))
-            : 100;
+        // True absolute log10 scale from 10^0 so orders of magnitude stay genuinely proportional
+        pct = isDimensionallyCrushed
+          ? Math.max(2, Math.min(18, (lp / (absMaxLog + 6)) * 100))
+          : Math.max(2, Math.min(100, (Math.max(0, lp) / absMaxLog) * 100));
       }
+
+      const relativePctLabel = !isRanked
+        ? "Hors cl."
+        : isDimensionallyCrushed
+          ? "0 % (Dim. inf.)"
+          : trueRelativePct >= 99.95
+            ? "100 %"
+            : trueRelativePct >= 10
+              ? `${trueRelativePct.toFixed(1).replace(/\.0$/, "")} %`
+              : trueRelativePct >= 0.1
+                ? `${trueRelativePct.toFixed(2).replace(/0$/, "")} %`
+                : trueRelativePct >= 0.01
+                  ? `${trueRelativePct.toFixed(2)} %`
+                  : "< 0,01 %";
+
       const isOfficial = Boolean(isOfficialAnchorById.get(e.id));
-      const powerDisplay = isOfficial && e.officialPowerNote
-        ? e.officialPowerNote
-        : `~${formatHypotheticalBp(lp)}`;
+      const powerDisplay =
+        isOfficial && e.officialPowerNote
+          ? e.officialPowerNote
+          : `~${formatHypotheticalBp(lp)}`;
+
       return {
         entry: e,
         slotIndex,
         logPower: lp,
+        logGapBelowTop,
         isOfficial,
         powerDisplay,
         ratioToWeakest,
         ratioBelowStrongest,
+        isDimensionallyCrushed,
+        trueRelativePct,
+        relativePctLabel,
         isStrongest: e.id === strongest.id,
         pct,
       };
@@ -1131,11 +1204,16 @@ export function CompareModal({
       };
     });
 
-    const combat = describeCombatGap(topVsBottomRatio);
+    const combat = describeCombatGap(topVsBottomRatio, topTierComp);
     return {
       strongest,
       weakest,
+      probLeftFighter,
+      probRightFighter,
       topVsBottomRatio,
+      logDiff,
+      absMaxLog,
+      topTierComp,
       minRatio,
       maxRatio,
       hasUncertaintyRange,
@@ -1148,7 +1226,7 @@ export function CompareModal({
       totalSpan: Math.max(0, idxWeak - idxStrong),
       combat,
     };
-  }, [selectedEntries, entries, logPowerById, logMinById, logMaxById, effectiveGapById, isOfficialAnchorById, chartScale]);
+  }, [selectedEntries, left, right, entries, logPowerById, logMinById, logMaxById, effectiveGapById, isOfficialAnchorById, chartScale]);
 
   const directLinks = useMemo(() => {
     const idSet = new Set(selectedEntries.map((e) => e.id));
@@ -1237,12 +1315,17 @@ export function CompareModal({
                     leftPowerLabel: leftPillar?.powerDisplay ?? left.officialPowerNote ?? "",
                     rightPowerLabel: rightPillar?.powerDisplay ?? right.officialPowerNote ?? "",
                     ratioLabel: duelPowerAnalysis
-                      ? `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · ${duelPowerAnalysis.combat.label}`
+                      ? duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap
+                        ? `∞× · ${duelPowerAnalysis.combat.label}`
+                        : `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · ${duelPowerAnalysis.combat.label}`
                       : undefined,
                     scaleLabel:
                       duelPowerAnalysis?.effectiveScale === "log"
-                        ? "Échelle logarithmique"
-                        : "Échelle linéaire",
+                        ? "Échelle Log (10ⁿ)"
+                        : "Échelle réelle (proportionnelle)",
+                    winProbSummary: duelPowerAnalysis
+                      ? `${duelPowerAnalysis.probLeftFighter.name} ${duelPowerAnalysis.winProb.leftPct}% vs ${duelPowerAnalysis.winProb.rightPct}% ${duelPowerAnalysis.probRightFighter.name} — ${duelPowerAnalysis.winProb.verdictLabel}`
+                      : undefined,
                   });
                 }}
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30"
@@ -1276,8 +1359,15 @@ export function CompareModal({
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-black ${duelPowerAnalysis.combat.cls}`}
                 >
-                  {formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · {duelPowerAnalysis.combat.label}
+                  {duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap
+                    ? `∞× · ${duelPowerAnalysis.combat.label}`
+                    : `${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)} · ${duelPowerAnalysis.combat.label}`}
                 </span>
+                {duelPowerAnalysis.logDiff >= 1 && !duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap && (
+                  <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-200">
+                    +{duelPowerAnalysis.logDiff.toFixed(1)} ordres de grandeur (10^{duelPowerAnalysis.logDiff.toFixed(1)})
+                  </span>
+                )}
                 {duelPowerAnalysis.hasUncertaintyRange && (
                   <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
                     Fourchette : {formatPowerGapRatio(duelPowerAnalysis.minRatio)} –{" "}
@@ -1286,16 +1376,21 @@ export function CompareModal({
                 )}
               </div>
               <div className="inline-flex rounded-lg border border-white/15 bg-black/60 p-0.5 text-[10px] font-bold">
-                {(["auto", "linear", "log"] as const).map((m) => (
+                {(
+                  [
+                    { id: "linear", label: "Réel (Proportionnel)" },
+                    { id: "log", label: "Log (Ordres 10ⁿ)" },
+                  ] as const
+                ).map((m) => (
                   <button
-                    key={m}
+                    key={m.id}
                     type="button"
-                    onClick={() => setChartScale(m)}
+                    onClick={() => setChartScale(m.id)}
                     className={`rounded-md px-2.5 py-0.5 transition ${
-                      chartScale === m ? "bg-amber-400 text-black" : "text-white/65 hover:text-white"
+                      chartScale === m.id ? "bg-amber-400 text-black" : "text-white/65 hover:text-white"
                     }`}
                   >
-                    {m === "auto" ? "Auto" : m === "linear" ? "Linéaire" : "Log"}
+                    {m.label}
                   </button>
                 ))}
               </div>
@@ -1316,13 +1411,36 @@ export function CompareModal({
                   </span>
                 )}
               </h4>
-              <p className="mt-1 text-[11px] text-white/60">
-                {duelPowerAnalysis.combat.detail} ·{" "}
+              <p className="mt-1 text-[11px] text-white/65">
+                {duelPowerAnalysis.combat.detail}{" "}
                 <span className="text-white/45">
-                  Échelle {duelPowerAnalysis.effectiveScale === "log" ? "logarithmique" : "linéaire"} · calibrée sur les BP officiels verrouillés
+                  ·{" "}
+                  {duelPowerAnalysis.effectiveScale === "linear"
+                    ? "Hauteur 100 % proportionnelle aux chiffres (un gouffre écrase réellement la barre au sol)"
+                    : `Échelle logarithmique absolue (10⁰ → 10^${Math.ceil(duelPowerAnalysis.absMaxLog)})`}
                 </span>
               </p>
             </div>
+
+            {/* Explicit Chasm Banner whenever a huge or dimensional gap exists */}
+            {duelPowerAnalysis.combat.isChasm && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/45 bg-rose-500/12 px-3.5 py-2 text-[11px]">
+                <span className="font-black text-rose-100">
+                  {duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap
+                    ? `GOUFFRE DIMENSIONNEL : ${duelPowerAnalysis.topTierComp.chasmLabel} — écart infini (∞×)`
+                    : `GOUFFRE DE PUISSANCE : ${duelPowerAnalysis.strongest.name} surclasse ${duelPowerAnalysis.weakest.name} d'un facteur ${formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)}`}
+                </span>
+                {duelPowerAnalysis.effectiveScale === "linear" && duelPowerAnalysis.logDiff >= 1.5 && (
+                  <button
+                    type="button"
+                    onClick={() => setChartScale("log")}
+                    className="rounded-lg border border-amber-400/50 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-black text-amber-100 hover:bg-amber-400 hover:text-black"
+                  >
+                    Voir en échelle Log (10ⁿ)
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* ── VERTICAL PILLAR STAGE: [LEFT FIGHTER] [ORANGE & BLUE VERTICAL PILLARS] [RIGHT FIGHTER] ── */}
             {selectedEntries.length === 2 && left && right ? (
@@ -1363,13 +1481,18 @@ export function CompareModal({
 
                 {/* Center Dual Vertical Pillars rising from crisp horizontal baseline */}
                 <div className="flex flex-col">
-                  <div className="relative flex h-64 items-end justify-center gap-4 px-2 pt-8 sm:h-80 sm:gap-7 sm:px-6">
-                    {/* Subtle horizontal measurement guide lines */}
-                    <div className="pointer-events-none absolute inset-x-2 bottom-0 top-8 flex flex-col justify-between">
-                      <div className="border-t border-dashed border-white/[0.08]" />
-                      <div className="border-t border-dashed border-white/[0.08]" />
-                      <div className="border-t border-dashed border-white/[0.08]" />
-                      <div className="border-t border-dashed border-white/[0.08]" />
+                  <div className="relative flex h-64 items-end justify-center gap-4 px-2 pt-10 sm:h-80 sm:gap-7 sm:px-6">
+                    {/* Calibrated horizontal guide lines (100%, 75%, 50%, 25% or 10^n) */}
+                    <div className="pointer-events-none absolute inset-x-1 bottom-0 top-10 flex flex-col justify-between">
+                      {[1, 0.75, 0.5, 0.25].map((frac) => (
+                        <div key={frac} className="relative border-t border-dashed border-white/[0.10]">
+                          <span className="absolute -top-2.5 right-0 text-[9px] font-bold tabular-nums text-white/35">
+                            {duelPowerAnalysis.effectiveScale === "linear"
+                              ? `${Math.round(frac * 100)}%`
+                              : `10^${Math.round(duelPowerAnalysis.absMaxLog * frac)}`}
+                          </span>
+                        </div>
+                      ))}
                     </div>
 
                     {duelPowerAnalysis.pillars.map((p, idx) => {
@@ -1380,40 +1503,55 @@ export function CompareModal({
                       const borderCls = isLeft
                         ? "border-orange-300/60 shadow-orange-500/25"
                         : "border-sky-300/60 shadow-sky-500/25";
-                      const badgeText = p.isStrongest
-                        ? duelPowerAnalysis.topVsBottomRatio <= 1.005
-                          ? "= Égal"
-                          : formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)
-                        : p.ratioBelowStrongest <= 1.005
-                          ? "= Égal"
-                          : `÷${p.ratioBelowStrongest < 10 ? p.ratioBelowStrongest.toFixed(2).replace(/\.?0+$/, "") : Math.round(p.ratioBelowStrongest)}`;
-                      const showValueInside = p.pct >= 28;
+                      const badgeText = p.isDimensionallyCrushed
+                        ? "∞× · Dim. inf."
+                        : p.isStrongest
+                          ? duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap
+                            ? `∞× · Tier ${p.entry.tierId ?? ""}`
+                            : duelPowerAnalysis.topVsBottomRatio <= 1.005
+                              ? "= Égal"
+                              : formatPowerGapRatio(duelPowerAnalysis.topVsBottomRatio)
+                          : p.ratioBelowStrongest <= 1.005
+                            ? "= Égal"
+                            : `÷${formatPowerGapRatio(p.ratioBelowStrongest).replace(/^×/, "")}`;
+                      const showValueInside = p.pct >= 26;
+                      const isCrushed = duelPowerAnalysis.effectiveScale === "linear" && p.pct < 2;
 
                       return (
                         <div
                           key={`${idx}-${p.entry.id}`}
-                          className="relative z-10 flex h-full flex-1 max-w-[170px] flex-col items-center justify-end"
+                          className="relative z-10 flex h-full flex-1 max-w-[175px] flex-col items-center justify-end"
                         >
-                          {/* Ratio callout floating above pillar */}
+                          {/* Ratio + relative share callout floating above pillar */}
                           <span
-                            className={`mb-1.5 rounded-full border px-2 py-0.5 text-[10px] font-black tabular-nums shadow ${
-                              isLeft
-                                ? "border-orange-300/50 bg-orange-500/20 text-orange-100"
-                                : "border-sky-300/50 bg-sky-500/20 text-sky-100"
+                            className={`mb-1 rounded-full border px-2 py-0.5 text-[10px] font-black tabular-nums shadow ${
+                              p.isDimensionallyCrushed || isCrushed
+                                ? "border-rose-400/60 bg-rose-500/25 text-rose-100"
+                                : isLeft
+                                  ? "border-orange-300/50 bg-orange-500/20 text-orange-100"
+                                  : "border-sky-300/50 bg-sky-500/20 text-sky-100"
                             }`}
                           >
                             {badgeText}
                           </span>
                           {!showValueInside && (
-                            <span className="mb-1 text-center text-[11px] font-black tabular-nums text-white drop-shadow">
-                              {p.powerDisplay}
-                            </span>
+                            <div className="mb-1.5 flex flex-col items-center text-center">
+                              <span className="text-[11px] font-black tabular-nums text-white drop-shadow">
+                                {p.powerDisplay}
+                              </span>
+                              <span className="text-[9px] font-bold text-rose-200/90">
+                                {p.relativePctLabel} {p.isOfficial ? "· BP officiel" : "· Est. PWS"}
+                              </span>
+                            </div>
                           )}
-                          {/* Vertical solid/gradient power column */}
+                          {/* Vertical solid/gradient power column — strictly proportional, 3px hairline if crushed */}
                           <div
                             className={`relative flex w-full items-center justify-center rounded-t-md border-x border-t bg-gradient-to-t px-2 shadow-xl transition-all duration-500 ${pillarGrad} ${borderCls}`}
-                            style={{ height: `${p.pct}%` }}
-                            title={`${p.entry.name} (${p.entry.formLabel}) — ${p.powerDisplay}`}
+                            style={{
+                              height: p.pct < 1 ? "3px" : `${p.pct}%`,
+                              minHeight: "3px",
+                            }}
+                            title={`${p.entry.name} (${p.entry.formLabel}) — ${p.powerDisplay} (${p.relativePctLabel})`}
                           >
                             {showValueInside && (
                               <div className="flex flex-col items-center text-center">
@@ -1421,7 +1559,7 @@ export function CompareModal({
                                   {p.powerDisplay}
                                 </span>
                                 <span className="mt-1 rounded bg-black/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/90">
-                                  {p.isOfficial ? "BP officiel" : "Est. PWS"}
+                                  {p.isOfficial ? "BP officiel" : "Est. PWS"} · {p.relativePctLabel}
                                 </span>
                               </div>
                             )}
@@ -1435,7 +1573,7 @@ export function CompareModal({
                   <div className="border-t-2 border-white/85 pt-2.5">
                     <div className="flex items-start justify-center gap-4 px-2 sm:gap-7 sm:px-6">
                       {duelPowerAnalysis.pillars.map((p, idx) => (
-                        <div key={`lbl-${idx}-${p.entry.id}`} className="flex-1 max-w-[170px] text-center">
+                        <div key={`lbl-${idx}-${p.entry.id}`} className="flex-1 max-w-[175px] text-center">
                           <p
                             className={`truncate text-sm font-black uppercase tracking-wide sm:text-base ${
                               idx === 0 ? "text-orange-300" : "text-sky-300"
@@ -1502,12 +1640,21 @@ export function CompareModal({
                         key={`${idx}-${p.entry.id}`}
                         className="flex h-full flex-1 max-w-[165px] flex-col items-center justify-end"
                       >
-                        <span className="mb-1 text-[10px] font-black text-amber-200">
-                          {p.isStrongest ? "Leader" : `÷${p.ratioBelowStrongest < 10 ? p.ratioBelowStrongest.toFixed(2).replace(/\.?0+$/, "") : Math.round(p.ratioBelowStrongest)}`}
+                        <span className="mb-0.5 text-[10px] font-black text-amber-200">
+                          {p.isStrongest
+                            ? "Leader"
+                            : p.isDimensionallyCrushed
+                              ? "∞× Dim. inf."
+                              : `÷${formatPowerGapRatio(p.ratioBelowStrongest).replace(/^×/, "")}`}
                         </span>
+                        {p.pct < 26 && (
+                          <span className="mb-1 text-[10px] font-bold text-white/85">
+                            {p.powerDisplay} ({p.relativePctLabel})
+                          </span>
+                        )}
                         <div
                           className={`flex w-full items-center justify-center rounded-t-md border-x border-t bg-gradient-to-t px-1.5 shadow-lg transition-all duration-500 ${palette}`}
-                          style={{ height: `${p.pct}%` }}
+                          style={{ height: p.pct < 1 ? "3px" : `${p.pct}%`, minHeight: "3px" }}
                         >
                           {p.pct >= 26 && (
                             <span className="break-all text-center text-[11px] font-black tabular-nums text-white drop-shadow">
@@ -1530,32 +1677,67 @@ export function CompareModal({
               </div>
             )}
 
-            {/* Win probability bar + non-raw-power combat factors */}
-            <div className="rounded-xl border border-white/10 bg-black/45 p-2.5">
-              <div className="flex items-center justify-between text-[11px] font-black">
-                <span className="text-orange-300">
-                  {duelPowerAnalysis.strongest.name} · {duelPowerAnalysis.winProb.leftPct} %
+            {/* Win probability bar — aligned Left (Orange) vs Right (Blue), explicit 100% / 0% "Aucune chance" */}
+            <div
+              className={`rounded-xl border p-3 ${
+                duelPowerAnalysis.winProb.noChanceSide
+                  ? "border-rose-400/45 bg-rose-500/[0.08]"
+                  : "border-white/10 bg-black/45"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black">
+                <span className="flex items-center gap-1.5 text-orange-300">
+                  {duelPowerAnalysis.probLeftFighter.name} · {duelPowerAnalysis.winProb.leftPct} %
+                  {duelPowerAnalysis.winProb.noChanceSide === "left" && (
+                    <span className="rounded-md border border-rose-400/60 bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase text-rose-100">
+                      Aucune chance
+                    </span>
+                  )}
+                  {duelPowerAnalysis.winProb.noChanceSide === "right" && (
+                    <span className="rounded-md border border-emerald-400/60 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-100">
+                      Victoire certaine
+                    </span>
+                  )}
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">
-                  Probabilité de victoire estimée
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white/65">
+                  {duelPowerAnalysis.winProb.verdictLabel}
                 </span>
-                <span className="text-sky-300">
-                  {duelPowerAnalysis.winProb.rightPct} % · {duelPowerAnalysis.weakest.name}
+                <span className="flex items-center gap-1.5 text-sky-300">
+                  {duelPowerAnalysis.winProb.noChanceSide === "right" && (
+                    <span className="rounded-md border border-rose-400/60 bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase text-rose-100">
+                      Aucune chance
+                    </span>
+                  )}
+                  {duelPowerAnalysis.winProb.noChanceSide === "left" && (
+                    <span className="rounded-md border border-emerald-400/60 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-100">
+                      Victoire certaine
+                    </span>
+                  )}
+                  {duelPowerAnalysis.winProb.rightPct} % · {duelPowerAnalysis.probRightFighter.name}
                 </span>
               </div>
-              <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-500"
-                  style={{ width: `${duelPowerAnalysis.winProb.leftPct}%` }}
-                />
-                <div
-                  className="h-full bg-gradient-to-r from-sky-400 to-blue-600 transition-all duration-500"
-                  style={{ width: `${duelPowerAnalysis.winProb.rightPct}%` }}
-                />
+              <div className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-white/10">
+                {duelPowerAnalysis.winProb.leftPct > 0 && (
+                  <div
+                    className="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-500"
+                    style={{ width: `${duelPowerAnalysis.winProb.leftPct}%` }}
+                  />
+                )}
+                {duelPowerAnalysis.winProb.rightPct > 0 && (
+                  <div
+                    className="h-full bg-gradient-to-r from-sky-400 to-blue-600 transition-all duration-500"
+                    style={{ width: `${duelPowerAnalysis.winProb.rightPct}%` }}
+                  />
+                )}
               </div>
+              {duelPowerAnalysis.winProb.noChanceReason && (
+                <p className="mt-2 text-[11px] font-bold text-rose-200">
+                  {duelPowerAnalysis.winProb.noChanceReason}
+                </p>
+              )}
               {duelPowerAnalysis.winProb.factors.length > 0 && (
                 <p className="mt-1.5 text-[10px] text-white/65">
-                  Facteurs hors force brute pris en compte :{" "}
+                  Facteurs pris en compte :{" "}
                   <span className="text-fuchsia-200">
                     {duelPowerAnalysis.winProb.factors.join(" · ")}
                   </span>

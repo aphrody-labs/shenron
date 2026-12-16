@@ -6,10 +6,14 @@
  */
 
 import {
+  comparePwsTiers,
   deriveDragonBallPwsTier,
   deriveDragonBallSpeed,
   DRAGON_BALL_COSMOLOGY_LAYERS,
+  getPwsSpeedRankIndex,
   getPwsTierDefinition,
+  getPwsTierDimensionLevel,
+  getPwsTierRankIndex,
   normalizePwsTierCode,
   PWS_MAJOR_TIER_GROUPS,
   PWS_SPEED_TIERS,
@@ -20,15 +24,20 @@ import {
   type PwsMajorTierGroup,
   type PwsSpeedTier,
   type PwsTierCode,
+  type PwsTierComparison,
   type PwsTierDefinition,
   type PwsTierGroupMeta,
 } from "@/lib/pws-tiering-system";
 
 export {
+  comparePwsTiers,
   deriveDragonBallPwsTier,
   deriveDragonBallSpeed,
   DRAGON_BALL_COSMOLOGY_LAYERS,
+  getPwsSpeedRankIndex,
   getPwsTierDefinition,
+  getPwsTierDimensionLevel,
+  getPwsTierRankIndex,
   normalizePwsTierCode,
   PWS_MAJOR_TIER_GROUPS,
   PWS_SPEED_TIERS,
@@ -41,6 +50,7 @@ export type {
   PwsMajorTierGroup,
   PwsSpeedTier,
   PwsTierCode,
+  PwsTierComparison,
   PwsTierDefinition,
   PwsTierGroupMeta,
 };
@@ -648,23 +658,53 @@ export function parsePowerGapInput(raw: string): number | null {
   return Math.min(1e9, val);
 }
 
-export function describeCombatGap(ratio: number): {
+export function describeCombatGap(
+  ratio: number,
+  tierComp?: PwsTierComparison | null,
+): {
   label: string;
   detail: string;
   cls: string;
+  isChasm: boolean;
 } {
-  if (ratio <= 1.01) {
+  if (tierComp?.isInfiniteDimensionalGap) {
+    return {
+      label: "Gouffre dimensionnel (∞×)",
+      detail: `${tierComp.chasmLabel ?? "Écart dimensionnel"} : aucune attaque conventionnelle ne peut combler ce fossé qualitatif.`,
+      cls: "border-fuchsia-400/65 bg-fuchsia-500/20 text-fuchsia-100",
+      isChasm: true,
+    };
+  }
+  if (!Number.isFinite(ratio) || ratio >= 100) {
+    return {
+      label: "Gouffre abyssal",
+      detail: "Écart de plusieurs ordres de grandeur : victoire instantanée, aucune chance pour le plus faible.",
+      cls: "border-rose-400/70 bg-rose-600/25 text-rose-100",
+      isChasm: true,
+    };
+  }
+  if (ratio >= 4.0 || (tierComp && tierComp.stepDiff >= 3)) {
+    return {
+      label: "Gouffre / One-shot absolu",
+      detail: "Écart insurmontable : le plus faible est mis hors combat en un seul coup sans pouvoir résister.",
+      cls: "border-rose-400/60 bg-rose-500/20 text-rose-200",
+      isChasm: true,
+    };
+  }
+  if (ratio <= 1.01 && (!tierComp || tierComp.stepDiff <= 0)) {
     return {
       label: "Égalité parfaite (50 / 50)",
-      detail: "Aucun avantage chiffré : le combat se joue à la stratégie ou au terrain.",
+      detail: "Aucun avantage chiffré : le combat se joue à la technique, à l'endurance ou au terrain.",
       cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+      isChasm: false,
     };
   }
   if (ratio <= 1.08) {
     return {
       label: "Quasi égaux · Micro-avantage",
-      detail: "Combat extrêmement serré ; le mieux classé a une très légère marge.",
+      detail: "Combat extrêmement serré ; le mieux classé conserve une très légère marge.",
       cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
+      isChasm: false,
     };
   }
   if (ratio <= 1.22) {
@@ -672,13 +712,15 @@ export function describeCombatGap(ratio: number): {
       label: "Légèrement supérieur",
       detail: "Duel disputé, victoire méritée après un affrontement intense.",
       cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+      isChasm: false,
     };
   }
   if (ratio <= 1.45) {
     return {
       label: "Avantage net",
-      detail: "Domination claire dans les échanges directs.",
+      detail: "Domination claire dans les échanges directs (réf. Vegeta 24k vs Kiwi 18k).",
       cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
+      isChasm: false,
     };
   }
   if (ratio <= 2.2) {
@@ -686,12 +728,14 @@ export function describeCombatGap(ratio: number): {
       label: "Domination écrasante",
       detail: "Écart majeur : le plus faible peine à infliger des dégâts sérieux.",
       cls: "border-amber-400/50 bg-amber-500/15 text-amber-200",
+      isChasm: false,
     };
   }
   return {
-    label: "Gouffre / One-shot",
-    detail: "Différence de dimension : l'issue est immédiate sans retenue.",
-    cls: "border-rose-400/50 bg-rose-500/15 text-rose-200",
+    label: "Écrasement / One-shot",
+    detail: "Supériorité massive : l'issue est quasi immédiate sans retenue.",
+    cls: "border-rose-400/55 bg-rose-500/15 text-rose-200",
+    isChasm: true,
   };
 }
 
@@ -766,20 +810,33 @@ export function computeHypotheticalLogPowers(
   effectiveGapById.set(bottom.id, 1.0);
   isOfficialAnchorById.set(bottom.id, bottomBp !== null);
 
+  // Precompute official BP anchors so unanchored entries between two official BP figures
+  // interpolate monotonically instead of overshooting or collapsing flat.
+  const officialBpByIdx = active.map((e) => parseOfficialBpNumber(e.officialPowerNote));
+  const nextAnchorIdxAbove: number[] = new Array(active.length).fill(-1);
+  let lastSeenAnchorIdx = -1;
+  for (let idx = 0; idx < active.length; idx++) {
+    nextAnchorIdxAbove[idx] = lastSeenAnchorIdx;
+    if (officialBpByIdx[idx] !== null) {
+      lastSeenAnchorIdx = idx;
+    }
+  }
+
   for (let i = active.length - 2; i >= 0; i--) {
     const cur = active[i]!;
     const below = active[i + 1]!;
-    const curBp = parseOfficialBpNumber(cur.officialPowerNote);
-    const belowBp = parseOfficialBpNumber(below.officialPowerNote);
+    const curBp = officialBpByIdx[i]!;
+    const belowBp = officialBpByIdx[i + 1]!;
 
     if (curBp !== null) {
       // Official numeric BP locks the anchor directly (never overridden by gapOverNext)
       const targetLog = Math.log10(curBp);
-      const stepRatio = belowBp !== null && curBp >= belowBp
-        ? curBp / belowBp
-        : targetLog >= currentLog
-          ? Math.min(1e9, 10 ** (targetLog - currentLog))
-          : 1.0;
+      const stepRatio =
+        belowBp !== null && curBp >= belowBp
+          ? curBp / belowBp
+          : targetLog >= currentLog
+            ? Math.min(1e12, 10 ** (targetLog - currentLog))
+            : 1.0;
       currentLog = Math.max(currentLog, targetLog);
       currentLogMin = currentLog;
       currentLogMax = currentLog;
@@ -792,9 +849,13 @@ export function computeHypotheticalLogPowers(
     }
 
     isOfficialAnchorById.set(cur.id, false);
-    let ratio = 1.05;
+    let ratio = 1.12;
     let ratioMin = 1.05;
-    let ratioMax = 1.05;
+    let ratioMax = 1.22;
+
+    const anchorAboveIdx = nextAnchorIdxAbove[i]!;
+    const anchorAboveBp = anchorAboveIdx >= 0 ? officialBpByIdx[anchorAboveIdx]! : null;
+    const anchorAboveLog = anchorAboveBp !== null ? Math.log10(anchorAboveBp) : null;
 
     if (below.tiedWithPrev || cur.rank === below.rank) {
       ratio = 1.0;
@@ -810,14 +871,40 @@ export function computeHypotheticalLogPowers(
         typeof cur.gapMax === "number" && Number.isFinite(cur.gapMax) && cur.gapMax >= ratio
           ? cur.gapMax
           : ratio;
+    } else if (anchorAboveLog !== null && anchorAboveLog > currentLog) {
+      // Smooth logarithmic interpolation between current position and the next locked official BP above
+      let remainingSteps = 1;
+      for (let k = i; k > anchorAboveIdx; k--) {
+        const a = active[k]!;
+        const b = active[k - 1]!;
+        if (a.rank !== b.rank && !a.tiedWithPrev) remainingSteps += 1;
+      }
+      const stepLog = Math.max(0.01, Math.min(1.5, (anchorAboveLog - currentLog) / remainingSteps));
+      ratio = 10 ** stepLog;
+      ratioMin = 10 ** (stepLog * 0.75);
+      ratioMax = 10 ** (stepLog * 1.25);
     } else if (cur.tierId && below.tierId && cur.tierId !== below.tierId) {
-      ratio = 1.35;
-      ratioMin = 1.2;
-      ratioMax = 1.5;
+      const tc = comparePwsTiers(cur.tierId, below.tierId);
+      if (tc.isInfiniteDimensionalGap) {
+        // Dimensional / infinite qualitative leap (e.g. 3-A -> Low 2-C, 2-C -> Low 1-C, Low 1-C -> 1-C)
+        ratio = 1000;
+        ratioMin = 100;
+        ratioMax = 10000;
+      } else if (tc.stepDiff >= 2) {
+        // Multi-subtier / major cosmological boundary (e.g. Planet -> Star, Solar -> Galaxy)
+        ratio = 25;
+        ratioMin = 10;
+        ratioMax = 100;
+      } else {
+        // Adjacent sub-tier boundary
+        ratio = 3.5;
+        ratioMin = 2.0;
+        ratioMax = 8.0;
+      }
     } else {
-      ratio = 1.05;
-      ratioMin = 1.02;
-      ratioMax = 1.1;
+      ratio = 1.12;
+      ratioMin = 1.05;
+      ratioMax = 1.25;
     }
 
     currentLog += Math.log10(Math.max(1, ratio));
@@ -835,32 +922,161 @@ export function computeHypotheticalLogPowers(
 export interface DuelWinProbabilityResult {
   leftPct: number;
   rightPct: number;
+  /** Non-null when the weaker fighter has strictly 0% chance of winning */
+  noChanceSide: "left" | "right" | null;
+  /** Short authoritative verdict (e.g. "Victoire certaine (100 %) · Aucune chance pour X") */
+  verdictLabel: string;
+  /** Explicit explanation when a fighter has 0% chance */
+  noChanceReason: string | null;
+  isDimensionalGap: boolean;
+  tierGapSteps: number;
   factors: string[];
 }
 
+export interface DuelWinFighterInput {
+  name: string;
+  formLabel: string;
+  rank?: number;
+  tierId?: PowerConsensusTierId;
+  speedTier?: PwsSpeedTier;
+  feats?: PowerConsensusFeatTag[];
+}
+
 /**
- * Estimates 1v1 combat win probability (%) from relative power ratio + non-raw-power
- * combat factors (Regeneration, Immortality, Hax/Hakai, Fusion time limit, MFTL+ / UI).
+ * Estimates 1v1 combat win probability (%) in visual order [left vs right] from:
+ * 1. Exact relative power ratio (locked official BP anchors + calibrated gap chain)
+ * 2. Dimensional / Tier hierarchy (Tier 1-C vs 2-C, 2-C vs 3-A, etc.)
+ * 3. Speed tier blitz differential
+ * 4. Non-raw-power combat factors (Immortality, Regeneration, Hax, UI, Fusion time limit)
+ *
+ * Explicitly outputs 100 % / 0 % ("Aucune chance") whenever the power, tier, or dimensional
+ * gap is insurmountable instead of capping artificially at 99 % / 1 %.
  */
 export function computeDuelWinProbability(
-  left: { name: string; formLabel: string; feats?: PowerConsensusFeatTag[] },
-  right: { name: string; formLabel: string; feats?: PowerConsensusFeatTag[] },
+  left: DuelWinFighterInput,
+  right: DuelWinFighterInput,
   leftOverRightRatio: number,
 ): DuelWinProbabilityResult {
-  // Logistic curve on log10(ratio): ratio=1 -> 50%, 1.15 -> ~67%, 1.33 -> ~81%, 2.0 -> ~96%
-  const logR = Math.log10(Math.max(1e-9, Math.min(1e9, leftOverRightRatio)));
-  let prob = 1 / (1 + Math.exp(-11.5 * logR));
-  const factors: string[] = [];
+  const safeRatio =
+    !Number.isFinite(leftOverRightRatio)
+      ? leftOverRightRatio > 0
+        ? 1e12
+        : 1e-12
+      : Math.max(1e-12, Math.min(1e12, leftOverRightRatio));
 
-  // Non-raw-power modifiers matter most when the power gap is close (< ×1.6)
-  const closeness = Math.max(0, 1 - Math.abs(logR) / 0.22);
-  if (closeness > 0.1) {
-    const scoreTraits = (e: { name: string; formLabel: string; feats?: PowerConsensusFeatTag[] }) => {
+  const leftFavored =
+    safeRatio > 1.0005 ||
+    (Math.abs(safeRatio - 1) <= 0.0005 &&
+      (left.rank ?? 9999) < (right.rank ?? 9999));
+  const rightFavored =
+    safeRatio < 0.9995 ||
+    (Math.abs(safeRatio - 1) <= 0.0005 &&
+      (right.rank ?? 9999) < (left.rank ?? 9999));
+
+  const absRatio = leftFavored ? safeRatio : rightFavored ? 1 / safeRatio : 1;
+  const strong = leftFavored ? left : right;
+  const weak = leftFavored ? right : left;
+  const strongSide: "left" | "right" = leftFavored ? "left" : "right";
+  const weakSide: "left" | "right" = leftFavored ? "right" : "left";
+
+  const tierComp =
+    strong.tierId && weak.tierId
+      ? comparePwsTiers(strong.tierId, weak.tierId)
+      : null;
+  const isDimensionalGap = Boolean(tierComp?.isInfiniteDimensionalGap);
+  const tierGapSteps = Math.max(0, tierComp?.stepDiff ?? 0);
+
+  const strongSpeedIdx = getPwsSpeedRankIndex(strong.speedTier);
+  const weakSpeedIdx = getPwsSpeedRankIndex(weak.speedTier);
+  // Positive speedAdvantage means the stronger fighter is also faster
+  const speedAdvantage = weakSpeedIdx - strongSpeedIdx;
+
+  const strongFeats = strong.feats ?? [];
+  const weakFeats = weak.feats ?? [];
+  const weakHasImmortality = weakFeats.includes("immortalite");
+  const weakHasHax = weakFeats.includes("hax");
+  const strongHasHax = strongFeats.includes("hax");
+
+  const factors: string[] = [];
+  if (tierComp?.chasmLabel) {
+    factors.push(tierComp.chasmLabel);
+  }
+  if (Math.abs(speedAdvantage) >= 2 && strong.speedTier && weak.speedTier) {
+    if (speedAdvantage >= 2) {
+      factors.push(`Blitz de vitesse (${strong.name} ${strong.speedTier} vs ${weak.speedTier})`);
+    } else {
+      factors.push(`Avantage vitesse (${weak.name} ${weak.speedTier} vs ${strong.speedTier})`);
+    }
+  }
+
+  // ── HARD 100 % / 0 % ("AUCUNE CHANCE") GATES ──
+  const buildNoChance = (reason: string): DuelWinProbabilityResult => ({
+    leftPct: strongSide === "left" ? 100 : 0,
+    rightPct: strongSide === "right" ? 100 : 0,
+    noChanceSide: weakSide,
+    verdictLabel: `Victoire certaine (100 %) · Aucune chance pour ${weak.name}`,
+    noChanceReason: reason,
+    isDimensionalGap,
+    tierGapSteps,
+    factors: factors.slice(0, 4),
+  });
+
+  if (leftFavored || rightFavored) {
+    // 1. Higher-dimensional / infinite qualitative chasm -> strictly 0% chance
+    if (isDimensionalGap) {
+      return buildNoChance(
+        `${tierComp?.chasmLabel ?? "Gouffre dimensionnel"} — aucune attaque de ${weak.name} ne peut affecter ${strong.name}.`,
+      );
+    }
+
+    // 2. Multi-tier cosmological chasm (>= 3 subtiers apart, e.g. 4-B vs 5-B or 3-A vs 5-A)
+    if (tierGapSteps >= 3 && !(weakHasImmortality && !strongHasHax && absRatio < 10)) {
+      return buildNoChance(
+        `Écart de Tier insurmontable (${strong.tierId} vs ${weak.tierId}, +${tierGapSteps} paliers) — ${weak.name} est totalement dépassé.`,
+      );
+    }
+
+    // 3. Overwhelming numerical power ratio (>= x15 even with traits, or >= x4 without immortality/hax)
+    if (absRatio >= 15) {
+      return buildNoChance(
+        `Gouffre de puissance écrasant (${formatPowerGapRatio(absRatio)}) — dans Dragon Ball, un tel écart de Ki neutralise tout recours et conclut en un coup.`,
+      );
+    }
+    if (absRatio >= 4.0 && !weakHasImmortality && !weakHasHax) {
+      return buildNoChance(
+        `Rapport de force insurmontable (${formatPowerGapRatio(absRatio)}) — one-shot instantané sans contre-mesure viable pour ${weak.name}.`,
+      );
+    }
+
+    // 4. One-shot ratio (>= x2.5) compounded by a decisive speed blitz (>= 2 speed tiers) or higher Tier
+    if (absRatio >= 2.5 && (speedAdvantage >= 2 || tierGapSteps >= 2) && !weakHasImmortality) {
+      return buildNoChance(
+        `Supériorité combinée (${formatPowerGapRatio(absRatio)}${speedAdvantage >= 2 ? ` + blitz ${strong.speedTier}` : ""}${tierGapSteps >= 2 ? ` + Tier ${strong.tierId}` : ""}) — ${weak.name} n'a aucune ouverture.`,
+      );
+    }
+  }
+
+  // ── CALIBRATED LOGISTIC PROBABILITY FOR COMPETITIVE / CLOSE FIGHTS ──
+  // log10(1.00)=0 -> 50%, 1.05 -> 57%, 1.15 -> 70%, 1.25 -> 79%, 1.33 -> 84%, 1.50 -> 92%, 2.0 -> 98%, 3.0 -> 99%
+  const logR = Math.log10(safeRatio);
+  let probLeft = 1 / (1 + Math.exp(-13.5 * logR));
+
+  // Speed modifier for competitive fights
+  if (Math.abs(speedAdvantage) >= 2 && absRatio < 4) {
+    const speedShift = Math.min(0.08, Math.abs(speedAdvantage) * 0.025);
+    const speedDir = speedAdvantage > 0 ? (strongSide === "left" ? 1 : -1) : strongSide === "left" ? -1 : 1;
+    probLeft += speedShift * speedDir;
+  }
+
+  // Trait modifiers (matter most when raw power gap is < x2.5)
+  const closeness = Math.max(0, 1 - Math.abs(logR) / 0.4);
+  if (closeness > 0.08) {
+    const scoreTraits = (e: DuelWinFighterInput) => {
       let delta = 0;
       const feats = e.feats ?? [];
       const hay = `${e.name} ${e.formLabel}`.toLowerCase();
       if (feats.includes("immortalite")) {
-        delta += 0.08 * closeness;
+        delta += 0.09 * closeness;
         factors.push(`${e.name} : Immortalité`);
       }
       if (feats.includes("regeneration")) {
@@ -868,7 +1084,7 @@ export function computeDuelWinProbability(
         factors.push(`${e.name} : Régénération`);
       }
       if (feats.includes("hax")) {
-        delta += 0.04 * closeness;
+        delta += 0.05 * closeness;
         factors.push(`${e.name} : Hax / Technique spéciale`);
       }
       if (/\b(vegetto|vegito|gogeta|gotenks|kefla)\b/.test(hay) && !/100 ans/.test(hay)) {
@@ -881,11 +1097,39 @@ export function computeDuelWinProbability(
       }
       return delta;
     };
-    prob += scoreTraits(left) - scoreTraits(right);
+    probLeft += scoreTraits(left) - scoreTraits(right);
   }
 
-  const leftPct = Math.max(1, Math.min(99, Math.round(prob * 100)));
-  return { leftPct, rightPct: 100 - leftPct, factors: factors.slice(0, 4) };
+  const leftPct = Math.max(0, Math.min(100, Math.round(probLeft * 100)));
+  const rightPct = 100 - leftPct;
+  const noChanceSide = leftPct === 0 ? "left" : rightPct === 0 ? "right" : null;
+
+  let verdictLabel = "Combat équilibré (50 / 50)";
+  if (noChanceSide) {
+    const loser = noChanceSide === "left" ? left.name : right.name;
+    verdictLabel = `Victoire certaine (100 %) · Aucune chance pour ${loser}`;
+  } else if (Math.abs(leftPct - rightPct) <= 6) {
+    verdictLabel = "Duel indécis · Extrêmement serré";
+  } else if (Math.abs(leftPct - rightPct) <= 24) {
+    verdictLabel = `Léger avantage pour ${leftPct > rightPct ? left.name : right.name}`;
+  } else if (Math.abs(leftPct - rightPct) <= 64) {
+    verdictLabel = `Avantage net pour ${leftPct > rightPct ? left.name : right.name}`;
+  } else {
+    verdictLabel = `Domination écrasante de ${leftPct > rightPct ? left.name : right.name}`;
+  }
+
+  return {
+    leftPct,
+    rightPct,
+    noChanceSide,
+    verdictLabel,
+    noChanceReason: noChanceSide
+      ? `Écart trop important (${formatPowerGapRatio(absRatio)}) pour laisser une ouverture réaliste.`
+      : null,
+    isDimensionalGap,
+    tierGapSteps,
+    factors: factors.slice(0, 4),
+  };
 }
 
 export interface PwsAuditIssue {
