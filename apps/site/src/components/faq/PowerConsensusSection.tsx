@@ -82,14 +82,19 @@ import {
   getTierMeta,
   POWER_CONSENSUS_FEAT_CATEGORIES,
   POWER_CONSENSUS_FEATS,
+  POWER_GAP_CONFIDENCE_OPTIONS,
   POWER_GAP_PRESETS,
   PWS_MAJOR_TIER_GROUPS,
   PWS_SPEED_TIERS,
   PWS_TIERING_SYSTEM,
+  computeConfidenceBounds,
+  formatIntuitiveGapBadge,
   formatPowerGapRatio,
+  getGapConfidenceMeta,
   hasOfficialNumericBp,
   parsePowerGapInput,
   runPwsConsistencyAudit,
+  type PowerGapConfidence,
   type PwsMajorTierGroup,
   type ScalingContradiction,
 } from "@/lib/power-consensus-shared";
@@ -470,6 +475,14 @@ export function PowerConsensusSection({
     () => visibleRoster.filter((e) => e.imageOrigin === "wiki").length,
     [visibleRoster],
   );
+  // Map each active entry to the active character immediately below it so gap badges show real names
+  const nextBelowById = useMemo(() => {
+    const map = new Map<string, ResolvedPowerConsensusEntry>();
+    for (let i = 0; i < visibleRoster.length - 1; i++) {
+      map.set(visibleRoster[i]!.id, visibleRoster[i + 1]!);
+    }
+    return map;
+  }, [visibleRoster]);
 
   // Sync URL ?vs=id1,id2 or ?char=slug on mount & load community votes
   useEffect(() => {
@@ -558,6 +571,7 @@ export function PowerConsensusSection({
           ? { officialPowerNote: c.officialPowerNote || undefined }
           : {}),
         ...(c.gapOverNext !== undefined ? { gapOverNext: c.gapOverNext } : {}),
+        ...(c.gapConfidence !== undefined ? { gapConfidence: c.gapConfidence } : {}),
         ...(c.gapNote !== undefined ? { gapNote: c.gapNote || undefined } : {}),
         ...(c.justification ? { justification: c.justification } : {}),
         ...(c.source ? { source: c.source } : {}),
@@ -591,6 +605,7 @@ export function PowerConsensusSection({
           ...(c.speedTier ? { speedTier: c.speedTier } : {}),
           ...(c.officialPowerNote !== undefined ? { officialPowerNote: c.officialPowerNote } : {}),
           ...(c.gapOverNext !== undefined ? { gapOverNext: c.gapOverNext } : {}),
+          ...(c.gapConfidence !== undefined ? { gapConfidence: c.gapConfidence } : {}),
           ...(c.gapNote !== undefined ? { gapNote: c.gapNote } : {}),
           ...(c.justification ? { justification: c.justification } : {}),
           ...(c.source ? { source: c.source } : {}),
@@ -744,11 +759,19 @@ export function PowerConsensusSection({
         ? Math.min(1e9, Math.round(ratio * 1000) / 1000)
         : undefined;
     setEntries((prev) =>
-      prev.map((e) =>
-        e.id === entryId
-          ? { ...e, gapOverNext: cleanRatio, ...(note !== undefined ? { gapNote: note || undefined } : {}) }
-          : e,
-      ),
+      prev.map((e) => {
+        if (e.id !== entryId) return e;
+        const bounds =
+          cleanRatio && e.gapConfidence
+            ? computeConfidenceBounds(cleanRatio, e.gapConfidence)
+            : { gapMin: undefined, gapMax: undefined };
+        return {
+          ...e,
+          gapOverNext: cleanRatio,
+          ...(cleanRatio && e.gapConfidence ? bounds : {}),
+          ...(note !== undefined ? { gapNote: note || undefined } : {}),
+        };
+      }),
     );
     setEntryOverrides((prev) => ({
       ...prev,
@@ -756,6 +779,37 @@ export function PowerConsensusSection({
         ...prev[entryId],
         gapOverNext: cleanRatio,
         ...(note !== undefined ? { gapNote: note } : {}),
+      },
+    }));
+    setDirty(true);
+  }
+
+  function setEntryGapConfidence(entryId: string, confidence: PowerGapConfidence | undefined) {
+    pushUndoSnapshot();
+    const current = entries.find((e) => e.id === entryId);
+    const bounds =
+      current?.gapOverNext && confidence
+        ? computeConfidenceBounds(current.gapOverNext, confidence)
+        : { gapMin: undefined, gapMax: undefined };
+    setEntries((prev) =>
+      prev.map((e) =>
+        e.id === entryId
+          ? {
+              ...e,
+              gapConfidence: confidence,
+              gapMin: bounds.gapMin,
+              gapMax: bounds.gapMax,
+            }
+          : e,
+      ),
+    );
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [entryId]: {
+        ...prev[entryId],
+        gapConfidence: confidence,
+        gapMin: bounds.gapMin,
+        gapMax: bounds.gapMax,
       },
     }));
     setDirty(true);
@@ -1272,6 +1326,7 @@ export function PowerConsensusSection({
         needsReview: updated.needsReview ?? false,
         faqSlug: updated.faqSlug ?? "",
         gapOverNext: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapOverNext,
+        gapConfidence: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapConfidence,
         gapMin: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMin,
         gapMax: hasOfficialNumericBp(updated.officialPowerNote) ? undefined : updated.gapMax,
         gapNote: hasOfficialNumericBp(updated.officialPowerNote) ? "" : (updated.gapNote ?? ""),
@@ -2369,7 +2424,7 @@ export function PowerConsensusSection({
                 <th className="px-2.5 py-2.5">Palier</th>
                 <th className="px-2.5 py-2.5">Saga</th>
                 <th className="px-2.5 py-2.5">BP officiel</th>
-                <th className="px-2.5 py-2.5">Écart vs suivant</th>
+                <th className="px-2.5 py-2.5">Écart &amp; certitude</th>
                 <th className="px-2.5 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -2452,7 +2507,7 @@ export function PowerConsensusSection({
                             BP officiel verrouillé
                           </span>
                         ) : isAdmin && editMode ? (
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
                             <select
                               value={
                                 entry.gapOverNext
@@ -2469,10 +2524,10 @@ export function PowerConsensusSection({
                                   setEntryGapOverNext(entry.id, Number(ev.target.value));
                                 }
                               }}
-                              title="Écart de puissance par rapport au personnage juste en dessous"
-                              className="w-24 rounded-md border border-white/15 bg-[#0b0d14] px-1.5 py-0.5 text-[10px] font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
+                              title={`Écart par rapport à ${nextBelowById.get(entry.id)?.name ?? "le rang juste en dessous"}`}
+                              className="w-32 rounded-md border border-white/15 bg-[#0b0d14] px-1.5 py-0.5 text-[10px] font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
                             >
-                              <option value="">Auto (+5%)</option>
+                              <option value="">Auto</option>
                               {POWER_GAP_PRESETS.map((p) => (
                                 <option key={p.id} value={String(p.ratio)}>
                                   {p.shortLabel}
@@ -2486,6 +2541,24 @@ export function PowerConsensusSection({
                                     {formatPowerGapRatio(entry.gapOverNext)}
                                   </option>
                                 )}
+                            </select>
+                            <select
+                              value={entry.gapConfidence ?? ""}
+                              onChange={(ev) =>
+                                setEntryGapConfidence(
+                                  entry.id,
+                                  (ev.target.value || undefined) as PowerGapConfidence | undefined,
+                                )
+                              }
+                              title="Niveau de certitude affiché à côté de la pastille"
+                              className="w-24 rounded-md border border-white/15 bg-[#0b0d14] px-1.5 py-0.5 text-[10px] font-bold text-cyan-200 focus:border-cyan-400 focus:outline-none"
+                            >
+                              <option value="">Certitude…</option>
+                              {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.shortLabel}
+                                </option>
+                              ))}
                             </select>
                             <form
                               onSubmit={(ev) => {
@@ -2510,13 +2583,35 @@ export function PowerConsensusSection({
                               />
                             </form>
                           </div>
-                        ) : entry.gapOverNext ? (
-                          <span
-                            title={entry.gapNote || "Écart défini par rapport au rang suivant"}
-                            className="inline-flex rounded-md border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-amber-200"
-                          >
-                            {formatPowerGapRatio(entry.gapOverNext)}
-                          </span>
+                        ) : entry.gapOverNext || entry.gapConfidence ? (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {entry.gapOverNext && (() => {
+                              const badge = formatIntuitiveGapBadge(
+                                entry.gapOverNext,
+                                nextBelowById.get(entry.id)?.name,
+                                entry.gapNote,
+                              );
+                              return (
+                                <span
+                                  title={badge.tooltip}
+                                  className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-black ${badge.cls}`}
+                                >
+                                  {badge.compactLabel}
+                                </span>
+                              );
+                            })()}
+                            {entry.gapConfidence && (() => {
+                              const conf = getGapConfidenceMeta(entry.gapConfidence);
+                              return conf ? (
+                                <span
+                                  title={conf.desc}
+                                  className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${conf.badgeCls}`}
+                                >
+                                  {conf.shortLabel}
+                                </span>
+                              ) : null;
+                            })()}
+                          </div>
                         ) : (
                           <span className="text-[10px] text-white/35">Auto</span>
                         )}
@@ -2786,18 +2881,36 @@ export function PowerConsensusSection({
                               {entry.officialPowerNote}
                             </span>
                           )}
-                          {!hasOfficialNumericBp(entry.officialPowerNote) && entry.gapOverNext && (
-                            <span
-                              title={
-                                entry.gapNote
-                                  ? `${formatPowerGapRatio(entry.gapOverNext)} vs suivant — ${entry.gapNote}`
-                                  : `Écart défini : ${formatPowerGapRatio(entry.gapOverNext)} vs le rang suivant`
-                              }
-                              className="inline-flex items-center rounded-md border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black tabular-nums text-amber-200"
-                            >
-                              {formatPowerGapRatio(entry.gapOverNext)} vs suivant
-                            </span>
-                          )}
+                          {!hasOfficialNumericBp(entry.officialPowerNote) &&
+                            entry.gapOverNext &&
+                            (() => {
+                              const badge = formatIntuitiveGapBadge(
+                                entry.gapOverNext,
+                                nextBelowById.get(entry.id)?.name,
+                                entry.gapNote,
+                              );
+                              return (
+                                <span
+                                  title={badge.tooltip}
+                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-black ${badge.cls}`}
+                                >
+                                  {badge.label}
+                                </span>
+                              );
+                            })()}
+                          {!hasOfficialNumericBp(entry.officialPowerNote) &&
+                            entry.gapConfidence &&
+                            (() => {
+                              const conf = getGapConfidenceMeta(entry.gapConfidence);
+                              return conf ? (
+                                <span
+                                  title={conf.desc}
+                                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${conf.badgeCls}`}
+                                >
+                                  {conf.shortLabel}
+                                </span>
+                              ) : null;
+                            })()}
                         </div>
                       </div>
                     </div>
@@ -3276,6 +3389,36 @@ export function PowerConsensusSection({
                                   {entry.officialPowerNote}
                                 </span>
                               )}
+                              {!hasOfficialNumericBp(entry.officialPowerNote) &&
+                                entry.gapOverNext &&
+                                (() => {
+                                  const badge = formatIntuitiveGapBadge(
+                                    entry.gapOverNext,
+                                    nextBelowById.get(entry.id)?.name,
+                                    entry.gapNote,
+                                  );
+                                  return (
+                                    <span
+                                      title={badge.tooltip}
+                                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-black ${badge.cls}`}
+                                    >
+                                      {badge.label}
+                                    </span>
+                                  );
+                                })()}
+                              {!hasOfficialNumericBp(entry.officialPowerNote) &&
+                                entry.gapConfidence &&
+                                (() => {
+                                  const conf = getGapConfidenceMeta(entry.gapConfidence);
+                                  return conf ? (
+                                    <span
+                                      title={conf.desc}
+                                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${conf.badgeCls}`}
+                                    >
+                                      {conf.shortLabel}
+                                    </span>
+                                  ) : null;
+                                })()}
                             </div>
 
                             <p className="line-clamp-3 text-xs leading-relaxed text-white/75">
@@ -3775,109 +3918,176 @@ export function PowerConsensusSection({
                   personnage n&apos;a pas de puissance officielle chiffrée.
                 </div>
               ) : (
-                <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-amber-200">
-                      Écart de puissance vs le personnage juste en dessous (sans BP officiel)
-                    </span>
-                    {editingEntry.gapOverNext && (
-                      <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">
-                        {formatPowerGapRatio(editingEntry.gapOverNext)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {POWER_GAP_PRESETS.map((p) => {
-                      const active =
-                        typeof editingEntry.gapOverNext === "number" &&
-                        Math.abs(editingEntry.gapOverNext - p.ratio) < 0.005;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() =>
-                            setEditingEntry({ ...editingEntry, gapOverNext: p.ratio })
-                          }
-                          title={p.desc}
-                          className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
-                            active
-                              ? "border-amber-300 bg-amber-400 text-black"
-                              : "border-white/15 bg-black/50 text-white/80 hover:border-amber-400/60"
-                          }`}
-                        >
-                          {p.shortLabel}
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditingEntry({
-                          ...editingEntry,
-                          gapOverNext: undefined,
-                          gapMin: undefined,
-                          gapMax: undefined,
-                        })
-                      }
-                      className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
-                    >
-                      Auto
-                    </button>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <input
-                      type="text"
-                      placeholder="Valeur libre : +8%, 1.25, ×4"
-                      defaultValue={
-                        editingEntry.gapOverNext
-                          ? formatPowerGapRatio(editingEntry.gapOverNext)
-                          : ""
-                      }
-                      onBlur={(ev) => {
-                        const parsed = parsePowerGapInput(ev.target.value);
-                        if (parsed !== null) {
-                          setEditingEntry({ ...editingEntry, gapOverNext: parsed });
-                        }
-                      }}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Min incertitude (ex. +5%)"
-                      defaultValue={
-                        editingEntry.gapMin ? formatPowerGapRatio(editingEntry.gapMin) : ""
-                      }
-                      onBlur={(ev) => {
-                        const parsed = parsePowerGapInput(ev.target.value);
-                        setEditingEntry({ ...editingEntry, gapMin: parsed ?? undefined });
-                      }}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Max incertitude (ex. +30%)"
-                      defaultValue={
-                        editingEntry.gapMax ? formatPowerGapRatio(editingEntry.gapMax) : ""
-                      }
-                      onBlur={(ev) => {
-                        const parsed = parsePowerGapInput(ev.target.value);
-                        setEditingEntry({ ...editingEntry, gapMax: parsed ?? undefined });
-                      }}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    value={editingEntry.gapNote ?? ""}
-                    onChange={(ev) =>
-                      setEditingEntry({
-                        ...editingEntry,
-                        gapNote: ev.target.value || undefined,
-                      })
-                    }
-                    placeholder="Précision (ex. légèrement supérieur en endurance)"
-                    className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
-                  />
+                <div className="space-y-3 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
+                  {(() => {
+                    const nextBelow = nextBelowById.get(editingEntry.id);
+                    const previewBadge = editingEntry.gapOverNext
+                      ? formatIntuitiveGapBadge(
+                          editingEntry.gapOverNext,
+                          nextBelow?.name,
+                          editingEntry.gapNote,
+                        )
+                      : null;
+                    const previewConf = getGapConfidenceMeta(editingEntry.gapConfidence);
+                    return (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-amber-200">
+                            {nextBelow
+                              ? `Écart de puissance par rapport à ${nextBelow.name} (#${nextBelow.rank})`
+                              : "Écart de puissance par rapport au personnage juste en dessous"}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {previewBadge && (
+                              <span
+                                className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-black ${previewBadge.cls}`}
+                              >
+                                {previewBadge.label}
+                              </span>
+                            )}
+                            {previewConf && (
+                              <span
+                                className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${previewConf.badgeCls}`}
+                              >
+                                {previewConf.shortLabel}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {POWER_GAP_PRESETS.map((p) => {
+                            const active =
+                              typeof editingEntry.gapOverNext === "number" &&
+                              Math.abs(editingEntry.gapOverNext - p.ratio) < 0.005;
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => {
+                                  const bounds = editingEntry.gapConfidence
+                                    ? computeConfidenceBounds(p.ratio, editingEntry.gapConfidence)
+                                    : { gapMin: undefined, gapMax: undefined };
+                                  setEditingEntry({
+                                    ...editingEntry,
+                                    gapOverNext: p.ratio,
+                                    gapMin: bounds.gapMin,
+                                    gapMax: bounds.gapMax,
+                                  });
+                                }}
+                                title={p.desc}
+                                className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                                  active
+                                    ? "border-amber-300 bg-amber-400 text-black"
+                                    : "border-white/15 bg-black/50 text-white/80 hover:border-amber-400/60"
+                                }`}
+                              >
+                                {p.shortLabel}
+                              </button>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingEntry({
+                                ...editingEntry,
+                                gapOverNext: undefined,
+                                gapConfidence: undefined,
+                                gapMin: undefined,
+                                gapMax: undefined,
+                              })
+                            }
+                            className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
+                          >
+                            Auto
+                          </button>
+                        </div>
+
+                        {/* Intuitive Certainty Buttons replacing cryptic min/max decimals */}
+                        <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/40 p-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-white/85">
+                              Niveau de certitude (affiché juste à côté de la pastille)
+                            </span>
+                            {previewConf && (
+                              <span className="text-[10px] text-white/55">{previewConf.desc}</span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => {
+                              const active = editingEntry.gapConfidence === c.id;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const nextConf = active ? undefined : c.id;
+                                    const bounds =
+                                      editingEntry.gapOverNext && nextConf
+                                        ? computeConfidenceBounds(editingEntry.gapOverNext, nextConf)
+                                        : { gapMin: undefined, gapMax: undefined };
+                                    setEditingEntry({
+                                      ...editingEntry,
+                                      gapConfidence: nextConf,
+                                      gapMin: bounds.gapMin,
+                                      gapMax: bounds.gapMax,
+                                    });
+                                  }}
+                                  title={c.desc}
+                                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-black transition ${
+                                    active
+                                      ? c.activeBtnCls
+                                      : "border-white/15 bg-black/55 text-white/80 hover:border-white/40"
+                                  }`}
+                                >
+                                  {c.shortLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            placeholder="Écart libre (ex. +8%, ×1.8, ×4)"
+                            defaultValue={
+                              editingEntry.gapOverNext
+                                ? formatPowerGapRatio(editingEntry.gapOverNext)
+                                : ""
+                            }
+                            onBlur={(ev) => {
+                              const parsed = parsePowerGapInput(ev.target.value);
+                              if (parsed !== null) {
+                                const bounds = editingEntry.gapConfidence
+                                  ? computeConfidenceBounds(parsed, editingEntry.gapConfidence)
+                                  : { gapMin: undefined, gapMax: undefined };
+                                setEditingEntry({
+                                  ...editingEntry,
+                                  gapOverNext: parsed,
+                                  gapMin: bounds.gapMin,
+                                  gapMax: bounds.gapMax,
+                                });
+                              }
+                            }}
+                            className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={editingEntry.gapNote ?? ""}
+                            onChange={(ev) =>
+                              setEditingEntry({
+                                ...editingEntry,
+                                gapNote: ev.target.value || undefined,
+                              })
+                            }
+                            placeholder="Précision courte (ex. meilleur en endurance)"
+                            className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
+                          />
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 

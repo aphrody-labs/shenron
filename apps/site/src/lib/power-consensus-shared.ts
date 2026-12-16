@@ -540,19 +540,206 @@ export interface PowerGapPreset {
   cls: string;
 }
 
+export type PowerGapConfidence =
+  | "certain"
+  | "tres-probable"
+  | "probable"
+  | "pas-trop-sur"
+  | "speculatif";
+
+export interface PowerGapConfidenceMeta {
+  id: PowerGapConfidence;
+  label: string;
+  shortLabel: string;
+  desc: string;
+  badgeCls: string;
+  activeBtnCls: string;
+  /** Relative spread used to derive automatic min/max uncertainty bands */
+  spreadFactor: number;
+}
+
+export const POWER_GAP_CONFIDENCE_OPTIONS: readonly PowerGapConfidenceMeta[] = [
+  {
+    id: "certain",
+    label: "Certain",
+    shortLabel: "✓ Certain",
+    desc: "Écart confirmé par le manga, l'anime ou les databooks officiels.",
+    badgeCls: "border-emerald-400/55 bg-emerald-500/18 text-emerald-200",
+    activeBtnCls: "border-emerald-300 bg-emerald-400 text-black",
+    spreadFactor: 0,
+  },
+  {
+    id: "tres-probable",
+    label: "Très probable",
+    shortLabel: "Très probable",
+    desc: "Estimation très solide appuyée par des comparaisons directes.",
+    badgeCls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+    activeBtnCls: "border-cyan-300 bg-cyan-400 text-black",
+    spreadFactor: 0.1,
+  },
+  {
+    id: "probable",
+    label: "Probable",
+    shortLabel: "Probable",
+    desc: "Ordre de grandeur cohérent mais sans chiffre officiel exact.",
+    badgeCls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
+    activeBtnCls: "border-sky-300 bg-sky-400 text-black",
+    spreadFactor: 0.25,
+  },
+  {
+    id: "pas-trop-sur",
+    label: "Pas trop sûr",
+    shortLabel: "? Pas trop sûr",
+    desc: "Estimation prudente : l'écart exact reste discutable.",
+    badgeCls: "border-amber-400/60 bg-amber-500/20 text-amber-200",
+    activeBtnCls: "border-amber-300 bg-amber-400 text-black",
+    spreadFactor: 0.45,
+  },
+  {
+    id: "speculatif",
+    label: "Spéculatif",
+    shortLabel: "~ Spéculatif",
+    desc: "Hypothèse ouverte faute de confrontation directe.",
+    badgeCls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+    activeBtnCls: "border-fuchsia-300 bg-fuchsia-400 text-black",
+    spreadFactor: 0.85,
+  },
+];
+
+export const VALID_GAP_CONFIDENCE_LEVELS = new Set<PowerGapConfidence>(
+  POWER_GAP_CONFIDENCE_OPTIONS.map((o) => o.id),
+);
+
+export function getGapConfidenceMeta(level?: PowerGapConfidence): PowerGapConfidenceMeta | null {
+  if (!level) return null;
+  return POWER_GAP_CONFIDENCE_OPTIONS.find((o) => o.id === level) ?? null;
+}
+
+/**
+ * Derives automatic mathematical uncertainty bounds (gapMin / gapMax) from an intuitive
+ * confidence button so the 1v1 chart stays calibrated without forcing manual min/max decimals.
+ */
+export function computeConfidenceBounds(
+  ratio: number,
+  confidence?: PowerGapConfidence,
+): { gapMin: number; gapMax: number } {
+  const safe = Math.max(1, ratio);
+  const meta = getGapConfidenceMeta(confidence);
+  if (!meta || meta.spreadFactor <= 0) {
+    return { gapMin: safe, gapMax: safe };
+  }
+  if (safe <= 1.005) {
+    return { gapMin: 1, gapMax: Number((1 + meta.spreadFactor * 0.25).toFixed(3)) };
+  }
+  const logR = Math.log10(safe);
+  const delta = Math.max(0.02, logR * meta.spreadFactor);
+  const minR = Math.max(1, 10 ** Math.max(0, logR - delta));
+  const maxR = Math.min(1e9, 10 ** (logR + delta));
+  return {
+    gapMin: Math.round(minR * 1000) / 1000,
+    gapMax: Math.round(maxR * 1000) / 1000,
+  };
+}
+
+/**
+ * Produces an intuitive, plain-French badge describing how much stronger an entry is
+ * compared to the character immediately below it in the ranking.
+ */
+export function formatIntuitiveGapBadge(
+  ratio: number,
+  nextEntryName?: string,
+  gapNote?: string,
+): {
+  label: string;
+  compactLabel: string;
+  tooltip: string;
+  cls: string;
+} {
+  const r = formatPowerGapRatio(ratio);
+  const shortNext =
+    nextEntryName && nextEntryName.length > 20
+      ? `${nextEntryName.slice(0, 19).trim()}…`
+      : nextEntryName;
+  const fullTarget = nextEntryName ? `par rapport à ${nextEntryName}` : "par rapport au rang juste en dessous";
+  const noteSuffix = gapNote ? ` — ${gapNote}` : "";
+
+  if (ratio <= 1.005) {
+    return {
+      label: shortNext ? `= Même niveau que ${shortNext}` : "= Même niveau",
+      compactLabel: "= Même niveau",
+      tooltip: `Même niveau (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+    };
+  }
+  if (ratio <= 1.08) {
+    return {
+      label: shortNext ? `▲ Quasi égal à ${shortNext} (${r})` : `▲ Quasi égal (${r})`,
+      compactLabel: `▲ Quasi égal (${r})`,
+      tooltip: `Quasi égal, micro-avantage (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
+    };
+  }
+  if (ratio <= 1.22) {
+    return {
+      label: shortNext ? `▲ Un peu + fort que ${shortNext} (${r})` : `▲ Un peu + fort (${r})`,
+      compactLabel: `▲ Un peu + fort (${r})`,
+      tooltip: `Légèrement plus fort (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
+    };
+  }
+  if (ratio <= 1.45) {
+    return {
+      label: shortNext ? `▲ Plus fort que ${shortNext} (${r})` : `▲ Plus fort (${r})`,
+      compactLabel: `▲ Plus fort (${r})`,
+      tooltip: `Nettement plus fort (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
+    };
+  }
+  if (ratio <= 1.85) {
+    return {
+      label: shortNext ? `▲ Domine ${shortNext} (${r})` : `▲ Domine (${r})`,
+      compactLabel: `▲ Domine (${r})`,
+      tooltip: `Domination franche (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-amber-400/55 bg-amber-500/18 text-amber-200",
+    };
+  }
+  if (ratio <= 2.6) {
+    return {
+      label: shortNext ? `▲ ${r} plus fort que ${shortNext}` : `▲ ${r} plus fort`,
+      compactLabel: `▲ ${r} + fort`,
+      tooltip: `Écrase son adversaire (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-orange-400/55 bg-orange-500/18 text-orange-200",
+    };
+  }
+  if (ratio < 9.5) {
+    return {
+      label: shortNext ? `▲ One-shot ${shortNext} (${r})` : `▲ One-shot (${r})`,
+      compactLabel: `▲ One-shot (${r})`,
+      tooltip: `One-shot / Gouffre (${r}) ${fullTarget}${noteSuffix}`,
+      cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
+    };
+  }
+  return {
+    label: shortNext ? `▲ Gouffre sur ${shortNext} (${r})` : `▲ Gouffre (${r})`,
+    compactLabel: `▲ Gouffre (${r})`,
+    tooltip: `Gouffre colossal (${r}) ${fullTarget}${noteSuffix}`,
+    cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
+  };
+}
+
 export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
   {
     id: "equal",
     ratio: 1.0,
-    shortLabel: "= 1×",
-    label: "Égal / Ex-æquo (=)",
+    shortLabel: "= Même niveau",
+    label: "Égal / Même niveau (=)",
     desc: "Strictement au même niveau (0 % d'écart)",
     cls: "border-emerald-400/55 bg-emerald-500/20 text-emerald-200",
   },
   {
     id: "micro",
     ratio: 1.05,
-    shortLabel: "+5%",
+    shortLabel: "Quasi égal (+5%)",
     label: "Quasi égal · Micro-avantage (+5%)",
     desc: "Pratiquement égaux, très léger avantage technique ou d'endurance",
     cls: "border-teal-400/55 bg-teal-500/20 text-teal-200",
@@ -560,23 +747,23 @@ export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
   {
     id: "slight",
     ratio: 1.15,
-    shortLabel: "+15%",
-    label: "Légèrement supérieur (+15%)",
+    shortLabel: "Un peu + fort (+15%)",
+    label: "Un peu plus fort (+15%)",
     desc: "Combat très serré, l'emporte de justesse",
     cls: "border-cyan-400/55 bg-cyan-500/20 text-cyan-200",
   },
   {
     id: "clear",
     ratio: 1.33,
-    shortLabel: "+33%",
-    label: "Nettement supérieur (+33%)",
+    shortLabel: "Plus fort (+33%)",
+    label: "Nettement plus fort (+33%)",
     desc: "Avantage clair et domination des échanges (réf. Vegeta 24k vs Kiwi 18k)",
     cls: "border-sky-400/55 bg-sky-500/20 text-sky-200",
   },
   {
     id: "dominant",
     ratio: 1.5,
-    shortLabel: "×1.5",
+    shortLabel: "Domine (×1.5)",
     label: "Domination franche (×1.5)",
     desc: "Domine nettement sans forcer",
     cls: "border-amber-400/55 bg-amber-500/20 text-amber-200",
@@ -584,7 +771,7 @@ export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
   {
     id: "double",
     ratio: 2.0,
-    shortLabel: "×2",
+    shortLabel: "2× plus fort",
     label: "Deux fois plus fort (×2)",
     desc: "Écrase facilement son adversaire",
     cls: "border-orange-400/55 bg-orange-500/20 text-orange-200",
@@ -592,7 +779,7 @@ export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
   {
     id: "oneshot",
     ratio: 3.0,
-    shortLabel: "×3",
+    shortLabel: "One-shot (×3)",
     label: "One-shot / Gouffre (×3)",
     desc: "Met hors combat en un seul coup",
     cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
@@ -600,16 +787,16 @@ export const POWER_GAP_PRESETS: readonly PowerGapPreset[] = [
   {
     id: "tier-gap",
     ratio: 10.0,
-    shortLabel: "×10",
-    label: "Dimension au-dessus (×10)",
+    shortLabel: "Gouffre (×10)",
+    label: "Gouffre / Dimension au-dessus (×10)",
     desc: "Écart de palier majeur (ex. Oozaru ×10, Ange vs GoD)",
     cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
   },
   {
     id: "cosmic-gap",
     ratio: 50.0,
-    shortLabel: "×50",
-    label: "Palier colossal (×50)",
+    shortLabel: "Colossal (×50)",
+    label: "Gouffre colossal (×50)",
     desc: "Écart gigantesque (ex. Super Saiyan ×50, Grand Prêtre vs Ange)",
     cls: "border-purple-400/55 bg-purple-500/20 text-purple-200",
   },
@@ -778,6 +965,7 @@ export function computeHypotheticalLogPowers(
     tiedWithPrev?: boolean;
     tierId?: PowerConsensusTierId;
     gapOverNext?: number;
+    gapConfidence?: PowerGapConfidence;
     gapMin?: number;
     gapMax?: number;
     officialPowerNote?: string;
@@ -863,14 +1051,20 @@ export function computeHypotheticalLogPowers(
       ratioMax = 1.0;
     } else if (typeof cur.gapOverNext === "number" && Number.isFinite(cur.gapOverNext) && cur.gapOverNext >= 1) {
       ratio = cur.gapOverNext;
-      ratioMin =
-        typeof cur.gapMin === "number" && Number.isFinite(cur.gapMin) && cur.gapMin >= 1
-          ? Math.min(ratio, cur.gapMin)
-          : ratio;
-      ratioMax =
-        typeof cur.gapMax === "number" && Number.isFinite(cur.gapMax) && cur.gapMax >= ratio
-          ? cur.gapMax
-          : ratio;
+      if (cur.gapConfidence) {
+        const bounds = computeConfidenceBounds(ratio, cur.gapConfidence);
+        ratioMin = bounds.gapMin;
+        ratioMax = bounds.gapMax;
+      } else {
+        ratioMin =
+          typeof cur.gapMin === "number" && Number.isFinite(cur.gapMin) && cur.gapMin >= 1
+            ? Math.min(ratio, cur.gapMin)
+            : ratio;
+        ratioMax =
+          typeof cur.gapMax === "number" && Number.isFinite(cur.gapMax) && cur.gapMax >= ratio
+            ? cur.gapMax
+            : ratio;
+      }
     } else if (anchorAboveLog !== null && anchorAboveLog > currentLog) {
       // Smooth logarithmic interpolation between current position and the next locked official BP above
       let remainingSteps = 1;

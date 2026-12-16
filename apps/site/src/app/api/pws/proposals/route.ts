@@ -7,8 +7,10 @@ import { getSessionUser } from "@/lib/session";
 import {
   normalizePwsTierCode,
   VALID_FEAT_TAGS,
+  VALID_GAP_CONFIDENCE_LEVELS,
   type PowerConsensusFeatTag,
   type PowerConsensusSagaId,
+  type PowerGapConfidence,
   type PwsSpeedTier,
 } from "@/lib/power-consensus-shared";
 import type {
@@ -166,6 +168,12 @@ export async function POST(req: NextRequest) {
   }
   if (typeof rawChanges.gapOverNext === "number" && Number.isFinite(rawChanges.gapOverNext) && rawChanges.gapOverNext >= 1) {
     cleanChanges.gapOverNext = Math.min(1e9, Math.round(rawChanges.gapOverNext * 1000) / 1000);
+  }
+  if (
+    typeof rawChanges.gapConfidence === "string" &&
+    VALID_GAP_CONFIDENCE_LEVELS.has(rawChanges.gapConfidence as PowerGapConfidence)
+  ) {
+    cleanChanges.gapConfidence = rawChanges.gapConfidence as PowerGapConfidence;
   }
   if (typeof rawChanges.gapNote === "string" && rawChanges.gapNote.trim()) {
     cleanChanges.gapNote = rawChanges.gapNote.trim().slice(0, 160);

@@ -26,13 +26,16 @@ import type {
 import {
   deriveDefaultTierId,
   formatPowerGapRatio,
+  getGapConfidenceMeta,
   hasOfficialNumericBp,
   parsePowerGapInput,
   POWER_CONSENSUS_FEAT_CATEGORIES,
   POWER_CONSENSUS_FEATS,
+  POWER_GAP_CONFIDENCE_OPTIONS,
   POWER_GAP_PRESETS,
   PWS_SPEED_TIERS,
   PWS_TIERING_SYSTEM,
+  type PowerGapConfidence,
 } from "@/lib/power-consensus-shared";
 import {
   dataUrlToFile,
@@ -77,6 +80,9 @@ export function ProposalFormModal({
   const [speedTier, setSpeedTier] = useState<PwsSpeedTier>(currentEntry.speedTier ?? "MFTL+");
   const [officialPowerNote, setOfficialPowerNote] = useState(currentEntry.officialPowerNote ?? "");
   const [gapOverNext, setGapOverNext] = useState<number | undefined>(currentEntry.gapOverNext);
+  const [gapConfidence, setGapConfidence] = useState<PowerGapConfidence | undefined>(
+    currentEntry.gapConfidence,
+  );
   const [gapNote, setGapNote] = useState(currentEntry.gapNote ?? "");
   const [justification, setJustification] = useState(currentEntry.justification);
   const [source, setSource] = useState(currentEntry.source);
@@ -95,8 +101,7 @@ export function ProposalFormModal({
     const q = charSearch.trim().toLowerCase();
     return allEntries
       .filter((e) => !e.hidden)
-      .filter((e) => !q || `${e.name} ${e.formLabel}`.toLowerCase().includes(q))
-      .slice(0, 80);
+      .filter((e) => !q || `${e.name} ${e.formLabel} #${e.rank}`.toLowerCase().includes(q));
   }, [allEntries, charSearch]);
 
   function switchTargetEntry(nextId: string) {
@@ -112,6 +117,7 @@ export function ProposalFormModal({
     setSpeedTier(next.speedTier ?? "MFTL+");
     setOfficialPowerNote(next.officialPowerNote ?? "");
     setGapOverNext(next.gapOverNext);
+    setGapConfidence(next.gapConfidence);
     setGapNote(next.gapNote ?? "");
     setJustification(next.justification);
     setSource(next.source);
@@ -167,6 +173,9 @@ export function ProposalFormModal({
           : {}),
         ...(!hasOfficialNumericBp(officialPowerNote) && gapOverNext !== currentEntry.gapOverNext
           ? { gapOverNext }
+          : {}),
+        ...(!hasOfficialNumericBp(officialPowerNote) && gapConfidence !== currentEntry.gapConfidence
+          ? { gapConfidence }
           : {}),
         ...(!hasOfficialNumericBp(officialPowerNote) && gapNote.trim() !== (currentEntry.gapNote ?? "")
           ? { gapNote: gapNote.trim() }
@@ -421,6 +430,31 @@ export function ProposalFormModal({
                   }}
                   className="w-28 rounded-md border border-white/15 bg-black/60 px-2 py-0.5 text-[10px] text-white"
                 />
+              </div>
+              <div className="space-y-1 pt-1">
+                <span className="block text-[10px] font-bold text-white/75">
+                  Degré de certitude de ton estimation :
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => {
+                    const active = gapConfidence === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setGapConfidence(active ? undefined : c.id)}
+                        title={c.desc}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-black transition ${
+                          active
+                            ? c.activeBtnCls
+                            : "border-white/15 bg-black/50 text-white/75 hover:border-white/40"
+                        }`}
+                      >
+                        {c.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <input
                 type="text"
@@ -817,6 +851,14 @@ export function ProposalsInboxModal({
                         Écart → {formatPowerGapRatio(c.gapOverNext)}
                       </span>
                     )}
+                    {c.gapConfidence && (() => {
+                      const conf = getGapConfidenceMeta(c.gapConfidence);
+                      return conf ? (
+                        <span className={`rounded-md border px-2 py-0.5 font-bold ${conf.badgeCls}`}>
+                          Certitude → {conf.shortLabel}
+                        </span>
+                      ) : null;
+                    })()}
                     {c.feats && (
                       <span className="rounded-md border border-violet-400/45 bg-violet-500/15 px-2 py-0.5 font-bold text-violet-200">
                         Exploits : {c.feats.length} sélectionné(s)

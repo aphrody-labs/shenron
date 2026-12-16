@@ -17,6 +17,7 @@ import {
   isFullAngelEntry,
   normalizePwsTierCode,
   VALID_FEAT_TAGS,
+  VALID_GAP_CONFIDENCE_LEVELS,
   VALID_SCALING_OPS,
   VALID_TIER_IDS,
   type PowerConsensusFeatTag,
@@ -25,6 +26,7 @@ import {
   type PowerConsensusScalingOp,
   type PowerConsensusSnapshot,
   type PowerConsensusTierId,
+  type PowerGapConfidence,
   type PwsSpeedTier,
 } from "@/lib/power-consensus-shared";
 
@@ -35,6 +37,7 @@ export type {
   PowerConsensusScalingOp,
   PowerConsensusSnapshot,
   PowerConsensusTierId,
+  PowerGapConfidence,
   PwsSpeedTier,
 };
 
@@ -88,6 +91,8 @@ export interface ResolvedPowerConsensusEntry extends PowerConsensusEntry {
   faqSlug?: string;
   /** Relative power multiplier over the next entry directly below in the list (>= 1.0, only when no official BP) */
   gapOverNext?: number;
+  /** Intuitive certainty level displayed next to the gap badge (e.g. "certain", "pas-trop-sur") */
+  gapConfidence?: PowerGapConfidence;
   /** Optional uncertainty range lower bound (>= 1.0) */
   gapMin?: number;
   /** Optional uncertainty range upper bound (>= gapOverNext) */
@@ -115,6 +120,7 @@ export interface PowerConsensusEntryOverride {
   needsReview?: boolean;
   faqSlug?: string;
   gapOverNext?: number;
+  gapConfidence?: PowerGapConfidence;
   gapMin?: number;
   gapMax?: number;
   gapNote?: string;
@@ -4462,6 +4468,9 @@ export async function savePowerConsensusConfig(
       if (typeof ov.gapOverNext === "number" && Number.isFinite(ov.gapOverNext) && ov.gapOverNext >= 1) {
         cleaned.gapOverNext = Math.min(1e9, Math.round(ov.gapOverNext * 1000) / 1000);
       }
+      if (typeof ov.gapConfidence === "string" && VALID_GAP_CONFIDENCE_LEVELS.has(ov.gapConfidence as PowerGapConfidence)) {
+        cleaned.gapConfidence = ov.gapConfidence as PowerGapConfidence;
+      }
       if (typeof ov.gapMin === "number" && Number.isFinite(ov.gapMin) && ov.gapMin >= 1) {
         cleaned.gapMin = Math.min(1e9, Math.round(ov.gapMin * 1000) / 1000);
       }
@@ -5445,6 +5454,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       needsReview: ov.needsReview ?? false,
       faqSlug: ov.faqSlug || undefined,
       gapOverNext: ov.gapOverNext,
+      gapConfidence: ov.gapConfidence,
       gapMin: ov.gapMin,
       gapMax: ov.gapMax,
       gapNote: ov.gapNote || undefined,
