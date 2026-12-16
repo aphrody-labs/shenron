@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   WORLD_BOSSES,
+  bossPhaseOf,
   createWeeklyChallenge,
   emptyDragonBallsState,
   isWeeklyChallengeComplete,
@@ -21,6 +22,7 @@ import {
 import {
   createBudokaiFighter,
   rankRaceWarFactions,
+  renderBudokaiDuelCard,
   renderRaceWarCard,
   renderTournamentBracketCard,
   resolveBudokaiTurn,
@@ -29,6 +31,7 @@ import {
 import {
   CAPSULE_CARDS,
   CHAMBER_MILESTONES,
+  DAILY_DEBATES,
   debateForDate,
   renderCapsulePullCard,
   rollCapsuleCard,
@@ -66,6 +69,9 @@ describe("Engagement Suite — World Boss, Dragon Balls, Weekly Challenge", () =
     };
     const png = await renderBossRaidCard(raid);
     expect(png.byteLength).toBeGreaterThan(2000);
+    expect(bossPhaseOf({ ...raid, hp: 9000 }).phase).toBe(1);
+    expect(bossPhaseOf({ ...raid, hp: 5000 }).phase).toBe(2);
+    expect(bossPhaseOf({ ...raid, hp: 1500 }).phase).toBe(3);
 
     const dbState = emptyDragonBallsState();
     expect(missingDragonBallStars(dbState)).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -82,7 +88,7 @@ describe("Engagement Suite — World Boss, Dragon Balls, Weekly Challenge", () =
 
 describe("Engagement Suite — Exclusive Dragon Ball Corpus Games", () => {
   test("DragonBalldle deterministic daily picker, alias search and feedback grid", () => {
-    expect(DBDLE_ROSTER.length).toBeGreaterThanOrEqual(40);
+    expect(DBDLE_ROSTER.length).toBeGreaterThanOrEqual(65);
     const target = dailyCharacterForDate("2026-12-16");
     expect(dailyCharacterForDate("2026-12-16").id).toBe(target.id);
     const goku = findDbdleCharacter("kakarot");
@@ -94,15 +100,15 @@ describe("Engagement Suite — Exclusive Dragon Ball Corpus Games", () => {
   });
 
   test("Technique bank and Canon True/False bank are sourced and non-empty", () => {
-    expect(TECHNIQUE_QUIZ_BANK.length).toBeGreaterThanOrEqual(20);
-    expect(CANON_QUIZ_BANK.length).toBeGreaterThanOrEqual(15);
+    expect(TECHNIQUE_QUIZ_BANK.length).toBeGreaterThanOrEqual(32);
+    expect(CANON_QUIZ_BANK.length).toBeGreaterThanOrEqual(27);
     expect(CANON_QUIZ_BANK.some((s) => s.isTrue)).toBe(true);
     expect(CANON_QUIZ_BANK.some((s) => !s.isTrue)).toBe(true);
   });
 });
 
 describe("Engagement Suite — Budokai Combat, Race War & Tournament Canvas", () => {
-  test("resolves tactical Budokai turns including Guard/Blast triangle and Senzu heal", () => {
+  test("resolves tactical Budokai turns including Guard/Blast triangle and Senzu heal", async () => {
     const a = createBudokaiFighter({ id: "a", name: "Goku", race: "saiyan" });
     const b = createBudokaiFighter({ id: "b", name: "Vegeta", race: "saiyan" });
     const t1 = resolveBudokaiTurn(a, "blast", b, "guard");
@@ -114,6 +120,17 @@ describe("Engagement Suite — Budokai Combat, Race War & Tournament Canvas", ()
     resolveBudokaiTurn(a, "guard", b, "senzu");
     expect(b.hp).toBe(700);
     expect(b.senzuUsed).toBe(true);
+
+    const duelPng = await renderBudokaiDuelCard({
+      mode: "fusion",
+      turn: 3,
+      stake: 500,
+      fighterA: a,
+      fighterB: b,
+      lastLine: "Goku lance Kaméhaméha !",
+      finished: false,
+    });
+    expect(duelPng.byteLength).toBeGreaterThan(2000);
   });
 
   test("normalizes Race War scoring and renders Race War & Tournament Canvas cards", async () => {
@@ -159,12 +176,15 @@ describe("Engagement Suite — Budokai Combat, Race War & Tournament Canvas", ()
 });
 
 describe("Engagement Suite — Capsule Gacha, Chamber & Daily Debate", () => {
-  test("rolls guaranteed SR+ cards, renders Capsule Pull Canvas, and picks daily debate", async () => {
-    expect(CAPSULE_CARDS.length).toBeGreaterThanOrEqual(36);
+  test("rolls guaranteed SR+/SSR+ cards, renders Capsule Pull Canvas, and picks daily debate", async () => {
+    expect(CAPSULE_CARDS.length).toBeGreaterThanOrEqual(60);
     expect(CHAMBER_MILESTONES).toHaveLength(3);
+    expect(DAILY_DEBATES.length).toBeGreaterThanOrEqual(20);
 
     const srPlus = rollCapsuleCard("SR");
     expect(["SR", "SSR", "LR"]).toContain(srPlus.rarity);
+    const ssrPlus = rollCapsuleCard("SSR");
+    expect(["SSR", "LR"]).toContain(ssrPlus.rarity);
 
     const pullPng = await renderCapsulePullCard(
       [rollCapsuleCard(), rollCapsuleCard(), srPlus],

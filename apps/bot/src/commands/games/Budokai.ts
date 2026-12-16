@@ -5,6 +5,7 @@ import {
   ButtonComponent,
   Discord,
   Guard,
+  SelectMenuComponent,
   Slash,
   SlashChoice,
   SlashOption,
@@ -17,8 +18,10 @@ import {
   ButtonStyle,
   EmbedBuilder,
   MessageFlags,
+  StringSelectMenuBuilder,
   type ButtonInteraction,
   type CommandInteraction,
+  type StringSelectMenuInteraction,
   type User,
 } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
@@ -35,6 +38,7 @@ import {
   chooseAiMove,
   createBudokaiFighter,
   rankRaceWarFactions,
+  renderBudokaiDuelCard,
   renderRaceWarCard,
   renderTournamentBracketCard,
   resolveBudokaiTurn,
@@ -44,7 +48,7 @@ import {
 } from "~/lib/budokai-combat";
 import { resolveFusionRank } from "~/lib/fusion-synergy";
 import { RACES, type RaceId } from "@aphrody/shenron-config/races";
-import { SHENRON_THEME, renderProgressBar } from "~/lib/embeds";
+import { SHENRON_THEME } from "~/lib/embeds";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { randomInt } from "~/lib/xp";
 
@@ -257,7 +261,7 @@ export class BudokaiCommands {
     activeDuels.set(id, session);
     setTimeout(() => activeDuels.delete(id), 180_000);
 
-    await interaction.editReply(this.buildDuelPayload(session));
+    await interaction.editReply(await this.buildDuelPayload(session));
   }
 
   // ─── 3. /fusion-duel (FR: /duel-fusion) — Combat 2v2 entre Fusions ──────
@@ -346,14 +350,23 @@ export class BudokaiCommands {
     activeDuels.set(id, session);
     setTimeout(() => activeDuels.delete(id), 240_000);
 
-    await interaction.editReply(this.buildDuelPayload(session));
+    await interaction.editReply(await this.buildDuelPayload(session));
   }
 
-  private buildDuelPayload(s: ActiveDuelSession) {
+  private async buildDuelPayload(s: ActiveDuelSession) {
     const fLine = (f: BudokaiFighter) =>
-      `**${f.name}**\n` +
-      `❤️ PV \`${renderProgressBar(f.hp, f.maxHp, 10)}\` **${f.hp}/${f.maxHp}**\n` +
-      `⚡ Ki \`${renderProgressBar(f.ki, 100, 10)}\` **${f.ki}%**`;
+      `**${f.name}** — ❤️ **${f.hp}/${f.maxHp}** · ⚡ **${f.ki}% Ki**`;
+
+    const buf = await renderBudokaiDuelCard({
+      mode: s.mode,
+      turn: s.turn,
+      stake: s.stake,
+      fighterA: s.fighterA,
+      fighterB: s.fighterB,
+      lastLine: s.log.at(-1) ?? "Le combat commence !",
+      finished: s.finished,
+    });
+    const file = new AttachmentBuilder(buf, { name: `duel-${s.id}-t${s.turn}.png` });
 
     const embed = new EmbedBuilder()
       .setColor(s.finished ? SHENRON_THEME.gold : SHENRON_THEME.orange)
@@ -364,14 +377,13 @@ export class BudokaiCommands {
       )
       .setDescription(
         [
-          fLine(s.fighterA),
+          `${fLine(s.fighterA)}\n${fLine(s.fighterB)}`,
           "",
-          fLine(s.fighterB),
-          "",
-          "**Journal du combat :**",
-          ...s.log.slice(-5).map((l) => `> ${l}`),
+          "**Dernières actions :**",
+          ...s.log.slice(-4).map((l) => `> ${l}`),
         ].join("\n"),
       )
+      .setImage(`attachment://${file.name}`)
       .setFooter({
         text: "Garde bloque Frappe · Vague brise Garde · Ultime à 100 % Ki",
       });
@@ -414,7 +426,7 @@ export class BudokaiCommands {
         ),
       );
     }
-    return { embeds: [embed], components: rows };
+    return { embeds: [embed], files: [file], components: rows };
   }
 
   @ButtonComponent({ id: /^bduel:[a-z0-9-]+:(strike|blast|guard|ultimate|senzu)$/ })
@@ -475,7 +487,8 @@ export class BudokaiCommands {
       await this.settleFinishedDuel(s, res.winnerId);
     }
 
-    await interaction.update(this.buildDuelPayload(s));
+    await interaction.deferUpdate();
+    await interaction.editReply(await this.buildDuelPayload(s));
   }
 
   private async settleFinishedDuel(s: ActiveDuelSession, winnerId: string | null) {
@@ -620,12 +633,6 @@ export class BudokaiCommands {
         .setStyle(ButtonStyle.Primary)
         .setDisabled(t.finished || t.started || t.participants.length >= t.maxSlots),
       new ButtonBuilder()
-        .setCustomId(`tourn:bet:${t.id}`)
-        .setLabel("Parier 200 Ƶ (sur #1)")
-        .setEmoji("🎟️")
-        .setStyle(ButtonStyle.Secondary)
-        .setDisabled(t.finished || t.started || t.participants.length < 1),
-      new ButtonBuilder()
         .setCustomId(`tourn:start:${t.id}`)
         .setLabel("Lancer le Tournoi")
         .setEmoji("🔥")
@@ -633,7 +640,71 @@ export class BudokaiCommands {
         .setDisabled(t.finished || t.started || t.participants.length < 2),
     );
 
-    return { embeds: [embed], files: [file], components: [row] };
+    const components: Array<
+      ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>
+    > = [row];
+    if (!t.finished && !t.started && t.participants.length >= 1) {
+      const betMenu = new StringSelectMenuBuilder()
+        .setCustomId(`tourn:betpick:${t.id}`)
+        .setPlaceholder("🎟️ Parier 250 Ƶ sur un combattant (gain ×2)...")
+        .addOptions(
+          t.participants.slice(0, 25).map((p, i) => ({
+            label: `#${i + 1} ${p.name.slice(0, 80)}`,
+            description: "Miser 250 Ƶ sur sa victoire au Budokai (gain 500 Ƶ)",
+            value: p.id,
+          })),
+        );
+      components.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(betMenu));
+    }
+
+    return { embeds: [embed], files: [file], components };
+  }
+
+  @SelectMenuComponent({ id: /^tourn:betpick:[a-z0-9-]+$/ })
+  async onTournamentBetPick(interaction: StringSelectMenuInteraction) {
+    const id = interaction.customId.slice("tourn:betpick:".length);
+    if (
+      !activeTournament ||
+      activeTournament.id !== id ||
+      activeTournament.finished ||
+      activeTournament.started
+    ) {
+      await interaction.reply({
+        content: "Les paris sont fermés pour ce tournoi.",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    if (activeTournament.bets[interaction.user.id]) {
+      await interaction.reply({
+        content: "Tu as déjà placé un pari sur ce tournoi !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const pickId = interaction.values[0];
+    const pick = activeTournament.participants.find((p) => p.id === pickId);
+    if (!pick) {
+      await interaction.reply({ content: "Combattant introuvable.", flags: MessageFlags.Ephemeral });
+      return;
+    }
+    const paid = await this.eco.removeZeni(interaction.user.id, 250);
+    if (!paid) {
+      await interaction.reply({
+        content: "Il te faut au moins **250 Ƶ** pour parier.",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    activeTournament.bets[interaction.user.id] = {
+      bettorId: interaction.user.id,
+      pickId: pick.id,
+      amount: 250,
+    };
+    await interaction.reply({
+      content: `🎟️ Pari de **250 Ƶ** verrouillé sur **${pick.name}** ! (Gain **500 Ƶ** s'il remporte le Tenkaichi Budokai !)`,
+      flags: MessageFlags.Ephemeral,
+    });
   }
 
   @ButtonComponent({ id: /^tourn:(join|bet|start):[a-z0-9-]+$/ })

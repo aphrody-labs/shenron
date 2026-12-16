@@ -37,23 +37,33 @@ export const CAPSULE_PULL_COST = 500;
 export const CAPSULE_MULTI_COST = 2_250; // 5 pulls with SR+ guaranteed
 
 export const CAPSULE_CARDS: readonly CapsuleCardDef[] = [
-  // LR · ULTRA (6)
+  // LR · ULTRA (10)
   { id: "lr_goku_ui", name: "Son Goku", title: "Ultra Instinct Maîtrisé", saga: "Tournoi du Pouvoir", rarity: "LR", power: 9999 },
   { id: "lr_vegeta_ue", name: "Vegeta", title: "Ultra Ego Déchaîné", saga: "Arc Granola", rarity: "LR", power: 9950 },
   { id: "lr_gohan_beast", name: "Son Gohan", title: "Forme Beast Éveillée", saga: "DBS : Super Hero", rarity: "LR", power: 9900 },
   { id: "lr_gogeta_blue", name: "Gogeta", title: "Super Saiyan Blue · Fusion Ultime", saga: "DBS : Broly", rarity: "LR", power: 9980 },
   { id: "lr_vegito_blue", name: "Vegetto", title: "Super Saiyan Blue · Potalas", saga: "Arc Trunks du Futur", rarity: "LR", power: 9970 },
   { id: "lr_goku_ssj_namek", name: "Son Goku", title: "L'Éveil du Super Saiyan Légendaire", saga: "Saga Namek", rarity: "LR", power: 9850 },
-  // SSR · Légende (8)
+  { id: "lr_shenron_sacred", name: "Shenron", title: "Dragon Sacré des 7 Boules", saga: "Dragon Ball", rarity: "LR", power: 9990 },
+  { id: "lr_gogeta_ssj4", name: "Gogeta SSJ4", title: "Big Bang Kaméhaméha ×100", saga: "Dragon Ball GT", rarity: "LR", power: 9920 },
+  { id: "lr_whis_angel", name: "Whis", title: "Ange Maître de l'Ultra Instinct", saga: "Dragon Ball Super", rarity: "LR", power: 9995 },
+  { id: "lr_black_freezer", name: "Freezer", title: "Black Freezer · Empereur Absolu", saga: "Arc Granola", rarity: "LR", power: 9960 },
+  // SSR · Légende (14)
   { id: "ssr_gohan_ssj2", name: "Son Gohan", title: "Colère Super Saiyan 2", saga: "Cell Games", rarity: "SSR", power: 8800 },
   { id: "ssr_piccolo_orange", name: "Piccolo", title: "Orange Piccolo", saga: "DBS : Super Hero", rarity: "SSR", power: 8700 },
   { id: "ssr_broly_fp", name: "Broly", title: "Super Saiyan Pleine Puissance", saga: "DBS : Broly", rarity: "SSR", power: 8900 },
   { id: "ssr_beerus", name: "Beerus", title: "Dieu de la Destruction", saga: "Battle of Gods", rarity: "SSR", power: 9100 },
-  { id: "ssr_black_freezer", name: "Freezer", title: "Black Freezer", saga: "Arc Granola", rarity: "SSR", power: 9200 },
   { id: "ssr_majin_vegeta", name: "Majin Vegeta", title: "Fierté du Prince · Adieu", saga: "Saga Boo", rarity: "SSR", power: 8600 },
   { id: "ssr_jiren", name: "Jiren", title: "Le Gris · Pleine Puissance", saga: "Tournoi du Pouvoir", rarity: "SSR", power: 8850 },
   { id: "ssr_cell_perfect", name: "Cell", title: "Forme Parfaite", saga: "Cell Games", rarity: "SSR", power: 8500 },
-  // SR · Super Rare (8)
+  { id: "ssr_zamasu_fused", name: "Zamasu Fusionné", title: "Justice Divine Immortelle", saga: "Arc Trunks du Futur", rarity: "SSR", power: 8750 },
+  { id: "ssr_trunks_hope", name: "Trunks du Futur", title: "Épée Genki de l'Espoir", saga: "Arc Trunks du Futur", rarity: "SSR", power: 8650 },
+  { id: "ssr_goku_ssj3", name: "Son Goku", title: "Super Saiyan 3 · Éclair d'Or", saga: "Saga Boo", rarity: "SSR", power: 8550 },
+  { id: "ssr_vegito_ssj", name: "Super Vegetto", title: "Guerrier Invincible de la Saga Boo", saga: "Saga Boo", rarity: "SSR", power: 8950 },
+  { id: "ssr_gohan_ultimate", name: "Son Gohan Ultime", title: "Potentiel Libéré du Doyen", saga: "Saga Boo", rarity: "SSR", power: 8620 },
+  { id: "ssr_moro", name: "Moro", title: "Dévoreur de Planètes", saga: "Dragon Ball Super", rarity: "SSR", power: 8880 },
+  { id: "ssr_cell_max", name: "Cell Max", title: "Cataclysme Red Ribbon", saga: "DBS : Super Hero", rarity: "SSR", power: 8780 },
+  // SR · Super Rare (14)
   { id: "sr_trunks_sword", name: "Trunks du Futur", title: "L'Épée de l'Espoir", saga: "Saga Cyborgs", rarity: "SR", power: 6800 },
   { id: "sr_kid_buu", name: "Kid Boo", title: "Destruction Pure", saga: "Saga Boo", rarity: "SR", power: 7100 },
   { id: "sr_goku_black", name: "Goku Black", title: "Super Saiyan Rosé", saga: "Arc Trunks du Futur", rarity: "SR", power: 7200 },
@@ -62,7 +72,13 @@ export const CAPSULE_CARDS: readonly CapsuleCardDef[] = [
   { id: "sr_gotenks_ssj3", name: "Gotenks", title: "Super Saiyan 3", saga: "Saga Boo", rarity: "SR", power: 6900 },
   { id: "sr_c17_mvp", name: "C-17", title: "Vainqueur du Tournoi du Pouvoir", saga: "Tournoi du Pouvoir", rarity: "SR", power: 7050 },
   { id: "sr_goku_ssj4_daima", name: "Son Goku (Daima)", title: "Éveil du Royaume des Démons", saga: "Dragon Ball Daima", rarity: "SR", power: 7150 },
-  // R · Rare (7)
+  { id: "sr_cooler_final", name: "Cooler", title: "Forme Finale · Supernova", saga: "Films DBZ", rarity: "SR", power: 6950 },
+  { id: "sr_janemba", name: "Super Janemba", title: "Épée Dimensionnelle", saga: "Films DBZ", rarity: "SR", power: 7120 },
+  { id: "sr_granolah", name: "Granola", title: "Dernier Céréalien", saga: "Arc Granola", rarity: "SR", power: 7250 },
+  { id: "sr_vegeta_ssj3_daima", name: "Vegeta (Daima)", title: "Super Saiyan 3 du Prince", saga: "Dragon Ball Daima", rarity: "SR", power: 7180 },
+  { id: "sr_porunga", name: "Porunga", title: "Dragon Sacré de Namek", saga: "Saga Namek", rarity: "SR", power: 6900 },
+  { id: "sr_super_buu", name: "Super Boo", title: "Terreur du Palais de Kami", saga: "Saga Boo", rarity: "SR", power: 6850 },
+  // R · Rare (11)
   { id: "r_krilin", name: "Krilin", title: "Maître du Kienzan", saga: "Saga Saiyan", rarity: "R", power: 4200 },
   { id: "r_tenshinhan", name: "Tenshinhan", title: "Shin Kikoho Héroïque", saga: "Saga Cell", rarity: "R", power: 4400 },
   { id: "r_c18", name: "C-18", title: "Combattante Implacable", saga: "Saga Cyborgs", rarity: "R", power: 4800 },
@@ -70,7 +86,11 @@ export const CAPSULE_CARDS: readonly CapsuleCardDef[] = [
   { id: "r_ginyu", name: "Capitaine Ginyu", title: "Commando Ginyu", saga: "Saga Namek", rarity: "R", power: 4500 },
   { id: "r_piccolo_daimao", name: "Piccolo Daimaô", title: "Roi Démon", saga: "Dragon Ball", rarity: "R", power: 4300 },
   { id: "r_gamma2", name: "Gamma 2", title: "Super Héros du Sacrifice", saga: "DBS : Super Hero", rarity: "R", power: 4900 },
-  // N · Commune (7)
+  { id: "r_gamma1", name: "Gamma 1", title: "Justice Red Ribbon", saga: "DBS : Super Hero", rarity: "R", power: 4850 },
+  { id: "r_c16", name: "C-16", title: "Protecteur de la Nature", saga: "Cell Games", rarity: "R", power: 4700 },
+  { id: "r_dabura", name: "Dabra", title: "Roi du Royaume des Démons", saga: "Saga Boo", rarity: "R", power: 4650 },
+  { id: "r_glorio", name: "Glorio", title: "Guide du Royaume des Démons", saga: "Dragon Ball Daima", rarity: "R", power: 4550 },
+  // N · Commune (11)
   { id: "n_goku_kid", name: "Son Goku Enfant", title: "Début de l'Aventure", saga: "Dragon Ball", rarity: "N", power: 1800 },
   { id: "n_bulma", name: "Bulma", title: "Inventrice du Radar Dragon", saga: "Dragon Ball", rarity: "N", power: 1200 },
   { id: "n_yamcha", name: "Yamcha", title: "Morsure du Loup", saga: "Dragon Ball", rarity: "N", power: 2100 },
@@ -78,11 +98,21 @@ export const CAPSULE_CARDS: readonly CapsuleCardDef[] = [
   { id: "n_raditz", name: "Raditz", title: "Éclaireur Saiyan", saga: "Saga Saiyan", rarity: "N", power: 2400 },
   { id: "n_mr_satan", name: "Mr. Satan", title: "Champion du Monde", saga: "Cell Games", rarity: "N", power: 1500 },
   { id: "n_dende", name: "Dendé", title: "Gardien de la Terre", saga: "Saga Cell", rarity: "N", power: 1600 },
+  { id: "n_nappa", name: "Nappa", title: "Général Saiyan", saga: "Saga Saiyan", rarity: "N", power: 2600 },
+  { id: "n_videl", name: "Videl", title: "Justicière de Satan City", saga: "Saga Boo", rarity: "N", power: 1900 },
+  { id: "n_pan", name: "Pan", title: "Relève de la Famille Son", saga: "DBS : Super Hero", rarity: "N", power: 2000 },
+  { id: "n_uub", name: "Oob", title: "Réincarnation de Kid Boo", saga: "Fin du Manga", rarity: "N", power: 2900 },
 ];
 
-export function rollCapsuleCard(minRarity?: "SR"): CapsuleCardDef {
+export const CAPSULE_PITY_THRESHOLD = 10;
+
+export function rollCapsuleCard(minRarity?: "SR" | "SSR"): CapsuleCardDef {
   const allowed: CapsuleRarity[] =
-    minRarity === "SR" ? ["SR", "SSR", "LR"] : ["N", "R", "SR", "SSR", "LR"];
+    minRarity === "SSR"
+      ? ["SSR", "LR"]
+      : minRarity === "SR"
+        ? ["SR", "SSR", "LR"]
+        : ["N", "R", "SR", "SSR", "LR"];
   const totalWeight = allowed.reduce((s, r) => s + RARITY_META[r].weight, 0);
   let pick = randomInt(1, totalWeight);
   let chosenRarity: CapsuleRarity = allowed[0]!;
@@ -296,6 +326,62 @@ export const DAILY_DEBATES: readonly DailyDebateTopic[] = [
     optionA: "Krilin (Kienzan & courage)",
     optionB: "Tenshinhan (Shin Kikoho sur Cell)",
     context: "Deux humains qui ont tenu tête à des monstres mille fois plus forts qu'eux.",
+  },
+  {
+    id: "broly_z_vs_dbs",
+    question: "Quelle version de Broly préfères-tu ?",
+    optionA: "Broly DBS (2018 · Canon Supervisé)",
+    optionB: "Broly DBZ (1993 · Film Toei culte)",
+    context: "Un Saiyan au cœur pur débordé par sa rage ou le démon sadique légendaire des années 90.",
+  },
+  {
+    id: "ssj4_vs_ssjgod",
+    question: "Design divin ou primal : quelle forme remporte ton vote ?",
+    optionA: "Super Saiyan 4 (Primal)",
+    optionB: "Super Saiyan God / Blue (Divin)",
+    context: "Le retour aux racines Oozaru ou la maîtrise calme du Ki divin.",
+  },
+  {
+    id: "goku_vs_vegeta_fight",
+    question: "Le meilleur duel Goku vs Vegeta ?",
+    optionA: "Saga Saiyan (Terre · Kaioken ×4 vs Garric Ho)",
+    optionB: "Saga Boo (Majin Vegeta vs Goku SSJ2)",
+    context: "Le choc brutal de la survie de la Terre face au règlement de comptes psychologique.",
+  },
+  {
+    id: "daima_vs_gt",
+    question: "Entre les deux aventures cosmiques de Goku rajeuni…",
+    optionA: "Dragon Ball Daima (Toriyama)",
+    optionB: "Dragon Ball GT (Toei)",
+    context: "Le Royaume des Démons signé Toriyama face à la nostalgie de GT et du SSJ4.",
+  },
+  {
+    id: "ost_vf_vs_vo",
+    question: "Pour vibrer devant Dragon Ball Z…",
+    optionA: "VOSTFR (Kikuchi & voix japonaises)",
+    optionB: "VF culte (Brigitte Lecordier, Éric Legrand, Patrick Borg)",
+    context: "L'authenticité originale face au doublage légendaire de toute une génération.",
+  },
+  {
+    id: "kid_buu_vs_buuhan",
+    question: "L'éternel débat de puissance de la Saga Boo :",
+    optionA: "Super Boo (Gohan absorbé) est plus fort",
+    optionB: "Kid Boo est le plus dangereux",
+    context: "Puissance brute maximale contre imprévisibilité destructrice pure.",
+  },
+  {
+    id: "trunks_future_arc",
+    question: "Meilleure apparition de Trunks du Futur ?",
+    optionA: "Saga Cyborgs / Cell (Mecha-Freezer tranché)",
+    optionB: "Arc Goku Black / Zamasu (DBS)",
+    context: "L'entrée la plus mythique du shonen face à son combat désespéré pour son monde.",
+  },
+  {
+    id: "moro_vs_granolah",
+    question: "Meilleur arc exclusif au manga Dragon Ball Super ?",
+    optionA: "Arc Moro (Prisonnier de la Patrouille Galactique)",
+    optionB: "Arc Granola (Ultra Ego & Black Freezer)",
+    context: "Magie ancestrale et retour de toute la Z-Team contre révélations sur Bardock et Ultra Ego.",
   },
 ];
 

@@ -18,6 +18,7 @@ import {
   RACE_SPECIAL_ATTACKS,
   SHENRON_WISHES,
   bossById,
+  bossPhaseOf,
   createWeeklyChallenge,
   emptyDragonBallsState,
   isWeeklyChallengeComplete,
@@ -31,6 +32,7 @@ import {
   type WeeklyChallengeGoals,
   type WeeklyChallengeState,
 } from "~/lib/community-events";
+import { RaceWarService } from "~/services/RaceWarService";
 import { isoWeekKey } from "~/lib/fusion-synergy";
 import { SHENRON_THEME } from "~/lib/embeds";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
@@ -68,6 +70,7 @@ export class CommunityEventsService {
     @inject(GameRewardService) private gameRewards: GameRewardService,
     @inject(FusionSynergyService) private fusionSynergy: FusionSynergyService,
     @inject(RewardsProgressionService) private rewardsProg: RewardsProgressionService,
+    @inject(RaceWarService) private raceWar: RaceWarService,
   ) {}
 
   // ─── Global Server XP Boost (Shenron Wish / Weekly Challenge) ────────────
@@ -346,23 +349,37 @@ export class CommunityEventsService {
       dmg = Math.round(dmg * 1.5);
       fusionCombo = true;
     }
+    // Critical Hit (15% chance -> ×1.75 damage!)
+    const isCrit = Math.random() < 0.15;
+    if (isCrit) {
+      dmg = Math.round(dmg * 1.75);
+    }
     if (raid.senzuBoostUntil > nowMs) {
       dmg = Math.round(dmg * 2);
     }
 
+    const prevPhase = bossPhaseOf(raid).phase;
     existing.damage += dmg;
     existing.hits += 1;
     raid.hp = Math.max(0, raid.hp - dmg);
+    const nextPhase = bossPhaseOf(raid).phase;
     raid.lastHitBy = userId;
     const attackLabel = kind === "kikoha" ? "Kikoha" : spec.name;
-    raid.lastLog = `${fusionCombo ? "💫 Attaque Combinée Fusion ! " : ""}${username} lance ${attackLabel} : -${dmg.toLocaleString("fr-FR")} PV !`;
+    const phaseAlert =
+      nextPhase > prevPhase && raid.hp > 0
+        ? ` ⚠️ ${bossById(raid.bossId).name} entre en Phase ${nextPhase} !`
+        : "";
+    raid.lastLog = `${isCrit ? "💥 CRITIQUE ! " : ""}${fusionCombo ? "💫 Combo Fusion ! " : ""}${username} (${attackLabel}) : -${dmg.toLocaleString("fr-FR")} PV !${phaseAlert}`;
     raid.participants[userId] = existing;
+    if (race) {
+      void this.raceWar.addRacePoints(race, userId, kind === "special" ? 25 : 15).catch(() => {});
+    }
 
     const defeated = await this.finalizeIfDefeated(raid, client);
     await this.saveRaid(raid);
     return {
       ok: true,
-      reply: `${kind === "kikoha" ? "⚡" : spec.emoji} **${attackLabel}** inflige **-${dmg.toLocaleString("fr-FR")} PV**${fusionCombo ? " *(💫 Combo Fusion ×1,5 !)*" : ""}${raid.senzuBoostUntil > nowMs ? " *(🌿 Senzu ×2 !)*" : ""} !`,
+      reply: `${isCrit ? "💥 **COUP CRITIQUE !** " : ""}${kind === "kikoha" ? "⚡" : spec.emoji} **${attackLabel}** inflige **-${dmg.toLocaleString("fr-FR")} PV**${fusionCombo ? " *(💫 Combo Fusion ×1,5 !)*" : ""}${raid.senzuBoostUntil > nowMs ? " *(🌿 Senzu ×2 !)*" : ""} !${phaseAlert}`,
       raid,
       defeated,
     };

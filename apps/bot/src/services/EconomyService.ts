@@ -83,6 +83,16 @@ export class EconomyService {
     let finalAmount = amount;
     if (amount > 0 && !isStake && options.applyRace !== false && user?.race) {
       finalAmount = applyZeniRace(user.race, amount, options.kind === "game");
+      // Active Race War Champion bonus: +10% Zeni all week for members of the winning faction.
+      try {
+        const rawRw = await this.settings.getRaw("engage.racewar.state");
+        if (rawRw) {
+          const parsed = JSON.parse(rawRw) as { championRace?: string | null };
+          if (parsed.championRace && parsed.championRace === user.race) {
+            finalAmount = Math.round(finalAmount * 1.1);
+          }
+        }
+      } catch {}
     }
 
     const res = await this.backend.rpcOr<{

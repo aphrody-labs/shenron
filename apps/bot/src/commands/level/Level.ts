@@ -52,6 +52,7 @@ import {
 import { BackendClient } from "~/lib/backend-client";
 import { SiteProfileSyncService } from "~/services/SiteProfileSyncService";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
+import { CommunityEventsService } from "~/services/CommunityEventsService";
 import { formatSenzuBoostRemaining } from "~/lib/fusion-synergy";
 
 @Discord()
@@ -68,6 +69,7 @@ export class LevelCommands {
     @inject(BackendClient) private backend: BackendClient,
     @inject(SiteProfileSyncService) private siteSync: SiteProfileSyncService,
     @inject(FusionSynergyService) private fusionSynergy: FusionSynergyService,
+    @inject(CommunityEventsService) private communityEvents?: CommunityEventsService,
   ) {}
 
   /**
@@ -159,6 +161,18 @@ export class LevelCommands {
       lines.push(
         "",
         `🔥 **Éveil Senzu de Fusion actif :** **${formatMultiplier(senzuBoost.multiplier)} XP** supplémentaire (écrit & vocal · encore **${formatSenzuBoostRemaining(senzuBoost.untilMs, now)}**)`,
+      );
+    }
+
+    const serverBoost = this.communityEvents
+      ? await this.communityEvents
+          .getServerXpBoost(now)
+          .catch(() => ({ active: false, multiplier: 1, untilMs: null, label: null }))
+      : { active: false, multiplier: 1, untilMs: null, label: null };
+    if (serverBoost.active && serverBoost.untilMs) {
+      lines.push(
+        "",
+        `🐉 **Boost Collectif Serveur actif (${serverBoost.label ?? "Shenron"}) :** **${formatMultiplier(serverBoost.multiplier)} XP** (fin <t:${Math.floor(serverBoost.untilMs / 1000)}:R>)`,
       );
     }
 

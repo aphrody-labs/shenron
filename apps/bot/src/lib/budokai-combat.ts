@@ -402,3 +402,158 @@ export async function renderTournamentBracketCard(input: {
 
   return canvas.encode("png");
 }
+
+/** 2× Canvas Skia Battle Arena VS Card for /duel & /duel-fusion (900×340). */
+export async function renderBudokaiDuelCard(input: {
+  mode: "solo" | "fusion";
+  turn: number;
+  stake: number;
+  fighterA: BudokaiFighter;
+  fighterB: BudokaiFighter;
+  lastLine: string;
+  finished: boolean;
+}): Promise<Buffer> {
+  const W = 900;
+  const H = 340;
+  const canvas = createCanvas(W * 2, H * 2);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+
+  const colA = input.fighterA.race ? RACE_COLORS[input.fighterA.race] : "#f59e0b";
+  const colB = input.fighterB.race ? RACE_COLORS[input.fighterB.race] : "#ef4444";
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0b0d14");
+  bg.addColorStop(0.5, "#15111a");
+  bg.addColorStop(1, "#0b0d14");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawScanlines(ctx, 0, 0, W, H, "rgba(255, 255, 255, 0.04)");
+
+  // Split aura glows left & right
+  const glowA = ctx.createRadialGradient(180, 150, 10, 180, 150, 220);
+  glowA.addColorStop(0, rgba(colA, 0.28));
+  glowA.addColorStop(1, rgba(colA, 0));
+  ctx.fillStyle = glowA;
+  ctx.fillRect(0, 0, W / 2, H);
+
+  const glowB = ctx.createRadialGradient(W - 180, 150, 10, W - 180, 150, 220);
+  glowB.addColorStop(0, rgba(colB, 0.28));
+  glowB.addColorStop(1, rgba(colB, 0));
+  ctx.fillStyle = glowB;
+  ctx.fillRect(W / 2, 0, W / 2, H);
+
+  ctx.strokeStyle = input.finished ? "#facc15" : "#f97316";
+  ctx.lineWidth = 3;
+  roundRectPath(ctx, 8, 8, W - 16, H - 16, 18);
+  ctx.stroke();
+
+  // Header
+  ctx.fillStyle = "#facc15";
+  ctx.font = font("900 16px");
+  ctx.textAlign = "center";
+  const header =
+    input.mode === "fusion"
+      ? `DUEL DE FUSIONS 2v2 · TOUR ${input.turn}`
+      : `ARÈNE TENKAICHI BUDOKAI · TOUR ${input.turn}${input.stake > 0 ? ` · MISE ${input.stake.toLocaleString("fr-FR")} Ƶ` : ""}`;
+  ctx.fillText(header, W / 2, 36);
+
+  // Center VS badge
+  textWithShadow(ctx, "VS", W / 2, 168, {
+    font: font("900 54px"),
+    color: "#fef08a",
+    shadow: "rgba(249, 115, 22, 0.95)",
+    blur: 14,
+  });
+  ctx.textAlign = "left";
+
+  const drawFighterPanel = (f: BudokaiFighter, col: string, x: number, alignRight: boolean) => {
+    const pw = 365;
+    const py = 58;
+    const ph = 188;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    roundRectPath(ctx, x, py, pw, ph, 14);
+    ctx.fill();
+    ctx.strokeStyle = f.ki >= 100 ? "#facc15" : rgba(col, 0.75);
+    ctx.lineWidth = f.ki >= 100 ? 2.5 : 1.5;
+    roundRectPath(ctx, x, py, pw, ph, 14);
+    ctx.stroke();
+
+    const tx = alignRight ? x + pw - 16 : x + 16;
+    ctx.textAlign = alignRight ? "right" : "left";
+
+    // Name & Race
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font("900 20px");
+    ctx.fillText(f.name.slice(0, 24), tx, py + 34);
+
+    ctx.fillStyle = col;
+    ctx.font = font("700 13px");
+    const raceLabel = f.race ? RACES[f.race].name : "Guerrier";
+    ctx.fillText(
+      f.ki >= 100 ? `${raceLabel.toUpperCase()} · 🔥 ULTIME PRÊT !` : raceLabel.toUpperCase(),
+      tx,
+      py + 54,
+    );
+
+    // HP Bar
+    const bx = x + 16;
+    const bw = pw - 32;
+    const hpPct = Math.max(0, Math.min(1, f.hp / Math.max(1, f.maxHp)));
+    ctx.fillStyle = "rgba(30, 41, 59, 0.95)";
+    roundRectPath(ctx, bx, py + 76, bw, 26, 8);
+    ctx.fill();
+    if (hpPct > 0) {
+      ctx.fillStyle = hpPct > 0.35 ? "#22c55e" : "#ef4444";
+      roundRectPath(ctx, bx + 2, py + 78, Math.max(10, (bw - 4) * hpPct), 22, 6);
+      ctx.fill();
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font("800 13px");
+    ctx.fillText(`PV  ${f.hp} / ${f.maxHp}`, bx + bw / 2, py + 94);
+
+    // Ki Bar
+    const kiPct = Math.max(0, Math.min(1, f.ki / 100));
+    ctx.fillStyle = "rgba(30, 41, 59, 0.95)";
+    roundRectPath(ctx, bx, py + 116, bw, 22, 7);
+    ctx.fill();
+    if (kiPct > 0) {
+      ctx.fillStyle = f.ki >= 100 ? "#facc15" : "#38bdf8";
+      roundRectPath(ctx, bx + 2, py + 118, Math.max(10, (bw - 4) * kiPct), 18, 5);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font("800 12px");
+    ctx.fillText(`KI  ${f.ki}%`, bx + bw / 2, py + 131);
+
+    // Ultimate preview
+    ctx.textAlign = alignRight ? "right" : "left";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = font("600 12px");
+    ctx.fillText(`Ultime : ${RACE_ULTIMATES[f.race ?? "default"]}`, tx, py + 168);
+    ctx.textAlign = "left";
+  };
+
+  drawFighterPanel(input.fighterA, colA, 24, false);
+  drawFighterPanel(input.fighterB, colB, W - 24 - 365, true);
+
+  // Bottom action ticker
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  roundRectPath(ctx, 24, 266, W - 48, 48, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
+  ctx.lineWidth = 1;
+  roundRectPath(ctx, 24, 266, W - 48, 48, 10);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f1f5f9";
+  ctx.font = font("700 14px");
+  const cleanLine = input.lastLine.replace(/\*\*/g, "").slice(0, 88);
+  ctx.fillText(cleanLine, W / 2, 296);
+  ctx.textAlign = "left";
+
+  return canvas.encode("png");
+}

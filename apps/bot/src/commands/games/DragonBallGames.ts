@@ -27,6 +27,9 @@ import { EconomyService } from "~/services/EconomyService";
 import { GameRewardService } from "~/services/GameRewardService";
 import { SettingsService } from "~/services/SettingsService";
 import { CommunityEventsService } from "~/services/CommunityEventsService";
+import { LevelService } from "~/services/LevelService";
+import { RaceWarService } from "~/services/RaceWarService";
+import type { RaceId } from "@aphrody/shenron-config/races";
 import {
   CANON_QUIZ_BANK,
   DBDLE_ROSTER,
@@ -59,6 +62,7 @@ interface ActiveTechSession {
   correctName: string;
   userLabel: string;
   source: string;
+  streak: number;
   answered: boolean;
 }
 
@@ -103,7 +107,29 @@ export class DragonBallCorpusGames {
     @inject(GameRewardService) private gameRewards: GameRewardService,
     @inject(SettingsService) private settings: SettingsService,
     @inject(CommunityEventsService) private events: CommunityEventsService,
+    @inject(LevelService) private levels: LevelService,
+    @inject(RaceWarService) private raceWar: RaceWarService,
   ) {}
+
+  private async awardRacePts(userId: string, points: number) {
+    const u = await this.levels.getUser(userId).catch(() => null);
+    if (u?.race) {
+      await this.raceWar.addRacePoints(u.race as RaceId, userId, points).catch(() => {});
+    }
+  }
+
+  private async recordLeaderboardBest(
+    key: "engage.dbdle.leaderboard" | "engage.canon_quiz.leaderboard",
+    userId: string,
+    score: number,
+  ) {
+    const raw = await this.settings.getRaw(key);
+    const lb: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    if (score > (lb[userId] ?? 0)) {
+      lb[userId] = score;
+      await this.settings.set(key, JSON.stringify(lb));
+    }
+  }
 
   // ─── 1. /dbdle (FR: /devine-perso) — DragonBalldle Quotidien ─────────────
 
@@ -187,6 +213,12 @@ export class DragonBallCorpusGames {
           await this.events
             .recordWeeklyProgress("gamesWon", 1, interaction.user.id)
             .catch(() => {});
+          await this.awardRacePts(interaction.user.id, 30);
+          await this.recordLeaderboardBest(
+            "engage.dbdle.leaderboard",
+            interaction.user.id,
+            state.bestStreak,
+          );
           notice = `🎉 **BRAVO !** C'était bien **${target.name}** en **${state.guesses.length}/6** essais ! (+**${formatZeni(rewardZeni, "fr")}** + XP · Série : **${state.streak} j**)`;
         } else if (state.guesses.length >= 6) {
           state.finished = true;
@@ -235,7 +267,60 @@ export class DragonBallCorpusGames {
         text: `🟩 Exact · 🟨 Proche · ⬆️ Saga plus récente · ⬇️ Saga plus ancienne · Série : ${state.streak} (record ${state.bestStreak})`,
       });
 
-    await interaction.editReply({ embeds: [embed] });
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`dbdle:hint:${dateKey}:${interaction.user.id}`)
+        .setLabel(
+          state.guesses.length >= 3
+            ? "Indice du jour (débloqué !)"
+            : `Indice (après 3 essais · ${state.guesses.length}/3)`,
+        )
+        .setEmoji("💡")
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(state.finished || state.guesses.length < 3),
+      new ButtonBuilder()
+        .setCustomId("dbdle:top")
+        .setLabel("Top DragonBalldle")
+        .setEmoji("🏆")
+        .setStyle(ButtonStyle.Primary),
+    );
+
+    await interaction.editReply({ embeds: [embed], components: [row] });
+  }
+
+  @ButtonComponent({ id: /^dbdle:hint:\d{4}-\d{2}-\d{2}:\d+$/ })
+  async onDbdleHint(interaction: ButtonInteraction) {
+    const [, , dateKey, ownerId] = interaction.customId.split(":");
+    if (ownerId !== interaction.user.id) {
+      await interaction.reply({
+        content: "Lance `/devine-perso` pour jouer ta propre grille !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const target = dailyCharacterForDate(dateKey ?? todayDateKey());
+    await interaction.reply({
+      content: `💡 **Indice du jour :** Le nom commence par **« ${target.name[0]?.toUpperCase()} »** (${target.name.length} caractères), alignement **${target.alignment}**, apparu dans **${target.firstSaga}** !`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @ButtonComponent({ id: "dbdle:top" })
+  async onDbdleTop(interaction: ButtonInteraction) {
+    const raw = await this.settings.getRaw("engage.dbdle.leaderboard");
+    const lb: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    const top = Object.entries(lb)
+      .toSorted((a, b) => b[1] - a[1])
+      .slice(0, 10);
+    const embed = new EmbedBuilder()
+      .setColor(SHENRON_THEME.gold)
+      .setTitle("🏆 TOP DRAGONBALLDLE (MEILLEURES SÉRIES)")
+      .setDescription(
+        top.length === 0
+          ? "*Personne n'a encore résolu le DragonBalldle du jour !*"
+          : top.map(([uid, s], i) => `**#${i + 1}** <@${uid}> — **${s} jour(s) consécutif(s)**`).join("\n"),
+      );
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }
 
   // ─── 2. /guess-episode (FR: /devine-episode) — Frame HD R2 progressive ───
@@ -389,6 +474,7 @@ export class DragonBallCorpusGames {
         .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "guess_episode" })
         .catch(() => {});
       await this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {});
+      await this.awardRacePts(interaction.user.id, 25);
     } else {
       await this.gameRewards
         .grantGameXp({ userId: interaction.user.id, outcome: "play", game: "guess_episode" })
@@ -411,7 +497,65 @@ export class DragonBallCorpusGames {
         ].join("\n"),
       )
       .setImage(`attachment://reveal-${session.id}.png`);
-    await interaction.editReply({ embeds: [embed], files: [file], components: [] });
+    const nextRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`epquiz:next:${interaction.user.id}`)
+        .setLabel("Frame suivante")
+        .setEmoji("🎬")
+        .setStyle(ButtonStyle.Primary),
+    );
+    await interaction.editReply({ embeds: [embed], files: [file], components: [nextRow] });
+  }
+
+  @ButtonComponent({ id: /^epquiz:next:\d+$/ })
+  async onEpisodeNext(interaction: ButtonInteraction) {
+    const ownerId = interaction.customId.split(":")[2];
+    if (ownerId !== interaction.user.id) {
+      await interaction.reply({
+        content: "Lance `/devine-episode` pour ta propre manche !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await interaction.deferUpdate();
+    const clue =
+      FALLBACK_EPISODE_FRAMES[randomInt(0, FALLBACK_EPISODE_FRAMES.length - 1)]!;
+    let chosenClue: EpisodeFrameClue = clue;
+    try {
+      const res = await this.backend.gallery.search({ kind: "image", limit: 24 });
+      const usable = res.items.filter(
+        (it) =>
+          it.thumbnailUrl &&
+          /^https?:\/\//i.test(it.thumbnailUrl) &&
+          !/\.svg(\?|$)/i.test(it.thumbnailUrl) &&
+          it.title.trim().length > 2,
+      );
+      if (usable.length >= 4) {
+        const picked = shuffle(usable).slice(0, 4);
+        const answerItem = picked[0]!;
+        const formatChoice = (it: (typeof picked)[number]) =>
+          `${it.series ? `${it.series} — ` : ""}${it.title}`.slice(0, 75);
+        chosenClue = {
+          id: answerItem.entityId || `ep-${Date.now()}`,
+          imageUrl: answerItem.thumbnailUrl!,
+          answer: formatChoice(answerItem),
+          series: answerItem.series || "Dragon Ball",
+          choices: shuffle(picked.map(formatChoice)),
+        };
+      }
+    } catch {}
+    const choices = shuffle(chosenClue.choices);
+    const session: ActiveEpisodeSession = {
+      id: `ep-${Date.now().toString(36)}-${randomInt(10, 99)}`,
+      userId: interaction.user.id,
+      clue: { ...chosenClue, choices },
+      stage: 1,
+      correctIndex: Math.max(0, choices.indexOf(chosenClue.answer)),
+      answered: false,
+    };
+    episodeSessions.set(session.id, session);
+    setTimeout(() => episodeSessions.delete(session.id), 180_000);
+    await interaction.editReply(await this.renderEpisodePayload(session));
   }
 
   // ─── 3. /guess-technique (FR: /devine-technique) ─────────────────────────
@@ -423,11 +567,11 @@ export class DragonBallCorpusGames {
   })
   async guessTechnique(interaction: CommandInteraction) {
     await interaction.deferReply();
-    const payload = this.createTechniqueRound(interaction.user.id);
+    const payload = this.createTechniqueRound(interaction.user.id, 0);
     await interaction.editReply(payload);
   }
 
-  private createTechniqueRound(userId: string) {
+  private createTechniqueRound(userId: string, streak: number) {
     const picked = shuffle(TECHNIQUE_QUIZ_BANK).slice(0, 4);
     const target = picked[0]!;
     const choices = shuffle(picked);
@@ -440,13 +584,15 @@ export class DragonBallCorpusGames {
       correctName: target.name,
       userLabel: target.user,
       source: target.source,
+      streak,
       answered: false,
     });
     setTimeout(() => techSessions.delete(id), 120_000);
 
+    const rewardPreview = Math.min(500, 250 + streak * 40);
     const embed = new EmbedBuilder()
       .setColor(SHENRON_THEME.saiyanBlue)
-      .setTitle("⚡ QUELLE EST CETTE TECHNIQUE ?")
+      .setTitle(`⚡ QUELLE EST CETTE TECHNIQUE ? · Série : ${streak}`)
       .setDescription(
         [
           `> *« ${target.clue} »*`,
@@ -455,7 +601,7 @@ export class DragonBallCorpusGames {
           "Choisis la technique correspondante ci-dessous :",
         ].join("\n"),
       )
-      .setFooter({ text: "Récompense : +250 Ƶ + XP équilibrée · Corpus Databooks Shenron" });
+      .setFooter({ text: `Récompense : +${rewardPreview} Ƶ + XP équilibrée · Corpus Databooks Shenron` });
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       choices.map((c, i) =>
@@ -485,14 +631,21 @@ export class DragonBallCorpusGames {
     }
     session.answered = true;
     const won = Number.parseInt(idxRaw ?? "-1", 10) === session.correctIndex;
+    const nextStreak = won ? session.streak + 1 : 0;
+    const reward = Math.min(500, 250 + session.streak * 40);
     if (won) {
       await this.eco
-        .creditZeni(interaction.user.id, 250, { kind: "game", source: "game", propagateFusion: false })
+        .creditZeni(interaction.user.id, reward, {
+          kind: "game",
+          source: "game",
+          propagateFusion: false,
+        })
         .catch(() => {});
       await this.gameRewards
         .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "guess_technique" })
         .catch(() => {});
       await this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {});
+      await this.awardRacePts(interaction.user.id, 15);
     }
 
     const embed = new EmbedBuilder()
@@ -502,22 +655,22 @@ export class DragonBallCorpusGames {
         [
           `**${session.correctName}** — *${session.userLabel}*`,
           `📚 *${session.source}*`,
-          won ? "\n🎁 **+250 Ƶ** + XP gagnés !" : "",
+          won ? `\n🎁 **+${formatZeni(reward, "fr")}** + XP · Série : **${nextStreak}** !` : `\n💔 Série terminée à **${session.streak}**.`,
         ].join("\n"),
       );
     const nextRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
-        .setCustomId(`techquiz:next:${interaction.user.id}`)
-        .setLabel("Technique suivante")
+        .setCustomId(`techquiz:next:${interaction.user.id}:${nextStreak}`)
+        .setLabel(won ? `Continuer la série (${nextStreak + 1})` : "Technique suivante")
         .setEmoji("⚡")
         .setStyle(ButtonStyle.Success),
     );
     await interaction.update({ embeds: [embed], components: [nextRow] });
   }
 
-  @ButtonComponent({ id: /^techquiz:next:\d+$/ })
+  @ButtonComponent({ id: /^techquiz:next:\d+:\d+$/ })
   async onTechNext(interaction: ButtonInteraction) {
-    const ownerId = interaction.customId.split(":")[2];
+    const [, , ownerId, streakRaw] = interaction.customId.split(":");
     if (ownerId !== interaction.user.id) {
       await interaction.reply({
         content: "Lance `/devine-technique` pour démarrer ta partie !",
@@ -525,7 +678,8 @@ export class DragonBallCorpusGames {
       });
       return;
     }
-    await interaction.update(this.createTechniqueRound(interaction.user.id));
+    const streak = Number.parseInt(streakRaw ?? "0", 10) || 0;
+    await interaction.update(this.createTechniqueRound(interaction.user.id, streak));
   }
 
   // ─── 4. /canon-quiz (FR: /vrai-ou-faux-canon) — Streak Canon vs Filler ───
@@ -593,7 +747,10 @@ export class DragonBallCorpusGames {
     const bestKey = `engage.canon_quiz.best.${interaction.user.id}`;
     const prevBest = Number.parseInt((await this.settings.getRaw(bestKey)) ?? "0", 10) || 0;
     const best = Math.max(prevBest, nextStreak);
-    if (best > prevBest) await this.settings.set(bestKey, String(best));
+    if (best > prevBest) {
+      await this.settings.set(bestKey, String(best));
+      await this.recordLeaderboardBest("engage.canon_quiz.leaderboard", interaction.user.id, best);
+    }
 
     let rewardText = "";
     if (won) {
@@ -605,6 +762,7 @@ export class DragonBallCorpusGames {
         .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "canon_quiz" })
         .catch(() => {});
       await this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {});
+      await this.awardRacePts(interaction.user.id, 15);
       rewardText = `\n🎁 +**${formatZeni(zeni, "fr")}** + XP · Série active : **${nextStreak}** (record : **${best}**)`;
     } else {
       rewardText = `\n💔 Série terminée à **${session.streak}** (record personnel : **${best}**)`;
@@ -628,8 +786,31 @@ export class DragonBallCorpusGames {
         .setLabel(won ? `Continuer la série (${nextStreak + 1})` : "Rejouer une série")
         .setEmoji("📜")
         .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId("canonq:top")
+        .setLabel("Top Canon")
+        .setEmoji("🏆")
+        .setStyle(ButtonStyle.Secondary),
     );
     await interaction.update({ embeds: [embed], components: [nextRow] });
+  }
+
+  @ButtonComponent({ id: "canonq:top" })
+  async onCanonTop(interaction: ButtonInteraction) {
+    const raw = await this.settings.getRaw("engage.canon_quiz.leaderboard");
+    const lb: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    const top = Object.entries(lb)
+      .toSorted((a, b) => b[1] - a[1])
+      .slice(0, 10);
+    const embed = new EmbedBuilder()
+      .setColor(SHENRON_THEME.gold)
+      .setTitle("🏆 TOP SÉRIES — VRAI OU FAUX CANON")
+      .setDescription(
+        top.length === 0
+          ? "*Aucun record encore établi — lance `/vrai-ou-faux-canon` !*"
+          : top.map(([uid, s], i) => `**#${i + 1}** <@${uid}> — **${s} bonne(s) réponse(s) d'affilée**`).join("\n"),
+      );
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }
 
   @ButtonComponent({ id: /^canonq:next:\d+:\d+$/ })

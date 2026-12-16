@@ -160,9 +160,26 @@ export function topRaidParticipants(
     .slice(0, limit);
 }
 
+export function bossPhaseOf(raid: ActiveWorldRaid): {
+  phase: 1 | 2 | 3;
+  label: string;
+  color: string;
+} {
+  const ratio = raid.hp / Math.max(1, raid.maxHp);
+  if (ratio <= 0.2) {
+    return { phase: 3, label: "PHASE 3 · AURA MAXIMALE", color: "#ef4444" };
+  }
+  if (ratio <= 0.5) {
+    return { phase: 2, label: "PHASE 2 · ENRAGÉ", color: "#f97316" };
+  }
+  return { phase: 1, label: "PHASE 1 · ASSAUT", color: "#38bdf8" };
+}
+
 /** 2× Skia Canvas card for a World Boss Raid (900×360 visual). */
 export async function renderBossRaidCard(raid: ActiveWorldRaid): Promise<Buffer> {
   const boss = bossById(raid.bossId);
+  const phase = bossPhaseOf(raid);
+  const frameAccent = raid.hp <= 0 ? "#4ade80" : phase.phase === 3 ? "#ef4444" : boss.accent;
   const W = 900;
   const H = 360;
   const canvas = createCanvas(W * 2, H * 2);
@@ -176,10 +193,10 @@ export async function renderBossRaidCard(raid: ActiveWorldRaid): Promise<Buffer>
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  drawScanlines(ctx, 0, 0, W, H, rgba(boss.accent, 0.08));
+  drawScanlines(ctx, 0, 0, W, H, rgba(frameAccent, 0.08));
 
   // Outer glowing border
-  ctx.strokeStyle = boss.accent;
+  ctx.strokeStyle = frameAccent;
   ctx.lineWidth = 3;
   roundRectPath(ctx, 8, 8, W - 16, H - 16, 18);
   ctx.stroke();
@@ -191,6 +208,16 @@ export async function renderBossRaidCard(raid: ActiveWorldRaid): Promise<Buffer>
   ctx.fillStyle = boss.accent;
   ctx.font = font("800 13px");
   ctx.fillText(`RAID BOSS · ${boss.saga.toUpperCase()}`, 40, 42);
+
+  // Phase badge center
+  if (!raid.finished) {
+    ctx.fillStyle = rgba(phase.color, 0.22);
+    roundRectPath(ctx, 280, 24, 220, 28, 8);
+    ctx.fill();
+    ctx.fillStyle = phase.color;
+    ctx.font = font("800 12px");
+    ctx.fillText(phase.label, 294, 42);
+  }
 
   // Status badge top-right
   const statusLabel = raid.finished

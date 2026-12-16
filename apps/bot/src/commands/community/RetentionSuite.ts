@@ -17,6 +17,7 @@ import {
   ButtonStyle,
   EmbedBuilder,
   MessageFlags,
+  type AutocompleteInteraction,
   type ButtonInteraction,
   type CommandInteraction,
   type User,
@@ -30,6 +31,7 @@ import { LevelService } from "~/services/LevelService";
 import {
   CAPSULE_CARDS,
   CAPSULE_MULTI_COST,
+  CAPSULE_PITY_THRESHOLD,
   CAPSULE_PULL_COST,
   CHAMBER_MILESTONES,
   RARITY_META,
@@ -77,6 +79,120 @@ export class RetentionSuiteCommands {
 
   private async saveCollection(userId: string, box: Record<string, number>): Promise<void> {
     await this.settings.set(`engage.capsule.box.${userId}`, JSON.stringify(box));
+    // Update lightweight server collectors leaderboard index
+    const lbRaw = await this.settings.getRaw("engage.capsule.leaderboard");
+    const lb: Record<string, { unique: number; power: number }> = lbRaw
+      ? (JSON.parse(lbRaw) as Record<string, { unique: number; power: number }>)
+      : {};
+    const ownedIds = Object.entries(box)
+      .filter(([, n]) => n > 0)
+      .map(([id]) => id);
+    const totalPower = ownedIds.reduce((sum, id) => {
+      const def = CAPSULE_CARDS.find((c) => c.id === id);
+      return sum + (def?.power ?? 0);
+    }, 0);
+    lb[userId] = { unique: ownedIds.length, power: totalPower };
+    await this.settings.set("engage.capsule.leaderboard", JSON.stringify(lb));
+  }
+
+  private async executePull(
+    userId: string,
+    username: string,
+    isMulti: boolean,
+  ): Promise<
+    | { ok: false; content: string }
+    | { ok: true; embeds: EmbedBuilder[]; files: AttachmentBuilder[]; components: ActionRowBuilder<ButtonBuilder>[] }
+  > {
+    const cost = isMulti ? CAPSULE_MULTI_COST : CAPSULE_PULL_COST;
+    const user = await this.levels.getUser(userId);
+    if ((user?.zeni ?? 0) < cost) {
+      return {
+        ok: false,
+        content: `💰 Il te faut **${formatZeni(cost, "fr")}** pour cette invocation (solde actuel : **${formatZeni(user?.zeni ?? 0, "fr")}**).`,
+      };
+    }
+
+    const paid = await this.eco.removeZeni(userId, cost);
+    if (!paid) {
+      return { ok: false, content: `💰 Solde insuffisant pour payer **${formatZeni(cost, "fr")}**.` };
+    }
+
+    const pityKey = `engage.capsule.pity.${userId}`;
+    let pity = Number.parseInt((await this.settings.getRaw(pityKey)) ?? "0", 10) || 0;
+    const count = isMulti ? 5 : 1;
+    const pulled: CapsuleCardDef[] = [];
+    let pityTriggered = false;
+
+    for (let i = 0; i < count; i++) {
+      pity += 1;
+      const forceSsr = pity >= CAPSULE_PITY_THRESHOLD;
+      const forceSr = isMulti && i === count - 1 && !forceSsr;
+      const card = rollCapsuleCard(forceSsr ? "SSR" : forceSr ? "SR" : undefined);
+      if (forceSsr) pityTriggered = true;
+      if (card.rarity === "SSR" || card.rarity === "LR") pity = 0;
+      pulled.push(card);
+    }
+    await this.settings.set(pityKey, String(pity));
+
+    const box = await this.getCollection(userId);
+    let refundZeni = 0;
+    const lines: string[] = [];
+    for (const c of pulled) {
+      const prev = box[c.id] ?? 0;
+      box[c.id] = prev + 1;
+      const isNew = prev === 0;
+      if (!isNew) refundZeni += RARITY_META[c.rarity].dupZeni;
+      lines.push(
+        `${isNew ? "✨ **NEW**" : "♻️ Doublon"} · **[${c.rarity}] ${c.name}** — *${c.title}* *(KI ${c.power.toLocaleString("fr-FR")})*`,
+      );
+    }
+    await this.saveCollection(userId, box);
+    if (refundZeni > 0) {
+      await this.eco
+        .creditZeni(userId, refundZeni, {
+          source: "other",
+          propagateFusion: false,
+        })
+        .catch(() => {});
+    }
+
+    const buf = await renderCapsulePullCard(pulled, username);
+    const file = new AttachmentBuilder(buf, { name: `capsule-${Date.now()}.png` });
+    const ownedCount = Object.values(box).filter((n) => n > 0).length;
+
+    const embed = new EmbedBuilder()
+      .setColor(SHENRON_THEME.gold)
+      .setTitle(isMulti ? "✨ MULTI-INVOCATION CAPSULE CORP ×5 !" : "✨ INVOCATION CAPSULE CORP !")
+      .setDescription(
+        [
+          ...lines,
+          "",
+          pityTriggered ? "🔥 **PITY DÉCLENCHÉ !** Carte **SSR / LR garantie** obtenue !" : "",
+          refundZeni > 0
+            ? `♻️ Doublons convertis : +**${formatZeni(refundZeni, "fr")}**`
+            : "🎉 Que des nouvelles cartes !",
+          `📚 Collection : **${ownedCount} / ${CAPSULE_CARDS.length}** cartes · 🎯 Pity SSR/LR : **${pity}/${CAPSULE_PITY_THRESHOLD}**`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      )
+      .setImage(`attachment://${file.name}`)
+      .setFooter({ text: "100 % Zénis · SSR/LR garanti tous les 10 tirages · /collection pour échanger" });
+
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`cappull:single:${userId}`)
+        .setLabel("Ré-invoquer (500 Ƶ)")
+        .setEmoji("🔄")
+        .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId(`cappull:multi:${userId}`)
+        .setLabel("Multi ×5 SR+ (2 250 Ƶ)")
+        .setEmoji("✨")
+        .setStyle(ButtonStyle.Success),
+    );
+
+    return { ok: true, embeds: [embed], files: [file], components: [row] };
   }
 
   // ─── 1. /capsule-pull (FR: /invoquer) — Gacha 100 % Zénis ────────────────
@@ -84,7 +200,7 @@ export class RetentionSuiteCommands {
   @Slash({
     name: "capsule-pull",
     nameLocalizations: { fr: "invoquer" },
-    description: "Invocation Capsule Corp (100 % Zénis) : tire des cartes Dragon Ball (N → LR ULTRA)",
+    description: "Invocation Capsule Corp (100 % Zénis, Pity SSR/LR 10) : cartes N → LR ULTRA",
   })
   async capsulePull(
     @SlashChoice(
@@ -102,80 +218,39 @@ export class RetentionSuiteCommands {
     interaction: CommandInteraction,
   ) {
     await interaction.deferReply();
-    const isMulti = mode === "multi";
-    const cost = isMulti ? CAPSULE_MULTI_COST : CAPSULE_PULL_COST;
-    const user = await this.levels.getUser(interaction.user.id);
-    if ((user?.zeni ?? 0) < cost) {
-      await interaction.editReply({
-        content: `💰 Il te faut **${formatZeni(cost, "fr")}** pour cette invocation (solde actuel : **${formatZeni(user?.zeni ?? 0, "fr")}**).`,
-      });
-      return;
-    }
-
-    const paid = await this.eco.removeZeni(interaction.user.id, cost);
-    if (!paid) {
-      await interaction.editReply({
-        content: `💰 Solde insuffisant pour payer **${formatZeni(cost, "fr")}**.`,
-      });
-      return;
-    }
-
-    const pulled: CapsuleCardDef[] = isMulti
-      ? [
-          rollCapsuleCard(),
-          rollCapsuleCard(),
-          rollCapsuleCard(),
-          rollCapsuleCard(),
-          rollCapsuleCard("SR"),
-        ]
-      : [rollCapsuleCard()];
-
-    const box = await this.getCollection(interaction.user.id);
-    let refundZeni = 0;
-    const lines: string[] = [];
-    for (const c of pulled) {
-      const prev = box[c.id] ?? 0;
-      box[c.id] = prev + 1;
-      const isNew = prev === 0;
-      if (!isNew) refundZeni += RARITY_META[c.rarity].dupZeni;
-      lines.push(
-        `${isNew ? "✨ **NEW**" : "♻️ Doublon"} · **[${c.rarity}] ${c.name}** — *${c.title}* *(KI ${c.power.toLocaleString("fr-FR")})*`,
-      );
-    }
-    await this.saveCollection(interaction.user.id, box);
-    if (refundZeni > 0) {
-      await this.eco
-        .creditZeni(interaction.user.id, refundZeni, {
-          source: "other",
-          propagateFusion: false,
-        })
-        .catch(() => {});
-    }
-
-    const buf = await renderCapsulePullCard(
-      pulled,
+    const res = await this.executePull(
+      interaction.user.id,
       interaction.user.displayName ?? interaction.user.username,
+      mode === "multi",
     );
-    const file = new AttachmentBuilder(buf, { name: `capsule-${Date.now()}.png` });
-    const ownedCount = Object.values(box).filter((n) => n > 0).length;
+    if (!res.ok) {
+      await interaction.editReply({ content: res.content });
+      return;
+    }
+    await interaction.editReply({ embeds: res.embeds, files: res.files, components: res.components });
+  }
 
-    const embed = new EmbedBuilder()
-      .setColor(SHENRON_THEME.gold)
-      .setTitle(isMulti ? "✨ MULTI-INVOCATION CAPSULE CORP ×5 !" : "✨ INVOCATION CAPSULE CORP !")
-      .setDescription(
-        [
-          ...lines,
-          "",
-          refundZeni > 0
-            ? `♻️ Doublons convertis : +**${formatZeni(refundZeni, "fr")}**`
-            : "🎉 Que des nouvelles cartes !",
-          `📚 Collection : **${ownedCount} / ${CAPSULE_CARDS.length}** cartes débloquées`,
-        ].join("\n"),
-      )
-      .setImage(`attachment://${file.name}`)
-      .setFooter({ text: "100 % Zénis · Zéro pay-to-win · /collection pour échanger" });
-
-    await interaction.editReply({ embeds: [embed], files: [file] });
+  @ButtonComponent({ id: /^cappull:(single|multi):\d+$/ })
+  async onQuickPull(interaction: ButtonInteraction) {
+    const [, mode, ownerId] = interaction.customId.split(":");
+    if (ownerId !== interaction.user.id) {
+      await interaction.reply({
+        content: "Lance `/invoquer` pour faire tes propres invocations !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await interaction.deferUpdate();
+    const res = await this.executePull(
+      interaction.user.id,
+      interaction.user.displayName ?? interaction.user.username,
+      mode === "multi",
+    );
+    if (!res.ok) {
+      await interaction.followUp({ content: res.content, flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await interaction.editReply({ embeds: res.embeds, files: res.files, components: res.components });
   }
 
   // ─── 2. /capsule-box (FR: /collection) — Collection & Échanges ───────────
@@ -188,6 +263,7 @@ export class RetentionSuiteCommands {
   async capsuleBox(
     @SlashChoice(
       { name: "Toutes", value: "ALL" },
+      { name: "Classement Collectionneurs", value: "RANKING" },
       { name: "LR · ULTRA", value: "LR" },
       { name: "SSR · Légende", value: "SSR" },
       { name: "SR · Super Rare", value: "SR" },
@@ -197,16 +273,16 @@ export class RetentionSuiteCommands {
     @SlashOption({
       name: "rarity",
       nameLocalizations: { fr: "rarete" },
-      description: "Filtrer par rareté",
+      description: "Filtrer par rareté ou voir le classement",
       type: ApplicationCommandOptionType.String,
       required: false,
     })
-    rarity: "ALL" | CapsuleRarity | undefined,
+    rarity: "ALL" | "RANKING" | CapsuleRarity | undefined,
     @SlashOption(
       {
         name: "target",
         nameLocalizations: { fr: "membre" },
-        description: "Membre à consulter ou à qui transférer un doublon",
+        description: "Membre à consulter ou à qui transférer une carte",
         type: ApplicationCommandOptionType.User,
         required: false,
       },
@@ -216,14 +292,51 @@ export class RetentionSuiteCommands {
     @SlashOption({
       name: "card",
       nameLocalizations: { fr: "carte" },
-      description: "ID de carte à offrir au membre cible (ex: ssr_gohan_ssj2)",
+      description: "Carte à offrir au membre cible (autocomplétion)",
       type: ApplicationCommandOptionType.String,
       required: false,
+      autocomplete: (interaction: AutocompleteInteraction) => {
+        const q = interaction.options.getFocused().toLowerCase().trim();
+        const matches = CAPSULE_CARDS.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            c.id.toLowerCase().includes(q) ||
+            c.title.toLowerCase().includes(q),
+        )
+          .slice(0, 25)
+          .map((c) => ({ name: `[${c.rarity}] ${c.name} — ${c.title}`.slice(0, 95), value: c.id }));
+        void interaction.respond(matches).catch(() => {});
+      },
     })
     cardId: string | undefined,
     interaction: CommandInteraction,
   ) {
     await interaction.deferReply();
+
+    if (rarity === "RANKING") {
+      const lbRaw = await this.settings.getRaw("engage.capsule.leaderboard");
+      const lb: Record<string, { unique: number; power: number }> = lbRaw
+        ? (JSON.parse(lbRaw) as Record<string, { unique: number; power: number }>)
+        : {};
+      const sorted = Object.entries(lb)
+        .toSorted((a, b) => b[1].unique - a[1].unique || b[1].power - a[1].power)
+        .slice(0, 10);
+      const embed = new EmbedBuilder()
+        .setColor(SHENRON_THEME.gold)
+        .setTitle("🏆 TOP COLLECTIONNEURS CAPSULE CORP")
+        .setDescription(
+          sorted.length === 0
+            ? "*Aucun collectionneur encore classé — lance `/invoquer` !*"
+            : sorted
+                .map(
+                  ([uid, s], i) =>
+                    `**#${i + 1}** <@${uid}> — **${s.unique}/${CAPSULE_CARDS.length}** cartes · **${s.power.toLocaleString("fr-FR")} KI**`,
+                )
+                .join("\n"),
+        );
+      await interaction.editReply({ embeds: [embed] });
+      return;
+    }
 
     if (cardId && target) {
       if (target.bot || target.id === interaction.user.id) {
