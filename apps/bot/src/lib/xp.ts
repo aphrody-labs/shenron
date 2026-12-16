@@ -29,10 +29,13 @@ export function getLevelThresholds(): readonly LevelThreshold[] {
   return ACTIVE_THRESHOLDS;
 }
 
-/** Cap on a stored XP value: beyond it a JavaScript integer is no longer exact. */
-export const XP_MAX = Number.MAX_SAFE_INTEGER;
+/**
+ * Cap on a stored XP value: supports the full exponential 1..50 level curve (up to 1e29 XP
+ * at level 50 with headroom) inside PostgreSQL `double precision` and JS IEEE 754 `number`.
+ */
+export const XP_MAX = 1e33;
 
-/** Clamps an XP amount to a safe integer in [0, XP_MAX] (NaN and negatives become 0). */
+/** Clamps an XP amount to a non-negative integer-valued number in [0, XP_MAX]. */
 export function sanitizeXp(xp: number): number {
   if (!Number.isFinite(xp)) return xp === Infinity ? XP_MAX : 0;
   return Math.min(XP_MAX, Math.max(0, Math.trunc(xp)));

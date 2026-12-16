@@ -184,4 +184,23 @@ describe("BotPgRpcStore (full TypeScript direct store)", () => {
     const granted2 = await ach.checkMessage("u-ach", "KAMEHAMEHA!");
     expect(granted2).toEqual([]);
   });
+
+  test("xp.add and xp.set scale past Number.MAX_SAFE_INTEGER up to level 50 (1e29)", async () => {
+    const store = new BotPgRpcStore({ databaseUrl: "" });
+    const seed = Number.MAX_SAFE_INTEGER;
+    await store.rpc("xp.set", { userId: "u-high", xp: seed });
+    const added = (await store.rpc("xp.add", {
+      userId: "u-high",
+      amount: 5e16,
+      incrementMessages: true,
+    })) as { xp: number; granted: number };
+    expect(added.xp).toBeGreaterThan(Number.MAX_SAFE_INTEGER);
+    expect(added.xp).toBeCloseTo(seed + 5e16, -6);
+
+    const maxed = (await store.rpc("xp.set", {
+      userId: "u-high",
+      xp: 1e29,
+    })) as { xp: number };
+    expect(maxed.xp).toBe(1e29);
+  });
 });

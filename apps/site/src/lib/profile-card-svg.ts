@@ -169,11 +169,27 @@ function formatSpacedInt(n: number): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
+const LARGE_XP_TIERS: ReadonlyArray<{ min: number; suffix: string }> = [
+  { min: 1e33, suffix: "Dc" },
+  { min: 1e30, suffix: "No" },
+  { min: 1e27, suffix: "Oc" },
+  { min: 1e24, suffix: "Sp" },
+  { min: 1e21, suffix: "Sx" },
+  { min: 1e18, suffix: "Qi" },
+  { min: 1e15, suffix: "Qa" },
+  { min: 1e12, suffix: "Bn" },
+  { min: 1e9, suffix: "Md" },
+  { min: 1e6, suffix: "M" },
+];
+
 function formatCompactBot(n: number): string {
   if (!Number.isFinite(n)) return "0";
   const abs = Math.abs(n);
-  if (abs >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(".", ",")} Md`;
-  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")} M`;
+  for (const tier of LARGE_XP_TIERS) {
+    if (abs >= tier.min) {
+      return `${(n / tier.min).toFixed(1).replace(".", ",")} ${tier.suffix}`;
+    }
+  }
   if (abs >= 10_000) return `${(n / 1_000).toFixed(1).replace(".", ",")} k`;
   return formatSpacedInt(n);
 }

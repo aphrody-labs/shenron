@@ -74,13 +74,27 @@ describe("levelDrift", () => {
 });
 
 describe("sanitizeXp", () => {
-  test("entier sûr dans [0, XP_MAX]", () => {
+  test("entier positif dans [0, XP_MAX] jusqu'au niveau 50 (1e29+)", () => {
+    expect(XP_MAX).toBeGreaterThanOrEqual(1e30);
     expect(sanitizeXp(12.9)).toBe(12);
     expect(sanitizeXp(-5)).toBe(0);
     expect(sanitizeXp(Number.NaN)).toBe(0);
+    expect(sanitizeXp(9_007_199_254_740_991 + 5e16)).toBeGreaterThan(Number.MAX_SAFE_INTEGER);
+    expect(sanitizeXp(1e29)).toBe(1e29);
     expect(sanitizeXp(1e300)).toBe(XP_MAX);
     expect(sanitizeXp(Number.POSITIVE_INFINITY)).toBe(XP_MAX);
     expect(sanitizeXp(Number.NEGATIVE_INFINITY)).toBe(0);
+  });
+
+  test("atteint le niveau 50 (1e29 XP) sans blocage à 2^53 - 1", () => {
+    const highCurve: LevelThreshold[] = [
+      ...CURVE,
+      { level: 27, xp: 5e15 },
+      { level: 28, xp: 2e16 },
+      { level: 50, xp: 1e29 },
+    ];
+    expect(levelFromXp(2.5e16, highCurve)).toBe(28);
+    expect(levelFromXp(1e29, highCurve)).toBe(50);
   });
 });
 

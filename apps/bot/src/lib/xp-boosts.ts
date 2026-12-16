@@ -29,6 +29,7 @@ import {
   XP_PER_VOICE_TICK,
   XP_VOICE_TICK_MS,
 } from "~/lib/constants";
+import { SENZU_FUSION_BOOST_MULTIPLIER } from "~/lib/fusion-synergy";
 
 export type VoiceStatus = "open" | "muted" | "deafened";
 
@@ -437,7 +438,7 @@ export function xpGainLimits(input: {
   maxMultiplier: number;
   fusionRatio: number;
 }): XpGainLimits {
-  const mult = Math.max(1, input.maxMultiplier);
+  const mult = Math.max(1, input.maxMultiplier) * SENZU_FUSION_BOOST_MULTIPLIER;
   const message = Math.ceil(Math.max(0, input.messageMax + input.regenXp) * mult);
   const voice = Math.ceil(Math.max(0, input.voicePerTick) * mult);
   // At most one gain per cooldown (never more than one per second), two voice ticks of margin.

@@ -147,9 +147,29 @@ function formatter(locale: string, compact: boolean): Intl.NumberFormat {
 export const formatInt = (value: number, locale = "fr"): string =>
   formatter(locale, false).format(Number.isFinite(value) ? Math.trunc(value) : 0);
 
-/** `12,3 k`, `1,2 M` (fr), `12.3K` (en): short scouter-style amount. */
-export const formatCompact = (value: number, locale = "fr"): string =>
-  formatter(locale, true).format(Number.isFinite(value) ? value : 0);
+const LARGE_COMPACT_TIERS: ReadonlyArray<{ min: number; suffix: string }> = [
+  { min: 1e33, suffix: "Dc" },
+  { min: 1e30, suffix: "No" },
+  { min: 1e27, suffix: "Oc" },
+  { min: 1e24, suffix: "Sp" },
+  { min: 1e21, suffix: "Sx" },
+  { min: 1e18, suffix: "Qi" },
+  { min: 1e15, suffix: "Qa" },
+];
+
+/** `12,3 k`, `1,2 M`, `9,0 Qa`, `100 Oc` (fr), `12.3K` (en): short scouter-style amount. */
+export const formatCompact = (value: number, locale = "fr"): string => {
+  if (!Number.isFinite(value)) return "0";
+  const abs = Math.abs(value);
+  for (const tier of LARGE_COMPACT_TIERS) {
+    if (abs >= tier.min) {
+      const scaled = value / tier.min;
+      const numStr = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(scaled);
+      return `${numStr}\u00A0${tier.suffix}`;
+    }
+  }
+  return formatter(locale, true).format(value);
+};
 
 /**
  * Wraps `text` on spaces (or between graphemes for scripts without spaces) into at most

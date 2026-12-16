@@ -1076,5 +1076,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const gameProfile = readFileSync(join(SITE_SRC, "lib", "game-profile.ts"), "utf8");
     expect(dokkanRoute).toContain("COALESCE(public.user_preferences.prefs, '{}'::jsonb)");
     expect(gameProfile).toContain("clock_timestamp()");
+
+    // Bot XP must never be clamped at Number.MAX_SAFE_INTEGER (9,007,199,254,740,991)
+    // because the exponential level 1..50 curve reaches 1e29 XP; bot.users.xp must be double precision.
+    const botXpLib = readFileSync(join(REPO_ROOT, "apps", "bot", "src", "lib", "xp.ts"), "utf8");
+    const botPgRpc = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "lib", "bot-pg-rpc.ts"),
+      "utf8",
+    );
+    const botSchema = readFileSync(join(REPO_ROOT, "packages", "db", "src", "bot-schema.ts"), "utf8");
+    expect(botXpLib).not.toContain("XP_MAX = Number.MAX_SAFE_INTEGER");
+    expect(botPgRpc).not.toContain("COALESCE(xp, 0) + ${amount}), 9007199254740991");
+    expect(botSchema).toContain('xp: doublePrecision("xp")');
   });
 });

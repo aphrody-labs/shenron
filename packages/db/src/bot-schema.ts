@@ -1386,7 +1386,7 @@ export const botSoundtracks = bot.table("db_soundtracks", {
 /** Joueurs : XP, zéni, race, équipement. Miroir complet du SQLite `users`. */
 export const botUsers = bot.table("users", {
   id: text("id").primaryKey(),
-  xp: int("xp"),
+  xp: doublePrecision("xp"),
   zeni: int("zeni"),
   currentLevelRoleId: text("current_level_role_id"),
   lastLevelReached: int("last_level_reached"),

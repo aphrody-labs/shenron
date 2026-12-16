@@ -72,6 +72,7 @@ import {
   DEFAULT_LEVEL_THRESHOLDS,
   type LevelThreshold,
 } from "@aphrody/shenron-config/xp";
+import { XP_MAX } from "./xp";
 
 const GUILD_PREFIX_FALLBACK = "default:";
 
@@ -1218,13 +1219,15 @@ export class BotPgRpcStore {
         const incMsg = Boolean(params.incrementMessages);
         if (!userId) throw new Error("userId is required");
         const now = Date.now();
+        const amountStr = String(amount);
+        const maxStr = String(XP_MAX);
         return this.tryQuery(
           async (sql) => {
             await ensurePgUser(sql, userId);
             const msgDelta = incMsg ? 1 : 0;
             const [updated] = (await sql`
               UPDATE bot.users
-              SET xp = LEAST(GREATEST(0, COALESCE(xp, 0) + ${amount}), 9007199254740991),
+              SET xp = LEAST(GREATEST(0::double precision, COALESCE(xp, 0::double precision) + CAST(${amountStr} AS double precision)), CAST(${maxStr} AS double precision)),
                   message_count = COALESCE(message_count, 0) + ${msgDelta},
                   updated_at = ${now}
               WHERE id = ${userId}
@@ -1238,7 +1241,7 @@ export class BotPgRpcStore {
           },
           () => {
             const u = ensureMemUser(mem, userId);
-            u.xp = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, u.xp + amount));
+            u.xp = Math.max(0, Math.min(XP_MAX, u.xp + amount));
             if (incMsg) u.messageCount += 1;
             u.updatedAt = now;
             return { xp: u.xp, granted: Math.max(0, amount), race: u.race ?? null };
@@ -1248,17 +1251,18 @@ export class BotPgRpcStore {
 
       case "xp.set": {
         const userId = str(params.userId);
-        const xp = Math.max(0, int(params.xp, 0));
+        const xp = Math.min(XP_MAX, Math.max(0, int(params.xp, 0)));
         if (!userId) throw new Error("userId is required");
         const thresholds = await this.loadThresholds();
         const level = calculateLevelForXP(xp, thresholds);
         const now = Date.now();
+        const xpStr = String(xp);
         return this.tryQuery(
           async (sql) => {
             await ensurePgUser(sql, userId);
             const [row] = (await sql`
               UPDATE bot.users
-              SET xp = ${xp}, last_level_reached = ${level}, updated_at = ${now}
+              SET xp = CAST(${xpStr} AS double precision), last_level_reached = ${level}, updated_at = ${now}
               WHERE id = ${userId}
               RETURNING *
             `) as Record<string, unknown>[];
