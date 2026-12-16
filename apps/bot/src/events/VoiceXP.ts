@@ -6,6 +6,13 @@ import { VocalTempoService } from "~/services/VocalTempoService";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
+import { CommunityEventsService } from "~/services/CommunityEventsService";
+import { RaceWarService } from "~/services/RaceWarService";
+import { EconomyService } from "~/services/EconomyService";
+import { RewardsProgressionService } from "~/services/RewardsProgressionService";
+import { CHAMBER_MILESTONES } from "~/lib/capsule-collection";
+import { todayDateKey } from "~/lib/daily-rewards";
+import type { RaceId } from "@aphrody/shenron-config/races";
 import { BackendClient } from "~/lib/backend-client";
 import { XP_VOICE_TICK_MS, VOCAL_TEMPO_EMPTY_DELAY_MS } from "~/lib/constants";
 import { env } from "~/lib/env";
@@ -69,6 +76,10 @@ export class VoiceXPEvent {
     @inject(MessageTemplateService) private msg: MessageTemplateService,
     @inject(BackendClient) private backend: BackendClient,
     @inject(FusionSynergyService) private fusionSynergy?: FusionSynergyService,
+    @inject(CommunityEventsService) private communityEvents?: CommunityEventsService,
+    @inject(RaceWarService) private raceWar?: RaceWarService,
+    @inject(EconomyService) private eco?: EconomyService,
+    @inject(RewardsProgressionService) private rewardsProg?: RewardsProgressionService,
   ) {}
 
   @Once({ event: "clientReady" })
@@ -179,10 +190,22 @@ export class VoiceXPEvent {
           .getActiveSenzuBoost(userId, now)
           .catch(() => ({ active: false, multiplier: 1, untilMs: null }))
       : { active: false, multiplier: 1, untilMs: null };
-    const gain = Math.floor(baseGain * boost.total * senzuFusion.multiplier);
+    const serverBoost = this.communityEvents
+      ? await this.communityEvents
+          .getServerXpBoost(now)
+          .catch(() => ({ active: false, multiplier: 1, untilMs: null, label: null }))
+      : { active: false, multiplier: 1, untilMs: null, label: null };
+    const gain = Math.floor(baseGain * boost.total * senzuFusion.multiplier * serverBoost.multiplier);
 
     // Temps de présence vocal (classement « vocal » + stats de profil).
     await this.levels.addVoiceTime(userId, XP_VOICE_TICK_MS, new Date(sess.joinedAt));
+    if (this.communityEvents) {
+      void this.communityEvents.recordWeeklyProgress("voiceMinutes", 1, userId, now).catch(() => {});
+    }
+    if (this.raceWar && u?.race) {
+      void this.raceWar.addRacePoints(u.race as RaceId, userId, 3, now).catch(() => {});
+    }
+    void this.advanceChamberTraining(userId, now).catch(() => {});
     if (gain <= 0) return;
 
     const res = await this.levels.addXP(userId, gain, { propagateFusion: true, source: "voice" });
@@ -200,6 +223,38 @@ export class VoiceXPEvent {
         res.levelZeni,
       );
     }
+  }
+
+  /** Salle de l'Esprit et du Temps : crédite les coffres 1 h / 3 h / 6 h de vocal actif du jour. */
+  private async advanceChamberTraining(userId: string, now: number): Promise<void> {
+    if (!this.eco || !this.rewardsProg) return;
+    const dateKey = todayDateKey(now);
+    const kvKey = `engage.chamber.${userId}`;
+    const raw = await this.settings.getRaw(kvKey);
+    let minutes = 0;
+    let claimed: number[] = [];
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as { dateKey?: string; minutes?: number; claimed?: number[] };
+        if (parsed.dateKey === dateKey) {
+          minutes = parsed.minutes ?? 0;
+          claimed = Array.isArray(parsed.claimed) ? parsed.claimed : [];
+        }
+      } catch {}
+    }
+    minutes += 1;
+    for (const m of CHAMBER_MILESTONES) {
+      if (minutes >= m.minutes && !claimed.includes(m.minutes)) {
+        claimed.push(m.minutes);
+        await this.eco
+          .creditZeni(userId, m.zeni, { source: "other", propagateFusion: false })
+          .catch(() => {});
+        if (m.senzu > 0) {
+          await this.rewardsProg.addSenzu(userId, m.senzu).catch(() => {});
+        }
+      }
+    }
+    await this.settings.set(kvKey, JSON.stringify({ dateKey, minutes, claimed }));
   }
 
   /**

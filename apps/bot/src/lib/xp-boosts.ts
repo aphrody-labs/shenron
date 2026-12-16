@@ -438,7 +438,8 @@ export function xpGainLimits(input: {
   maxMultiplier: number;
   fusionRatio: number;
 }): XpGainLimits {
-  const mult = Math.max(1, input.maxMultiplier) * SENZU_FUSION_BOOST_MULTIPLIER;
+  // Allow Senzu Awakening (x1.5) stacked with Shenron Collective Wish server boost (up to x2).
+  const mult = Math.max(1, input.maxMultiplier) * SENZU_FUSION_BOOST_MULTIPLIER * 2;
   const message = Math.ceil(Math.max(0, input.messageMax) * mult + Math.max(0, input.regenXp));
   const voice = Math.ceil(Math.max(0, input.voicePerTick) * mult);
   // At most one gain per cooldown (never more than one per second), two voice ticks of margin.

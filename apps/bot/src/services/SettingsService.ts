@@ -1373,6 +1373,60 @@ export const SETTINGS_KEYS: SettingDef[] = [
     description: "Autoriser les partenaires de fusion à se prêter des Haricots Senzu.",
     default: true,
   },
+  {
+    key: "engage.",
+    type: "string",
+    category: "advanced",
+    description:
+      "Préfixe — état persistant des activités communautaires (raids, Dragon Balls, Guerre des Races, Budokai, collection, débats, défis).",
+    prefix: true,
+  },
+  {
+    key: "engage.raid.enabled",
+    type: "bool",
+    category: "features",
+    description: "Activer l'apparition automatique des Boss Mondiaux (raids collectifs).",
+    default: true,
+  },
+  {
+    key: "engage.raid.channel_id",
+    type: "snowflake",
+    category: "channels",
+    description: "Salon d'apparition des Boss Mondiaux et chasses Dragon Balls (défaut: salon annonces/commandes).",
+    default: "",
+  },
+  {
+    key: "engage.dragonball.drop_chance",
+    type: "float",
+    category: "features",
+    description: "Probabilité qu'une Dragon Ball apparaisse dans un salon actif sur un message (0 à 0.1).",
+    default: 0.008,
+    min: 0,
+    max: 0.25,
+  },
+  {
+    key: "engage.debate.enabled",
+    type: "bool",
+    category: "features",
+    description: "Activer la publication automatique du Débat Dragon Ball du Jour à 19 h Paris.",
+    default: true,
+  },
+  {
+    key: "engage.debate.channel_id",
+    type: "snowflake",
+    category: "channels",
+    description: "Salon du Débat Dragon Ball du Jour (défaut: salon annonces/général).",
+    default: "",
+  },
+  {
+    key: "engage.debate.hour_paris",
+    type: "int",
+    category: "features",
+    description: "Heure (Europe/Paris, 0..23) de publication du Débat Dragon Ball du Jour.",
+    default: 19,
+    min: 0,
+    max: 23,
+  },
 
   // ── Réplica PostgreSQL de l'état du bot ──────────────────────────
   {

@@ -23,6 +23,9 @@ import { ModerationService } from "~/services/ModerationService";
 import { SettingsService } from "~/services/SettingsService";
 import { RewardsProgressionService } from "~/services/RewardsProgressionService";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
+import { CommunityEventsService } from "~/services/CommunityEventsService";
+import { RaceWarService } from "~/services/RaceWarService";
+import type { RaceId } from "@aphrody/shenron-config/races";
 import { resolveDailyClaim } from "~/lib/daily-rewards";
 import { buildBundledActivityV2, buildCapsuleDropV2 } from "~/lib/notifications-v2";
 import { RARITY_META } from "~/lib/achievements-catalog";
@@ -45,6 +48,8 @@ export class MessageXPEvent {
     @inject(SettingsService) private settings: SettingsService,
     @inject(RewardsProgressionService) private rewards: RewardsProgressionService,
     @inject(FusionSynergyService) private fusionSynergy: FusionSynergyService,
+    @inject(CommunityEventsService) private communityEvents?: CommunityEventsService,
+    @inject(RaceWarService) private raceWar?: RaceWarService,
   ) {}
 
   @On({ event: "messageCreate" })
@@ -399,9 +404,23 @@ export class MessageXPEvent {
     const senzuFusion = await this.fusionSynergy
       .getActiveSenzuBoost(userId, now)
       .catch(() => ({ active: false, multiplier: 1, untilMs: null }));
-    gain = Math.floor(gain * boost.total * senzuFusion.multiplier) + regenBonusXp;
+    const serverBoost = this.communityEvents
+      ? await this.communityEvents
+          .getServerXpBoost(now)
+          .catch(() => ({ active: false, multiplier: 1, untilMs: null, label: null }))
+      : { active: false, multiplier: 1, untilMs: null, label: null };
+    gain =
+      Math.floor(gain * boost.total * senzuFusion.multiplier * serverBoost.multiplier) +
+      regenBonusXp;
 
     const res = await this.levels.addXP(userId, gain, { propagateFusion: true, source: "message" });
+    if (this.communityEvents) {
+      void this.communityEvents.recordWeeklyProgress("messages", 1, userId, now).catch(() => {});
+      void this.communityEvents.maybeSpawnDragonBallDrop(message.channel, now).catch(() => {});
+    }
+    if (this.raceWar && user.race) {
+      void this.raceWar.addRacePoints(user.race as RaceId, userId, 2, now).catch(() => {});
+    }
     if (res.levelUp) {
       const announce =
         (await resolveLevelChannel(message.client, message.guild ?? undefined)) ??

@@ -159,8 +159,54 @@ const PUBLIC_COMMAND_CATEGORIES: readonly CommandCategorySpec[] = [
     },
   },
   {
+    id: "events",
+    title: "☄️ Événements Collectifs, Guerre des Races & Collection",
+    commands: [
+      "raid",
+      "dragonballs",
+      "race-war",
+      "weekly-challenge",
+      "capsule-pull",
+      "capsule-box",
+      "chamber",
+      "debate",
+    ],
+    frDescriptions: {
+      raid: "Combattre le Boss Mondial en équipe (Genki Dama, Spéciale Race, Combo Fusion & Senzu)",
+      dragonballs: "Chasse aux 7 Dragon Balls & Vœu Collectif de Shenron (XP ×2, Zénis ou Senzu)",
+      "race-war": "Guerre des Races hebdomadaire (6 factions normalisées, +10 % Zénis pour les champions)",
+      "weekly-challenge": "Défi Communautaire de la semaine & coffre collectif (+1 500 Ƶ + 1 Senzu)",
+      "capsule-pull": "Invocation Capsule Corp 100 % Zénis (cartes N → LR ULTRA)",
+      "capsule-box": "Ta collection de cartes Capsule Corp & échanges entre membres",
+      chamber: "Salle de l'Esprit et du Temps : coffres 1 h / 3 h / 6 h de vocal continu",
+      debate: "Débat Dragon Ball du jour (vote Camp A / Camp B + 50 Ƶ & fil dédié)",
+    },
+  },
+  {
+    id: "dbgames",
+    title: "🥊 Combats Budokai & Jeux Dragon Ball Exclusifs",
+    commands: [
+      "duel",
+      "fusion-duel",
+      "budokai",
+      "dbdle",
+      "guess-episode",
+      "guess-technique",
+      "canon-quiz",
+    ],
+    frDescriptions: {
+      duel: "Combat Budokai PvP / IA au tour par tour (Ki, Ultime de race, mise Zéni & ELO)",
+      "fusion-duel": "Duel 2v2 entre deux Fusions avec rang de Synergie & Haricot Senzu en combat",
+      budokai: "Tenkaichi Budokai : tournois automatisés, arbre Canvas & paris Zénis",
+      dbdle: "DragonBalldle quotidien (façon Wordle) : devine le personnage mystère en 6 essais",
+      "guess-episode": "Devine l'épisode / la scène depuis une vraie frame HD progressive",
+      "guess-technique": "Identifier une technique Dragon Ball d'après sa citation de databook",
+      "canon-quiz": "Vrai ou Faux Canon : enchaîne les bonnes réponses sur le vrai canon Toriyama",
+    },
+  },
+  {
     id: "games",
-    title: "🎮 Mini-jeux & Divertissement",
+    title: "🎮 Mini-jeux Classiques & Détecteur",
     commands: ["arena", "pendu", "morpion", "pfc", "bingo", "scan", "saiyan", "villain"],
     frDescriptions: {
       arena: "Lancer Shenron Arena (quiz Budokai) dans ton salon vocal",
@@ -571,7 +617,7 @@ export function buildGuideNoticeMessages(input: GuideNoticeInput): BuiltGuideNot
       `🌐 **Boutique, Inventaire & Studio Carte de Profil :** tout se passe directement sur **[dragonballfr.com/shop](${siteUrl}/shop)** et sur ta page profil **[dragonballfr.com](${siteUrl})** *(fonds rognés, 10 voiles de bannière, 5 layouts, 7 cadres, 5 jauges Kikoha, 13 stats, 62 citations & Top 5 personnages — synchronisés en temps réel sur \`/profil\` et tes rôles Discord !)*`,
     ].join("\n"),
     image: { url: BANNER_COMMANDS },
-    fields: ["progression", "economy", "fusion", "games"].map((catId) => {
+    fields: ["progression", "economy", "fusion", "dbgames"].map((catId) => {
       const spec = PUBLIC_COMMAND_CATEGORIES.find((c) => c.id === catId)!;
       const lines = categoryLines.get(catId) ?? [];
       return {
@@ -582,7 +628,12 @@ export function buildGuideNoticeMessages(input: GuideNoticeInput): BuiltGuideNot
     }),
   };
 
-  const embedCmdsBFields: NonNullable<APIEmbed["fields"]> = ["wiki", "utility"].map((catId) => {
+  const embedCmdsBFields: NonNullable<APIEmbed["fields"]> = [
+    "events",
+    "games",
+    "wiki",
+    "utility",
+  ].map((catId) => {
     const spec = PUBLIC_COMMAND_CATEGORIES.find((c) => c.id === catId)!;
     const lines = categoryLines.get(catId) ?? [];
     return {
