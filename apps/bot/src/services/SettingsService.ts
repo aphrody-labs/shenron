@@ -854,6 +854,77 @@ export const SETTINGS_KEYS: SettingDef[] = [
     default: 60_000,
     min: 5_000,
   },
+  {
+    key: "vocal.enma_role_id",
+    type: "snowflake",
+    category: "roles",
+    description: "Rôle Jugé par Enma masqué des salons vocaux temporaires",
+    default: "1405635615827034194",
+  },
+
+  // ── Modération Pro & AutoMod ───────────────────────────────────
+  {
+    key: "mod.warn_auto_mute_at",
+    type: "int",
+    category: "moderation",
+    description: "Nombre de warns déclenchant un mute automatique (0 = désactivé)",
+    default: 3,
+    min: 0,
+    max: 10,
+  },
+  {
+    key: "automod.enabled",
+    type: "bool",
+    category: "moderation",
+    description: "Activer le bouclier AutoMod temps réel (phishing, flood, mentions de masse)",
+    default: true,
+  },
+  {
+    key: "automod.antispam_enabled",
+    type: "bool",
+    category: "moderation",
+    description: "Activer la protection anti-flood / messages dupliqués",
+    default: true,
+  },
+  {
+    key: "automod.ghostping_enabled",
+    type: "bool",
+    category: "moderation",
+    description: "Activer la détection de ghost-ping sur suppression rapide",
+    default: true,
+  },
+  {
+    key: "automod.antiraid_enabled",
+    type: "bool",
+    category: "moderation",
+    description: "Activer les alertes anti-raid sur vague d'arrivées",
+    default: true,
+  },
+  {
+    key: "automod.mass_mention_max",
+    type: "int",
+    category: "moderation",
+    description: "Nombre max de mentions dans un seul message avant sanction AutoMod",
+    default: 5,
+    min: 3,
+    max: 25,
+  },
+  {
+    key: "automod.raid_join_threshold",
+    type: "int",
+    category: "moderation",
+    description: "Nombre d'arrivées en 20s déclenchant une alerte anti-raid",
+    default: 8,
+    min: 4,
+    max: 50,
+  },
+  {
+    key: "welcome.card_enabled",
+    type: "bool",
+    category: "features",
+    description: "Envoyer une carte graphique Skia 2× de bienvenue dans le salon welcome",
+    default: true,
+  },
 
   // ── Tuning jeux ────────────────────────────────────────────────
   {

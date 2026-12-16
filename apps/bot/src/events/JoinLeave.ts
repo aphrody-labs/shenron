@@ -1,6 +1,16 @@
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
-import type { Client, Guild, GuildMember } from "discord.js";
+import {
+  ActionRowBuilder,
+  AttachmentBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  type Client,
+  type Guild,
+  type GuildMember,
+} from "discord.js";
+import { renderWelcomeCard } from "~/lib/welcome-card";
+import { GUIDE_NOTICE_DEFAULT_CHANNEL_ID } from "~/lib/guide-notice";
 import { LogService } from "~/services/LogService";
 import { InviteTracker } from "~/services/InviteTracker";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
@@ -140,19 +150,65 @@ export class JoinLeaveEvent {
       );
     await this.logs.send(member.client, "joinLeave", embed);
 
-    // Annonce publique (templatable depuis /messages du dashboard).
-    await this.msg.publish(
-      "welcome",
-      {
-        user: `<@${member.id}>`,
-        userName: member.user.username,
-        userId: member.id,
-        guildName: member.guild.name,
-        memberCount: member.guild.memberCount,
-        inviter: detected.inviterId ? `<@${detected.inviterId}>` : "—",
-      },
-      member.client,
-    );
+    // Carte de bienvenue Skia 2× (activée par défaut si un salon de bienvenue existe),
+    // avec repli automatique sur le template texte `welcome`.
+    const cardEnabled = await this.settings.getBool("welcome.card_enabled", true);
+    let sentCard = false;
+    if (cardEnabled && !jailedOnRejoin) {
+      try {
+        const welcomeCh = await this.msg.resolveChannel("channel.welcome", member.client);
+        if (welcomeCh) {
+          const inviterUser = detected.inviterId
+            ? await member.client.users.fetch(detected.inviterId).catch(() => null)
+            : null;
+          const png = await renderWelcomeCard({
+            username: member.user.username,
+            displayName: member.displayName,
+            avatarUrl: member.user.displayAvatarURL({ extension: "png", size: 256 }),
+            memberCount: member.guild.memberCount,
+            guildName: member.guild.name,
+            inviterName: inviterUser?.username ?? null,
+          });
+          const attachment = new AttachmentBuilder(png, { name: "bienvenue-dbfr.png" });
+          const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+            new ButtonBuilder()
+              .setStyle(ButtonStyle.Link)
+              .setLabel("Notice & Commandes")
+              .setEmoji("📖")
+              .setURL(`https://discord.com/channels/${member.guild.id}/${GUIDE_NOTICE_DEFAULT_CHANNEL_ID}`),
+            new ButtonBuilder()
+              .setStyle(ButtonStyle.Link)
+              .setLabel("dragonballfr.com")
+              .setEmoji("🐉")
+              .setURL("https://dragonballfr.com"),
+          );
+          await welcomeCh.send({
+            content: `Bienvenue parmi les guerriers de **${member.guild.name}**, <@${member.id}> ! 🐉`,
+            files: [attachment],
+            components: [row],
+          });
+          sentCard = true;
+        }
+      } catch {
+        sentCard = false;
+      }
+    }
+
+    if (!sentCard) {
+      // Annonce publique (templatable depuis /messages du dashboard).
+      await this.msg.publish(
+        "welcome",
+        {
+          user: `<@${member.id}>`,
+          userName: member.user.username,
+          userId: member.id,
+          guildName: member.guild.name,
+          memberCount: member.guild.memberCount,
+          inviter: detected.inviterId ? `<@${detected.inviterId}>` : "—",
+        },
+        member.client,
+      );
+    }
   }
 
   /**

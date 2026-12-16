@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: Apache-2.0
+import "./setup";
+import { describe, expect, test } from "bun:test";
+import { ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
+import { BackendClient } from "~/lib/backend-client";
+import { env } from "~/lib/env";
+import {
+  DEFAULT_ENMA_ROLE_ID,
+  VocalTempoService,
+  buildVocalControlPanel,
+  extractChannelIndex,
+  formatTempoChannelName,
+  pickLowestChannelIndex,
+} from "~/services/VocalTempoService";
+import {
+  RaidTracker,
+  SpamTracker,
+  detectMassMention,
+  detectScamLink,
+  isGhostPing,
+} from "~/events/AutoModShield";
+import {
+  KARIN_FLOORS,
+  computeGravityOverloadRisk,
+  computeGravityReward,
+  computeTowerStats,
+  renderGravityCard,
+  renderKarinTowerCard,
+} from "~/lib/level-games";
+import { renderWelcomeCard } from "~/lib/welcome-card";
+import { renderPollBar } from "~/commands/utility/ServerUtilities";
+import { TICKET_BANNER_URL, buildTicketPanelMessage } from "~/commands/ticket/Ticket";
+
+describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () => {
+  test("never puts creator username in channel name and picks lowest free #N", async () => {
+    const backend = BackendClient.withOptions({ transport: "direct", databaseUrl: "" });
+    const vts = new VocalTempoService(backend);
+
+    let createdPayload: Record<string, unknown> | undefined;
+    const guild = {
+      id: env.GUILD_ID,
+      members: { me: { id: "bot-1" } },
+      client: { user: { id: "bot-1" } },
+      channels: {
+        cache: new Map([
+          ["existing-1", { id: "existing-1", name: "🔊・Vocal #1" }],
+          ["existing-3", { id: "existing-3", name: "🐉・Sanctuaire #3" }],
+        ]),
+        fetch: async () => null,
+        create: async (opts: Record<string, unknown>) => {
+          createdPayload = opts;
+          return { id: "tempo-new", name: String(opts.name), type: ChannelType.GuildVoice, delete: async () => {} };
+        },
+      },
+    };
+    await backend.rpc("vocalTempo.create", { channelId: "existing-1", ownerId: "u-a" });
+    await backend.rpc("vocalTempo.create", { channelId: "existing-3", ownerId: "u-b" });
+
+    const owner = {
+      id: "owner-weird",
+      displayName: "xX_TrollPseudo999_Xx",
+      user: { username: "trolluser123", bot: false },
+    };
+
+    await vts.createFor(guild as never, owner as never, undefined);
+
+    const name = String(createdPayload?.name ?? "");
+    expect(name).toBe("🔊・Vocal #2");
+    expect(name.toLowerCase()).not.toContain("troll");
+    expect(name.toLowerCase()).not.toContain("pseudo");
+
+    const overwrites = createdPayload?.permissionOverwrites as Array<{
+      id: string;
+      type: number;
+      allow?: bigint | bigint[];
+      deny?: bigint | bigint[];
+    }>;
+    const byId = new Map(overwrites.map((o) => [o.id, o]));
+
+    // @everyone gets AttachFiles + EmbedLinks de facto
+    const everyone = byId.get(env.GUILD_ID);
+    expect(everyone).toBeDefined();
+    const evAllow = typeof everyone?.allow === "bigint" ? everyone.allow : 0n;
+    expect((evAllow & PermissionFlagsBits.AttachFiles) !== 0n).toBe(true);
+    expect((evAllow & PermissionFlagsBits.EmbedLinks) !== 0n).toBe(true);
+
+    // Jugé par Enma role is denied ViewChannel + Connect + SendMessages
+    const enma = byId.get(DEFAULT_ENMA_ROLE_ID);
+    expect(enma).toBeDefined();
+    expect(enma?.type).toBe(OverwriteType.Role);
+    const enmaDeny = typeof enma?.deny === "bigint" ? enma.deny : 0n;
+    expect((enmaDeny & PermissionFlagsBits.ViewChannel) !== 0n).toBe(true);
+    expect((enmaDeny & PermissionFlagsBits.Connect) !== 0n).toBe(true);
+    expect((enmaDeny & PermissionFlagsBits.SendMessages) !== 0n).toBe(true);
+
+    // Owner intentionally does NOT get ManageChannels so they cannot manually rename the channel
+    const ownerOw = byId.get("owner-weird");
+    expect(ownerOw).toBeDefined();
+    const ownerAllowArr = Array.isArray(ownerOw?.allow) ? ownerOw.allow : [];
+    expect(ownerAllowArr).not.toContain(PermissionFlagsBits.ManageChannels);
+  });
+
+  test("helpers pickLowestChannelIndex, formatTempoChannelName, extractChannelIndex & panel", () => {
+    expect(pickLowestChannelIndex([])).toBe(1);
+    expect(pickLowestChannelIndex(["🔊・Vocal #1", "⚡・Capsule #2"])).toBe(3);
+    expect(pickLowestChannelIndex(["🔊・Vocal #2", "⚡・Capsule #3"])).toBe(1);
+    expect(formatTempoChannelName("beerus", 4)).toBe("🔮・Temple Beerus #4");
+    expect(formatTempoChannelName("unknown", 2)).toBe("🔊・Vocal #2");
+    expect(extractChannelIndex("🌌・Planète Kaio #7")).toBe(7);
+
+    const panel = buildVocalControlPanel({
+      channelName: "🐉・Sanctuaire #1",
+      ownerId: "123",
+      locked: false,
+      hidden: false,
+      userLimit: 5,
+      themeId: "sanctuaire",
+    });
+    expect(panel.embeds?.length).toBe(1);
+    expect(panel.components?.length).toBe(5);
+  });
+});
+
+describe("Ticket Beerus Panel v2", () => {
+  test("uses permanent CDN Beerus banner and all 5 hierarchical buttons", () => {
+    expect(TICKET_BANNER_URL).toContain("cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png");
+    const msg = buildTicketPanelMessage();
+    expect(msg.embeds.length).toBeGreaterThanOrEqual(1);
+    expect(msg.embeds[0]?.data?.image?.url).toBe(TICKET_BANNER_URL);
+    expect(msg.components.length).toBe(2);
+  });
+});
+
+describe("AutoModShield detectors", () => {
+  test("detectScamLink blocks phishing URLs and allows official domains", () => {
+    expect(detectScamLink("Claim free nitro https://dlscord.gift/abc")).not.toBeNull();
+    expect(detectScamLink("Check https://steamcornmunity.com/trade")).not.toBeNull();
+    expect(detectScamLink("Visite https://dragonballfr.com/wiki")).toBeNull();
+    expect(detectScamLink("Rejoins https://discord.gg/dbfr")).toBeNull();
+  });
+
+  test("detectMassMention, SpamTracker, RaidTracker, and isGhostPing behave accurately", () => {
+    expect(detectMassMention(3, 2, 5)).toBe(true);
+    expect(detectMassMention(2, 1, 5)).toBe(false);
+
+    const spam = new SpamTracker();
+    for (let i = 0; i < 5; i++) {
+      expect(spam.record("u1", `msg ${i}`, 10_000 + i * 200)).toBeNull();
+    }
+    expect(spam.record("u1", "msg 5", 11_200)).toBe("flood");
+
+    const dupSpam = new SpamTracker();
+    expect(dupSpam.record("u2", "spam identique", 1_000)).toBeNull();
+    expect(dupSpam.record("u2", "spam identique", 2_000)).toBeNull();
+    expect(dupSpam.record("u2", "spam identique", 3_000)).toBeNull();
+    expect(dupSpam.record("u2", "spam identique", 4_000)).toBe("duplicate");
+
+    const raid = new RaidTracker();
+    for (let i = 0; i < 7; i++) {
+      expect(raid.recordJoin(50_000 + i * 500, 8, 20_000)).toBeNull();
+    }
+    expect(raid.recordJoin(54_000, 8, 20_000)).toBe(8);
+
+    expect(isGhostPing(1_000, 5_000, true)).toBe(true);
+    expect(isGhostPing(1_000, 25_000, true)).toBe(false);
+    expect(isGhostPing(1_000, 5_000, false)).toBe(false);
+  });
+});
+
+describe("Level-Linked Games, Poll Bar & Welcome Skia Card", () => {
+  test("Tour de Karin scales with Discord Level and renders valid PNG", async () => {
+    expect(KARIN_FLOORS.length).toBe(10);
+    const low = computeTowerStats(1, "saiyan", 0);
+    const high = computeTowerStats(15, "saiyan", 3);
+    expect(high.maxHp).toBeGreaterThan(low.maxHp);
+    expect(high.atk).toBeGreaterThan(low.atk);
+
+    const png = await renderKarinTowerCard({
+      id: "t1",
+      userId: "u1",
+      username: "Goku",
+      level: 10,
+      floor: KARIN_FLOORS[4]!,
+      playerHp: 1200,
+      playerMaxHp: 1800,
+      playerKi: 65,
+      stats: high,
+      bossHp: 900,
+      bossMaxHp: 1450,
+      turn: 3,
+      senzuUsed: false,
+      lastLog: "Final Kaméhaméha !",
+      status: "fighting",
+    });
+    expect(png.subarray(0, 4).toString("hex")).toBe("89504e47");
+  });
+
+  test("Gravity Room risk shrinks and rewards grow with Discord Level, and renders valid PNG", async () => {
+    const lowRisk = computeGravityOverloadRisk(100, 20, 20, 90);
+    const highRisk = computeGravityOverloadRisk(100, 20, 0, 90);
+    expect(lowRisk).toBeLessThan(highRisk);
+    expect(computeGravityReward(100, 15)).toBeGreaterThan(computeGravityReward(100, 1));
+
+    const png = await renderGravityCard({
+      id: "g1",
+      userId: "u1",
+      username: "Vegeta",
+      level: 12,
+      gravityG: 150,
+      stability: 68,
+      steps: 4,
+      senzuUsed: false,
+      protectedNext: false,
+      status: "active",
+      lastLog: "Palier 150 G maîtrisé !",
+    });
+    expect(png.subarray(0, 4).toString("hex")).toBe("89504e47");
+  });
+
+  test("Welcome Skia Card renders valid PNG and poll bar renders cleanly", async () => {
+    const png = await renderWelcomeCard({
+      username: "goku",
+      displayName: "Son Goku",
+      avatarUrl: null,
+      memberCount: 2450,
+      guildName: "Dragon Ball FR",
+      inviterName: "Omar",
+    });
+    expect(png.subarray(0, 4).toString("hex")).toBe("89504e47");
+    expect(renderPollBar(0.5, 10)).toBe("█████░░░░░");
+  });
+});

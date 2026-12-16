@@ -13,6 +13,7 @@ import { userTransformer } from "~/lib/slash-user";
 import {
   ApplicationCommandOptionType,
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   ButtonStyle,
   MessageFlags,
@@ -53,6 +54,82 @@ const CONTEXT_PROMPT: Record<TicketKind, string> = {
 const isTicketKind = (value: string): value is TicketKind =>
   (TICKET_KINDS as readonly string[]).includes(value);
 
+export const TICKET_BANNER_URL =
+  "https://cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png";
+
+export function buildTicketPanelMessage() {
+  const embed = brandedEmbed({
+    title: "🎫 CENTRE DE SUPPORT & TICKETS — DRAGON BALL FR",
+    description: [
+      "Besoin d'aide, d'un signalement ou envie de rejoindre l'équipe ? Sélectionne la catégorie adaptée ci-dessous pour ouvrir un **salon privé sécurisé** avec les membres habilités du staff.",
+      "",
+      "🔒 *Accès strictement cloisonné par hiérarchie : les signalements d'abus staff et candidatures ne sont visibles que par la Haute Direction & les Responsables Staff.*",
+    ].join("\n"),
+    footer: "Un ticket ouvert par catégorie · Transcription archivée automatiquement · dragonballfr.com",
+    timestamp: false,
+  })
+    .setImage(TICKET_BANNER_URL)
+    .addFields(
+      {
+        name: "🚨 Signaler un membre",
+        value: "Comportement, spam, harcèlement ou infraction\n*Accès : Helpeurs → Direction*",
+        inline: true,
+      },
+      {
+        name: "🛒 Support & Achats",
+        value: "Question générale, aide serveur ou achat\n*Accès : Helpeurs → Direction*",
+        inline: true,
+      },
+      {
+        name: "🏪 Boutique & Site",
+        value: "Problème dragonballfr.com, profil ou rôle\n*Accès : Modérateurs → Direction*",
+        inline: true,
+      },
+      {
+        name: "⚠️ Abus de Permission",
+        value: "Signalement confidentiel visant un staff\n*Accès : Resp. Staff & Direction*",
+        inline: true,
+      },
+      {
+        name: "📝 Candidature Staff",
+        value: "Postuler pour rejoindre l'équipe DBFR\n*Accès : Resp. Staff & Direction*",
+        inline: true,
+      },
+    );
+
+  const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId("ticket:open:report")
+      .setLabel("Signaler")
+      .setEmoji("🚨")
+      .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId("ticket:open:achat")
+      .setLabel("Support & Achats")
+      .setEmoji("🛒")
+      .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId("ticket:open:shop")
+      .setLabel("Boutique & Site")
+      .setEmoji("🏪")
+      .setStyle(ButtonStyle.Secondary),
+  );
+  const row2 = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId("ticket:open:abus")
+      .setLabel("Abus Staff (Confidentiel)")
+      .setEmoji("⚠️")
+      .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId("ticket:open:staff")
+      .setLabel("Candidature Staff")
+      .setEmoji("📝")
+      .setStyle(ButtonStyle.Success),
+  );
+
+  return { embeds: [embed], components: [row1, row2] };
+}
+
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly, FeatureEnabled("features.tickets", "Le système de tickets"))
@@ -72,49 +149,7 @@ export class TicketCommands {
   })
   @Guard(AdminOnly)
   async publishPanel(interaction: CommandInteraction) {
-    const embed = brandedEmbed({
-      title: "🎫 Ouvrir un ticket",
-      description:
-        "Cliquez sur le bouton correspondant à votre besoin. Un salon privé sera créé avec l'équipe.",
-      footer: "Un ticket ouvert par type et par membre",
-      timestamp: false,
-    }).addFields(
-      { name: "🚨 Signaler", value: "Signaler un comportement", inline: true },
-      { name: "🛒 Achat", value: "Question sur un achat", inline: true },
-      { name: "🏪 Shop", value: "Problème shop / custom", inline: true },
-      { name: "⚠️ Abus de perm", value: "Rapport staff", inline: true },
-      { name: "📝 Candidature staff", value: "Rejoindre l'équipe", inline: true },
-    );
-
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId("ticket:open:report")
-        .setLabel("Signaler")
-        .setEmoji("🚨")
-        .setStyle(ButtonStyle.Danger),
-      new ButtonBuilder()
-        .setCustomId("ticket:open:achat")
-        .setLabel("Achat")
-        .setEmoji("🛒")
-        .setStyle(ButtonStyle.Primary),
-      new ButtonBuilder()
-        .setCustomId("ticket:open:shop")
-        .setLabel("Shop")
-        .setEmoji("🏪")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId("ticket:open:abus")
-        .setLabel("Abus de perm")
-        .setEmoji("⚠️")
-        .setStyle(ButtonStyle.Danger),
-      new ButtonBuilder()
-        .setCustomId("ticket:open:staff")
-        .setLabel(TICKET_KIND_LABELS.staff)
-        .setEmoji("📝")
-        .setStyle(ButtonStyle.Success),
-    );
-
-    await interaction.reply({ embeds: [embed], components: [row] });
+    await interaction.reply(buildTicketPanelMessage());
   }
 
   // Bouton Ouvrir → affiche la modal de contexte
@@ -196,6 +231,62 @@ export class TicketCommands {
     await this.logs.send(interaction.client, "ticket", embed);
   }
 
+  // Bouton Prendre en charge (Claim) dans le ticket
+  @ButtonComponent({ id: "ticket:claim" })
+  async claimButton(interaction: ButtonInteraction) {
+    if (!interaction.channel || !interaction.guild) return;
+    const channel = interaction.channel as TextChannel;
+    const ticket = await this.tickets.findByChannel(channel.id);
+    if (!ticket || ticket.closed) {
+      await interaction.reply({
+        embeds: [warningEmbed("Ticket indisponible", "Ce ticket est déjà fermé ou introuvable.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    if (interaction.user.id === ticket.ownerId) {
+      await interaction.reply({
+        embeds: [warningEmbed("Réservé au staff", "Seul un membre de l'équipe peut prendre en charge ce ticket.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await this.settings.set(`engage.ticket.claimed.${channel.id}`, interaction.user.id).catch(() => {});
+    await channel
+      .setTopic(`Ticket ${ticket.kind} · <@${ticket.ownerId}> · Pris en charge par ${interaction.user.username}`)
+      .catch(() => {});
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          "Ticket pris en charge",
+          `✋ <@${interaction.user.id}> s'occupe désormais de ce ticket.`,
+        ),
+      ],
+    });
+  }
+
+  // Bouton Transcription manuelle dans le ticket
+  @ButtonComponent({ id: "ticket:transcript" })
+  async transcriptButton(interaction: ButtonInteraction) {
+    if (!interaction.channel || !interaction.guild) return;
+    const channel = interaction.channel as TextChannel;
+    const ticket = await this.tickets.findByChannel(channel.id);
+    if (!ticket) {
+      await interaction.reply({
+        embeds: [errorEmbed("Pas un ticket", "Ce salon n'est pas un ticket.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const buf = await this.tickets.buildTranscript(channel, ticket);
+    const file = new AttachmentBuilder(buf, { name: `transcript-${channel.name}.txt` });
+    await interaction.editReply({
+      content: "📄 Voici la transcription complète de ce ticket :",
+      files: [file],
+    });
+  }
+
   // Bouton Fermer dans le ticket
   @ButtonComponent({ id: "ticket:close" })
   async closeButton(interaction: ButtonInteraction) {
@@ -230,6 +321,7 @@ export class TicketCommands {
       });
       return;
     }
+    const transcriptBuf = await this.tickets.buildTranscript(channel, ticket).catch(() => null);
     const closeDelayMs = await this.settings
       .getInt("game.ticket.close_delay_ms", 10_000)
       .catch(() => 10_000);
@@ -238,7 +330,7 @@ export class TicketCommands {
       embeds: [
         brandedEmbed({
           title: "🔒 Ticket fermé",
-          description: `Fermé par <@${interaction.user.id}>. Suppression du salon dans **${closeSec} s**.`,
+          description: `Fermé par <@${interaction.user.id}>. Transcription archivée — suppression du salon dans **${closeSec} s**.`,
           kind: "muted",
         }),
       ],
@@ -247,7 +339,8 @@ export class TicketCommands {
       void channel.delete(`ticket closed by ${interaction.user.username}`).catch(() => {});
     }, closeDelayMs);
 
-    const embed = this.logs.makeEmbed("Ticket fermé", 0x6b7280).addFields(
+    const claimedBy = await this.settings.getRaw(`engage.ticket.claimed.${channel.id}`).catch(() => null);
+    const embed = this.logs.makeEmbed("Ticket fermé · Archive", 0x6b7280).addFields(
       { name: "Fermé par", value: `<@${interaction.user.id}>`, inline: true },
       { name: "Ouvert par", value: `<@${ticket.ownerId}>`, inline: true },
       {
@@ -255,9 +348,25 @@ export class TicketCommands {
         value: isTicketKind(ticket.kind) ? TICKET_KIND_LABELS[ticket.kind] : ticket.kind,
         inline: true,
       },
+      ...(claimedBy ? [{ name: "Pris en charge par", value: `<@${claimedBy}>`, inline: true }] : []),
       { name: "Salon", value: `#${channel.name}` },
     );
-    await this.logs.send(interaction.client, "ticket", embed);
+    const logChannelId = await this.settings.getSnowflake("channel.log_ticket");
+    if (transcriptBuf && logChannelId) {
+      const logCh = await interaction.client.channels.fetch(logChannelId).catch(() => null);
+      if (logCh && logCh.isTextBased() && "send" in logCh) {
+        await logCh
+          .send({
+            embeds: [embed],
+            files: [new AttachmentBuilder(transcriptBuf, { name: `transcript-${channel.name}.txt` })],
+          })
+          .catch(() => {});
+      } else {
+        await this.logs.send(interaction.client, "ticket", embed);
+      }
+    } else {
+      await this.logs.send(interaction.client, "ticket", embed);
+    }
   }
 
   // /close

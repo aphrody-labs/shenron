@@ -1,18 +1,67 @@
 import { injectable, inject } from "tsyringe";
-import { Bot, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
+import {
+  Bot,
+  ButtonComponent,
+  Discord,
+  Guard,
+  ModalComponent,
+  SelectMenuComponent,
+  Slash,
+  SlashChoice,
+  SlashOption,
+} from "discordx";
 import { userTransformer } from "~/lib/slash-user";
 import {
+  ActionRowBuilder,
   ApplicationCommandOptionType,
   ChannelType,
   MessageFlags,
+  ModalBuilder,
+  PermissionFlagsBits,
+  TextInputBuilder,
+  TextInputStyle,
+  type ButtonInteraction,
   type CommandInteraction,
   type EmbedBuilder,
+  type GuildMember,
+  type ModalSubmitInteraction,
+  type StringSelectMenuInteraction,
   type User,
+  type UserSelectMenuInteraction,
+  type VoiceChannel,
 } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
-import { VocalTempoService } from "~/services/VocalTempoService";
+import {
+  VocalTempoService,
+  buildVocalControlPanel,
+  extractChannelIndex,
+  formatTempoChannelName,
+  resolveVocalTheme,
+} from "~/services/VocalTempoService";
 import { errorEmbed, successEmbed } from "~/lib/embeds";
 import { logger } from "~/lib/logger";
+
+type VocAction =
+  | "kick"
+  | "ban"
+  | "unban"
+  | "panel"
+  | "lock"
+  | "unlock"
+  | "hide"
+  | "show"
+  | "claim"
+  | "transfer";
+
+function isChannelLocked(channel: VoiceChannel): boolean {
+  const ow = channel.permissionOverwrites?.cache?.get(channel.guild.id);
+  return Boolean(ow?.deny?.has(PermissionFlagsBits.Connect));
+}
+
+function isChannelHidden(channel: VoiceChannel): boolean {
+  const ow = channel.permissionOverwrites?.cache?.get(channel.guild.id);
+  return Boolean(ow?.deny?.has(PermissionFlagsBits.ViewChannel));
+}
 
 @Discord()
 @Bot("shenron")
@@ -21,32 +70,111 @@ import { logger } from "~/lib/logger";
 export class VocalCommands {
   constructor(@inject(VocalTempoService) private vts: VocalTempoService) {}
 
-  private async refuse(interaction: CommandInteraction, embed: EmbedBuilder) {
+  private async refuse(
+    interaction:
+      | CommandInteraction
+      | ButtonInteraction
+      | StringSelectMenuInteraction
+      | UserSelectMenuInteraction
+      | ModalSubmitInteraction,
+    embed: EmbedBuilder,
+  ) {
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }
 
-  @Slash({ name: "voc", description: "Gérer votre vocal temporaire" })
+  private async resolveOwnedTempo(
+    interaction:
+      | ButtonInteraction<"cached">
+      | StringSelectMenuInteraction<"cached">
+      | UserSelectMenuInteraction<"cached">
+      | ModalSubmitInteraction<"cached">,
+    opts: { allowClaim?: boolean } = {},
+  ): Promise<{ channel: VoiceChannel; ownerId: string } | null> {
+    const channel = interaction.member.voice?.channel;
+    if (!channel || channel.type !== ChannelType.GuildVoice) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Pas en vocal", "Tu dois être connecté dans le salon vocal temporaire."),
+      );
+      return null;
+    }
+    const ownerId = await this.vts.ownerOf(channel.id);
+    if (!ownerId) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Vocal permanent", "Ce salon n'est pas un vocal temporaire."),
+      );
+      return null;
+    }
+    if (!opts.allowClaim && ownerId !== interaction.user.id) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Accès refusé", `Seul <@${ownerId}> peut gérer ce vocal temporaire.`),
+      );
+      return null;
+    }
+    return { channel, ownerId };
+  }
+
+  private async refreshPanelMessage(
+    message: { edit: (payload: Record<string, unknown>) => Promise<unknown> } | null | undefined,
+    channel: VoiceChannel,
+    ownerId: string,
+  ): Promise<void> {
+    if (!message || typeof message.edit !== "function") return;
+    const prefs = await this.vts.getUserPrefs(ownerId);
+    const panel = buildVocalControlPanel({
+      channelName: channel.name,
+      ownerId,
+      locked: isChannelLocked(channel),
+      hidden: isChannelHidden(channel),
+      userLimit: channel.userLimit ?? 0,
+      themeId: prefs.themeId,
+    });
+    await message.edit({ embeds: panel.embeds, components: panel.components }).catch(() => null);
+  }
+
+  private async setEveryoneVisibility(
+    channel: VoiceChannel,
+    patch: { Connect?: boolean | null; ViewChannel?: boolean | null },
+  ): Promise<void> {
+    // Always preserve de-facto AttachFiles & EmbedLinks on @everyone.
+    await channel.permissionOverwrites.edit(channel.guild.id, {
+      ...patch,
+      AttachFiles: true,
+      EmbedLinks: true,
+    });
+  }
+
+  @Slash({ name: "voc", description: "Gérer ton salon vocal temporaire" })
   async voc(
     @SlashChoice({ name: "kick", value: "kick" })
     @SlashChoice({ name: "ban", value: "ban" })
     @SlashChoice({ name: "unban", value: "unban" })
+    @SlashChoice({ name: "panel", value: "panel" })
+    @SlashChoice({ name: "lock", value: "lock" })
+    @SlashChoice({ name: "unlock", value: "unlock" })
+    @SlashChoice({ name: "hide", value: "hide" })
+    @SlashChoice({ name: "show", value: "show" })
+    @SlashChoice({ name: "claim", value: "claim" })
+    @SlashChoice({ name: "transfer", value: "transfer" })
     @SlashOption({
       name: "action",
-      description: "kick/ban/unban",
+      description: "Action à effectuer sur ton vocal temporaire",
       type: ApplicationCommandOptionType.String,
       required: true,
     })
-    action: "kick" | "ban" | "unban",
+    action: VocAction,
     @SlashOption(
       {
         name: "membre",
-        description: "Membre",
+        description: "Membre ciblé (requis pour kick/ban/unban/transfer)",
         type: ApplicationCommandOptionType.User,
-        required: true,
+        required: false,
       },
       userTransformer,
     )
-    target: User,
+    target: User | undefined,
     interaction: CommandInteraction,
   ) {
     if (!interaction.inCachedGuild()) return;
@@ -66,6 +194,37 @@ export class VocalCommands {
       );
       return;
     }
+
+    if (action === "claim") {
+      if (ownerId === interaction.user.id) {
+        await this.refuse(
+          interaction,
+          errorEmbed("Déjà propriétaire", "Tu es déjà propriétaire de ce salon vocal."),
+        );
+        return;
+      }
+      if (channel.members.has(ownerId)) {
+        await this.refuse(
+          interaction,
+          errorEmbed(
+            "Propriétaire présent",
+            `<@${ownerId}> est encore dans le vocal. Tu ne peux le revendiquer qu'après son départ.`,
+          ),
+        );
+        return;
+      }
+      await this.vts.transferOwner(channel, ownerId, interaction.user.id);
+      await interaction.reply({
+        embeds: [
+          successEmbed(
+            "Vocal revendiqué",
+            `Tu es désormais propriétaire de ${channel}.`,
+          ),
+        ],
+      });
+      return;
+    }
+
     if (ownerId !== interaction.user.id) {
       await this.refuse(
         interaction,
@@ -73,6 +232,63 @@ export class VocalCommands {
       );
       return;
     }
+
+    if (action === "panel") {
+      const prefs = await this.vts.getUserPrefs(ownerId);
+      const panel = buildVocalControlPanel({
+        channelName: channel.name,
+        ownerId,
+        locked: isChannelLocked(channel),
+        hidden: isChannelHidden(channel),
+        userLimit: channel.userLimit ?? 0,
+        themeId: prefs.themeId,
+      });
+      await interaction.reply({ embeds: panel.embeds, components: panel.components });
+      return;
+    }
+
+    if (action === "lock" || action === "unlock") {
+      const locked = action === "lock";
+      await this.setEveryoneVisibility(channel, { Connect: locked ? false : null });
+      await interaction.reply({
+        embeds: [
+          successEmbed(
+            locked ? "Vocal verrouillé" : "Vocal déverrouillé",
+            locked
+              ? `${channel} est maintenant verrouillé. Utilise le panneau pour autoriser des membres.`
+              : `${channel} est de nouveau ouvert à tous les membres autorisés.`,
+          ),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    if (action === "hide" || action === "show") {
+      const hidden = action === "hide";
+      await this.setEveryoneVisibility(channel, { ViewChannel: hidden ? false : null });
+      await interaction.reply({
+        embeds: [
+          successEmbed(
+            hidden ? "Vocal masqué" : "Vocal visible",
+            hidden
+              ? `${channel} est désormais masqué pour les autres membres.`
+              : `${channel} est de nouveau visible dans la catégorie.`,
+          ),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    if (!target) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Membre requis", `Précise un membre pour l'action \`${action}\`.`),
+      );
+      return;
+    }
+
     // The owner keeps their own vocal; the bot must stay able to manage it.
     if (target.id === interaction.user.id || target.id === interaction.client.user.id) {
       await this.refuse(
@@ -82,6 +298,23 @@ export class VocalCommands {
       return;
     }
     const targetMember = await interaction.guild.members.fetch(target.id).catch(() => null);
+
+    if (action === "transfer") {
+      if (targetMember?.voice.channelId !== channel.id || target.bot) {
+        await this.refuse(
+          interaction,
+          errorEmbed("Membre absent", `${target} doit être présent dans ton vocal (et ne pas être un bot).`),
+        );
+        return;
+      }
+      await this.vts.transferOwner(channel, ownerId, target.id);
+      await interaction.reply({
+        embeds: [
+          successEmbed("Propriété transférée", `${target} est maintenant propriétaire de ${channel}.`),
+        ],
+      });
+      return;
+    }
 
     if (action === "kick") {
       if (targetMember?.voice.channelId !== channel.id) {
@@ -148,6 +381,248 @@ export class VocalCommands {
     });
     await interaction.reply({
       embeds: [successEmbed("Débanni du vocal", `${target} peut de nouveau rejoindre.`)],
+    });
+  }
+
+  // ── Interactive Control Panel Handlers ─────────────────────────────────
+
+  @ButtonComponent({ id: "voc:lock" })
+  async onLockButton(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const nextLocked = !isChannelLocked(ctx.channel);
+    await this.setEveryoneVisibility(ctx.channel, { Connect: nextLocked ? false : null });
+    await this.refreshPanelMessage(interaction.message, ctx.channel, ctx.ownerId);
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          nextLocked ? "Salon verrouillé" : "Salon déverrouillé",
+          nextLocked
+            ? "Personne ne peut rejoindre sans ton autorisation."
+            : "Le salon est de nouveau ouvert.",
+        ),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @ButtonComponent({ id: "voc:hide" })
+  async onHideButton(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const nextHidden = !isChannelHidden(ctx.channel);
+    await this.setEveryoneVisibility(ctx.channel, { ViewChannel: nextHidden ? false : null });
+    await this.refreshPanelMessage(interaction.message, ctx.channel, ctx.ownerId);
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          nextHidden ? "Salon masqué" : "Salon visible",
+          nextHidden
+            ? "Le salon n'apparaît plus dans la liste publique."
+            : "Le salon est de nouveau visible.",
+        ),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @ButtonComponent({ id: "voc:limit" })
+  async onLimitButton(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const modal = new ModalBuilder()
+      .setCustomId("voc:limit:modal")
+      .setTitle("Limite de membres du vocal");
+    const input = new TextInputBuilder()
+      .setCustomId("limit")
+      .setLabel("Nombre max de membres (0 = illimité, max 99)")
+      .setStyle(TextInputStyle.Short)
+      .setRequired(true)
+      .setPlaceholder("Ex : 5 (ou 0 pour illimité)")
+      .setValue(String(ctx.channel.userLimit ?? 0))
+      .setMaxLength(2);
+    modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+    await interaction.showModal(modal);
+  }
+
+  @ModalComponent({ id: "voc:limit:modal" })
+  async onLimitModal(interaction: ModalSubmitInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const raw = interaction.fields.getTextInputValue("limit").trim();
+    const limit = Number.parseInt(raw, 10);
+    if (!Number.isInteger(limit) || limit < 0 || limit > 99) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Valeur invalide", "Entre un nombre entier entre **0** (illimité) et **99**."),
+      );
+      return;
+    }
+    await ctx.channel.setUserLimit(limit, `voc tempo limit by ${interaction.user.id}`);
+    await this.vts.saveUserPrefs(ctx.ownerId, { userLimit: limit });
+    await this.refreshPanelMessage(interaction.message, ctx.channel, ctx.ownerId);
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          "Limite mise à jour",
+          limit === 0 ? "Limite retirée (**illimitée**)." : `Limite fixée à **${limit}** membres.`,
+        ),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @ButtonComponent({ id: "voc:claim" })
+  async onClaimButton(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction, { allowClaim: true });
+    if (!ctx) return;
+    if (ctx.ownerId === interaction.user.id) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Déjà propriétaire", "Tu es déjà le propriétaire de ce vocal."),
+      );
+      return;
+    }
+    if (ctx.channel.members.has(ctx.ownerId)) {
+      await this.refuse(
+        interaction,
+        errorEmbed(
+          "Propriétaire présent",
+          `<@${ctx.ownerId}> est encore connecté. Tu pourras revendiquer le salon s'il quitte.`,
+        ),
+      );
+      return;
+    }
+    await this.vts.transferOwner(ctx.channel, ctx.ownerId, interaction.user.id);
+    await this.refreshPanelMessage(interaction.message, ctx.channel, interaction.user.id);
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          "Propriété revendiquée",
+          `<@${interaction.user.id}> gère désormais ${ctx.channel}.`,
+        ),
+      ],
+    });
+  }
+
+  @SelectMenuComponent({ id: "voc:theme" })
+  async onThemeSelect(interaction: StringSelectMenuInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const themeId = interaction.values[0];
+    const theme = resolveVocalTheme(themeId);
+    const index = extractChannelIndex(ctx.channel.name);
+    const nextName = formatTempoChannelName(theme.id, index);
+    await ctx.channel.setName(nextName, `voc tempo theme ${theme.id}`).catch(() => null);
+    await this.vts.saveUserPrefs(ctx.ownerId, { themeId: theme.id });
+    await this.refreshPanelMessage(interaction.message, ctx.channel, ctx.ownerId);
+    await interaction.reply({
+      embeds: [
+        successEmbed("Thème appliqué", `Ton salon s'appelle désormais **${nextName}** (mémorisé pour tes prochains vocaux).`),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @SelectMenuComponent({ id: "voc:allow" })
+  async onAllowSelect(interaction: UserSelectMenuInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const targetId = interaction.values[0];
+    if (!targetId || targetId === interaction.user.id) {
+      await this.refuse(interaction, errorEmbed("Cible invalide", "Sélectionne un autre membre."));
+      return;
+    }
+    const enmaRoleId = await this.vts.resolveEnmaRoleId();
+    const targetMember: GuildMember | null = await interaction.guild.members
+      .fetch(targetId)
+      .catch(() => null);
+    if (enmaRoleId && targetMember?.roles.cache.has(enmaRoleId)) {
+      await this.refuse(
+        interaction,
+        errorEmbed(
+          "Accès interdit par Enma",
+          `<@${targetId}> porte le rôle **Jugé par Enma** et ne peut pas accéder aux vocaux temporaires.`,
+        ),
+      );
+      return;
+    }
+    await this.vts.unbanUser(ctx.ownerId, targetId);
+    await ctx.channel.permissionOverwrites.edit(targetId, {
+      ViewChannel: true,
+      Connect: true,
+      AttachFiles: true,
+      EmbedLinks: true,
+    });
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          "Membre autorisé",
+          `<@${targetId}> peut voir et rejoindre ${ctx.channel} (même verrouillé ou masqué).`,
+        ),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @SelectMenuComponent({ id: "voc:ban" })
+  async onBanSelect(interaction: UserSelectMenuInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const targetId = interaction.values[0];
+    if (!targetId || targetId === interaction.user.id || targetId === interaction.client.user.id) {
+      await this.refuse(interaction, errorEmbed("Cible invalide", "Choisis un autre membre."));
+      return;
+    }
+    await this.vts.banUser(ctx.ownerId, targetId);
+    await ctx.channel.permissionOverwrites.edit(targetId, { Connect: false }).catch(() => null);
+    const targetMember = await interaction.guild.members.fetch(targetId).catch(() => null);
+    if (targetMember?.voice.channelId === ctx.channel.id) {
+      await targetMember.voice.disconnect("voc tempo panel ban").catch(() => null);
+    }
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          "Membre expulsé & banni",
+          `<@${targetId}> a été exclu et banni de tes vocaux temporaires.`,
+        ),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  @SelectMenuComponent({ id: "voc:transfer" })
+  async onTransferSelect(interaction: UserSelectMenuInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const ctx = await this.resolveOwnedTempo(interaction);
+    if (!ctx) return;
+    const targetId = interaction.values[0];
+    if (!targetId || targetId === interaction.user.id || targetId === interaction.client.user.id) {
+      await this.refuse(interaction, errorEmbed("Cible invalide", "Choisis un autre membre."));
+      return;
+    }
+    const targetMember = await interaction.guild.members.fetch(targetId).catch(() => null);
+    if (!targetMember || targetMember.user.bot || targetMember.voice.channelId !== ctx.channel.id) {
+      await this.refuse(
+        interaction,
+        errorEmbed("Membre absent", `<@${targetId}> doit être dans le salon vocal (et ne pas être un bot).`),
+      );
+      return;
+    }
+    await this.vts.transferOwner(ctx.channel, ctx.ownerId, targetId);
+    await this.refreshPanelMessage(interaction.message, ctx.channel, targetId);
+    await interaction.reply({
+      embeds: [
+        successEmbed("Propriété transférée", `<@${targetId}> gère désormais ${ctx.channel}.`),
+      ],
     });
   }
 }

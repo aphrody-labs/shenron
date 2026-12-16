@@ -117,12 +117,26 @@ export class TicketService {
       { name: "Type", value: TICKET_KIND_LABELS[kind], inline: true },
     );
 
+    const claimBtn = new ButtonBuilder()
+      .setCustomId("ticket:claim")
+      .setLabel("Prendre en charge")
+      .setStyle(ButtonStyle.Primary)
+      .setEmoji("✋");
+    const transcriptBtn = new ButtonBuilder()
+      .setCustomId("ticket:transcript")
+      .setLabel("Transcription")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji("📄");
     const closeBtn = new ButtonBuilder()
       .setCustomId("ticket:close")
       .setLabel("Fermer")
       .setStyle(ButtonStyle.Danger)
       .setEmoji("🔒");
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(closeBtn);
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      claimBtn,
+      transcriptBtn,
+      closeBtn,
+    );
 
     if (ticketRender?.enabled !== false) {
       await channel
@@ -220,6 +234,35 @@ export class TicketService {
         })
         .catch((err) => logger.warn({ err, roleId, channelId }, "ticket access role: edit failed"));
     }
+  }
+
+  /** Builds a clean plain-text transcript of the last 100 messages in a ticket channel. */
+  async buildTranscript(channel: TextChannel, ticket: TicketRow): Promise<Buffer> {
+    const fetched = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    const msgs = fetched
+      ? [...fetched.values()].toSorted((a, b) => a.createdTimestamp - b.createdTimestamp)
+      : [];
+    const header = [
+      `=== TRANSCRIPTION TICKET #${channel.name} ===`,
+      `Type : ${TICKET_KIND_LABELS[ticket.kind as TicketKind] ?? ticket.kind}`,
+      `Ouvert par : ${ticket.ownerId}`,
+      `Date d'ouverture : ${ticket.createdAt.toISOString()}`,
+      `Contexte : ${ticket.context ?? "Aucun"}`,
+      `Messages enregistrés : ${msgs.length}`,
+      "=".repeat(50),
+      "",
+    ];
+    const body = msgs.map((m) => {
+      const ts = new Date(m.createdTimestamp).toISOString().replace("T", " ").slice(0, 19);
+      const author = `${m.author?.username ?? "inconnu"} (${m.author?.id ?? "?"})`;
+      const att =
+        m.attachments.size > 0
+          ? ` [Pièces jointes: ${[...m.attachments.values()].map((a) => a.url).join(", ")}]`
+          : "";
+      const text = (m.content || "").replace(/\r?\n/g, " | ");
+      return `[${ts} UTC] ${author}: ${text || "(embed/composant)"}${att}`;
+    });
+    return Buffer.from([...header, ...body].join("\n"), "utf8");
   }
 
   async close(channelId: string, closerId: string): Promise<boolean> {

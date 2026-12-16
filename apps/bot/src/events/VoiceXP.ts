@@ -2,7 +2,7 @@ import { injectable, inject } from "tsyringe";
 import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import type { Client, Guild, GuildMember, VoiceBasedChannel } from "discord.js";
 import { LevelService } from "~/services/LevelService";
-import { VocalTempoService } from "~/services/VocalTempoService";
+import { VocalTempoService, buildVocalControlPanel } from "~/services/VocalTempoService";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
@@ -519,6 +519,23 @@ export class VoiceXPEvent {
         await tempo.delete("Vocal tempo creator left").catch(() => {});
         await this.vts.remove(tempo.id);
         return;
+      }
+      if (typeof tempo.send === "function") {
+        const prefs = await this.vts.getUserPrefs(member.id);
+        await tempo
+          .send(
+            buildVocalControlPanel({
+              channelName: tempo.name,
+              ownerId: member.id,
+              locked: false,
+              hidden: false,
+              userLimit: tempo.userLimit ?? prefs.userLimit,
+              themeId: prefs.themeId,
+            }),
+          )
+          .catch((err) => {
+            logger.warn({ err, channelId: tempo.id }, "Failed to post vocal tempo control panel");
+          });
       }
       await this.msg.publish(
         "vocal_tempo_created",

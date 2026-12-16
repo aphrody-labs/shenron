@@ -129,20 +129,59 @@ export class ModerationCommands {
 
     await this.mod.addWarn(target.id, interaction.user.id, reason);
     const count = await this.mod.countWarns(target.id);
+    const extraFields: APIEmbedField[] = [
+      { name: "Total warns actifs", value: String(count), inline: true },
+    ];
+
+    // Automatic warn escalation (3 warns -> 1h mute, 5 -> 24h mute, 7+ -> staff alert).
+    let escalationNote: string | null = null;
+    try {
+      const { SettingsService } = await import("~/services/SettingsService");
+      const settings = container.isRegistered(SettingsService)
+        ? container.resolve(SettingsService)
+        : null;
+      const autoMuteAt = settings ? await settings.getInt("mod.warn_auto_mute_at", 3) : 3;
+      if (autoMuteAt > 0 && count >= autoMuteAt) {
+        const autoMember = checked.member;
+        if (count >= autoMuteAt + 4) {
+          escalationNote = `⚠️ Seuil critique (${count} warns) — révision ban/cachot recommandée`;
+        } else if (count >= autoMuteAt + 2 && autoMember?.moderatable) {
+          const ms = 24 * 3_600_000;
+          await autoMember.timeout(ms, `Escalade auto (${count} warns)`).catch(() => null);
+          await this.mod.log("MUTE", target.id, "bot", `Escalade auto (${count} warns)`, {
+            durationMs: ms,
+          });
+          escalationNote = "🔇 Escalade automatique : **Mute 24h** appliqué";
+        } else if (count === autoMuteAt && autoMember?.moderatable) {
+          const ms = 3_600_000;
+          await autoMember.timeout(ms, `Escalade auto (${count} warns)`).catch(() => null);
+          await this.mod.log("MUTE", target.id, "bot", `Escalade auto (${count} warns)`, {
+            durationMs: ms,
+          });
+          escalationNote = "🔇 Escalade automatique : **Mute 1h** appliqué";
+        }
+      }
+    } catch {
+      // Non-fatal in minimal unit-test container setups.
+    }
+    if (escalationNote) {
+      extraFields.push({ name: "Escalade auto", value: escalationNote, inline: false });
+    }
+
     const dmDelivered = await notifySanction({
       target,
       moderator: interaction.user,
       kind: "warn",
       guildName: interaction.guild.name,
       reason,
-      footer: `Tu as ${count} avertissement(s) actif(s).`,
+      footer: `Tu as ${count} avertissement(s) actif(s).${escalationNote ? " Sanction automatique appliquée." : ""}`,
     });
     await this.announce(interaction, {
       target,
       action: "warn",
       reason,
       dmDelivered,
-      fields: [{ name: "Total warns actifs", value: String(count), inline: true }],
+      fields: extraFields,
     });
   }
 
@@ -1178,6 +1217,38 @@ export class ModerationCommands {
         .slice(0, 5)
         .map(([action, count]) => `\`${action}\` × ${count}`)
         .join(" · ") || "*aucune*";
+    let communityField: string | null = null;
+    try {
+      const [{ CommunityEventsService }, { VocalTempoService }, { bossById }] = await Promise.all([
+        import("~/services/CommunityEventsService"),
+        import("~/services/VocalTempoService"),
+        import("~/lib/community-events"),
+      ]);
+      const parts: string[] = [];
+      if (container.isRegistered(CommunityEventsService)) {
+        const events = container.resolve(CommunityEventsService);
+        const [raid, balls] = await Promise.all([
+          events.getActiveRaid().catch(() => null),
+          events.getDragonBalls().catch(() => null),
+        ]);
+        if (raid && !raid.finished) {
+          const pct = Math.max(0, Math.round((raid.hp / Math.max(1, raid.maxHp)) * 100));
+          parts.push(`☄️ Boss : **${bossById(raid.bossId).name}** (${pct}% PV)`);
+        }
+        if (balls) {
+          parts.push(`🟠 Dragon Balls : **${Object.keys(balls.found).length}/7**`);
+        }
+      }
+      if (container.isRegistered(VocalTempoService)) {
+        const voc = container.resolve(VocalTempoService);
+        const activeVocals = await voc.listAll().catch(() => []);
+        parts.push(`🔊 Vocaux tempo actifs : **${activeVocals.length}**`);
+      }
+      if (parts.length > 0) communityField = parts.join("\n");
+    } catch {
+      // Optional enrichment when services are registered.
+    }
+
     const embed = brandedEmbed({ title: `📊 Stats — ${g.name}`, kind: "brand" })
       .setThumbnail(g.iconURL() ?? null)
       .addFields(
@@ -1186,6 +1257,9 @@ export class ModerationCommands {
         { name: "Rôles", value: String(g.roles.cache.size), inline: true },
         { name: "Boosts", value: String(g.premiumSubscriptionCount ?? 0), inline: true },
         { name: "Créé le", value: `<t:${Math.floor(g.createdTimestamp / 1000)}:D>`, inline: true },
+        ...(communityField
+          ? [{ name: "🐉 Activité communautaire", value: communityField, inline: false }]
+          : []),
         { name: "Mod (7j)", value: top3 },
       );
     await interaction.reply({ embeds: [embed] });
