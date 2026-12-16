@@ -4,8 +4,6 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { allowsPublicAds, needsAdvertisingReset } from "@/lib/public-ads";
 import { useAdsEligibility } from "@/lib/ads-eligibility";
-import { afterInteractionOrIdle } from "@/lib/deferred-third-party";
-import { getConsent, onConsentChange } from "@/lib/consent";
 
 export function PublicAdsScript({ client }: { client: string }) {
   const pathname = usePathname();
@@ -15,43 +13,24 @@ export function PublicAdsScript({ client }: { client: string }) {
 
   useEffect(() => {
     // Third-party scripts keep running after SPA navigation. A fresh document
-    // removes the public advertising CMP before entering a staff workspace.
+    // removes the public advertising CMP before entering a staff or non-ad route.
     if (needsAdvertisingReset(previousPath.current, pathname)) window.location.reload();
     previousPath.current = pathname;
   }, [pathname]);
 
   useEffect(() => {
     if (!allowed) return;
-    let cancelled = false;
-    let started = false;
-    const loadScript = () => {
-      if (cancelled) return;
-      const src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
-      if (document.querySelector(`script[src="${src}"]`)) return;
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = true;
-      script.crossOrigin = "anonymous";
-      document.head.appendChild(script);
-    };
-    // Meme consentement `dbfr_consent` que GTM : aucune requete vers les hotes
-    // publicitaires Google tant que le visiteur n'a pas accepte. Sans accord,
-    // les emplacements `AdUnit` reservent leur hauteur puis se replient (aucun
-    // script charge). Apres accord, AdSense (et son CMP certifie) demarre a la
-    // premiere interaction ou au repos.
-    const start = () => {
-      if (started || cancelled) return;
-      started = true;
-      void afterInteractionOrIdle().then(loadScript);
-    };
-    if (getConsent().analytics) start();
-    const off = onConsentChange((state) => {
-      if (state.analytics) start();
-    });
-    return () => {
-      cancelled = true;
-      off();
-    };
+    // Consent Mode v2 defaults to `denied` in layout.tsx <head> before hydration.
+    // Load adsbygoogle.js directly on eligible public routes so Google's certified
+    // IAB TCF v2.2 CMP (__tcfapi, awaited by ConsentGate) and AdSense site crawlers
+    // can initialize without deadlocking behind the non-certified fallback banner.
+    const src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+    if (document.querySelector(`script[src="${src}"]`)) return;
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    document.head.appendChild(script);
   }, [allowed, client]);
 
   return null;

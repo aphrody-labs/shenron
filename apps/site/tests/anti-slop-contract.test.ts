@@ -1084,7 +1084,10 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       join(REPO_ROOT, "apps", "bot", "src", "lib", "bot-pg-rpc.ts"),
       "utf8",
     );
-    const botSchema = readFileSync(join(REPO_ROOT, "packages", "db", "src", "bot-schema.ts"), "utf8");
+    const botSchema = readFileSync(
+      join(REPO_ROOT, "packages", "db", "src", "bot-schema.ts"),
+      "utf8",
+    );
     expect(botXpLib).not.toContain("XP_MAX = Number.MAX_SAFE_INTEGER");
     expect(botPgRpc).not.toContain("COALESCE(xp, 0) + ${amount}), 9007199254740991");
     expect(botSchema).toContain('xp: doublePrecision("xp")');
@@ -1096,5 +1099,21 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(messageXp).not.toContain("gain += regen.xp;");
     expect(messageXp).toContain("+ regenBonusXp");
+
+    // AdSense publisher ID must stay aligned across public/ads.txt, production.env, and cloudflare.config.ts,
+    // and PublicAdsScript must never deadlock Google's certified IAB TCF CMP behind the fallback consent banner.
+    const adsTxt = readFileSync(join(REPO_ROOT, "apps", "site", "public", "ads.txt"), "utf8");
+    const prodEnv = readFileSync(join(REPO_ROOT, "apps", "site", "production.env"), "utf8");
+    const cfConfig = readFileSync(join(REPO_ROOT, "apps", "site", "cloudflare.config.ts"), "utf8");
+    const publicAdsScript = readFileSync(
+      join(SITE_SRC, "components", "ads", "PublicAdsScript.tsx"),
+      "utf8",
+    );
+    const adsPubMatch = adsTxt.match(/google\.com,\s*(pub-\d+),\s*DIRECT,\s*f08c47fec0942fa0/);
+    expect(adsPubMatch).not.toBeNull();
+    const expectedClient = `ca-${adsPubMatch![1]}`;
+    expect(prodEnv).toContain(`NEXT_PUBLIC_ADSENSE_CLIENT=${expectedClient}`);
+    expect(cfConfig).toContain(`NEXT_PUBLIC_ADSENSE_CLIENT: bindings.text("${expectedClient}")`);
+    expect(publicAdsScript).not.toContain("getConsent().analytics");
   });
 });
