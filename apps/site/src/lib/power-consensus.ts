@@ -40,6 +40,11 @@ import {
   DBZ_NEW_CURATED_ENTRIES,
   DBZ_SCALE_MAP,
 } from "@/lib/pws-dbz-scale";
+import {
+  DBS_CALIBRATION_TIMESTAMP,
+  DBS_NEW_CURATED_ENTRIES,
+  DBS_SCALE_MAP,
+} from "@/lib/pws-dbs-scale";
 
 export type {
   PowerConsensusFeatTag,
@@ -3839,6 +3844,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     rank: 60,
     curated: true as const,
   })),
+  ...DBS_NEW_CURATED_ENTRIES.map((e) => ({
+    ...e,
+    rank: 30,
+    curated: true as const,
+  })),
 ];
 
 /** Maps a bot.db_sagas slug + series to one of the 19 Consensus Saga strata */
@@ -5449,74 +5459,65 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return out;
   })();
 
-  // 7. Apply Dragon Ball Classique & DBZ authoritative calibrations + saved Admin per-entry overrides
+  // 7. Apply Dragon Ball Classique, DBZ & DBS authoritative calibrations + saved Admin per-entry overrides
   const sagaOverrides = savedConfig?.sagaOverrides ?? {};
   const entryOverrides = savedConfig?.entryOverrides ?? {};
   const dbClassiqueCalibrationActive =
     !savedConfig?.updatedAt || savedConfig.updatedAt < DB_CLASSIQUE_CALIBRATION_TIMESTAMP;
   const dbzCalibrationActive =
     !savedConfig?.updatedAt || savedConfig.updatedAt < DBZ_CALIBRATION_TIMESTAMP;
+  const dbsCalibrationActive =
+    !savedConfig?.updatedAt || savedConfig.updatedAt < DBS_CALIBRATION_TIMESTAMP;
 
   const entriesWithOverrides = resolved.map((e) => {
     const dbRule = DB_CLASSIQUE_SCALE_MAP[e.id];
     const dbzRule = DBZ_SCALE_MAP[e.id];
+    const dbsRule = DBS_SCALE_MAP[e.id];
     const sagaOv = sagaOverrides[e.id];
     const ov = entryOverrides[e.id];
 
-    // Step 7a: Apply DB Classique or DBZ calibrated baseline first
-    const baseEntry: ResolvedPowerConsensusEntry = dbRule
+    const activeRule = dbRule
+      ? { ...dbRule, sagaId: "db-classique" as const }
+      : dbzRule
+        ? dbzRule
+        : dbsRule
+          ? dbsRule
+          : undefined;
+
+    // Step 7a: Apply DB Classique, DBZ, or DBS calibrated baseline first
+    const baseEntry: ResolvedPowerConsensusEntry = activeRule
       ? {
           ...e,
-          sagaId: "db-classique",
-          name: dbRule.name ?? e.name,
-          formLabel: dbRule.formLabel ?? e.formLabel,
-          hidden: dbRule.hidden !== undefined ? dbRule.hidden : false,
-          tiedWithPrev: dbRule.tiedWithPrev ?? false,
-          tieGroupLabel: dbRule.tieGroupLabel ?? e.tieGroupLabel,
-          tierId: dbRule.tierId,
+          sagaId: activeRule.sagaId,
+          name: activeRule.name ?? e.name,
+          formLabel: activeRule.formLabel ?? e.formLabel,
+          hidden: activeRule.hidden !== undefined ? activeRule.hidden : false,
+          tiedWithPrev: activeRule.tiedWithPrev ?? false,
+          tieGroupLabel: activeRule.tieGroupLabel ?? e.tieGroupLabel,
+          tierId: activeRule.tierId,
           officialPowerNote:
-            dbRule.officialPowerNote === null
+            activeRule.officialPowerNote === null
               ? undefined
-              : dbRule.officialPowerNote !== undefined
-                ? dbRule.officialPowerNote
+              : activeRule.officialPowerNote !== undefined
+                ? activeRule.officialPowerNote
                 : e.officialPowerNote,
-          gapOverNext: dbRule.gapOverNext,
-          gapTargetId: dbRule.gapTargetId,
-          gapDirection: dbRule.gapDirection,
-          gapConfidence: dbRule.gapConfidence,
-          gapNote: dbRule.gapNote,
-          justification: dbRule.justification,
-          source: dbRule.source,
+          gapOverNext: activeRule.gapOverNext,
+          gapTargetId: activeRule.gapTargetId,
+          gapDirection: activeRule.gapDirection,
+          gapConfidence: activeRule.gapConfidence,
+          gapNote: activeRule.gapNote,
+          justification: activeRule.justification,
+          source: activeRule.source,
         }
-      : dbzRule
-        ? {
-            ...e,
-            sagaId: dbzRule.sagaId,
-            name: dbzRule.name ?? e.name,
-            formLabel: dbzRule.formLabel ?? e.formLabel,
-            hidden: dbzRule.hidden !== undefined ? dbzRule.hidden : false,
-            tiedWithPrev: dbzRule.tiedWithPrev ?? false,
-            tieGroupLabel: dbzRule.tieGroupLabel ?? e.tieGroupLabel,
-            tierId: dbzRule.tierId,
-            officialPowerNote:
-              dbzRule.officialPowerNote === null
-                ? undefined
-                : dbzRule.officialPowerNote !== undefined
-                  ? dbzRule.officialPowerNote
-                  : e.officialPowerNote,
-            gapOverNext: dbzRule.gapOverNext,
-            gapTargetId: dbzRule.gapTargetId,
-            gapDirection: dbzRule.gapDirection,
-            gapConfidence: dbzRule.gapConfidence,
-            gapNote: dbzRule.gapNote,
-            justification: dbzRule.justification,
-            source: dbzRule.source,
-          }
-        : e;
+      : e;
 
     // Step 7b: When savedConfig predates a calibration, keep custom images / feats / reviewNotes
     // from older overrides while letting the newly calibrated metadata & order take effect.
-    if ((dbRule && dbClassiqueCalibrationActive) || (dbzRule && dbzCalibrationActive)) {
+    if (
+      (dbRule && dbClassiqueCalibrationActive) ||
+      (dbzRule && dbzCalibrationActive) ||
+      (dbsRule && dbsCalibrationActive)
+    ) {
       if (!ov) return baseEntry;
       return {
         ...baseEntry,
@@ -5638,6 +5639,22 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       if (dbzRule.sagaId === "cell") return 275_000 - dbzRule.order * 1_100;
       if (dbzRule.sagaId === "films-dbz") return 215_000 - dbzRule.order * 1_100;
       if (dbzRule.sagaId === "saiyan") return 88_000 - dbzRule.order * 100;
+    }
+    const dbsRule = DBS_SCALE_MAP[e.id];
+    if (dbsRule) {
+      if (dbsRule.hidden) return 1_000;
+      const dbsSagaBase: Partial<Record<PowerConsensusSagaId, number>> = {
+        "black-frieza-super-hero": 870_000,
+        granola: 830_000,
+        moro: 780_000,
+        "broly-dbs": 750_000,
+        tdp: 720_000,
+        "goku-black": 640_000,
+        champa: 600_000,
+        "resurrection-f": 575_000,
+        "battle-of-gods": 550_000,
+      };
+      return (dbsSagaBase[dbsRule.sagaId] ?? 540_000) - dbsRule.order * 250;
     }
     if (e.curated && !e.isCustom) {
       return curatedPowerScore(e.id, e.sagaId);
@@ -5807,9 +5824,10 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
     const isCalibratedBlockId = (id: string) =>
       (dbClassiqueCalibrationActive && Boolean(DB_CLASSIQUE_SCALE_MAP[id])) ||
-      (dbzCalibrationActive && Boolean(DBZ_SCALE_MAP[id]));
+      (dbzCalibrationActive && Boolean(DBZ_SCALE_MAP[id])) ||
+      (dbsCalibrationActive && Boolean(DBS_SCALE_MAP[id]));
 
-    if (dbClassiqueCalibrationActive || dbzCalibrationActive) {
+    if (dbClassiqueCalibrationActive || dbzCalibrationActive || dbsCalibrationActive) {
       // Preserve every non-calibrated entry in its exact saved order,
       // while replacing each newly calibrated saga block in strictly calibrated order.
       const nonCalSaved = entriesWithOverrides
@@ -5846,6 +5864,36 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         }
         finalEntries.splice(Math.max(0, insertAt), 0, ...blockEntries);
       };
+
+      if (dbsCalibrationActive) {
+        const dbsOrderedSagas: readonly PowerConsensusSagaId[] = [
+          "black-frieza-super-hero",
+          "granola",
+          "moro",
+          "broly-dbs",
+          "tdp",
+          "goku-black",
+          "champa",
+          "resurrection-f",
+          "battle-of-gods",
+        ];
+        const allDbsCalibrated: ResolvedPowerConsensusEntry[] = [];
+        for (const saga of dbsOrderedSagas) {
+          const items = entriesWithOverrides
+            .filter((e) => DBS_SCALE_MAP[e.id]?.sagaId === saga)
+            .sort(
+              (a, b) =>
+                (DBS_SCALE_MAP[a.id]?.order ?? 999) - (DBS_SCALE_MAP[b.id]?.order ?? 999),
+            );
+          allDbsCalibrated.push(...items);
+        }
+        const firstDaimaEntry = finalEntries.find((e) => e.sagaId === "daima");
+        spliceCalibratedBlock(
+          allDbsCalibrated,
+          (id) => Boolean(DBS_SCALE_MAP[id]),
+          firstDaimaEntry?.id,
+        );
+      }
 
       if (dbzCalibrationActive) {
         const buuCalibrated = entriesWithOverrides
@@ -6032,7 +6080,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     });
     const explicitTie =
       (dbClassiqueCalibrationActive && DB_CLASSIQUE_SCALE_MAP[entry.id]) ||
-      (dbzCalibrationActive && DBZ_SCALE_MAP[entry.id])
+      (dbzCalibrationActive && DBZ_SCALE_MAP[entry.id]) ||
+      (dbsCalibrationActive && DBS_SCALE_MAP[entry.id])
         ? entry.tiedWithPrev
         : entryOverrides[entry.id]?.tiedWithPrev ?? entry.tiedWithPrev;
     const tiedWithPrev = entry.hidden
