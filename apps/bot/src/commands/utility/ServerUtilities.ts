@@ -6,7 +6,7 @@
  *   - /announce (FR: annonce): admin modal Dragon Ball FR announcement publisher
  *   - /role-panel (FR: panel-roles): admin self-assignable role selector panel
  */
-import { injectable, inject } from "tsyringe";
+import { singleton, inject } from "tsyringe";
 import {
   Bot,
   ButtonComponent,
@@ -41,7 +41,7 @@ import {
 } from "discord.js";
 import { RACE_ROLE_IDS } from "@aphrody/shenron-config/races";
 import { GuildOnly } from "~/guards/GuildOnly";
-import { BackendClient } from "~/lib/backend-client";
+import { SettingsService } from "~/services/SettingsService";
 import { CronRegistry } from "~/lib/cron-registry";
 import { levelOfRoleId } from "~/lib/race-levels";
 import {
@@ -135,10 +135,8 @@ export function buildPollPayload(poll: PollState) {
   return { embeds: [embed], components: [voteRow, ctrlRow] };
 }
 
-export async function loadReminders(backend: BackendClient): Promise<ReminderEntry[]> {
-  const raw = await backend
-    .rpcOr<string | null>("settings.get", { key: REMINDERS_SETTING_KEY }, null)
-    .catch(() => null);
+export async function loadReminders(settings: SettingsService): Promise<ReminderEntry[]> {
+  const raw = await settings.getRaw(REMINDERS_SETTING_KEY).catch(() => undefined);
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -149,24 +147,21 @@ export async function loadReminders(backend: BackendClient): Promise<ReminderEnt
 }
 
 export async function saveReminders(
-  backend: BackendClient,
+  settings: SettingsService,
   reminders: ReminderEntry[],
 ): Promise<void> {
-  await backend
-    .rpc("settings.set", {
-      key: REMINDERS_SETTING_KEY,
-      value: JSON.stringify(reminders.slice(-500)),
-    })
+  await settings
+    .set(REMINDERS_SETTING_KEY, JSON.stringify(reminders.slice(-500)))
     .catch(() => null);
 }
 
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly)
-@injectable()
+@singleton()
 export class ServerUtilityCommands {
   constructor(
-    @inject(BackendClient) private backend: BackendClient,
+    @inject(SettingsService) private settings: SettingsService,
     @inject(CronRegistry) private crons: CronRegistry,
   ) {}
 
@@ -183,14 +178,14 @@ export class ServerUtilityCommands {
   }
 
   async dispatchDueReminders(client: Client): Promise<number> {
-    const all = await loadReminders(this.backend);
+    const all = await loadReminders(this.settings);
     if (all.length === 0) return 0;
     const now = Date.now();
     const due = all.filter((r) => r.dueAt <= now);
     if (due.length === 0) return 0;
 
     const remaining = all.filter((r) => r.dueAt > now);
-    await saveReminders(this.backend, remaining);
+    await saveReminders(this.settings, remaining);
 
     let delivered = 0;
     for (const item of due) {
@@ -294,16 +289,12 @@ export class ServerUtilityCommands {
       closed: false,
       createdAt: Date.now(),
     };
-    await this.backend
-      .rpc("settings.set", { key: `${POLL_KEY_PREFIX}${poll.id}`, value: JSON.stringify(poll) })
-      .catch(() => null);
+    await this.settings.set(`${POLL_KEY_PREFIX}${poll.id}`, JSON.stringify(poll)).catch(() => null);
     await interaction.reply(buildPollPayload(poll));
   }
 
   private async loadPoll(pollId: string): Promise<PollState | null> {
-    const raw = await this.backend
-      .rpcOr<string | null>("settings.get", { key: `${POLL_KEY_PREFIX}${pollId}` }, null)
-      .catch(() => null);
+    const raw = await this.settings.getRaw(`${POLL_KEY_PREFIX}${pollId}`).catch(() => undefined);
     if (!raw) return null;
     try {
       return JSON.parse(raw) as PollState;
@@ -333,9 +324,7 @@ export class ServerUtilityCommands {
       return;
     }
     poll.votes[interaction.user.id] = idx;
-    await this.backend
-      .rpc("settings.set", { key: `${POLL_KEY_PREFIX}${poll.id}`, value: JSON.stringify(poll) })
-      .catch(() => null);
+    await this.settings.set(`${POLL_KEY_PREFIX}${poll.id}`, JSON.stringify(poll)).catch(() => null);
     await interaction.update(buildPollPayload(poll));
   }
 
@@ -364,9 +353,7 @@ export class ServerUtilityCommands {
       return;
     }
     poll.closed = true;
-    await this.backend
-      .rpc("settings.set", { key: `${POLL_KEY_PREFIX}${poll.id}`, value: JSON.stringify(poll) })
-      .catch(() => null);
+    await this.settings.set(`${POLL_KEY_PREFIX}${poll.id}`, JSON.stringify(poll)).catch(() => null);
     await interaction.update(buildPollPayload(poll));
   }
 
@@ -409,7 +396,7 @@ export class ServerUtilityCommands {
       return;
     }
 
-    const all = await loadReminders(this.backend);
+    const all = await loadReminders(this.settings);
     const mine = all.filter((r) => r.userId === interaction.user.id);
     if (mine.length >= 10) {
       await interaction.reply({
@@ -428,7 +415,7 @@ export class ServerUtilityCommands {
       createdAt: Date.now(),
     };
     all.push(entry);
-    await saveReminders(this.backend, all);
+    await saveReminders(this.settings, all);
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
@@ -452,7 +439,7 @@ export class ServerUtilityCommands {
   @ButtonComponent({ id: /^remind:cancel:[a-z0-9]+$/ })
   async onCancelRemind(interaction: ButtonInteraction) {
     const id = interaction.customId.split(":")[2];
-    const all = await loadReminders(this.backend);
+    const all = await loadReminders(this.settings);
     const found = all.find((r) => r.id === id && r.userId === interaction.user.id);
     if (!found) {
       await interaction.reply({
@@ -462,7 +449,7 @@ export class ServerUtilityCommands {
       return;
     }
     await saveReminders(
-      this.backend,
+      this.settings,
       all.filter((r) => r.id !== id),
     );
     await interaction.update({

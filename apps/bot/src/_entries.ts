@@ -20,6 +20,7 @@ import "./commands/games/Arena";
 import "./commands/games/Bingo";
 import "./commands/games/Budokai";
 import "./commands/games/DragonBallGames";
+import "./commands/games/DragonBallRpg";
 import "./commands/games/LevelGames";
 import "./commands/games/Morpion";
 import "./commands/games/Pendu";

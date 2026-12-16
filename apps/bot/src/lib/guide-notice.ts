@@ -192,6 +192,7 @@ const PUBLIC_COMMAND_CATEGORIES: readonly CommandCategorySpec[] = [
     id: "dbgames",
     title: "🥊 Combats Budokai & Jeux Dragon Ball Exclusifs",
     commands: [
+      "rpg",
       "tower",
       "gravity",
       "duel",
@@ -203,6 +204,7 @@ const PUBLIC_COMMAND_CATEGORIES: readonly CommandCategorySpec[] = [
       "canon-quiz",
     ],
     frDescriptions: {
+      rpg: "Chroniques RPG Dragon Ball sur un seul Webhook : choix, combats de Boss, Reliques, XP & Zénis",
       tower: "Tour de Karin (10 étages débloqués & boostés par ton vrai Niveau Discord, Zénis + Senzu)",
       gravity: "Salle de Gravité ×100 : repousse tes limites selon ton Niveau Discord avant surcharge !",
       duel: "Combat Budokai PvP / IA au tour par tour (Ki, Ultime de race, mise Zéni & ELO)",

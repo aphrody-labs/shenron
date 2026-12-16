@@ -6,7 +6,7 @@
  *   - /lockdown (FR: verrouillage): emergency public-channel raid lockdown / restore
  *   - /staff-note (FR: note-staff): private staff-only notes on members
  */
-import { injectable, inject } from "tsyringe";
+import { singleton, inject } from "tsyringe";
 import {
   Bot,
   ButtonComponent,
@@ -36,7 +36,7 @@ import {
 } from "discord.js";
 import { userTransformer } from "~/lib/slash-user";
 import { GuildOnly } from "~/guards/GuildOnly";
-import { BackendClient } from "~/lib/backend-client";
+import { SettingsService } from "~/services/SettingsService";
 import { ModerationService } from "~/services/ModerationService";
 import { LogService } from "~/services/LogService";
 import { LevelService } from "~/services/LevelService";
@@ -105,53 +105,44 @@ export function parseJsonSetting<T>(raw: string | null | undefined, fallback: T)
 }
 
 export async function loadStaffNotes(
-  backend: BackendClient,
+  settings: SettingsService,
   userId: string,
 ): Promise<StaffNoteEntry[]> {
-  const raw = await backend
-    .rpcOr<string | null>("settings.get", { key: `${STAFF_NOTES_PREFIX}${userId}` }, null)
-    .catch(() => null);
+  const raw = await settings.getRaw(`${STAFF_NOTES_PREFIX}${userId}`).catch(() => undefined);
   const parsed = parseJsonSetting<unknown>(raw, []);
   return Array.isArray(parsed) ? (parsed as StaffNoteEntry[]) : [];
 }
 
 export async function saveStaffNotes(
-  backend: BackendClient,
+  settings: SettingsService,
   userId: string,
   notes: StaffNoteEntry[],
 ): Promise<void> {
-  await backend
-    .rpc("settings.set", {
-      key: `${STAFF_NOTES_PREFIX}${userId}`,
-      value: JSON.stringify(notes.slice(-30)),
-    })
+  await settings
+    .set(`${STAFF_NOTES_PREFIX}${userId}`, JSON.stringify(notes.slice(-30)))
     .catch(() => null);
 }
 
-export async function loadTempBans(backend: BackendClient): Promise<TempBanEntry[]> {
-  const raw = await backend
-    .rpcOr<string | null>("settings.get", { key: TEMPBANS_SETTING_KEY }, null)
-    .catch(() => null);
+export async function loadTempBans(settings: SettingsService): Promise<TempBanEntry[]> {
+  const raw = await settings.getRaw(TEMPBANS_SETTING_KEY).catch(() => undefined);
   const parsed = parseJsonSetting<unknown>(raw, []);
   return Array.isArray(parsed) ? (parsed as TempBanEntry[]) : [];
 }
 
-export async function saveTempBans(backend: BackendClient, entries: TempBanEntry[]): Promise<void> {
-  await backend
-    .rpc("settings.set", {
-      key: TEMPBANS_SETTING_KEY,
-      value: JSON.stringify(entries),
-    })
-    .catch(() => null);
+export async function saveTempBans(
+  settings: SettingsService,
+  entries: TempBanEntry[],
+): Promise<void> {
+  await settings.set(TEMPBANS_SETTING_KEY, JSON.stringify(entries)).catch(() => null);
 }
 
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly)
-@injectable()
+@singleton()
 export class ModProCommands {
   constructor(
-    @inject(BackendClient) private backend: BackendClient,
+    @inject(SettingsService) private settings: SettingsService,
     @inject(ModerationService) private mod: ModerationService,
     @inject(LogService) private logs: LogService,
     @inject(LevelService) private levels: LevelService,
@@ -196,8 +187,8 @@ export class ModProCommands {
       this.mod.listActiveWarns(target.id),
       this.mod.getActiveJail(target.id),
       this.mod.getActiveBan(target.id),
-      loadStaffNotes(this.backend, target.id),
-      loadTempBans(this.backend),
+      loadStaffNotes(this.settings, target.id),
+      loadTempBans(this.settings),
       this.levels.getUser(target.id).catch(() => undefined),
       this.eco.getBalance(target.id).catch(() => 0),
     ]);
@@ -407,14 +398,14 @@ export class ModProCommands {
       });
       return;
     }
-    const notes = await loadStaffNotes(this.backend, targetId);
+    const notes = await loadStaffNotes(this.settings, targetId);
     notes.push({
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       authorId: interaction.user.id,
       content,
       createdAt: Date.now(),
     });
-    await saveStaffNotes(this.backend, targetId, notes);
+    await saveStaffNotes(this.settings, targetId, notes);
     await this.mod.note(targetId, interaction.user.id, content);
     await interaction.reply({
       embeds: [successEmbed("Note staff enregistrée", `Note ajoutée au casier de <@${targetId}>.`)],
@@ -514,7 +505,7 @@ export class ModProCommands {
     }
 
     await this.mod.addBan(target.id, interaction.user.id, `[TEMPBAN ${formatDuration(parsed.ms)}] ${reason ?? ""}`.trim());
-    const entries = (await loadTempBans(this.backend)).filter((e) => e.userId !== target.id);
+    const entries = (await loadTempBans(this.settings)).filter((e) => e.userId !== target.id);
     entries.push({
       userId: target.id,
       moderatorId: interaction.user.id,
@@ -522,7 +513,7 @@ export class ModProCommands {
       expiresAt,
       createdAt: Date.now(),
     });
-    await saveTempBans(this.backend, entries);
+    await saveTempBans(this.settings, entries);
 
     const embed = sanctionEmbed({
       target,
@@ -574,9 +565,7 @@ export class ModProCommands {
     }
     await interaction.deferReply();
 
-    const raw = await this.backend
-      .rpcOr<string | null>("settings.get", { key: LOCKDOWN_SETTING_KEY }, null)
-      .catch(() => null);
+    const raw = await this.settings.getRaw(LOCKDOWN_SETTING_KEY).catch(() => undefined);
     const state = parseJsonSetting<LockdownState | null>(raw, null);
     const everyoneId = interaction.guild.id;
 
@@ -627,9 +616,7 @@ export class ModProCommands {
         lockedAt: Date.now(),
         channels: saved,
       };
-      await this.backend
-        .rpc("settings.set", { key: LOCKDOWN_SETTING_KEY, value: JSON.stringify(nextState) })
-        .catch(() => null);
+      await this.settings.set(LOCKDOWN_SETTING_KEY, JSON.stringify(nextState)).catch(() => null);
       await this.mod.log("LOCKDOWN_ON", null, interaction.user.id, reason, { lockedCount });
 
       const emb = warningEmbed(
@@ -663,11 +650,8 @@ export class ModProCommands {
         // Ignore deleted/uneditable channels.
       }
     }
-    await this.backend
-      .rpc("settings.set", {
-        key: LOCKDOWN_SETTING_KEY,
-        value: JSON.stringify({ ...state, active: false, channels: {} }),
-      })
+    await this.settings
+      .set(LOCKDOWN_SETTING_KEY, JSON.stringify({ ...state, active: false, channels: {} }))
       .catch(() => null);
     await this.mod.log("LOCKDOWN_OFF", null, interaction.user.id, reason, { restored });
 
@@ -728,14 +712,14 @@ export class ModProCommands {
         });
         return;
       }
-      const notes = await loadStaffNotes(this.backend, target.id);
+      const notes = await loadStaffNotes(this.settings, target.id);
       notes.push({
         id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         authorId: interaction.user.id,
         content: clean,
         createdAt: Date.now(),
       });
-      await saveStaffNotes(this.backend, target.id, notes);
+      await saveStaffNotes(this.settings, target.id, notes);
       await this.mod.note(target.id, interaction.user.id, clean);
       await interaction.reply({
         embeds: [
@@ -750,7 +734,7 @@ export class ModProCommands {
     }
 
     if (action === "clear") {
-      await saveStaffNotes(this.backend, target.id, []);
+      await saveStaffNotes(this.settings, target.id, []);
       await interaction.reply({
         embeds: [successEmbed("Notes effacées", `Toutes les notes staff de <@${target.id}> ont été supprimées.`)],
         flags: MessageFlags.Ephemeral,
@@ -758,7 +742,7 @@ export class ModProCommands {
       return;
     }
 
-    const notes = await loadStaffNotes(this.backend, target.id);
+    const notes = await loadStaffNotes(this.settings, target.id);
     if (notes.length === 0) {
       await interaction.reply({
         embeds: [

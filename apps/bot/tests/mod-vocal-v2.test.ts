@@ -30,6 +30,20 @@ import {
 import { renderWelcomeCard } from "~/lib/welcome-card";
 import { renderPollBar } from "~/commands/utility/ServerUtilities";
 import { TICKET_BANNER_URL, buildTicketPanelMessage } from "~/commands/ticket/Ticket";
+import { activeGravity } from "~/commands/games/LevelGames";
+import {
+  RPG_MAX_ENERGY,
+  RPG_RELICS,
+  RPG_ZONES,
+  computeRefreshedEnergy,
+  computeRpgCombatStats,
+  emptyRpgGlobalState,
+  getUnlockedZones,
+  grantRpgXp,
+  pickEventForZone,
+  renderRpgBattleCard,
+  renderRpgHubCard,
+} from "~/lib/rpg-engine";
 
 describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () => {
   test("never puts creator username in channel name and picks lowest free #N", async () => {
@@ -228,5 +242,76 @@ describe("Level-Linked Games, Poll Bar & Welcome Skia Card", () => {
     });
     expect(png.subarray(0, 4).toString("hex")).toBe("89504e47");
     expect(renderPollBar(0.5, 10)).toBe("█████░░░░░");
+    expect(activeGravity).toBeInstanceOf(Map);
+  });
+});
+
+describe("Dragon Ball Chroniques RPG (Single-Webhook)", () => {
+  test("unlocks zones by level, regenerates energy, levels up RPG profile, and applies relic stats", () => {
+    expect(RPG_ZONES.length).toBe(6);
+    expect(getUnlockedZones(1, 0).map((z) => z.id)).toEqual(["paozu"]);
+    expect(getUnlockedZones(16, 20).length).toBe(6);
+
+    const profile = {
+      userId: "u-rpg",
+      username: "SonGoku",
+      rpgLevel: 1,
+      rpgXp: 0,
+      wins: 0,
+      eventsCompleted: 0,
+      relics: [] as string[],
+      energy: 4,
+      lastEnergyAt: 0,
+      totalZeniEarned: 0,
+      updatedAt: 0,
+    };
+    const regen = computeRefreshedEnergy(profile, 65 * 60_000);
+    expect(regen.energy).toBe(6);
+    expect(regen.energy).toBeLessThanOrEqual(RPG_MAX_ENERGY);
+
+    const baseStats = computeRpgCombatStats(profile, 5, "saiyan");
+    profile.relics.push(RPG_RELICS[0]!.id);
+    const relicStats = computeRpgCombatStats(profile, 5, "saiyan");
+    expect(relicStats.atk).toBeGreaterThan(baseStats.atk);
+    expect(relicStats.maxHp).toBeGreaterThan(baseStats.maxHp);
+
+    const { leveledUp } = grantRpgXp(profile, 400);
+    expect(leveledUp).toBe(true);
+    expect(profile.rpgLevel).toBeGreaterThan(1);
+
+    const ev = pickEventForZone("namek");
+    expect(ev.choices.length).toBe(3);
+  });
+
+  test("renders valid 2x Skia PNGs for RPG Webhook Hub and Battle Arena", async () => {
+    const state = emptyRpgGlobalState();
+    state.totalQuests = 42;
+    state.chronicles.push({ at: Date.now(), text: "Goku a vaincu Freezer ! (+950 Z)" });
+    const hubPng = await renderRpgHubCard(state);
+    expect(hubPng.subarray(0, 4).toString("hex")).toBe("89504e47");
+
+    const zone = RPG_ZONES[3]!;
+    const battlePng = await renderRpgBattleCard({
+      id: "rpg1",
+      userId: "u1",
+      username: "Goku",
+      channelId: "ch1",
+      discordLevel: 12,
+      race: "saiyan",
+      zone,
+      phase: "battle",
+      enemy: zone.enemies[2]!,
+      stats: { maxHp: 1500, atk: 240, def: 65, critChance: 0.25, ultimateName: "Final Kamehameha" },
+      playerHp: 1200,
+      playerMaxHp: 1500,
+      playerKi: 75,
+      enemyHp: 1100,
+      enemyMaxHp: 1850,
+      turn: 3,
+      senzuUsed: false,
+      heroicBonus: true,
+      lastLog: "[FRAPPE] -260 PV | Freezer riposte (-140 PV)",
+    });
+    expect(battlePng.subarray(0, 4).toString("hex")).toBe("89504e47");
   });
 });

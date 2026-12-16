@@ -16,6 +16,7 @@ import {
   type VoiceChannel,
 } from "discord.js";
 import { BackendClient } from "~/lib/backend-client";
+import { env } from "~/lib/env";
 import { BRAND_FOOTER, BRAND_ICON_URL } from "~/lib/embeds";
 
 export interface VocalTempoRecord {
@@ -197,18 +198,28 @@ export function buildVocalControlPanel(opts: {
 export class VocalTempoService {
   constructor(@inject(BackendClient) private backend: BackendClient) {}
 
+  private async readSetting(key: string): Promise<string | null> {
+    if (!this.backend?.settings?.list) return null;
+    const res = await this.backend.settings.list(env.GUILD_ID).catch(() => null);
+    const fromMap = res?.settings?.[key];
+    if (typeof fromMap === "string") return fromMap;
+    const entry = res?.entries?.find((e) => e.key === key);
+    return typeof entry?.value === "string" ? entry.value : null;
+  }
+
+  private async writeSetting(key: string, value: string): Promise<void> {
+    if (!this.backend?.settings?.set) return;
+    await this.backend.settings.set(env.GUILD_ID, key, value).catch(() => null);
+  }
+
   async resolveEnmaRoleId(): Promise<string> {
-    const raw = await this.backend
-      .rpcOr<string | null>("settings.get", { key: "vocal.enma_role_id" }, null)
-      .catch(() => null);
+    const raw = await this.readSetting("vocal.enma_role_id");
     if (raw && /^\d{17,20}$/.test(raw.trim())) return raw.trim();
     return DEFAULT_ENMA_ROLE_ID;
   }
 
   async getUserPrefs(userId: string): Promise<VocalUserPrefs> {
-    const raw = await this.backend
-      .rpcOr<string | null>("settings.get", { key: `engage.voct.pref.${userId}` }, null)
-      .catch(() => null);
+    const raw = await this.readSetting(`engage.voct.pref.${userId}`);
     if (!raw) return { themeId: DEFAULT_VOCAL_THEME_ID, userLimit: 0 };
     try {
       const parsed = JSON.parse(raw) as Partial<VocalUserPrefs>;
@@ -235,12 +246,7 @@ export class VocalTempoService {
           ? Math.max(0, Math.min(99, Math.floor(patch.userLimit)))
           : current.userLimit,
     };
-    await this.backend
-      .rpc("settings.set", {
-        key: `engage.voct.pref.${userId}`,
-        value: JSON.stringify(next),
-      })
-      .catch(() => null);
+    await this.writeSetting(`engage.voct.pref.${userId}`, JSON.stringify(next));
     return next;
   }
 

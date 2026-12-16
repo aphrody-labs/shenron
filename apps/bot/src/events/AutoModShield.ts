@@ -8,7 +8,7 @@
  *   - Anti-Raid Join Surge Alert (>= 8 joins in 20s)
  *   - Tempban Automatic Unban Cron (every 5 minutes)
  */
-import { injectable, inject } from "tsyringe";
+import { singleton, inject } from "tsyringe";
 import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import {
   PermissionFlagsBits,
@@ -17,7 +17,6 @@ import {
   type Message,
   type PartialMessage,
 } from "discord.js";
-import { BackendClient } from "~/lib/backend-client";
 import { CronRegistry } from "~/lib/cron-registry";
 import { env } from "~/lib/env";
 import { brandedEmbed, warningEmbed } from "~/lib/embeds";
@@ -133,16 +132,19 @@ function isStaffExempt(member: GuildMember | null | undefined): boolean {
   );
 }
 
+const sharedSpam = new SpamTracker();
+const sharedRaid = new RaidTracker();
+const sharedOffenses = new Map<string, number>();
+
 @Discord()
 @Bot("shenron")
-@injectable()
+@singleton()
 export class AutoModShieldEvent {
-  private readonly spam = new SpamTracker();
-  private readonly raid = new RaidTracker();
-  private readonly offenses = new Map<string, number>();
+  private readonly spam = sharedSpam;
+  private readonly raid = sharedRaid;
+  private readonly offenses = sharedOffenses;
 
   constructor(
-    @inject(BackendClient) private backend: BackendClient,
     @inject(SettingsService) private settings: SettingsService,
     @inject(ModerationService) private mod: ModerationService,
     @inject(LogService) private logs: LogService,
@@ -162,7 +164,7 @@ export class AutoModShieldEvent {
   }
 
   async sweepExpiredTempBans(client: Client): Promise<number> {
-    const entries = await loadTempBans(this.backend);
+    const entries = await loadTempBans(this.settings);
     if (entries.length === 0) return 0;
     const now = Date.now();
     const expired = entries.filter((e) => e.expiresAt <= now);
@@ -191,7 +193,7 @@ export class AutoModShieldEvent {
         await this.mod.removeBan(item.userId, "bot", "Tempban expiré (déjà débanni)").catch(() => null);
       }
     }
-    await saveTempBans(this.backend, remaining);
+    await saveTempBans(this.settings, remaining);
     return unbanned;
   }
 

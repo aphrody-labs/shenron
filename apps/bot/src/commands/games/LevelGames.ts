@@ -4,7 +4,7 @@
  *   - /tower (FR: tour-karin): 10-floor Dragon Ball ascension gated & scaled by real Discord Level
  *   - /gravity (FR: gravite): Capsule Corp Gravity Room push-your-luck scaled by real Discord Level
  */
-import { injectable, inject } from "tsyringe";
+import { singleton, inject } from "tsyringe";
 import { Bot, ButtonComponent, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
 import {
   ActionRowBuilder,
@@ -18,12 +18,12 @@ import {
 } from "discord.js";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { GuildOnly } from "~/guards/GuildOnly";
-import { BackendClient } from "~/lib/backend-client";
 import { EconomyService } from "~/services/EconomyService";
 import { LevelService } from "~/services/LevelService";
 import { GameRewardService } from "~/services/GameRewardService";
 import { RewardsProgressionService } from "~/services/RewardsProgressionService";
 import { FusionSynergyService } from "~/services/FusionSynergyService";
+import { SettingsService } from "~/services/SettingsService";
 import { resolveFusionRank } from "~/lib/fusion-synergy";
 import { memberRaceId } from "~/lib/race-levels";
 import { levelFromXp } from "~/lib/xp";
@@ -57,6 +57,10 @@ const TOWER_PROGRESS_KEY = "engage.karin.progress";
 const GRAVITY_RECORDS_KEY = "engage.gravity.records";
 const MAX_GRAVITY_RUNS_PER_DAY = 3;
 
+// Module-level session stores so slash commands and button interactions always share state.
+export const activeTowers = new Map<string, TowerBattleState>();
+export const activeGravity = new Map<string, GravitySessionState>();
+
 function dayKeyUtc(now = Date.now()): string {
   return new Date(now).toISOString().slice(0, 10);
 }
@@ -64,13 +68,10 @@ function dayKeyUtc(now = Date.now()): string {
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly)
-@injectable()
+@singleton()
 export class LevelGameCommands {
-  private readonly activeTowers = new Map<string, TowerBattleState>();
-  private readonly activeGravity = new Map<string, GravitySessionState>();
-
   constructor(
-    @inject(BackendClient) private backend: BackendClient,
+    @inject(SettingsService) private settings: SettingsService,
     @inject(LevelService) private levels: LevelService,
     @inject(EconomyService) private eco: EconomyService,
     @inject(GameRewardService) private gameRewards: GameRewardService,
@@ -79,9 +80,7 @@ export class LevelGameCommands {
   ) {}
 
   private async loadTowerProgress(): Promise<Record<string, TowerProgressRecord>> {
-    const raw = await this.backend
-      .rpcOr<string | null>("settings.get", { key: TOWER_PROGRESS_KEY }, null)
-      .catch(() => null);
+    const raw = await this.settings.getRaw(TOWER_PROGRESS_KEY).catch(() => undefined);
     if (!raw) return {};
     try {
       return JSON.parse(raw) as Record<string, TowerProgressRecord>;
@@ -91,15 +90,11 @@ export class LevelGameCommands {
   }
 
   private async saveTowerProgress(map: Record<string, TowerProgressRecord>): Promise<void> {
-    await this.backend
-      .rpc("settings.set", { key: TOWER_PROGRESS_KEY, value: JSON.stringify(map) })
-      .catch(() => null);
+    await this.settings.set(TOWER_PROGRESS_KEY, JSON.stringify(map)).catch(() => null);
   }
 
   private async loadGravityRecords(): Promise<Record<string, GravityRecord>> {
-    const raw = await this.backend
-      .rpcOr<string | null>("settings.get", { key: GRAVITY_RECORDS_KEY }, null)
-      .catch(() => null);
+    const raw = await this.settings.getRaw(GRAVITY_RECORDS_KEY).catch(() => undefined);
     if (!raw) return {};
     try {
       return JSON.parse(raw) as Record<string, GravityRecord>;
@@ -109,9 +104,7 @@ export class LevelGameCommands {
   }
 
   private async saveGravityRecords(map: Record<string, GravityRecord>): Promise<void> {
-    await this.backend
-      .rpc("settings.set", { key: GRAVITY_RECORDS_KEY, value: JSON.stringify(map) })
-      .catch(() => null);
+    await this.settings.set(GRAVITY_RECORDS_KEY, JSON.stringify(map)).catch(() => null);
   }
 
   private buildTowerButtons(state: TowerBattleState) {
@@ -315,15 +308,15 @@ export class LevelGameCommands {
       bossMaxHp: floor.bossHp,
       turn: 1,
       senzuUsed: false,
-      lastLog: `${floor.bossName} se dresse devant toi à l'Étage ${floor.floor} ! Choisis ton attaque.`,
+      lastLog: `${floor.bossName} se dresse devant toi a l'Etage ${floor.floor} ! Choisis ton attaque.`,
       status: "fighting",
     };
-    this.activeTowers.set(state.id, state);
-    setTimeout(() => this.activeTowers.delete(state.id), 15 * 60_000);
+    activeTowers.set(state.id, state);
+    setTimeout(() => activeTowers.delete(state.id), 15 * 60_000);
 
     const png = await renderKarinTowerCard(state);
     await interaction.editReply({
-      files: [new AttachmentBuilder(png, { name: "tour-karin.png" })],
+      files: [new AttachmentBuilder(png, { name: `tour-karin-${state.id}-t1.png` })],
       components: [this.buildTowerButtons(state)],
     });
   }
@@ -332,7 +325,7 @@ export class LevelGameCommands {
   async onTowerAction(interaction: ButtonInteraction) {
     if (!interaction.inCachedGuild()) return;
     const [, , battleId, act] = interaction.customId.split(":");
-    const state = battleId ? this.activeTowers.get(battleId) : undefined;
+    const state = battleId ? activeTowers.get(battleId) : undefined;
     if (!state) {
       await interaction.reply({
         embeds: [warningEmbed("Combat expiré", "Relance `/tour-karin` pour un nouvel essai.")],
@@ -372,30 +365,30 @@ export class LevelGameCommands {
       state.senzuUsed = true;
       state.playerHp = state.playerMaxHp;
       state.playerKi = Math.min(100, state.playerKi + 40);
-      playerMsg = "🌿 Haricot Senzu mangé ! PV restaurés à 100 % (+40 Ki)";
+      playerMsg = "[SENZU] PV restaures a 100% (+40 Ki)";
     } else if (act === "guard") {
       guardActive = true;
       state.playerKi = Math.min(100, state.playerKi + 45);
       const heal = Math.round(state.playerMaxHp * 0.08);
       state.playerHp = Math.min(state.playerMaxHp, state.playerHp + heal);
-      playerMsg = `🛡️ Garde concentrée (+45 Ki, +${heal} PV)`;
+      playerMsg = `[GARDE] +45 Ki, +${heal} PV`;
     } else if (act === "ult" && state.playerKi >= 60) {
       state.playerKi -= 60;
       const crit = Math.random() < state.stats.critChance + 0.1;
       const dmg = Math.round(state.stats.atk * (crit ? 2.85 : 2.1) * (0.92 + Math.random() * 0.16));
       state.bossHp = Math.max(0, state.bossHp - dmg);
-      playerMsg = `⚡ Ultime ! -${dmg} PV${crit ? " (CRITIQUE !)" : ""}`;
+      playerMsg = `[ULTIME] -${dmg} PV${crit ? " (CRITIQUE!)" : ""}`;
     } else {
       state.playerKi = Math.min(100, state.playerKi + 25);
       const crit = Math.random() < state.stats.critChance;
       const dmg = Math.round(state.stats.atk * (crit ? 1.55 : 1.0) * (0.9 + Math.random() * 0.2));
       state.bossHp = Math.max(0, state.bossHp - dmg);
-      playerMsg = `🥊 Frappe ! -${dmg} PV${crit ? " (CRIT !)" : ""}`;
+      playerMsg = `[FRAPPE] -${dmg} PV${crit ? " (CRIT!)" : ""}`;
     }
 
     if (state.bossHp <= 0) {
       state.status = "won";
-      this.activeTowers.delete(state.id);
+      activeTowers.delete(state.id);
       const progressMap = await this.loadTowerProgress();
       const prev = progressMap[state.userId]?.highestCleared ?? 0;
       const isFirstClear = state.floor.floor > prev;
@@ -421,16 +414,15 @@ export class LevelGameCommands {
         })
         .catch(() => ({ xp: 0, capped: false, levelUp: false, oldLevel: 0, newLevel: 0 }));
 
-      state.lastLog = `🏆 VICTOIRE Étage ${state.floor.floor} ! +${formatZeni(zeniGain, "fr-FR")}${isFirstClear && state.floor.firstClearSenzu > 0 ? ` + ${state.floor.firstClearSenzu} Senzu` : ""}${xpGrant.xp > 0 ? ` + ${xpGrant.xp} XP` : ""}`;
+      state.lastLog = `VICTOIRE Etage ${state.floor.floor} ! +${formatZeni(zeniGain, "fr-FR")}${isFirstClear && state.floor.firstClearSenzu > 0 ? ` + ${state.floor.firstClearSenzu} Senzu` : ""}${xpGrant.xp > 0 ? ` + ${xpGrant.xp} XP` : ""}`;
     } else {
-      // Boss counterattack
       const rawBoss = state.floor.bossAtk * (0.88 + Math.random() * 0.24);
       const mitigated = Math.max(12, Math.round((rawBoss - state.stats.def * 0.45) * (guardActive ? 0.45 : 1)));
       state.playerHp = Math.max(0, state.playerHp - mitigated);
       state.turn++;
       if (state.playerHp <= 0) {
         state.status = "lost";
-        this.activeTowers.delete(state.id);
+        activeTowers.delete(state.id);
         await this.gameRewards
           .grantGameXp({
             userId: state.userId,
@@ -439,15 +431,16 @@ export class LevelGameCommands {
             member: interaction.member,
           })
           .catch(() => null);
-        state.lastLog = `💀 Défaite à l'Étage ${state.floor.floor}… Monte de Niveau ou utilise un Senzu pour retenter !`;
+        state.lastLog = `DEFAITE a l'Etage ${state.floor.floor} -- Monte de Niveau ou utilise un Senzu !`;
       } else {
-        state.lastLog = `${playerMsg} · ${state.floor.bossName} riposte (-${mitigated} PV)`;
+        state.lastLog = `${playerMsg} | ${state.floor.bossName} riposte (-${mitigated} PV)`;
       }
     }
 
     const png = await renderKarinTowerCard(state);
     await interaction.editReply({
-      files: [new AttachmentBuilder(png, { name: "tour-karin.png" })],
+      attachments: [],
+      files: [new AttachmentBuilder(png, { name: `tour-karin-${state.id}-t${state.turn}.png` })],
       components: [this.buildTowerButtons(state)],
     });
   }
@@ -535,14 +528,14 @@ export class LevelGameCommands {
       senzuUsed: false,
       protectedNext: false,
       status: "active",
-      lastLog: `Séance ${usedToday + 1}/${MAX_GRAVITY_RUNS_PER_DAY} démarrée à 10 G — Ton Niv. ${xpInfo.level} booste ta stabilité & tes Zénis !`,
+      lastLog: `Seance ${usedToday + 1}/${MAX_GRAVITY_RUNS_PER_DAY} a 10 G -- Niv. ${xpInfo.level} booste stabilite & Zenis !`,
     };
-    this.activeGravity.set(state.id, state);
-    setTimeout(() => this.activeGravity.delete(state.id), 10 * 60_000);
+    activeGravity.set(state.id, state);
+    setTimeout(() => activeGravity.delete(state.id), 10 * 60_000);
 
     const png = await renderGravityCard(state);
     await interaction.editReply({
-      files: [new AttachmentBuilder(png, { name: "gravite.png" })],
+      files: [new AttachmentBuilder(png, { name: `gravite-${state.id}-s0.png` })],
       components: [this.buildGravityButtons(state)],
     });
   }
@@ -551,7 +544,7 @@ export class LevelGameCommands {
   async onGravityAction(interaction: ButtonInteraction) {
     if (!interaction.inCachedGuild()) return;
     const [, , sessId, act] = interaction.customId.split(":");
-    const state = sessId ? this.activeGravity.get(sessId) : undefined;
+    const state = sessId ? activeGravity.get(sessId) : undefined;
     if (!state) {
       await interaction.reply({
         embeds: [warningEmbed("Séance expirée", "Relance `/gravite` pour une nouvelle séance.")],
@@ -583,10 +576,12 @@ export class LevelGameCommands {
       state.senzuUsed = true;
       state.stability = 100;
       state.protectedNext = true;
-      state.lastLog = "🌿 Haricot Senzu consommé ! Stabilité 100 % + prochaine poussée garantie sans surcharge !";
+      state.steps++;
+      state.lastLog = "[SENZU] Stabilite 100% + prochaine poussee garantie sans surcharge !";
     } else if (act === "cash") {
       state.status = "cashed";
-      this.activeGravity.delete(state.id);
+      state.steps++;
+      activeGravity.delete(state.id);
       const reward = computeGravityReward(state.gravityG, state.level);
       await this.eco.addZeni(state.userId, reward, { source: "game", kind: "game" });
       const xpGrant = await this.gameRewards
@@ -599,13 +594,21 @@ export class LevelGameCommands {
         .catch(() => ({ xp: 0, capped: false, levelUp: false, oldLevel: 0, newLevel: 0 }));
 
       const records = await this.loadGravityRecords();
-      const rec = records[state.userId];
-      if (rec && state.gravityG > rec.bestG) {
+      const today = dayKeyUtc();
+      const rec = records[state.userId] ?? {
+        bestG: 0,
+        username: state.username,
+        updatedAt: Date.now(),
+        lastDayKey: today,
+        todayRuns: 1,
+      };
+      if (state.gravityG > rec.bestG) {
         rec.bestG = state.gravityG;
         rec.updatedAt = Date.now();
+        records[state.userId] = rec;
         await this.saveGravityRecords(records);
       }
-      state.lastLog = `🏆 Entraînement validé à ${state.gravityG} G ! +${formatZeni(reward, "fr-FR")}${xpGrant.xp > 0 ? ` + ${xpGrant.xp} XP` : ""}`;
+      state.lastLog = `ENTRAINEMENT VALIDE a ${state.gravityG} G ! +${formatZeni(reward, "fr-FR")}${xpGrant.xp > 0 ? ` + ${xpGrant.xp} XP` : ""}`;
     } else {
       const delta = act === "push50" ? 50 : 20;
       const nextG = Math.min(500, state.gravityG + delta);
@@ -613,10 +616,11 @@ export class LevelGameCommands {
         ? 0
         : computeGravityOverloadRisk(nextG, delta, state.level, state.stability);
       state.protectedNext = false;
+      state.steps++;
 
       if (Math.random() < risk) {
         state.status = "overloaded";
-        this.activeGravity.delete(state.id);
+        activeGravity.delete(state.id);
         state.stability = 0;
         await this.gameRewards
           .grantGameXp({
@@ -626,19 +630,19 @@ export class LevelGameCommands {
             member: interaction.member,
           })
           .catch(() => null);
-        state.lastLog = `💥 Surcharge à ${nextG} G ! Tu t'écroules au sol — gains perdus pour cette séance.`;
+        state.lastLog = `SURCHARGE a ${nextG} G ! Tu t'ecroules au sol -- gains perdus.`;
       } else {
         state.gravityG = nextG;
-        state.steps++;
         const drain = delta === 50 ? 22 : 11;
         state.stability = Math.max(10, state.stability - drain);
-        state.lastLog = `⚡ Palier ${nextG} G maîtrisé ! Encaisse maintenant ou repousse tes limites !`;
+        state.lastLog = `Palier ${nextG} G maitrise ! Encaisse maintenant ou repousse tes limites !`;
       }
     }
 
     const png = await renderGravityCard(state);
     await interaction.editReply({
-      files: [new AttachmentBuilder(png, { name: "gravite.png" })],
+      attachments: [],
+      files: [new AttachmentBuilder(png, { name: `gravite-${state.id}-s${state.steps}.png` })],
       components: [this.buildGravityButtons(state)],
     });
   }

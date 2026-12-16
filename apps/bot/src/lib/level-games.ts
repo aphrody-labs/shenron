@@ -381,7 +381,7 @@ export function renderKarinTowerCard(state: TowerBattleState): Promise<Buffer> {
   ctx.fill();
   ctx.fillStyle = state.status === "won" ? "#4ade80" : state.status === "lost" ? "#f87171" : "#e2e8f0";
   ctx.font = font("700 13px");
-  ctx.fillText(state.lastLog.slice(0, 96), 40, 273);
+  ctx.fillText(state.lastLog.slice(0, 96), 40, 273, W - 80);
 
   return canvas.encode("png");
 }
@@ -501,7 +501,7 @@ export function renderGravityCard(state: GravitySessionState): Promise<Buffer> {
   }
   ctx.fillStyle = "#ffffff";
   ctx.font = font("800 13px");
-  ctx.fillText(`${state.stability}%${state.protectedNext ? " · 🌿 BOUCLIER SENZU" : ""}`, 472, 120);
+  ctx.fillText(`${state.stability}%${state.protectedNext ? " · [BOUCLIER SENZU]" : ""}`, 472, 120, 290);
 
   const risk20 = Math.round(
     computeGravityOverloadRisk(state.gravityG + 20, 20, state.level, state.stability) * 100,
@@ -519,7 +519,7 @@ export function renderGravityCard(state: GravitySessionState): Promise<Buffer> {
   ctx.fill();
   ctx.fillStyle = "#f1f5f9";
   ctx.font = font("700 13px");
-  ctx.fillText(state.lastLog.slice(0, 92), 44, 231);
+  ctx.fillText(state.lastLog.slice(0, 96), 44, 231, W - 88);
 
   return canvas.encode("png");
 }
