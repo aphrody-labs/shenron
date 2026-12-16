@@ -11,6 +11,7 @@ import {
 import { assetUrl } from "@/lib/assets";
 import {
   applyDenseTiedRanks,
+  computeHypotheticalLogPowers,
   deriveDefaultFeats,
   deriveDefaultTierId,
   deriveDragonBallSpeed,
@@ -50,6 +51,13 @@ import {
   GT_DAIMA_OAV_NEW_CURATED_ENTRIES,
   GT_DAIMA_OAV_SCALE_MAP,
 } from "@/lib/pws-gt-daima-oav-scale";
+import {
+  GLOBAL_CALIBRATION_TIMESTAMP,
+  LOCKED_TOP_6_IDS,
+  LOCKED_TOP_6_SET,
+  SDBH_FILM_NEW_CURATED_ENTRIES,
+  SDBH_GLOBAL_SCALE_MAP,
+} from "@/lib/pws-sdbh-global-scale";
 
 export type {
   PowerConsensusFeatTag,
@@ -3859,6 +3867,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     rank: 40,
     curated: true as const,
   })),
+  ...SDBH_FILM_NEW_CURATED_ENTRIES.map((e) => ({
+    ...e,
+    rank: 20,
+    curated: true as const,
+  })),
 ];
 
 /** Maps a bot.db_sagas slug + series to one of the 19 Consensus Saga strata */
@@ -5469,7 +5482,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return out;
   })();
 
-  // 7. Apply Dragon Ball Classique, DBZ, DBS & GT/Daima/Films authoritative calibrations + saved Admin per-entry overrides
+  // 7. Apply DB Classique, DBZ, DBS, GT/Daima/Films & SDBH/Global authoritative calibrations + saved Admin per-entry overrides
   const sagaOverrides = savedConfig?.sagaOverrides ?? {};
   const entryOverrides = savedConfig?.entryOverrides ?? {};
   const dbClassiqueCalibrationActive =
@@ -5480,12 +5493,16 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     !savedConfig?.updatedAt || savedConfig.updatedAt < DBS_CALIBRATION_TIMESTAMP;
   const gtDaimaOavCalibrationActive =
     !savedConfig?.updatedAt || savedConfig.updatedAt < GT_DAIMA_OAV_CALIBRATION_TIMESTAMP;
+  const globalCalibrationActive =
+    !savedConfig?.updatedAt || savedConfig.updatedAt < GLOBAL_CALIBRATION_TIMESTAMP;
 
   const entriesWithOverrides = resolved.map((e) => {
-    const dbRule = DB_CLASSIQUE_SCALE_MAP[e.id];
-    const dbzRule = DBZ_SCALE_MAP[e.id];
-    const dbsRule = DBS_SCALE_MAP[e.id];
-    const gtRule = GT_DAIMA_OAV_SCALE_MAP[e.id];
+    const isLockedTop6 = LOCKED_TOP_6_SET.has(e.id);
+    const dbRule = isLockedTop6 ? undefined : DB_CLASSIQUE_SCALE_MAP[e.id];
+    const dbzRule = isLockedTop6 ? undefined : DBZ_SCALE_MAP[e.id];
+    const dbsRule = isLockedTop6 ? undefined : DBS_SCALE_MAP[e.id];
+    const gtRule = isLockedTop6 ? undefined : GT_DAIMA_OAV_SCALE_MAP[e.id];
+    const sdbhGlobalRule = isLockedTop6 ? undefined : SDBH_GLOBAL_SCALE_MAP[e.id];
     const sagaOv = sagaOverrides[e.id];
     const ov = entryOverrides[e.id];
 
@@ -5497,9 +5514,11 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
           ? dbsRule
           : gtRule
             ? gtRule
-            : undefined;
+            : sdbhGlobalRule
+              ? sdbhGlobalRule
+              : undefined;
 
-    // Step 7a: Apply DB Classique, DBZ, DBS, or GT/Daima/Films calibrated baseline first
+    // Step 7a: Apply calibrated baseline first (never touching Locked Top 6)
     const baseEntry: ResolvedPowerConsensusEntry = activeRule
       ? {
           ...e,
@@ -5532,7 +5551,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       (dbRule && dbClassiqueCalibrationActive) ||
       (dbzRule && dbzCalibrationActive) ||
       (dbsRule && dbsCalibrationActive) ||
-      (gtRule && gtDaimaOavCalibrationActive)
+      (gtRule && gtDaimaOavCalibrationActive) ||
+      (sdbhGlobalRule && globalCalibrationActive)
     ) {
       if (!ov) return baseEntry;
       return {
@@ -5678,6 +5698,14 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       if (gtRule.sagaId === "dbgt") return 885_000 - gtRule.order * 200;
       if (gtRule.sagaId === "daima") return 490_000 - gtRule.order * 1_000;
       if (gtRule.sagaId === "films-dbz") return 435_000 - gtRule.order * 800;
+    }
+    const sdbhRule = SDBH_GLOBAL_SCALE_MAP[e.id];
+    if (sdbhRule) {
+      if (sdbhRule.hidden) return 1_000;
+      if (sdbhRule.sagaId === "sdbh-xenoverse") return 920_000 - sdbhRule.order * 400;
+      if (sdbhRule.sagaId === "hors-serie") return 260_000 - sdbhRule.order * 5_000;
+      if (sdbhRule.sagaId === "namek") return 175_000 - sdbhRule.order * 500;
+      if (sdbhRule.sagaId === "saiyan") return 115_000 - sdbhRule.order * 500;
     }
     if (e.curated && !e.isCustom) {
       return curatedPowerScore(e.id, e.sagaId);
@@ -6066,6 +6094,65 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     );
   }
 
+  // Step 8b: Unified Global Power Ranking Reconciliation (#7..N)
+  // Locks the immutable Top 6 (#1..#6) untouched, computes the full cross-saga log10 power
+  // graph across all 19 sagas, and iterates to fixed-point convergence so every active fighter
+  // below #6 sits in strictly monotonic global order (0 inversions) while preserving tie-group ordering.
+  let globalLogPowerById: Map<string, number> | null = null;
+  if (globalCalibrationActive) {
+    const calibratedOrderOf = (id: string): number =>
+      SDBH_GLOBAL_SCALE_MAP[id]?.order ??
+      GT_DAIMA_OAV_SCALE_MAP[id]?.order ??
+      DBS_SCALE_MAP[id]?.order ??
+      DBZ_SCALE_MAP[id]?.order ??
+      DB_CLASSIQUE_SCALE_MAP[id]?.order ??
+      9999;
+
+    let currentList = finalEntries;
+    let latestLogMap = new Map<string, number>();
+
+    for (let iter = 0; iter < 5; iter++) {
+      const preRanked = applyDenseTiedRanks(currentList);
+      const { logPowerById } = computeHypotheticalLogPowers(preRanked);
+      latestLogMap = logPowerById;
+
+      const preIndexMap = new Map(preRanked.map((e, idx) => [e.id, idx]));
+      const byId = new Map(preRanked.map((e) => [e.id, e]));
+      const lockedTop6: ResolvedPowerConsensusEntry[] = [];
+      for (const lockedId of LOCKED_TOP_6_IDS) {
+        const found = byId.get(lockedId);
+        if (found) lockedTop6.push(found);
+      }
+
+      const restActive = preRanked.filter((e) => !LOCKED_TOP_6_SET.has(e.id) && !e.hidden);
+      const restHidden = preRanked.filter((e) => !LOCKED_TOP_6_SET.has(e.id) && Boolean(e.hidden));
+
+      restActive.sort((a, b) => {
+        const lpA = logPowerById.get(a.id) ?? -1;
+        const lpB = logPowerById.get(b.id) ?? -1;
+        // Quantize to 0.002 so mathematically equal anchors stay grouped in calibrated order
+        const qA = Math.round(lpA * 500);
+        const qB = Math.round(lpB * 500);
+        if (qA !== qB) return qB - qA;
+        if (a.sagaId === b.sagaId) {
+          const oA = calibratedOrderOf(a.id);
+          const oB = calibratedOrderOf(b.id);
+          if (oA !== oB) return oA - oB;
+        }
+        return (preIndexMap.get(a.id) ?? 0) - (preIndexMap.get(b.id) ?? 0);
+      });
+
+      const nextList = [...lockedTop6, ...restActive, ...restHidden];
+      const changed = nextList.some((e, i) => e.id !== currentList[i]?.id);
+      currentList = nextList;
+      if (!changed) break;
+    }
+
+    finalEntries = currentList;
+    globalLogPowerById = computeHypotheticalLogPowers(applyDenseTiedRanks(finalEntries)).logPowerById;
+    if (globalLogPowerById.size === 0) globalLogPowerById = latestLogMap;
+  }
+
   // 9. Clean redundant Saga names from titles while preserving exact ARC precision
   //    whenever the same character appears multiple times in the same Saga.
   const sameSagaCounts = new Map<string, number>();
@@ -6075,6 +6162,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   }
   const sameSagaSeen = new Map<string, number>();
   let prevActiveWasAngel = false;
+  let prevActiveEntryId: string | null = null;
   finalEntries = finalEntries.map((entry) => {
     const k = `${canonicalSlug(entry.wikiSlug)}::${entry.sagaId}`;
     const totalInSaga = sameSagaCounts.get(k) ?? 1;
@@ -6168,16 +6256,27 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       (dbClassiqueCalibrationActive && DB_CLASSIQUE_SCALE_MAP[entry.id]) ||
       (dbzCalibrationActive && DBZ_SCALE_MAP[entry.id]) ||
       (dbsCalibrationActive && DBS_SCALE_MAP[entry.id]) ||
-      (gtDaimaOavCalibrationActive && GT_DAIMA_OAV_SCALE_MAP[entry.id])
+      (gtDaimaOavCalibrationActive && GT_DAIMA_OAV_SCALE_MAP[entry.id]) ||
+      (globalCalibrationActive && SDBH_GLOBAL_SCALE_MAP[entry.id])
         ? entry.tiedWithPrev
         : entryOverrides[entry.id]?.tiedWithPrev ?? entry.tiedWithPrev;
+    const sharesPowerWithPrev =
+      !globalLogPowerById || !prevActiveEntryId
+        ? true
+        : Math.abs(
+            (globalLogPowerById.get(entry.id) ?? -999) -
+              (globalLogPowerById.get(prevActiveEntryId) ?? -998),
+          ) < 0.02;
     const tiedWithPrev = entry.hidden
       ? false
-      : explicitTie !== undefined
-        ? explicitTie
-        : isAngel && prevActiveWasAngel;
+      : LOCKED_TOP_6_SET.has(entry.id)
+        ? Boolean(explicitTie)
+        : explicitTie !== undefined
+          ? Boolean(explicitTie) && sharesPowerWithPrev
+          : isAngel && prevActiveWasAngel && sharesPowerWithPrev;
     if (!entry.hidden) {
       prevActiveWasAngel = isAngel;
+      prevActiveEntryId = entry.id;
     }
 
     return {
