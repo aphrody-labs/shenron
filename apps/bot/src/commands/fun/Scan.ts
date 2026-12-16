@@ -15,8 +15,12 @@ import { LevelService } from "~/services/LevelService";
 import { formatXP } from "@aphrody/shenron-config/xp";
 import { logger } from "~/lib/logger";
 import { drawScanlines, rgba, textWithShadow, font } from "~/lib/canvas-kit";
+import { formatCompact } from "~/render/text";
 
 function kiComment(xp: number): { line: string; accent: string } {
+  if (xp >= 1e15) return { line: "**DÉTECTEUR PULVÉRISÉ !** Puissance Divine détectée 💥", accent: "#f97316" };
+  if (xp >= 1e12) return { line: "**PUISSANCE D'UN DIEU DE LA DESTRUCTION !** 🟣", accent: "#a855f7" };
+  if (xp >= 1e9) return { line: "**ULTRA INSTINCT DÉTECTÉ !** Puissance cosmique ✨", accent: "#38bdf8" };
   if (xp >= 10_000_000) return { line: "**IT'S OVER 9'000'000 !** ⚡", accent: "#f59e0b" };
   if (xp >= 100_000)
     return { line: "Puissance hors normes — Super Saiyan détecté", accent: "#facc15" };
@@ -27,8 +31,25 @@ function kiComment(xp: number): { line: string; accent: string } {
   return { line: "Négligeable (Saibaman tier)", accent: "#94a3b8" };
 }
 
+/** Formats the scouter primary display and optional exact sub-reading so huge XP never overflows. */
+export function formatScouterKi(xp: number): { main: string; sub: string; overflow: boolean } {
+  const safe = Number.isFinite(xp) ? Math.max(0, Math.trunc(xp)) : 0;
+  if (safe >= 1e12) {
+    return {
+      main: formatCompact(safe, "fr"),
+      sub: `POWER LEVEL · ${safe.toExponential(2).replace(".", ",")}`,
+      overflow: true,
+    };
+  }
+  return {
+    main: formatXP(safe, "fr"),
+    sub: "POWER LEVEL",
+    overflow: false,
+  };
+}
+
 /** Mini-card scouter : lecture de ki unique (500×200px). */
-async function renderScouter(user: User, xp: number, accent: string): Promise<Buffer> {
+export async function renderScouter(user: User, xp: number, accent: string): Promise<Buffer> {
   const W = 500 * 2;
   const H = 200 * 2;
   const canvas = createCanvas(W, H);
@@ -57,6 +78,7 @@ async function renderScouter(user: User, xp: number, accent: string): Promise<Bu
   // Label
   ctx.fillStyle = accent;
   ctx.font = font("700 14px");
+  ctx.textAlign = "left";
   ctx.fillText("« SCOUTER » CIBLE", 20, 28);
   ctx.fillText(`ID: ${user.id.slice(-6)}`, 20, 48);
 
@@ -68,20 +90,39 @@ async function renderScouter(user: User, xp: number, accent: string): Promise<Bu
     blur: 8,
   });
 
-  // Ki affiché en font Scouter
-  ctx.font = font("700 68px");
+  // Ki affiché en font Scouter avec ajustement automatique pour ne jamais dépasser la carte (max 460px)
+  const reading = formatScouterKi(xp);
+  const maxTextWidth = 460;
+  let kiText = reading.main;
+  let size = 68;
+  ctx.font = font(`700 ${size}px`);
+  while (size > 26 && ctx.measureText(kiText).width > maxTextWidth) {
+    size -= 2;
+    ctx.font = font(`700 ${size}px`);
+  }
+  // Filet de sécurité supplémentaire si même à 26px la valeur brute dépassait encore
+  if (ctx.measureText(kiText).width > maxTextWidth) {
+    kiText = formatCompact(xp, "fr");
+    size = 56;
+    ctx.font = font(`700 ${size}px`);
+    while (size > 26 && ctx.measureText(kiText).width > maxTextWidth) {
+      size -= 2;
+      ctx.font = font(`700 ${size}px`);
+    }
+  }
+
+  ctx.textAlign = "right";
   ctx.shadowColor = accent;
   ctx.shadowBlur = 15;
   ctx.fillStyle = accent;
-  const kiText = formatXP(xp, "fr");
-  const textWidth = ctx.measureText(kiText).width;
-  ctx.fillText(kiText, 500 - textWidth - 20, 160);
+  ctx.fillText(kiText, 480, 158);
   ctx.shadowBlur = 0;
 
-  // Sous-label
+  // Sous-label aligné à droite dans les limites de la carte
   ctx.font = font("700 11px");
-  ctx.fillStyle = rgba(accent, 0.6);
-  ctx.fillText("POWER LEVEL", 500 - textWidth - 20, 175);
+  ctx.fillStyle = rgba(accent, 0.7);
+  ctx.fillText(reading.sub, 480, 178);
+  ctx.textAlign = "left";
 
   // `encode` async via libuv threadpool — mini-card 500×200 ~50 ms.
   return canvas.encode("png");
@@ -115,10 +156,14 @@ export class ScanCommand {
     const data = await this.levels.getUser(user.id);
     const xp = data?.xp ?? 0;
     const { line, accent } = kiComment(xp);
+    const reading = formatScouterKi(xp);
+    const powerLine = reading.overflow
+      ? `**Power Level :** \`${reading.main}\` *(${formatXP(xp, "fr")})*`
+      : `**Power Level :** \`${formatXP(xp, "fr")}\``;
 
     const embed = new EmbedBuilder()
       .setTitle(`🔍 Scan de ${user.username}`)
-      .setDescription(`${line}\n\n**Power Level:** \`${formatXP(xp, "fr")}\``)
+      .setDescription(`${line}\n\n${powerLine}`)
       .setColor(Number.parseInt(accent.slice(1), 16));
     try {
       const buf = await renderScouter(user, xp, accent);

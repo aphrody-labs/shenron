@@ -1088,5 +1088,13 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(botXpLib).not.toContain("XP_MAX = Number.MAX_SAFE_INTEGER");
     expect(botPgRpc).not.toContain("COALESCE(xp, 0) + ${amount}), 9007199254740991");
     expect(botSchema).toContain('xp: doublePrecision("xp")');
+
+    // Namek daily regen (+200 XP) must be added AFTER role/race multipliers, never multiplied by boost.total.
+    const messageXp = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "events", "MessageXP.ts"),
+      "utf8",
+    );
+    expect(messageXp).not.toContain("gain += regen.xp;");
+    expect(messageXp).toContain("+ regenBonusXp");
   });
 });

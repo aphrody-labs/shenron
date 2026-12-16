@@ -72,7 +72,7 @@ container.registerInstance(BackendClient, stubBackend);
 // Imports lazy pour laisser setup.ts configurer env avant DI
 const { EconomyCommands } = await import("~/commands/economy/Economy");
 const { FunCommands } = await import("~/commands/fun/Fun");
-const { ScanCommand } = await import("~/commands/fun/Scan");
+const { ScanCommand, formatScouterKi, renderScouter } = await import("~/commands/fun/Scan");
 const { BingoCommand } = await import("~/commands/games/Bingo");
 const { MorpionCommand } = await import("~/commands/games/Morpion");
 const { PenduCommand } = await import("~/commands/games/Pendu");
@@ -150,6 +150,14 @@ describe("ScanCommand", () => {
     const int = interaction();
     await cmd.scan(richUser() as never, int as never);
     assertResponded(int);
+    expect(formatScouterKi(9_959_440_654_740_992)).toEqual({
+      main: "10\u00A0Qa",
+      sub: "POWER LEVEL · 9,96e+15",
+      overflow: true,
+    });
+    expect(formatScouterKi(1e29).main).toBe("100\u00A0Oc");
+    const png = await renderScouter(richUser() as never, 1e29, "#f97316");
+    expect(png.byteLength).toBeGreaterThan(1000);
   });
 });
 

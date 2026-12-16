@@ -336,6 +336,7 @@ export class MessageXPEvent {
     const base = await loadMessageXpConfig(this.settings);
     if (!(await this.claim(userId, "lastMessageAt", now - base.cooldownMs + 1, now))) return;
     let gain = randomInt(base.min, base.max);
+    let regenBonusXp = 0;
 
     const regen = regenTuning();
     if (
@@ -346,7 +347,9 @@ export class MessageXPEvent {
       await this.backend.moderation
         .logAction({ type: "ZENI_REGEN", userId, details: { amount: regen.zeni } })
         .catch(() => null);
-      gain += regen.xp;
+      // Applied AFTER role/race multipliers so daily Namek regen stays a flat +200 XP bonus
+      // instead of scaling 200x a high-tier role multiplier (e.g. +800T XP in a single message).
+      regenBonusXp = Math.max(0, regen.xp);
     }
 
     const dropChance = await this.settings.getFloat("zeni.message_chance", 0);
@@ -396,7 +399,7 @@ export class MessageXPEvent {
     const senzuFusion = await this.fusionSynergy
       .getActiveSenzuBoost(userId, now)
       .catch(() => ({ active: false, multiplier: 1, untilMs: null }));
-    gain = Math.floor(gain * boost.total * senzuFusion.multiplier);
+    gain = Math.floor(gain * boost.total * senzuFusion.multiplier) + regenBonusXp;
 
     const res = await this.levels.addXP(userId, gain, { propagateFusion: true, source: "message" });
     if (res.levelUp) {
