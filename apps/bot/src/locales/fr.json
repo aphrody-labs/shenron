@@ -100,7 +100,11 @@
   },
   "commands": {
     "help": {
-      "description": "Ouvrir le centre d'aide de Shenron"
+      "description": "Ouvrir le centre d'aide de Shenron",
+      "commandName": "commande",
+      "commandDescription": "Fiche détaillée et exemples d'une commande précise",
+      "guideName": "guide",
+      "guideDescription": "Ouvrir directement un guide de documentation complet"
     },
     "saiyan": {
       "name": "saiyan",
@@ -127,8 +131,17 @@
   },
   "help": {
     "title": "Centre d'aide Shenron",
-    "intro": "Bienvenue, guerrier ! Choisis une catégorie pour voir les commandes disponibles.",
-    "placeholder": "Choisir une catégorie…",
+    "intro": "Bienvenue, guerrier ! Choisis une catégorie de commandes ou un guide de documentation complet ci-dessous.",
+    "placeholder": "Choisir une catégorie de commandes…",
+    "docPlaceholder": "Lire un guide de documentation…",
+    "whatsNewBanner": "> ✨ **Nouveautés :** `/rpg` (Webhook unique), `/tower`, `/gravity`, `/pws`, `/vs`, `/raid`, `/capsule-pull`, `/voc`, Tickets Beerus v2 & Logs séparés\n> 💡 *Tape `/help commande:<nom>` pour la fiche complète d'une commande ou choisis un Guide ci-dessous.*",
+    "docFooter": "Documentation interactive Shenron · /help commande:<nom>",
+    "commandNotFound": "Commande `/{name}` introuvable ou réservée au staff.",
+    "commandUsageLabel": "Syntaxe & sous-commandes",
+    "commandMechanicsLabel": "Fonctionnement",
+    "commandExamplesLabel": "Exemples",
+    "commandTipLabel": "Astuce",
+    "commandRelatedGuide": "Guide complet associé : menu Documentation → **{guide}**",
     "noDescription": "Aucune description.",
     "empty": "Aucune commande répertoriée.",
     "active": { "one": "{count} commande active", "other": "{count} commandes actives" },
@@ -136,40 +149,48 @@
       "one": "… et {count} autre : tape `/` pour la voir.",
       "other": "… et {count} autres : tape `/` pour les voir."
     },
-    "home": { "label": "Accueil", "description": "Vue d'ensemble de Shenron" },
+    "home": { "label": "Accueil", "description": "Vue d'ensemble & nouveautés de Shenron" },
     "links": { "site": "Site officiel", "wiki": "Wiki canon", "databooks": "Databooks" },
     "category": {
       "profile": {
         "title": "Profil et puissance",
-        "description": "Progression, cartes de combattant et classements"
+        "description": "Progression Niv. 1→50, carte 2×, boosts, races et trophées"
       },
       "economy": {
-        "title": "Économie et boutique",
-        "description": "Zénis, boutique, inventaire et fusions"
+        "title": "Économie, Quotidien et Fusion",
+        "description": "Zénis, /daily, quêtes, Union Sacrée de Fusion et Senzu"
+      },
+      "rpg": {
+        "title": "RPG Webhook et combats DB",
+        "description": "Chroniques /rpg, Tour de Karin, Gravité, Duels et Budokai"
+      },
+      "events": {
+        "title": "Événements, Guerre et Gacha",
+        "description": "Raid Boss, 7 Dragon Balls, Guerre des Races, 60 cartes et Salle du Temps"
       },
       "lore": {
-        "title": "Wiki et savoir canonique",
-        "description": "Canon, fiches de personnages, planètes et databooks"
+        "title": "Wiki, PWS et savoir canonique",
+        "description": "IA /ask, /pws, /vs, canon, fiches, planètes, galerie et databooks"
       },
       "games": {
-        "title": "Mini-jeux",
-        "description": "Défis, duels, pendu et détente"
+        "title": "Mini-jeux et détecteur",
+        "description": "DragonBalldle, frames HD, quiz canon, Arena, pendu et scouters"
       },
       "support": {
-        "title": "Assistance et vocaux",
-        "description": "Tickets, salons vocaux et signalements"
+        "title": "Vocal, Tickets et Utilitaires",
+        "description": "Vocal Tempo v2, Tickets Beerus v2, /poll, /remind et alertes"
       },
       "community": {
-        "title": "Événements et communauté",
-        "description": "Tirages au sort et invitations"
+        "title": "Giveaways et invitations",
+        "description": "Tirages au sort automatisés et suivi des invitations"
       },
       "moderation": {
-        "title": "Modération",
-        "description": "Outils de maintien de l'ordre et sanctions"
+        "title": "Modération et Mod Pro",
+        "description": "Sanctions, /tempban, /lockdown, /dossier, AutoMod et logs"
       },
       "admin": {
         "title": "Administration",
-        "description": "Paramétrage du serveur, des gains et des succès"
+        "description": "Config serveur, gains, panneaux, succès, TikTok et objectifs"
       },
       "other": {
         "title": "Autres commandes",

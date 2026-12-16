@@ -100,7 +100,11 @@
   },
   "commands": {
     "help": {
-      "description": "Open the Shenron help center"
+      "description": "Open the Shenron help center",
+      "commandName": "command",
+      "commandDescription": "Detailed docs and examples for a specific command",
+      "guideName": "guide",
+      "guideDescription": "Open a complete documentation guide directly"
     },
     "saiyan": {
       "name": "saiyan",
@@ -127,8 +131,17 @@
   },
   "help": {
     "title": "Shenron help center",
-    "intro": "Welcome, warrior! Pick a category to see the available commands.",
-    "placeholder": "Choose a category…",
+    "intro": "Welcome, warrior! Pick a command category or open a full documentation guide below.",
+    "placeholder": "Choose a command category…",
+    "docPlaceholder": "Read a documentation guide…",
+    "whatsNewBanner": "> ✨ **What's new:** `/rpg` (Single Webhook), `/tower`, `/gravity`, `/pws`, `/vs`, `/raid`, `/capsule-pull`, `/voc`, Beerus Tickets v2 & Separated Logs\n> 💡 *Run `/help command:<name>` for full command docs or pick a Guide below.*",
+    "docFooter": "Shenron interactive docs · /help command:<name>",
+    "commandNotFound": "Command `/{name}` not found or restricted to staff.",
+    "commandUsageLabel": "Syntax & subcommands",
+    "commandMechanicsLabel": "How it works",
+    "commandExamplesLabel": "Examples",
+    "commandTipLabel": "Tip",
+    "commandRelatedGuide": "Related full guide: Documentation menu → **{guide}**",
     "noDescription": "No description.",
     "empty": "No command listed.",
     "active": { "one": "{count} active command", "other": "{count} active commands" },
@@ -136,40 +149,48 @@
       "one": "… and {count} more: type `/` to see it.",
       "other": "… and {count} more: type `/` to see them."
     },
-    "home": { "label": "Home", "description": "Overview of Shenron" },
+    "home": { "label": "Home", "description": "Overview & what's new in Shenron" },
     "links": { "site": "Official site", "wiki": "Canon wiki", "databooks": "Databooks" },
     "category": {
       "profile": {
         "title": "Profile and power",
-        "description": "Progression, fighter cards and leaderboards"
+        "description": "Lv. 1→50 progression, 2× card, boosts, races and trophies"
       },
       "economy": {
-        "title": "Economy and shop",
-        "description": "Zeni, shop, inventory and fusions"
+        "title": "Economy, Daily and Fusion",
+        "description": "Zeni, /daily, quests, Sacred Fusion and Senzu Beans"
+      },
+      "rpg": {
+        "title": "Webhook RPG and DB combat",
+        "description": "/rpg Chronicles, Korin's Tower, Gravity, Duels and Budokai"
+      },
+      "events": {
+        "title": "Events, Race War and Gacha",
+        "description": "World Boss Raid, 7 Dragon Balls, Race War, 60-card Gacha & Chamber"
       },
       "lore": {
         "title": "Wiki and canon lore",
-        "description": "Canon, character sheets, planets and databooks"
+        "description": "/ask AI, /pws, /vs, canon, character sheets, gallery & databooks"
       },
       "games": {
-        "title": "Mini-games",
-        "description": "Challenges, duels, hangman and downtime"
+        "title": "Mini-games and scouters",
+        "description": "DragonBalldle, HD frames, canon quiz, Arena, hangman & gauges"
       },
       "support": {
-        "title": "Support and voice",
-        "description": "Tickets, voice channels and reports"
+        "title": "Voice, Tickets and Utilities",
+        "description": "Voice Tempo v2, Beerus Tickets v2, /poll, /remind & alerts"
       },
       "community": {
-        "title": "Events and community",
-        "description": "Giveaways and invitations"
+        "title": "Giveaways and invitations",
+        "description": "Automated giveaways and invitation tracking"
       },
       "moderation": {
-        "title": "Moderation",
-        "description": "Tools to keep order, and sanctions"
+        "title": "Moderation and Mod Pro",
+        "description": "Sanctions, /tempban, /lockdown, /dossier, AutoMod & logs"
       },
       "admin": {
         "title": "Administration",
-        "description": "Server, rewards and achievements settings"
+        "description": "Server config, rewards, panels, achievements, TikTok & goals"
       },
       "other": {
         "title": "Other commands",

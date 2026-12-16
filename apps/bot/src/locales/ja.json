@@ -100,7 +100,11 @@
   },
   "commands": {
     "help": {
-      "description": "Shenron のヘルプセンターを開く"
+      "description": "Shenron のヘルプセンターを開く",
+      "commandName": "コマンド",
+      "commandDescription": "指定コマンドの詳細ドキュメントと使用例を表示",
+      "guideName": "ガイド",
+      "guideDescription": "機能ガイドのドキュメントを直接開く"
     },
     "saiyan": {
       "name": "サイヤ人",
@@ -127,8 +131,17 @@
   },
   "help": {
     "title": "Shenron ヘルプセンター",
-    "intro": "ようこそ、戦士よ！カテゴリを選ぶと使えるコマンドが表示されます。",
-    "placeholder": "カテゴリを選択…",
+    "intro": "ようこそ、戦士よ！コマンドのカテゴリまたは詳細ドキュメントガイドを選んでください。",
+    "placeholder": "コマンドカテゴリを選択…",
+    "docPlaceholder": "ドキュメントガイドを読む…",
+    "whatsNewBanner": "> ✨ **新機能：** `/rpg`（常設Webhook）、`/tower`、`/gravity`、`/pws`、`/vs`、`/raid`、`/capsule-pull`、`/voc`、ビルスチケットv2、分類ログ\n> 💡 *`/help command:<名前>` で個別コマンドの詳細を確認できます。*",
+    "docFooter": "Shenron 対話型ドキュメント · /help command:<名前>",
+    "commandNotFound": "コマンド `/{name}` が見つからないか、スタッフ専用です。",
+    "commandUsageLabel": "構文・サブコマンド",
+    "commandMechanicsLabel": "仕組み・詳細",
+    "commandExamplesLabel": "使用例",
+    "commandTipLabel": "ヒント",
+    "commandRelatedGuide": "関連ガイド：ドキュメントメニュー → **{guide}**",
     "noDescription": "説明はありません。",
     "empty": "表示できるコマンドはありません。",
     "active": { "one": "有効なコマンド{count}件", "other": "有効なコマンド{count}件" },
@@ -136,40 +149,48 @@
       "one": "…ほか{count}件：`/` を入力して確認できます。",
       "other": "…ほか{count}件：`/` を入力して確認できます。"
     },
-    "home": { "label": "ホーム", "description": "Shenron の概要" },
+    "home": { "label": "ホーム", "description": "Shenron の概要と新機能" },
     "links": { "site": "公式サイト", "wiki": "正史ウィキ", "databooks": "データブック" },
     "category": {
       "profile": {
         "title": "プロフィールと戦闘力",
-        "description": "成長、戦士カード、ランキング"
+        "description": "Lv.1→50成長、2×カード、ブースト、種族、実績"
       },
       "economy": {
-        "title": "経済とショップ",
-        "description": "ゼニ、ショップ、インベントリ、フュージョン"
+        "title": "経済・デイリー・フュージョン",
+        "description": "ゼニ、/daily、クエスト、フュージョン、仙豆"
+      },
+      "rpg": {
+        "title": "RPG・ドラゴンボール対戦",
+        "description": "常設Webhook /rpg、カリン塔、重力室、決闘、武道会"
+      },
+      "events": {
+        "title": "イベント・種族戦・ガチャ",
+        "description": "レイド、ドラゴンボール、種族戦、60種ガチャ、精神と時の部屋"
       },
       "lore": {
-        "title": "ウィキと正史",
-        "description": "正史、キャラクター、惑星、データブック"
+        "title": "ウィキ・PWS・正史",
+        "description": "AI /ask、/pws、/vs、正史、キャラ、惑星、データブック"
       },
       "games": {
-        "title": "ミニゲーム",
-        "description": "対戦、決闘、ハングマンなどの息抜き"
+        "title": "ミニゲーム・スカウター",
+        "description": "DBdle、場面当て、正史クイズ、アリーナ、ハングマン"
       },
       "support": {
-        "title": "サポートとボイス",
-        "description": "チケット、ボイスチャンネル、報告"
+        "title": "ボイス・チケット・便利機能",
+        "description": "一時ボイスv2、ビルスチケットv2、/poll、/remind、通知"
       },
       "community": {
-        "title": "イベントとコミュニティ",
-        "description": "プレゼント抽選と招待"
+        "title": "抽選イベントと招待",
+        "description": "自動ギブアウェイと招待トラッキング"
       },
       "moderation": {
-        "title": "モデレーション",
-        "description": "秩序を保つためのツールと制裁"
+        "title": "モデレーション・Mod Pro",
+        "description": "制裁、/tempban、/lockdown、/dossier、AutoMod、ログ"
       },
       "admin": {
         "title": "管理",
-        "description": "サーバー、報酬、実績の設定"
+        "description": "サーバー設定、報酬、パネル、実績、TikTok、目標"
       },
       "other": {
         "title": "その他のコマンド",

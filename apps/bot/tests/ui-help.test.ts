@@ -9,12 +9,16 @@ import { ComponentType, MessageFlags, PermissionsBitField } from "discord.js";
 import { MetadataStorage, type DApplicationCommand } from "discordx";
 import {
   CATEGORIES,
+  HELP_DOC_MENU_PATTERN,
   HELP_MENU_PATTERN,
   HelpCommand,
   OTHER_CATEGORY,
   buildCategoryView,
+  buildCommandDocView,
+  buildDocView,
   buildHomeView,
 } from "../src/commands/admin/Help";
+import { HELP_DOC_GUIDES } from "../src/lib/help-docs";
 import type { BotLang } from "../src/lib/i18n";
 import { analyze, parseCustomId, validate, type UiMessage } from "../src/ui";
 
@@ -155,6 +159,38 @@ describe("/help views", () => {
       }
     }
   });
+
+  test("every documentation guide renders cleanly within Discord V2 limits in every language", () => {
+    for (const lang of LANGS) {
+      for (const guide of HELP_DOC_GUIDES) {
+        const view = buildDocView(lang, guide, Boolean(guide.modOnly));
+        expect(validate({ components: view.components })).toEqual([]);
+        expect(analyze(view.components).textLength).toBeLessThanOrEqual(4000);
+        const selects = walk(root(view)).filter((n) => n.type === ComponentType.StringSelect);
+        expect(selects).toHaveLength(2);
+        expect(HELP_DOC_MENU_PATTERN.test(selects[1]!.custom_id!)).toBe(true);
+        expect(selects[1]!.options!.find((o) => o.default)?.value).toBe(guide.id);
+      }
+    }
+  });
+
+  test("buildCommandDocView documents new commands and hides staff commands from members", () => {
+    const cmds = [
+      fakeCommand("rpg", "Chroniques RPG Dragon Ball"),
+      fakeCommand("tempban", "Temporary ban"),
+    ];
+    const rpgView = buildCommandDocView("fr", "rpg", cmds, false, "fr");
+    expect(validate({ components: rpgView.components })).toEqual([]);
+    expect(texts(rpgView).join("\n")).toContain("/rpg");
+    expect(texts(rpgView).join("\n")).toContain("Webhook");
+
+    const hiddenStaff = buildCommandDocView("fr", "tempban", cmds, false, "fr");
+    expect(texts(hiddenStaff).join("\n")).toContain("introuvable ou réservée au staff");
+
+    const visibleStaff = buildCommandDocView("fr", "tempban", cmds, true, "fr");
+    expect(validate({ components: visibleStaff.components })).toEqual([]);
+    expect(texts(visibleStaff).join("\n")).toContain("/tempban");
+  });
 });
 
 describe("/help command", () => {
@@ -224,5 +260,37 @@ describe("/help command", () => {
     });
     expect(help.name.length).toBeLessThanOrEqual(32);
     expect(help.description.length).toBeLessThanOrEqual(100);
+  });
+
+  test("the documentation menu opens guides and hides staff guides from regular members", async () => {
+    const member = interaction({ values: ["whats-new"], locale: "fr" });
+    await new HelpCommand().onSelectDoc(member as never);
+    expect(member.update).toHaveBeenCalledTimes(1);
+    const whatsNew = member.update.mock.calls[0]![0] as unknown as Sent;
+    expect(textsOf(whatsNew)).toContain("Nouveautés Shenron");
+    expect(textsOf(whatsNew)).toContain("/rpg");
+
+    const sneaky = interaction({ values: ["staff-mod"], locale: "fr" });
+    await new HelpCommand().onSelectDoc(sneaky as never);
+    const fallback = sneaky.update.mock.calls[0]![0] as unknown as Sent;
+    expect(textsOf(fallback)).toContain("Centre d'aide Shenron");
+    expect(textsOf(fallback)).not.toContain("Guide Staff");
+
+    const staff = interaction({
+      values: ["staff-mod"],
+      locale: "fr",
+      memberPermissions: new PermissionsBitField(PermissionsBitField.Flags.ModerateMembers),
+    });
+    await new HelpCommand().onSelectDoc(staff as never);
+    const staffGuide = staff.update.mock.calls[0]![0] as unknown as Sent;
+    expect(textsOf(staffGuide)).toContain("Guide Staff");
+  });
+
+  test("/help guide:<topic> opens the requested guide directly", async () => {
+    const i = interaction({ locale: "fr" });
+    await new HelpCommand().help(undefined, "levels", i as never);
+    expect(i.reply).toHaveBeenCalledTimes(1);
+    const payload = i.reply.mock.calls[0]![0] as unknown as Sent;
+    expect(textsOf(payload)).toContain("Niveaux, XP, Boosts");
   });
 });

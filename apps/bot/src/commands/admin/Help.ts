@@ -6,10 +6,14 @@ import {
   MetadataStorage,
   SelectMenuComponent,
   Slash,
+  SlashChoice,
+  SlashOption,
   type DApplicationCommand,
 } from "discordx";
 import {
+  ApplicationCommandOptionType,
   PermissionsBitField,
+  type AutocompleteInteraction,
   type BaseInteraction,
   type CommandInteraction,
   type LocaleString,
@@ -17,6 +21,14 @@ import {
 } from "discord.js";
 import { env } from "~/lib/env";
 import { GuildOnly } from "~/guards/GuildOnly";
+import {
+  CATEGORY_PRIMERS,
+  COMMAND_DOCS,
+  findDocGuide,
+  visibleDocGuides,
+  type HelpDocGuide,
+  type HelpDocId,
+} from "~/lib/help-docs";
 import {
   discordLocalizations,
   interactionLang,
@@ -41,16 +53,20 @@ import {
 
 const SITE_URL = resolveSiteUrl(Bun.env);
 
-/** Pilot of the Components V2 kit (`~/ui`): `/help` is a card, a category select and link buttons. */
+/** Pilot of the Components V2 kit (`~/ui`): `/help` is a card, category + documentation selects, and link buttons. */
 export const HELP_MENU_NS = "help";
 export const HELP_MENU_VERSION = 1;
 const HELP_MENU_ID = customId(HELP_MENU_NS, HELP_MENU_VERSION, "category");
+const HELP_DOC_MENU_ID = customId(HELP_MENU_NS, HELP_MENU_VERSION, "doc");
 /** Menus of messages sent before the id was versioned (`help:category`) still work. */
 export const HELP_MENU_PATTERN = /^help:(?:v1:)?category$/;
+export const HELP_DOC_MENU_PATTERN = /^help:(?:v1:)?doc$/;
 
 type CategoryI18n =
   | "profile"
   | "economy"
+  | "rpg"
+  | "events"
   | "lore"
   | "games"
   | "support"
@@ -60,13 +76,13 @@ type CategoryI18n =
   | "other";
 
 export interface CategoryDef {
-  /** Select value, kept stable (`tests/admin-core.test.ts`). */
+  /** Select value, kept stable (`tests/ui-help.test.ts`). */
   key: string;
   /** Dictionary group: `help.category.<i18n>.{title,description}`. */
   i18n: CategoryI18n;
   icon: string;
   accent: Accent;
-  /** Top-level command or group names (`/shop`, `/config …`) of the category. */
+  /** Top-level command or group names (`/shop`, `/config ...`) of the category. */
   cmds: Set<string>;
   modOnly?: boolean;
 }
@@ -98,25 +114,73 @@ export const CATEGORIES: CategoryDef[] = [
     ]),
   },
   {
+    key: "rpg",
+    i18n: "rpg",
+    icon: "⚔️",
+    accent: "games",
+    cmds: new Set(["rpg", "tower", "gravity", "duel", "fusion-duel", "budokai"]),
+  },
+  {
+    key: "events",
+    i18n: "events",
+    icon: "☄️",
+    accent: "economy",
+    cmds: new Set([
+      "raid",
+      "dragonballs",
+      "race-war",
+      "weekly-challenge",
+      "capsule-pull",
+      "capsule-box",
+      "chamber",
+      "debate",
+    ]),
+  },
+  {
     key: "wiki",
     i18n: "lore",
     icon: "📜",
     accent: "lore",
-    cmds: new Set(["canon", "wiki", "races", "planete", "databooks", "ask", "scanlate"]),
+    cmds: new Set([
+      "ask",
+      "wiki",
+      "pws",
+      "vs",
+      "canon",
+      "databooks",
+      "races",
+      "planete",
+      "gallery",
+      "scanlate",
+    ]),
   },
   {
     key: "fun",
     i18n: "games",
     icon: "🎮",
     accent: "games",
-    cmds: new Set(["gay", "raciste", "pendu", "morpion", "bingo", "pfc"]),
+    cmds: new Set([
+      "dbdle",
+      "guess-episode",
+      "guess-technique",
+      "canon-quiz",
+      "arena",
+      "pendu",
+      "morpion",
+      "bingo",
+      "pfc",
+      "saiyan",
+      "villain",
+      "gay",
+      "raciste",
+    ]),
   },
   {
     key: "tickets",
     i18n: "support",
     icon: "🎫",
     accent: "brand",
-    cmds: new Set(["close", "ticket", "voc", "report"]),
+    cmds: new Set(["voc", "ticket", "close", "poll", "remind", "notifs", "notif-tiktok", "report"]),
   },
   {
     key: "giveaway",
@@ -141,6 +205,7 @@ export const CATEGORIES: CategoryDef[] = [
       "unjail",
       "jail-setup",
       "ban",
+      "tempban",
       "unban",
       "kick",
       "clear",
@@ -150,8 +215,11 @@ export const CATEGORIES: CategoryDef[] = [
       "slowmode",
       "lock",
       "unlock",
+      "lockdown",
       "nick",
       "note",
+      "staff-note",
+      "dossier",
     ]),
     modOnly: true,
   },
@@ -165,6 +233,8 @@ export const CATEGORIES: CategoryDef[] = [
       "zeni",
       "custom",
       "ticket-panel",
+      "announce",
+      "role-panel",
       "shop-item",
       "ids",
       "config",
@@ -173,7 +243,6 @@ export const CATEGORIES: CategoryDef[] = [
       "goal",
       "train",
       "tiktok",
-      "notif-tiktok",
     ]),
     modOnly: true,
   },
@@ -197,6 +266,12 @@ function getLabelOf(c: DApplicationCommand): string {
   return `/${c.name}`;
 }
 
+function getSyntaxOf(c: DApplicationCommand): string {
+  const base = getLabelOf(c);
+  const opts = (c.options ?? []).map((o) => (o.required ? `<${o.name}>` : `[${o.name}]`));
+  return opts.length > 0 ? `${base} ${opts.join(" ")}` : base;
+}
+
 function getGuildCommands(guildId: string): DApplicationCommand[] {
   const all = MetadataStorage.instance.applicationCommandSlashesFlat;
   return all.filter((c) => {
@@ -206,7 +281,7 @@ function getGuildCommands(guildId: string): DApplicationCommand[] {
   });
 }
 
-/** Top-level names restricted by Discord permissions (`defaultMemberPermissions`). */
+/** Top-level names restricted by Discord permissions (`defaultMemberPermissions`) or modOnly categories. */
 function staffOnlyRoots(): Set<string> {
   const out = new Set<string>();
   for (const c of MetadataStorage.instance.applicationCommandSlashesFlat) {
@@ -215,6 +290,11 @@ function staffOnlyRoots(): Set<string> {
   for (const g of MetadataStorage.instance.applicationCommandSlashGroups) {
     const perms = (g.payload as { defaultMemberPermissions?: unknown }).defaultMemberPermissions;
     if (!g.root && perms != null) out.add(g.name);
+  }
+  for (const cat of CATEGORIES) {
+    if (cat.modOnly) {
+      for (const cmd of cat.cmds) out.add(cmd);
+    }
   }
   return out;
 }
@@ -257,7 +337,12 @@ const categoryTitle = (lang: BotLang, cat: CategoryDef) =>
 const categoryDescription = (lang: BotLang, cat: CategoryDef) =>
   t(lang, `help.category.${cat.i18n}.description` as BotMessageKey);
 
-function navigation(lang: BotLang, canSeeMod: boolean, currentKey: string) {
+function navigation(
+  lang: BotLang,
+  canSeeMod: boolean,
+  currentCategoryKey: string,
+  currentDocId?: string,
+) {
   return [
     actions(
       select({
@@ -269,16 +354,29 @@ function navigation(lang: BotLang, canSeeMod: boolean, currentKey: string) {
             value: "home",
             description: t(lang, "help.home.description"),
             emoji: "🐉",
-            default: currentKey === "home",
+            default: currentCategoryKey === "home" && !currentDocId,
           },
           ...visibleCategories(canSeeMod).map((cat) => ({
             label: categoryTitle(lang, cat),
             value: cat.key,
             description: categoryDescription(lang, cat),
             emoji: cat.icon,
-            default: currentKey === cat.key,
+            default: currentCategoryKey === cat.key && !currentDocId,
           })),
         ],
+      }),
+    ),
+    actions(
+      select({
+        id: HELP_DOC_MENU_ID,
+        placeholder: `📘 ${t(lang, "help.docPlaceholder")}`,
+        options: visibleDocGuides(canSeeMod).map((guide) => ({
+          label: clip(guide.title[lang], 100),
+          value: guide.id,
+          description: clip(guide.summary[lang], 100),
+          emoji: guide.icon,
+          default: currentDocId === guide.id,
+        })),
       }),
     ),
     actions(
@@ -293,7 +391,7 @@ function navigation(lang: BotLang, canSeeMod: boolean, currentKey: string) {
   ];
 }
 
-/** The overview: every category visible to the member, with its description. */
+/** The overview: what's new highlights plus every category visible to the member. */
 export function buildHomeView(lang: BotLang, canSeeMod: boolean, totalCmds: number): UiMessage {
   return {
     components: [
@@ -302,6 +400,8 @@ export function buildHomeView(lang: BotLang, canSeeMod: boolean, totalCmds: numb
         title: `🐉 ${t(lang, "help.title")}`,
         lines: [
           t(lang, "help.intro"),
+          "",
+          t(lang, "help.whatsNewBanner"),
           "",
           ...visibleCategories(canSeeMod).map(
             (cat) =>
@@ -315,10 +415,10 @@ export function buildHomeView(lang: BotLang, canSeeMod: boolean, totalCmds: numb
   };
 }
 
-/** Text budget of the command list, leaving room for the title, description and footer. */
-const LIST_BUDGET = LIMITS.textTotal - 700;
+/** Text budget of the command list, leaving room for the title, primer and footer. */
+const LIST_BUDGET = LIMITS.textTotal - 850;
 
-/** One category: its commands, whole lines only (a cut would break the markdown). */
+/** One category: its primer and commands, whole lines only (a cut would break the markdown). */
 export function buildCategoryView(
   lang: BotLang,
   cat: CategoryDef,
@@ -332,7 +432,7 @@ export function buildCategoryView(
         (locale ? c.descriptionLocalizations?.[locale] : undefined) ||
         c.description ||
         t(lang, "help.noDescription");
-      return `• **\`${getLabelOf(c)}\`** — ${clip(description, 140)}`;
+      return `• **\`${getLabelOf(c)}\`** — ${clip(description, 130)}`;
     })
     .toSorted();
   const kept: string[] = [];
@@ -343,13 +443,14 @@ export function buildCategoryView(
     size += line.length + 1;
   }
   const hidden = lines.length - kept.length;
+  const primer = CATEGORY_PRIMERS[cat.key]?.[lang] ?? categoryDescription(lang, cat);
   return {
     components: [
       card({
         accent: cat.accent,
         title: `${cat.icon} ${categoryTitle(lang, cat)}`,
         lines: [
-          `*${categoryDescription(lang, cat)}*`,
+          `*${primer}*`,
           "",
           ...(kept.length > 0 ? kept : [`*${t(lang, "help.empty")}*`]),
           ...(hidden > 0 ? [tn(lang, "help.more", hidden)] : []),
@@ -361,6 +462,141 @@ export function buildCategoryView(
   };
 }
 
+/** One full thematic documentation guide selected from the documentation menu or `/help guide:<topic>`. */
+export function buildDocView(lang: BotLang, guide: HelpDocGuide, canSeeMod: boolean): UiMessage {
+  return {
+    components: [
+      card({
+        accent: guide.accent,
+        title: `${guide.icon} ${guide.title[lang]}`,
+        lines: [`*${guide.summary[lang]}*`, "", ...guide.sections[lang]],
+        footer: t(lang, "help.docFooter"),
+        actions: navigation(lang, canSeeMod, "", guide.id),
+      }),
+    ],
+  };
+}
+
+/** Detailed reference card for a specific slash command (`/help command:<name>`). */
+export function buildCommandDocView(
+  lang: BotLang,
+  rawQuery: string,
+  commands: readonly DApplicationCommand[],
+  canSeeMod: boolean,
+  locale?: LocaleString,
+): UiMessage {
+  const normalized = rawQuery.trim().replace(/^\/+/, "").toLowerCase();
+  const root = normalized.split(/\s+/)[0] ?? normalized;
+  const staffOnly = staffOnlyRoots();
+
+  const matching =
+    staffOnly.has(root) && !canSeeMod
+      ? []
+      : commands.filter((c) => rootName(c).toLowerCase() === root);
+
+  if (matching.length === 0) {
+    return {
+      components: [
+        card({
+          accent: "error",
+          title: `🐉 ${t(lang, "help.title")}`,
+          lines: [t(lang, "help.commandNotFound", { name: root || "?" })],
+          footer: t(lang, "help.docFooter"),
+          actions: navigation(lang, canSeeMod, "home"),
+        }),
+      ],
+    };
+  }
+
+  const doc = COMMAND_DOCS[root];
+  const cat = CATEGORIES.find((c) => c.cmds.has(root));
+  const syntaxLines = matching
+    .map((c) => {
+      const description =
+        (locale ? c.descriptionLocalizations?.[locale] : undefined) ||
+        c.description ||
+        t(lang, "help.noDescription");
+      return `• \`${getSyntaxOf(c)}\` — ${clip(description, 120)}`;
+    })
+    .toSorted()
+    .slice(0, 12);
+
+  const body: string[] = [];
+  if (doc) {
+    body.push(`*${doc.summary}*`, "");
+  }
+  body.push(`**${t(lang, "help.commandUsageLabel")}**`, ...syntaxLines);
+
+  if (doc) {
+    body.push("", `**${t(lang, "help.commandMechanicsLabel")}**`, doc.mechanics);
+    if (doc.examples.length > 0) {
+      body.push(
+        "",
+        `**${t(lang, "help.commandExamplesLabel")}**`,
+        ...doc.examples.map((ex) => `• \`${ex}\``),
+      );
+    }
+    if (doc.tip) {
+      body.push("", `**${t(lang, "help.commandTipLabel")} :** ${doc.tip}`);
+    }
+    const relatedGuide = findDocGuide(doc.guideId, canSeeMod);
+    if (relatedGuide) {
+      body.push("", t(lang, "help.commandRelatedGuide", { guide: relatedGuide.title[lang] }));
+    }
+  }
+
+  return {
+    components: [
+      card({
+        accent: cat?.accent ?? "brand",
+        title: `${cat?.icon ?? "📖"} /${root}`,
+        lines: body,
+        footer: t(lang, "help.docFooter"),
+        actions: navigation(lang, canSeeMod, cat?.key ?? "", doc?.guideId),
+      }),
+    ],
+  };
+}
+
+function handleCommandAutocomplete(interaction: AutocompleteInteraction) {
+  const canSeeMod = canSeeModeration(interaction);
+  const staffOnly = staffOnlyRoots();
+  const query = interaction.options.getFocused().trim().replace(/^\/+/, "").toLowerCase();
+  const onGuild = getGuildCommands(env.GUILD_ID);
+
+  const byRoot = new Map<string, string>();
+  for (const c of onGuild) {
+    const root = rootName(c);
+    if (staffOnly.has(root) && !canSeeMod) continue;
+    if (!byRoot.has(root)) {
+      const desc =
+        COMMAND_DOCS[root]?.summary ??
+        c.descriptionLocalizations?.[interaction.locale] ??
+        c.description ??
+        "";
+      byRoot.set(root, desc);
+    }
+  }
+
+  const choices = [...byRoot.entries()]
+    .filter(
+      ([root, desc]) =>
+        !query || root.toLowerCase().includes(query) || desc.toLowerCase().includes(query),
+    )
+    .toSorted(([a], [b]) => {
+      const aStarts = query && a.toLowerCase().startsWith(query) ? 0 : 1;
+      const bStarts = query && b.toLowerCase().startsWith(query) ? 0 : 1;
+      return aStarts - bStarts || a.localeCompare(b);
+    })
+    .slice(0, 25)
+    .map(([root, desc]) => ({
+      name: clip(`/${root} — ${desc}`, 100),
+      value: root,
+    }));
+
+  return interaction.respond(choices);
+}
+
 @Discord()
 @Bot("shenron")
 @Guard(GuildOnly)
@@ -370,12 +606,70 @@ export class HelpCommand {
     description: t("en", "commands.help.description"),
     descriptionLocalizations: discordLocalizations("commands.help.description"),
   })
-  async help(interaction: CommandInteraction) {
+  async help(
+    @SlashOption({
+      name: "command",
+      nameLocalizations: discordLocalizations("commands.help.commandName"),
+      description: t("en", "commands.help.commandDescription"),
+      descriptionLocalizations: discordLocalizations("commands.help.commandDescription"),
+      type: ApplicationCommandOptionType.String,
+      required: false,
+      autocomplete: handleCommandAutocomplete,
+    })
+    command: string | CommandInteraction | undefined,
+    @SlashChoice({ name: "What's new — Overview", value: "whats-new" })
+    @SlashChoice({ name: "Levels, XP, Boosts & Formulas", value: "levels" })
+    @SlashChoice({ name: "6 Races, Fusion & Senzu Beans", value: "races-fusion" })
+    @SlashChoice({ name: "Webhook RPG, Tower, Gravity & Budokai", value: "rpg-combat" })
+    @SlashChoice({ name: "Raids, Dragon Balls, Race War & Gacha", value: "events-gacha" })
+    @SlashChoice({ name: "Encyclopedia, PWS, Canon & Website", value: "wiki-pws" })
+    @SlashChoice({ name: "Voice Tempo v2, Beerus Tickets & Utilities", value: "voice-tickets" })
+    @SlashChoice({ name: "Staff — Mod Pro, AutoMod & Separated Logs", value: "staff-mod" })
+    @SlashOption({
+      name: "guide",
+      nameLocalizations: discordLocalizations("commands.help.guideName"),
+      description: t("en", "commands.help.guideDescription"),
+      descriptionLocalizations: discordLocalizations("commands.help.guideDescription"),
+      type: ApplicationCommandOptionType.String,
+      required: false,
+    })
+    guide?: HelpDocId,
+    interaction?: CommandInteraction,
+  ) {
+    // Support legacy single-argument unit-test calls: `new HelpCommand().help(interaction)`.
+    let resolvedInteraction = interaction;
+    let resolvedCommand: string | undefined;
+    let resolvedGuide = guide;
+    if (!resolvedInteraction && command && typeof command === "object") {
+      resolvedInteraction = command;
+      resolvedCommand = undefined;
+      resolvedGuide = undefined;
+    } else if (typeof command === "string") {
+      resolvedCommand = command;
+    }
+    if (!resolvedInteraction) return;
+
+    const lang = interactionLang(resolvedInteraction);
+    const canSeeMod = canSeeModeration(resolvedInteraction);
     const onGuild = getGuildCommands(env.GUILD_ID);
-    await reply(
-      interaction,
-      buildHomeView(interactionLang(interaction), canSeeModeration(interaction), onGuild.length),
-    );
+
+    if (resolvedCommand?.trim()) {
+      await reply(
+        resolvedInteraction,
+        buildCommandDocView(lang, resolvedCommand, onGuild, canSeeMod, resolvedInteraction.locale),
+      );
+      return;
+    }
+
+    if (resolvedGuide) {
+      const docGuide = findDocGuide(resolvedGuide, canSeeMod);
+      if (docGuide) {
+        await reply(resolvedInteraction, buildDocView(lang, docGuide, canSeeMod));
+        return;
+      }
+    }
+
+    await reply(resolvedInteraction, buildHomeView(lang, canSeeMod, onGuild.length));
   }
 
   @SelectMenuComponent({ id: HELP_MENU_PATTERN })
@@ -394,5 +688,22 @@ export class HelpCommand {
 
     const matched = commandsOfCategory(cat, onGuild, staffOnlyRoots(), canSeeMod);
     await edit(interaction, buildCategoryView(lang, cat, matched, canSeeMod, interaction.locale));
+  }
+
+  @SelectMenuComponent({ id: HELP_DOC_MENU_PATTERN })
+  async onSelectDoc(interaction: StringSelectMenuInteraction) {
+    const lang = interactionLang(interaction);
+    const selectedId = interaction.values[0];
+    const onGuild = getGuildCommands(env.GUILD_ID);
+    const canSeeMod = canSeeModeration(interaction);
+
+    // Staff documentation stays hidden from regular members even on a crafted select value.
+    const guide = findDocGuide(selectedId, canSeeMod);
+    if (!guide) {
+      await edit(interaction, buildHomeView(lang, canSeeMod, onGuild.length));
+      return;
+    }
+
+    await edit(interaction, buildDocView(lang, guide, canSeeMod));
   }
 }
