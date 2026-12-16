@@ -24,10 +24,12 @@ import {
   GitCompareArrows,
   GripVertical,
   History,
+  Inbox,
   Info,
   LayoutGrid,
   Layers,
   ListOrdered,
+  MessageSquarePlus,
   MonitorPlay,
   Palette,
   Pencil,
@@ -104,6 +106,11 @@ import {
   SnapshotsModal,
   TieringGuideModal,
 } from "@/components/faq/PowerConsensusAdvancedPanels";
+import {
+  ProposalFormModal,
+  ProposalsInboxModal,
+} from "@/components/faq/PowerConsensusProposals";
+import type { PwsChangeProposal } from "@/lib/pws-proposals-types";
 
 type SagaFilter = "ALL" | PowerConsensusSagaId;
 type TierFilter = "ALL" | PwsMajorTierGroup | PowerConsensusTierId;
@@ -344,6 +351,10 @@ export function PowerConsensusSection({
   const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
   const [showGlobalCurveModal, setShowGlobalCurveModal] = useState(false);
   const [showTieringGuideModal, setShowTieringGuideModal] = useState(false);
+  const [proposingEntry, setProposingEntry] = useState<ResolvedPowerConsensusEntry | null>(null);
+  const [showProposalsInbox, setShowProposalsInbox] = useState(false);
+  const [adminProposals, setAdminProposals] = useState<PwsChangeProposal[]>([]);
+  const [pendingProposalsCount, setPendingProposalsCount] = useState(0);
   const [progressionSlug, setProgressionSlug] = useState<string | null>(null);
   const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -486,7 +497,148 @@ export function PowerConsensusSection({
         }
       })
       .catch(() => {});
-  }, []);
+    if (isAdmin) {
+      fetch("/api/pws/proposals")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { ok?: boolean; items?: PwsChangeProposal[]; pendingCount?: number } | null) => {
+          if (d?.ok && Array.isArray(d.items)) {
+            setAdminProposals(d.items);
+            setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isAdmin]);
+
+  async function refreshAdminProposals() {
+    if (!isAdmin) return;
+    const res = await fetch("/api/pws/proposals").catch(() => null);
+    if (!res?.ok) return;
+    const d = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      items?: PwsChangeProposal[];
+      pendingCount?: number;
+    } | null;
+    if (d?.ok && Array.isArray(d.items)) {
+      setAdminProposals(d.items);
+      setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+    }
+  }
+
+  async function handleProposalStatusAction(id: string, action: "reject" | "delete") {
+    const res = await fetch("/api/pws/proposals", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action }),
+    });
+    const d = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      items?: PwsChangeProposal[];
+      pendingCount?: number;
+    } | null;
+    if (d?.ok && Array.isArray(d.items)) {
+      setAdminProposals(d.items);
+      setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+    }
+  }
+
+  async function handleApplyAndApproveProposal(prop: PwsChangeProposal) {
+    const target = entries.find((e) => e.id === prop.entryId);
+    if (target) {
+      pushUndoSnapshot();
+      const c = prop.changes;
+      const updatedEntry: ResolvedPowerConsensusEntry = {
+        ...target,
+        ...(c.name ? { name: c.name } : {}),
+        ...(c.formLabel ? { formLabel: c.formLabel } : {}),
+        ...(c.sagaId ? { sagaId: c.sagaId } : {}),
+        ...(c.tierId ? { tierId: c.tierId } : {}),
+        ...(c.speedTier ? { speedTier: c.speedTier } : {}),
+        ...(c.officialPowerNote !== undefined
+          ? { officialPowerNote: c.officialPowerNote || undefined }
+          : {}),
+        ...(c.gapOverNext !== undefined ? { gapOverNext: c.gapOverNext } : {}),
+        ...(c.gapNote !== undefined ? { gapNote: c.gapNote || undefined } : {}),
+        ...(c.justification ? { justification: c.justification } : {}),
+        ...(c.source ? { source: c.source } : {}),
+        ...(c.feats ? { feats: c.feats } : {}),
+        ...(c.tiedWithPrev !== undefined ? { tiedWithPrev: c.tiedWithPrev } : {}),
+      };
+
+      setEntries((prev) => {
+        let next = prev.map((e) => (e.id === target.id ? updatedEntry : e));
+        if (c.proposedRank && c.proposedRank >= 1) {
+          const ranked = next.filter((e) => !e.hidden && e.id !== target.id);
+          const unranked = next.filter((e) => e.hidden && e.id !== target.id);
+          const idx = Math.max(0, Math.min(ranked.length, c.proposedRank - 1));
+          ranked.splice(idx, 0, { ...updatedEntry, hidden: false });
+          next = [...ranked, ...unranked];
+        }
+        return withSequentialRanks(next);
+      });
+
+      if (c.sagaId) {
+        setSagaOverrides((prev) => ({ ...prev, [target.id]: c.sagaId! }));
+      }
+      setEntryOverrides((prev) => ({
+        ...prev,
+        [target.id]: {
+          ...prev[target.id],
+          ...(c.name ? { name: c.name } : {}),
+          ...(c.formLabel ? { formLabel: c.formLabel } : {}),
+          ...(c.sagaId ? { sagaId: c.sagaId } : {}),
+          ...(c.tierId ? { tierId: c.tierId } : {}),
+          ...(c.speedTier ? { speedTier: c.speedTier } : {}),
+          ...(c.officialPowerNote !== undefined ? { officialPowerNote: c.officialPowerNote } : {}),
+          ...(c.gapOverNext !== undefined ? { gapOverNext: c.gapOverNext } : {}),
+          ...(c.gapNote !== undefined ? { gapNote: c.gapNote } : {}),
+          ...(c.justification ? { justification: c.justification } : {}),
+          ...(c.source ? { source: c.source } : {}),
+          ...(c.feats ? { feats: c.feats } : {}),
+          ...(c.tiedWithPrev !== undefined ? { tiedWithPrev: c.tiedWithPrev } : {}),
+        },
+      }));
+      setDirty(true);
+      setEditMode(true);
+    }
+
+    const res = await fetch("/api/pws/proposals", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: prop.id, action: "approve" }),
+    });
+    const d = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      items?: PwsChangeProposal[];
+      pendingCount?: number;
+    } | null;
+    if (d?.ok && Array.isArray(d.items)) {
+      setAdminProposals(d.items);
+      setPendingProposalsCount(d.pendingCount ?? d.items.filter((x) => x.status === "pending").length);
+    }
+    setSaveNotice({
+      ok: true,
+      text: `Proposition de ${prop.authorName} appliquée sur « ${prop.entryName} » (images temporaires purgées). Clique sur Enregistrer pour publier !`,
+    });
+  }
+
+  function handleUseProposalImageAsPortrait(entryId: string, siteUrl: string) {
+    pushUndoSnapshot();
+    setEntries((prev) =>
+      prev.map((e) =>
+        e.id === entryId ? { ...e, imageUrl: siteUrl, imageOrigin: "custom" as const } : e,
+      ),
+    );
+    setEntryOverrides((prev) => ({
+      ...prev,
+      [entryId]: { ...prev[entryId], imageUrl: siteUrl },
+    }));
+    setDirty(true);
+    setSaveNotice({
+      ok: true,
+      text: "Image enregistrée sur le site et appliquée comme portrait ! Clique sur Enregistrer pour publier.",
+    });
+  }
 
   async function handleCommunityVote(entryId: string, vote: "agree" | "debate") {
     if (!voteAuthenticated) {
@@ -1437,23 +1589,51 @@ export function PowerConsensusSection({
 
           <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
             {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void refreshAdminProposals();
+                    setShowProposalsInbox(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
+                    pendingProposalsCount > 0
+                      ? "border-fuchsia-400 bg-fuchsia-500/25 text-fuchsia-100 shadow-md shadow-fuchsia-500/25 hover:bg-fuchsia-500/35"
+                      : "border-white/15 bg-white/[0.06] text-white/80 hover:border-fuchsia-400/50 hover:text-fuchsia-200"
+                  }`}
+                >
+                  <Inbox className="h-3.5 w-3.5" />
+                  Propositions ({pendingProposalsCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditMode((v) => !v);
+                    setSaveNotice(null);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
+                    editMode
+                      ? "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
+                      : "border-emerald-400/50 bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md shadow-emerald-500/20 hover:brightness-110"
+                  }`}
+                >
+                  {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                  {editMode ? "Quitter Admin" : "Atelier Admin"}
+                </button>
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
-                  setEditMode((v) => !v);
-                  setSaveNotice(null);
+                  const first = visibleRoster[0] ?? entries[0];
+                  if (first) setProposingEntry(first);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
-                  editMode
-                    ? "border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
-                    : "border-emerald-400/50 bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md shadow-emerald-500/20 hover:brightness-110"
-                }`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-400/55 bg-gradient-to-r from-fuchsia-500/25 to-amber-500/20 px-2.5 py-1.5 text-[11px] font-black text-white transition hover:brightness-120"
               >
-                {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                {editMode ? "Quitter Admin" : "Atelier Admin"}
+                <MessageSquarePlus className="h-3.5 w-3.5 text-amber-300" />
+                Proposer une modif
               </button>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowTieringGuideModal(true)}
@@ -2390,17 +2570,28 @@ export function PowerConsensusSection({
                             </button>
                           </div>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const partner = visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
-                              setComparePair({ leftId: entry.id, rightId: partner });
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200"
-                          >
-                            <GitCompareArrows className="h-3 w-3" />
-                            1v1
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setProposingEntry(entry)}
+                              title={`Proposer un changement pour ${entry.name}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
+                            >
+                              <MessageSquarePlus className="h-3 w-3" />
+                              Proposer
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const partner = visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
+                                setComparePair({ leftId: entry.id, rightId: partner });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200"
+                            >
+                              <GitCompareArrows className="h-3 w-3" />
+                              1v1
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -2769,6 +2960,15 @@ export function PowerConsensusSection({
                               FAQ
                             </Link>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => setProposingEntry(entry)}
+                            title={`Proposer une modification pour ${entry.name}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-1 text-[11px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/30"
+                          >
+                            <MessageSquarePlus className="h-3 w-3" />
+                            Proposer
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -3243,6 +3443,14 @@ export function PowerConsensusSection({
                                 >
                                   <Flame className="h-2.5 w-2.5" />
                                   {votesMap[entry.id]?.debate ?? 0}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setProposingEntry(entry)}
+                                  title={`Proposer une modification pour ${entry.name}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-1.5 py-1 text-[10px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/30"
+                                >
+                                  <MessageSquarePlus className="h-3 w-3" />
                                 </button>
                                 <button
                                   type="button"
@@ -4351,6 +4559,30 @@ export function PowerConsensusSection({
           aspectBadges={{ square: "Recommandé PWS" }}
           onCancel={() => setCropRequest(null)}
           onConfirm={(cropped) => void handleCroppedImageUpload(cropped, cropRequest.target)}
+        />
+      )}
+
+      {/* ── MODAL 12: PUBLIC CONTRIBUTION / CHANGE PROPOSAL ── */}
+      {proposingEntry && (
+        <ProposalFormModal
+          initialEntry={proposingEntry}
+          allEntries={entries}
+          sagas={sagas}
+          onSubmitted={(msg) => setSaveNotice({ ok: true, text: msg })}
+          onClose={() => setProposingEntry(null)}
+        />
+      )}
+
+      {/* ── MODAL 13: ADMIN-ONLY PROPOSALS INBOX ── */}
+      {isAdmin && showProposalsInbox && (
+        <ProposalsInboxModal
+          proposals={adminProposals}
+          sagas={sagas}
+          onApplyAndApprove={handleApplyAndApproveProposal}
+          onStatusAction={handleProposalStatusAction}
+          onUseImageAsPortrait={handleUseProposalImageAsPortrait}
+          onRefresh={refreshAdminProposals}
+          onClose={() => setShowProposalsInbox(false)}
         />
       )}
     </section>
