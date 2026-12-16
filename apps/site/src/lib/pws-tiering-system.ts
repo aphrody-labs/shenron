@@ -226,8 +226,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameEn: "Complex Multiverse level",
     dimension: "6-D à 9-D",
     summary: "Peut affecter, créer ou détruire des structures dimensionnelles supérieures de 6 à 9 dimensions (R^6 à R^9), situées 2 à 5 niveaux d'infini non-dénombrable au-dessus d'un continuum espace-temps 4-D.",
-    criteria: "Affecte une Hypertimeline complète à 2 axes temporels englobant l'Espace Neutre 5-D et l'ensemble des 12 Macrocosmes.",
-    exampleDb: "Zen'ō (efface une timeline 6-D complète), Zamasu Infini, Super Shenron, Top SDBH / Xenoverse.",
+    criteria: "Affecte une Hypertimeline complète à 2 axes temporels (6-D) englobant l'Espace Neutre 5-D et les 12 Macrocosmes, jusqu'au multivers SDBH/Xenoverse (Faille du Temps 7-D & Monde de Beat 8-D/9-D).",
+    exampleDb: "Zamasu Infini, Beerus, 12 Anges, Grand Prêtre, Rymus, Zalama, Zen'ō (efface une timeline 6-D), Kid Buu & 28e TB, Élite DBGT (Goku Base GT → Gogeta SSJ4), SDBH / Xenoverse.",
     badgeCls: "border-amber-300/80 bg-gradient-to-r from-amber-500/30 to-rose-500/30 text-amber-100",
     accentHex: "#fbbf24",
   },
@@ -238,8 +238,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameEn: "Low Complex Multiverse level",
     dimension: "5-D",
     summary: "Peut affecter, créer ou détruire des structures de 5 dimensions (R^5), soit un ordre d'infini non-dénombrable au-dessus d'un espace-temps 4-D (ou un nombre non-dénombrable d'univers).",
-    criteria: "Affecte un espace 5-D significatif (4 axes spatiaux + 1 axe temporel propre) contenant et séparant des Macrocosmes 4-D.",
-    exampleDb: "Espace Neutre des 12 Univers, Grand Prêtre, Anges des 12 Univers, Dieux de la Destruction, Black Freezer, Peak DBS.",
+    criteria: "Affecte un espace 5-D significatif (4 axes spatiaux + 1 axe temporel propre) contenant et séparant des Macrocosmes 4-D, ou brise les parois vers un espace super-dimensionnel.",
+    exampleDb: "Espace Neutre des 12 Univers (5-D), Goku UI Signe/MUI, Jiren, Dieux de la Destruction, Vegetto Blue, Broly & Gogeta Blue, Moro, Granola, Gas, Gohan Beast, Black Freezer.",
     badgeCls: "border-fuchsia-400/75 bg-fuchsia-500/25 text-fuchsia-100",
     accentHex: "#e879f9",
   },
@@ -275,7 +275,7 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     dimension: "2 à 1 000 univers 4-D",
     summary: "Peut affecter, créer ou détruire un petit multivers composé de 2 à 1 000 continuums espace-temps séparés. Dans Dragon Ball, chaque Macrocosme est déjà une structure 2-C (3 espaces-temps distincts séparés par le Subspace).",
     criteria: "Destruction ou menace crédible sur 2 à 1 000 espaces-temps séparés (Monde des Vivants + Autre Monde + Domaine Kaiōshin).",
-    exampleDb: "Buuhan (Vice Shout), Kid Buu, Goku SSJG vs Beerus (3 Univers), DBS, DBGT (Omega Shenron / Gogeta SSJ4), Daima.",
+    exampleDb: "Buuhan (Vice Shout), Hirudegân, Super Janemba, Gogeta SSJ (Film 12), Daima (Goku SSJ4 / Gomah), Vegetto SSJ, Goku SSJG vs Beerus (3 Univers), DBS (BoG → Super Hero), DBGT (milieu).",
     badgeCls: "border-cyan-400/70 bg-cyan-500/25 text-cyan-100",
     accentHex: "#22d3ee",
   },
@@ -286,8 +286,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameEn: "Universe level+",
     dimension: "4-D (1 espace-temps)",
     summary: "Puissance infiniment supérieure (infini non-dénombrable) au Tier 3 : peut créer, détruire ou affecter l'intégralité d'un continuum espace-temps 4-D de taille universelle (incluant sa dimension temporelle).",
-    criteria: "Implique la destruction ou création du tissu espace-temps 4-D lui-même, pas uniquement de la matière 3-D qu'il contient.",
-    exampleDb: "Palais de Zen'ō (structure Low 2-C), menaces spatio-temporelles sur un univers unique.",
+    criteria: "Implique la destruction ou rupture du tissu espace-temps 4-D lui-même, pas uniquement de la matière 3-D qu'il contient.",
+    exampleDb: "Super Buu & Gotenks SSJ3 (bris de la SET), Gohan Ultime, Goku SSJ3 (ébranle l'Autre Monde), Buutenks, Palais de Zen'ō.",
     badgeCls: "border-sky-400/70 bg-sky-500/25 text-sky-100",
     accentHex: "#38bdf8",
   },
@@ -299,8 +299,8 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameEn: "High Universe level",
     dimension: "3-D infini",
     summary: "Démontre une énergie infinie sur une échelle 3-D, comme créer/détruire une masse infinie ou affecter un espace 3-D infini (sans affecter de dimension temporelle supérieure).",
-    criteria: "Énergie 3-D infinie. Être infiniment plus fort en 3-D ne suffit pas pour passer en Low 2-C sans saut dimensionnel 4-D.",
-    exampleDb: "Combattants dépassant largement le seuil 3-A (fin Cell / début Saga Buu / Broly Z Toei).",
+    criteria: "Énergie 3-D strictement infinie : un multiple fini d'un univers 3-D fini (3-A) n'atteint JAMAIS High 3-A selon les règles VSBW.",
+    exampleDb: "Réservé aux exploits d'énergie 3-D infinie (non atteint par simple multiplicateur fini sur le Monde des Vivants fini).",
     badgeCls: "border-indigo-400/70 bg-indigo-500/25 text-indigo-100",
     accentHex: "#818cf8",
   },
@@ -310,10 +310,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     nameFr: "Universel (Univers 3-D fini)",
     nameEn: "Universe level",
     dimension: "3-D fini (Univers observable)",
-    energyRange: "≥ 2,825 × 10⁹² J",
+    energyRange: "≥ 2,825 × 10⁹² J (tout multiple fini)",
     summary: "Peut créer ou détruire l'ensemble des corps célestes d'un espace 3-D fini au moins équivalent à l'univers observable par une explosion omnidirectionnelle, sans détruire le continuum espace-temps 4-D.",
-    criteria: "Destruction de toute la matière d'un univers 3-D fini (Monde des Vivants Dragon Ball = 4 galaxies/quadrants).",
-    exampleDb: "Freezer 2ème Forme → 100 % (Anime DBZ Ep. 82 & Jump Gold Selection 5), Goku SSJ Namek, Cyborgs, Cell, Gohan SSJ2.",
+    criteria: "Destruction de toute la matière d'un univers 3-D fini (Monde des Vivants Dragon Ball). Tout multiple fini au-dessus reste 3-A jusqu'au seuil 4-D (Low 2-C).",
+    exampleDb: "Freezer 2ème Forme → 100 % (Anime DBZ Ép. 82 & Jump Gold Selection 5), Goku SSJ Namek, Cooler, Cyborgs, Cell, Gohan SSJ2, Broly Z, Bojack, Dabra, Majin Vegeta, Gros Buu.",
     badgeCls: "border-emerald-400/70 bg-emerald-500/25 text-emerald-100",
     accentHex: "#34d399",
   },
@@ -391,10 +391,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     group: "tier-4",
     nameFr: "Petite Étoile",
     nameEn: "Small Star level",
-    energyRange: "1,36 × 10⁴⁰ à 5,69 × 10⁴¹ J",
+    energyRange: "3,14 × 10⁴⁰ à 5,69 × 10⁴¹ J",
     summary: "Peut créer ou détruire une petite étoile (naine rouge capable de fusionner le protium, ≥ 78 masses de Jupiter).",
-    criteria: "Énergie comprise entre 1,36 × 10⁴⁰ J et 5,69 × 10⁴¹ J.",
-    exampleDb: "Freezer 1ère Forme (530 000 BP) détruisant la Planète Vegeta à gravité ×10 (calculé à 26,6 Quettatons).",
+    criteria: "Énergie comprise entre 7,505 et 136,066 Quettatons de TNT.",
+    exampleDb: "Freezer 1ère Forme (530 000 BP) détruisant la Planète Vegeta à gravité ×10 (26,67 Quettatons), Thalès Post-Fruit, Vegeta 250k, Gohan 200k.",
     badgeCls: "border-amber-400/55 bg-amber-500/15 text-amber-200",
     accentHex: "#f59e0b",
   },
@@ -404,10 +404,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     group: "tier-5",
     nameFr: "Naine Brune",
     nameEn: "Brown Dwarf level",
-    energyRange: "1,02 × 10³⁸ à 1,36 × 10⁴⁰ J",
+    energyRange: "6,91 × 10³⁷ à 3,14 × 10⁴⁰ J",
     summary: "Peut créer ou détruire une naine brune (objet substellaire de 13 à 78 masses de Jupiter, trop petit pour fusionner l'hydrogène protium). Anciennement nommé « Dwarf Star » avant 2024.",
-    criteria: "Énergie comprise entre 1,02 × 10³⁸ J et 1,36 × 10⁴⁰ J.",
-    exampleDb: "Roi Vegeta détruisant 3 planètes d'un geste, Vegeta Oozaru (180k BP), Planètes Mega & Giga (Daima).",
+    criteria: "Énergie comprise entre 16,512 Ronnatons et 7,505 Quettatons de TNT.",
+    exampleDb: "Roi Vegeta détruisant 3 planètes d'un geste (1,805 Quettatons), Vegeta Saiyan (18 000 BP), Zabon & Dodoria, Commando Ginyu, Nail (42 000), Vegeta Oozaru (180 000).",
     badgeCls: "border-orange-400/60 bg-orange-500/20 text-orange-100",
     accentHex: "#fb923c",
   },
@@ -416,10 +416,9 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     group: "tier-5",
     nameFr: "Grande Planète",
     nameEn: "Large Planet level",
-    energyRange: "1,13 × 10³⁴ à 1,02 × 10³⁸ J",
+    energyRange: "1,59 × 10³⁴ à 6,91 × 10³⁷ J",
     summary: "Peut créer ou détruire une grande planète géante gazeuse ou de glace (Uranus, Neptune, Saturne, Jupiter).",
-    criteria: "Très supérieur à la destruction de la Terre (≥ 45× la GBE terrestre).",
-    exampleDb: "Commando Ginyu, Nail (42k), Vegeta Zenkai Namek, Zabon & Dodoria.",
+    criteria: "Entre 3,8 Yottatons et 16,512 Ronnatons de TNT.",
     badgeCls: "border-orange-400/55 bg-orange-500/15 text-orange-200",
     accentHex: "#f97316",
   },
@@ -428,10 +427,10 @@ export const PWS_TIERING_SYSTEM: readonly PwsTierDefinition[] = [
     group: "tier-5",
     nameFr: "Planétaire",
     nameEn: "Planet level",
-    energyRange: "2,49 × 10³² à 1,13 × 10³⁴ J",
-    summary: "Peut créer ou détruire intégralement une planète de taille terrestre (≥ 59,4 Zettatons de TNT).",
-    criteria: "Surmonte l'énergie de liaison gravitationnelle de la Terre (2,49 × 10³² J).",
-    exampleDb: "Vegeta Saga Saiyan (18 000 BP · Canon Garric), Goku Kaiōken ×3/×4, Bardock.",
+    energyRange: "2,49 × 10³² à 1,59 × 10³⁴ J",
+    summary: "Peut créer ou détruire intégralement une planète de taille terrestre (≥ 59,44 Zettatons de TNT).",
+    criteria: "Surmonte l'énergie de liaison gravitationnelle de la Terre (2,49 × 10³² J · Seuil officiel ~10 000 BP).",
+    exampleDb: "Goku Base Saga Saiyan (8 000+ BP), Bardock (~10 000 BP), Guldo (~10 000 BP).",
     badgeCls: "border-orange-500/55 bg-orange-500/15 text-orange-200",
     accentHex: "#ea580c",
   },
@@ -882,8 +881,59 @@ export function getPwsTierDefinition(code: PwsTierCode): PwsTierDefinition {
 }
 
 /**
+ * Deterministic, zero-inversion VSBW + DBFR Cosmology tier mapping for all fighters below the
+ * Locked Top 6 (#7..N), derived purely from Dragon Ball Cosmology & verified feats (completely
+ * independent of the locked Top 6 meta/crossover entries):
+ *
+ * - 1-C (6-D..9-D): Zamasu Infinite (6-D Hypertimeline), Beerus, 12 Angels, Daishinkan, Rymus,
+ *   Zalama, Zeno, 28th TB, Kid Buu (> Daishinkan), DBGT Elite (Goku Base GT = Oob GT -> Gogeta SSJ4),
+ *   and SDBH / Xenoverse (Infinite 6-D timelines, Crack of Time 7-D, Beat's World 8-D/9-D).
+ * - Low 1-C (5-D): Neutral Space / World of Void / Super-Dimensional peak DBS (UI Sign TdP -> Black Frieza).
+ * - 2-C (3..12 4-D Universes): Buuhan (Vice Shout), Hirudegarn, Daima SSJ3/SSJ4/Gomah, Super Janemba,
+ *   Gogeta SSJ F12, Vegetto SSJ, BoG SSJG -> DBS -> Mid-DBGT.
+ * - Low 2-C (1 4-D Space-Time): Super Buu / Gotenks SSJ3 (RoSaT space-time tear), Gohan Ultime,
+ *   Goku SSJ3 Final (shakes Afterlife), Buutenks.
+ * - 3-A (Finite 3-D Living Universe): Frieza 2nd Form (1M+ BP, DBZ Ep. 82 + Jump Gold Selection 5)
+ *   through Namek SSJ, Cooler, Cyborgs, Cell, Gohan SSJ2, Broly Z, Bojack, Dabra, Majin Vegeta, Fat Buu.
+ * - Low 4-C (Small Star): Frieza 1st Form (530k BP · 26.67 Quettatons Planet Vegeta), Turles, 200k-250k.
+ * - High 5-A (Brown Dwarf): King Vegeta (3 planets wave · 1.805 Quettatons), 13k -> 180k BP.
+ * - 5-B (Planet): ~10,000 BP planetary threshold (Goku Base Saiyan 8k+, Bardock, Guldo, Jaco).
+ * - Low 5-B (Small Planet): 23rd TB / Piccolo Moon 990 Exatons / Raditz / Nappa / Kaio / Paragus.
+ * - 5-C (Moon): Roshi Max Power (29.6 Exatons) -> 22nd TB -> King Piccolo -> Goku 260 BP.
+ * - High 7-C (Large Town): Colonel Black Battle Jacket (408 kt) -> Tao Pai Pai -> Post-Karin -> Oozaru Pilaf.
+ * - High 8-C (Large Building): General Blue (3.72 t) -> 21st TB Goku/Jackie Chun -> Pre-Karin Red Ribbon.
+ * - 8-C (Building): Nam, Krilin 21st TB, Metallic, Old Kai, Bora, Giran.
+ * - 9-A (Small Building): Suke, Bacterian, Yamu, Gyumao, Yamcha 21st TB, Pamputt.
+ * - 9-B (Wall): Mr. Satan (2.57 MJ), Bandit Bear (1.45 MJ), Videl, Goku Pilaf (10.1 MJ).
+ * - 10-A / 10-B / 10-C: Trained humans -> Average civilians -> Below-average / fragile beings.
+ */
+export function deriveCalibratedPwsTierFromLogPower(
+  logPower: number,
+  entryId?: string,
+): PwsTierCode {
+  if (logPower >= 22.28) return "1-C";
+  if (logPower >= 20.0) return "Low 1-C";
+  if (logPower >= 13.05) return "2-C";
+  if (logPower >= 12.65) return "Low 2-C";
+  if (logPower >= 5.95) return "3-A";
+  if (logPower >= 5.28) return "Low 4-C";
+  if (logPower >= 4.08) return "High 5-A";
+  if (logPower >= 3.66) return "5-B";
+  if (logPower >= 2.43) return "Low 5-B";
+  if (logPower >= 2.04) return "5-C";
+  if (logPower >= 1.565) return "High 7-C";
+  if (logPower >= 1.44) return "High 8-C";
+  if (logPower >= 1.29) return "8-C";
+  if (logPower >= 1.01) return "9-A";
+  if (entryId === "wiki-char-mr-satan" || logPower >= 0.822) return "9-B";
+  if (logPower >= 0.74) return "10-A";
+  if (logPower >= 0.56) return "10-B";
+  return "10-C";
+}
+
+/**
  * Derives an accurate PWS Tier (11-C to 1-C) for any Dragon Ball entry using:
- * - Dragon Ball Cosmology (6-D Hypertimeline, 5-D Neutral Space, 2-C Macrocosm, 3-A finite Living Universe)
+ * - Dragon Ball Cosmology (6-D..9-D Hypertimeline/SDBH, 5-D Neutral Space, 2-C Macrocosm, 3-A finite Living Universe)
  * - Multi-source DBFR corpus (Manga, Anime DBZ/DBS/GT/Daima, Daizenshuu, Jump Gold Selection 5)
  */
 export function deriveDragonBallPwsTier(entry: {
@@ -903,39 +953,38 @@ export function deriveDragonBallPwsTier(entry: {
     return "10-B";
   }
   if (/\b(mr-satan|hercule|videl|chi-chi|chichi|gyumao|bora|nam|giran|pamputt|roi-chapa|murasaki)\b/.test(slug)) {
-    if (/\b(videl|chi-chi|chichi)\b/.test(slug)) return "9-A";
+    if (/\b(gyumao|pamputt)\b/.test(slug)) return "9-A";
+    if (/\b(bora|nam|giran)\b/.test(slug)) return "8-C";
     return "9-B";
   }
 
-  // ── 2. Tier 1-C (6-D Complex Multiverse): Zen'ō, Infinite Zamasu, Top SDBH/Xenoverse ──
-  if (/\b(zeno|zen-o|super-shenron|zalama)\b/.test(slug)) return "1-C";
-  if (/zamasu.*infini|infinite zamasu/.test(hay)) return "1-C";
+  // ── 2. Tier 1-C (6-D to 9-D Complex Multiverse): SDBH, DBGT Elite, Kid Buu, 28th TB, Zeno, Daishinkan, Angels, Beerus, Zamasu Infinite ──
+  if (/\b(zeno|zen-o|super-shenron|zalama|rymus|daishinkan|grand-pretre|whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|bills|beerus|quitela)\b/.test(slug)) {
+    return "1-C";
+  }
+  if (/zamasu.*infini|infinite zamasu|kid-buu|buu pur|boo pur/.test(hay)) return "1-C";
   if (entry.sagaId === "sdbh-xenoverse") {
-    if (/\b(cc-goku|capsule corp|xeno|mechikabura|fu|hearts|cumber|demigra|crimson-masked|kaio-shin-du-temps|gogeta|vegetto|vegito|limit breaker|universel|arbre univers|fortnite)\b/.test(hay)) {
-      return "1-C";
-    }
-    return "2-A";
+    if (/\b(shallet)\b/.test(hay)) return "Low 1-C";
+    if (/\b(giblet|gohan-black|c-21|android-21)\b/.test(hay)) return "2-C";
+    return "1-C";
   }
 
-  // ── 3. Tier Low 1-C (5-D): Grand Priest, 12 Angels, Gods of Destruction, Peak DBS (Black Frieza, UI/UE/Beast/Broly/Jiren/Moro/Granola/Gas) ──
-  if (/\b(daishinkan|grand-pretre|rymus|whis|vados|marcarita|cus|awamo|sour|campari|camparri|cognic|cognac|korn|mojito|martine|martinu|cacktail|merus)\b/.test(slug)) {
-    return "Low 1-C";
-  }
+  // ── 3. Tier Low 1-C (5-D): GoDs, Peak DBS (UI/UE/Beast/Broly/Gogeta/Jiren/Moro/Granola/Gas/Black Frieza) ──
   if (
     slug === "gin" ||
-    /\b(bills|beerus|champa|vermoudh|belmod|quitela|liquir|liquiir|iwan|heles|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|geene)\b/.test(slug) ||
+    /\b(champa|vermoudh|belmod|liquir|liquiir|iwan|heles|jerez|moscow|mosco|arak|arack|sidra|rhumush|rumsshi|geene|merus)\b/.test(slug) ||
     /dieu de la destruction/.test(hay)
   ) {
     return "Low 1-C";
   }
   if (
-    /\b(black-freezer|black freezer|black frieza|gohan beast|ultra instinct|ultra ego|cell max|orange piccolo|granola|gas|moro|jiren|gogeta.*blue|vegetto.*blue|vegito.*blue|broly.*pleine puissance|broly.*full power)\b/.test(hay) &&
+    /\b(black-freezer|black freezer|black frieza|gohan beast|ultra instinct|ultra ego|cell max|orange piccolo|granola|gas|moro|jiren|gogeta.*blue|vegetto.*blue|vegito.*blue|broly.*pleine puissance|broly.*full power|broly.*super saiyan)\b/.test(hay) &&
     ["black-frieza-super-hero", "granola", "broly-dbs", "moro", "tdp", "goku-black"].includes(entry.sagaId)
   ) {
     return "Low 1-C";
   }
 
-  // ── 4. Tier 2-C (Low Multiverse · Macrocosm 3-6 Universes): DBS, GT, Daima, Peak Majin Buu & Late DBZ Movies ──
+  // ── 4. Tier 2-C / Low 2-C: DBS, GT, Daima, Peak Majin Buu & Late DBZ Movies ──
   if (
     ["black-frieza-super-hero", "granola", "broly-dbs", "moro", "tdp", "goku-black", "champa", "resurrection-f", "battle-of-gods"].includes(
       entry.sagaId,
@@ -944,75 +993,67 @@ export function deriveDragonBallPwsTier(entry: {
     return "2-C";
   }
   if (entry.sagaId === "dbgt") {
-    if (/\b(goku|vegeta|gogeta|omega|li-shenron|syn-shenron|super-c-17|super-17|baby|majuub|uub|eis|suu|nova|rild|riildo|gohan|trunks|goten)\b/.test(hay)) {
-      return "2-C";
+    if (/\b(goku|vegeta|gogeta|omega|li-shenron|syn-shenron|super-c-17|super-17|baby|majuub|uub|eis|suu|nova|rild|riildo|gohan|piccolo|c-17)\b/.test(hay) && !/jr/.test(hay)) {
+      return "1-C";
     }
+    if (/\b(trunks|goten|pan|ledgic|lood|luud|ryu|oceanus|nezi|sigma)\b/.test(hay)) return "2-C";
     return "3-A";
   }
   if (entry.sagaId === "daima") {
-    if (/\b(gomah|goku|vegeta|tamagami|majin-kuu|majin-koo|majin-doo|piccolo|glorio)\b/.test(hay)) {
-      return "2-C";
-    }
-    return "4-A";
+    if (/\b(gomah|ssj4|ssj3|super saiyan 4|super saiyan 3)\b/.test(hay)) return "2-C";
+    return "3-A";
   }
   if (entry.sagaId === "majin-buu" || entry.sagaId === "films-dbz") {
-    if (
-      /\b(kid-buu|buu pur|boo pur|buuhan|buutenks|buuccolo|super-buu|gros-buu|fat-buu|majin-buu|vegetto|vegito|gogeta|gotenks|gohan ultime|ultimate gohan|goku.*ssj3|ssj3|janemba|hirudegarn|hirudegan|hildegarn|paikuhan|pikkon)\b/.test(
-        hay,
-      )
-    ) {
+    if (/\b(buuhan|vegetto|vegito|gogeta|janemba|hirudegarn|hirudegan|hildegarn|buff-buu)\b/.test(hay)) {
       return "2-C";
     }
-    if (/\b(ssj2|super saiyan 2|majin vegeta|dabra|dabura|kaio-shin|kibito|broly|bojack|boujack|hatchiyack)\b/.test(hay)) {
-      return "High 3-A";
+    if (/\b(buutenks|buuccolo|super-buu|gotenks.*ssj3|gohan ultime|ultimate gohan|goku.*ssj3|mr-buu)\b/.test(hay)) {
+      return "Low 2-C";
     }
     return "3-A";
   }
 
   // ── 5. Tier 3-A (Finite Living Universe · Anime DBZ Ep. 82 + Jump Gold Selection 5): Cell Saga & Namek Freezer 2nd Form+ ──
   if (entry.sagaId === "cell") {
-    if (/\b(cell|gohan|goku|vegeta|trunks|piccolo|c-16|c-17|c-18|android-16|android-17|android-18|c-19|c-20|gero|king-cold|roi-cold|mecha-freezer|super saiyan|ssj)\b/.test(hay)) {
+    if (/\b(cell|gohan|goku|vegeta|trunks|piccolo|c-16|c-17|c-18|android-16|android-17|android-18|c-19|c-20|gero|king-cold|roi-cold|mecha-freezer|super saiyan|ssj|krilin|tenshinhan|yamcha)\b/.test(hay)) {
       return "3-A";
     }
-    return "4-C";
+    return "High 5-A";
   }
   if (entry.sagaId === "namek") {
-    // Freezer 2nd Form (>= 1M BP) & above: finite Living Universe threat (Anime DBZ Ep. 82 & Jump Gold Selection 5)
+    // Freezer 2nd Form (>= 1M BP) & above: finite Living Universe threat (3-A, Anime DBZ Ep. 82 & Jump Gold Selection 5)
     if (
       (/\b(freezer|frieza)\b/.test(hay) && !/1[eè]re forme|premi[eè]re forme|530/.test(hay)) ||
       /\b(super saiyan|ssj|kai[oō]ken|cuve de soin|3 000 000|piccolo|vegeta.*4[eè]me zenkai|zenkai final)\b/.test(hay)
     ) {
       return "3-A";
     }
-    // Freezer 1st form (530 000 BP): destroys Planet Vegeta -> Low 4-C (26.6 Quettatons)
-    if (/\b(freezer|frieza)\b/.test(hay) || /530\s*000/.test(entry.officialPowerNote ?? "")) {
+    // Freezer 1st form (530 000 BP): destroys Planet Vegeta -> Low 4-C (26.67 Quettatons)
+    if (/\b(freezer|frieza)\b/.test(hay) || /530\s*000|250\s*000|200\s*000/.test(entry.officialPowerNote ?? "")) {
       return "Low 4-C";
     }
-    // Ginyu Force, Nail, Zenkai Vegeta, Zabon, Dodoria
-    if (/\b(ginyu|ginue|recoome|burter|jeice|nail|zabon|zarbon|dodoria|vegeta|goku|gohan|krilin)\b/.test(hay)) {
-      return "5-A";
-    }
-    return "5-B";
+    if (/\b(guldo)\b/.test(hay)) return "5-B";
+    if (/\b(apple)\b/.test(hay)) return "Low 5-B";
+    return "High 5-A";
   }
 
-  // ── 6. Tier 5-B / High 5-A / 5-C: Saiyan Saga ──
+  // ── 6. Tier High 5-A / 5-B / Low 5-B: Saiyan Saga ──
   if (entry.sagaId === "saiyan") {
-    if (/roi-vegeta|oozaru|180\s*000/.test(hay)) return "High 5-A";
-    if (/\b(vegeta|goku|bardock|kaio-du-nord)\b/.test(hay)) return "5-B";
-    if (/\b(nappa|piccolo|gohan|raditz|tenshinhan|krilin|yamcha|saibai|saibaman|chaozu)\b/.test(hay)) return "Low 5-B";
-    return "5-C";
+    if (/roi-vegeta|oozaru|180\s*000|vegeta|kai[oō]ken/.test(hay)) return "High 5-A";
+    if (/\b(goku|bardock)\b/.test(hay) && !/raditz/.test(hay)) return "5-B";
+    return "Low 5-B";
   }
 
-  // ── 7. Dragon Ball Classique (9-B -> 8-C -> High 7-C -> 5-C -> Low 5-B) ──
+  // ── 7. Dragon Ball Classique (9-B -> 9-A -> 8-C -> High 8-C -> High 7-C -> 5-C -> Low 5-B) ──
   if (entry.sagaId === "db-classique") {
-    if (/\b(23e|piccolo junior|ma junior|kami|dieu|tout-puissant|mr-popo|popo)\b/.test(hay)) return "Low 5-B";
-    if (/\b(piccolo daima|tambourine|drum|cymbal|22e|tenshinhan|tortue-geniale|jackie chun|muten|karin|mutaito|yajirobe)\b/.test(hay)) {
+    if (/\b(23e|piccolo junior|ma junior|kami|dieu|tout-puissant|mr-popo|popo|annin|fourneau)\b/.test(hay)) return "Low 5-B";
+    if (/\b(piccolo daima|tambourine|drum|22e|tenshinhan|tortue-geniale|jackie chun|muten|karin|mutaito|yajirobe)\b/.test(hay)) {
       return "5-C";
     }
-    if (/\b(tao-pai-pai|general-blue|black|commandant|red ribbon|ruban rouge|baba|akkuman|ackman|c-8)\b/.test(hay)) {
+    if (/\b(tao-pai-pai|black|commandant|baba|akkuman|ackman|c-8|cymbal|shura)\b/.test(hay)) {
       return "High 7-C";
     }
-    if (/\b(21e|goku|krilin|yamcha)\b/.test(hay)) return "8-C";
+    if (/\b(general-blue|21e|red ribbon|ruban rouge|boing|momie|robot-pirate)\b/.test(hay)) return "High 8-C";
     return "9-B";
   }
 
@@ -1021,15 +1062,13 @@ export function deriveDragonBallPwsTier(entry: {
 
 /** Derives accurate Combat Speed rating from Dragon_Ball.txt & Dragon_Ball_(Toei).txt */
 export function deriveDragonBallSpeed(tier: PwsTierCode, sagaId: string, hay: string): PwsSpeedTier {
-  if (tier === "1-C" && (sagaId === "sdbh-xenoverse" || /zeno|zen-o/.test(hay))) {
-    return sagaId === "sdbh-xenoverse" ? "Incommensurable" : "MFTL+";
-  }
   if (/zamasu.*infini/.test(hay)) return "Omniprésent";
-  if (tier === "Low 1-C" || tier === "2-A" || tier === "2-B" || tier === "2-C" || tier === "Low 2-C") {
+  if (tier === "1-C" && sagaId === "sdbh-xenoverse") return "Incommensurable";
+  if (tier === "1-C" || tier === "Low 1-C" || tier === "2-A" || tier === "2-B" || tier === "2-C" || tier === "Low 2-C") {
     return "MFTL+";
   }
   if (tier === "High 3-A" || tier === "3-A" || tier === "3-B" || tier === "3-C") {
-    return sagaId === "majin-buu" || sagaId === "films-dbz" ? "MFTL+" : "FTL+";
+    return sagaId === "namek" || sagaId === "cell" ? "FTL+" : "MFTL+";
   }
   if (tier === "Low 4-C" || tier === "4-C" || tier === "High 4-C" || tier === "4-B" || tier === "4-A") {
     return "FTL";

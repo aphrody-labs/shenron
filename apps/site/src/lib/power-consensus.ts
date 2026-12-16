@@ -12,6 +12,7 @@ import { assetUrl } from "@/lib/assets";
 import {
   applyDenseTiedRanks,
   computeHypotheticalLogPowers,
+  deriveCalibratedPwsTierFromLogPower,
   deriveDefaultFeats,
   deriveDefaultTierId,
   deriveDragonBallSpeed,
@@ -6301,12 +6302,22 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   });
 
   finalEntries = applyDenseTiedRanks(finalEntries).map((entry) => {
-    const tierId = normalizePwsTierCode(entry.tierId) ?? deriveDefaultTierId(entry);
+    const isLockedTop6 = LOCKED_TOP_6_SET.has(entry.id);
+    const calibratedLogPower =
+      !isLockedTop6 && !entry.hidden && globalCalibrationActive
+        ? globalLogPowerById?.get(entry.id)
+        : undefined;
+    const tierId =
+      calibratedLogPower !== undefined
+        ? deriveCalibratedPwsTierFromLogPower(calibratedLogPower, entry.id)
+        : normalizePwsTierCode(entry.tierId) ?? deriveDefaultTierId(entry);
     const hay = `${entry.wikiSlug} ${entry.name} ${entry.formLabel}`.toLowerCase();
     return {
       ...entry,
       tierId,
-      speedTier: entry.speedTier ?? deriveDragonBallSpeed(tierId, entry.sagaId, hay),
+      speedTier: isLockedTop6
+        ? entry.speedTier ?? deriveDragonBallSpeed(tierId, entry.sagaId, hay)
+        : deriveDragonBallSpeed(tierId, entry.sagaId, hay),
       feats: entry.feats && entry.feats.length > 0 ? entry.feats : [],
     };
   });

@@ -7,6 +7,7 @@
 
 import {
   comparePwsTiers,
+  deriveCalibratedPwsTierFromLogPower,
   deriveDragonBallPwsTier,
   deriveDragonBallSpeed,
   DRAGON_BALL_COSMOLOGY_LAYERS,
@@ -31,6 +32,7 @@ import {
 
 export {
   comparePwsTiers,
+  deriveCalibratedPwsTierFromLogPower,
   deriveDragonBallPwsTier,
   deriveDragonBallSpeed,
   DRAGON_BALL_COSMOLOGY_LAYERS,
