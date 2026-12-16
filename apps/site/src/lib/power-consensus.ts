@@ -30,6 +30,11 @@ import {
   type PowerGapDirection,
   type PwsSpeedTier,
 } from "@/lib/power-consensus-shared";
+import {
+  DB_CLASSIQUE_CALIBRATION_TIMESTAMP,
+  DB_CLASSIQUE_NEW_CURATED_ENTRIES,
+  DB_CLASSIQUE_SCALE_MAP,
+} from "@/lib/pws-db-classique-scale";
 
 export type {
   PowerConsensusFeatTag,
@@ -3818,7 +3823,13 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
       "Première transformation involontaire de Goku à la pleine lune, décuplant sa puissance initiale de 10 à 100 unités pour détruire le château de Pilaf.",
     source: "Manga DB T.2 Ch. 21-22 · Daizenshuu 7 p. 82",
   },
-] as const;
+  ...DB_CLASSIQUE_NEW_CURATED_ENTRIES.map((e) => ({
+    ...e,
+    rank: 90,
+    sagaId: "db-classique" as const,
+    curated: true as const,
+  })),
+];
 
 /** Maps a bot.db_sagas slug + series to one of the 19 Consensus Saga strata */
 function mapDbSagaToConsensusSaga(
@@ -5428,52 +5439,100 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return out;
   })();
 
-  // 7. Apply per-entry overrides
+  // 7. Apply Dragon Ball Classique authoritative calibration + saved Admin per-entry overrides
   const sagaOverrides = savedConfig?.sagaOverrides ?? {};
   const entryOverrides = savedConfig?.entryOverrides ?? {};
+  const dbClassiqueCalibrationActive =
+    !savedConfig?.updatedAt || savedConfig.updatedAt < DB_CLASSIQUE_CALIBRATION_TIMESTAMP;
+
   const entriesWithOverrides = resolved.map((e) => {
+    const dbRule = DB_CLASSIQUE_SCALE_MAP[e.id];
     const sagaOv = sagaOverrides[e.id];
     const ov = entryOverrides[e.id];
+
+    // Step 7a: Apply DB Classique calibrated baseline first
+    const baseEntry: ResolvedPowerConsensusEntry = dbRule
+      ? {
+          ...e,
+          sagaId: "db-classique",
+          name: dbRule.name ?? e.name,
+          formLabel: dbRule.formLabel ?? e.formLabel,
+          hidden: dbRule.hidden !== undefined ? dbRule.hidden : false,
+          tiedWithPrev: dbRule.tiedWithPrev ?? false,
+          tieGroupLabel: dbRule.tieGroupLabel ?? e.tieGroupLabel,
+          tierId: dbRule.tierId,
+          officialPowerNote:
+            dbRule.officialPowerNote === null
+              ? undefined
+              : dbRule.officialPowerNote !== undefined
+                ? dbRule.officialPowerNote
+                : e.officialPowerNote,
+          gapOverNext: dbRule.gapOverNext,
+          gapTargetId: dbRule.gapTargetId,
+          gapDirection: dbRule.gapDirection,
+          gapConfidence: dbRule.gapConfidence,
+          gapNote: dbRule.gapNote,
+          justification: dbRule.justification,
+          source: dbRule.source,
+        }
+      : e;
+
+    // Step 7b: When savedConfig predates this calibration, keep custom images / feats / reviewNotes
+    // from older overrides while letting the newly calibrated db-classique metadata & order take effect.
+    if (dbRule && dbClassiqueCalibrationActive) {
+      if (!ov) return baseEntry;
+      return {
+        ...baseEntry,
+        imageUrl: ov.imageUrl ? ov.imageUrl : baseEntry.imageUrl,
+        imageOrigin: ov.imageUrl ? ("custom" as const) : baseEntry.imageOrigin,
+        feats: ov.feats && ov.feats.length > 0 ? ov.feats : baseEntry.feats,
+        reviewNote: ov.reviewNote || baseEntry.reviewNote,
+        needsReview: ov.needsReview ?? baseEntry.needsReview,
+      };
+    }
+
     const nextSaga =
       ov?.sagaId && VALID_SAGA_IDS.has(ov.sagaId)
         ? ov.sagaId
         : sagaOv && VALID_SAGA_IDS.has(sagaOv)
           ? sagaOv
-          : e.sagaId;
+          : baseEntry.sagaId;
 
     if (!ov) {
-      return nextSaga !== e.sagaId ? { ...e, sagaId: nextSaga } : e;
+      return nextSaga !== baseEntry.sagaId ? { ...baseEntry, sagaId: nextSaga } : baseEntry;
     }
 
-    const nextImg = ov.imageUrl ? ov.imageUrl : e.imageUrl;
+    const nextImg = ov.imageUrl ? ov.imageUrl : baseEntry.imageUrl;
     return {
-      ...e,
+      ...baseEntry,
       sagaId: nextSaga,
-      name: ov.name ?? e.name,
-      formLabel: ov.formLabel ?? e.formLabel,
+      name: ov.name ?? baseEntry.name,
+      formLabel: ov.formLabel ?? baseEntry.formLabel,
       officialPowerNote:
-        ov.officialPowerNote !== undefined ? ov.officialPowerNote || undefined : e.officialPowerNote,
-      justification: ov.justification ?? e.justification,
-      source: ov.source ?? e.source,
-      wikiSlug: ov.wikiSlug ?? e.wikiSlug,
+        ov.officialPowerNote !== undefined
+          ? ov.officialPowerNote || undefined
+          : baseEntry.officialPowerNote,
+      justification: ov.justification ?? baseEntry.justification,
+      source: ov.source ?? baseEntry.source,
+      wikiSlug: ov.wikiSlug ?? baseEntry.wikiSlug,
       imageUrl: nextImg,
-      imageOrigin: ov.imageUrl ? ("custom" as const) : e.imageOrigin,
-      hidden: ov.hidden ?? false,
-      tiedWithPrev: ov.tiedWithPrev,
-      tieGroupLabel: ov.tieGroupLabel || undefined,
-      tierId: normalizePwsTierCode(ov.tierId),
-      speedTier: ov.speedTier,
-      feats: ov.feats,
-      reviewNote: ov.reviewNote || undefined,
-      needsReview: ov.needsReview ?? false,
-      faqSlug: ov.faqSlug || undefined,
-      gapOverNext: ov.gapOverNext,
-      gapTargetId: ov.gapTargetId,
-      gapDirection: ov.gapDirection,
-      gapConfidence: ov.gapConfidence,
-      gapMin: ov.gapMin,
-      gapMax: ov.gapMax,
-      gapNote: ov.gapNote || undefined,
+      imageOrigin: ov.imageUrl ? ("custom" as const) : baseEntry.imageOrigin,
+      hidden: ov.hidden ?? baseEntry.hidden ?? false,
+      tiedWithPrev: ov.tiedWithPrev ?? baseEntry.tiedWithPrev,
+      tieGroupLabel: ov.tieGroupLabel || baseEntry.tieGroupLabel,
+      tierId: normalizePwsTierCode(ov.tierId) ?? baseEntry.tierId,
+      speedTier: ov.speedTier ?? baseEntry.speedTier,
+      feats: ov.feats ?? baseEntry.feats,
+      reviewNote: ov.reviewNote || baseEntry.reviewNote,
+      needsReview: ov.needsReview ?? baseEntry.needsReview ?? false,
+      faqSlug: ov.faqSlug || baseEntry.faqSlug,
+      gapOverNext: ov.gapOverNext ?? baseEntry.gapOverNext,
+      gapTargetId: ov.gapTargetId ?? baseEntry.gapTargetId,
+      gapDirection: ov.gapDirection ?? baseEntry.gapDirection,
+      gapConfidence: ov.gapConfidence ?? baseEntry.gapConfidence,
+      gapMin: ov.gapMin ?? baseEntry.gapMin,
+      gapMax: ov.gapMax ?? baseEntry.gapMax,
+      gapNote: ov.gapNote !== undefined ? ov.gapNote || undefined : baseEntry.gapNote,
     };
   });
 
@@ -5531,6 +5590,10 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   }
 
   function computeGlobalPowerScore(e: ResolvedPowerConsensusEntry): number {
+    const dbRule = DB_CLASSIQUE_SCALE_MAP[e.id];
+    if (dbRule) {
+      return dbRule.hidden ? 1_000 : 70_000 - dbRule.order * 500;
+    }
     if (e.curated && !e.isCustom) {
       return curatedPowerScore(e.id, e.sagaId);
     }
@@ -5696,23 +5759,69 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
   let finalEntries: ResolvedPowerConsensusEntry[];
   if (savedConfig?.generalOrder && savedConfig.generalOrder.length > 0) {
     const rankPos = new Map(savedConfig.generalOrder.map((id, idx) => [id, idx]));
-    // Keep saved manual order for known entries, and insert newly added entries at their
-    // canonical power-score position (instead of dumping them at the bottom of the list).
-    const savedOrdered = entriesWithOverrides
-      .filter((e) => rankPos.has(e.id))
-      .sort((a, b) => (rankPos.get(a.id) ?? 0) - (rankPos.get(b.id) ?? 0));
-    const newlyAdded = entriesWithOverrides
-      .filter((e) => !rankPos.has(e.id))
-      .sort((a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0));
 
-    finalEntries = [...savedOrdered];
-    for (const entry of newlyAdded) {
-      const targetScore = scoreMap.get(entry.id) ?? 0;
-      const insertAt = finalEntries.findIndex(
-        (existing) => (scoreMap.get(existing.id) ?? 0) < targetScore,
+    if (dbClassiqueCalibrationActive) {
+      // Preserve every non-DB-Classique entry (and Arale/Tori) in its exact saved order,
+      // while replacing the db-classique calibrated block in strictly calibrated order (1..97).
+      const dbCalibrated = entriesWithOverrides
+        .filter((e) => Boolean(DB_CLASSIQUE_SCALE_MAP[e.id]))
+        .sort(
+          (a, b) =>
+            (DB_CLASSIQUE_SCALE_MAP[a.id]?.order ?? 999) -
+            (DB_CLASSIQUE_SCALE_MAP[b.id]?.order ?? 999),
+        );
+      const nonDbSaved = entriesWithOverrides
+        .filter((e) => !DB_CLASSIQUE_SCALE_MAP[e.id] && rankPos.has(e.id))
+        .sort((a, b) => (rankPos.get(a.id) ?? 0) - (rankPos.get(b.id) ?? 0));
+      const nonDbNew = entriesWithOverrides
+        .filter((e) => !DB_CLASSIQUE_SCALE_MAP[e.id] && !rankPos.has(e.id))
+        .sort((a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0));
+
+      // Insert the calibrated db-classique block right where the first db-classique entry sat in savedOrder
+      const firstDbSavedIdx = savedConfig.generalOrder.findIndex((id) =>
+        Boolean(DB_CLASSIQUE_SCALE_MAP[id]),
       );
-      if (insertAt === -1) finalEntries.push(entry);
-      else finalEntries.splice(insertAt, 0, entry);
+      const anchorId =
+        firstDbSavedIdx > 0
+          ? savedConfig.generalOrder
+              .slice(0, firstDbSavedIdx)
+              .reverse()
+              .find((id) => !DB_CLASSIQUE_SCALE_MAP[id])
+          : undefined;
+      const insertAt = anchorId
+        ? nonDbSaved.findIndex((e) => e.id === anchorId) + 1
+        : nonDbSaved.length;
+
+      finalEntries = [...nonDbSaved];
+      finalEntries.splice(Math.max(0, insertAt), 0, ...dbCalibrated);
+
+      for (const entry of nonDbNew) {
+        const targetScore = scoreMap.get(entry.id) ?? 0;
+        const pos = finalEntries.findIndex(
+          (existing) => (scoreMap.get(existing.id) ?? 0) < targetScore,
+        );
+        if (pos === -1) finalEntries.push(entry);
+        else finalEntries.splice(pos, 0, entry);
+      }
+    } else {
+      // Keep saved manual order for known entries, and insert newly added entries at their
+      // canonical power-score position (instead of dumping them at the bottom of the list).
+      const savedOrdered = entriesWithOverrides
+        .filter((e) => rankPos.has(e.id))
+        .sort((a, b) => (rankPos.get(a.id) ?? 0) - (rankPos.get(b.id) ?? 0));
+      const newlyAdded = entriesWithOverrides
+        .filter((e) => !rankPos.has(e.id))
+        .sort((a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0));
+
+      finalEntries = [...savedOrdered];
+      for (const entry of newlyAdded) {
+        const targetScore = scoreMap.get(entry.id) ?? 0;
+        const insertAt = finalEntries.findIndex(
+          (existing) => (scoreMap.get(existing.id) ?? 0) < targetScore,
+        );
+        if (insertAt === -1) finalEntries.push(entry);
+        else finalEntries.splice(insertAt, 0, entry);
+      }
     }
   } else {
     finalEntries = [...entriesWithOverrides].sort(
@@ -5785,15 +5894,13 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (!officialPowerNote) {
       const sl = canonicalSlug(entry.wikiSlug);
       const hayBp = normFormKey(`${cleanName} ${formLabel}`);
-      if (entry.sagaId === "db-classique") {
+      if (entry.sagaId === "db-classique" && !DB_CLASSIQUE_SCALE_MAP[entry.id]) {
         if (sl === "son-goku" && /pilaf/.test(hayBp)) officialPowerNote = "10 BP (Daizenshuu 7 p. 82)";
         else if (sl === "son-goku" && /22e/.test(hayBp)) officialPowerNote = "180 BP (Daizenshuu 7 p. 82)";
         else if (sl === "son-goku" && /piccolo daima/.test(hayBp)) officialPowerNote = "260 BP (Daizenshuu 7 p. 82)";
         else if (sl === "tenshinhan" && /22e/.test(hayBp)) officialPowerNote = "180 BP (Daizenshuu 7 p. 82)";
         else if (sl === "tsuru-sennin") officialPowerNote = "120 BP (Daizenshuu 7 p. 82)";
         else if (sl === "karin") officialPowerNote = "190 BP (WSJ 1989 #31)";
-        else if (sl === "dieu") officialPowerNote = "220 BP (WSJ 1989 #31)";
-        else if (sl === "mr-popo") officialPowerNote = "1 030 BP (WSJ 1989 #31)";
       } else if (entry.sagaId === "saiyan") {
         if (sl === "piccolo") officialPowerNote = "3 500 BP (Daizenshuu 7 p. 82)";
         else if (sl === "son-gohan") officialPowerNote = "981 BP · 2 800 Masenko (Manga T.19 · Daizenshuu 7)";
@@ -5820,7 +5927,9 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       name: cleanName,
       formLabel,
     });
-    const explicitTie = entryOverrides[entry.id]?.tiedWithPrev;
+    const explicitTie = dbClassiqueCalibrationActive && DB_CLASSIQUE_SCALE_MAP[entry.id]
+      ? entry.tiedWithPrev
+      : entryOverrides[entry.id]?.tiedWithPrev ?? entry.tiedWithPrev;
     const tiedWithPrev = entry.hidden
       ? false
       : explicitTie !== undefined

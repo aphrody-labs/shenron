@@ -1163,7 +1163,8 @@ export function computeHypotheticalLogPowers(
 
   const bottom = active[active.length - 1]!;
   const bottomBp = parseOfficialBpNumber(bottom.officialPowerNote);
-  let currentLog = bottomBp !== null ? Math.log10(bottomBp) : 1.0;
+  // Start unanchored bottom entries at ~2 BP (e.g. Puerh / small non-combatants) so they sit cleanly below 5 BP / 10 BP anchors
+  let currentLog = bottomBp !== null ? Math.log10(bottomBp) : Math.log10(2);
   let currentLogMin = currentLog;
   let currentLogMax = currentLog;
   logPowerById.set(bottom.id, currentLog);
@@ -1191,7 +1192,7 @@ export function computeHypotheticalLogPowers(
     const belowBp = officialBpByIdx[i + 1]!;
 
     if (curBp !== null) {
-      // Official numeric BP locks the anchor directly (never overridden by gapOverNext)
+      // Official numeric BP strictly locks the anchor (never inflated by lower unanchored entries)
       const targetLog = Math.log10(curBp);
       const stepRatio =
         belowBp !== null && curBp >= belowBp
@@ -1199,7 +1200,7 @@ export function computeHypotheticalLogPowers(
           : targetLog >= currentLog
             ? Math.min(1e12, 10 ** (targetLog - currentLog))
             : 1.0;
-      currentLog = Math.max(currentLog, targetLog);
+      currentLog = targetLog;
       currentLogMin = currentLog;
       currentLogMax = currentLog;
       logPowerById.set(cur.id, currentLog);
@@ -1244,18 +1245,24 @@ export function computeHypotheticalLogPowers(
             ? cur.gapMax
             : ratio;
       }
-    } else if (anchorAboveLog !== null && anchorAboveLog > currentLog) {
-      // Smooth logarithmic interpolation between current position and the next locked official BP above
-      let remainingSteps = 1;
-      for (let k = i; k > anchorAboveIdx; k--) {
-        const a = active[k]!;
-        const b = active[k - 1]!;
-        if (a.rank !== b.rank && !a.tiedWithPrev) remainingSteps += 1;
+    } else if (anchorAboveLog !== null) {
+      // Stay strictly calibrated below the next locked official BP anchor above (never fire huge unanchored tier jumps below a known BP)
+      if (anchorAboveLog > currentLog) {
+        let remainingSteps = 1;
+        for (let k = i; k > anchorAboveIdx; k--) {
+          const a = active[k]!;
+          const b = active[k - 1]!;
+          if (a.rank !== b.rank && !a.tiedWithPrev) remainingSteps += 1;
+        }
+        const stepLog = Math.max(0.005, Math.min(0.6, (anchorAboveLog - currentLog) / remainingSteps));
+        ratio = 10 ** stepLog;
+        ratioMin = 10 ** (stepLog * 0.8);
+        ratioMax = 10 ** (stepLog * 1.2);
+      } else {
+        ratio = 1.0;
+        ratioMin = 1.0;
+        ratioMax = 1.0;
       }
-      const stepLog = Math.max(0.01, Math.min(1.5, (anchorAboveLog - currentLog) / remainingSteps));
-      ratio = 10 ** stepLog;
-      ratioMin = 10 ** (stepLog * 0.75);
-      ratioMax = 10 ** (stepLog * 1.25);
     } else if (cur.tierId && below.tierId && cur.tierId !== below.tierId) {
       const tc = comparePwsTiers(cur.tierId, below.tierId);
       if (tc.isInfiniteDimensionalGap) {
