@@ -1,4 +1,4 @@
-import { injectable, inject } from "tsyringe";
+import { injectable, inject, container } from "tsyringe";
 import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import type { Client, Guild, GuildMember, VoiceBasedChannel } from "discord.js";
 import { LevelService } from "~/services/LevelService";
@@ -542,6 +542,22 @@ export class VoiceXPEvent {
         { user: `<@${member.id}>`, channelId: tempo.id },
         member.client,
       );
+      try {
+        const { LogService } = await import("~/services/LogService");
+        if (container.isRegistered(LogService)) {
+          const logs = container.resolve(LogService);
+          const emb = logs
+            .makeEmbed("➕ Vocal temporaire créé", 0x22c55e)
+            .addFields(
+              { name: "Créateur", value: `${member} (${member.id})`, inline: true },
+              { name: "Salon", value: `${tempo} (${tempo.name})`, inline: true },
+              { name: "Hub", value: `<#${hub.id}>`, inline: true },
+            );
+          await logs.send(member.client, "voice", emb);
+        }
+      } catch {
+        // Optional in minimal test containers.
+      }
     } catch (err) {
       logger.warn({ err, userId: member.id }, "Failed to create vocal tempo");
     } finally {
@@ -586,6 +602,20 @@ export class VoiceXPEvent {
       }
       await this.vts.remove(channel.id);
       await this.msg.publish("vocal_tempo_destroyed", { channelId: channel.id }, channel.client);
+      try {
+        const { LogService } = await import("~/services/LogService");
+        if (container.isRegistered(LogService)) {
+          const logs = container.resolve(LogService);
+          const emb = logs
+            .makeEmbed("🗑️ Vocal temporaire supprimé (vide)", 0x64748b)
+            .addFields(
+              { name: "Salon", value: `\`${refetched.name}\` (${channel.id})`, inline: true },
+            );
+          await logs.send(channel.client, "voice", emb);
+        }
+      } catch {
+        // Optional in minimal test containers.
+      }
     }, delayMs);
     this.emptyTimers.set(channel.id, timer);
   }

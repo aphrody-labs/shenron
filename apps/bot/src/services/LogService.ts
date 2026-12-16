@@ -16,6 +16,10 @@ export type LogCategory =
   | "sanction"
   | "economy"
   | "joinLeave"
+  | "invites"
+  | "voice"
+  | "members"
+  | "structure"
   | "levelRole"
   | "ticket"
   | "modNotify"
@@ -44,6 +48,19 @@ const CATEGORY_MAP: Record<LogCategory, { settingKey: string; envFallback?: stri
   joinLeave: {
     settingKey: "channel.log_join_leave",
     envFallback: env.LOG_JOIN_LEAVE_CHANNEL_ID,
+  },
+  invites: {
+    settingKey: "channel.log_invites",
+    envFallback: env.LOG_JOIN_LEAVE_CHANNEL_ID,
+  },
+  voice: {
+    settingKey: "channel.log_voice",
+  },
+  members: {
+    settingKey: "channel.log_members",
+  },
+  structure: {
+    settingKey: "channel.log_structure",
   },
   levelRole: {
     settingKey: "channel.log_level_role",

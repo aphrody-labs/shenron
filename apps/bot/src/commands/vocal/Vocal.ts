@@ -1,4 +1,4 @@
-import { injectable, inject } from "tsyringe";
+import { injectable, inject, container } from "tsyringe";
 import {
   Bot,
   ButtonComponent,
@@ -69,6 +69,23 @@ function isChannelHidden(channel: VoiceChannel): boolean {
 @injectable()
 export class VocalCommands {
   constructor(@inject(VocalTempoService) private vts: VocalTempoService) {}
+
+  private async logVocalAction(
+    client: import("discord.js").Client,
+    title: string,
+    color: number,
+    fields: Array<{ name: string; value: string; inline?: boolean }>,
+  ): Promise<void> {
+    try {
+      const { LogService } = await import("~/services/LogService");
+      if (!container.isRegistered(LogService)) return;
+      const logs = container.resolve(LogService);
+      const emb = logs.makeEmbed(title, color).addFields(fields);
+      await logs.send(client, "voice", emb);
+    } catch {
+      // Optional in minimal test containers.
+    }
+  }
 
   private async refuse(
     interaction:
@@ -344,6 +361,11 @@ export class VocalCommands {
       await interaction.reply({
         embeds: [successEmbed("Expulsé du vocal", `${target} a été déconnecté de ${channel}.`)],
       });
+      await this.logVocalAction(interaction.client, "🚫 Kick vocal temporaire", 0xef4444, [
+        { name: "Propriétaire", value: `<@${interaction.user.id}>`, inline: true },
+        { name: "Membre expulsé", value: `<@${target.id}> (${target.id})`, inline: true },
+        { name: "Salon", value: `${channel}`, inline: true },
+      ]);
       return;
     }
     if (action === "ban") {
@@ -370,6 +392,11 @@ export class VocalCommands {
           ),
         ],
       });
+      await this.logVocalAction(interaction.client, "🔨 Ban vocal temporaire", 0xef4444, [
+        { name: "Propriétaire", value: `<@${interaction.user.id}>`, inline: true },
+        { name: "Membre banni", value: `<@${target.id}> (${target.id})`, inline: true },
+        { name: "Salon", value: `${channel}`, inline: true },
+      ]);
       return;
     }
     await this.vts.unbanUser(interaction.user.id, target.id);
@@ -500,6 +527,11 @@ export class VocalCommands {
     }
     await this.vts.transferOwner(ctx.channel, ctx.ownerId, interaction.user.id);
     await this.refreshPanelMessage(interaction.message, ctx.channel, interaction.user.id);
+    await this.logVocalAction(interaction.client, "✋ Vocal temporaire revendiqué", 0x38bdf8, [
+      { name: "Nouveau propriétaire", value: `<@${interaction.user.id}>`, inline: true },
+      { name: "Ancien propriétaire", value: `<@${ctx.ownerId}>`, inline: true },
+      { name: "Salon", value: `${ctx.channel}`, inline: true },
+    ]);
     await interaction.reply({
       embeds: [
         successEmbed(
@@ -619,6 +651,11 @@ export class VocalCommands {
     }
     await this.vts.transferOwner(ctx.channel, ctx.ownerId, targetId);
     await this.refreshPanelMessage(interaction.message, ctx.channel, targetId);
+    await this.logVocalAction(interaction.client, "👑 Propriété vocale transférée", 0xfbbf24, [
+      { name: "Ancien propriétaire", value: `<@${ctx.ownerId}>`, inline: true },
+      { name: "Nouveau propriétaire", value: `<@${targetId}>`, inline: true },
+      { name: "Salon", value: `${ctx.channel}`, inline: true },
+    ]);
     await interaction.reply({
       embeds: [
         successEmbed("Propriété transférée", `<@${targetId}> gère désormais ${ctx.channel}.`),

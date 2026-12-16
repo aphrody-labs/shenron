@@ -3,6 +3,7 @@ import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import {
   ActionRowBuilder,
   AttachmentBuilder,
+  AuditLogEvent,
   ButtonBuilder,
   ButtonStyle,
   type Client,
@@ -47,16 +48,56 @@ export class JoinLeaveEvent {
 
   @On({ event: "inviteCreate" })
   async onInviteCreate([invite]: ArgsOf<"inviteCreate">) {
-    if (invite.guild && invite.guild.id === env.GUILD_ID) {
-      await this.invites.sync(invite.guild as import("discord.js").Guild);
-    }
+    if (!invite.guild || invite.guild.id !== env.GUILD_ID) return;
+    await this.invites.sync(invite.guild as Guild);
+    const inviter = invite.inviter;
+    const embed = this.logs
+      .makeEmbed("📨 Lien d'invitation créé", 0x38bdf8)
+      .addFields(
+        { name: "Créé par", value: inviter ? `${inviter} (${inviter.id})` : "Inconnu", inline: true },
+        { name: "Code", value: `\`${invite.code}\``, inline: true },
+        { name: "Salon", value: invite.channel ? `<#${invite.channel.id}>` : "—", inline: true },
+        {
+          name: "Limite d'utilisations",
+          value: invite.maxUses ? String(invite.maxUses) : "Illimitée",
+          inline: true,
+        },
+        {
+          name: "Expiration",
+          value: invite.expiresTimestamp
+            ? `<t:${Math.floor(invite.expiresTimestamp / 1000)}:R>`
+            : "Jamais",
+          inline: true,
+        },
+      );
+    await this.logs.send(invite.client, "invites", embed);
   }
 
   @On({ event: "inviteDelete" })
   async onInviteDelete([invite]: ArgsOf<"inviteDelete">) {
-    if (invite.guild && invite.guild.id === env.GUILD_ID) {
-      await this.invites.sync(invite.guild as import("discord.js").Guild);
+    if (!invite.guild || invite.guild.id !== env.GUILD_ID) return;
+    await this.invites.sync(invite.guild as Guild);
+    let deletedBy = "Inconnu / expiré";
+    try {
+      const guild = invite.guild as Guild;
+      if (typeof guild.fetchAuditLogs === "function") {
+        const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.InviteDelete, limit: 3 });
+        const entry = logs.entries.find(
+          (e) => Date.now() - e.createdTimestamp < 10_000,
+        );
+        if (entry?.executor) deletedBy = `<@${entry.executor.id}>`;
+      }
+    } catch {
+      // Missing ViewAuditLog permission
     }
+    const embed = this.logs
+      .makeEmbed("🗑️ Lien d'invitation supprimé", 0xef4444)
+      .addFields(
+        { name: "Code", value: `\`${invite.code}\``, inline: true },
+        { name: "Salon", value: invite.channel ? `<#${invite.channel.id}>` : "—", inline: true },
+        { name: "Supprimé par", value: deletedBy, inline: true },
+      );
+    await this.logs.send(invite.client, "invites", embed);
   }
 
   @On({ event: "guildMemberAdd" })
@@ -131,24 +172,70 @@ export class JoinLeaveEvent {
         code: detected.code,
       })
       .catch(() => null);
+
+    let inviterStats: { total: number; week: number } | null = null;
+    if (detected.inviterId) {
+      inviterStats = await this.backend
+        .rpcOr<{ total: number; week: number } | null>(
+          "invites.stats",
+          { inviterId: detected.inviterId },
+          null,
+        )
+        .catch(() => null);
+    }
+
+    const accountAgeDays = Math.floor((Date.now() - member.user.createdTimestamp) / 86_400_000);
+    const freshWarning = accountAgeDays < 7 ? " ⚠️ *(compte récent)*" : "";
+    const inviterDisplay = detected.inviterId
+      ? `<@${detected.inviterId}> (code \`${detected.code ?? "?"}\`)${inviterStats ? ` · **${inviterStats.total}** invite(s) au total (${inviterStats.week} cette semaine)` : ""}`
+      : "Inconnu / lien vanity ou expiré";
+
     const embed = this.logs
-      .makeEmbed("Nouveau membre", 0x22c55e)
+      .makeEmbed("🟢 Nouveau membre", 0x22c55e)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
         { name: "Membre", value: `${member} (${member.id})`, inline: true },
         {
           name: "Compte créé",
-          value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
+          value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${freshWarning}`,
+          inline: true,
+        },
+        { name: "Membres serveur", value: String(member.guild.memberCount), inline: true },
+        { name: "Invité par", value: inviterDisplay, inline: false },
+      );
+    await this.logs.send(member.client, "joinLeave", embed);
+
+    const inviteEmbed = this.logs
+      .makeEmbed("📨 Arrivée par invitation", detected.inviterId ? 0x22c55e : 0xfbbf24)
+      .setThumbnail(member.user.displayAvatarURL())
+      .addFields(
+        { name: "Membre arrivé", value: `${member} (${member.id})`, inline: true },
+        {
+          name: "Inviteur",
+          value: detected.inviterId ? `<@${detected.inviterId}>` : "Inconnu",
           inline: true,
         },
         {
-          name: "Invité par",
-          value: detected.inviterId
-            ? `<@${detected.inviterId}> (code ${detected.code})`
-            : "Inconnu",
+          name: "Code utilisé",
+          value: detected.code ? `\`discord.gg/${detected.code}\`` : "—",
+          inline: true,
+        },
+        {
+          name: "Total invitations de l'inviteur",
+          value: inviterStats
+            ? `**${inviterStats.total}** au total · **${inviterStats.week}** sur les 7 derniers jours`
+            : detected.inviterId
+              ? "1"
+              : "—",
+          inline: false,
+        },
+        {
+          name: "Âge du compte",
+          value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${freshWarning}`,
+          inline: true,
         },
       );
-    await this.logs.send(member.client, "joinLeave", embed);
+    await this.logs.send(member.client, "invites", inviteEmbed);
 
     // Carte de bienvenue Skia 2× (activée par défaut si un salon de bienvenue existe),
     // avec repli automatique sur le template texte `welcome`.
@@ -280,20 +367,64 @@ export class JoinLeaveEvent {
   @On({ event: "guildMemberRemove" })
   async onLeave([member]: ArgsOf<"guildMemberRemove">) {
     if (member.guild?.id && member.guild.id !== env.GUILD_ID) return;
+    const rolesList =
+      member.roles?.cache
+        ?.filter((r) => r.id !== member.guild.id)
+        .map((r) => `<@&${r.id}>`)
+        .slice(0, 15)
+        .join(" ") || "*aucun*";
+
+    const invRecord = await this.backend
+      .rpcOr<{ inviterId: string | null; code: string | null } | null>(
+        "invites.inviterOf",
+        { userId: member.id },
+        null,
+      )
+      .catch(() => null);
+
     const embed = this.logs
-      .makeEmbed("Départ", 0xef4444)
+      .makeEmbed("🔴 Départ d'un membre", 0xef4444)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
-        { name: "Membre", value: `${member.user.username} (${member.id})`, inline: true },
+        { name: "Membre", value: `${member.user.username} (<@${member.id}> · ${member.id})`, inline: true },
         {
-          name: "A rejoint",
+          name: "Avait rejoint",
           value: member.joinedTimestamp
             ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>`
             : "—",
           inline: true,
         },
+        { name: "Membres restants", value: String(member.guild.memberCount), inline: true },
+        { name: "Rôles portés", value: rolesList.slice(0, 1024), inline: false },
       );
     await this.logs.send(member.client, "joinLeave", embed);
+
+    if (invRecord?.inviterId) {
+      const invStats = await this.backend
+        .rpcOr<{ total: number; week: number } | null>(
+          "invites.stats",
+          { inviterId: invRecord.inviterId },
+          null,
+        )
+        .catch(() => null);
+      const invLeaveEmbed = this.logs
+        .makeEmbed("📤 Départ d'un membre invité", 0xf97316)
+        .addFields(
+          { name: "Membre parti", value: `${member.user.username} (${member.id})`, inline: true },
+          { name: "Avait été invité par", value: `<@${invRecord.inviterId}>`, inline: true },
+          {
+            name: "Code initial",
+            value: invRecord.code ? `\`${invRecord.code}\`` : "—",
+            inline: true,
+          },
+          {
+            name: "Historique inviteur",
+            value: invStats ? `**${invStats.total}** arrivées enregistrées` : "—",
+            inline: false,
+          },
+        );
+      await this.logs.send(member.client, "invites", invLeaveEmbed);
+    }
 
     // Annonce publique départ (templatable).
     await this.msg.publish(

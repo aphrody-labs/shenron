@@ -332,6 +332,17 @@ export class AutoModShieldEvent {
         })
         .catch(() => null);
     }
+    const logEmb = this.logs
+      .makeEmbed("👻 Ghost-Ping détecté", 0xf59e0b)
+      .addFields(
+        { name: "Auteur", value: `<@${message.author.id}> (${message.author.id})`, inline: true },
+        { name: "Salon", value: `<#${message.channelId}>`, inline: true },
+        { name: "Mentions supprimées", value: targets || "—", inline: false },
+        ...(message.content
+          ? [{ name: "Contenu", value: message.content.slice(0, 1024), inline: false }]
+          : []),
+      );
+    await this.logs.send(message.client, "message", logEmb).catch(() => null);
     return true;
   }
 

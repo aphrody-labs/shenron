@@ -1,35 +1,72 @@
 /**
- * Capture les events Discord qui n'étaient PAS loggés jusqu'ici :
- *
- *   • `guildBanAdd` / `guildBanRemove` — bans manuels (hors /ban du bot)
- *   • `guildMemberUpdate` — diff de rôles (add/remove), nick change, timeout
- *   • `channelCreate` / `channelDelete` / `channelUpdate` (rename, topic)
- *   • `roleCreate` / `roleDelete` / `roleUpdate` (rename, perms, color)
- *   • `emojiCreate` / `emojiDelete`
- *   • `guildMemberRemove` (kick auto via audit log)
- *   • `voiceStateUpdate` — kick / déplacement vocal par un mod (via audit)
- *
- * Tout est routé vers la catégorie `audit` (setting `channel.log_audit`,
- * fallback sur le salon des sanctions).
+ * Comprehensive separated server audit logger:
+ *   • `sanction` (`🧷・logs-sanction`)     — manual bans/unbans, manual kicks, manual timeouts
+ *   • `members`  (`👤・logs-membres`)      — member role diffs, nickname changes, timeouts, Nitro boosts
+ *   • `structure`(`🏗️・logs-salons-roles`) — channels (+ permissions diff), roles (+ perms diff),
+ *                                            emojis, stickers, webhooks, guild settings
+ *   • `voice`    (`🔊・logs-vocal`)        — voice join/leave (with duration), moves (voluntary vs mod),
+ *                                            voice kicks, server mute/unmute, server deaf/undeaf
  */
-import { injectable, inject } from "tsyringe";
+import { singleton, inject } from "tsyringe";
 import { Bot, Discord, On, type ArgsOf } from "discordx";
-import { AuditLogEvent, ChannelType, PermissionsBitField } from "discord.js";
+import {
+  AuditLogEvent,
+  ChannelType,
+  PermissionsBitField,
+  type Guild,
+  type GuildChannel,
+} from "discord.js";
 import { LogService } from "~/services/LogService";
 import { logger } from "~/lib/logger";
 import { ModerationService } from "~/services/ModerationService";
 import { env } from "~/lib/env";
 
+// Track voice join timestamps to display exact session duration on leave.
+const voiceJoinedAt = new Map<string, number>();
+
+export function formatVoiceDuration(ms: number): string {
+  const totalSec = Math.max(1, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function diffPermissionOverwrites(oldC: GuildChannel, newC: GuildChannel): string[] {
+  const oldCache = oldC.permissionOverwrites?.cache;
+  const newCache = newC.permissionOverwrites?.cache;
+  if (!oldCache || !newCache) return [];
+  const changes: string[] = [];
+  for (const [id, ow] of newCache) {
+    const prev = oldCache.get(id);
+    const mention = ow.type === 0 ? `<@&${id}>` : `<@${id}>`;
+    if (!prev) {
+      changes.push(`➕ Ajout overwrite ${mention}`);
+    } else if (prev.allow.bitfield !== ow.allow.bitfield || prev.deny.bitfield !== ow.deny.bitfield) {
+      changes.push(`✏️ Permissions modifiées pour ${mention}`);
+    }
+  }
+  for (const [id, ow] of oldCache) {
+    if (!newCache.has(id)) {
+      const mention = ow.type === 0 ? `<@&${id}>` : `<@${id}>`;
+      changes.push(`➖ Suppression overwrite ${mention}`);
+    }
+  }
+  return changes;
+}
+
 @Discord()
 @Bot("shenron")
-@injectable()
+@singleton()
 export class AuditLogEventHandler {
   constructor(
     @inject(LogService) private logs: LogService,
     @inject(ModerationService) private mod: ModerationService,
   ) {}
 
-  // ── Bans (hors bot) ────────────────────────────────────────────────
+  // ── Bans / Unbans manuels → sanction ───────────────────────────────
   @On({ event: "guildBanAdd" })
   async onBanAdd([ban]: ArgsOf<"guildBanAdd">) {
     if (ban.guild.id !== env.GUILD_ID) return;
@@ -38,16 +75,15 @@ export class AuditLogEventHandler {
     if (!isBot) {
       await this.mod.addBan(ban.user.id, exec?.id ?? "unknown", ban.reason ?? undefined);
     }
-    // Skip si c'est notre bot (déjà loggé via LogService.sanction)
     if (isBot) return;
     const embed = this.logs
       .makeEmbed("🔨 Ban manuel", 0xef4444)
       .addFields(
         { name: "Cible", value: `${ban.user} (${ban.user.id})`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
-        { name: "Raison", value: ban.reason ?? "*(non précisée)*" },
+        { name: "Raison", value: ban.reason ?? exec?.reason ?? "*(non précisée)*" },
       );
-    await this.logs.send(ban.client, "audit", embed);
+    await this.logs.send(ban.client, "sanction", embed);
   }
 
   @On({ event: "guildBanRemove" })
@@ -65,19 +101,34 @@ export class AuditLogEventHandler {
         { name: "Cible", value: `${ban.user} (${ban.user.id})`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
-    await this.logs.send(ban.client, "audit", embed);
+    await this.logs.send(ban.client, "sanction", embed);
   }
 
-  // ── Diff de rôles, nick, timeout ───────────────────────────────────
+  // ── Kick serveur manuel → sanction ─────────────────────────────────
+  @On({ event: "guildMemberRemove" })
+  async onMemberRemoveKickCheck([member]: ArgsOf<"guildMemberRemove">) {
+    if (member.guild.id !== env.GUILD_ID) return;
+    const exec = await this.fetchExecutor(member.guild, AuditLogEvent.MemberKick, member.id);
+    if (!exec || exec.id === member.client.user?.id) return;
+    await this.mod.log("KICK", member.id, exec.id, exec.reason ?? undefined).catch(() => null);
+    const embed = this.logs
+      .makeEmbed("🥾 Expulsion manuelle (Kick)", 0xf97316)
+      .setThumbnail(member.user.displayAvatarURL())
+      .addFields(
+        { name: "Cible", value: `${member.user} (${member.id})`, inline: true },
+        { name: "Par", value: `<@${exec.id}>`, inline: true },
+        { name: "Raison", value: exec.reason ?? "*(non précisée)*" },
+      );
+    await this.logs.send(member.client, "sanction", embed);
+  }
+
+  // ── Membres : rôles, pseudo, timeout, Nitro boost → members ────────
   @On({ event: "guildMemberUpdate" })
   async onMemberUpdate([oldM, newM]: ArgsOf<"guildMemberUpdate">) {
     if (newM.guild.id !== env.GUILD_ID) return;
-    // Uncached old member: its empty role list would read as "every role added"
-    // and could record a jail nobody applied.
     if (oldM.partial) return;
     const fields: { name: string; value: string; inline?: boolean }[] = [];
 
-    // Rôles ajoutés / retirés
     const oldRoles = new Set(oldM.roles.cache.keys());
     const newRoles = new Set(newM.roles.cache.keys());
     const added = [...newRoles].filter((r) => !oldRoles.has(r));
@@ -99,56 +150,85 @@ export class AuditLogEventHandler {
       }
     }
 
-    if (added.length > 0)
+    if (added.length > 0) {
       fields.push({
-        name: "Rôle(s) ajouté(s)",
-        value: added.map((r) => `<@&${r}>`).join(" "),
+        name: "➕ Rôle(s) ajouté(s)",
+        value: added.map((r) => `<@&${r}>`).join(" ").slice(0, 1024),
         inline: false,
       });
-    if (removed.length > 0)
+    }
+    if (removed.length > 0) {
       fields.push({
-        name: "Rôle(s) retiré(s)",
-        value: removed.map((r) => `<@&${r}>`).join(" "),
+        name: "➖ Rôle(s) retiré(s)",
+        value: removed.map((r) => `<@&${r}>`).join(" ").slice(0, 1024),
         inline: false,
-      });
-
-    // Nick change
-    if (oldM.nickname !== newM.nickname) {
-      fields.push({
-        name: "Pseudo",
-        value: `\`${oldM.nickname ?? "*(none)*"}\` → \`${newM.nickname ?? "*(none)*"}\``,
       });
     }
 
-    // Timeout (mute Discord natif)
+    const nickChanged = oldM.nickname !== newM.nickname;
+    if (nickChanged) {
+      fields.push({
+        name: "🏷️ Pseudo serveur",
+        value: `\`${oldM.nickname ?? "*(aucun)*"}\` → \`${newM.nickname ?? "*(aucun)*"}\``,
+      });
+    }
+
     const oldTo = oldM.communicationDisabledUntilTimestamp ?? 0;
     const newTo = newM.communicationDisabledUntilTimestamp ?? 0;
-    if (oldTo !== newTo) {
+    const timeoutChanged = oldTo !== newTo;
+    if (timeoutChanged) {
       if (newTo > Date.now()) {
-        fields.push({ name: "Timeout", value: `Jusqu'à <t:${Math.floor(newTo / 1000)}:f>` });
+        fields.push({
+          name: "🔇 Timeout (Mute)",
+          value: `Jusqu'à <t:${Math.floor(newTo / 1000)}:f> (<t:${Math.floor(newTo / 1000)}:R>)`,
+        });
       } else {
-        fields.push({ name: "Timeout", value: "Levé" });
+        fields.push({ name: "🔊 Timeout levé", value: "Fin du mute Discord" });
       }
     }
 
+    const oldBoost = oldM.premiumSinceTimestamp ?? 0;
+    const newBoost = newM.premiumSinceTimestamp ?? 0;
+    if (oldBoost !== newBoost) {
+      fields.push({
+        name: "💎 Boost Nitro",
+        value: newBoost > 0 ? "A commencé à booster le serveur !" : "Ne booste plus le serveur",
+      });
+    }
+
     if (fields.length === 0) return;
-    const exec = await this.fetchExecutor(newM.guild, AuditLogEvent.MemberRoleUpdate, newM.id);
+
+    const auditType =
+      added.length > 0 || removed.length > 0
+        ? AuditLogEvent.MemberRoleUpdate
+        : AuditLogEvent.MemberUpdate;
+    const exec = await this.fetchExecutor(newM.guild, auditType, newM.id);
+
     const embed = this.logs
-      .makeEmbed("👤 Membre modifié", 0xfbbf24)
+      .makeEmbed("👤 Membre modifié", timeoutChanged ? 0xf97316 : 0xfbbf24)
       .setThumbnail(newM.user.displayAvatarURL())
       .addFields(
         { name: "Membre", value: `${newM} (${newM.id})`, inline: true },
-        { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+        { name: "Par", value: exec ? `<@${exec.id}>` : "Membre / système", inline: true },
         ...fields,
       );
-    await this.logs.send(newM.client, "audit", embed);
+    await this.logs.send(newM.client, "members", embed);
+
+    // Also mirror manual Discord timeouts (applied outside bot) to sanction logs.
+    if (timeoutChanged && exec && exec.id !== newM.client.user?.id) {
+      await this.logs.send(newM.client, "sanction", embed);
+    }
   }
 
-  // ── Salons ─────────────────────────────────────────────────────────
+  // ── Salons → structure ─────────────────────────────────────────────
   @On({ event: "channelCreate" })
   async onChannelCreate([channel]: ArgsOf<"channelCreate">) {
     if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(channel.guild, AuditLogEvent.ChannelCreate, channel.id);
+    if (exec?.id === channel.client.user?.id && channel.type === ChannelType.GuildVoice) {
+      // Temporary voice channels created by Shenron are logged cleanly in `voice`.
+      return;
+    }
     const embed = this.logs
       .makeEmbed("➕ Salon créé", 0x22c55e)
       .addFields(
@@ -156,13 +236,19 @@ export class AuditLogEventHandler {
         { name: "Type", value: ChannelType[channel.type] ?? String(channel.type), inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
-    await this.logs.send(channel.client, "audit", embed);
+    if ("parent" in channel && channel.parent) {
+      embed.addFields({ name: "Catégorie", value: channel.parent.name, inline: true });
+    }
+    await this.logs.send(channel.client, "structure", embed);
   }
 
   @On({ event: "channelDelete" })
   async onChannelDelete([channel]: ArgsOf<"channelDelete">) {
     if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
     const exec = await this.fetchExecutor(channel.guild, AuditLogEvent.ChannelDelete, channel.id);
+    if (exec?.id === channel.client.user?.id && channel.type === ChannelType.GuildVoice) {
+      return;
+    }
     const embed = this.logs.makeEmbed("➖ Salon supprimé", 0xef4444).addFields(
       {
         name: "Salon",
@@ -172,7 +258,7 @@ export class AuditLogEventHandler {
       { name: "Type", value: ChannelType[channel.type] ?? String(channel.type), inline: true },
       { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
     );
-    await this.logs.send(channel.client, "audit", embed);
+    await this.logs.send(channel.client, "structure", embed);
   }
 
   @On({ event: "channelUpdate" })
@@ -184,15 +270,59 @@ export class AuditLogEventHandler {
     }
     if ("topic" in oldC && "topic" in newC && oldC.topic !== newC.topic) {
       fields.push({
-        name: "Topic",
+        name: "Description",
         value: `${oldC.topic ?? "*(vide)*"} → ${newC.topic ?? "*(vide)*"}`.slice(0, 1024),
       });
     }
     if ("nsfw" in oldC && "nsfw" in newC && oldC.nsfw !== newC.nsfw) {
-      fields.push({ name: "NSFW", value: `${oldC.nsfw} → ${newC.nsfw}` });
+      fields.push({ name: "NSFW", value: `${oldC.nsfw} → ${newC.nsfw}`, inline: true });
+    }
+    if (
+      "rateLimitPerUser" in oldC &&
+      "rateLimitPerUser" in newC &&
+      oldC.rateLimitPerUser !== newC.rateLimitPerUser
+    ) {
+      fields.push({
+        name: "Mode lent",
+        value: `${oldC.rateLimitPerUser ?? 0}s → ${newC.rateLimitPerUser ?? 0}s`,
+        inline: true,
+      });
+    }
+    if ("userLimit" in oldC && "userLimit" in newC && oldC.userLimit !== newC.userLimit) {
+      fields.push({
+        name: "Limite vocal",
+        value: `${oldC.userLimit || "illimitée"} → ${newC.userLimit || "illimitée"}`,
+        inline: true,
+      });
+    }
+    if ("parentId" in oldC && "parentId" in newC && oldC.parentId !== newC.parentId) {
+      fields.push({
+        name: "Catégorie",
+        value: `${oldC.parent?.name ?? "*(aucune)*"} → ${newC.parent?.name ?? "*(aucune)*"}`,
+        inline: true,
+      });
+    }
+    if ("permissionOverwrites" in oldC && "permissionOverwrites" in newC) {
+      const owChanges = diffPermissionOverwrites(oldC as GuildChannel, newC as GuildChannel);
+      if (owChanges.length > 0) {
+        fields.push({
+          name: "🔐 Permissions modifiées",
+          value: owChanges.slice(0, 10).join("\n").slice(0, 1024),
+        });
+      }
     }
     if (fields.length === 0) return;
-    const exec = await this.fetchExecutor(newC.guild, AuditLogEvent.ChannelUpdate, newC.id);
+
+    const exec =
+      (await this.fetchExecutor(newC.guild, AuditLogEvent.ChannelUpdate, newC.id)) ??
+      (await this.fetchExecutor(newC.guild, AuditLogEvent.ChannelOverwriteUpdate, newC.id)) ??
+      (await this.fetchExecutor(newC.guild, AuditLogEvent.ChannelOverwriteCreate, newC.id)) ??
+      (await this.fetchExecutor(newC.guild, AuditLogEvent.ChannelOverwriteDelete, newC.id));
+    if (exec?.id === newC.client.user?.id && newC.type === ChannelType.GuildVoice) {
+      // Bot-managed temp voice panel updates are logged cleanly in `voice`.
+      return;
+    }
+
     const embed = this.logs
       .makeEmbed("✏️ Salon modifié", 0xfbbf24)
       .addFields(
@@ -200,10 +330,10 @@ export class AuditLogEventHandler {
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
         ...fields,
       );
-    await this.logs.send(newC.client, "audit", embed);
+    await this.logs.send(newC.client, "structure", embed);
   }
 
-  // ── Rôles ──────────────────────────────────────────────────────────
+  // ── Rôles → structure ──────────────────────────────────────────────
   @On({ event: "roleCreate" })
   async onRoleCreate([role]: ArgsOf<"roleCreate">) {
     if (role.guild.id !== env.GUILD_ID) return;
@@ -214,7 +344,7 @@ export class AuditLogEventHandler {
         { name: "Rôle", value: `${role} (${role.id})`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
-    await this.logs.send(role.client, "audit", embed);
+    await this.logs.send(role.client, "structure", embed);
   }
 
   @On({ event: "roleDelete" })
@@ -227,7 +357,7 @@ export class AuditLogEventHandler {
         { name: "Rôle", value: `\`${role.name}\` (${role.id})`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
-    await this.logs.send(role.client, "audit", embed);
+    await this.logs.send(role.client, "structure", embed);
   }
 
   @On({ event: "roleUpdate" })
@@ -243,7 +373,7 @@ export class AuditLogEventHandler {
       });
     }
     if (oldR.hoist !== newR.hoist)
-      fields.push({ name: "Hoist", value: `${oldR.hoist} → ${newR.hoist}` });
+      fields.push({ name: "Affiché séparément", value: `${oldR.hoist} → ${newR.hoist}` });
     if (oldR.mentionable !== newR.mentionable)
       fields.push({ name: "Mentionnable", value: `${oldR.mentionable} → ${newR.mentionable}` });
     if (oldR.permissions.bitfield !== newR.permissions.bitfield) {
@@ -252,9 +382,9 @@ export class AuditLogEventHandler {
       const added = newP.filter((p) => !oldP.includes(p));
       const removed = oldP.filter((p) => !newP.includes(p));
       if (added.length > 0)
-        fields.push({ name: "Permissions ajoutées", value: added.join(", ").slice(0, 1024) });
+        fields.push({ name: "➕ Permissions ajoutées", value: added.join(", ").slice(0, 1024) });
       if (removed.length > 0)
-        fields.push({ name: "Permissions retirées", value: removed.join(", ").slice(0, 1024) });
+        fields.push({ name: "➖ Permissions retirées", value: removed.join(", ").slice(0, 1024) });
     }
     if (fields.length === 0) return;
     const exec = await this.fetchExecutor(newR.guild, AuditLogEvent.RoleUpdate, newR.id);
@@ -265,10 +395,10 @@ export class AuditLogEventHandler {
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
         ...fields,
       );
-    await this.logs.send(newR.client, "audit", embed);
+    await this.logs.send(newR.client, "structure", embed);
   }
 
-  // ── Emojis ─────────────────────────────────────────────────────────
+  // ── Emojis, Stickers, Webhooks & Paramètres serveur → structure ────
   @On({ event: "emojiCreate" })
   async onEmojiCreate([emoji]: ArgsOf<"emojiCreate">) {
     if (emoji.guild.id !== env.GUILD_ID) return;
@@ -280,7 +410,7 @@ export class AuditLogEventHandler {
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
     if (emoji.url) embed.setThumbnail(emoji.url);
-    await this.logs.send(emoji.client, "audit", embed);
+    await this.logs.send(emoji.client, "structure", embed);
   }
 
   @On({ event: "emojiDelete" })
@@ -293,58 +423,203 @@ export class AuditLogEventHandler {
         { name: "Emoji", value: `\`:${emoji.name}:\` (${emoji.id})`, inline: true },
         { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
       );
-    await this.logs.send(emoji.client, "audit", embed);
+    await this.logs.send(emoji.client, "structure", embed);
   }
 
-  // ── Voice : kick / move par un mod ─────────────────────────────────
+  @On({ event: "stickerCreate" })
+  async onStickerCreate([sticker]: ArgsOf<"stickerCreate">) {
+    if (!sticker.guild || sticker.guild.id !== env.GUILD_ID) return;
+    const exec = await this.fetchExecutor(sticker.guild, AuditLogEvent.StickerCreate, sticker.id);
+    const embed = this.logs
+      .makeEmbed("➕ Sticker ajouté", 0x22c55e)
+      .addFields(
+        { name: "Sticker", value: `\`${sticker.name}\` (${sticker.id})`, inline: true },
+        { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+      );
+    await this.logs.send(sticker.client, "structure", embed);
+  }
+
+  @On({ event: "stickerDelete" })
+  async onStickerDelete([sticker]: ArgsOf<"stickerDelete">) {
+    if (!sticker.guild || sticker.guild.id !== env.GUILD_ID) return;
+    const exec = await this.fetchExecutor(sticker.guild, AuditLogEvent.StickerDelete, sticker.id);
+    const embed = this.logs
+      .makeEmbed("➖ Sticker supprimé", 0xef4444)
+      .addFields(
+        { name: "Sticker", value: `\`${sticker.name}\` (${sticker.id})`, inline: true },
+        { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+      );
+    await this.logs.send(sticker.client, "structure", embed);
+  }
+
+  @On({ event: "webhooksUpdate" })
+  async onWebhooksUpdate([channel]: ArgsOf<"webhooksUpdate">) {
+    if (channel.guild.id !== env.GUILD_ID) return;
+    const created = await this.fetchExecutor(channel.guild, AuditLogEvent.WebhookCreate);
+    const deleted = created
+      ? null
+      : await this.fetchExecutor(channel.guild, AuditLogEvent.WebhookDelete);
+    const exec = created ?? deleted;
+    if (!exec || exec.id === channel.client.user?.id) return;
+    const embed = this.logs
+      .makeEmbed(created ? "🪝 Webhook créé" : "🗑️ Webhook supprimé", created ? 0x38bdf8 : 0xef4444)
+      .addFields(
+        { name: "Salon", value: `<#${channel.id}>`, inline: true },
+        { name: "Par", value: `<@${exec.id}>`, inline: true },
+      );
+    await this.logs.send(channel.client, "structure", embed);
+  }
+
+  @On({ event: "guildUpdate" })
+  async onGuildUpdate([oldG, newG]: ArgsOf<"guildUpdate">) {
+    if (newG.id !== env.GUILD_ID) return;
+    const fields: { name: string; value: string }[] = [];
+    if (oldG.name !== newG.name) {
+      fields.push({ name: "Nom du serveur", value: `\`${oldG.name}\` → \`${newG.name}\`` });
+    }
+    if (oldG.icon !== newG.icon) {
+      fields.push({ name: "Icône", value: "Icône du serveur modifiée" });
+    }
+    if (oldG.banner !== newG.banner) {
+      fields.push({ name: "Bannière", value: "Bannière du serveur modifiée" });
+    }
+    if (oldG.verificationLevel !== newG.verificationLevel) {
+      fields.push({
+        name: "Niveau de vérification",
+        value: `${oldG.verificationLevel} → ${newG.verificationLevel}`,
+      });
+    }
+    if (fields.length === 0) return;
+    const exec = await this.fetchExecutor(newG, AuditLogEvent.GuildUpdate);
+    const embed = this.logs
+      .makeEmbed("⚙️ Paramètres du serveur modifiés", 0xf59e0b)
+      .addFields(
+        { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+        ...fields,
+      );
+    await this.logs.send(newG.client, "structure", embed);
+  }
+
+  // ── Vocal complet (join, leave + durée, move, kick, server mute/deaf) → voice ──
   @On({ event: "voiceStateUpdate" })
   async onVoiceStateUpdate([oldState, newState]: ArgsOf<"voiceStateUpdate">) {
     if (newState.guild.id !== env.GUILD_ID) return;
-    const oldCh = oldState.channelId;
-    const newCh = newState.channelId;
-    if (oldCh === newCh) return; // mute/deaf/stream toggle, on ignore
     const guild = newState.guild;
     const userId = newState.id;
     const member = newState.member ?? oldState.member;
+    if (member?.user?.bot) return;
     const userTag = member ? `${member} (${member.id})` : `<@${userId}> (${userId})`;
+    const oldCh = oldState.channelId;
+    const newCh = newState.channelId;
 
-    // KICK vocal : oldCh existe, newCh null
-    if (oldCh && !newCh) {
-      const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberDisconnect);
-      if (!exec || exec.id === newState.client.user?.id) return; // départ volontaire ou action du bot
-      const embed = this.logs
-        .makeEmbed("🚫 Kick vocal", 0xef4444)
-        .addFields(
-          { name: "Membre", value: userTag, inline: true },
-          { name: "Salon", value: `<#${oldCh}>`, inline: true },
-          { name: "Par", value: `<@${exec.id}>`, inline: true },
-        );
-      await this.logs.send(newState.client, "audit", embed);
+    // 1. Server Mute / Server Deafen toggles inside the same channel
+    if (oldCh && newCh && oldCh === newCh) {
+      if (oldState.serverMute !== newState.serverMute) {
+        const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberUpdate, userId);
+        const embed = this.logs
+          .makeEmbed(
+            newState.serverMute ? "🔇 Mute micro serveur" : "🎙️ Unmute micro serveur",
+            newState.serverMute ? 0xef4444 : 0x22c55e,
+          )
+          .addFields(
+            { name: "Membre", value: userTag, inline: true },
+            { name: "Salon", value: `<#${newCh}>`, inline: true },
+            { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+          );
+        await this.logs.send(newState.client, "voice", embed);
+      }
+      if (oldState.serverDeaf !== newState.serverDeaf) {
+        const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberUpdate, userId);
+        const embed = this.logs
+          .makeEmbed(
+            newState.serverDeaf ? "🔕 Sourdine serveur" : "🔊 Fin sourdine serveur",
+            newState.serverDeaf ? 0xef4444 : 0x22c55e,
+          )
+          .addFields(
+            { name: "Membre", value: userTag, inline: true },
+            { name: "Salon", value: `<#${newCh}>`, inline: true },
+            { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+          );
+        await this.logs.send(newState.client, "voice", embed);
+      }
       return;
     }
 
-    // MOVE vocal : oldCh != newCh, les deux non nuls
-    if (oldCh && newCh) {
-      const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberMove);
-      if (!exec || exec.id === newState.client.user?.id) return; // déplacement volontaire ou vocal tempo du bot
+    // 2. JOIN vocal
+    if (!oldCh && newCh) {
+      voiceJoinedAt.set(userId, Date.now());
       const embed = this.logs
-        .makeEmbed("🔀 Déplacement vocal", 0xfbbf24)
+        .makeEmbed("🎧 Connexion vocale", 0x22c55e)
+        .addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${newCh}>`, inline: true },
+        );
+      await this.logs.send(newState.client, "voice", embed);
+      return;
+    }
+
+    // 3. LEAVE / KICK vocal
+    if (oldCh && !newCh) {
+      const joinedAt = voiceJoinedAt.get(userId);
+      voiceJoinedAt.delete(userId);
+      const durationStr = joinedAt ? formatVoiceDuration(Date.now() - joinedAt) : "—";
+
+      const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberDisconnect);
+      if (exec && exec.id === newState.client.user?.id) {
+        // Bot-initiated disconnect (e.g. /voc kick or ban) — logged directly by VocalCommands.
+        return;
+      }
+      if (exec) {
+        const embed = this.logs
+          .makeEmbed("🚫 Kick vocal", 0xef4444)
+          .addFields(
+            { name: "Membre", value: userTag, inline: true },
+            { name: "Salon", value: `<#${oldCh}>`, inline: true },
+            { name: "Par", value: `<@${exec.id}>`, inline: true },
+            { name: "Durée en vocal", value: durationStr, inline: true },
+          );
+        await this.logs.send(newState.client, "voice", embed);
+        return;
+      }
+      const embed = this.logs
+        .makeEmbed("📴 Déconnexion vocale", 0x64748b)
+        .addFields(
+          { name: "Membre", value: userTag, inline: true },
+          { name: "Salon", value: `<#${oldCh}>`, inline: true },
+          { name: "Durée", value: durationStr, inline: true },
+        );
+      await this.logs.send(newState.client, "voice", embed);
+      return;
+    }
+
+    // 4. MOVE vocal (voluntary vs moderator move)
+    if (oldCh && newCh && oldCh !== newCh) {
+      const exec = await this.fetchExecutor(guild, AuditLogEvent.MemberMove);
+      if (exec && exec.id === newState.client.user?.id) {
+        // Bot-initiated move (e.g. moving creator from hub into new temp voice channel).
+        return;
+      }
+      const embed = this.logs
+        .makeEmbed(
+          exec ? "🔀 Déplacement vocal (modérateur)" : "🔁 Changement de salon vocal",
+          exec ? 0xfbbf24 : 0x38bdf8,
+        )
         .addFields(
           { name: "Membre", value: userTag, inline: true },
           { name: "De", value: `<#${oldCh}>`, inline: true },
           { name: "Vers", value: `<#${newCh}>`, inline: true },
-          { name: "Par", value: `<@${exec.id}>`, inline: false },
+          ...(exec ? [{ name: "Déplacé par", value: `<@${exec.id}>`, inline: false }] : []),
         );
-      await this.logs.send(newState.client, "audit", embed);
+      await this.logs.send(newState.client, "voice", embed);
     }
   }
 
   // ── Helper : récupère l'auteur de l'action via audit logs ──────────
   private async fetchExecutor(
-    guild: import("discord.js").Guild,
+    guild: Guild,
     type: AuditLogEvent,
     targetId?: string,
-  ): Promise<{ id: string } | null> {
+  ): Promise<{ id: string; reason: string | null } | null> {
     try {
       const logs = await guild.fetchAuditLogs({ type, limit: 5 });
       const entry = targetId
@@ -352,7 +627,9 @@ export class AuditLogEventHandler {
             (e) => e.targetId === targetId && Date.now() - e.createdTimestamp < 10_000,
           )
         : logs.entries.find((e) => Date.now() - e.createdTimestamp < 5_000);
-      return entry?.executor ? { id: entry.executor.id } : null;
+      return entry?.executor
+        ? { id: entry.executor.id, reason: entry.reason ?? null }
+        : null;
     } catch (err) {
       logger.debug({ err, type, targetId }, "audit-log fetch failed (perms ?)");
       return null;
