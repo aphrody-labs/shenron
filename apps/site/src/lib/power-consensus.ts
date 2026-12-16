@@ -45,6 +45,11 @@ import {
   DBS_NEW_CURATED_ENTRIES,
   DBS_SCALE_MAP,
 } from "@/lib/pws-dbs-scale";
+import {
+  GT_DAIMA_OAV_CALIBRATION_TIMESTAMP,
+  GT_DAIMA_OAV_NEW_CURATED_ENTRIES,
+  GT_DAIMA_OAV_SCALE_MAP,
+} from "@/lib/pws-gt-daima-oav-scale";
 
 export type {
   PowerConsensusFeatTag,
@@ -3849,6 +3854,11 @@ export const POWER_CONSENSUS_ENTRIES: readonly PowerConsensusEntry[] = [
     rank: 30,
     curated: true as const,
   })),
+  ...GT_DAIMA_OAV_NEW_CURATED_ENTRIES.map((e) => ({
+    ...e,
+    rank: 40,
+    curated: true as const,
+  })),
 ];
 
 /** Maps a bot.db_sagas slug + series to one of the 19 Consensus Saga strata */
@@ -5459,7 +5469,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     return out;
   })();
 
-  // 7. Apply Dragon Ball Classique, DBZ & DBS authoritative calibrations + saved Admin per-entry overrides
+  // 7. Apply Dragon Ball Classique, DBZ, DBS & GT/Daima/Films authoritative calibrations + saved Admin per-entry overrides
   const sagaOverrides = savedConfig?.sagaOverrides ?? {};
   const entryOverrides = savedConfig?.entryOverrides ?? {};
   const dbClassiqueCalibrationActive =
@@ -5468,11 +5478,14 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     !savedConfig?.updatedAt || savedConfig.updatedAt < DBZ_CALIBRATION_TIMESTAMP;
   const dbsCalibrationActive =
     !savedConfig?.updatedAt || savedConfig.updatedAt < DBS_CALIBRATION_TIMESTAMP;
+  const gtDaimaOavCalibrationActive =
+    !savedConfig?.updatedAt || savedConfig.updatedAt < GT_DAIMA_OAV_CALIBRATION_TIMESTAMP;
 
   const entriesWithOverrides = resolved.map((e) => {
     const dbRule = DB_CLASSIQUE_SCALE_MAP[e.id];
     const dbzRule = DBZ_SCALE_MAP[e.id];
     const dbsRule = DBS_SCALE_MAP[e.id];
+    const gtRule = GT_DAIMA_OAV_SCALE_MAP[e.id];
     const sagaOv = sagaOverrides[e.id];
     const ov = entryOverrides[e.id];
 
@@ -5482,9 +5495,11 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         ? dbzRule
         : dbsRule
           ? dbsRule
-          : undefined;
+          : gtRule
+            ? gtRule
+            : undefined;
 
-    // Step 7a: Apply DB Classique, DBZ, or DBS calibrated baseline first
+    // Step 7a: Apply DB Classique, DBZ, DBS, or GT/Daima/Films calibrated baseline first
     const baseEntry: ResolvedPowerConsensusEntry = activeRule
       ? {
           ...e,
@@ -5516,7 +5531,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     if (
       (dbRule && dbClassiqueCalibrationActive) ||
       (dbzRule && dbzCalibrationActive) ||
-      (dbsRule && dbsCalibrationActive)
+      (dbsRule && dbsCalibrationActive) ||
+      (gtRule && gtDaimaOavCalibrationActive)
     ) {
       if (!ov) return baseEntry;
       return {
@@ -5637,7 +5653,7 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       if (dbzRule.hidden) return 1_000;
       if (dbzRule.sagaId === "majin-buu") return 395_000 - dbzRule.order * 1_100;
       if (dbzRule.sagaId === "cell") return 275_000 - dbzRule.order * 1_100;
-      if (dbzRule.sagaId === "films-dbz") return 215_000 - dbzRule.order * 1_100;
+      if (dbzRule.sagaId === "films-dbz") return 435_000 - dbzRule.order * 800;
       if (dbzRule.sagaId === "saiyan") return 88_000 - dbzRule.order * 100;
     }
     const dbsRule = DBS_SCALE_MAP[e.id];
@@ -5655,6 +5671,13 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         "battle-of-gods": 550_000,
       };
       return (dbsSagaBase[dbsRule.sagaId] ?? 540_000) - dbsRule.order * 250;
+    }
+    const gtRule = GT_DAIMA_OAV_SCALE_MAP[e.id];
+    if (gtRule) {
+      if (gtRule.hidden) return 1_000;
+      if (gtRule.sagaId === "dbgt") return 885_000 - gtRule.order * 200;
+      if (gtRule.sagaId === "daima") return 490_000 - gtRule.order * 1_000;
+      if (gtRule.sagaId === "films-dbz") return 435_000 - gtRule.order * 800;
     }
     if (e.curated && !e.isCustom) {
       return curatedPowerScore(e.id, e.sagaId);
@@ -5825,9 +5848,15 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     const isCalibratedBlockId = (id: string) =>
       (dbClassiqueCalibrationActive && Boolean(DB_CLASSIQUE_SCALE_MAP[id])) ||
       (dbzCalibrationActive && Boolean(DBZ_SCALE_MAP[id])) ||
-      (dbsCalibrationActive && Boolean(DBS_SCALE_MAP[id]));
+      (dbsCalibrationActive && Boolean(DBS_SCALE_MAP[id])) ||
+      (gtDaimaOavCalibrationActive && Boolean(GT_DAIMA_OAV_SCALE_MAP[id]));
 
-    if (dbClassiqueCalibrationActive || dbzCalibrationActive || dbsCalibrationActive) {
+    if (
+      dbClassiqueCalibrationActive ||
+      dbzCalibrationActive ||
+      dbsCalibrationActive ||
+      gtDaimaOavCalibrationActive
+    ) {
       // Preserve every non-calibrated entry in its exact saved order,
       // while replacing each newly calibrated saga block in strictly calibrated order.
       const nonCalSaved = entriesWithOverrides
@@ -5865,6 +5894,21 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
         finalEntries.splice(Math.max(0, insertAt), 0, ...blockEntries);
       };
 
+      if (gtDaimaOavCalibrationActive) {
+        // DBGT calibrated block (order 2..N; pws-goku-100-ans-gt stays untouched at #1 global)
+        const dbgtCalibrated = entriesWithOverrides
+          .filter((e) => GT_DAIMA_OAV_SCALE_MAP[e.id]?.sagaId === "dbgt")
+          .sort(
+            (a, b) =>
+              (GT_DAIMA_OAV_SCALE_MAP[a.id]?.order ?? 999) -
+              (GT_DAIMA_OAV_SCALE_MAP[b.id]?.order ?? 999),
+          );
+        spliceCalibratedBlock(
+          dbgtCalibrated,
+          (id) => GT_DAIMA_OAV_SCALE_MAP[id]?.sagaId === "dbgt",
+        );
+      }
+
       if (dbsCalibrationActive) {
         const dbsOrderedSagas: readonly PowerConsensusSagaId[] = [
           "black-frieza-super-hero",
@@ -5887,11 +5931,56 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
             );
           allDbsCalibrated.push(...items);
         }
-        const firstDaimaEntry = finalEntries.find((e) => e.sagaId === "daima");
+        const dbsAnchorBefore =
+          finalEntries.find((e) => e.sagaId === "daima")?.id ?? "pws-goku-ssj-namek";
         spliceCalibratedBlock(
           allDbsCalibrated,
           (id) => Boolean(DBS_SCALE_MAP[id]),
-          firstDaimaEntry?.id,
+          dbsAnchorBefore,
+        );
+      }
+
+      if (gtDaimaOavCalibrationActive) {
+        const daimaCalibrated = entriesWithOverrides
+          .filter((e) => GT_DAIMA_OAV_SCALE_MAP[e.id]?.sagaId === "daima")
+          .sort(
+            (a, b) =>
+              (GT_DAIMA_OAV_SCALE_MAP[a.id]?.order ?? 999) -
+              (GT_DAIMA_OAV_SCALE_MAP[b.id]?.order ?? 999),
+          );
+        const daimaAnchorBefore =
+          finalEntries.find((e) => e.sagaId === "films-dbz" || e.sagaId === "majin-buu")?.id ??
+          "pws-goku-ssj-namek";
+        spliceCalibratedBlock(
+          daimaCalibrated,
+          (id) => GT_DAIMA_OAV_SCALE_MAP[id]?.sagaId === "daima",
+          daimaAnchorBefore,
+        );
+      }
+
+      if (gtDaimaOavCalibrationActive || dbzCalibrationActive) {
+        // Unified Films & OAV block: merges GT_DAIMA_OAV_SCALE_MAP with Event Cooler from DBZ_SCALE_MAP
+        // using their shared monotonic films-dbz order (1..30 + hidden 901+).
+        const filmsOrderOf = (id: string): number =>
+          DBZ_SCALE_MAP[id]?.sagaId === "films-dbz"
+            ? DBZ_SCALE_MAP[id].order
+            : (GT_DAIMA_OAV_SCALE_MAP[id]?.order ?? 999);
+        const filmsCalibrated = entriesWithOverrides
+          .filter(
+            (e) =>
+              (gtDaimaOavCalibrationActive &&
+                GT_DAIMA_OAV_SCALE_MAP[e.id]?.sagaId === "films-dbz") ||
+              (dbzCalibrationActive && DBZ_SCALE_MAP[e.id]?.sagaId === "films-dbz"),
+          )
+          .sort((a, b) => filmsOrderOf(a.id) - filmsOrderOf(b.id));
+        const filmsAnchorBefore =
+          finalEntries.find((e) => e.sagaId === "majin-buu")?.id ?? "pws-goku-ssj-namek";
+        spliceCalibratedBlock(
+          filmsCalibrated,
+          (id) =>
+            GT_DAIMA_OAV_SCALE_MAP[id]?.sagaId === "films-dbz" ||
+            DBZ_SCALE_MAP[id]?.sagaId === "films-dbz",
+          filmsAnchorBefore,
         );
       }
 
@@ -5908,12 +5997,6 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
             (a, b) =>
               (DBZ_SCALE_MAP[a.id]?.order ?? 999) - (DBZ_SCALE_MAP[b.id]?.order ?? 999),
           );
-        const coolerCalibrated = entriesWithOverrides
-          .filter((e) => DBZ_SCALE_MAP[e.id]?.sagaId === "films-dbz")
-          .sort(
-            (a, b) =>
-              (DBZ_SCALE_MAP[a.id]?.order ?? 999) - (DBZ_SCALE_MAP[b.id]?.order ?? 999),
-          );
         const saiyanCalibrated = entriesWithOverrides
           .filter((e) => DBZ_SCALE_MAP[e.id]?.sagaId === "saiyan")
           .sort(
@@ -5921,8 +6004,11 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
               (DBZ_SCALE_MAP[a.id]?.order ?? 999) - (DBZ_SCALE_MAP[b.id]?.order ?? 999),
           );
 
-        spliceCalibratedBlock(coolerCalibrated, (id) => DBZ_SCALE_MAP[id]?.sagaId === "films-dbz");
-        spliceCalibratedBlock(buuCalibrated, (id) => DBZ_SCALE_MAP[id]?.sagaId === "majin-buu");
+        spliceCalibratedBlock(
+          buuCalibrated,
+          (id) => DBZ_SCALE_MAP[id]?.sagaId === "majin-buu",
+          "pws-goku-ssj-namek",
+        );
         spliceCalibratedBlock(
           cellCalibrated,
           (id) => DBZ_SCALE_MAP[id]?.sagaId === "cell",
@@ -6081,7 +6167,8 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     const explicitTie =
       (dbClassiqueCalibrationActive && DB_CLASSIQUE_SCALE_MAP[entry.id]) ||
       (dbzCalibrationActive && DBZ_SCALE_MAP[entry.id]) ||
-      (dbsCalibrationActive && DBS_SCALE_MAP[entry.id])
+      (dbsCalibrationActive && DBS_SCALE_MAP[entry.id]) ||
+      (gtDaimaOavCalibrationActive && GT_DAIMA_OAV_SCALE_MAP[entry.id])
         ? entry.tiedWithPrev
         : entryOverrides[entry.id]?.tiedWithPrev ?? entry.tiedWithPrev;
     const tiedWithPrev = entry.hidden
