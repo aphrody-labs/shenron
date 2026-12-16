@@ -646,6 +646,7 @@ export function computeConfidenceBounds(
 /**
  * Produces an intuitive, plain-French badge describing how much stronger OR weaker an entry is
  * compared to either the character directly below it or any explicitly referenced character.
+ * Never truncates the target name so the comparison always stays 100% readable.
  */
 export function formatIntuitiveGapBadge(
   ratio: number,
@@ -658,19 +659,16 @@ export function formatIntuitiveGapBadge(
   tooltip: string;
   cls: string;
 } {
-  const shortTarget =
-    targetEntryName && targetEntryName.length > 22
-      ? `${targetEntryName.slice(0, 21).trim()}…`
-      : targetEntryName;
-  const fullTarget = targetEntryName
-    ? `par rapport à ${targetEntryName}`
+  const cleanTarget = targetEntryName?.trim() || undefined;
+  const fullTarget = cleanTarget
+    ? `par rapport à ${cleanTarget}`
     : "par rapport au rang juste en dessous";
   const noteSuffix = gapNote ? ` — ${gapNote}` : "";
 
   if (ratio <= 1.005) {
     return {
-      label: shortTarget ? `= Même niveau que ${shortTarget}` : "= Même niveau",
-      compactLabel: "= Même niveau",
+      label: cleanTarget ? `= Même niveau que ${cleanTarget}` : "= Même niveau",
+      compactLabel: cleanTarget ? `= Même niveau que ${cleanTarget}` : "= Même niveau",
       tooltip: `Même niveau (= 1×) ${fullTarget}${noteSuffix}`,
       cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
     };
@@ -683,37 +681,37 @@ export function formatIntuitiveGapBadge(
 
     if (ratio <= 1.08) {
       return {
-        label: shortTarget ? `▼ Quasi égal à ${shortTarget} (-${pctStr})` : `▼ Quasi égal (-${pctStr})`,
-        compactLabel: `▼ -${pctStr}`,
+        label: cleanTarget ? `▼ Quasi égal à ${cleanTarget} (-${pctStr})` : `▼ Quasi égal (-${pctStr})`,
+        compactLabel: cleanTarget ? `▼ -${pctStr} vs ${cleanTarget}` : `▼ -${pctStr}`,
         tooltip: `Légèrement inférieur (-${pctStr}) ${fullTarget}${noteSuffix}`,
         cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
       };
     }
     if (ratio < 1.95) {
       return {
-        label: shortTarget
-          ? `▼ ${pctStr} moins fort que ${shortTarget}`
+        label: cleanTarget
+          ? `▼ ${pctStr} moins fort que ${cleanTarget}`
           : `▼ ${pctStr} moins fort`,
-        compactLabel: `▼ -${pctStr}`,
+        compactLabel: cleanTarget ? `▼ -${pctStr} que ${cleanTarget}` : `▼ -${pctStr}`,
         tooltip: `${pctStr} moins fort (÷${ratio.toFixed(2).replace(/\.?0+$/, "")}) ${fullTarget}${noteSuffix}`,
         cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
       };
     }
     if (ratio < 9.5) {
       return {
-        label: shortTarget
-          ? `▼ ${multStr}× moins fort que ${shortTarget}`
+        label: cleanTarget
+          ? `▼ ${multStr}× moins fort que ${cleanTarget}`
           : `▼ ${multStr}× moins fort`,
-        compactLabel: `▼ ÷${multStr}`,
+        compactLabel: cleanTarget ? `▼ ${multStr}× moins fort que ${cleanTarget}` : `▼ ÷${multStr}`,
         tooltip: `${multStr}× moins fort (-${pctStr}) ${fullTarget}${noteSuffix}`,
         cls: "border-indigo-400/55 bg-indigo-500/18 text-indigo-200",
       };
     }
     return {
-      label: shortTarget
-        ? `▼ ${multStr}× moins fort que ${shortTarget}`
+      label: cleanTarget
+        ? `▼ ${multStr}× moins fort que ${cleanTarget}`
         : `▼ Gouffre inférieur (÷${multStr})`,
-      compactLabel: `▼ ÷${multStr}`,
+      compactLabel: cleanTarget ? `▼ ${multStr}× moins fort que ${cleanTarget}` : `▼ ÷${multStr}`,
       tooltip: `${multStr}× moins fort ${fullTarget}${noteSuffix}`,
       cls: "border-purple-400/55 bg-purple-500/20 text-purple-200",
     };
@@ -723,55 +721,55 @@ export function formatIntuitiveGapBadge(
 
   if (ratio <= 1.08) {
     return {
-      label: shortTarget ? `▲ Quasi égal à ${shortTarget} (${r})` : `▲ Quasi égal (${r})`,
-      compactLabel: `▲ Quasi égal (${r})`,
+      label: cleanTarget ? `▲ Quasi égal à ${cleanTarget} (${r})` : `▲ Quasi égal (${r})`,
+      compactLabel: cleanTarget ? `▲ Quasi égal à ${cleanTarget} (${r})` : `▲ Quasi égal (${r})`,
       tooltip: `Quasi égal, micro-avantage (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-teal-400/50 bg-teal-500/15 text-teal-200",
     };
   }
   if (ratio <= 1.22) {
     return {
-      label: shortTarget ? `▲ Un peu + fort que ${shortTarget} (${r})` : `▲ Un peu + fort (${r})`,
-      compactLabel: `▲ Un peu + fort (${r})`,
+      label: cleanTarget ? `▲ Un peu plus fort que ${cleanTarget} (${r})` : `▲ Un peu plus fort (${r})`,
+      compactLabel: cleanTarget ? `▲ Un peu + fort que ${cleanTarget} (${r})` : `▲ Un peu + fort (${r})`,
       tooltip: `Légèrement plus fort (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
     };
   }
   if (ratio <= 1.45) {
     return {
-      label: shortTarget ? `▲ Plus fort que ${shortTarget} (${r})` : `▲ Plus fort (${r})`,
-      compactLabel: `▲ Plus fort (${r})`,
+      label: cleanTarget ? `▲ Plus fort que ${cleanTarget} (${r})` : `▲ Plus fort (${r})`,
+      compactLabel: cleanTarget ? `▲ Plus fort que ${cleanTarget} (${r})` : `▲ Plus fort (${r})`,
       tooltip: `Nettement plus fort (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-sky-400/50 bg-sky-500/15 text-sky-200",
     };
   }
   if (ratio <= 1.85) {
     return {
-      label: shortTarget ? `▲ Domine ${shortTarget} (${r})` : `▲ Domine (${r})`,
-      compactLabel: `▲ Domine (${r})`,
+      label: cleanTarget ? `▲ Domine ${cleanTarget} (${r})` : `▲ Domine (${r})`,
+      compactLabel: cleanTarget ? `▲ Domine ${cleanTarget} (${r})` : `▲ Domine (${r})`,
       tooltip: `Domination franche (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-amber-400/55 bg-amber-500/18 text-amber-200",
     };
   }
   if (ratio <= 2.6) {
     return {
-      label: shortTarget ? `▲ ${r} plus fort que ${shortTarget}` : `▲ ${r} plus fort`,
-      compactLabel: `▲ ${r} + fort`,
+      label: cleanTarget ? `▲ ${r} plus fort que ${cleanTarget}` : `▲ ${r} plus fort`,
+      compactLabel: cleanTarget ? `▲ ${r} plus fort que ${cleanTarget}` : `▲ ${r} + fort`,
       tooltip: `Écrase son adversaire (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-orange-400/55 bg-orange-500/18 text-orange-200",
     };
   }
   if (ratio < 9.5) {
     return {
-      label: shortTarget ? `▲ One-shot ${shortTarget} (${r})` : `▲ One-shot (${r})`,
-      compactLabel: `▲ One-shot (${r})`,
+      label: cleanTarget ? `▲ One-shot ${cleanTarget} (${r})` : `▲ One-shot (${r})`,
+      compactLabel: cleanTarget ? `▲ One-shot ${cleanTarget} (${r})` : `▲ One-shot (${r})`,
       tooltip: `One-shot / Gouffre (${r}) ${fullTarget}${noteSuffix}`,
       cls: "border-rose-400/55 bg-rose-500/20 text-rose-200",
     };
   }
   return {
-    label: shortTarget ? `▲ Gouffre sur ${shortTarget} (${r})` : `▲ Gouffre (${r})`,
-    compactLabel: `▲ Gouffre (${r})`,
+    label: cleanTarget ? `▲ Gouffre sur ${cleanTarget} (${r})` : `▲ Gouffre (${r})`,
+    compactLabel: cleanTarget ? `▲ Gouffre sur ${cleanTarget} (${r})` : `▲ Gouffre (${r})`,
     tooltip: `Gouffre colossal (${r}) ${fullTarget}${noteSuffix}`,
     cls: "border-fuchsia-400/55 bg-fuchsia-500/20 text-fuchsia-200",
   };

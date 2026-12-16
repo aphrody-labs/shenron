@@ -500,6 +500,18 @@ export function PowerConsensusSection({
     [entryById, nextBelowById],
   );
 
+  const resolveGapTargetLabel = useCallback(
+    (entry: ResolvedPowerConsensusEntry): string | undefined => {
+      const target = resolveGapTarget(entry);
+      if (!target) return undefined;
+      if (entry.gapTargetId && target.formLabel) {
+        return `${target.name} (${target.formLabel})`;
+      }
+      return target.name;
+    },
+    [resolveGapTarget],
+  );
+
   // Sync URL ?vs=id1,id2 or ?char=slug on mount & load community votes
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -2527,7 +2539,7 @@ export function PowerConsensusSection({
                       <td className="px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-emerald-200">
                         {entry.officialPowerNote ?? "—"}
                       </td>
-                      <td className="px-2.5 py-1.5" onClick={(ev) => ev.stopPropagation()}>
+                      <td className="min-w-[220px] px-2.5 py-1.5" onClick={(ev) => ev.stopPropagation()}>
                         {hasOfficialNumericBp(entry.officialPowerNote) ? (
                           <span
                             title="Puissance officielle vérifiée — l'écart relatif est réservé aux personnages sans BP officiel"
@@ -2554,7 +2566,7 @@ export function PowerConsensusSection({
                                 }
                               }}
                               title={`Écart par rapport à ${nextBelowById.get(entry.id)?.name ?? "le rang juste en dessous"}`}
-                              className="w-32 rounded-md border border-white/15 bg-[#0b0d14] px-1.5 py-0.5 text-[10px] font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
+                              className="w-40 rounded-md border border-white/15 bg-[#0b0d14] px-2 py-1 text-[11px] font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
                             >
                               <option value="">Auto</option>
                               {POWER_GAP_PRESETS.map((p) => (
@@ -2580,7 +2592,7 @@ export function PowerConsensusSection({
                                 )
                               }
                               title="Niveau de certitude affiché à côté de la pastille"
-                              className="w-24 rounded-md border border-white/15 bg-[#0b0d14] px-1.5 py-0.5 text-[10px] font-bold text-cyan-200 focus:border-cyan-400 focus:outline-none"
+                              className="w-32 rounded-md border border-white/15 bg-[#0b0d14] px-2 py-1 text-[11px] font-bold text-cyan-200 focus:border-cyan-400 focus:outline-none"
                             >
                               <option value="">Certitude…</option>
                               {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => (
@@ -2616,21 +2628,20 @@ export function PowerConsensusSection({
                             </form>
                           </div>
                         ) : entry.gapOverNext || entry.gapConfidence ? (
-                          <div className="flex flex-wrap items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {entry.gapOverNext && (() => {
-                              const target = resolveGapTarget(entry);
                               const badge = formatIntuitiveGapBadge(
                                 entry.gapOverNext,
-                                target?.name,
+                                resolveGapTargetLabel(entry),
                                 entry.gapNote,
                                 entry.gapDirection ?? "stronger",
                               );
                               return (
                                 <span
                                   title={badge.tooltip}
-                                  className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-black ${badge.cls}`}
+                                  className={`inline-flex whitespace-normal break-words rounded-md border px-2 py-0.5 text-[11px] font-bold leading-snug ${badge.cls}`}
                                 >
-                                  {entry.gapTargetId ? badge.label : badge.compactLabel}
+                                  {badge.label}
                                 </span>
                               );
                             })()}
@@ -2639,7 +2650,7 @@ export function PowerConsensusSection({
                               return conf ? (
                                 <span
                                   title={conf.desc}
-                                  className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${conf.badgeCls}`}
+                                  className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-extrabold leading-snug ${conf.badgeCls}`}
                                 >
                                   {conf.shortLabel}
                                 </span>
@@ -2915,43 +2926,50 @@ export function PowerConsensusSection({
                               {entry.officialPowerNote}
                             </span>
                           )}
-                          {!hasOfficialNumericBp(entry.officialPowerNote) &&
-                            entry.gapOverNext &&
-                            (() => {
-                              const target = resolveGapTarget(entry);
-                              const badge = formatIntuitiveGapBadge(
-                                entry.gapOverNext,
-                                target?.name,
-                                entry.gapNote,
-                                entry.gapDirection ?? "stronger",
-                              );
-                              return (
-                                <span
-                                  title={badge.tooltip}
-                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-black ${badge.cls}`}
-                                >
-                                  {badge.label}
-                                </span>
-                              );
-                            })()}
-                          {!hasOfficialNumericBp(entry.officialPowerNote) &&
-                            entry.gapConfidence &&
-                            (() => {
-                              const conf = getGapConfidenceMeta(entry.gapConfidence);
-                              return conf ? (
-                                <span
-                                  title={conf.desc}
-                                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${conf.badgeCls}`}
-                                >
-                                  {conf.shortLabel}
-                                </span>
-                              ) : null;
-                            })()}
                         </div>
                       </div>
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      {!hasOfficialNumericBp(entry.officialPowerNote) &&
+                        (entry.gapOverNext || entry.gapConfidence) && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {entry.gapOverNext &&
+                              (() => {
+                                const badge = formatIntuitiveGapBadge(
+                                  entry.gapOverNext,
+                                  resolveGapTargetLabel(entry),
+                                  entry.gapNote,
+                                  entry.gapDirection ?? "stronger",
+                                );
+                                return (
+                                  <span
+                                    title={badge.tooltip}
+                                    className={`inline-flex items-center whitespace-normal break-words rounded-lg border px-2.5 py-1 text-[11px] font-bold leading-snug sm:text-xs ${badge.cls}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                );
+                              })()}
+                            {entry.gapConfidence &&
+                              (() => {
+                                const conf = getGapConfidenceMeta(entry.gapConfidence);
+                                return conf ? (
+                                  <span
+                                    title={conf.desc}
+                                    className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-extrabold leading-snug sm:text-xs ${conf.badgeCls}`}
+                                  >
+                                    {conf.shortLabel}
+                                  </span>
+                                ) : null;
+                              })()}
+                            {entry.gapNote && (
+                              <span className="text-[11px] italic text-white/60">
+                                — {entry.gapNote}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       <p className="line-clamp-2 text-xs leading-relaxed text-slate-200 sm:text-[13px]">
                         {entry.justification}
                       </p>
@@ -3428,17 +3446,16 @@ export function PowerConsensusSection({
                               {!hasOfficialNumericBp(entry.officialPowerNote) &&
                                 entry.gapOverNext &&
                                 (() => {
-                                  const target = resolveGapTarget(entry);
                                   const badge = formatIntuitiveGapBadge(
                                     entry.gapOverNext,
-                                    target?.name,
+                                    resolveGapTargetLabel(entry),
                                     entry.gapNote,
                                     entry.gapDirection ?? "stronger",
                                   );
                                   return (
                                     <span
                                       title={badge.tooltip}
-                                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-black ${badge.cls}`}
+                                      className={`inline-flex items-center whitespace-normal break-words rounded-lg border px-2.5 py-0.5 text-[11px] font-bold leading-snug ${badge.cls}`}
                                     >
                                       {badge.label}
                                     </span>
@@ -3451,7 +3468,7 @@ export function PowerConsensusSection({
                                   return conf ? (
                                     <span
                                       title={conf.desc}
-                                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${conf.badgeCls}`}
+                                      className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2 py-0.5 text-[11px] font-extrabold leading-snug ${conf.badgeCls}`}
                                     >
                                       {conf.shortLabel}
                                     </span>
