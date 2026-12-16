@@ -1404,7 +1404,7 @@ export const GT_DAIMA_OAV_SCALE_MAP: Record<string, GtDaimaOavScaleRule> = {
     tierId: "3-A",
     officialPowerNote: null,
     gapOverNext: 1.25,
-    gapTargetId: "pws-piccolo-retour",
+    gapTargetId: "pws-piccolo-kami",
     gapDirection: "stronger",
     gapConfidence: "tres-probable",
     gapNote: "Film 6 (Dendé déjà Dieu → Piccolo fusionné Kami) · Chaque dégât restauré double sa force (×2)",

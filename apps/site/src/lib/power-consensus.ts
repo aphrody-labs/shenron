@@ -6094,75 +6094,15 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
     );
   }
 
-  // Step 8b: Unified Global Power Ranking Reconciliation (#7..N)
-  // Locks the immutable Top 6 (#1..#6) untouched, computes the full cross-saga log10 power
-  // graph across all 19 sagas, and iterates to fixed-point convergence so every active fighter
-  // below #6 sits in strictly monotonic global order (0 inversions) while preserving tie-group ordering.
-  let globalLogPowerById: Map<string, number> | null = null;
-  if (globalCalibrationActive) {
-    const calibratedOrderOf = (id: string): number =>
-      SDBH_GLOBAL_SCALE_MAP[id]?.order ??
-      GT_DAIMA_OAV_SCALE_MAP[id]?.order ??
-      DBS_SCALE_MAP[id]?.order ??
-      DBZ_SCALE_MAP[id]?.order ??
-      DB_CLASSIQUE_SCALE_MAP[id]?.order ??
-      9999;
-
-    let currentList = finalEntries;
-    let latestLogMap = new Map<string, number>();
-
-    for (let iter = 0; iter < 5; iter++) {
-      const preRanked = applyDenseTiedRanks(currentList);
-      const { logPowerById } = computeHypotheticalLogPowers(preRanked);
-      latestLogMap = logPowerById;
-
-      const preIndexMap = new Map(preRanked.map((e, idx) => [e.id, idx]));
-      const byId = new Map(preRanked.map((e) => [e.id, e]));
-      const lockedTop6: ResolvedPowerConsensusEntry[] = [];
-      for (const lockedId of LOCKED_TOP_6_IDS) {
-        const found = byId.get(lockedId);
-        if (found) lockedTop6.push(found);
-      }
-
-      const restActive = preRanked.filter((e) => !LOCKED_TOP_6_SET.has(e.id) && !e.hidden);
-      const restHidden = preRanked.filter((e) => !LOCKED_TOP_6_SET.has(e.id) && Boolean(e.hidden));
-
-      restActive.sort((a, b) => {
-        const lpA = logPowerById.get(a.id) ?? -1;
-        const lpB = logPowerById.get(b.id) ?? -1;
-        // Quantize to 0.002 so mathematically equal anchors stay grouped in calibrated order
-        const qA = Math.round(lpA * 500);
-        const qB = Math.round(lpB * 500);
-        if (qA !== qB) return qB - qA;
-        if (a.sagaId === b.sagaId) {
-          const oA = calibratedOrderOf(a.id);
-          const oB = calibratedOrderOf(b.id);
-          if (oA !== oB) return oA - oB;
-        }
-        return (preIndexMap.get(a.id) ?? 0) - (preIndexMap.get(b.id) ?? 0);
-      });
-
-      const nextList = [...lockedTop6, ...restActive, ...restHidden];
-      const changed = nextList.some((e, i) => e.id !== currentList[i]?.id);
-      currentList = nextList;
-      if (!changed) break;
-    }
-
-    finalEntries = currentList;
-    globalLogPowerById = computeHypotheticalLogPowers(applyDenseTiedRanks(finalEntries)).logPowerById;
-    if (globalLogPowerById.size === 0) globalLogPowerById = latestLogMap;
-  }
-
-  // 9. Clean redundant Saga names from titles while preserving exact ARC precision
-  //    whenever the same character appears multiple times in the same Saga.
+  // 9a. Clean redundant Saga names from titles while preserving exact ARC precision
+  //     and inject authoritative Manga / Anime / Databook Battle Powers BEFORE global reconciliation
+  //     so the fixed-point power graph incorporates 100% of official Battle Powers.
   const sameSagaCounts = new Map<string, number>();
   for (const e of finalEntries) {
     const k = `${canonicalSlug(e.wikiSlug)}::${e.sagaId}`;
     sameSagaCounts.set(k, (sameSagaCounts.get(k) ?? 0) + 1);
   }
   const sameSagaSeen = new Map<string, number>();
-  let prevActiveWasAngel = false;
-  let prevActiveEntryId: string | null = null;
   finalEntries = finalEntries.map((entry) => {
     const k = `${canonicalSlug(entry.wikiSlug)}::${entry.sagaId}`;
     const totalInSaga = sameSagaCounts.get(k) ?? 1;
@@ -6247,10 +6187,82 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
       }
     }
 
-    const isAngel = !entry.hidden && isFullAngelEntry({
-      wikiSlug: entry.wikiSlug,
+    return {
+      ...entry,
       name: cleanName,
       formLabel,
+      officialPowerNote,
+    };
+  });
+
+  // 9b. Unified Global Power Ranking Reconciliation (#7..N)
+  //     Locks the immutable Top 6 (#1..#6) untouched, computes the full cross-saga log10 power
+  //     graph across all 19 sagas (including all injected official Battle Powers), and iterates
+  //     to fixed-point convergence so every active fighter below #6 sits in strictly monotonic
+  //     global order (0 inversions) while preserving tie-group ordering.
+  let globalLogPowerById: Map<string, number> | null = null;
+  if (globalCalibrationActive) {
+    const calibratedOrderOf = (id: string): number =>
+      SDBH_GLOBAL_SCALE_MAP[id]?.order ??
+      GT_DAIMA_OAV_SCALE_MAP[id]?.order ??
+      DBS_SCALE_MAP[id]?.order ??
+      DBZ_SCALE_MAP[id]?.order ??
+      DB_CLASSIQUE_SCALE_MAP[id]?.order ??
+      9999;
+
+    let currentList = finalEntries;
+    let latestLogMap = new Map<string, number>();
+
+    for (let iter = 0; iter < 5; iter++) {
+      const preRanked = applyDenseTiedRanks(currentList);
+      const { logPowerById } = computeHypotheticalLogPowers(preRanked);
+      latestLogMap = logPowerById;
+
+      const preIndexMap = new Map(preRanked.map((e, idx) => [e.id, idx]));
+      const byId = new Map(preRanked.map((e) => [e.id, e]));
+      const lockedTop6: ResolvedPowerConsensusEntry[] = [];
+      for (const lockedId of LOCKED_TOP_6_IDS) {
+        const found = byId.get(lockedId);
+        if (found) lockedTop6.push(found);
+      }
+
+      const restActive = preRanked.filter((e) => !LOCKED_TOP_6_SET.has(e.id) && !e.hidden);
+      const restHidden = preRanked.filter((e) => !LOCKED_TOP_6_SET.has(e.id) && Boolean(e.hidden));
+
+      restActive.sort((a, b) => {
+        const lpA = logPowerById.get(a.id) ?? -1;
+        const lpB = logPowerById.get(b.id) ?? -1;
+        // Quantize to 0.002 so mathematically equal anchors stay grouped in calibrated order
+        const qA = Math.round(lpA * 500);
+        const qB = Math.round(lpB * 500);
+        if (qA !== qB) return qB - qA;
+        if (a.sagaId === b.sagaId) {
+          const oA = calibratedOrderOf(a.id);
+          const oB = calibratedOrderOf(b.id);
+          if (oA !== oB) return oA - oB;
+        }
+        return (preIndexMap.get(a.id) ?? 0) - (preIndexMap.get(b.id) ?? 0);
+      });
+
+      const nextList = [...lockedTop6, ...restActive, ...restHidden];
+      const changed = nextList.some((e, i) => e.id !== currentList[i]?.id);
+      currentList = nextList;
+      if (!changed) break;
+    }
+
+    finalEntries = currentList;
+    globalLogPowerById = computeHypotheticalLogPowers(applyDenseTiedRanks(finalEntries)).logPowerById;
+    if (globalLogPowerById.size === 0) globalLogPowerById = latestLogMap;
+  }
+
+  // 9c. Finalize tie flags using the reconciled global power ordering
+  let prevActiveWasAngel = false;
+  let prevActiveEntryId: string | null = null;
+  finalEntries = finalEntries.map((entry) => {
+    const isAngel = !entry.hidden && isFullAngelEntry({
+      wikiSlug: entry.wikiSlug,
+      name: entry.name,
+      formLabel: entry.formLabel,
     });
     const explicitTie =
       (dbClassiqueCalibrationActive && DB_CLASSIQUE_SCALE_MAP[entry.id]) ||
@@ -6281,9 +6293,6 @@ export async function resolvePowerConsensusPayload(): Promise<PowerConsensusPage
 
     return {
       ...entry,
-      name: cleanName,
-      formLabel,
-      officialPowerNote,
       tiedWithPrev,
       tieGroupLabel:
         entry.tieGroupLabel ?? (isAngel ? "Palier des 12 Anges" : undefined),
