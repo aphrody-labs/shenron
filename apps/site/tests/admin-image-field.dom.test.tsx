@@ -57,6 +57,13 @@ test("an upload reports busy until its image path is applied and locks competing
     await act(async () => {
       chooser.dispatchEvent(new Event("change", { bubbles: true }));
     });
+    const confirmCrop = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Confirm crop fixture",
+    );
+    expect(confirmCrop).toBeDefined();
+    await act(async () => {
+      confirmCrop!.click();
+    });
     expect(states).toEqual([true]);
     expect(changed).toBeUndefined();
     expect(

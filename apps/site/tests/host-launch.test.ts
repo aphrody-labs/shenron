@@ -44,7 +44,8 @@ afterAll(async () => {
   else process.env.SHENRON_HOST_URL = previous;
 });
 
-test("Next shares one policy read, retains the last policy on outage and never loads its database", async () => {
+test("Next caches policy reads, retains the last policy on outage and never loads its database", async () => {
+  expect(await adapter.getLaunchConfig()).toEqual(config);
   const results = await Promise.all(Array.from({ length: 6 }, () => adapter.getLaunchConfig()));
   expect(reads).toBe(1);
   for (const result of results) expect(result).toEqual(config);
