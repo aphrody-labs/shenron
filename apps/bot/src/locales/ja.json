@@ -99,6 +99,10 @@
     }
   },
   "commands": {
+    "hub": {
+      "name": "ハブ",
+      "description": "戦士ハブを開く（プロフィール・ゼニー・ブースト・実績・種族）"
+    },
     "help": {
       "description": "Shenron のヘルプセンターを開く",
       "commandName": "コマンド",

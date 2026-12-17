@@ -77,6 +77,19 @@ export {
   type Tone,
   type TileCell,
 } from "./cards/game";
+export {
+  WELCOME_CARD_SIZE,
+  renderWelcomeCard,
+  type WelcomeCardLabels,
+  type WelcomeCardRenderInput,
+} from "./cards/welcome";
+export {
+  VERSUS_CARD_SIZE,
+  renderVersusCard,
+  type VersusCardInput,
+  type VersusCardLabels,
+  type VersusFighterInput,
+} from "./cards/versus";
 export { drawIcon, iconSizeForRadius, type IconName, type IconOptions } from "./icons";
 export {
   RENDER_WORKERS_KEY,

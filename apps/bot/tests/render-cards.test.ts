@@ -5,6 +5,8 @@ import {
   GAME_CARD_WIDTH,
   LEADERBOARD_CARD_SIZE,
   PROFILE_CARD_SIZE,
+  VERSUS_CARD_SIZE,
+  WELCOME_CARD_SIZE,
   renderLeaderboardCard,
   renderProfileCard,
   renderTierCard,
@@ -44,6 +46,8 @@ const LOGICAL: Record<string, [number, number]> = {
   balance: [900, 320],
   "shop-item": [800, 360],
   "shop-board": [1200, 600],
+  welcome: [WELCOME_CARD_SIZE.width, WELCOME_CARD_SIZE.height],
+  versus: [VERSUS_CARD_SIZE.width, VERSUS_CARD_SIZE.height],
 };
 
 const throwing: ImageSource = {

@@ -15,6 +15,8 @@ import {
   renderShopBoardCard,
   renderShopItemCard,
   renderTierCard,
+  renderVersusCard,
+  renderWelcomeCard,
   type LeaderboardCardInput,
   type ProfileCardInput,
   type ScorePlayer,
@@ -435,6 +437,54 @@ export function sampleCards(): SampleCard[] {
                 ],
               },
             ],
+          },
+          o,
+        ),
+    },
+    {
+      name: "welcome",
+      render: (o) =>
+        renderWelcomeCard(
+          {
+            username: "Son Gohan",
+            avatarUrl: "https://cdn.example/gohan.png",
+            memberCount: 1_248,
+            guildName: "Dragon Ball FR",
+            labels: {
+              eyebrow: "Nouveau combattant",
+              memberBadge: "Membre #1 248",
+              secondaryChip: "Invité par Piccolo",
+              onboardingHint: "Choisis ta race avec /race · /hub · dragonballfr.com",
+            },
+          },
+          o,
+        ),
+    },
+    {
+      name: "versus",
+      render: (o) =>
+        renderVersusCard(
+          {
+            left: {
+              name: "Son Goku",
+              subtitle: "Ultra Instinct Maîtrisé · Tournoi du Pouvoir",
+              rankLabel: "★ #4",
+              metaLine: "Palier Divin",
+              imageUrl: "https://cdn.example/goku.png",
+            },
+            right: {
+              name: "Vegeta",
+              subtitle: "Ultra Ego · Survivant Granola",
+              rankLabel: "#5",
+              metaLine: "Palier Divin",
+              imageUrl: "https://cdn.example/vegeta.png",
+            },
+            winner: "left",
+            labels: {
+              eyebrow: "Duel PWS 1v1",
+              versus: "VS",
+              verdict: "Son Goku (#4) devance Vegeta (#5) de 1 rang au PWS.",
+            },
           },
           o,
         ),

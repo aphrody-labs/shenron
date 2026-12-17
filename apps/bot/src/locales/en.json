@@ -99,6 +99,10 @@
     }
   },
   "commands": {
+    "hub": {
+      "name": "hub",
+      "description": "Open the interactive Warrior Hub (profile, balance, boosts, trophies, race)"
+    },
     "help": {
       "description": "Open the Shenron help center",
       "commandName": "command",

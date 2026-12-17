@@ -99,6 +99,10 @@
     }
   },
   "commands": {
+    "hub": {
+      "name": "hub",
+      "description": "Ouvrir le Hub Guerrier interactif (profil, solde, boosts, trophées, race)"
+    },
     "help": {
       "description": "Ouvrir le centre d'aide de Shenron",
       "commandName": "commande",

@@ -5,7 +5,18 @@ import { ApplicationCommandOptionType, type CommandInteraction } from "discord.j
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { SITE_URL, clip } from "~/lib/wiki-embeds";
-import { actions, card, edit, link, section, separator, text, type ContainerChild } from "~/ui";
+import { renderCardOnPool } from "~/render";
+import {
+  actions,
+  canvasFile,
+  card,
+  edit,
+  link,
+  section,
+  separator,
+  text,
+  type ContainerChild,
+} from "~/ui";
 
 interface PwsApiEntry {
   id: string;
@@ -251,12 +262,54 @@ export class PwsCommands {
         );
       }
 
+      const plainVerdict =
+        left.rank === right.rank
+          ? `Égalité ex-æquo au rang #${left.rank}`
+          : left.rank < right.rank
+            ? `${left.name} (#${left.rank}) devance ${right.name} (#${right.rank}) de ${right.rank - left.rank} rang(s)`
+            : `${right.name} (#${right.rank}) devance ${left.name} (#${left.rank}) de ${left.rank - right.rank} rang(s)`;
+
+      const winner: "left" | "right" | "tie" =
+        left.rank === right.rank ? "tie" : left.rank < right.rank ? "left" : "right";
+
+      const vsCard = await renderCardOnPool("versus", {
+        left: {
+          name: left.name,
+          subtitle: [left.formLabel, left.sagaLabel].filter(Boolean).join(" · "),
+          rankLabel: `${winner === "left" ? "★ " : ""}#${left.rank}${left.tiedWithPrev ? " =" : ""}`,
+          metaLine: left.officialPowerNote
+            ? `BP · ${left.officialPowerNote}`
+            : (left.tierLabel ?? null),
+          imageUrl: left.imageUrl,
+        },
+        right: {
+          name: right.name,
+          subtitle: [right.formLabel, right.sagaLabel].filter(Boolean).join(" · "),
+          rankLabel: `${winner === "right" ? "★ " : ""}#${right.rank}${right.tiedWithPrev ? " =" : ""}`,
+          metaLine: right.officialPowerNote
+            ? `BP · ${right.officialPowerNote}`
+            : (right.tierLabel ?? null),
+          imageUrl: right.imageUrl,
+        },
+        winner,
+        labels: {
+          eyebrow: "DUEL PWS 1V1",
+          versus: "VS",
+          verdict: plainVerdict,
+        },
+      }).catch(() => null);
+
+      const mediaImg = vsCard
+        ? canvasFile(vsCard.buffer, "pws-versus.png", `${left.name} vs ${right.name}`)
+        : null;
+
       await edit(
         interaction,
         card({
           accent: 0x22d3ee,
           title: `⚔️ ${left.name} vs ${right.name}`,
           lines: [`**Verdict DBFR :** ${verdict}`],
+          media: mediaImg ? [mediaImg] : undefined,
           blocks,
           actions: actions(
             link({ label: "Ouvrir le face-à-face sur DBFR", url: vsUrl, emoji: "⚔️" }),

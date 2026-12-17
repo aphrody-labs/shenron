@@ -14,6 +14,8 @@ import {
   type ShopItemCardInput,
 } from "./cards/shop";
 import { renderTierCard, type TierCardInput } from "./cards/tier";
+import { renderWelcomeCard, type WelcomeCardRenderInput } from "./cards/welcome";
+import { renderVersusCard, type VersusCardInput } from "./cards/versus";
 import type { RenderOptions, RenderedCard } from "./types";
 
 /** Input of each card kind. */
@@ -25,6 +27,8 @@ export interface CardInputs {
   shopItem: ShopItemCardInput;
   shopBoard: ShopBoardCardInput;
   game: GameCardSpec;
+  welcome: WelcomeCardRenderInput;
+  versus: VersusCardInput;
 }
 
 export type CardKind = keyof CardInputs;
@@ -41,6 +45,8 @@ export const RENDERERS: Renderers = {
   shopItem: renderShopItemCard,
   shopBoard: renderShopBoardCard,
   game: renderGameCard,
+  welcome: renderWelcomeCard,
+  versus: renderVersusCard,
 };
 
 export const CARD_KINDS = Object.keys(RENDERERS) as CardKind[];

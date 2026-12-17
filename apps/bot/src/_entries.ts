@@ -26,6 +26,7 @@ import "./commands/games/Morpion";
 import "./commands/games/Pendu";
 import "./commands/games/Pfc";
 import "./commands/giveaway/Giveaway";
+import "./commands/level/Hub";
 import "./commands/level/Level";
 import "./commands/level/Trophees";
 import "./commands/moderation/Jail";

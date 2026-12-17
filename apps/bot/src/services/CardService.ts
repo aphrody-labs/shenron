@@ -109,7 +109,16 @@ export interface StudioRawStyleInput {
   stats?: ReadonlyArray<string> | null;
   quoteId?: string | null;
   quoteText?: string | null;
+  arcTheme?: string | null;
 }
+
+const ARC_THEME_CARD_PALETTE: Record<string, { accent: string; aura: string }> = {
+  namek: { accent: "#2DD4BF", aura: "#10B981" },
+  cell: { accent: "#FACC15", aura: "#F59E0B" },
+  beerus: { accent: "#C084FC", aura: "#A855F7" },
+  top: { accent: "#CBD5E1", aura: "#60A5FA" },
+  planche: { accent: "#E78220", aura: "#F5EFE2" },
+};
 
 export interface ProfileCardExtraStats {
   knowledgeScore?: number | null;
@@ -608,6 +617,10 @@ export class CardService {
           });
     const progress = xpProgress(input.xp);
     const mergedLabels = { ...LEGACY_PROFILE_LABELS, ...input.labels };
+    const arcOverride =
+      !input.color && input.style?.arcTheme
+        ? (ARC_THEME_CARD_PALETTE[input.style.arcTheme] ?? null)
+        : null;
     return renderCardOnPool(
       "profile",
       {
@@ -632,10 +645,10 @@ export class CardService {
         tier: input.tier,
         badge: input.badge,
         fused: input.fused,
-        color: input.color,
+        color: input.color ?? arcOverride?.accent ?? null,
         theme: {
-          accent: theme.accent,
-          aura: theme.aura,
+          accent: arcOverride?.accent ?? theme.accent,
+          aura: arcOverride?.aura ?? theme.aura,
           gradient: theme.bgGrad,
           overlayOpacity: theme.overlayOpacity,
           tintStrength: theme.tintStrength,

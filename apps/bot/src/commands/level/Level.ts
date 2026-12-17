@@ -36,6 +36,7 @@ import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { fusionBonusLabel } from "~/lib/fusion-names";
 import { SHENRON_THEME } from "~/lib/embeds";
 import { actions, canvasFile, card, edit, link, text } from "~/ui";
+import { buildHubNavRow } from "./Hub";
 import { SettingsService } from "~/services/SettingsService";
 import { boosterXpMultiplier } from "~/lib/booster";
 import { env } from "~/lib/env";
@@ -261,6 +262,7 @@ export class LevelCommands {
             stats?: string[] | null;
             quoteId?: string | null;
             quoteText?: string | null;
+            arcTheme?: string | null;
           } | null;
           extraStats?: {
             knowledgeScore?: number | null;
@@ -516,6 +518,11 @@ export class LevelCommands {
           ? parsedAccent
           : "level";
 
+      const profileBlocks = [
+        ...(extraLines.length > 0 ? [text(extraLines.join("\n"))] : []),
+        ...(user.id === interaction.user.id ? [buildHubNavRow(user.id, "profile")] : []),
+      ];
+
       await edit(interaction, {
         components: [
           card({
@@ -524,7 +531,7 @@ export class LevelCommands {
               url: img.url,
               description: `Carte de profil de ${user.displayName ?? user.username}`,
             },
-            blocks: extraLines.length > 0 ? [text(extraLines.join("\n"))] : undefined,
+            blocks: profileBlocks.length > 0 ? profileBlocks : undefined,
             footer: "dragonballfr.com",
             actions: actions(
               link({
