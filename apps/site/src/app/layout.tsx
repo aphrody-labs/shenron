@@ -26,6 +26,7 @@ import { env } from "@/lib/env";
 import { getSiteTheme } from "@/lib/theme-config";
 import { themeCssVars } from "@/lib/site-theme";
 import { EPISODE_THEME_BOOT } from "@/lib/episode-theme";
+import { ARC_THEME_BOOT } from "@/lib/arc-theme";
 import { PwaProvider } from "@/components/PwaProvider";
 
 // FAB Discord lazy : composant client gated par localStorage, jamais critical.
@@ -217,6 +218,7 @@ export default async function RootLayout({
 				    peinture : sans elles, la barre se déplierait puis se replierait. */}
         <ShellBoot />
         <script dangerouslySetInnerHTML={{ __html: EPISODE_THEME_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: ARC_THEME_BOOT }} />
         {/* Initialisation par défaut du Consent Mode v2 de Google avant le chargement des scripts */}
         <script
           dangerouslySetInnerHTML={{

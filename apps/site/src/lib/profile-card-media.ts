@@ -110,6 +110,8 @@ export interface ProfileCardCropConfig {
   filter?: CardBgFilter;
 }
 
+export type CardArcThemeId = "default" | "namek" | "cell" | "beerus" | "top" | "planche";
+
 export interface ProfileCardStyleConfig {
   layout: CardLayoutId;
   avatarFrame: AvatarFrameId;
@@ -118,6 +120,7 @@ export interface ProfileCardStyleConfig {
   stickers: CardStickerId[];
   stats: [CardStatKey, CardStatKey, CardStatKey, CardStatKey];
   quoteId: string | null;
+  arcTheme?: CardArcThemeId | null;
 }
 
 export interface ProfileCardPreset {
@@ -1749,7 +1752,25 @@ export function sanitizeCardStyle(
     typeof input.quoteId === "string" && CANON_CARD_QUOTES.some((q) => q.id === input.quoteId)
       ? input.quoteId
       : null;
-  return { layout, avatarFrame, xpGauge, bannerOverlay, stickers, stats, quoteId };
+  const arcTheme: CardArcThemeId | null =
+    input.arcTheme === "default" ||
+    input.arcTheme === "namek" ||
+    input.arcTheme === "cell" ||
+    input.arcTheme === "beerus" ||
+    input.arcTheme === "top" ||
+    input.arcTheme === "planche"
+      ? input.arcTheme
+      : null;
+  return {
+    layout,
+    avatarFrame,
+    xpGauge,
+    bannerOverlay,
+    stickers,
+    stats,
+    quoteId,
+    ...(arcTheme ? { arcTheme } : {}),
+  };
 }
 
 function sanitizeCharacterPick(raw: unknown): ProfileCharacterPick | null {

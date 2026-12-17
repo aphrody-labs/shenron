@@ -2912,6 +2912,11 @@ export default async function CharacterPage({
         appearanceLabel={versionT("appearance")}
         officialLabel={versionT("officialData")}
         viewTransitionName={`character-img-${character.id}`}
+        canonicalMeta={{
+          race: resolvedRaceLabel,
+          saga: activeVariant?.sagaName ?? null,
+          officialPower: activeVariant?.powerLevel ?? null,
+        }}
         editContext={{
           characterId: character.id,
           variantId: activeVariant?.id ?? -99000 - character.id,

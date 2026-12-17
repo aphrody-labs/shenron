@@ -16548,5 +16548,41 @@
     "zoom_30ojqxx": "ズーム",
     "a11y_input_field": "入力欄",
     "a11y_select_field": "オプション選択"
+  },
+  "arcAmbience": {
+    "triggerLabel": "編テーマと漫画コマ表示",
+    "heading": "ビジュアル雰囲気",
+    "ariaGroup": "ドラゴンボールの編テーマを選択",
+    "syncedBadge": "Discordカード同期済み",
+    "syncHint": "選んだ編テーマはショップカラー未装備時のDiscordプロフィールカードにも反映されます。",
+    "plancheToggle": "少年ジャンプ原稿モード",
+    "arcs": {
+      "default": "DBFRクラシック",
+      "namek": "ナメック星エメラルド",
+      "cell": "セルゲーム・ゴールド",
+      "beerus": "ビルス星パープル",
+      "top": "力の大会シルバー",
+      "planche": "漫画インク"
+    }
+  },
+  "scouterForms": {
+    "formsCount": "{count}形態",
+    "officialPowerLabel": "公式戦闘力：",
+    "switcherHeading": "変身・形態切替",
+    "baseForm": "通常形態"
+  },
+  "continueStrip": {
+    "heading": "続きから再開",
+    "localOnly": "この端末のみ",
+    "dismiss": "{title}を履歴から削除",
+    "kinds": {
+      "episode": "エピソード",
+      "movie": "映画",
+      "chapter": "漫画",
+      "databook": "データブック"
+    }
+  },
+  "scrollToTop": {
+    "label": "ページ上部へ戻る"
   }
 }

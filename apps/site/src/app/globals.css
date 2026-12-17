@@ -14,6 +14,7 @@
 @import "./neutral-theme.css";
 
 @import "@aphrody/shenron-ui/vie.css";
+@import "./arc-themes.css";
 @import "./mobile-perf.css";
 
 main#contenu:has(.shenron-video[data-theater="true"]) {

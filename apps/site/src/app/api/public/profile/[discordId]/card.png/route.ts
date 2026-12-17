@@ -22,9 +22,11 @@ import {
   type XpGaugeStyle,
   type CardStickerId,
   type CardStatKey,
+  type ProfileCardStyleConfig,
 } from "@/lib/profile-card-media";
 import { RACE_WAR_META, normalizeRaceKey } from "@/lib/community";
 import { readKnowledgeLeaderboard, readMemberKnowledgeRating } from "@/lib/knowledge-quiz-db";
+import { arcThemeCardAccent } from "@/lib/arc-theme";
 import {
   readFreshEquippedFromDb,
   readMergedShopCatalogFromDb,
@@ -524,7 +526,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
         }
       : {}),
     ...(sp.get("quote") !== null ? { quoteId: sp.get("quote") || null } : {}),
+    ...(sp.get("arc") ? { arcTheme: sp.get("arc") as ProfileCardStyleConfig["arcTheme"] } : {}),
   });
+  const syncedArcColorHex = arcThemeCardAccent(effectiveStyle.arcTheme);
 
   // Resolve custom cropped background (preview query params override saved DB config).
   let targetBg: {
@@ -632,7 +636,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
         equipped: dbEquipped,
         displayTitle: displayTitle ?? null,
         displayBadge: displayBadge ?? null,
-        colorHex: resolvedColorHex ?? (rawColor?.startsWith("#") ? rawColor : null),
+        colorHex:
+          resolvedColorHex ?? (rawColor?.startsWith("#") ? rawColor : null) ?? syncedArcColorHex,
         customBg: effectiveCustomBg,
         style: effectiveStyle,
         quoteText,
@@ -691,7 +696,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ discord
     theme: rawTheme,
     badge: displayBadge,
     title: displayTitle,
-    color: resolvedColorHex ?? rawColor,
+    color: resolvedColorHex ?? rawColor ?? syncedArcColorHex,
     rank: extraStats.rank,
     messageCount: extraStats.messageCount,
     knowledgeScore: extraStats.knowledgeScore,

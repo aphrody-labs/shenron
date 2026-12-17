@@ -16548,5 +16548,41 @@
     "zoom_30ojqxx": "Zoom",
     "a11y_input_field": "Champ de saisie",
     "a11y_select_field": "Sélection d'option"
+  },
+  "arcAmbience": {
+    "triggerLabel": "Ambiance d'arc et mode planche manga",
+    "heading": "Ambiance visuelle",
+    "ariaGroup": "Choisir une ambiance d'arc Dragon Ball",
+    "syncedBadge": "Carte Discord synchronisée",
+    "syncHint": "Ton ambiance d'arc s'applique aussi à ta carte Discord /profil (si aucune couleur boutique n'est équipée).",
+    "plancheToggle": "Mode Planche Shōnen Jump",
+    "arcs": {
+      "default": "DBFR Classique",
+      "namek": "Namek Émeraude",
+      "cell": "Cell Games Or",
+      "beerus": "Sanctuaire Beerus",
+      "top": "Tournoi du Pouvoir",
+      "planche": "Planche Encre"
+    }
+  },
+  "scouterForms": {
+    "formsCount": "{count} formes",
+    "officialPowerLabel": "Puissance officielle :",
+    "switcherHeading": "Formes et apparences",
+    "baseForm": "Forme de base"
+  },
+  "continueStrip": {
+    "heading": "Reprendre",
+    "localOnly": "Sur cet appareil",
+    "dismiss": "Retirer {title} de l'historique",
+    "kinds": {
+      "episode": "Épisode",
+      "movie": "Film",
+      "chapter": "Manga",
+      "databook": "Databook"
+    }
+  },
+  "scrollToTop": {
+    "label": "Retour en haut de la page"
   }
 }

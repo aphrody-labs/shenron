@@ -45,6 +45,8 @@ const SIDEBAR_TOGGLE_KEY = "B";
 import type { ShellJourney } from "@/lib/shell-nav";
 import { useMe } from "@/lib/use-me";
 import { EpisodeThemeSwitcher } from "@/components/episodes/EpisodeThemeSwitcher";
+import { ArcAmbienceControls } from "@/components/ArcAmbienceControls";
+import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PwaControls } from "@/components/PwaProvider";
 
 const subscribeHost = () => () => {};
@@ -225,8 +227,9 @@ export function SiteShellClient({
       linkComponent={NavLink}
       actions={
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-          <span className="hidden sm:inline-flex">
+          <span className="hidden sm:inline-flex items-center gap-1.5">
             <EpisodeThemeSwitcher compact />
+            <ArcAmbienceControls variant="popover" />
           </span>
           <LanguageSwitcher variant="compact" />
           <span className="hidden sm:inline-flex">
@@ -245,6 +248,7 @@ export function SiteShellClient({
       sheetFooter={
         <div className="space-y-3">
           <EpisodeThemeSwitcher />
+          <ArcAmbienceControls variant="sheet" />
           <NavAuth variant="sheet" />
           <PwaControls />
         </div>
@@ -256,6 +260,7 @@ export function SiteShellClient({
       )}
     >
       {children}
+      <ScrollToTopButton />
     </AppShell>
   );
 }

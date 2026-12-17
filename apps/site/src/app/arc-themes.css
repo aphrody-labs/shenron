@@ -1,0 +1,164 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * Saga/Arc visual ambiences (synchronized Site <-> Discord profile card)
+ * and pure-CSS 60fps "Planche Shōnen Jump" reading mode.
+ * Zero GPU backdrop-filter overhead; honors prefers-reduced-motion.
+ */
+
+/* ── 1. Arc Ambience Themes ───────────────────────────────────────────────── */
+
+html[data-arc-theme="namek"] {
+  --brand-orange: #2dd4bf;
+  --brand-gold: #34d399;
+  --dbz-orange: #2dd4bf;
+  --dbz-gold: #34d399;
+  --color-dbz-orange: #2dd4bf;
+  --color-dbz-gold: #34d399;
+  --primary: #2dd4bf;
+  --ring: #2dd4bf;
+}
+
+html[data-arc-theme="namek"] .nebula-bg {
+  background-image:
+    radial-gradient(60% 45% at 15% 12%, rgba(16, 185, 129, 0.16), transparent 70%),
+    radial-gradient(50% 40% at 85% 18%, rgba(45, 212, 191, 0.12), transparent 68%);
+}
+
+html[data-arc-theme="cell"] {
+  --brand-orange: #facc15;
+  --brand-gold: #f59e0b;
+  --dbz-orange: #facc15;
+  --dbz-gold: #fde047;
+  --color-dbz-orange: #facc15;
+  --color-dbz-gold: #fde047;
+  --primary: #facc15;
+  --ring: #facc15;
+}
+
+html[data-arc-theme="cell"] .nebula-bg {
+  background-image:
+    radial-gradient(58% 44% at 18% 10%, rgba(250, 204, 21, 0.15), transparent 70%),
+    radial-gradient(48% 38% at 82% 20%, rgba(245, 158, 11, 0.12), transparent 68%);
+}
+
+html[data-arc-theme="beerus"] {
+  --brand-orange: #c084fc;
+  --brand-gold: #e879f9;
+  --dbz-orange: #c084fc;
+  --dbz-gold: #d8b4fe;
+  --color-dbz-orange: #c084fc;
+  --color-dbz-gold: #d8b4fe;
+  --primary: #c084fc;
+  --ring: #c084fc;
+}
+
+html[data-arc-theme="beerus"] .nebula-bg {
+  background-image:
+    radial-gradient(58% 44% at 20% 10%, rgba(168, 85, 247, 0.18), transparent 70%),
+    radial-gradient(48% 40% at 84% 22%, rgba(232, 121, 249, 0.12), transparent 68%);
+}
+
+html[data-arc-theme="top"] {
+  --brand-orange: #93c5fd;
+  --brand-gold: #e2e8f0;
+  --dbz-orange: #93c5fd;
+  --dbz-gold: #e2e8f0;
+  --color-dbz-orange: #93c5fd;
+  --color-dbz-gold: #e2e8f0;
+  --primary: #93c5fd;
+  --ring: #93c5fd;
+}
+
+html[data-arc-theme="top"] .nebula-bg {
+  background-image:
+    radial-gradient(56% 44% at 18% 12%, rgba(96, 165, 250, 0.15), transparent 70%),
+    radial-gradient(50% 40% at 82% 18%, rgba(226, 232, 240, 0.11), transparent 68%);
+}
+
+html[data-arc-theme="planche"] {
+  --brand-orange: #e78220;
+  --brand-gold: #e8dcc4;
+  --dbz-orange: #e78220;
+  --dbz-gold: #e8dcc4;
+  --color-dbz-orange: #e78220;
+  --color-dbz-gold: #e8dcc4;
+  --primary: #e78220;
+  --ring: #e78220;
+}
+
+html[data-arc-theme="planche"] .nebula-bg {
+  background-image:
+    radial-gradient(55% 42% at 22% 14%, rgba(232, 220, 196, 0.08), transparent 72%),
+    radial-gradient(45% 38% at 80% 18%, rgba(231, 130, 32, 0.1), transparent 70%);
+}
+
+/* Keep high-contrast darker accents when paired with the light Goku paper theme. */
+html[data-episode-theme="goku"][data-arc-theme="namek"] {
+  --brand-orange: #0f766e;
+  --brand-gold: #047857;
+  --color-dbz-orange: #0f766e;
+  --color-dbz-gold: #047857;
+}
+
+html[data-episode-theme="goku"][data-arc-theme="cell"] {
+  --brand-orange: #b45309;
+  --brand-gold: #a16207;
+  --color-dbz-orange: #b45309;
+  --color-dbz-gold: #a16207;
+}
+
+html[data-episode-theme="goku"][data-arc-theme="beerus"] {
+  --brand-orange: #7e22ce;
+  --brand-gold: #9333ea;
+  --color-dbz-orange: #7e22ce;
+  --color-dbz-gold: #9333ea;
+}
+
+html[data-episode-theme="goku"][data-arc-theme="top"] {
+  --brand-orange: #1d4ed8;
+  --brand-gold: #334155;
+  --color-dbz-orange: #1d4ed8;
+  --color-dbz-gold: #334155;
+}
+
+/* ── 2. Mode « Planche Shōnen Jump » (pure CSS 60fps, zero blur) ──────────── */
+
+html[data-manga-planche="true"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.055;
+  background-image: radial-gradient(currentColor 0.85px, transparent 0.85px);
+  background-size: 7px 7px;
+  mask-image: linear-gradient(
+    155deg,
+    rgba(0, 0, 0, 0.9) 0%,
+    transparent 38%,
+    transparent 64%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+
+html[data-manga-planche="true"] main#contenu .dbz-panel,
+html[data-manga-planche="true"] main#contenu .home-card-sheen,
+html[data-manga-planche="true"] main#contenu .wiki-infobox,
+html[data-manga-planche="true"] main#contenu [data-planche-panel] {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--color-os, #f5f0e4) 26%, transparent);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85);
+}
+
+html[data-manga-planche="true"][data-episode-theme="goku"] main#contenu .dbz-panel,
+html[data-manga-planche="true"][data-episode-theme="goku"] main#contenu .home-card-sheen,
+html[data-manga-planche="true"][data-episode-theme="goku"] main#contenu .wiki-infobox,
+html[data-manga-planche="true"][data-episode-theme="goku"] main#contenu [data-planche-panel] {
+  border-color: #0b0a09;
+  box-shadow: 4px 4px 0 rgba(11, 10, 9, 0.82);
+}
+
+html[data-manga-planche="true"] main#contenu h1,
+html[data-manga-planche="true"] main#contenu h2 {
+  letter-spacing: -0.015em;
+}

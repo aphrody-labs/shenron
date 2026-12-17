@@ -31,6 +31,7 @@ import { HomeCanonArbitre } from "./HomeCanonArbitre";
 import { HomeDailyHub } from "./HomeDailyHub";
 import { HOME_GAMES, HomeGames } from "./HomeGames";
 import { HomeHero } from "./HomeHero";
+import { HomeContinueStrip } from "./HomeContinueStrip";
 import type { BeerusFeature } from "./HomeBeerusFeature";
 import { HomeGuardians, HomeLiveDock, HomeLiveProvider } from "./HomeLive";
 import { HomeMenuJourney, type HomeLiveHub } from "./HomeMenuJourney";
@@ -258,6 +259,7 @@ export function HomeView(rawProps: HomeViewProps) {
       )}
       <HomeScreenDeck>
         <HomeHero hero={config.hero} heroFrame={props.heroFrame} beerus={props.beerus} />
+        <HomeContinueStrip />
 
         {showDock && (
           <div className="xl:hidden">

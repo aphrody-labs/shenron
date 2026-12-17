@@ -499,5 +499,26 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  if (action === "save_arc_theme") {
+    const rawArc = typeof body.arcTheme === "string" ? body.arcTheme.trim() : "default";
+    const allowedArc =
+      rawArc === "default" ||
+      rawArc === "namek" ||
+      rawArc === "cell" ||
+      rawArc === "beerus" ||
+      rawArc === "top" ||
+      rawArc === "planche"
+        ? rawArc
+        : "default";
+    const state = await readStudioStateFromDb(me.discordId);
+    const nextStyle = sanitizeCardStyle({
+      ...state.style,
+      arcTheme: allowedArc,
+    });
+    await writeProfileCardPrefs(me.discordId, { style: nextStyle });
+    await notifyBotProfileSync(me.discordId, "save_arc_theme");
+    return NextResponse.json({ ok: true, arcTheme: allowedArc, style: nextStyle });
+  }
+
   return NextResponse.json({ error: "Action inconnue" }, { status: 400 });
 }
