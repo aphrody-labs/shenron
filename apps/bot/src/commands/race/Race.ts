@@ -20,7 +20,6 @@ import {
   reply,
   section,
   separator,
-  text,
   type ContainerChild,
   type UiMessage,
 } from "~/ui";

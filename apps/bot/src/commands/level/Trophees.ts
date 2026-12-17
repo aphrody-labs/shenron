@@ -13,18 +13,7 @@ import {
   type AchievementCategory,
 } from "~/lib/achievements-catalog";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
-import {
-  actions,
-  button,
-  card,
-  edit,
-  link,
-  reply,
-  separator,
-  text,
-  type ContainerChild,
-  type UiMessage,
-} from "~/ui";
+import { actions, button, card, edit, link, reply, separator, text, type UiMessage } from "~/ui";
 
 type FilterKey = "all" | AchievementCategory;
 const PAGE_SIZE = 10;

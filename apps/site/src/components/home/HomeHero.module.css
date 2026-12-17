@@ -847,8 +847,8 @@
     gap: 0.625rem;
   }
   .segments {
-    grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
-    gap: 0.4rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.35rem;
   }
   .segmentThumbLabel {
     display: none;
