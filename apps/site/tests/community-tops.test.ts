@@ -75,7 +75,7 @@ describe("source features", () => {
 
     const page = await Bun.file(new URL("../src/app/rankings/page.tsx", import.meta.url)).text();
     expect(page).toContain("getCommunityTops");
-    expect(page).toContain("CommunityTopsFull");
+    expect(page).toContain("RankingsHubClient");
   });
 
   test("home section tops branchée", async () => {

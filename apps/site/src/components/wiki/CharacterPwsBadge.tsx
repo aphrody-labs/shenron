@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Trophy } from "lucide-react";
@@ -16,6 +17,7 @@ interface PwsSummaryItem {
 }
 
 export function CharacterPwsBadge({ slug }: { slug: string }) {
+  const tUi = useTranslations("uiInline");
   const [items, setItems] = useState<PwsSummaryItem[] | null>(null);
 
   useEffect(() => {
@@ -43,7 +45,8 @@ export function CharacterPwsBadge({ slug }: { slug: string }) {
     >
       <Trophy className="h-3.5 w-3.5 text-amber-300" />
       <span className="font-black text-amber-200">
-        Rang PWS #{best.rank}
+        {tUi("rang_pws_2kl2xcp")}
+        {best.rank}
         {best.tiedWithPrev ? " =" : ""}
       </span>
       {best.tierLabel && (
@@ -52,7 +55,9 @@ export function CharacterPwsBadge({ slug }: { slug: string }) {
         </span>
       )}
       {items.length > 1 && (
-        <span className="text-[11px] text-white/70">· {items.length} versions classées</span>
+        <span className="text-[11px] text-white/70">
+          · {items.length} {tUi("versions_classees_2p14uea")}
+        </span>
       )}
       <ArrowUpRight className="h-3.5 w-3.5 text-amber-300" />
     </Link>

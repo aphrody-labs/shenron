@@ -27,6 +27,7 @@ export function ImageCropDialog({
   onCancel: () => void;
   onConfirm: (cropped: File) => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const t = useTranslations("adminImageUpload");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -334,7 +335,7 @@ export function ImageCropDialog({
             }}
             className="shrink-0 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/80 hover:border-dbz-orange hover:text-dbz-orange"
           >
-            Remplir
+            {tUi("remplir_2p9htvk")}
           </button>
         </div>
         <p className="flex items-center gap-2 text-xs text-white/50">

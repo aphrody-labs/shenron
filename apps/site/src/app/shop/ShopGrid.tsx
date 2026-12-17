@@ -1051,6 +1051,7 @@ export function ShopGrid({ items, economy }: { items: ShopItem[]; economy: ShopE
                 ))}
               </div>
               <input
+                aria-label={t("mediaSearchPlaceholder")}
                 type="search"
                 value={mediaQuery}
                 onChange={(e) => setMediaQuery(e.target.value)}

@@ -83,8 +83,6 @@ export interface XpLevelSimRow {
 
 export interface XpRebalancePlan {
   targetMessagesPerLevel: number;
-  /** @deprecated Kept for backwards compatibility; mirrors recommendedBase.avgMessageXp */
-  avgMessageXp: number;
   currentBase: XpBaseConfig;
   recommendedBase: XpBaseConfig;
   currentBonuses: XpBonusesConfig;
@@ -398,7 +396,6 @@ export function computeExponentialRoleMultipliers(opts: {
 
   return {
     targetMessagesPerLevel,
-    avgMessageXp: recommendedBase.avgMessageXp,
     currentBase,
     recommendedBase,
     currentBonuses,

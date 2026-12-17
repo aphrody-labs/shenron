@@ -197,6 +197,7 @@ export function ProfileCardCustomizer({
   isOwner: boolean;
   hasFusion?: boolean;
 }) {
+  const tUi = useTranslations("uiInline");
   const router = useRouter();
   const t = useTranslations("profile.cardCustomizer");
   const locale = useLocale();
@@ -1292,6 +1293,7 @@ export function ProfileCardCustomizer({
                       </Link>
                     </div>
                     <select
+                      aria-label={tUi("a11y_select_field")}
                       value={draftStyle.quoteId ?? ""}
                       onChange={(e) => {
                         const nextQuote = e.target.value || null;
@@ -1582,6 +1584,7 @@ export function ProfileCardCustomizer({
                       ))}
                     </div>
                     <input
+                      aria-label={t("mediaSearchPlaceholder")}
                       type="search"
                       value={mediaSearch}
                       onChange={(e) => setMediaSearch(e.target.value)}

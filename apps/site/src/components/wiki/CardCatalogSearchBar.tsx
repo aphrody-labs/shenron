@@ -374,6 +374,7 @@ export function CardCatalogSearchBar({
             >
               <div className="relative flex-1">
                 <input
+                  aria-label={labels.searchPlaceholder}
                   ref={inputRef}
                   type="search"
                   value={queryText}

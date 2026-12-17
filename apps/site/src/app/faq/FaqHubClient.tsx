@@ -43,6 +43,7 @@ export function FaqHubClient({
   initialTags: { tag: string; count: number }[];
   defaultUsername: string | null;
 }) {
+  const tUi = useTranslations("uiInline");
   const t = useTranslations("faq");
 
   const [items, setItems] = useState<PublicFaqSummary[]>(initialItems);
@@ -171,7 +172,7 @@ export function FaqHubClient({
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white/70 transition hover:border-amber-400/40 hover:text-amber-200"
             >
               <ArrowUp className="h-3.5 w-3.5" />
-              Retour au Classement PWS
+              {tUi("retour_au_classement_pws_mth2tbu")}
             </a>
           </div>
         </div>

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import {
   ArrowDown,
   ArrowUp,
@@ -323,6 +325,7 @@ export function PowerConsensusSection({
   initialSavedConfig: PowerConsensusSavedConfig | null;
   isAdmin: boolean;
 }) {
+  const tUi = useTranslations("uiInline");
   const [sagas, setSagas] = useState<PowerConsensusSagaMeta[]>(initialSagas);
   const [entries, setEntries] = useState<ResolvedPowerConsensusEntry[]>(initialEntries);
   const [sagaOverrides, setSagaOverrides] = useState<Record<string, PowerConsensusSagaId>>(
@@ -1678,11 +1681,12 @@ export function PowerConsensusSection({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-gradient-to-r from-amber-400/25 to-orange-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200">
                 <Trophy className="h-3 w-3 text-amber-300" />
-                Classement Officiel DBFR · PWS
+                {tUi("classement_officiel_dbfr_p_1jyknk1")}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-cyan-400/10 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-200">
                 <ShieldCheck className="h-3 w-3" />
-                {visibleRoster.length} classés · {sagas.length} sagas · {bpCount} BP officiels
+                {visibleRoster.length} {tUi("classes_jv7p8vy")} {sagas.length}{" "}
+                {tUi("sagas_1qus74d")} {bpCount} {tUi("bp_officiels_c2965ly")}
               </span>
             </div>
 
@@ -1690,16 +1694,16 @@ export function PowerConsensusSection({
               id="power-consensus-heading"
               className="text-[clamp(1.35rem,1rem+1.6vw,2.1rem)] font-[900] leading-tight tracking-tight text-white"
             >
-              Classement de Puissance{" "}
+              {tUi("classement_de_puissance_2iqjnaq")}{" "}
               <span className="bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
                 Dragon Ball
               </span>
             </h1>
 
             <p className="text-xs leading-relaxed text-slate-200">
-              Classement général unifié de toutes les sagas et transformations — Tiering complet{" "}
-              <strong className="text-amber-200">0 → 11-C</strong>, vitesse, cosmologie Dragon Ball,
-              écarts relatifs et comparateur 1v1.
+              {tUi("classement_general_unifie__237eh5k")}{" "}
+              <strong className="text-amber-200">{tUi("0_11_c_10rbrzw")}</strong>
+              {tUi("vitesse_cosmologie_dragon__3ldcfp7")}
             </p>
           </div>
 
@@ -1719,7 +1723,8 @@ export function PowerConsensusSection({
                   }`}
                 >
                   <Inbox className="h-3.5 w-3.5" />
-                  Propositions ({pendingProposalsCount})
+                  {tUi("propositions_3vdcswr")}
+                  {pendingProposalsCount})
                 </button>
                 <button
                   type="button"
@@ -1734,7 +1739,7 @@ export function PowerConsensusSection({
                   }`}
                 >
                   {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                  {editMode ? "Quitter Admin" : "Atelier Admin"}
+                  {editMode ? tUi("quitter_admin_1dflccf") : tUi("atelier_admin_38sg3lc")}
                 </button>
               </>
             )}
@@ -1748,7 +1753,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-400/55 bg-gradient-to-r from-fuchsia-500/25 to-amber-500/20 px-2.5 py-1.5 text-[11px] font-black text-white transition hover:brightness-120"
               >
                 <MessageSquarePlus className="h-3.5 w-3.5 text-amber-300" />
-                Proposer une modif
+                {tUi("proposer_une_modif_3vn1qbc")}
               </button>
               <button
                 type="button"
@@ -1756,7 +1761,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/55 bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-black text-amber-100 transition hover:bg-amber-500/30"
               >
                 <Scale className="h-3.5 w-3.5" />
-                Tiering &amp; Cosmologie
+                {tUi("tiering_cosmologie_1gafiul")}
               </button>
               <button
                 type="button"
@@ -1768,7 +1773,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/25"
               >
                 <GitCompareArrows className="h-3.5 w-3.5" />
-                Comparer 1v1
+                {tUi("comparer_1v1_9fsjfd2")}
               </button>
               <button
                 type="button"
@@ -1776,7 +1781,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-400/45 bg-fuchsia-500/15 px-2.5 py-1.5 text-[11px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
               >
                 <TrendingUp className="h-3.5 w-3.5" />
-                Courbe perso
+                {tUi("courbe_perso_2n5qh0z")}
               </button>
               <button
                 type="button"
@@ -1784,7 +1789,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/45 bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-bold text-violet-200 transition hover:bg-violet-500/25"
               >
                 <TrendingUp className="h-3.5 w-3.5" />
-                Courbe Saga / Top
+                {tUi("courbe_saga_top_23birhy")}
               </button>
               <button
                 type="button"
@@ -1792,7 +1797,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-[11px] font-bold text-white/85 transition hover:border-amber-400/50 hover:text-amber-200"
               >
                 <Download className="h-3.5 w-3.5" />
-                Top 10 PNG
+                {tUi("top_10_png_1q38b4t")}
               </button>
               <button
                 type="button"
@@ -1807,13 +1812,13 @@ export function PowerConsensusSection({
                 }`}
               >
                 <MonitorPlay className="h-3.5 w-3.5" />
-                {presentationMode ? "Quitter Live" : "Live"}
+                {presentationMode ? tUi("quitter_live_2o4ychh") : tUi("live_279zgow")}
               </button>
               <Link
                 href="/faq"
                 className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-[11px] font-bold text-white/75 transition hover:border-fuchsia-400/50 hover:text-fuchsia-200"
               >
-                FAQ
+                {tUi("faq_2vbzcma")}
                 <ArrowUpRight className="h-3 w-3" />
               </Link>
             </div>
@@ -1824,7 +1829,7 @@ export function PowerConsensusSection({
         <div className="relative z-10 mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-4">
           <div className="flex items-baseline justify-between rounded-lg border border-amber-400/20 bg-black/40 px-2.5 py-1.5">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-200/75">
-              Classés
+              {tUi("classes_1e7rm9p")}
             </span>
             <span className="text-sm font-black tabular-nums text-white">
               {visibleRoster.length}
@@ -1832,19 +1837,19 @@ export function PowerConsensusSection({
           </div>
           <div className="flex items-baseline justify-between rounded-lg border border-cyan-400/20 bg-black/40 px-2.5 py-1.5">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200/75">
-              Sourcés
+              {tUi("sources_3547kkr")}
             </span>
             <span className="text-sm font-black tabular-nums text-cyan-300">{curatedCount}</span>
           </div>
           <div className="flex items-baseline justify-between rounded-lg border border-fuchsia-400/20 bg-black/40 px-2.5 py-1.5">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-fuchsia-200/75">
-              Versions
+              {tUi("versions_3qcbuni")}
             </span>
             <span className="text-sm font-black tabular-nums text-fuchsia-300">{variantCount}</span>
           </div>
           <div className="flex items-baseline justify-between rounded-lg border border-emerald-400/20 bg-black/40 px-2.5 py-1.5">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200/75">
-              Portraits Wiki
+              {tUi("portraits_wiki_2gpy7ik")}
             </span>
             <span className="text-sm font-black tabular-nums text-emerald-300">{wikiCount}</span>
           </div>
@@ -1856,40 +1861,38 @@ export function PowerConsensusSection({
             <div className="space-y-1.5">
               <p className="flex items-center gap-1.5 font-bold text-amber-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                1. Intégralité officielle de l&apos;œuvre
+                {tUi("1_integralite_officielle_d_38lfknk")}
               </p>
               <p>
-                Sur Dragon Ball FR,{" "}
-                <strong className="text-white">toutes les continuités officielles</strong> sont
-                intégrées au classement : Manga original (42 tomes), Anime,{" "}
-                <em>Dragon Ball Super</em> (Manga &amp; Films), <em>Dragon Ball Daima</em>,{" "}
-                <em>Dragon Ball GT</em>, Films DBZ, <em>Super Dragon Ball Heroes</em> et{" "}
-                <em>Xenoverse</em>.
+                {tUi("sur_dragon_ball_fr_2fjqlx9")}{" "}
+                <strong className="text-white">{tUi("toutes_les_continuites_off_og9wo00")}</strong>{" "}
+                {tUi("sont_integrees_au_classeme_3gl71qx")}{" "}
+                <em>{tUi("dragon_ball_super_102ke3o")}</em> {tUi("manga_films_21mg2z1")}{" "}
+                <em>{tUi("dragon_ball_daima_1i1g37x")}</em>,{" "}
+                <em>{tUi("dragon_ball_gt_14h4ykk")}</em>
+                {tUi("films_dbz_22u9g2u")} <em>{tUi("super_dragon_ball_heroes_pt2s0m4")}</em>{" "}
+                {tUi("et_prue5up")} <em>{tUi("xenoverse_lwoury0")}</em>.
               </p>
             </div>
             <div className="space-y-1.5">
               <p className="flex items-center gap-1.5 font-bold text-cyan-300">
                 <Scale className="h-3.5 w-3.5" />
-                2. Modèle Saga vers Classement Général
+                {tUi("2_modele_saga_vers_classem_19j1sou")}
               </p>
               <p>
-                Le bouton{" "}
-                <strong className="text-white">« Adapter à l&apos;ordre des Sagas »</strong> prend
-                l&apos;ordre exact des strates de Sagas comme modèle pour générer le Classement
-                Général unifié. L&apos;administrateur peut tout retoucher (glisser-déposer, rang
-                exact, textes, images, couleurs et sagas).
+                {tUi("le_bouton_1xn8c9i")}{" "}
+                <strong className="text-white">{tUi("adapter_a_l_ordre_des_saga_2pmzllq")}</strong>{" "}
+                {tUi("prend_l_ordre_exact_des_st_3nysn4a")}
               </p>
             </div>
             <div className="space-y-1.5">
               <p className="flex items-center gap-1.5 font-bold text-emerald-300">
                 <Info className="h-3.5 w-3.5" />
-                3. Portraits Wiki &amp; visuels temporaires
+                {tUi("3_portraits_wiki_visuels_t_esow1iq")}
               </p>
               <p>
-                Tous les personnages et leurs versions du Wiki DBFR sont classés automatiquement par
-                ordre de puissance établi (transformations, puissances officielles et rôle), avec
-                des visuels vérifiés <em>Dokkan Battle</em> / <em>DB Legends</em> en repère
-                temporaire pour les formes sans portrait dédié sur le Wiki.
+                {tUi("tous_les_personnages_et_le_3vucy0x")} <em>{tUi("dokkan_battle_u0o6iqb")}</em>{" "}
+                / <em>{tUi("db_legends_1b5bjpk")}</em> {tUi("en_repere_temporaire_pour__115q26o")}
               </p>
             </div>
           </div>
@@ -1902,24 +1905,33 @@ export function PowerConsensusSection({
           <div className="space-y-0.5">
             <p className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-300">
               <Pencil className="h-3.5 w-3.5" />
-              Atelier Admin — Glisser-Déposer &amp; Édition Totale
+              {tUi("atelier_admin_glisser_depo_1s4o81y")}
               {dirty && (
                 <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black">
-                  Modifications non enregistrées
+                  {tUi("modifications_non_enregist_1csc43n")}
                 </span>
               )}
             </p>
             <p className="text-xs text-white/70">
-              Glisse ou clique sur une ligne puis utilise le clavier :{" "}
+              {tUi("glisse_ou_clique_sur_une_l_2fi3l23")}{" "}
               <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">↑/↓</kbd>{" "}
-              déplacer,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">E</kbd>{" "}
-              ex-æquo,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">H</kbd> hors
-              cl., <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">D</kbd>{" "}
-              duel,{" "}
-              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">Ctrl+Z</kbd>{" "}
-              annuler.
+              {tUi("deplacer_1ljp4h1")}{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">
+                {tUi("e_3jd8pbz")}
+              </kbd>{" "}
+              {tUi("ex_quo_1xv103x")}{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">
+                {tUi("h_24r0tkc")}
+              </kbd>{" "}
+              {tUi("hors_cl_1adaqtb")}{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">
+                {tUi("d_80q2n04")}
+              </kbd>{" "}
+              {tUi("duel_v0nfffq")}{" "}
+              <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px] text-white">
+                {tUi("ctrl_z_f9lp3xk")}
+              </kbd>{" "}
+              {tUi("annuler_3grl3du")}
             </p>
           </div>
 
@@ -1929,17 +1941,17 @@ export function PowerConsensusSection({
                 type="button"
                 onClick={handleUndo}
                 disabled={historyPast.length === 0}
-                title="Annuler (Ctrl+Z)"
+                title={tUi("annuler_ctrl_z_31fscui")}
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
               >
                 <Undo2 className="h-3.5 w-3.5" />
-                Annuler
+                {tUi("annuler_3e4yvwb")}
               </button>
               <button
                 type="button"
                 onClick={handleRedo}
                 disabled={historyFuture.length === 0}
-                title="Rétablir (Ctrl+Y)"
+                title={tUi("retablir_ctrl_y_21gwd25")}
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30"
               >
                 <Redo2 className="h-3.5 w-3.5" />
@@ -1956,7 +1968,8 @@ export function PowerConsensusSection({
               }`}
             >
               <ShieldAlert className="h-3.5 w-3.5" />
-              Audit ({auditIssues.length})
+              {tUi("audit_w0we7n9")}
+              {auditIssues.length})
             </button>
 
             <button
@@ -1965,7 +1978,8 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
             >
               <History className="h-3.5 w-3.5" />
-              Snapshots ({snapshots.length})
+              {tUi("snapshots_3qg48nz")}
+              {snapshots.length})
             </button>
 
             <button
@@ -1974,7 +1988,7 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/30"
             >
               <Plus className="h-3.5 w-3.5" />
-              Ajouter une entrée
+              {tUi("ajouter_une_entree_1sxrjxh")}
             </button>
 
             <button
@@ -1983,7 +1997,7 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/50 bg-cyan-400/15 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-400/25"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Adapter le Général aux Sagas
+              {tUi("adapter_le_general_aux_sag_1zcuj7x")}
             </button>
 
             {hiddenCount > 0 && (
@@ -1997,7 +2011,8 @@ export function PowerConsensusSection({
                 }`}
               >
                 {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                Pas encore classé ({hiddenCount})
+                {tUi("pas_encore_classe_1uqv051")}
+                {hiddenCount})
               </button>
             )}
 
@@ -2008,18 +2023,18 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 text-xs font-black text-black shadow-md transition hover:brightness-110 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              {saving ? "Enregistrement..." : "Enregistrer"}
+              {saving ? tUi("enregistrement_2l1xh4w") : tUi("enregistrer_3d1lzuc")}
             </button>
 
             <button
               type="button"
               onClick={handleResetConsensus}
               disabled={saving}
-              title="Réinitialiser le classement par défaut"
+              title={tUi("reinitialiser_le_classemen_lcbxwsj")}
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white/75 transition hover:border-rose-400/50 hover:text-rose-200 disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
+              {tUi("reset_15tfx5m")}
             </button>
           </div>
         </div>
@@ -2041,7 +2056,7 @@ export function PowerConsensusSection({
             type="button"
             onClick={() => setSaveNotice(null)}
             className="text-white/60 hover:text-white"
-            aria-label="Fermer la notification"
+            aria-label={tUi("fermer_la_notification_1zggdye")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -2054,16 +2069,19 @@ export function PowerConsensusSection({
           <div className="flex items-center gap-2 font-black text-cyan-200">
             <CheckSquare className="h-4 w-4" />
             {selectedIds.size}{" "}
-            {selectedIds.size > 1 ? "personnages sélectionnés" : "personnage sélectionné"}
+            {selectedIds.size > 1
+              ? tUi("personnages_selectionnes_1887bxd")
+              : tUi("personnage_selectionne_u7tqvs3")}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {selectedIds.size >= 2 && (
               <div className="inline-flex items-center gap-1">
                 <input
+                  aria-label={tUi("nom_bloc_ex_palier_anges_205gctf")}
                   type="text"
                   value={batchTieLabel}
                   onChange={(ev) => setBatchTieLabel(ev.target.value)}
-                  placeholder="Nom bloc (ex. Palier Anges)"
+                  placeholder={tUi("nom_bloc_ex_palier_anges_205gctf")}
                   className="w-40 rounded-xl border border-emerald-400/40 bg-black/70 px-2.5 py-1.5 text-xs text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
                 />
                 <button
@@ -2072,7 +2090,7 @@ export function PowerConsensusSection({
                   className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/55 bg-emerald-500/20 px-3 py-1.5 font-black text-emerald-200 hover:bg-emerald-500/35"
                 >
                   <Equal className="h-3.5 w-3.5" />
-                  Grouper Ex-æquo (=)
+                  {tUi("grouper_ex_quo_ao89427")}
                 </button>
               </div>
             )}
@@ -2082,7 +2100,7 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 font-bold text-amber-200 hover:bg-amber-500/30"
             >
               <EyeOff className="h-3.5 w-3.5" />
-              Hors classement
+              {tUi("hors_classement_35qcq27")}
             </button>
             <select
               defaultValue=""
@@ -2092,10 +2110,10 @@ export function PowerConsensusSection({
                   ev.target.value = "";
                 }
               }}
-              aria-label="Changer la saga de la sélection"
+              aria-label={tUi("changer_la_saga_de_la_sele_37zfkav")}
               className="rounded-xl border border-white/20 bg-[#0b0d14] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-cyan-400 focus:outline-none"
             >
-              <option value="">Changer de Saga...</option>
+              <option value="">{tUi("changer_de_saga_22h8s5c")}</option>
               {sagas.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.shortLabel}
@@ -2111,18 +2129,19 @@ export function PowerConsensusSection({
               className="inline-flex items-center gap-1"
             >
               <input
+                aria-label={tUi("rang_65ksemx")}
                 type="text"
                 inputMode="numeric"
                 value={batchRankInput}
                 onChange={(ev) => setBatchRankInput(ev.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="Rang #"
+                placeholder={tUi("rang_65ksemx")}
                 className="w-16 rounded-xl border border-white/20 bg-black/70 px-2 py-1.5 text-xs tabular-nums text-white focus:border-cyan-400 focus:outline-none"
               />
               <button
                 type="submit"
                 className="rounded-xl border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-1.5 font-bold text-cyan-200 hover:bg-cyan-500/35"
               >
-                Déplacer
+                {tUi("deplacer_3bs4z5j")}
               </button>
             </form>
             <button
@@ -2130,7 +2149,7 @@ export function PowerConsensusSection({
               onClick={() => setSelectedIds(new Set())}
               className="rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 font-semibold text-white/75 hover:text-white"
             >
-              Vider
+              {tUi("vider_1pz2xhv")}
             </button>
           </div>
         </div>
@@ -2175,7 +2194,8 @@ export function PowerConsensusSection({
                 }`}
               >
                 <ListOrdered className="h-3.5 w-3.5" />
-                Général ({visibleRoster.length})
+                {tUi("general_3s4bsfk")}
+                {visibleRoster.length})
               </button>
               <button
                 type="button"
@@ -2187,7 +2207,7 @@ export function PowerConsensusSection({
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" />
-                Par Saga
+                {tUi("par_saga_36a1vng")}
               </button>
               <button
                 type="button"
@@ -2199,7 +2219,7 @@ export function PowerConsensusSection({
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                Tier List (0–11)
+                {tUi("tier_list_0_11_3umbcxi")}
               </button>
               <button
                 type="button"
@@ -2211,7 +2231,7 @@ export function PowerConsensusSection({
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
-                Tableau
+                {tUi("tableau_2zghk6w")}
               </button>
             </div>
 
@@ -2223,8 +2243,8 @@ export function PowerConsensusSection({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Rechercher perso, tier (2-C, 3-A)..."
-                  aria-label="Filtrer le classement de puissance"
+                  placeholder={tUi("rechercher_perso_tier_2_c__30eiac4")}
+                  aria-label={tUi("filtrer_le_classement_de_p_8o1sg1i")}
                   className="w-full rounded-lg border border-white/15 bg-black/60 py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-white/45 focus:border-cyan-400/70 focus:outline-none"
                 />
               </div>
@@ -2236,10 +2256,13 @@ export function PowerConsensusSection({
                   setActiveSaga(v);
                   if (v !== "ALL") setExpandedSagas((prev) => ({ ...prev, [v]: true }));
                 }}
-                aria-label="Filtrer par saga"
+                aria-label={tUi("filtrer_par_saga_2dgth61")}
                 className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
               >
-                <option value="ALL">Toutes les Sagas ({visibleSagas.length})</option>
+                <option value="ALL">
+                  {tUi("toutes_les_sagas_l167zlq")}
+                  {visibleSagas.length})
+                </option>
                 {visibleSagas.map((saga) => (
                   <option key={saga.id} value={saga.id}>
                     {saga.shortLabel} ({visibleRoster.filter((e) => e.sagaId === saga.id).length})
@@ -2257,7 +2280,7 @@ export function PowerConsensusSection({
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filtres
+                {tUi("filtres_a0qzksq")}
                 {activeAdvancedFilterCount > 0 && (
                   <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black">
                     {activeAdvancedFilterCount}
@@ -2276,7 +2299,7 @@ export function PowerConsensusSection({
                     setScopeFilter("all");
                     setSearch("");
                   }}
-                  title="Réinitialiser tous les filtres"
+                  title={tUi("reinitialiser_tous_les_fil_3ekbtt9")}
                   className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -2292,18 +2315,18 @@ export function PowerConsensusSection({
                 <select
                   value={tierFilter}
                   onChange={(ev) => setTierFilter(ev.target.value as TierFilter)}
-                  aria-label="Filtrer par Tier PWS"
+                  aria-label={tUi("filtrer_par_tier_pws_2jaepxs")}
                   className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
                 >
-                  <option value="ALL">Tous les Tiers (0 → 11-C)</option>
-                  <optgroup label="Grands Paliers (Tier 0 → 11)">
+                  <option value="ALL">{tUi("tous_les_tiers_0_11_c_3s0sh2l")}</option>
+                  <optgroup label={tUi("grands_paliers_tier_0_11_103et1q")}>
                     {PWS_MAJOR_TIER_GROUPS.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.label}
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Tiers exacts">
+                  <optgroup label={tUi("tiers_exacts_16ikyh2")}>
                     {PWS_TIERING_SYSTEM.map((t) => (
                       <option key={t.code} value={t.code}>
                         {t.code} — {t.nameFr}
@@ -2315,10 +2338,10 @@ export function PowerConsensusSection({
                 <select
                   value={featFilter}
                   onChange={(ev) => setFeatFilter(ev.target.value as FeatFilter)}
-                  aria-label="Filtrer par exploit ou attribut PWS"
+                  aria-label={tUi("filtrer_par_exploit_ou_att_bwz2dk9")}
                   className="max-w-[14rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
                 >
-                  <option value="ALL">Tous les Exploits &amp; Attributs</option>
+                  <option value="ALL">{tUi("tous_les_exploits_attribut_zszsp4g")}</option>
                   {POWER_CONSENSUS_FEAT_CATEGORIES.map((cat) => (
                     <optgroup key={cat} label={cat}>
                       {POWER_CONSENSUS_FEATS.filter((f) => f.category === cat).map((f) => (
@@ -2333,13 +2356,13 @@ export function PowerConsensusSection({
                 <select
                   value={charFilter}
                   onChange={(ev) => setCharFilter(ev.target.value)}
-                  aria-label="Filtrer toutes les versions d'un personnage"
+                  aria-label={tUi("filtrer_toutes_les_version_3pz963k")}
                   className="max-w-[13rem] rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1 text-xs font-bold text-white focus:border-cyan-400 focus:outline-none"
                 >
-                  <option value="ALL">Tous les personnages</option>
+                  <option value="ALL">{tUi("tous_les_personnages_2n73p32")}</option>
                   {characterChoices.map((c) => (
                     <option key={c.slug} value={c.slug}>
-                      {c.name} ({c.count} versions)
+                      {c.name} ({c.count} {tUi("versions_3vxo8gm")}
                     </option>
                   ))}
                 </select>
@@ -2377,7 +2400,8 @@ export function PowerConsensusSection({
                           : "text-white/70 hover:text-white"
                       }`}
                     >
-                      À revérifier ({reviewCount})
+                      {tUi("a_reverifier_1qcstld")}
+                      {reviewCount})
                     </button>
                   )}
                 </div>
@@ -2391,7 +2415,7 @@ export function PowerConsensusSection({
       {filteredEntries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
           <p className="text-sm font-semibold text-white">
-            Aucun personnage ou version ne correspond à ce filtre.
+            {tUi("aucun_personnage_ou_versio_11hxees")}
           </p>
           <button
             type="button"
@@ -2405,7 +2429,7 @@ export function PowerConsensusSection({
             }}
             className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/15 px-3.5 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25"
           >
-            Réinitialiser les filtres
+            {tUi("reinitialiser_les_filtres_3f984rh")}
           </button>
         </div>
       ) : displayMode === "tier_list" ? (
@@ -2499,13 +2523,13 @@ export function PowerConsensusSection({
             <thead className="border-b border-white/12 bg-white/[0.04] text-[10px] font-black uppercase tracking-wider text-white/60">
               <tr>
                 {isAdmin && editMode && <th className="w-8 px-2 py-2.5" />}
-                <th className="w-16 px-2.5 py-2.5">Rang</th>
-                <th className="px-2.5 py-2.5">Combattant &amp; Forme</th>
-                <th className="px-2.5 py-2.5">Palier</th>
-                <th className="px-2.5 py-2.5">Saga</th>
-                <th className="px-2.5 py-2.5">BP officiel</th>
-                <th className="px-2.5 py-2.5">Écart &amp; certitude</th>
-                <th className="px-2.5 py-2.5 text-right">Actions</th>
+                <th className="w-16 px-2.5 py-2.5">{tUi("rang_mxrkjhc")}</th>
+                <th className="px-2.5 py-2.5">{tUi("combattant_forme_u2px2ys")}</th>
+                <th className="px-2.5 py-2.5">{tUi("palier_2q8yu01")}</th>
+                <th className="px-2.5 py-2.5">{tUi("saga_3562mtn")}</th>
+                <th className="px-2.5 py-2.5">{tUi("bp_officiel_942313v")}</th>
+                <th className="px-2.5 py-2.5">{tUi("ecart_certitude_b9fx36t")}</th>
+                <th className="px-2.5 py-2.5 text-right">{tUi("actions_dap6ohq")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/8">
@@ -2594,10 +2618,10 @@ export function PowerConsensusSection({
                       >
                         {hasOfficialNumericBp(entry.officialPowerNote) ? (
                           <span
-                            title="Puissance officielle vérifiée — l'écart relatif est réservé aux personnages sans BP officiel"
+                            title={tUi("puissance_officielle_verif_56zaswr")}
                             className="inline-flex rounded-md border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"
                           >
-                            BP officiel verrouillé
+                            {tUi("bp_officiel_verrouille_24lun6h")}
                           </span>
                         ) : isAdmin && editMode ? (
                           <div className="flex flex-wrap items-center gap-1">
@@ -2617,10 +2641,12 @@ export function PowerConsensusSection({
                                   setEntryGapOverNext(entry.id, Number(ev.target.value));
                                 }
                               }}
-                              title={`Écart par rapport à ${nextBelowById.get(entry.id)?.name ?? "le rang juste en dessous"}`}
+                              title={tUi("ecart_par_rapport_a_p0_22qvuv6", {
+                                p0: nextBelowById.get(entry.id)?.name ?? "le rang juste en dessous",
+                              })}
                               className="w-40 rounded-md border border-white/15 bg-[#0b0d14] px-2 py-1 text-[11px] font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
                             >
-                              <option value="">Auto</option>
+                              <option value="">{tUi("auto_1j0atc9")}</option>
                               {POWER_GAP_PRESETS.map((p) => (
                                 <option key={p.id} value={String(p.ratio)}>
                                   {p.shortLabel}
@@ -2643,10 +2669,10 @@ export function PowerConsensusSection({
                                   (ev.target.value || undefined) as PowerGapConfidence | undefined,
                                 )
                               }
-                              title="Niveau de certitude affiché à côté de la pastille"
+                              title={tUi("niveau_de_certitude_affich_22evgr2")}
                               className="w-32 rounded-md border border-white/15 bg-[#0b0d14] px-2 py-1 text-[11px] font-bold text-cyan-200 focus:border-cyan-400 focus:outline-none"
                             >
-                              <option value="">Certitude…</option>
+                              <option value="">{tUi("certitude_16mizvn")}</option>
                               {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => (
                                 <option key={c.id} value={c.id}>
                                   {c.shortLabel}
@@ -2679,7 +2705,7 @@ export function PowerConsensusSection({
                                   setGapCustomInputs((p) => ({ ...p, [entry.id]: ev.target.value }))
                                 }
                                 placeholder="+8% / -25% / ÷2"
-                                title="Saisir un écart libre (+8%, -25%, ×2, ÷2) puis Entrée"
+                                title={tUi("saisir_un_ecart_libre_8_25_1vnj1lp")}
                                 className="w-20 rounded-md border border-white/15 bg-black/70 px-1.5 py-0.5 text-[10px] text-white placeholder:text-white/35 focus:border-cyan-400 focus:outline-none"
                               />
                             </form>
@@ -2717,7 +2743,7 @@ export function PowerConsensusSection({
                               })()}
                           </div>
                         ) : (
-                          <span className="text-[10px] text-white/35">Auto</span>
+                          <span className="text-[10px] text-white/35">{tUi("auto_1j0atc9")}</span>
                         )}
                       </td>
                       <td className="px-2.5 py-1.5 text-right">
@@ -2726,7 +2752,7 @@ export function PowerConsensusSection({
                             <button
                               type="button"
                               onClick={() => toggleEntryTied(entry.id)}
-                              title="Ex-æquo (=)"
+                              title={tUi("ex_quo_2kkfj20")}
                               className={`rounded border p-1 ${
                                 entry.tiedWithPrev
                                   ? "border-emerald-400 bg-emerald-500/30 text-emerald-100"
@@ -2752,7 +2778,7 @@ export function PowerConsensusSection({
                             <button
                               type="button"
                               onClick={() => setDuelChallenger(entry)}
-                              title="Duel A vs B"
+                              title={tUi("duel_a_vs_b_sl0ebgq")}
                               className="rounded border border-amber-400/40 p-1 text-amber-200"
                             >
                               <Swords className="h-3 w-3" />
@@ -2760,7 +2786,7 @@ export function PowerConsensusSection({
                             <button
                               type="button"
                               onClick={() => toggleEntryNeedsReview(entry.id)}
-                              title="Marquer À revérifier"
+                              title={tUi("marquer_a_reverifier_hrx3ir6")}
                               className={`rounded border p-1 ${
                                 entry.needsReview
                                   ? "border-rose-400 bg-rose-500/25 text-rose-200"
@@ -2774,7 +2800,7 @@ export function PowerConsensusSection({
                               onClick={() => setEditingEntry(entry)}
                               className="rounded border border-emerald-400/45 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200"
                             >
-                              Éditer
+                              {tUi("editer_3em9qwq")}
                             </button>
                           </div>
                         ) : (
@@ -2782,11 +2808,11 @@ export function PowerConsensusSection({
                             <button
                               type="button"
                               onClick={() => setProposingEntry(entry)}
-                              title={`Proposer un changement pour ${entry.name}`}
+                              title={tUi("proposer_un_changement_pou_frl1mnj", { p0: entry.name })}
                               className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
                             >
                               <MessageSquarePlus className="h-3 w-3" />
-                              Proposer
+                              {tUi("proposer_3lja6sh")}
                             </button>
                             <button
                               type="button"
@@ -2798,7 +2824,7 @@ export function PowerConsensusSection({
                               className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200"
                             >
                               <GitCompareArrows className="h-3 w-3" />
-                              1v1
+                              {tUi("1v1_34thfpa")}
                             </button>
                           </div>
                         )}
@@ -2815,7 +2841,8 @@ export function PowerConsensusSection({
                 onClick={() => setListLimit((n) => n + 100)}
                 className="rounded-xl border border-cyan-400/45 bg-cyan-400/15 px-4 py-1.5 text-xs font-bold text-cyan-200"
               >
-                Afficher +100 ({listLimit} / {filteredEntries.length})
+                {tUi("afficher_100_17114fp")}
+                {listLimit} / {filteredEntries.length})
               </button>
             </div>
           )}
@@ -2826,11 +2853,12 @@ export function PowerConsensusSection({
           <div className="flex flex-col gap-2 border-b border-white/10 bg-gradient-to-r from-cyan-500/15 via-violet-500/10 to-amber-500/10 px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-sm font-black text-white sm:text-base">
-                Classement Général Unifié — Toutes les sagas ({filteredEntries.length})
+                {tUi("classement_general_unifie__2rsgru9")}
+                {filteredEntries.length})
               </h2>
               <p className="text-[11px] text-white/70">
-                Du rang #1 au rang #{maxRank} ({visibleRoster.length} combattants, égalités ex-æquo
-                incluses).
+                {tUi("du_rang_1_au_rang_1yvjrtw")}
+                {maxRank} ({visibleRoster.length} {tUi("combattants_egalites_ex_qu_15vl5ry")}
               </p>
             </div>
 
@@ -2841,7 +2869,7 @@ export function PowerConsensusSection({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-300/60 bg-gradient-to-r from-cyan-400/25 to-violet-400/25 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:brightness-125"
               >
                 <RefreshCw className="h-3.5 w-3.5 text-cyan-300" />
-                Adapter à l&apos;ordre des Sagas (modèle)
+                {tUi("adapter_a_l_ordre_des_saga_3r17w8j")}
               </button>
               {isAdmin && !editMode && (
                 <button
@@ -2850,7 +2878,7 @@ export function PowerConsensusSection({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-black transition hover:brightness-110"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  Modifier tout
+                  {tUi("modifier_tout_20lup69")}
                 </button>
               )}
             </div>
@@ -2901,7 +2929,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => toggleSelectId(entry.id)}
-                            title="Sélectionner pour action groupée"
+                            title={tUi("selectionner_pour_action_g_3utqli7")}
                             className={`shrink-0 rounded p-0.5 transition ${
                               isSelected ? "text-cyan-300" : "text-white/40 hover:text-white/90"
                             }`}
@@ -2940,7 +2968,7 @@ export function PowerConsensusSection({
                           {entry.speedTier && (
                             <span
                               className="inline-flex items-center gap-0.5 rounded-md border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200"
-                              title={`Vitesse de combat : ${entry.speedTier}`}
+                              title={tUi("vitesse_de_combat_p0_8u0pw1x", { p0: entry.speedTier })}
                             >
                               <Zap className="h-2.5 w-2.5" />
                               {entry.speedTier}
@@ -2974,12 +3002,12 @@ export function PowerConsensusSection({
                               className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
                             >
                               <Flag className="h-2.5 w-2.5" />
-                              À revérifier
+                              {tUi("a_reverifier_3hwwvdg")}
                             </span>
                           )}
                           {entry.curated && (
                             <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                              Sourcé
+                              {tUi("source_k29ll5v")}
                             </span>
                           )}
                           {entry.officialPowerNote && (
@@ -3046,11 +3074,11 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => setEditingEntry(entry)}
-                            title="Modifier tous les détails de cette entrée"
+                            title={tUi("modifier_tous_les_details__2gtwwku")}
                             className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
                           >
                             <Pencil className="h-3 w-3" />
-                            Éditer
+                            {tUi("editer_3em9qwq")}
                           </button>
                           <button
                             type="button"
@@ -3071,7 +3099,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => setDuelChallenger(entry)}
-                            title="Placer rapidement par duels A vs B"
+                            title={tUi("placer_rapidement_par_duel_udoq4bi")}
                             className="rounded-lg border border-amber-400/40 bg-amber-500/15 p-1.5 text-amber-200 hover:bg-amber-500/30"
                           >
                             <Swords className="h-3.5 w-3.5" />
@@ -3079,7 +3107,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => toggleEntryHidden(entry.id)}
-                            title="Mettre hors classement (Pas encore classé)"
+                            title={tUi("mettre_hors_classement_pas_agu0kew")}
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/75 hover:border-amber-400 hover:text-amber-300"
                           >
                             <EyeOff className="h-3.5 w-3.5" />
@@ -3087,7 +3115,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => jumpEntryToRank(entry.id, 1)}
-                            title="Monter tout en haut (#1)"
+                            title={tUi("monter_tout_en_haut_1_fbez0q5")}
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-amber-400 hover:text-amber-300"
                           >
                             <ChevronsUp className="h-3.5 w-3.5" />
@@ -3095,7 +3123,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => moveEntry(entry.id, -1)}
-                            title="Monter d'un rang"
+                            title={tUi("monter_d_un_rang_dcg2om0")}
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
@@ -3103,7 +3131,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => moveEntry(entry.id, 1)}
-                            title="Descendre d'un rang"
+                            title={tUi("descendre_d_un_rang_2of3fb2")}
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
@@ -3111,7 +3139,9 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => jumpEntryToRank(entry.id, visibleRoster.length)}
-                            title={`Descendre tout en bas (#${visibleRoster.length})`}
+                            title={tUi("descendre_tout_en_bas_p0_2w2wn4n", {
+                              p0: visibleRoster.length,
+                            })}
                             className="rounded-lg border border-white/15 bg-white/[0.06] p-1.5 text-white/80 hover:border-rose-400 hover:text-rose-300"
                           >
                             <ChevronsDown className="h-3.5 w-3.5" />
@@ -3147,15 +3177,15 @@ export function PowerConsensusSection({
                                 setRankJumpInputs((p) => ({ ...p, [entry.id]: cleaned }));
                               }}
                               placeholder={`#${entry.rank}`}
-                              title="Taper un rang exact puis cliquer OK ou Entrée"
+                              title={tUi("taper_un_rang_exact_puis_c_3657v33")}
                               className="w-14 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
                             />
                             <button
                               type="submit"
                               className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
-                              title="Appliquer le rang exact"
+                              title={tUi("appliquer_le_rang_exact_1beu1cn")}
                             >
-                              OK
+                              {tUi("ok_3kgms7g")}
                             </button>
                           </form>
                         </div>
@@ -3164,7 +3194,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => handleCommunityVote(entry.id, "agree")}
-                            title="D'accord avec ce placement"
+                            title={tUi("d_accord_avec_ce_placement_n9a8bn5")}
                             className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
                               votesMap[entry.id]?.mine === "agree"
                                 ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
@@ -3177,7 +3207,7 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => handleCommunityVote(entry.id, "debate")}
-                            title="Signaler un débat sur ce placement"
+                            title={tUi("signaler_un_debat_sur_ce_p_1s44fn4")}
                             className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
                               votesMap[entry.id]?.mine === "debate"
                                 ? "border-orange-400 bg-orange-500/25 text-orange-200"
@@ -3190,21 +3220,21 @@ export function PowerConsensusSection({
                           {entry.faqSlug && (
                             <Link
                               href={`/faq/${entry.faqSlug}`}
-                              title="Lire le dossier FAQ associé"
+                              title={tUi("lire_le_dossier_faq_associ_3f3w5ny")}
                               className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-1 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
                             >
                               <FileText className="h-3 w-3" />
-                              FAQ
+                              {tUi("faq_2vbzcma")}
                             </Link>
                           )}
                           <button
                             type="button"
                             onClick={() => setProposingEntry(entry)}
-                            title={`Proposer une modification pour ${entry.name}`}
+                            title={tUi("proposer_une_modification__22vg23v", { p0: entry.name })}
                             className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-1 text-[11px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/30"
                           >
                             <MessageSquarePlus className="h-3 w-3" />
-                            Proposer
+                            {tUi("proposer_3lja6sh")}
                           </button>
                           <button
                             type="button"
@@ -3213,19 +3243,20 @@ export function PowerConsensusSection({
                                 visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
                               setComparePair({ leftId: entry.id, rightId: partner });
                             }}
-                            title={`Comparer ${entry.name} en 1v1`}
+                            title={tUi("comparer_p0_en_1v1_lx4u19b", { p0: entry.name })}
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-1 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/25"
                           >
                             <GitCompareArrows className="h-3 w-3" />
-                            1v1
+                            {tUi("1v1_34thfpa")}
                           </button>
-                          <Link
+                          <ClientGatedWrap
+                            access={null}
                             href={`/wiki/characters/${entry.wikiSlug}`}
                             className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
                           >
-                            Fiche Wiki
+                            {tUi("fiche_wiki_ze9em26")}
                             <ArrowUpRight className="h-3 w-3" />
-                          </Link>
+                          </ClientGatedWrap>
                         </div>
                       )}
                     </div>
@@ -3241,14 +3272,16 @@ export function PowerConsensusSection({
                 onClick={() => setListLimit((n) => n + 100)}
                 className="rounded-xl border border-cyan-400/45 bg-cyan-400/15 px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-400/25"
               >
-                Afficher +100 ({listLimit} / {filteredEntries.length})
+                {tUi("afficher_100_17114fp")}
+                {listLimit} / {filteredEntries.length})
               </button>
               <button
                 type="button"
                 onClick={() => setListLimit(filteredEntries.length)}
                 className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-semibold text-white/80 transition hover:border-amber-400/50 hover:text-amber-200"
               >
-                Tout afficher ({filteredEntries.length})
+                {tUi("tout_afficher_15cp699")}
+                {filteredEntries.length})
               </button>
             </div>
           )}
@@ -3317,17 +3350,17 @@ export function PowerConsensusSection({
                         <button
                           type="button"
                           onClick={() => setEditingSaga(saga)}
-                          title="Modifier le titre, sous-titre ou la couleur de cette Saga"
+                          title={tUi("modifier_le_titre_sous_tit_2uiylah")}
                           className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-200 hover:bg-white/10"
                         >
                           <Palette className="h-3.5 w-3.5" />
-                          Éditer Saga
+                          {tUi("editer_saga_3ud902l")}
                         </button>
                         <button
                           type="button"
                           onClick={() => moveSaga(saga.id, -1)}
                           disabled={sagaIdx === 0}
-                          title="Monter cette Saga"
+                          title={tUi("monter_cette_saga_173zkc6")}
                           className="rounded-lg p-1 text-white/80 hover:bg-white/10 hover:text-amber-300 disabled:opacity-30"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
@@ -3336,7 +3369,7 @@ export function PowerConsensusSection({
                           type="button"
                           onClick={() => moveSaga(saga.id, 1)}
                           disabled={sagaIdx === groupedBySaga.length - 1}
-                          title="Descendre cette Saga"
+                          title={tUi("descendre_cette_saga_bhwyp7x")}
                           className="rounded-lg p-1 text-white/80 hover:bg-white/10 hover:text-amber-300 disabled:opacity-30"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
@@ -3344,7 +3377,8 @@ export function PowerConsensusSection({
                       </div>
                     )}
                     <span className="shrink-0 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-xs font-bold tabular-nums text-white/85">
-                      {items.length} {items.length > 1 ? "entrées" : "entrée"}
+                      {items.length}{" "}
+                      {items.length > 1 ? tUi("entrees_2wfqlc4") : tUi("entree_aa15doy")}
                     </span>
                   </div>
                 </div>
@@ -3411,7 +3445,7 @@ export function PowerConsensusSection({
                                   <button
                                     type="button"
                                     onClick={() => toggleSelectId(entry.id)}
-                                    title="Sélectionner pour action groupée"
+                                    title={tUi("selectionner_pour_action_g_3utqli7")}
                                     className={`rounded p-0.5 transition ${
                                       isSelected
                                         ? "text-cyan-300"
@@ -3464,7 +3498,7 @@ export function PowerConsensusSection({
                                   className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
                                 >
                                   <Flag className="h-2.5 w-2.5" />
-                                  À revérifier
+                                  {tUi("a_reverifier_3hwwvdg")}
                                 </span>
                               )}
                               {entry.tieGroupLabel && isTied && (
@@ -3490,12 +3524,12 @@ export function PowerConsensusSection({
                                   className="inline-flex items-center gap-0.5 rounded-md border border-rose-400/55 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-black text-rose-200"
                                 >
                                   <Flag className="h-2.5 w-2.5" />
-                                  À revérifier
+                                  {tUi("a_reverifier_3hwwvdg")}
                                 </span>
                               )}
                               {entry.curated && (
                                 <span className="inline-flex items-center rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                                  Palier sourcé
+                                  {tUi("palier_source_3fpdtv9")}
                                 </span>
                               )}
                               {entry.officialPowerNote && (
@@ -3552,7 +3586,7 @@ export function PowerConsensusSection({
                                   className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
                                 >
                                   <Pencil className="h-3 w-3" />
-                                  Éditer
+                                  {tUi("editer_3em9qwq")}
                                 </button>
                                 <button
                                   type="button"
@@ -3573,7 +3607,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => setDuelChallenger(entry)}
-                                  title="Duel rapide A vs B"
+                                  title={tUi("duel_rapide_a_vs_b_1ih82v3")}
                                   className="rounded-lg border border-amber-400/40 bg-amber-500/15 p-1 text-amber-200 hover:bg-amber-500/30"
                                 >
                                   <Swords className="h-3 w-3" />
@@ -3581,7 +3615,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => toggleEntryHidden(entry.id)}
-                                  title="Mettre hors classement (Pas encore classé)"
+                                  title={tUi("mettre_hors_classement_pas_agu0kew")}
                                   className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/75 hover:border-amber-400 hover:text-amber-300"
                                 >
                                   <EyeOff className="h-3 w-3" />
@@ -3589,7 +3623,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => jumpEntryToRank(entry.id, 1)}
-                                  title="Tout en haut (#1)"
+                                  title={tUi("tout_en_haut_1_fmctpbm")}
                                   className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-amber-400 hover:text-amber-300"
                                 >
                                   <ChevronsUp className="h-3 w-3" />
@@ -3597,7 +3631,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => moveEntry(entry.id, -1)}
-                                  title="Monter"
+                                  title={tUi("monter_1ayntvz")}
                                   className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
                                 >
                                   <ArrowUp className="h-3 w-3" />
@@ -3605,7 +3639,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => moveEntry(entry.id, 1)}
-                                  title="Descendre"
+                                  title={tUi("descendre_2lvls75")}
                                   className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-cyan-400 hover:text-cyan-300"
                                 >
                                   <ArrowDown className="h-3 w-3" />
@@ -3613,7 +3647,9 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => jumpEntryToRank(entry.id, visibleRoster.length)}
-                                  title={`Tout en bas (#${visibleRoster.length})`}
+                                  title={tUi("tout_en_bas_p0_27wnf64", {
+                                    p0: visibleRoster.length,
+                                  })}
                                   className="rounded-lg border border-white/15 bg-white/[0.06] p-1 text-white/80 hover:border-rose-400 hover:text-rose-300"
                                 >
                                   <ChevronsDown className="h-3 w-3" />
@@ -3652,14 +3688,14 @@ export function PowerConsensusSection({
                                       setRankJumpInputs((p) => ({ ...p, [entry.id]: cleaned }));
                                     }}
                                     placeholder={`#${entry.rank}`}
-                                    title="Rang exact + OK"
+                                    title={tUi("rang_exact_ok_24p7bsa")}
                                     className="w-12 rounded-lg border border-white/20 bg-black/70 px-1.5 py-0.5 text-[11px] tabular-nums text-white focus:border-emerald-400 focus:outline-none"
                                   />
                                   <button
                                     type="submit"
                                     className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/35"
                                   >
-                                    OK
+                                    {tUi("ok_3kgms7g")}
                                   </button>
                                 </form>
                               </div>
@@ -3668,7 +3704,9 @@ export function PowerConsensusSection({
                                 onChange={(ev) =>
                                   changeEntrySaga(entry.id, ev.target.value as PowerConsensusSagaId)
                                 }
-                                aria-label={`Changer la saga de ${entry.name}`}
+                                aria-label={tUi("changer_la_saga_de_p0_3d3ndpu", {
+                                  p0: entry.name,
+                                })}
                                 className="max-w-[9.5rem] rounded-lg border border-white/20 bg-[#10121c] px-2 py-1 text-[11px] text-white focus:border-amber-400 focus:outline-none"
                               >
                                 {sagas.map((s) => (
@@ -3691,7 +3729,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => handleCommunityVote(entry.id, "agree")}
-                                  title="D'accord avec ce placement"
+                                  title={tUi("d_accord_avec_ce_placement_n9a8bn5")}
                                   className={`inline-flex items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
                                     votesMap[entry.id]?.mine === "agree"
                                       ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
@@ -3704,7 +3742,7 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => handleCommunityVote(entry.id, "debate")}
-                                  title="Débat sur ce placement"
+                                  title={tUi("debat_sur_ce_placement_1pcamqy")}
                                   className={`inline-flex items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
                                     votesMap[entry.id]?.mine === "debate"
                                       ? "border-orange-400 bg-orange-500/25 text-orange-200"
@@ -3717,7 +3755,9 @@ export function PowerConsensusSection({
                                 <button
                                   type="button"
                                   onClick={() => setProposingEntry(entry)}
-                                  title={`Proposer une modification pour ${entry.name}`}
+                                  title={tUi("proposer_une_modification__22vg23v", {
+                                    p0: entry.name,
+                                  })}
                                   className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-1.5 py-1 text-[10px] font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/30"
                                 >
                                   <MessageSquarePlus className="h-3 w-3" />
@@ -3729,19 +3769,20 @@ export function PowerConsensusSection({
                                       visibleRoster.find((e) => e.id !== entry.id)?.id ?? entry.id;
                                     setComparePair({ leftId: entry.id, rightId: partner });
                                   }}
-                                  title={`Comparer ${entry.name} en 1v1`}
+                                  title={tUi("comparer_p0_en_1v1_lx4u19b", { p0: entry.name })}
                                   className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-500/25"
                                 >
                                   <GitCompareArrows className="h-3 w-3" />
-                                  1v1
+                                  {tUi("1v1_34thfpa")}
                                 </button>
-                                <Link
+                                <ClientGatedWrap
+                                  access={null}
                                   href={`/wiki/characters/${entry.wikiSlug}`}
                                   className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2 py-1 text-[10px] font-bold text-white transition hover:border-amber-400/60 hover:bg-amber-400/20 hover:text-amber-200"
                                 >
-                                  Wiki
+                                  {tUi("wiki_3joqxix")}
                                   <ArrowUpRight className="h-3 w-3" />
-                                </Link>
+                                </ClientGatedWrap>
                               </div>
                             </>
                           )}
@@ -3759,7 +3800,8 @@ export function PowerConsensusSection({
                       className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-2 text-xs font-bold text-white transition hover:border-amber-400/50 hover:bg-amber-400/15 hover:text-amber-200"
                     >
                       <ChevronDown className="h-4 w-4" />
-                      Voir tous les {items.length} personnages &amp; versions de {saga.shortLabel}
+                      {tUi("voir_tous_les_354uqso")} {items.length}{" "}
+                      {tUi("personnages_versions_de_yshjdzw")} {saga.shortLabel}
                     </button>
                   </div>
                 )}
@@ -3776,11 +3818,12 @@ export function PowerConsensusSection({
             <div>
               <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-amber-300 sm:text-base">
                 <EyeOff className="h-4 w-4" />
-                Hors classement — Pas encore classé ({unrankedRoster.length})
+                {tUi("hors_classement_pas_encore_80wymhu")}
+                {unrankedRoster.length})
               </h3>
               <p className="mt-0.5 text-xs text-white/70">
-                Ces personnages sont visibles ici à part sans compter dans la numérotation du
-                classement (#1 à #{maxRank}).
+                {tUi("ces_personnages_sont_visib_1vyfp7c")}
+                {maxRank}).
               </p>
             </div>
             <button
@@ -3811,7 +3854,7 @@ export function PowerConsensusSection({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                            Hors classement
+                            {tUi("hors_classement_35qcq27")}
                           </span>
                           <span
                             className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${saga.tagCls}`}
@@ -3839,6 +3882,7 @@ export function PowerConsensusSection({
                           className="inline-flex items-center gap-1"
                         >
                           <input
+                            aria-label={tUi("rang_65ksemx")}
                             type="text"
                             inputMode="numeric"
                             value={rankJumpInputs[entry.id] ?? ""}
@@ -3846,14 +3890,14 @@ export function PowerConsensusSection({
                               const cleaned = ev.target.value.replace(/[^0-9]/g, "");
                               setRankJumpInputs((p) => ({ ...p, [entry.id]: cleaned }));
                             }}
-                            placeholder="Rang #"
+                            placeholder={tUi("rang_65ksemx")}
                             className="w-16 rounded-lg border border-white/20 bg-black/70 px-2 py-1 text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
                           />
                           <button
                             type="submit"
                             className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
                           >
-                            Classer
+                            {tUi("classer_12dy9ad")}
                           </button>
                         </form>
 
@@ -3861,11 +3905,11 @@ export function PowerConsensusSection({
                           <button
                             type="button"
                             onClick={() => setDuelChallenger(entry)}
-                            title="Placer automatiquement par duels A vs B"
+                            title={tUi("placer_automatiquement_par_q04yqg3")}
                             className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 text-[11px] font-black text-amber-200 hover:bg-amber-500/30"
                           >
                             <Swords className="h-3 w-3" />
-                            Duel A vs B
+                            {tUi("duel_a_vs_b_sl0ebgq")}
                           </button>
                           <button
                             type="button"
@@ -3873,7 +3917,7 @@ export function PowerConsensusSection({
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"
                           >
                             <Eye className="h-3 w-3" />
-                            Réintégrer
+                            {tUi("reintegrer_2fy30cx")}
                           </button>
                         </div>
                       </div>
@@ -3892,11 +3936,13 @@ export function PowerConsensusSection({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Modifier une entrée du classement"
+          aria-label={tUi("modifier_une_entree_du_cla_3sknxcu")}
         >
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-black text-white">Modifier : {editingEntry.name}</h3>
+              <h3 className="text-base font-black text-white">
+                {tUi("modifier_2349hpd")} {editingEntry.name}
+              </h3>
               <button
                 type="button"
                 onClick={() => setEditingEntry(null)}
@@ -3915,7 +3961,9 @@ export function PowerConsensusSection({
             >
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Nom du personnage</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("nom_du_personnage_2f5tzoz")}
+                  </span>
                   <input
                     required
                     value={editingEntry.name}
@@ -3925,7 +3973,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Forme / Version</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("forme_version_7g6bgl3")}
+                  </span>
                   <input
                     value={editingEntry.formLabel}
                     onChange={(ev) =>
@@ -3938,7 +3988,7 @@ export function PowerConsensusSection({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Saga</span>
+                  <span className="font-semibold text-white/80">{tUi("saga_3562mtn")}</span>
                   <select
                     value={editingEntry.sagaId}
                     onChange={(ev) =>
@@ -3959,7 +4009,7 @@ export function PowerConsensusSection({
 
                 <label className="block space-y-1">
                   <span className="font-semibold text-white/80">
-                    Puissance officielle (optionnel)
+                    {tUi("puissance_officielle_optio_1eo9x37")}
                   </span>
                   <input
                     value={editingEntry.officialPowerNote ?? ""}
@@ -3969,7 +4019,7 @@ export function PowerConsensusSection({
                         officialPowerNote: ev.target.value || undefined,
                       })
                     }
-                    placeholder="ex. 150 000 000 (Daizenshuu 7)"
+                    placeholder={tUi("ex_150_000_000_daizenshuu__1rwi0od")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
                   />
                 </label>
@@ -3977,7 +4027,9 @@ export function PowerConsensusSection({
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Tier PWS (0 → 11-C)</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("tier_pws_0_11_c_17izhl3")}
+                  </span>
                   <select
                     value={editingEntry.tierId ?? deriveDefaultTierId(editingEntry)}
                     onChange={(ev) =>
@@ -3997,7 +4049,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Vitesse de combat</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("vitesse_de_combat_1ychjp4")}
+                  </span>
                   <select
                     value={editingEntry.speedTier ?? "MFTL+"}
                     onChange={(ev) =>
@@ -4025,15 +4079,17 @@ export function PowerConsensusSection({
                     }
                     className="h-4 w-4 accent-emerald-400"
                   />
-                  <span>Ex-æquo (=)</span>
+                  <span>{tUi("ex_quo_2kkfj20")}</span>
                 </label>
               </div>
 
               {hasOfficialNumericBp(editingEntry.officialPowerNote) ? (
                 <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
-                  <strong>BP officiel verrouillé ({editingEntry.officialPowerNote}) :</strong> la
-                  fonction d&apos;écart relatif hypothétique s&apos;active uniquement lorsqu&apos;un
-                  personnage n&apos;a pas de puissance officielle chiffrée.
+                  <strong>
+                    {tUi("bp_officiel_verrouille_2utnb3m")}
+                    {editingEntry.officialPowerNote}) :
+                  </strong>{" "}
+                  {tUi("la_fonction_d_ecart_relati_1dhq0m2")}
                 </div>
               ) : (
                 <div className="space-y-3 rounded-xl border border-amber-400/30 bg-amber-500/[0.06] p-3">
@@ -4075,7 +4131,7 @@ export function PowerConsensusSection({
                         {/* Live preview header */}
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-amber-200">
-                            Comparaison de puissance{" "}
+                            {tUi("comparaison_de_puissance_12f005t")}{" "}
                             {activeTarget
                               ? `par rapport à ${activeTarget.name} (#${activeTarget.rank})`
                               : "(sans BP officiel)"}
@@ -4102,8 +4158,7 @@ export function PowerConsensusSection({
                         <div className="space-y-1.5 rounded-lg border border-cyan-400/25 bg-black/45 p-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[11px] font-bold text-cyan-200">
-                              @ Personnage comparé (juste en dessous ou n&apos;importe quel
-                              personnage)
+                              {tUi("personnage_compare_juste_e_22empdp")}
                             </span>
                             {editingEntry.gapTargetId && (
                               <button
@@ -4118,19 +4173,21 @@ export function PowerConsensusSection({
                                 }}
                                 className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-white/75 hover:text-white"
                               >
-                                Revenir au rang en dessous
+                                {tUi("revenir_au_rang_en_dessous_ksp03q3")}
                               </button>
                             )}
                           </div>
                           <div className="grid gap-1.5 sm:grid-cols-2">
                             <input
+                              aria-label={tUi("mentionner_un_perso_ex_gok_3jl90n5")}
                               type="text"
                               value={gapTargetQuery}
                               onChange={(ev) => setGapTargetQuery(ev.target.value)}
-                              placeholder="Mentionner un perso (ex. Goku Base, Freezer 100%, #12)…"
+                              placeholder={tUi("mentionner_un_perso_ex_gok_3jl90n5")}
                               className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
                             />
                             <select
+                              aria-label={tUi("a11y_select_field")}
                               value={editingEntry.gapTargetId ?? ""}
                               onChange={(ev) =>
                                 setEditingEntry({
@@ -4170,7 +4227,8 @@ export function PowerConsensusSection({
                                 : "border-white/15 bg-black/50 text-white/75 hover:border-amber-400/50"
                             }`}
                           >
-                            ▲ Plus fort que {activeTarget ? activeTarget.name : "la cible"}
+                            {tUi("plus_fort_que_hpxj4hh")}{" "}
+                            {activeTarget ? activeTarget.name : "la cible"}
                           </button>
                           <button
                             type="button"
@@ -4186,7 +4244,8 @@ export function PowerConsensusSection({
                                 : "border-white/15 bg-black/50 text-white/75 hover:border-sky-400/50"
                             }`}
                           >
-                            ▼ Moins fort que {activeTarget ? activeTarget.name : "la cible"}
+                            {tUi("moins_fort_que_3v1v1f0")}{" "}
+                            {activeTarget ? activeTarget.name : "la cible"}
                           </button>
                         </div>
 
@@ -4240,7 +4299,7 @@ export function PowerConsensusSection({
                             }
                             className="rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1 text-[10px] text-white/60 hover:text-white"
                           >
-                            Réinitialiser (Auto)
+                            {tUi("reinitialiser_auto_v6v4y7c")}
                           </button>
                         </div>
 
@@ -4248,7 +4307,7 @@ export function PowerConsensusSection({
                         <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/40 p-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[11px] font-bold text-white/85">
-                              Niveau de certitude (affiché juste à côté de la pastille)
+                              {tUi("niveau_de_certitude_affich_d55g58d")}
                             </span>
                             {previewConf && (
                               <span className="text-[10px] text-white/55">{previewConf.desc}</span>
@@ -4293,9 +4352,10 @@ export function PowerConsensusSection({
 
                         <div className="grid gap-2 sm:grid-cols-2">
                           <input
+                            aria-label={tUi("libre_12_2_5_25_3_0_5_37dqshg")}
                             type="text"
                             key={`gap-free-${editingEntry.id}-${direction}-${editingEntry.gapOverNext ?? ""}`}
-                            placeholder="Libre : +12%, ×2.5, -25%, ÷3, 0.5"
+                            placeholder={tUi("libre_12_2_5_25_3_0_5_37dqshg")}
                             defaultValue={
                               editingEntry.gapOverNext
                                 ? direction === "weaker"
@@ -4329,6 +4389,7 @@ export function PowerConsensusSection({
                             className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
                           />
                           <input
+                            aria-label={tUi("precision_courte_ex_multip_1rlotvw")}
                             type="text"
                             value={editingEntry.gapNote ?? ""}
                             onChange={(ev) =>
@@ -4337,7 +4398,7 @@ export function PowerConsensusSection({
                                 gapNote: ev.target.value || undefined,
                               })
                             }
-                            placeholder="Précision courte (ex. multiplicateur SSJ2 = ×2 SSJ1)"
+                            placeholder={tUi("precision_courte_ex_multip_1rlotvw")}
                             className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
                           />
                         </div>
@@ -4350,7 +4411,7 @@ export function PowerConsensusSection({
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
                   <span className="font-semibold text-white/80">
-                    Nom du bloc Ex-æquo (optionnel)
+                    {tUi("nom_du_bloc_ex_quo_optionn_eu1accj")}
                   </span>
                   <input
                     value={editingEntry.tieGroupLabel ?? ""}
@@ -4360,14 +4421,14 @@ export function PowerConsensusSection({
                         tieGroupLabel: ev.target.value || undefined,
                       })
                     }
-                    placeholder="ex. Palier des 12 Anges"
+                    placeholder={tUi("ex_palier_des_12_anges_ejxnq6n")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
                   />
                 </label>
 
                 <label className="block space-y-1">
                   <span className="font-semibold text-white/80">
-                    Slug dossier FAQ associé (optionnel)
+                    {tUi("slug_dossier_faq_associe_o_sny81ze")}
                   </span>
                   <input
                     value={editingEntry.faqSlug ?? ""}
@@ -4377,7 +4438,7 @@ export function PowerConsensusSection({
                         faqSlug: ev.target.value || undefined,
                       })
                     }
-                    placeholder="ex. kid-buu-ennemi-plus-terrifiant"
+                    placeholder={tUi("ex_kid_buu_ennemi_plus_ter_m2n99aj")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-fuchsia-400 focus:outline-none"
                   />
                 </label>
@@ -4386,15 +4447,17 @@ export function PowerConsensusSection({
               <div className="space-y-2 rounded-xl border border-white/12 bg-black/45 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-white/90">
-                    Exploits &amp; Attributs (liste à cocher · {(editingEntry.feats ?? []).length}{" "}
-                    coché{(editingEntry.feats ?? []).length > 1 ? "s" : ""})
+                    {tUi("exploits_attributs_liste_a_2ibr5sm")} {(editingEntry.feats ?? []).length}{" "}
+                    {tUi("coche_3he4biu")}
+                    {(editingEntry.feats ?? []).length > 1 ? tUi("s_nvxhlyt") : ""})
                   </span>
                   <div className="flex items-center gap-2">
                     <input
+                      aria-label={tUi("filtrer_la_liste_2bd8yqj")}
                       type="text"
                       value={featSearch}
                       onChange={(ev) => setFeatSearch(ev.target.value)}
-                      placeholder="Filtrer la liste..."
+                      placeholder={tUi("filtrer_la_liste_2bd8yqj")}
                       className="w-36 rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
                     />
                     {(editingEntry.feats ?? []).length > 0 && (
@@ -4403,7 +4466,7 @@ export function PowerConsensusSection({
                         onClick={() => setEditingEntry({ ...editingEntry, feats: [] })}
                         className="rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1 text-[10px] font-bold text-white/70 hover:text-rose-200"
                       >
-                        Tout décocher
+                        {tUi("tout_decocher_3a0vejh")}
                       </button>
                     )}
                   </div>
@@ -4472,14 +4535,15 @@ export function PowerConsensusSection({
                     }
                     className="h-4 w-4 accent-rose-400"
                   />
-                  <span>À revérifier (privé)</span>
+                  <span>{tUi("a_reverifier_prive_2p8df9d")}</span>
                 </label>
                 <input
+                  aria-label={tUi("note_privee_admin_visible__1a1r312")}
                   value={editingEntry.reviewNote ?? ""}
                   onChange={(ev) =>
                     setEditingEntry({ ...editingEntry, reviewNote: ev.target.value || undefined })
                   }
-                  placeholder="Note privée Admin (visible uniquement par toi)..."
+                  placeholder={tUi("note_privee_admin_visible__1a1r312")}
                   className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-rose-400 focus:outline-none"
                 />
               </div>
@@ -4487,11 +4551,13 @@ export function PowerConsensusSection({
               <div className="space-y-2 rounded-xl border border-cyan-400/25 bg-cyan-500/[0.05] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-cyan-200">
-                    Illustration du personnage (import sans limite de taille + rognage)
+                    {tUi("illustration_du_personnage_61o2j81")}
                   </span>
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/55 bg-cyan-500/20 px-3 py-1.5 text-[11px] font-black text-cyan-100 transition hover:bg-cyan-500/35">
                     <Upload className="h-3.5 w-3.5" />
-                    {uploadingImage ? "Envoi en cours..." : "Importer & Rogner"}
+                    {uploadingImage
+                      ? tUi("envoi_en_cours_1xlz5pk")
+                      : tUi("importer_rogner_q4jeggd")}
                     <input
                       type="file"
                       accept={ADMIN_IMAGE_ACCEPT}
@@ -4513,7 +4579,7 @@ export function PowerConsensusSection({
                 <div className="grid gap-3 sm:grid-cols-[1fr_5rem] sm:items-end">
                   <label className="block space-y-1">
                     <span className="font-semibold text-white/75">
-                      Ou URL directe (Wiki, Dokkan, Legends ou perso)
+                      {tUi("ou_url_directe_wiki_dokkan_vnaxou8")}
                     </span>
                     <input
                       value={editingEntry.imageUrl ?? ""}
@@ -4524,7 +4590,7 @@ export function PowerConsensusSection({
                           imageOrigin: ev.target.value ? "custom" : editingEntry.imageOrigin,
                         })
                       }
-                      placeholder="https://..."
+                      placeholder={tUi("https_2xg8pym")}
                       className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
                     />
                   </label>
@@ -4533,7 +4599,7 @@ export function PowerConsensusSection({
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={editingEntry.imageUrl}
-                        alt="Aperçu"
+                        alt={tUi("apercu_3d65ibd")}
                         className="h-full w-full object-cover object-top"
                       />
                     )}
@@ -4542,7 +4608,7 @@ export function PowerConsensusSection({
               </div>
 
               <label className="block space-y-1">
-                <span className="font-semibold text-white/80">Justification</span>
+                <span className="font-semibold text-white/80">{tUi("justification_11sepfq")}</span>
                 <textarea
                   rows={3}
                   value={editingEntry.justification}
@@ -4555,7 +4621,7 @@ export function PowerConsensusSection({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Source</span>
+                  <span className="font-semibold text-white/80">{tUi("source_rj3u93j")}</span>
                   <input
                     value={editingEntry.source}
                     onChange={(ev) => setEditingEntry({ ...editingEntry, source: ev.target.value })}
@@ -4564,7 +4630,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Slug Fiche Wiki</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("slug_fiche_wiki_278eays")}
+                  </span>
                   <input
                     value={editingEntry.wikiSlug}
                     onChange={(ev) =>
@@ -4583,7 +4651,7 @@ export function PowerConsensusSection({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 font-bold text-rose-200 hover:bg-rose-500/25"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Supprimer
+                    {tUi("supprimer_1zrb1qp")}
                   </button>
                 ) : (
                   <button
@@ -4598,7 +4666,7 @@ export function PowerConsensusSection({
                     ) : (
                       <EyeOff className="h-3.5 w-3.5" />
                     )}
-                    {editingEntry.hidden ? "Réafficher" : "Masquer"}
+                    {editingEntry.hidden ? tUi("reafficher_1z140mg") : tUi("masquer_2u1g7j4")}
                   </button>
                 )}
 
@@ -4608,13 +4676,13 @@ export function PowerConsensusSection({
                     onClick={() => setEditingEntry(null)}
                     className="rounded-xl border border-white/15 px-3.5 py-2 font-semibold text-white/75 hover:text-white"
                   >
-                    Annuler
+                    {tUi("annuler_3e4yvwb")}
                   </button>
                   <button
                     type="submit"
                     className="rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 font-black text-black hover:brightness-110"
                   >
-                    Appliquer
+                    {tUi("appliquer_hxnuckm")}
                   </button>
                 </div>
               </div>
@@ -4629,12 +4697,12 @@ export function PowerConsensusSection({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Modifier une Saga"
+          aria-label={tUi("modifier_une_saga_3mdvc7h")}
         >
           <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-base font-black text-white">
-                Modifier la Saga : {editingSaga.shortLabel}
+                {tUi("modifier_la_saga_1yjixn2")} {editingSaga.shortLabel}
               </h3>
               <button
                 type="button"
@@ -4653,7 +4721,7 @@ export function PowerConsensusSection({
               className="mt-4 space-y-3.5 text-xs"
             >
               <label className="block space-y-1">
-                <span className="font-semibold text-white/80">Badge court</span>
+                <span className="font-semibold text-white/80">{tUi("badge_court_3b7mi0b")}</span>
                 <input
                   required
                   value={editingSaga.shortLabel}
@@ -4663,7 +4731,7 @@ export function PowerConsensusSection({
               </label>
 
               <label className="block space-y-1">
-                <span className="font-semibold text-white/80">Titre complet</span>
+                <span className="font-semibold text-white/80">{tUi("titre_complet_13jrcsr")}</span>
                 <input
                   required
                   value={editingSaga.title}
@@ -4673,7 +4741,7 @@ export function PowerConsensusSection({
               </label>
 
               <label className="block space-y-1">
-                <span className="font-semibold text-white/80">Sous-titre</span>
+                <span className="font-semibold text-white/80">{tUi("sous_titre_k1odez7")}</span>
                 <textarea
                   rows={2}
                   value={editingSaga.subtitle}
@@ -4683,9 +4751,12 @@ export function PowerConsensusSection({
               </label>
 
               <div className="space-y-2">
-                <span className="font-semibold text-white/80">Couleur d&apos;accent</span>
+                <span className="font-semibold text-white/80">
+                  {tUi("couleur_d_accent_dgbytbf")}
+                </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
+                    aria-label={tUi("a11y_input_field")}
                     type="color"
                     value={editingSaga.accentHex}
                     onChange={(ev) =>
@@ -4704,7 +4775,7 @@ export function PowerConsensusSection({
                           : "border-transparent"
                       }`}
                       style={{ backgroundColor: hex }}
-                      aria-label={`Choisir la couleur ${hex}`}
+                      aria-label={tUi("choisir_la_couleur_p0_19450bh", { p0: hex })}
                     />
                   ))}
                 </div>
@@ -4716,13 +4787,13 @@ export function PowerConsensusSection({
                   onClick={() => setEditingSaga(null)}
                   className="rounded-xl border border-white/15 px-3.5 py-2 font-semibold text-white/75 hover:text-white"
                 >
-                  Annuler
+                  {tUi("annuler_3e4yvwb")}
                 </button>
                 <button
                   type="submit"
                   className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-2 font-black text-black hover:brightness-110"
                 >
-                  Appliquer
+                  {tUi("appliquer_hxnuckm")}
                 </button>
               </div>
             </form>
@@ -4736,12 +4807,12 @@ export function PowerConsensusSection({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Ajouter un personnage ou une forme au classement"
+          aria-label={tUi("ajouter_un_personnage_ou_u_1lox9gl")}
         >
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10121c] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-base font-black text-white">
-                Ajouter un personnage / une forme au classement
+                {tUi("ajouter_un_personnage_une__2qly5iv")}
               </h3>
               <button
                 type="button"
@@ -4755,24 +4826,26 @@ export function PowerConsensusSection({
             <form onSubmit={handleCreateCustomEntry} className="mt-4 space-y-3.5 text-xs">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Nom *</span>
+                  <span className="font-semibold text-white/80">{tUi("nom_2dvmtqp")}</span>
                   <input
                     required
                     value={newEntryForm.name}
                     onChange={(ev) => setNewEntryForm({ ...newEntryForm, name: ev.target.value })}
-                    placeholder="ex. Son Goku Super Saiyan God"
+                    placeholder={tUi("ex_son_goku_super_saiyan_g_1lgxbwt")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Forme / Version</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("forme_version_7g6bgl3")}
+                  </span>
                   <input
                     value={newEntryForm.formLabel}
                     onChange={(ev) =>
                       setNewEntryForm({ ...newEntryForm, formLabel: ev.target.value })
                     }
-                    placeholder="ex. Battle of Gods · Rituel"
+                    placeholder={tUi("ex_battle_of_gods_rituel_2fccq8r")}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
                   />
                 </label>
@@ -4780,7 +4853,7 @@ export function PowerConsensusSection({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Saga</span>
+                  <span className="font-semibold text-white/80">{tUi("saga_3562mtn")}</span>
                   <select
                     value={newEntryForm.sagaId}
                     onChange={(ev) =>
@@ -4801,7 +4874,7 @@ export function PowerConsensusSection({
 
                 <label className="block space-y-1">
                   <span className="font-semibold text-white/80">
-                    Puissance officielle (optionnel)
+                    {tUi("puissance_officielle_optio_1eo9x37")}
                   </span>
                   <input
                     value={newEntryForm.officialPowerNote}
@@ -4816,11 +4889,13 @@ export function PowerConsensusSection({
               <div className="space-y-2 rounded-xl border border-fuchsia-400/25 bg-fuchsia-500/[0.05] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-fuchsia-200">
-                    Illustration (import sans limite de taille + rognage)
+                    {tUi("illustration_import_sans_l_uebj6b4")}
                   </span>
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-fuchsia-400/55 bg-fuchsia-500/20 px-3 py-1.5 text-[11px] font-black text-fuchsia-100 transition hover:bg-fuchsia-500/35">
                     <Upload className="h-3.5 w-3.5" />
-                    {uploadingImage ? "Envoi en cours..." : "Importer & Rogner"}
+                    {uploadingImage
+                      ? tUi("envoi_en_cours_1xlz5pk")
+                      : tUi("importer_rogner_q4jeggd")}
                     <input
                       type="file"
                       accept={ADMIN_IMAGE_ACCEPT}
@@ -4841,13 +4916,15 @@ export function PowerConsensusSection({
                 )}
                 <div className="grid gap-3 sm:grid-cols-[1fr_4.5rem] sm:items-end">
                   <label className="block space-y-1">
-                    <span className="font-semibold text-white/75">Ou URL d&apos;image</span>
+                    <span className="font-semibold text-white/75">
+                      {tUi("ou_url_d_image_eiprpfk")}
+                    </span>
                     <input
                       value={newEntryForm.imageUrl}
                       onChange={(ev) =>
                         setNewEntryForm({ ...newEntryForm, imageUrl: ev.target.value })
                       }
-                      placeholder="https://..."
+                      placeholder={tUi("https_2xg8pym")}
                       className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white focus:border-fuchsia-400 focus:outline-none"
                     />
                   </label>
@@ -4856,7 +4933,7 @@ export function PowerConsensusSection({
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={newEntryForm.imageUrl}
-                        alt="Aperçu"
+                        alt={tUi("apercu_3d65ibd")}
                         className="h-full w-full object-cover object-top"
                       />
                     )}
@@ -4865,7 +4942,7 @@ export function PowerConsensusSection({
               </div>
 
               <label className="block space-y-1">
-                <span className="font-semibold text-white/80">Justification</span>
+                <span className="font-semibold text-white/80">{tUi("justification_11sepfq")}</span>
                 <textarea
                   rows={3}
                   value={newEntryForm.justification}
@@ -4878,7 +4955,7 @@ export function PowerConsensusSection({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Source</span>
+                  <span className="font-semibold text-white/80">{tUi("source_rj3u93j")}</span>
                   <input
                     value={newEntryForm.source}
                     onChange={(ev) => setNewEntryForm({ ...newEntryForm, source: ev.target.value })}
@@ -4887,7 +4964,9 @@ export function PowerConsensusSection({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="font-semibold text-white/80">Slug Fiche Wiki</span>
+                  <span className="font-semibold text-white/80">
+                    {tUi("slug_fiche_wiki_278eays")}
+                  </span>
                   <input
                     value={newEntryForm.wikiSlug}
                     onChange={(ev) =>
@@ -4904,13 +4983,13 @@ export function PowerConsensusSection({
                   onClick={() => setAddingCustom(false)}
                   className="rounded-xl border border-white/15 px-3.5 py-2 font-semibold text-white/75 hover:text-white"
                 >
-                  Annuler
+                  {tUi("annuler_3e4yvwb")}
                 </button>
                 <button
                   type="submit"
                   className="rounded-xl bg-gradient-to-r from-fuchsia-400 to-cyan-400 px-4 py-2 font-black text-black hover:brightness-110"
                 >
-                  Ajouter au classement
+                  {tUi("ajouter_au_classement_2mbiqyf")}
                 </button>
               </div>
             </form>
@@ -4945,15 +5024,15 @@ export function PowerConsensusSection({
       {/* ── FLOATING QUICK-JUMP RAIL (#19) ── */}
       {!presentationMode && (
         <nav
-          aria-label="Navigation rapide Paliers"
+          aria-label={tUi("navigation_rapide_paliers_yefa0v7")}
           className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1 rounded-2xl border border-white/12 bg-[#0b0d17]/90 p-1.5 shadow-2xl backdrop-blur-md 2xl:flex"
         >
           <a
             href="#power-consensus"
-            title="Haut de page"
+            title={tUi("haut_de_page_1npljer")}
             className="rounded-lg px-2 py-1 text-center text-[10px] font-black text-white/70 hover:bg-white/10 hover:text-white"
           >
-            TOP
+            {tUi("top_1sqdc6p")}
           </a>
           {PWS_MAJOR_TIER_GROUPS.slice(1, 10).map((t) => (
             <button

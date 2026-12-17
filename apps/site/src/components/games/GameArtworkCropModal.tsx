@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 
 export interface ArtworkCropConfig {
@@ -36,6 +37,7 @@ export function GameArtworkCropModal({
   onReset: () => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const hasDualArt =
     Boolean(isTagSwitch && tagImageUrl) || Boolean(tagImageUrl) || Boolean(initialCrop?.customUrl2);
 
@@ -137,7 +139,7 @@ export function GameArtworkCropModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Recadrer l'illustration de ${unitName}`}
+      aria-label={tUi("recadrer_l_illustration_de_1s6vc5q", { p0: unitName })}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-4"
       onClick={onClose}
     >
@@ -149,8 +151,8 @@ export function GameArtworkCropModal({
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
               {hasDualArt
-                ? "Recadrage Tag Switch (2 Artworks indépendants)"
-                : "Recadrage & Illustration en fondu"}
+                ? tUi("recadrage_tag_switch_2_art_3hzzgr0")
+                : tUi("recadrage_illustration_en__2qzur72")}
             </p>
             <h3 className="truncate text-base font-extrabold text-white">{unitName}</h3>
           </div>
@@ -174,7 +176,8 @@ export function GameArtworkCropModal({
                   activeArt === 1 ? "bg-amber-400 text-zinc-950" : "text-zinc-300 hover:text-white"
                 }`}
               >
-                Artwork 1 ({swapped ? "Droite" : "Gauche"})
+                {tUi("artwork_1_cn2lue5")}
+                {swapped ? tUi("droite_288j2aj") : tUi("gauche_3arvjc0")})
               </button>
               <button
                 type="button"
@@ -183,7 +186,8 @@ export function GameArtworkCropModal({
                   activeArt === 2 ? "bg-sky-400 text-zinc-950" : "text-zinc-300 hover:text-white"
                 }`}
               >
-                Artwork 2 ({swapped ? "Gauche" : "Droite"})
+                {tUi("artwork_2_9tcyak6")}
+                {swapped ? tUi("gauche_3arvjc0") : tUi("droite_288j2aj")})
               </button>
             </div>
             <button
@@ -195,7 +199,7 @@ export function GameArtworkCropModal({
                   : "border-sky-400/45 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25"
               }`}
             >
-              ⇄ Intervertir les 2
+              {tUi("intervertir_les_2_2ilkgph")}
             </button>
           </div>
         )}
@@ -255,7 +259,7 @@ export function GameArtworkCropModal({
               </>
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-zinc-500">
-                Aucune illustration — importe ou colle une URL ci-dessous
+                {tUi("aucune_illustration_import_bveoxop")}
               </div>
             )}
 
@@ -268,7 +272,7 @@ export function GameArtworkCropModal({
             </div>
           </div>
           <span className="text-[10px] text-zinc-400">
-            Astuce : glisse directement sur l&apos;aperçu ou utilise les curseurs ci-dessous.
+            {tUi("astuce_glisse_directement__ib2b9mp")}
           </span>
         </div>
 
@@ -277,7 +281,7 @@ export function GameArtworkCropModal({
           <label className="block space-y-1">
             <div className="flex justify-between text-zinc-300">
               <span>
-                Position horizontale (X)
+                {tUi("position_horizontale_x_my2kyc2")}
                 {hasDualArt ? ` — Artwork ${activeArt}` : ""}
               </span>
               <span className="font-mono font-bold text-amber-300">{curX}%</span>
@@ -294,7 +298,7 @@ export function GameArtworkCropModal({
           <label className="block space-y-1">
             <div className="flex justify-between text-zinc-300">
               <span>
-                Position verticale (Y)
+                {tUi("position_verticale_y_1v5636a")}
                 {hasDualArt ? ` — Artwork ${activeArt}` : ""}
               </span>
               <span className="font-mono font-bold text-amber-300">{curY}%</span>
@@ -310,7 +314,10 @@ export function GameArtworkCropModal({
           </label>
           <label className="block space-y-1">
             <div className="flex justify-between text-zinc-300">
-              <span>Zoom{hasDualArt ? ` — Artwork ${activeArt}` : ""}</span>
+              <span>
+                {tUi("zoom_30ojqxx")}
+                {hasDualArt ? ` — Artwork ${activeArt}` : ""}
+              </span>
               <span className="font-mono font-bold text-amber-300">{curZoom}%</span>
             </div>
             <input
@@ -327,19 +334,20 @@ export function GameArtworkCropModal({
         {/* Custom URL or image upload for active artwork */}
         <div className="space-y-2">
           <label className="block text-[11px] font-bold text-zinc-300">
-            Remplacer {hasDualArt ? `l'Artwork ${activeArt}` : "l'illustration"} (URL ou fichier
-            image)
+            {tUi("remplacer_32juooj")} {hasDualArt ? `l'Artwork ${activeArt}` : "l'illustration"}{" "}
+            {tUi("url_ou_fichier_image_36gvx24")}
           </label>
           <input
+            aria-label={tUi("https_laisser_vide_pour_ga_2me5s0f")}
             type="url"
             value={curCustomUrl.startsWith("data:") ? "" : curCustomUrl}
             onChange={(e) => setCurCustomUrl(e.target.value)}
-            placeholder="https://… (laisser vide pour garder l'artwork officiel)"
+            placeholder={tUi("https_laisser_vide_pour_ga_2me5s0f")}
             className="min-h-10 w-full rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white"
           />
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25">
-              <span>📁 Importer une image</span>
+              <span>{tUi("importer_une_image_1gxr6ll")}</span>
               <input type="file" accept="image/*" onChange={handleFileUpload} className="sr-only" />
             </label>
             {curCustomUrl && (
@@ -348,7 +356,7 @@ export function GameArtworkCropModal({
                 onClick={() => setCurCustomUrl("")}
                 className="min-h-9 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 text-xs font-bold text-rose-200 cursor-pointer"
               >
-                Retirer image perso
+                {tUi("retirer_image_perso_12z1rvj")}
               </button>
             )}
           </div>
@@ -364,7 +372,7 @@ export function GameArtworkCropModal({
             }}
             className="min-h-10 rounded-xl border border-white/15 px-3.5 text-xs font-semibold text-zinc-300 hover:border-rose-400 hover:text-rose-200 cursor-pointer"
           >
-            Réinitialiser
+            {tUi("reinitialiser_3cmmgda")}
           </button>
           <div className="flex items-center gap-2">
             <button
@@ -372,7 +380,7 @@ export function GameArtworkCropModal({
               onClick={onClose}
               className="min-h-10 rounded-xl border border-white/15 px-3.5 text-xs font-semibold text-zinc-300 cursor-pointer"
             >
-              Annuler
+              {tUi("annuler_3e4yvwb")}
             </button>
             <button
               type="button"
@@ -396,7 +404,7 @@ export function GameArtworkCropModal({
               }}
               className="min-h-10 rounded-xl bg-amber-400 px-4 text-xs font-extrabold text-zinc-950 hover:bg-amber-300 cursor-pointer"
             >
-              ✓ Appliquer le recadrage
+              {tUi("appliquer_le_recadrage_124ux8z")}
             </button>
           </div>
         </div>

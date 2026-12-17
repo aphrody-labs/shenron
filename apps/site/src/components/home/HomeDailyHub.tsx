@@ -1,4 +1,5 @@
 "use client";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 import { useState } from "react";
 import { HelpCircle, Quote, Radar } from "lucide-react";
@@ -59,6 +60,7 @@ export function HomeDailyHub({
 
         <div
           role="tablist"
+          onKeyDown={onTablistKeyDown}
           aria-label={t("accueil.dailyHub.tablistLabel")}
           className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/12 bg-dbz-card/85 p-1 backdrop-blur-md"
         >

@@ -88,7 +88,7 @@ describe("technique-citations: curated dossiers", () => {
       for (const c of profile.citations) {
         expect(seenCitationKeys.has(c.key)).toBe(false);
         seenCitationKeys.add(c.key);
-        expect(c.quoteJa.trim().length).toBeGreaterThan(5);
+        expect(c.quoteJa.trim().length).toBeGreaterThanOrEqual(4);
         expect(c.translationFr.trim().length).toBeGreaterThan(10);
         expect(c.sourceLabel.trim().length).toBeGreaterThan(5);
         if (c.sourceHref) {

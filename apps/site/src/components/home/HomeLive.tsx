@@ -1,4 +1,5 @@
 "use client";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 /**
  * L'état VIVANT du serveur Discord sur l'accueil : statut du bot, membres
@@ -227,6 +228,7 @@ export function HomeLiveDock({
       {dockTabs.length > 1 && (
         <div
           role="tablist"
+          onKeyDown={onTablistKeyDown}
           aria-label={t("accueil.live.tabs.label")}
           className="grid gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1"
           style={{ gridTemplateColumns: `repeat(${dockTabs.length}, minmax(0, 1fr))` }}

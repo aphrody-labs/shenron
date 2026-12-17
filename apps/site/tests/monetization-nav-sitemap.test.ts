@@ -22,20 +22,17 @@ describe("monetization, billing & member navigation consolidation", () => {
     expect(isPathPublic("/donations", { openKeys: [], access: {} })).toBe(true);
   });
 
-  test("includes /vip and /donations in sitemapDestinations, publicShellJourneys, and mobile destinations", () => {
+  test("includes /vip in sitemapDestinations, publicShellJourneys, and mobile destinations (donations merged into /vip)", () => {
     const sitemapHrefs = sitemapDestinations().map((dest) => dest.href);
     expect(sitemapHrefs).toContain("/vip");
-    expect(sitemapHrefs).toContain("/donations");
 
     const shellHrefs = publicShellJourneys(null).flatMap((journey) =>
       journey.items.map((item) => item.href),
     );
     expect(shellHrefs).toContain("/vip");
-    expect(shellHrefs).toContain("/donations");
 
     const mobileHrefs = MOBILE_MORE_DESTINATIONS.map((dest) => dest.href);
     expect(mobileHrefs).toContain("/vip");
-    expect(mobileHrefs).toContain("/donations");
   });
 
   test("exposes /account/billing and /watchlist in the member space journey of the site map", () => {

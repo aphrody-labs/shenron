@@ -1,4 +1,5 @@
 "use client";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -57,6 +58,7 @@ export function HomeUniverseTabs({
           {tabs.length > 1 && (
             <div
               role="tablist"
+              onKeyDown={onTablistKeyDown}
               aria-label={t("accueil.universeTabs.tablistLabel")}
               className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/12 bg-dbz-card/85 p-1 backdrop-blur-md"
             >

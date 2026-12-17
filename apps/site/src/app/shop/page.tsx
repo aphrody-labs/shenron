@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { getShenronShopCatalog } from "@/lib/shenron";
 import { ogMeta } from "@/lib/og";
 import { ShopGrid } from "./ShopGrid";
@@ -23,7 +24,7 @@ export default async function ShopPage() {
   const { items, economy } = await getShenronShopCatalog();
 
   return (
-    <div className="mx-auto max-w-[var(--shell-max,1180px)] px-[var(--shell-pad,1.5rem)] py-6 md:py-10">
+    <PageShell width="wide" rhythm="tight">
       {items.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-dbz-card p-12 text-center">
           <h1 className="font-saiyan text-4xl text-white">
@@ -36,6 +37,6 @@ export default async function ShopPage() {
       ) : (
         <ShopGrid items={items} economy={economy} />
       )}
-    </div>
+    </PageShell>
   );
 }

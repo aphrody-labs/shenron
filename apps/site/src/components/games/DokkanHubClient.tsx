@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -92,11 +93,12 @@ function fmtStat(n: number): string {
 }
 
 function DokkanPotentialStar({ dupePct }: { dupePct: number }) {
+  const tUi = useTranslations("uiInline");
   const paths = dupePct >= 100 ? 4 : dupePct >= 90 ? 3 : dupePct >= 79 ? 2 : dupePct >= 69 ? 1 : 0;
   return (
     <span
       className="inline-flex items-center gap-0.5 text-[10px] font-black leading-none drop-shadow"
-      title={`Potentiel ${dupePct}% (${paths}/4 doublons)`}
+      title={tUi("potentiel_p0_p1_4_doublons_252lcco", { p0: dupePct, p1: paths })}
     >
       <span className={dupePct >= 100 ? "rainbow-star text-xs" : "dbl-star-gold text-xs"}>★</span>
       <span className={dupePct >= 100 ? "rainbow-star" : "text-amber-200"}>{dupePct}%</span>
@@ -105,6 +107,7 @@ function DokkanPotentialStar({ dupePct }: { dupePct: number }) {
 }
 
 export function DokkanHubClient({ initialAuthenticated, initialState, roster }: Props) {
+  const tUi = useTranslations("uiInline");
   const [catalogUnits, setCatalogUnits] = useState<DokkanUnit[]>(() =>
     roster && roster.length > 0 ? roster : [...DOKKAN_ROSTER],
   );
@@ -465,8 +468,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
     void exportTeamBannerPng({
       game: "dokkan",
       teamName,
-      headlineMetric: `${analysis.covered200}/6 à 200 % · PV ${analysis.totalTeamHp.toLocaleString("fr-FR")}`,
-      subMetric: `Liens/duo : ${analysis.avgLinksPerPair} · Score ${analysis.totalScore.toLocaleString("fr-FR")}`,
+      headlineMetric: `${analysis.covered200}/6 à 200 % · PV ${analysis.totalTeamHp.toLocaleString()}`,
+      subMetric: `Liens/duo : ${analysis.avgLinksPerPair} · Score ${analysis.totalScore.toLocaleString()}`,
       cards: slots.map((uid, idx) => {
         const u = uid ? unitMap[uid] : null;
         if (!u) {
@@ -812,12 +815,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         />
         {(unit.sezaAvailable || entry?.seza) && (
           <span className="hidden sm:inline rounded bg-amber-400/95 px-1 py-0.5 text-[8px] font-black text-zinc-950 leading-none">
-            SEZA
+            {tUi("seza_2hcfyqx")}
           </span>
         )}
         {!unit.sezaAvailable && (unit.ezaAvailable || entry?.eza) && (
           <span className="hidden sm:inline rounded bg-purple-600/95 px-1 py-0.5 text-[8px] font-black text-white leading-none">
-            EZA
+            {tUi("eza_vam54m7")}
           </span>
         )}
       </div>
@@ -948,20 +951,22 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="lr-badge rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
-                Dokkan Battle
+                {tUi("dokkan_battle_u0o6iqb")}
               </span>
               <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-200">
-                {fullRoster.length} Cartes LR/TUR
+                {fullRoster.length} {tUi("cartes_lr_tur_2wxvf24")}
               </span>
               <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-200">
-                🏆 Saison #{dkSeason.seasonNumber} · {dkSeason.daysRemaining}j
+                {tUi("saison_1ftsxbj")}
+                {dkSeason.seasonNumber} · {dkSeason.daysRemaining}
+                {tUi("j_ryreqxu")}
               </span>
             </div>
             <h1 className="mt-1.5 font-display text-xl sm:text-3xl font-extrabold tracking-tight text-white">
-              QG Dokkan Battle
+              {tUi("qg_dokkan_battle_17ct6jx")}
             </h1>
             <p className="hidden sm:block mt-1 max-w-2xl text-xs text-amber-200/90 font-semibold">
-              {dkSeason.title} — Pondération méta automatique active dans l&apos;IA &amp; Tier List.
+              {dkSeason.title} {tUi("ponderation_meta_automatiq_6qr4n0g")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -969,7 +974,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               href="/legends"
               className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 text-[11px] sm:text-xs font-bold text-amber-200 hover:bg-amber-500/25 transition-colors"
             >
-              ← Legends
+              {tUi("legends_nao46g3")}
             </Link>
             {initialAuthenticated ? (
               <span className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 text-[11px] sm:text-xs font-semibold text-emerald-200">
@@ -990,7 +995,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              Box
+              {tUi("box_zwdyivp")}
             </div>
             <div className="text-xs sm:text-lg font-black text-white">
               {ownedCount}
@@ -1002,7 +1007,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              PV ×2
+              {tUi("pv_2_1ri7x4l")}
             </div>
             <div className="text-xs sm:text-lg font-black text-emerald-300">
               {fmtStat(analysis.totalTeamHp)}
@@ -1018,7 +1023,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              Liens
+              {tUi("liens_29beyh0")}
             </div>
             <div className="text-xs sm:text-lg font-black text-sky-300">
               {analysis.avgLinksPerPair}
@@ -1064,11 +1069,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-white/10 bg-zinc-950/80 p-3.5">
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <input
+                aria-label={tUi("nom_de_l_equipe_3hvwcyg")}
                 type="text"
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
                 maxLength={48}
-                placeholder="Nom de l'équipe..."
+                placeholder={tUi("nom_de_l_equipe_3hvwcyg")}
                 className="min-h-10 flex-1 min-w-[150px] rounded-xl border border-white/15 bg-black/50 px-3 text-sm text-white focus:border-red-400 focus:outline-none"
               />
               {/* Mode Ma Box vs Labo Max (Hors Box — Tout le jeu 100% ★ LL10 SEZA) */}
@@ -1080,27 +1086,28 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     !maxStatsMode ? "bg-red-500 text-white" : "text-zinc-300"
                   }`}
                 >
-                  Ma Box
+                  {tUi("ma_box_8dils1b")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMaxStatsMode(true)}
-                  title="Simule TOUTES les cartes du jeu à 100% ★ Rainbow, Link Level 10, ZLR/SEZA & Orbes EX"
+                  title={tUi("simule_toutes_les_cartes_d_1hbc1p1")}
                   className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
                     maxStatsMode
                       ? "bg-amber-400 text-zinc-950 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
                       : "text-amber-200"
                   }`}
                 >
-                  Labo Max (100% ★)
+                  {tUi("labo_max_100_3hsmgo0")}
                 </button>
               </div>
               <select
+                aria-label={tUi("a11y_select_field")}
                 value={supportMemoryId}
                 onChange={(e) => setSupportMemoryId(e.target.value)}
                 className="min-h-10 rounded-xl border border-amber-400/40 bg-black/60 px-2.5 text-xs font-bold text-amber-200"
               >
-                <option value="">Sans Mémoire</option>
+                <option value="">{tUi("sans_memoire_p343x1i")}</option>
                 {DOKKAN_SUPPORT_MEMORIES.map((m) => (
                   <option key={m.id} value={m.id}>
                     🎞️ {m.name}
@@ -1112,7 +1119,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={saveCurrentTeam}
                 className="min-h-10 rounded-xl bg-red-500 px-3 text-xs font-extrabold text-white hover:bg-red-400 cursor-pointer"
               >
-                Sauvegarder
+                {tUi("sauvegarder_1iz5twh")}
               </button>
               <button
                 type="button"
@@ -1126,14 +1133,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={copyShareLink}
                 className="min-h-10 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
-                {shareCopied ? "Copié ✓" : "Lien"}
+                {shareCopied ? tUi("copie_1khj516") : tUi("lien_1bfb4bd")}
               </button>
               <button
                 type="button"
                 onClick={() => setSlots([null, null, null, null, null, null])}
                 className="min-h-10 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-300 hover:bg-white/10 cursor-pointer"
               >
-                Vider
+                {tUi("vider_1pz2xhv")}
               </button>
             </div>
           </div>
@@ -1142,8 +1149,10 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           {emptySlotCount > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/35 bg-amber-950/25 px-4 py-3">
               <span className="text-xs font-bold text-amber-100">
-                {emptySlotCount} emplacement{emptySlotCount > 1 ? "s" : ""} libre
-                {emptySlotCount > 1 ? "s" : ""} — Compléter intelligemment (Lead 200 % + Liens) :
+                {emptySlotCount} {tUi("emplacement_ulwwcxi")}
+                {emptySlotCount > 1 ? tUi("s_nvxhlyt") : ""} {tUi("libre_25zhazm")}
+                {emptySlotCount > 1 ? tUi("s_nvxhlyt") : ""}{" "}
+                {tUi("completer_intelligemment_l_3smr4dy")}
               </span>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -1161,7 +1170,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   }
                   className="min-h-9 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer"
                 >
-                  Compléter avec Ma Box
+                  {tUi("completer_avec_ma_box_3jpubkc")}
                 </button>
                 <button
                   type="button"
@@ -1173,7 +1182,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   }}
                   className="min-h-9 rounded-xl bg-amber-400 px-3 text-xs font-extrabold text-zinc-950 hover:bg-amber-300 cursor-pointer"
                 >
-                  Compléter : Meilleur du Jeu (Hors Box) ★
+                  {tUi("completer_meilleur_du_jeu__1gv87d4")}
                 </button>
               </div>
             </div>
@@ -1252,7 +1261,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           <button
                             type="button"
                             onClick={() => cycleDupePct(unit)}
-                            title="Cliquer pour changer le Potentiel (55% → 100% ★)"
+                            title={tUi("cliquer_pour_changer_le_po_3do3pzd")}
                             className="cursor-pointer rounded bg-black/60 px-1 py-0.5 hover:bg-black/80"
                           >
                             <DokkanPotentialStar dupePct={dupe} />
@@ -1262,7 +1271,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         <button
                           type="button"
                           onClick={() => setInspectUnitId(unit.id)}
-                          title="Ouvrir la fiche complète (courbe Potentiel & meilleurs partenaires de liens)"
+                          title={tUi("ouvrir_la_fiche_complete_c_5sgtg08")}
                           className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
                         >
                           {unit.name}
@@ -1272,9 +1281,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         </div>
 
                         <div className="flex items-center justify-between text-[9px] font-bold">
-                          <span className="text-emerald-300">PV {fmtStat(stats.hp)}</span>
-                          <span className="text-amber-300">ATQ {fmtStat(stats.atk)}</span>
-                          <span className="text-sky-300">DÉF {fmtStat(stats.def)}</span>
+                          <span className="text-emerald-300">
+                            {tUi("pv_ycx9q2s")} {fmtStat(stats.hp)}
+                          </span>
+                          <span className="text-amber-300">
+                            {tUi("atq_10slez3")} {fmtStat(stats.atk)}
+                          </span>
+                          <span className="text-sky-300">
+                            {tUi("def_1bhovg3")} {fmtStat(stats.def)}
+                          </span>
                         </div>
 
                         <div className="flex items-center gap-1 pt-0.5">
@@ -1282,7 +1297,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                             <button
                               type="button"
                               onClick={() => swapSlots(idx, idx - 1)}
-                              title="Déplacer à gauche (vers Leader)"
+                              title={tUi("deplacer_a_gauche_vers_lea_32os7bn")}
                               className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
                             >
                               ◀
@@ -1293,13 +1308,13 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                             onClick={() => setActiveSlotPicker(idx)}
                             className="flex-1 rounded bg-black/75 border border-white/15 py-0.5 text-[9px] font-bold text-zinc-200 hover:border-red-400 cursor-pointer"
                           >
-                            Changer
+                            {tUi("changer_3nbyqnz")}
                           </button>
                           {idx < 5 && (
                             <button
                               type="button"
                               onClick={() => swapSlots(idx, idx + 1)}
-                              title="Déplacer à droite"
+                              title={tUi("deplacer_a_droite_2uu25q5")}
                               className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-red-400 cursor-pointer"
                             >
                               ▶
@@ -1308,7 +1323,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           <button
                             type="button"
                             onClick={() => setConfigUnitId(unit.id)}
-                            title="Potentiel, Liens & Sphères"
+                            title={tUi("potentiel_liens_spheres_1icmnos")}
                             className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300 hover:border-sky-400 cursor-pointer"
                           >
                             ⚙
@@ -1316,7 +1331,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           <button
                             type="button"
                             onClick={() => setCropUnitId(unit.id)}
-                            title="Recadrer"
+                            title={tUi("recadrer_19oeoqe")}
                             className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 hover:border-amber-400 cursor-pointer"
                           >
                             ✂
@@ -1324,7 +1339,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           <button
                             type="button"
                             onClick={() => assignSlot(idx, null)}
-                            title="Retirer"
+                            title={tUi("retirer_1xk0md5")}
                             className="rounded bg-black/75 border border-red-400/30 px-1 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
                           >
                             ✕
@@ -1346,8 +1361,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             })}
           </div>
           <p className="sm:hidden text-[10px] text-center text-zinc-400">
-            Astuce mobile : touche une carte de ton équipe pour modifier son Potentiel, ses Liens,
-            Sphères ou la remplacer.
+            {tUi("astuce_mobile_touche_une_c_326wcsp")}
           </p>
 
           {/* Rotations + Analysis + Saved Teams */}
@@ -1355,30 +1369,30 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             <div className="rounded-2xl border border-white/12 bg-zinc-950/80 p-4 space-y-3 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold text-white">
-                  Planificateur de Rotations, Stats & Liens
+                  {tUi("planificateur_de_rotations_jwkj4qa")}
                 </h2>
                 <span className="rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-0.5 text-xs font-black text-amber-200">
-                  Score : {analysis.totalScore.toLocaleString("fr-FR")}
+                  {tUi("score_pfqkqns")} {analysis.totalScore.toLocaleString()}
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">PV Total Équipe</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("pv_total_equipe_2c74u4k")}</div>
                   <div className="font-black text-emerald-300">
-                    {analysis.totalTeamHp.toLocaleString("fr-FR")}
+                    {analysis.totalTeamHp.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">ATQ Moy. (×2 Lead)</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("atq_moy_2_lead_2yckbk1")}</div>
                   <div className="font-black text-amber-300">
-                    {analysis.avgUnitAtk.toLocaleString("fr-FR")}
+                    {analysis.avgUnitAtk.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">DÉF Moy. (×2 Lead)</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("def_moy_2_lead_3nywcd1")}</div>
                   <div className="font-black text-sky-300">
-                    {analysis.avgUnitDef.toLocaleString("fr-FR")}
+                    {analysis.avgUnitDef.toLocaleString()}
                   </div>
                 </div>
               </div>
@@ -1387,7 +1401,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 space-y-1">
                     <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                      Rotation 1 · {analysis.rotations.rot1Links.length} liens partagés
+                      {tUi("rotation_1_2wn0jvn")} {analysis.rotations.rot1Links.length}{" "}
+                      {tUi("liens_partages_25u62ws")}
                     </div>
                     <div className="text-xs font-bold text-white">
                       {analysis.rotations.rotation1[0].name} +{" "}
@@ -1406,7 +1421,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   </div>
                   <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 p-3 space-y-1">
                     <div className="text-[10px] font-black uppercase tracking-wider text-sky-300">
-                      Rotation 2 · {analysis.rotations.rot2Links.length} liens partagés
+                      {tUi("rotation_2_3jhkoeq")} {analysis.rotations.rot2Links.length}{" "}
+                      {tUi("liens_partages_25u62ws")}
                     </div>
                     <div className="text-xs font-bold text-white">
                       {analysis.rotations.rotation2[0].name} +{" "}
@@ -1452,11 +1468,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 <div className="pt-2 border-t border-white/10 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
-                      Détail des Stats In-Game (×2 Lead + Liens + Orbes + Mémoire)
+                      {tUi("detail_des_stats_in_game_2_10terex")}
                     </span>
                     {maxStatsMode && (
                       <span className="rounded bg-amber-400/20 border border-amber-400/50 px-2 py-0.5 text-[10px] font-black text-amber-200">
-                        MODE LABO MAX 100 % ★ LL10
+                        {tUi("mode_labo_max_100_ll10_3w4e7hp")}
                       </span>
                     )}
                   </div>
@@ -1483,13 +1499,20 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           </span>
                         </div>
                         <div className="truncate text-[10px] text-zinc-400">
-                          LL {b.linkLevel} · {b.sharedLinks.length} liens avec{" "}
+                          {tUi("ll_3egjwe7")} {b.linkLevel} · {b.sharedLinks.length}{" "}
+                          {tUi("liens_avec_s6xrtfm")}{" "}
                           <strong className="text-sky-200">{b.bestPartnerName ?? "—"}</strong>
                         </div>
                         <div className="grid grid-cols-3 gap-1 pt-0.5 text-[10px] font-bold">
-                          <span className="text-emerald-300">PV {fmtStat(b.inGameHp)}</span>
-                          <span className="text-amber-300">ATQ {fmtStat(b.inGameAtk)}</span>
-                          <span className="text-sky-300">DÉF {fmtStat(b.inGameDef)}</span>
+                          <span className="text-emerald-300">
+                            {tUi("pv_ycx9q2s")} {fmtStat(b.inGameHp)}
+                          </span>
+                          <span className="text-amber-300">
+                            {tUi("atq_10slez3")} {fmtStat(b.inGameAtk)}
+                          </span>
+                          <span className="text-sky-300">
+                            {tUi("def_1bhovg3")} {fmtStat(b.inGameDef)}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1500,12 +1523,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
             <div className="rounded-2xl border border-white/12 bg-zinc-950/80 p-4 space-y-2.5">
               <h2 className="text-sm font-extrabold text-white">
-                Équipes sauvegardées ({boxState.teams.length})
+                {tUi("equipes_sauvegardees_3elpbkk")}
+                {boxState.teams.length})
               </h2>
               {boxState.teams.length === 0 ? (
-                <p className="text-xs text-zinc-400">
-                  Sauvegarde tes équipes 200 % Red Zone pour les retrouver à tout moment.
-                </p>
+                <p className="text-xs text-zinc-400">{tUi("sauvegarde_tes_equipes_200_x5wu0o8")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {boxState.teams.map((t) => (
@@ -1561,7 +1583,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           />
 
           <GameBoxAdvisorStrip
-            title="Assistant Priorités Link Leveling, EZA & Pièces Dokkan"
+            title={tUi("assistant_priorites_link_l_399mxuw")}
             items={boxAdvice}
           />
 
@@ -1588,10 +1610,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             {/* Row 1: Search + Mobile Filters Toggle + Sort + Reset */}
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <input
+                aria-label={tUi("rechercher_p0_cartes_2a4w9ap", { p0: fullRoster.length })}
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Rechercher (${fullRoster.length} cartes...)`}
+                placeholder={tUi("rechercher_p0_cartes_2a4w9ap", { p0: fullRoster.length })}
                 className="min-h-9 sm:min-h-10 flex-1 min-w-[140px] rounded-xl border border-white/15 bg-black/60 px-3 text-xs sm:text-sm text-white focus:border-red-400 focus:outline-none"
               />
               <button
@@ -1599,19 +1622,21 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={() => setMobileFiltersOpen((v) => !v)}
                 className="sm:hidden min-h-9 rounded-xl border border-red-400/40 bg-red-500/15 px-3 text-xs font-bold text-red-200 cursor-pointer"
               >
-                Filtres{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}{" "}
+                {tUi("filtres_a0qzksq")}
+                {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}{" "}
                 {mobileFiltersOpen ? "▴" : "▾"}
               </button>
               <select
+                aria-label={tUi("a11y_select_field")}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as DokkanSortKey)}
                 className="min-h-9 sm:min-h-10 rounded-xl border border-white/15 bg-black/60 px-2.5 text-[11px] sm:text-xs font-bold text-amber-200"
               >
-                <option value="recent">Récentes</option>
-                <option value="power">Puissance ↓</option>
-                <option value="rarity">LR d&apos;abord</option>
-                <option value="owned">Box d&apos;abord</option>
-                <option value="name">Nom A–Z</option>
+                <option value="recent">{tUi("recentes_1lui4xk")}</option>
+                <option value="power">{tUi("puissance_r1etre9")}</option>
+                <option value="rarity">{tUi("lr_d_abord_36fqvrj")}</option>
+                <option value="owned">{tUi("box_d_abord_311dphg")}</option>
+                <option value="name">{tUi("nom_a_z_1vvj83r")}</option>
               </select>
               {activeFilterCount > 0 && (
                 <button
@@ -1631,7 +1656,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                    Type
+                    {tUi("type_k5idcnl")}
                   </span>
                   {ALL_TYPES.map((tp) => {
                     const active = selectedTypes.includes(tp);
@@ -1640,7 +1665,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         key={tp}
                         type="button"
                         onClick={() => toggleTypeFilter(tp)}
-                        title={`Filtrer ${DOKKAN_TYPES[tp].label} (${tp})`}
+                        title={tUi("filtrer_p0_p1_19bt6w7", { p0: DOKKAN_TYPES[tp].label, p1: tp })}
                         className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
                           active
                             ? "border-amber-400 bg-amber-400/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
@@ -1666,7 +1691,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                    Rareté
+                    {tUi("rarete_1cwuxjx")}
                   </span>
                   {ALL_RARITIES.map((rar) => {
                     const active = selectedRarities.includes(rar);
@@ -1717,11 +1742,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               {/* Row 3: Saga + Category + EZA/SEZA + Owned */}
               <div className="flex flex-wrap items-center gap-2">
                 <select
+                  aria-label={tUi("a11y_select_field")}
                   value={filterSaga}
                   onChange={(e) => setFilterSaga(e.target.value)}
                   className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
                 >
-                  <option value="ALL">Toutes les Sagas</option>
+                  <option value="ALL">{tUi("toutes_les_sagas_2oeh0ak")}</option>
                   {DOKKAN_SAGAS.map((sg) => (
                     <option key={sg} value={sg}>
                       {sg}
@@ -1737,7 +1763,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       : "border-white/15 bg-black/60 text-zinc-200"
                   }`}
                 >
-                  Catégories ({catalogCategories.length})
+                  {tUi("categories_1ol85cs")}
+                  {catalogCategories.length})
                   {selectedCats.length > 0 ? ` · ${selectedCats.length}` : ""}{" "}
                   {catsPanelOpen ? "▴" : "▾"}
                 </button>
@@ -1751,7 +1778,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         : "border-white/15 bg-black/60 text-zinc-200"
                     }`}
                   >
-                    Liens ({catalogLinks.length})
+                    {tUi("liens_3mic0z7")}
+                    {catalogLinks.length})
                     {selectedLinks.length > 0 ? ` · ${selectedLinks.length}` : ""}{" "}
                     {linksPanelOpen ? "▴" : "▾"}
                   </button>
@@ -1765,7 +1793,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       : "border-white/15 bg-black/50 text-zinc-300"
                   }`}
                 >
-                  ZLR / EZA
+                  {tUi("zlr_eza_12jt52r")}
                 </button>
                 <button
                   type="button"
@@ -1776,7 +1804,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       : "border-white/15 bg-black/50 text-zinc-300"
                   }`}
                 >
-                  Super EZA
+                  {tUi("super_eza_h4ndcn4")}
                 </button>
 
                 <div className="ml-auto inline-flex rounded-xl border border-white/15 bg-black/50 p-0.5 text-[11px] font-bold">
@@ -1820,7 +1848,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               {/* Quick Search Chips */}
               <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5">
                 <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                  Accès rapide :
+                  {tUi("acces_rapide_36dl8eh")}
                 </span>
                 {[
                   "Goku",
@@ -1873,10 +1901,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <input
+                      aria-label={tUi("rechercher_parmi_les_p0_li_8tv1m7o", {
+                        p0: catalogLinks.length,
+                      })}
                       type="search"
                       value={linkSearch}
                       onChange={(e) => setLinkSearch(e.target.value)}
-                      placeholder={`Rechercher parmi les ${catalogLinks.length} liens (Fierce Battle, Big Bad Bosses...)`}
+                      placeholder={tUi("rechercher_parmi_les_p0_li_8tv1m7o", {
+                        p0: catalogLinks.length,
+                      })}
                       className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                     />
                     <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
@@ -1887,7 +1920,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           linkMatchMode === "all" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
                         }`}
                       >
-                        ET (tous)
+                        {tUi("et_tous_1e859ek")}
                       </button>
                       <button
                         type="button"
@@ -1896,7 +1929,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           linkMatchMode === "any" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300"
                         }`}
                       >
-                        OU (au moins 1)
+                        {tUi("ou_au_moins_1_23tbnij")}
                       </button>
                     </div>
                   </div>
@@ -1932,10 +1965,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 <div className="rounded-xl border border-red-400/30 bg-black/60 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <input
+                      aria-label={tUi("rechercher_parmi_les_p0_ca_1pwzrze", {
+                        p0: catalogCategories.length,
+                      })}
                       type="search"
                       value={catSearch}
                       onChange={(e) => setCatSearch(e.target.value)}
-                      placeholder={`Rechercher parmi les ${catalogCategories.length} catégories (Saiyan pur, Fusion, Divin...)`}
+                      placeholder={tUi("rechercher_parmi_les_p0_ca_1pwzrze", {
+                        p0: catalogCategories.length,
+                      })}
                       className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-red-400 focus:outline-none"
                     />
                     <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
@@ -1946,7 +1984,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           catMatchMode === "all" ? "bg-red-500 text-white" : "text-zinc-300"
                         }`}
                       >
-                        ET (toutes)
+                        {tUi("et_toutes_2sy84gc")}
                       </button>
                       <button
                         type="button"
@@ -1955,7 +1993,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           catMatchMode === "any" ? "bg-red-500 text-white" : "text-zinc-300"
                         }`}
                       >
-                        OU (au moins 1)
+                        {tUi("ou_au_moins_1_23tbnij")}
                       </button>
                     </div>
                   </div>
@@ -1992,11 +2030,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 px-1">
             <span>
               <strong className="text-white">{Math.min(visibleCount, filteredBox.length)}</strong> /{" "}
-              <strong className="text-white">{filteredBox.length}</strong> cartes (12/ligne sur PC ·
-              6/ligne sur mobile)
+              <strong className="text-white">{filteredBox.length}</strong>{" "}
+              {tUi("cartes_12_ligne_sur_pc_6_l_7pm3b6f")}
             </span>
             <span className="text-[10px] sm:text-[11px] text-zinc-500">
-              Clique sur une carte pour Box / Potentiel / Sphères / Fiche
+              {tUi("clique_sur_une_carte_pour__1ad0cij")}
             </span>
           </div>
 
@@ -2010,7 +2048,10 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 <div
                   key={unit.id}
                   onClick={() => setConfigUnitId(unit.id)}
-                  title={`${unit.name} (${getDokkanUnitSaga(unit)}) — Cliquer pour configurer`}
+                  title={tUi("p0_p1_cliquer_pour_configu_13ntso2", {
+                    p0: unit.name,
+                    p1: getDokkanUnitSaga(unit),
+                  })}
                   className={`game-tile rounded-lg border flex flex-col justify-between p-1 cursor-pointer ${
                     isOwned
                       ? "border-red-400 shadow-[0_0_12px_rgba(239,68,68,0.28)]"
@@ -2052,15 +2093,17 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
                 className="min-h-11 rounded-xl border border-red-400/50 bg-red-500/15 px-5 text-xs font-extrabold text-red-200 hover:bg-red-500/25 cursor-pointer"
               >
-                Afficher +{Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} (
-                {filteredBox.length - visibleCount} restantes)
+                {tUi("afficher_11d0qiu")}
+                {Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} (
+                {filteredBox.length - visibleCount} {tUi("restantes_y259ih0")}
               </button>
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredBox.length)}
                 className="min-h-11 rounded-xl border border-white/20 bg-white/5 px-4 text-xs font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
               >
-                Tout afficher ({filteredBox.length})
+                {tUi("tout_afficher_15cp699")}
+                {filteredBox.length})
               </button>
             </div>
           )}
@@ -2072,10 +2115,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
         <section className="space-y-5">
           <div className="rounded-2xl border border-amber-400/35 bg-zinc-950/85 p-5 space-y-4">
             <div>
-              <h2 className="text-lg font-extrabold text-white">Optimiseur IA Dokkan Battle</h2>
+              <h2 className="text-lg font-extrabold text-white">
+                {tUi("optimiseur_ia_dokkan_battl_16kbifx")}
+              </h2>
               <p className="mt-1 text-xs text-zinc-400">
-                Analyse ta Box ({ownedCount} cartes), sélectionne le meilleur Leader 200 %, la
-                Mémoire de Soutien optimale et tes 2 Rotations de liens.
+                {tUi("analyse_ta_box_knkpg8v")}
+                {ownedCount} {tUi("cartes_selectionne_le_meil_3jrubmi")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -2087,7 +2132,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     aiScope === "box" ? "bg-red-500 text-white" : "text-zinc-300"
                   }`}
                 >
-                  Depuis Ma Box
+                  {tUi("depuis_ma_box_3ua4n85")}
                 </button>
                 <button
                   type="button"
@@ -2096,7 +2141,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     aiScope === "all" ? "bg-amber-400 text-zinc-950" : "text-amber-200"
                   }`}
                 >
-                  Tout le Jeu (100% ★ LL10)
+                  {tUi("tout_le_jeu_100_ll10_y7zutci")}
                 </button>
               </div>
               {(
@@ -2123,6 +2168,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               ))}
               {aiMode === "leader" && (
                 <select
+                  aria-label={tUi("a11y_select_field")}
                   value={aiForcedLeader}
                   onChange={(e) => setAiForcedLeader(e.target.value)}
                   className="min-h-10 max-w-xs rounded-xl border border-amber-400/40 bg-black/60 px-3 text-xs font-bold text-amber-200"
@@ -2139,7 +2185,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={runAi}
                 className="min-h-10 rounded-xl bg-amber-400 px-5 text-xs font-black text-zinc-950 hover:bg-amber-300 cursor-pointer"
               >
-                Lancer l&apos;IA ⚡
+                {tUi("lancer_l_ia_2v0al2z")}
               </button>
             </div>
           </div>
@@ -2150,13 +2196,15 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
                     {aiResult.usedFullRosterFallback
-                      ? "Mode Simulation (ajoute 6+ cartes dans ta Box pour personnaliser)"
-                      : "Calculé exclusivement depuis ta Box Dokkan"}
+                      ? tUi("mode_simulation_ajoute_6_c_35h3etw")
+                      : tUi("calcule_exclusivement_depu_qs0y602")}
                   </div>
                   <div className="mt-1 text-base font-extrabold text-white">
-                    {aiResult.analysis.covered200}/6 à 200 % · PV :{" "}
-                    {aiResult.analysis.totalTeamHp.toLocaleString("fr-FR")} · Liens/duo :{" "}
-                    {aiResult.analysis.avgLinksPerPair}
+                    {aiResult.analysis.covered200}
+                    {tUi(
+                      "6_a_200_pv_1a7diue",
+                    )} {aiResult.analysis.totalTeamHp.toLocaleString()}{" "}
+                    {tUi("liens_duo_ml7p1rw")} {aiResult.analysis.avgLinksPerPair}
                   </div>
                 </div>
                 <button
@@ -2164,7 +2212,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   onClick={applyAiTeam}
                   className="min-h-10 rounded-xl bg-emerald-400 px-4 text-xs font-black text-zinc-950 hover:bg-emerald-300 cursor-pointer"
                 >
-                  Charger dans le Team Builder ✓
+                  {tUi("charger_dans_le_team_build_2xeix2n")}
                 </button>
               </div>
 
@@ -2211,19 +2259,16 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  Mode Contre-Boss (Red Zone / Blue Zone / Suprême)
+                  {tUi("mode_contre_boss_red_zone__13bxq8e")}
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  Choisis un boss de fin de jeu : l&apos;IA sélectionne dans ta Box l&apos;équipe
-                  200 % la plus adaptée avec l&apos;avantage de type optimal.
-                </p>
+                <p className="text-xs text-zinc-400">{tUi("choisis_un_boss_de_fin_de__34u3cmw")}</p>
               </div>
               <button
                 type="button"
                 onClick={runBossCounter}
                 className="min-h-10 rounded-xl bg-rose-500 px-4 text-xs font-black text-white hover:bg-rose-400 cursor-pointer"
               >
-                Générer l&apos;équipe Anti-Boss ⚔
+                {tUi("generer_l_equipe_anti_boss_2z7ba6g")}
               </button>
             </div>
 
@@ -2246,8 +2291,8 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         {b.difficulty}
                       </span>
                       <span className="text-[10px] font-bold text-amber-300">
-                        Boss {DOKKAN_TYPES[b.finalType].label} → Contre{" "}
-                        {DOKKAN_TYPES[b.counterType].label}
+                        {tUi("boss_297jktr")} {DOKKAN_TYPES[b.finalType].label}{" "}
+                        {tUi("contre_3vz4sdr")} {DOKKAN_TYPES[b.counterType].label}
                       </span>
                     </div>
                     <div className="mt-1 text-xs font-extrabold text-white">{b.name}</div>
@@ -2261,8 +2306,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-emerald-300">
-                    Équipe Anti-Boss prête · {bossCounterResult.analysis.covered200}/6 à 200 % · PV{" "}
-                    {bossCounterResult.analysis.totalTeamHp.toLocaleString("fr-FR")}
+                    {tUi("equipe_anti_boss_prete_8y5fwgn")} {bossCounterResult.analysis.covered200}
+                    {tUi("6_a_200_pv_37gpvy5")}{" "}
+                    {bossCounterResult.analysis.totalTeamHp.toLocaleString()}
                   </span>
                   <button
                     type="button"
@@ -2275,7 +2321,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     }}
                     className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-black text-zinc-950 cursor-pointer"
                   >
-                    Charger dans le Builder ✓
+                    {tUi("charger_dans_le_builder_398bbhx")}
                   </button>
                 </div>
                 <ul className="space-y-1 text-xs text-zinc-200">
@@ -2359,7 +2405,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       onClick={() => setConfigUnitId(null)}
                       className="rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-400 hover:bg-white/10 cursor-pointer"
                     >
-                      Fermer ✕
+                      {tUi("fermer_1s9v45m")}
                     </button>
                   </div>
 
@@ -2374,7 +2420,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                           : "border border-red-400/50 bg-red-500/20 text-red-200"
                       }`}
                     >
-                      {configEntry ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
+                      {configEntry
+                        ? tUi("dans_ma_box_retirer_1dqebvj")
+                        : tUi("ajouter_a_ma_box_t2x9suf")}
                     </button>
                     <button
                       type="button"
@@ -2384,7 +2432,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       }}
                       className="min-h-9 rounded-xl border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-bold text-amber-200 cursor-pointer"
                     >
-                      + Équipe
+                      {tUi("equipe_2iv9q31")}
                     </button>
                     <button
                       type="button"
@@ -2395,7 +2443,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       }}
                       className="min-h-9 rounded-xl border border-sky-400/45 bg-sky-500/15 px-2.5 text-xs font-bold text-sky-200 cursor-pointer"
                     >
-                      ℹ Fiche
+                      {tUi("fiche_1cfjiw4")}
                     </button>
                     <button
                       type="button"
@@ -2406,32 +2454,36 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       }}
                       className="min-h-9 rounded-xl border border-white/20 bg-white/5 px-2.5 text-xs font-bold text-amber-300 cursor-pointer"
                     >
-                      ✂ Recadrer
+                      {tUi("recadrer_2wzg6zu")}
                     </button>
                   </div>
 
                   {/* Live Stats under Double 200% Lead */}
                   <div className="grid grid-cols-4 gap-2 rounded-xl border border-white/10 bg-black/50 p-2.5 text-center">
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">PV (200%)</div>
+                      <div className="text-[9px] uppercase text-zinc-400">
+                        {tUi("pv_200_2h6xkwl")}
+                      </div>
                       <div className="text-xs font-black text-emerald-300">
-                        {stats.hp.toLocaleString("fr-FR")}
+                        {stats.hp.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">ATQ</div>
+                      <div className="text-[9px] uppercase text-zinc-400">{tUi("atq_10slez3")}</div>
                       <div className="text-xs font-black text-amber-300">
-                        {stats.atk.toLocaleString("fr-FR")}
+                        {stats.atk.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">DÉF</div>
+                      <div className="text-[9px] uppercase text-zinc-400">{tUi("def_1bhovg3")}</div>
                       <div className="text-xs font-black text-sky-300">
-                        {stats.def.toLocaleString("fr-FR")}
+                        {stats.def.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">C / A / E</div>
+                      <div className="text-[9px] uppercase text-zinc-400">
+                        {tUi("c_a_e_3t1zojk")}
+                      </div>
                       <div className="text-xs font-black text-purple-300">
                         {stats.crit}/{stats.aa}/{stats.dodge}
                       </div>
@@ -2441,9 +2493,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   {/* Hidden Potential + Link Level + EZA/SEZA (only editable once in user's Box) */}
                   {!configEntry && (
                     <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
-                      Cette carte n&apos;est pas encore dans ta Box. Clique sur{" "}
-                      <strong>« + Ajouter à Ma Box »</strong> ci-dessus pour enregistrer son
-                      Potentiel, ses Liens et ses Sphères.
+                      {tUi("cette_carte_n_est_pas_enco_dn4vbnm")}{" "}
+                      <strong>{tUi("ajouter_a_ma_box_1vvuyae")}</strong>{" "}
+                      {tUi("ci_dessus_pour_enregistrer_zwgd3sm")}
                     </div>
                   )}
                   <div
@@ -2451,7 +2503,9 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       !configEntry ? "opacity-55 pointer-events-none" : ""
                     }`}
                   >
-                    <div className="text-xs font-bold text-zinc-200">Potentiel Caché</div>
+                    <div className="text-xs font-bold text-zinc-200">
+                      {tUi("potentiel_cache_15pq1js")}
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       {DUPE_OPTIONS.map((pct) => (
                         <button
@@ -2472,7 +2526,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <label className="flex items-center gap-2 text-zinc-200 font-bold">
-                        <span>Niveau des Liens</span>
+                        <span>{tUi("niveau_des_liens_2k0xurz")}</span>
                         <select
                           value={entry.linkLevel}
                           onChange={(e) =>
@@ -2482,7 +2536,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                         >
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => (
                             <option key={lv} value={lv}>
-                              LL {lv}
+                              {tUi("ll_3egjwe7")} {lv}
                             </option>
                           ))}
                         </select>
@@ -2496,7 +2550,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                               onChange={(e) => patchOwned(configUnit.id, { eza: e.target.checked })}
                               className="accent-purple-400"
                             />
-                            ZLR / EZA
+                            {tUi("zlr_eza_12jt52r")}
                           </label>
                         )}
                         {configUnit.sezaAvailable && (
@@ -2509,7 +2563,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                               }
                               className="accent-amber-400"
                             />
-                            Super EZA
+                            {tUi("super_eza_h4ndcn4")}
                           </label>
                         )}
                       </div>
@@ -2519,16 +2573,17 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   {/* 3 Skill Orbs */}
                   <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3.5">
                     <div className="text-xs font-extrabold text-white">
-                      Sphères d&apos;aptitude (Bronze / Argent / Or)
+                      {tUi("spheres_d_aptitude_bronze__3elytbw")}
                     </div>
                     <select
+                      aria-label={tUi("a11y_select_field")}
                       value={entry.skillOrbs?.bronze ?? ""}
                       onChange={(e) =>
                         patchSkillOrb(configUnit.id, "bronze", e.target.value || null)
                       }
                       className="w-full rounded-lg border border-orange-400/35 bg-zinc-900 px-2.5 py-1.5 text-xs text-orange-200"
                     >
-                      <option value="">🥉 Bronze : Aucune</option>
+                      <option value="">{tUi("bronze_aucune_1g9q9i5")}</option>
                       {BRONZE_ORBS.map((o) => (
                         <option key={o.id} value={o.id}>
                           🥉 {o.name}
@@ -2536,13 +2591,14 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       ))}
                     </select>
                     <select
+                      aria-label={tUi("a11y_select_field")}
                       value={entry.skillOrbs?.silver ?? ""}
                       onChange={(e) =>
                         patchSkillOrb(configUnit.id, "silver", e.target.value || null)
                       }
                       className="w-full rounded-lg border border-zinc-400/35 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200"
                     >
-                      <option value="">🥈 Argent : Aucune</option>
+                      <option value="">{tUi("argent_aucune_3mqm78p")}</option>
                       {SILVER_ORBS.map((o) => (
                         <option key={o.id} value={o.id}>
                           🥈 {o.name}
@@ -2550,11 +2606,12 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                       ))}
                     </select>
                     <select
+                      aria-label={tUi("a11y_select_field")}
                       value={entry.skillOrbs?.gold ?? ""}
                       onChange={(e) => patchSkillOrb(configUnit.id, "gold", e.target.value || null)}
                       className="w-full rounded-lg border border-amber-400/45 bg-zinc-900 px-2.5 py-1.5 text-xs text-amber-200"
                     >
-                      <option value="">🥇 Or : Aucune</option>
+                      <option value="">{tUi("or_aucune_eldxd9z")}</option>
                       {GOLD_ORBS.map((o) => (
                         <option key={o.id} value={o.id}>
                           🥇 {o.name}
@@ -2581,7 +2638,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-white">
-                Choisir une carte (
+                {tUi("choisir_une_carte_1i09fcq")}
                 {activeSlotPicker === 0 ? "Leader 200 %" : `Allié #${activeSlotPicker + 1}`})
               </h3>
               <button
@@ -2589,15 +2646,16 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                 onClick={() => setActiveSlotPicker(null)}
                 className="rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-400 hover:bg-white/10 cursor-pointer"
               >
-                Fermer ✕
+                {tUi("fermer_1s9v45m")}
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
               <input
+                aria-label={tUi("rechercher_par_nom_saga_ou_2y1vup7")}
                 type="search"
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
-                placeholder="Rechercher par nom, saga ou catégorie..."
+                placeholder={tUi("rechercher_par_nom_saga_ou_2y1vup7")}
                 className="min-h-10 flex-1 rounded-xl border border-white/15 bg-black/60 px-3 text-xs text-white focus:border-red-400 focus:outline-none"
               />
               <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/40 px-3 text-xs text-zinc-200 cursor-pointer">
@@ -2607,7 +2665,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   onChange={(e) => setPickerOnlyOwned(e.target.checked)}
                   className="accent-red-500"
                 />
-                Ma Box uniquement
+                {tUi("ma_box_uniquement_37uu0sc")}
               </label>
             </div>
 
@@ -2616,11 +2674,11 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/45 p-2.5">
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                    Meilleures dans Ma Box
+                    {tUi("meilleures_dans_ma_box_1o9w2eg")}
                   </div>
                   {pickerSuggestions.bestFromBox.length === 0 ? (
                     <p className="text-[10px] text-zinc-500">
-                      Ajoute des cartes dans ta Box pour voir tes suggestions.
+                      {tUi("ajoute_des_cartes_dans_ta__g7qd9q5")}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -2655,7 +2713,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
 
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                    Meilleures du Jeu (Hors Box inclus)
+                    {tUi("meilleures_du_jeu_hors_box_3evde5h")}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {pickerSuggestions.bestInGame.slice(0, 3).map((s) => (
@@ -2678,7 +2736,7 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                             {s.name}
                           </div>
                           <div className="truncate max-w-[120px] text-[8px] text-amber-200">
-                            {s.owned ? "✓ Box · " : "Hors Box · "}
+                            {s.owned ? tUi("box_30zlnvi") : tUi("hors_box_32xzcxp")}
                             {s.reason}
                           </div>
                         </div>
@@ -2723,14 +2781,16 @@ export function DokkanHubClient({ initialAuthenticated, initialState, roster }: 
                   onClick={() => setPickerLimit((n) => n + 120)}
                   className="rounded-lg border border-red-400/40 bg-red-500/15 px-3 py-1 text-[11px] font-bold text-red-200 cursor-pointer"
                 >
-                  Voir +120 ({pickerCandidatesAll.length - pickerLimit} restantes)
+                  {tUi("voir_120_23xr0je")}
+                  {pickerCandidatesAll.length - pickerLimit} {tUi("restantes_y259ih0")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPickerLimit(pickerCandidatesAll.length)}
                   className="rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold text-zinc-200 cursor-pointer"
                 >
-                  Tout voir ({pickerCandidatesAll.length})
+                  {tUi("tout_voir_1bfqqhm")}
+                  {pickerCandidatesAll.length})
                 </button>
               </div>
             )}

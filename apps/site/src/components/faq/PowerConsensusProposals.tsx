@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -64,6 +65,7 @@ export function ProposalFormModal({
   onSubmitted: (msg: string) => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [selectedEntryId, setSelectedEntryId] = useState(initialEntry.id);
   const [charSearch, setCharSearch] = useState("");
   const currentEntry = useMemo(
@@ -244,18 +246,17 @@ export function ProposalFormModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Proposer une contribution PWS"
+      aria-label={tUi("proposer_une_contribution__2retgkz")}
     >
       <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0e111b] p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-black text-white">
               <MessageSquarePlus className="h-4 w-4 text-amber-300" />
-              Proposer une modification : {currentEntry.name}
+              {tUi("proposer_une_modification_2kixkzb")} {currentEntry.name}
             </h3>
             <p className="mt-0.5 text-xs text-slate-300">
-              Ajuste le rang, le tier ou les infos ci-dessous, puis explique ton raisonnement à
-              l&apos;admin.
+              {tUi("ajuste_le_rang_le_tier_ou__3ex63qe")}
             </p>
           </div>
           <button
@@ -271,13 +272,15 @@ export function ProposalFormModal({
           {/* Character switcher (if user opened from header) */}
           <div className="grid gap-2 rounded-xl border border-white/10 bg-black/40 p-3 sm:grid-cols-2">
             <input
+              aria-label={tUi("changer_de_personnage_cibl_3v0pt3e")}
               type="text"
               value={charSearch}
               onChange={(ev) => setCharSearch(ev.target.value)}
-              placeholder="Changer de personnage ciblé..."
+              placeholder={tUi("changer_de_personnage_cibl_3v0pt3e")}
               className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/40 focus:border-amber-400 focus:outline-none"
             />
             <select
+              aria-label={tUi("a11y_select_field")}
               value={selectedEntryId}
               onChange={(ev) => switchTargetEntry(ev.target.value)}
               className="rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 font-bold text-white focus:border-amber-400 focus:outline-none"
@@ -293,20 +296,21 @@ export function ProposalFormModal({
           {/* Position & Scope block */}
           <div className="grid gap-3 rounded-xl border border-cyan-400/30 bg-cyan-500/[0.06] p-3 sm:grid-cols-3">
             <label className="block space-y-1">
-              <span className="font-bold text-cyan-200">Classement visé</span>
+              <span className="font-bold text-cyan-200">{tUi("classement_vise_t9y6w7y")}</span>
               <select
                 value={targetScope}
                 onChange={(ev) => setTargetScope(ev.target.value as "general" | "saga")}
                 className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 font-bold text-white focus:border-cyan-400 focus:outline-none"
               >
-                <option value="general">Classement Général</option>
-                <option value="saga">Classement de Saga</option>
+                <option value="general">{tUi("classement_general_2xbrsgx")}</option>
+                <option value="saga">{tUi("classement_de_saga_h5sbt42")}</option>
               </select>
             </label>
 
             <label className="block space-y-1">
               <span className="font-bold text-cyan-200">
-                Rang proposé (actuel : #{currentEntry.rank})
+                {tUi("rang_propose_actuel_1bv87hq")}
+                {currentEntry.rank})
               </span>
               <input
                 type="text"
@@ -324,14 +328,16 @@ export function ProposalFormModal({
                 onChange={(ev) => setTiedWithPrev(ev.target.checked)}
                 className="h-4 w-4 accent-emerald-400"
               />
-              <span>Ex-æquo (=)</span>
+              <span>{tUi("ex_quo_2kkfj20")}</span>
             </label>
           </div>
 
           {/* Same edit block as Admin Modal */}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Nom du personnage</span>
+              <span className="font-semibold text-white/80">
+                {tUi("nom_du_personnage_2f5tzoz")}
+              </span>
               <input
                 value={name}
                 onChange={(ev) => setName(ev.target.value)}
@@ -340,7 +346,7 @@ export function ProposalFormModal({
             </label>
 
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Forme / Version</span>
+              <span className="font-semibold text-white/80">{tUi("forme_version_7g6bgl3")}</span>
               <input
                 value={formLabel}
                 onChange={(ev) => setFormLabel(ev.target.value)}
@@ -351,7 +357,7 @@ export function ProposalFormModal({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Saga</span>
+              <span className="font-semibold text-white/80">{tUi("saga_3562mtn")}</span>
               <select
                 value={sagaId}
                 onChange={(ev) => setSagaId(ev.target.value as PowerConsensusSagaId)}
@@ -366,7 +372,7 @@ export function ProposalFormModal({
             </label>
 
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Tier PWS (0 → 11-C)</span>
+              <span className="font-semibold text-white/80">{tUi("tier_pws_0_11_c_17izhl3")}</span>
               <select
                 value={tierId}
                 onChange={(ev) => setTierId(ev.target.value as PowerConsensusTierId)}
@@ -381,7 +387,7 @@ export function ProposalFormModal({
             </label>
 
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Vitesse</span>
+              <span className="font-semibold text-white/80">{tUi("vitesse_lfkdfgx")}</span>
               <select
                 value={speedTier}
                 onChange={(ev) => setSpeedTier(ev.target.value as PwsSpeedTier)}
@@ -399,18 +405,18 @@ export function ProposalFormModal({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1">
               <span className="font-semibold text-white/80">
-                Battle Power officiel (Manga/Anime/Databook)
+                {tUi("battle_power_officiel_mang_2to924h")}
               </span>
               <input
                 value={officialPowerNote}
                 onChange={(ev) => setOfficialPowerNote(ev.target.value)}
-                placeholder="Laisser vide s'il n'y a pas de BP officiel"
+                placeholder={tUi("laisser_vide_s_il_n_y_a_pa_ryk9eqw")}
                 className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-white placeholder:text-white/35 focus:border-emerald-400 focus:outline-none"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="font-semibold text-white/80">Source proposée</span>
+              <span className="font-semibold text-white/80">{tUi("source_proposee_2mv7zja")}</span>
               <input
                 value={source}
                 onChange={(ev) => setSource(ev.target.value)}
@@ -441,7 +447,7 @@ export function ProposalFormModal({
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-amber-200">
-                        Comparaison de puissance proposée (optionnel)
+                        {tUi("comparaison_de_puissance_p_3rfk4rw")}
                       </span>
                       {preview && (
                         <span
@@ -453,18 +459,20 @@ export function ProposalFormModal({
                     </div>
                     <div className="grid gap-1.5 sm:grid-cols-2">
                       <input
+                        aria-label={tUi("mentionner_un_perso_ex_gok_1517zze")}
                         type="text"
                         value={gapTargetQuery}
                         onChange={(ev) => setGapTargetQuery(ev.target.value)}
-                        placeholder="@ Mentionner un perso (ex. Goku Base, Freezer…)"
+                        placeholder={tUi("mentionner_un_perso_ex_gok_1517zze")}
                         className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
                       />
                       <select
+                        aria-label={tUi("a11y_select_field")}
                         value={gapTargetId ?? ""}
                         onChange={(ev) => setGapTargetId(ev.target.value || undefined)}
                         className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2 py-1 text-[11px] text-white focus:border-cyan-400 focus:outline-none"
                       >
-                        <option value="">Par défaut : personnage juste en dessous</option>
+                        <option value="">{tUi("par_defaut_personnage_just_3bzqwfc")}</option>
                         {mentionList.map((e) => (
                           <option key={e.id} value={e.id}>
                             #{e.rank} · {e.name} — {e.formLabel}
@@ -482,7 +490,7 @@ export function ProposalFormModal({
                             : "border-white/15 bg-black/50 text-white/75"
                         }`}
                       >
-                        ▲ Plus fort que {targetEntry ? targetEntry.name : "la cible"}
+                        {tUi("plus_fort_que_hpxj4hh")} {targetEntry ? targetEntry.name : "la cible"}
                       </button>
                       <button
                         type="button"
@@ -493,7 +501,8 @@ export function ProposalFormModal({
                             : "border-white/15 bg-black/50 text-white/75"
                         }`}
                       >
-                        ▼ Moins fort que {targetEntry ? targetEntry.name : "la cible"}
+                        {tUi("moins_fort_que_3v1v1f0")}{" "}
+                        {targetEntry ? targetEntry.name : "la cible"}
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -514,8 +523,9 @@ export function ProposalFormModal({
                         </button>
                       ))}
                       <input
+                        aria-label={tUi("libre_8_25_2_3_1e767mc")}
                         type="text"
-                        placeholder="Libre : +8%, -25%, ×2, ÷3"
+                        placeholder={tUi("libre_8_25_2_3_1e767mc")}
                         onBlur={(ev) => {
                           const parsed = parsePowerGapInputWithDirection(
                             ev.target.value,
@@ -531,7 +541,7 @@ export function ProposalFormModal({
                     </div>
                     <div className="space-y-1 pt-1">
                       <span className="block text-[10px] font-bold text-white/75">
-                        Degré de certitude de ton estimation :
+                        {tUi("degre_de_certitude_de_ton__uokcvsc")}
                       </span>
                       <div className="flex flex-wrap gap-1">
                         {POWER_GAP_CONFIDENCE_OPTIONS.map((c) => {
@@ -555,10 +565,11 @@ export function ProposalFormModal({
                       </div>
                     </div>
                     <input
+                      aria-label={tUi("note_sur_l_ecart_optionnel_32sm69v")}
                       type="text"
                       value={gapNote}
                       onChange={(ev) => setGapNote(ev.target.value)}
-                      placeholder="Note sur l'écart (optionnel)"
+                      placeholder={tUi("note_sur_l_ecart_optionnel_32sm69v")}
                       className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-white placeholder:text-white/35 focus:border-amber-400 focus:outline-none"
                     />
                   </>
@@ -569,7 +580,7 @@ export function ProposalFormModal({
 
           <label className="block space-y-1">
             <span className="font-semibold text-white/80">
-              Texte de description publique proposé
+              {tUi("texte_de_description_publi_35e4kgf")}
             </span>
             <textarea
               rows={2}
@@ -583,14 +594,16 @@ export function ProposalFormModal({
           <div className="space-y-2 rounded-xl border border-white/12 bg-black/40 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-white/85">
-                Exploits &amp; Attributs proposés ({feats.length} coché{feats.length > 1 ? "s" : ""}
-                )
+                {tUi("exploits_attributs_propose_1xfbctm")}
+                {feats.length} {tUi("coche_3he4biu")}
+                {feats.length > 1 ? tUi("s_nvxhlyt") : ""})
               </span>
               <input
+                aria-label={tUi("filtrer_les_attributs_22wepb5")}
                 type="text"
                 value={featSearch}
                 onChange={(ev) => setFeatSearch(ev.target.value)}
-                placeholder="Filtrer les attributs..."
+                placeholder={tUi("filtrer_les_attributs_22wepb5")}
                 className="w-36 rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
               />
             </div>
@@ -648,27 +661,28 @@ export function ProposalFormModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-xs font-black text-fuchsia-200">
                 <Lock className="h-3.5 w-3.5" />
-                Argumentaire &amp; Preuves privés (visibles UNIQUEMENT par l&apos;administrateur)
+                {tUi("argumentaire_preuves_prive_3ftx9ko")}
               </p>
               <input
+                aria-label={tUi("ton_pseudo_optionnel_2r33jud")}
                 type="text"
                 value={authorName}
                 onChange={(ev) => setAuthorName(ev.target.value)}
-                placeholder="Ton pseudo (optionnel)"
+                placeholder={tUi("ton_pseudo_optionnel_2r33jud")}
                 className="w-40 rounded-lg border border-white/15 bg-black/60 px-2.5 py-1 text-[11px] text-white placeholder:text-white/40 focus:border-fuchsia-400 focus:outline-none"
               />
             </div>
 
             <label className="block space-y-1">
               <span className="font-bold text-white">
-                Justification détaillée de ta proposition *
+                {tUi("justification_detaillee_de_36dytft")}
               </span>
               <textarea
                 required
                 rows={4}
                 value={privateArgument}
                 onChange={(ev) => setPrivateArgument(ev.target.value)}
-                placeholder="Explique précisément pourquoi ce personnage devrait être déplacé ou réévalué (citations de tomes, chapitres, épisodes, databooks, calculs...)."
+                placeholder={tUi("explique_precisement_pourq_1qijerf")}
                 className="w-full rounded-xl border border-fuchsia-400/35 bg-black/65 px-3 py-2 text-white placeholder:text-white/40 focus:border-fuchsia-400 focus:outline-none"
               />
             </label>
@@ -677,16 +691,15 @@ export function ProposalFormModal({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-bold text-white">
-                    Images d&apos;arguments (scans, planches, captures — sans limite de taille)
+                    {tUi("images_d_arguments_scans_p_2ymot5m")}
                   </p>
                   <p className="text-[11px] text-slate-300">
-                    Ces images ne sont pas enregistrées dans le stockage du site sauf si
-                    l&apos;admin le choisit.
+                    {tUi("ces_images_ne_sont_pas_enr_10wu5ku")}
                   </p>
                 </div>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-fuchsia-400/60 bg-fuchsia-500/25 px-3 py-2 text-xs font-black text-fuchsia-100 transition hover:bg-fuchsia-500/40">
                   <ImagePlus className="h-4 w-4" />
-                  {processingImages ? "Traitement..." : "Ajouter des images"}
+                  {processingImages ? tUi("traitement_4j4gtlh") : tUi("ajouter_des_images_2w9dak4")}
                   <input
                     type="file"
                     accept="image/*"
@@ -715,7 +728,7 @@ export function ProposalFormModal({
                         onClick={() =>
                           setEvidenceImages((prev) => prev.filter((x) => x.id !== img.id))
                         }
-                        title="Retirer cette image"
+                        title={tUi("retirer_cette_image_3gj6gb3")}
                         className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-rose-300 hover:bg-rose-500 hover:text-white"
                       >
                         <X className="h-3 w-3" />
@@ -742,7 +755,7 @@ export function ProposalFormModal({
               onClick={onClose}
               className="rounded-xl border border-white/15 px-4 py-2 font-semibold text-white/75 hover:text-white"
             >
-              Annuler
+              {tUi("annuler_3e4yvwb")}
             </button>
             <button
               type="submit"
@@ -750,7 +763,7 @@ export function ProposalFormModal({
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-fuchsia-400 px-5 py-2 font-black text-black shadow-md transition hover:brightness-110 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              {submitting ? "Envoi..." : "Envoyer ma proposition"}
+              {submitting ? tUi("envoi_36zub41") : tUi("envoyer_ma_proposition_2lrxji4")}
             </button>
           </div>
         </form>
@@ -778,6 +791,7 @@ export function ProposalsInboxModal({
   onRefresh: () => Promise<void>;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [tab, setTab] = useState<"pending" | "approved" | "rejected">("pending");
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [savingImageId, setSavingImageId] = useState<string | null>(null);
@@ -826,19 +840,16 @@ export function ProposalsInboxModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Boîte de réception des propositions PWS"
+      aria-label={tUi("boite_de_reception_des_pro_1n807ke")}
     >
       <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-fuchsia-400/50 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-black text-white">
               <Inbox className="h-4 w-4 text-fuchsia-300" />
-              Propositions communautaires PWS (Privé Admin)
+              {tUi("propositions_communautaire_1yh8p9m")}
             </h3>
-            <p className="text-xs text-slate-300">
-              Les images jointes sont temporaires et purgées automatiquement à l&apos;approbation ou
-              au refus, sauf si tu cliques sur « Enregistrer sur le site ».
-            </p>
+            <p className="text-xs text-slate-300">{tUi("les_images_jointes_sont_te_2agaklc")}</p>
           </div>
           <button
             type="button"
@@ -875,7 +886,7 @@ export function ProposalsInboxModal({
         <div className="mt-4 space-y-4">
           {filtered.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-white/60">
-              Aucune proposition dans cet onglet.
+              {tUi("aucune_proposition_dans_ce_n8vpraz")}
             </p>
           ) : (
             filtered.map((prop) => {
@@ -890,14 +901,18 @@ export function ProposalsInboxModal({
                       <p className="text-sm font-black text-white">
                         {prop.entryName}{" "}
                         <span className="text-xs font-bold text-amber-300">
-                          (Actuel #{prop.entryCurrentRank}
+                          {tUi("actuel_1mhg272")}
+                          {prop.entryCurrentRank}
                           {c.proposedRank ? ` → Proposé #${c.proposedRank}` : ""})
                         </span>
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        Par <strong className="text-white">{prop.authorName}</strong> ·{" "}
-                        {new Date(prop.createdAt).toLocaleString("fr-FR")} · Portée :{" "}
-                        {c.targetScope === "saga" ? "Classement de Saga" : "Classement Général"}
+                        {tUi("par_dmrpcuh")}{" "}
+                        <strong className="text-white">{prop.authorName}</strong> ·{" "}
+                        {new Date(prop.createdAt).toLocaleString()} {tUi("portee_26mix66")}{" "}
+                        {c.targetScope === "saga"
+                          ? tUi("classement_de_saga_h5sbt42")
+                          : tUi("classement_general_2xbrsgx")}
                       </p>
                     </div>
                     <button
@@ -908,7 +923,7 @@ export function ProposalsInboxModal({
                         await onStatusAction(prop.id, "delete");
                         setBusyId(null);
                       }}
-                      title="Supprimer définitivement"
+                      title={tUi("supprimer_definitivement_3e708te")}
                       className="rounded-lg p-1.5 text-white/45 hover:bg-rose-500/20 hover:text-rose-200"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -919,32 +934,34 @@ export function ProposalsInboxModal({
                   <div className="flex flex-wrap gap-1.5">
                     {c.proposedRank && (
                       <span className="rounded-md border border-cyan-400/45 bg-cyan-500/15 px-2 py-0.5 font-bold text-cyan-200">
-                        Rang : #{prop.entryCurrentRank} → #{c.proposedRank}
+                        {tUi("rang_jqzywqb")}
+                        {prop.entryCurrentRank} → #{c.proposedRank}
                       </span>
                     )}
                     {c.tiedWithPrev !== undefined && (
                       <span className="rounded-md border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-200">
-                        Ex-æquo : {c.tiedWithPrev ? "Oui (=)" : "Non"}
+                        {tUi("ex_quo_2fz3asa")}{" "}
+                        {c.tiedWithPrev ? tUi("oui_mp57fvg") : tUi("non_3q7t309")}
                       </span>
                     )}
                     {c.sagaId && (
                       <span className="rounded-md border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 font-bold text-amber-200">
-                        Saga → {sagaMap.get(c.sagaId) ?? c.sagaId}
+                        {tUi("saga_4yq4k2p")} {sagaMap.get(c.sagaId) ?? c.sagaId}
                       </span>
                     )}
                     {c.tierId && (
                       <span className="rounded-md border border-fuchsia-400/45 bg-fuchsia-500/15 px-2 py-0.5 font-bold text-fuchsia-200">
-                        Tier → {c.tierId}
+                        {tUi("tier_3n3o6gv")} {c.tierId}
                       </span>
                     )}
                     {c.speedTier && (
                       <span className="rounded-md border border-sky-400/45 bg-sky-500/15 px-2 py-0.5 font-bold text-sky-200">
-                        Vitesse → {c.speedTier}
+                        {tUi("vitesse_2ui7jjs")} {c.speedTier}
                       </span>
                     )}
                     {c.officialPowerNote !== undefined && (
                       <span className="rounded-md border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-200">
-                        BP → {c.officialPowerNote || "(retiré)"}
+                        {tUi("bp_221etdm")} {c.officialPowerNote || "(retiré)"}
                       </span>
                     )}
                     {c.gapOverNext &&
@@ -968,20 +985,22 @@ export function ProposalsInboxModal({
                           <span
                             className={`rounded-md border px-2 py-0.5 font-bold ${conf.badgeCls}`}
                           >
-                            Certitude → {conf.shortLabel}
+                            {tUi("certitude_1kzucf6")} {conf.shortLabel}
                           </span>
                         ) : null;
                       })()}
                     {c.feats && (
                       <span className="rounded-md border border-violet-400/45 bg-violet-500/15 px-2 py-0.5 font-bold text-violet-200">
-                        Exploits : {c.feats.length} sélectionné(s)
+                        {tUi("exploits_f2f8lv3")} {c.feats.length} {tUi("selectionne_s_1dwkook")}
                       </span>
                     )}
                   </div>
 
                   {c.justification && (
                     <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-200">
-                      <span className="font-bold text-white">Description publique proposée :</span>{" "}
+                      <span className="font-bold text-white">
+                        {tUi("description_publique_propo_3l5fgyz")}
+                      </span>{" "}
                       {c.justification}
                     </div>
                   )}
@@ -990,7 +1009,7 @@ export function ProposalsInboxModal({
                   <div className="rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3">
                     <p className="mb-1 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-fuchsia-200">
                       <Lock className="h-3 w-3" />
-                      Justification privée de l&apos;auteur
+                      {tUi("justification_privee_de_l__32feytu")}
                     </p>
                     <p className="whitespace-pre-wrap text-xs leading-relaxed text-white">
                       {prop.privateArgument}
@@ -1001,7 +1020,9 @@ export function ProposalsInboxModal({
                   {prop.evidenceImages.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-[11px] font-bold text-slate-300">
-                        Preuves jointes ({prop.evidenceImages.length}) — cliquer pour agrandir :
+                        {tUi("preuves_jointes_3mly6vc")}
+                        {prop.evidenceImages.length}
+                        {tUi("cliquer_pour_agrandir_2e4d9c2")}
                       </p>
                       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                         {prop.evidenceImages.map((img) => {
@@ -1024,13 +1045,13 @@ export function ProposalsInboxModal({
                                 />
                                 <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white">
                                   <Eye className="h-3 w-3" />
-                                  Zoom
+                                  {tUi("zoom_30ojqxx")}
                                 </span>
                               </button>
                               <div className="flex flex-wrap items-center justify-between gap-1 p-2">
                                 {img.savedSiteUrl ? (
                                   <span className="text-[10px] font-bold text-emerald-300">
-                                    ✓ Enregistrée sur le site
+                                    {tUi("enregistree_sur_le_site_3si0mpt")}
                                   </span>
                                 ) : (
                                   <div className="flex flex-wrap gap-1">
@@ -1041,7 +1062,9 @@ export function ProposalsInboxModal({
                                       className="inline-flex items-center gap-1 rounded-md border border-cyan-400/50 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/30"
                                     >
                                       <HardDriveDownload className="h-3 w-3" />
-                                      {savingImageId === img.id ? "..." : "Garder sur le site"}
+                                      {savingImageId === img.id
+                                        ? "..."
+                                        : tUi("garder_sur_le_site_29m9qp2")}
                                     </button>
                                     <button
                                       type="button"
@@ -1051,7 +1074,7 @@ export function ProposalsInboxModal({
                                       }
                                       className="rounded-md border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 hover:bg-amber-500/30"
                                     >
-                                      Utiliser en portrait
+                                      {tUi("utiliser_en_portrait_30pcvxk")}
                                     </button>
                                   </div>
                                 )}
@@ -1076,7 +1099,7 @@ export function ProposalsInboxModal({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/50 bg-rose-500/15 px-3.5 py-2 font-bold text-rose-200 hover:bg-rose-500/30 disabled:opacity-40"
                       >
                         <XCircle className="h-3.5 w-3.5" />
-                        Refuser &amp; Purger images
+                        {tUi("refuser_purger_images_s4hz1pn")}
                       </button>
                       <button
                         type="button"
@@ -1089,7 +1112,7 @@ export function ProposalsInboxModal({
                         className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-4 py-2 font-black text-black hover:brightness-110 disabled:opacity-40"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Appliquer au classement &amp; Approuver
+                        {tUi("appliquer_au_classement_ap_35dp7px")}
                       </button>
                     </div>
                   )}
@@ -1116,7 +1139,7 @@ export function ProposalsInboxModal({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={lightboxSrc}
-            alt="Preuve agrandie"
+            alt={tUi("preuve_agrandie_2x4z7z4")}
             className="max-h-[90vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
           />
         </div>

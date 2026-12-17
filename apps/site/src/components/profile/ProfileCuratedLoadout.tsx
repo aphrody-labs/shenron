@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BookMarked, Flame, Pencil, Search, X } from "lucide-react";
@@ -106,12 +106,13 @@ export function ProfileCuratedLoadout({
             <BookMarked className="h-3.5 w-3.5 text-sky-300" aria-hidden />
             <span className="font-bold text-sky-200/80">{t("favoriteSagaLabel")}</span>
             {loadout.favoriteSaga ? (
-              <Link
+              <ClientGatedWrap
+                access={null}
                 href={`/wiki/sagas/${loadout.favoriteSaga.slug}`}
                 className="font-extrabold text-white hover:text-sky-200 hover:underline"
               >
                 {loadout.favoriteSaga.name}
-              </Link>
+              </ClientGatedWrap>
             ) : (
               <span className="text-white/45">{t("loadoutNotSet")}</span>
             )}
@@ -149,12 +150,13 @@ export function ProfileCuratedLoadout({
             <Flame className="h-3.5 w-3.5 text-orange-300" aria-hidden />
             <span className="font-bold text-orange-200/80">{t("signatureTechniqueLabel")}</span>
             {loadout.signatureTechnique ? (
-              <Link
+              <ClientGatedWrap
+                access={null}
                 href={`/wiki/techniques/${loadout.signatureTechnique.slug}`}
                 className="font-extrabold text-white hover:text-orange-200 hover:underline"
               >
                 {loadout.signatureTechnique.name}
-              </Link>
+              </ClientGatedWrap>
             ) : (
               <span className="text-white/45">{t("loadoutNotSet")}</span>
             )}
@@ -209,6 +211,9 @@ export function ProfileCuratedLoadout({
               aria-hidden
             />
             <input
+              aria-label={
+                picker === "sagas" ? t("searchSagaPlaceholder") : t("searchTechniquePlaceholder")
+              }
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

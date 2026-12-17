@@ -502,7 +502,10 @@ export default async function ProfilePage({
                 }}
               />
             </span>
-            <div className="flex items-center gap-1" aria-label="Dragon Balls">
+            <div className="flex items-center gap-1">
+              <span className="sr-only">
+                <T k="uiInline.dragon_balls_label" />
+              </span>
               {[1, 2, 3, 4, 5, 6, 7].map((ball) => {
                 const ownedBall = communityState.dragonBalls.collected.includes(ball);
                 return (

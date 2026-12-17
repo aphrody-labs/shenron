@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { ViewTransition } from "@aphrody/shenron-ui/layout/ViewTransition";
@@ -41,6 +42,7 @@ export function CharacterPortraitWithTransformations({
   viewTransitionName: string;
   editContext?: PortraitEditContext;
 }) {
+  const tUi = useTranslations("uiInline");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [liveSrc, setLiveSrc] = useState<string>(src);
   const [liveAppearances, setLiveAppearances] = useState<PortraitAppearance[]>(appearances);
@@ -127,7 +129,7 @@ export function CharacterPortraitWithTransformations({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-dbz-orange bg-dbz-orange px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-black shadow-md transition-all hover:brightness-110"
               >
                 <Pencil className="h-3 w-3 shrink-0" aria-hidden />
-                <span>Modifier cette forme</span>
+                <span>{tUi("modifier_cette_forme_2xeyfx4")}</span>
               </button>
             ) : (
               <button
@@ -137,7 +139,9 @@ export function CharacterPortraitWithTransformations({
               >
                 <Pencil className="h-3 w-3 shrink-0" aria-hidden />
                 <span>
-                  {liveAppearances.length > 0 ? "Formes du portrait" : "+ Photo de forme"}
+                  {liveAppearances.length > 0
+                    ? tUi("formes_du_portrait_1ygxwh6")
+                    : tUi("photo_de_forme_10m0inu")}
                 </span>
               </button>
             )}
@@ -173,8 +177,8 @@ export function CharacterPortraitWithTransformations({
                   {canEditForms && (
                     <button
                       type="button"
-                      title={`Modifier la photo : ${appearance.label}`}
-                      aria-label={`Modifier la photo : ${appearance.label}`}
+                      title={tUi("modifier_la_photo_p0_1502v23", { p0: appearance.label })}
+                      aria-label={tUi("modifier_la_photo_p0_1502v23", { p0: appearance.label })}
                       onClick={(event) => {
                         event.stopPropagation();
                         setSelectedId(appearance.id);
@@ -190,8 +194,8 @@ export function CharacterPortraitWithTransformations({
               {canEditForms && (
                 <button
                   type="button"
-                  title="Ajouter une photo de forme"
-                  aria-label="Ajouter une photo de forme"
+                  title={tUi("ajouter_une_photo_de_forme_1crlkip")}
+                  aria-label={tUi("ajouter_une_photo_de_forme_1crlkip")}
                   onClick={() => setEditTarget("new")}
                   className="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-dbz-orange/70 bg-black/75 text-dbz-orange transition-colors hover:border-dbz-orange hover:bg-dbz-orange hover:text-black"
                 >
@@ -211,7 +215,7 @@ export function CharacterPortraitWithTransformations({
           variantSeed={editContext.variantSeed}
           displayedAppearances={liveAppearances}
           initialAppearance={editTarget === "list" ? null : editTarget}
-          title={`Formes · ${editContext.variantTitle}`}
+          title={tUi("formes_p0_1o26po3", { p0: editContext.variantTitle })}
           panel="variant-appearances"
           onClose={() => setEditTarget(null)}
         />

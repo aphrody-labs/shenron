@@ -1525,7 +1525,7 @@ export function optimizeDokkanTeam(
   const lead = unitMap[bestSlots[0]!] ?? fullRoster[0]!;
   const reasons: string[] = [
     `Leader optimal : ${lead.name} (${lead.rarity} ${DOKKAN_TYPES[lead.type].label}) — couvre ${bestAnalysis.covered200} unités à 200 % et ${bestAnalysis.covered170} à 170 %.`,
-    `Ami Leader recommandé : un second ${lead.name} · PV totaux estimés : ${bestAnalysis.totalTeamHp.toLocaleString("fr-FR")}.`,
+    `Ami Leader recommandé : un second ${lead.name} · PV totaux estimés : ${bestAnalysis.totalTeamHp.toLocaleString()}.`,
     `Mémoire de Soutien conseillée : ${bestMem.name} (${bestMem.description})`,
     ...bestAnalysis.strengths.slice(0, 2),
   ];

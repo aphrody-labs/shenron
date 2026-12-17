@@ -121,6 +121,7 @@ export function Cosmology3dEditDrawer({
   onSaved: (next: Location3dOverride | null) => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const router = useRouter();
   const client = useMemo(() => apiAt("/api/wiki-admin"), []);
   const [tab, setTab] = useState<EditorTab>(
@@ -533,6 +534,7 @@ export function Cosmology3dEditDrawer({
                         {t("graphTitleLabel")}
                       </label>
                       <input
+                        aria-label={tUi("a11y_input_field")}
                         type="text"
                         value={draft.mapTitle ?? ""}
                         onChange={(e) => updateDraft((p) => ({ ...p, mapTitle: e.target.value }))}
@@ -544,6 +546,7 @@ export function Cosmology3dEditDrawer({
                         {t("scaleBadgeLabel")}
                       </label>
                       <input
+                        aria-label={tUi("a11y_input_field")}
                         type="text"
                         value={draft.scaleBadge ?? ""}
                         onChange={(e) => updateDraft((p) => ({ ...p, scaleBadge: e.target.value }))}
@@ -895,6 +898,7 @@ export function Cosmology3dEditDrawer({
                         {label}
                       </label>
                       <input
+                        aria-label={tUi("a11y_input_field")}
                         type="text"
                         value={draft[field] ?? ""}
                         onChange={(e) => updateDraft((p) => ({ ...p, [field]: e.target.value }))}
@@ -943,6 +947,7 @@ export function Cosmology3dEditDrawer({
                       </div>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <input
+                          aria-label={t("labelPlaceholder")}
                           type="text"
                           placeholder={t("labelPlaceholder")}
                           value={mode.label}
@@ -957,6 +962,7 @@ export function Cosmology3dEditDrawer({
                           className="rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white"
                         />
                         <input
+                          aria-label={t("tierTagPlaceholder")}
                           type="text"
                           placeholder={t("tierTagPlaceholder")}
                           value={mode.tierTag}
@@ -988,6 +994,7 @@ export function Cosmology3dEditDrawer({
                           <span className="font-mono text-[11px]">{mode.colorHex}</span>
                         </label>
                         <select
+                          aria-label={tUi("a11y_select_field")}
                           value={mode.visualStyle}
                           onChange={(e) =>
                             updateDraft((p) => ({
@@ -1013,6 +1020,7 @@ export function Cosmology3dEditDrawer({
                         </select>
                       </div>
                       <textarea
+                        aria-label={t("summaryPlaceholder")}
                         rows={2}
                         placeholder={t("summaryPlaceholder")}
                         value={mode.summary}
@@ -1027,6 +1035,7 @@ export function Cosmology3dEditDrawer({
                         className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white"
                       />
                       <input
+                        aria-label={t("visualCuePlaceholder")}
                         type="text"
                         placeholder={t("visualCuePlaceholder")}
                         value={mode.visualCue}
@@ -1101,6 +1110,7 @@ export function Cosmology3dEditDrawer({
                       </div>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <input
+                          aria-label={t("stepPlaceholder")}
                           type="text"
                           placeholder={t("stepPlaceholder")}
                           value={z.stepLabel}
@@ -1115,6 +1125,7 @@ export function Cosmology3dEditDrawer({
                           className="rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white"
                         />
                         <input
+                          aria-label={t("zoneTitlePlaceholder")}
                           type="text"
                           placeholder={t("zoneTitlePlaceholder")}
                           value={z.title}
@@ -1130,6 +1141,7 @@ export function Cosmology3dEditDrawer({
                         />
                       </div>
                       <input
+                        aria-label={t("humanComparisonPlaceholder")}
                         type="text"
                         placeholder={t("humanComparisonPlaceholder")}
                         value={z.humanComparison}
@@ -1144,6 +1156,7 @@ export function Cosmology3dEditDrawer({
                         className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white"
                       />
                       <textarea
+                        aria-label={t("detailPlaceholder")}
                         rows={2}
                         placeholder={t("detailPlaceholder")}
                         value={z.detail}

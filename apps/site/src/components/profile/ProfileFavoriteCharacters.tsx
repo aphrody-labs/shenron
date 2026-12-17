@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -241,7 +241,8 @@ export function ProfileFavoriteCharacters({
                   <div
                     className={`group flex items-center gap-3 rounded-xl border p-2.5 transition ${entry.heroGlowClass}`}
                   >
-                    <Link
+                    <ClientGatedWrap
+                      access={null}
                       href={`/wiki/characters/${topOne.slug}`}
                       className="flex min-w-0 flex-1 items-center gap-3"
                     >
@@ -273,7 +274,7 @@ export function ProfileFavoriteCharacters({
                           <p className="truncate text-[11px] text-white/60">{topOne.race}</p>
                         )}
                       </div>
-                    </Link>
+                    </ClientGatedWrap>
 
                     {isOwner && (
                       <div className="flex shrink-0 items-center gap-1">
@@ -324,7 +325,8 @@ export function ProfileFavoriteCharacters({
                             key={pick.slug}
                             className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/40 transition hover:-translate-y-0.5 hover:border-white/30"
                           >
-                            <Link
+                            <ClientGatedWrap
+                              access={null}
                               href={`/wiki/characters/${pick.slug}`}
                               className="flex items-center gap-2 p-1.5 sm:flex-col sm:gap-1 sm:p-2 sm:text-center"
                             >
@@ -348,7 +350,7 @@ export function ProfileFavoriteCharacters({
                               <span className="min-w-0 truncate text-[11px] font-bold text-white/90 group-hover:text-dbz-amber sm:w-full">
                                 {pick.name}
                               </span>
-                            </Link>
+                            </ClientGatedWrap>
                             {isOwner && (
                               <div className="flex items-center justify-center gap-1 border-t border-white/10 bg-black/50 px-1 py-0.5">
                                 <button
@@ -444,6 +446,7 @@ export function ProfileFavoriteCharacters({
               aria-hidden
             />
             <input
+              aria-label={t("characterSearchPlaceholder")}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -531,12 +534,13 @@ export function ProfileFavoriteCharacters({
 
           <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px] text-white/55">
             <span>{t("characterWikiTip")}</span>
-            <Link
+            <ClientGatedWrap
+              access={null}
               href="/wiki/characters"
               className="shrink-0 font-bold text-dbz-amber hover:underline"
             >
               {t("characterBrowseWiki")}
-            </Link>
+            </ClientGatedWrap>
           </div>
         </div>
       )}

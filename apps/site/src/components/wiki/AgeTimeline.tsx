@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { SITE_URL } from "@/lib/config";
@@ -55,6 +56,7 @@ export function AgeTimeline({
   sagas?: TimelineAtlas["sagas"];
   arcs?: TimelineAtlas["arcs"];
 }) {
+  const tUi = useTranslations("uiInline");
   const t = useT();
   const { locale } = useLangue();
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -678,7 +680,7 @@ export function AgeTimeline({
           <button
             type="button"
             onClick={() => scrollTrackBy(-540)}
-            aria-label="Défiler vers la gauche"
+            aria-label={tUi("defiler_vers_la_gauche_1yirw2g")}
             className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 h-11 w-11 items-center justify-center rounded-full border border-orange-400/40 bg-[#0b0e16]/90 text-orange-300 shadow-[0_0_20px_rgba(0,0,0,0.7)] backdrop-blur-md transition-all hover:scale-105 hover:border-orange-400 hover:bg-orange-500/20 hover:text-white cursor-pointer"
           >
             ◀
@@ -686,7 +688,7 @@ export function AgeTimeline({
           <button
             type="button"
             onClick={() => scrollTrackBy(540)}
-            aria-label="Défiler vers la droite"
+            aria-label={tUi("defiler_vers_la_droite_dmc7i9b")}
             className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 h-11 w-11 items-center justify-center rounded-full border border-orange-400/40 bg-[#0b0e16]/90 text-orange-300 shadow-[0_0_20px_rgba(0,0,0,0.7)] backdrop-blur-md transition-all hover:scale-105 hover:border-orange-400 hover:bg-orange-500/20 hover:text-white cursor-pointer"
           >
             ▶
@@ -875,7 +877,7 @@ export function AgeTimeline({
                               </span>
                               {col.events.length > 1 && (
                                 <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[8.5px] font-bold text-zinc-300 leading-none">
-                                  {col.events.length} évts
+                                  {col.events.length} {tUi("evts_2gy5jlw")}
                                 </span>
                               )}
                             </div>
@@ -932,7 +934,7 @@ export function AgeTimeline({
                               </span>
                               {col.events.length > 1 && (
                                 <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[8.5px] font-bold text-zinc-300 leading-none">
-                                  {col.events.length} évts
+                                  {col.events.length} {tUi("evts_2gy5jlw")}
                                 </span>
                               )}
                             </div>

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -345,6 +346,7 @@ export function AuditModal({
   onEditEntry: (entry: ResolvedPowerConsensusEntry) => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [filter, setFilter] = useState<"all" | PwsAuditIssue["kind"]>("all");
   const entryMap = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
 
@@ -369,13 +371,14 @@ export function AuditModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Audit d'incohérences PWS"
+      aria-label={tUi("audit_d_incoherences_pws_vnac0md")}
     >
       <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h3 className="flex items-center gap-2 text-base font-black text-white">
             <ShieldAlert className="h-4 w-4 text-amber-300" />
-            Audit automatique d&apos;incohérences PWS ({issues.length})
+            {tUi("audit_automatique_d_incohe_1l2l57c")}
+            {issues.length})
           </h3>
           <button
             type="button"
@@ -396,7 +399,8 @@ export function AuditModal({
                 : "border-white/15 bg-white/[0.04] text-white/75"
             }`}
           >
-            Tout ({issues.length})
+            {tUi("tout_3o6uown")}
+            {issues.length})
           </button>
           <button
             type="button"
@@ -407,7 +411,8 @@ export function AuditModal({
                 : "border-rose-400/35 bg-rose-500/10 text-rose-200"
             }`}
           >
-            Inversions de formes ({counts.form_inversion})
+            {tUi("inversions_de_formes_1aj06rk")}
+            {counts.form_inversion})
           </button>
           <button
             type="button"
@@ -418,7 +423,8 @@ export function AuditModal({
                 : "border-orange-400/35 bg-orange-500/10 text-orange-200"
             }`}
           >
-            Inversions de BP ({counts.bp_inversion})
+            {tUi("inversions_de_bp_3m3zmss")}
+            {counts.bp_inversion})
           </button>
           <button
             type="button"
@@ -429,7 +435,8 @@ export function AuditModal({
                 : "border-fuchsia-400/35 bg-fuchsia-500/10 text-fuchsia-200"
             }`}
           >
-            Multiplicateurs ({counts.multiplier_violation})
+            {tUi("multiplicateurs_1dbxixj")}
+            {counts.multiplier_violation})
           </button>
           <button
             type="button"
@@ -440,7 +447,8 @@ export function AuditModal({
                 : "border-cyan-400/35 bg-cyan-500/10 text-cyan-200"
             }`}
           >
-            Sans image ({counts.missing_image})
+            {tUi("sans_image_2aqis1d")}
+            {counts.missing_image})
           </button>
           <button
             type="button"
@@ -451,7 +459,8 @@ export function AuditModal({
                 : "border-violet-400/35 bg-violet-500/10 text-violet-200"
             }`}
           >
-            Sans source ({counts.missing_source})
+            {tUi("sans_source_10zggae")}
+            {counts.missing_source})
           </button>
         </div>
 
@@ -459,7 +468,7 @@ export function AuditModal({
           {filtered.length === 0 ? (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-xs font-bold text-emerald-200">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Aucune incohérence détectée dans cette catégorie !
+              {tUi("aucune_incoherence_detecte_3tdjh0l")}
             </div>
           ) : (
             filtered.map((issue) => {
@@ -491,7 +500,7 @@ export function AuditModal({
                       className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
                     >
                       <Pencil className="h-3 w-3" />
-                      Éditer
+                      {tUi("editer_3em9qwq")}
                     </button>
                   )}
                 </div>
@@ -523,6 +532,7 @@ export function SnapshotsModal({
   onImportJson: (order: string[], tiedIds: string[]) => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [label, setLabel] = useState("");
   const [diffSnapId, setDiffSnapId] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -600,13 +610,14 @@ export function SnapshotsModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Snapshots et historique du classement"
+      aria-label={tUi("snapshots_et_historique_du_36waftu")}
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-cyan-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h3 className="flex items-center gap-2 text-base font-black text-white">
             <History className="h-4 w-4 text-cyan-300" />
-            Snapshots &amp; Versions ({snapshots.length}/15)
+            {tUi("snapshots_versions_3rcrm6o")}
+            {snapshots.length}/15)
           </h3>
           <button
             type="button"
@@ -627,10 +638,11 @@ export function SnapshotsModal({
           className="mt-4 flex flex-wrap items-center gap-2"
         >
           <input
+            aria-label={tUi("nom_de_la_sauvegarde_ex_v1_87s39lw")}
             type="text"
             value={label}
             onChange={(ev) => setLabel(ev.target.value)}
-            placeholder="Nom de la sauvegarde (ex. V1 avant révision Buu)..."
+            placeholder={tUi("nom_de_la_sauvegarde_ex_v1_87s39lw")}
             className="flex-1 rounded-xl border border-white/15 bg-black/55 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
           />
           <button
@@ -639,7 +651,7 @@ export function SnapshotsModal({
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-3.5 py-2 text-xs font-black text-black disabled:opacity-40"
           >
             <Save className="h-3.5 w-3.5" />
-            Créer snapshot
+            {tUi("creer_snapshot_wdaa5vc")}
           </button>
         </form>
 
@@ -650,11 +662,11 @@ export function SnapshotsModal({
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 font-bold text-white/85 hover:border-cyan-400"
           >
             <Download className="h-3.5 w-3.5" />
-            Exporter JSON
+            {tUi("exporter_json_3887bej")}
           </button>
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 font-bold text-white/85 hover:border-amber-400">
             <Upload className="h-3.5 w-3.5" />
-            Importer JSON
+            {tUi("importer_json_1egzjsz")}
             <input
               type="file"
               accept="application/json"
@@ -667,10 +679,7 @@ export function SnapshotsModal({
 
         <div className="mt-4 space-y-2">
           {snapshots.length === 0 ? (
-            <p className="text-xs text-white/55">
-              Aucun snapshot enregistré pour le moment. Crée une sauvegarde avant de gros
-              changements !
-            </p>
+            <p className="text-xs text-white/55">{tUi("aucun_snapshot_enregistre__mg469yy")}</p>
           ) : (
             snapshots.map((snap) => (
               <div
@@ -680,7 +689,8 @@ export function SnapshotsModal({
                 <div>
                   <p className="font-black text-white">{snap.label}</p>
                   <p className="text-[11px] text-white/55">
-                    {new Date(snap.createdAt).toLocaleString("fr-FR")} · {snap.entryCount} entrées
+                    {new Date(snap.createdAt).toLocaleString()} · {snap.entryCount}{" "}
+                    {tUi("entrees_2wfqlc4")}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -689,7 +699,7 @@ export function SnapshotsModal({
                     onClick={() => setDiffSnapId(diffSnapId === snap.id ? null : snap.id)}
                     className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/30"
                   >
-                    {diffSnapId === snap.id ? "Masquer diff" : "Comparer"}
+                    {diffSnapId === snap.id ? tUi("masquer_diff_w0qi1xh") : tUi("comparer_2z9puyq")}
                   </button>
                   <button
                     type="button"
@@ -700,7 +710,7 @@ export function SnapshotsModal({
                     className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30"
                   >
                     <RotateCcw className="h-3 w-3" />
-                    Restaurer
+                    {tUi("restaurer_p3koi2w")}
                   </button>
                   <button
                     type="button"
@@ -718,10 +728,11 @@ export function SnapshotsModal({
         {diffSnap && (
           <div className="mt-4 space-y-2 rounded-2xl border border-cyan-400/35 bg-cyan-500/10 p-4 text-xs">
             <p className="font-black text-cyan-200">
-              Différences depuis « {diffSnap.label} » ({diffItems.length} mouvements majeurs)
+              {tUi("differences_depuis_2g4326x")} {diffSnap.label} » ({diffItems.length}{" "}
+              {tUi("mouvements_majeurs_2dt2atz")}
             </p>
             {diffItems.length === 0 ? (
-              <p className="text-white/70">Ordre identique à ce snapshot.</p>
+              <p className="text-white/70">{tUi("ordre_identique_a_ce_snaps_k0n4of6")}</p>
             ) : (
               <div className="max-h-56 space-y-1 overflow-y-auto">
                 {diffItems.map((d) => (
@@ -766,6 +777,7 @@ export function CharacterProgressionModal({
   sagaMap: Map<string, PowerConsensusSagaMeta>;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [slug, setSlug] = useState(initialSlug);
 
   const multiVersionChars = useMemo(() => {
@@ -801,23 +813,25 @@ export function CharacterProgressionModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Courbe d'évolution d'un personnage"
+      aria-label={tUi("courbe_d_evolution_d_un_pe_2lfpmrt")}
     >
       <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-fuchsia-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <h3 className="flex items-center gap-2 text-base font-black text-white">
             <TrendingUp className="h-4 w-4 text-fuchsia-300" />
-            Courbe d&apos;évolution par Saga ({timeline.length} versions)
+            {tUi("courbe_d_evolution_par_sag_23soaag")}
+            {timeline.length} {tUi("versions_3vxo8gm")}
           </h3>
           <div className="flex items-center gap-2">
             <select
+              aria-label={tUi("a11y_select_field")}
               value={slug}
               onChange={(ev) => setSlug(ev.target.value)}
               className="rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-1.5 text-xs font-bold text-white focus:border-fuchsia-400 focus:outline-none"
             >
               {multiVersionChars.map((c) => (
                 <option key={c.slug} value={c.slug}>
-                  {c.name} ({c.count} versions)
+                  {c.name} ({c.count} {tUi("versions_3vxo8gm")}
                 </option>
               ))}
             </select>
@@ -885,13 +899,14 @@ export function CharacterProgressionModal({
         </div>
 
         <div className="mt-4 flex justify-end border-t border-white/10 pt-3">
-          <Link
+          <ClientGatedWrap
+            access={null}
             href={`/wiki/characters/${slug}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/15 px-3.5 py-2 text-xs font-bold text-fuchsia-200 hover:bg-fuchsia-500/25"
           >
-            Ouvrir la fiche Wiki complète
+            {tUi("ouvrir_la_fiche_wiki_compl_3spxeri")}
             <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          </ClientGatedWrap>
         </div>
       </div>
     </div>
@@ -911,6 +926,7 @@ export function GlobalCurveModal({
   sagaMap: Map<string, PowerConsensusSagaMeta>;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [scope, setScope] = useState<"top50" | "top100" | PowerConsensusSagaId>("top50");
 
   const { logPowerById, effectiveGapById, isOfficialAnchorById } = useMemo(
@@ -960,30 +976,30 @@ export function GlobalCurveModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Courbe globale logarithmique PWS"
+      aria-label={tUi("courbe_globale_logarithmiq_234rhz1")}
     >
       <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-black text-white">
               <TrendingUp className="h-4 w-4 text-amber-300" />
-              Courbe Logarithmique &amp; Murs de Puissance ({curveData.points.length} combattants)
+              {tUi("courbe_logarithmique_murs__2ekpxh5")}
+              {curveData.points.length} {tUi("combattants_2cfz8h1")}
             </h3>
-            <p className="text-[11px] text-white/60">
-              Vert émeraude = BP officiel verrouillé · Cyan/Ambre = Estimation hypothétique calibrée
-            </p>
+            <p className="text-[11px] text-white/60">{tUi("vert_emeraude_bp_officiel__1u5fk8i")}</p>
           </div>
           <div className="flex items-center gap-2">
             <select
+              aria-label={tUi("a11y_select_field")}
               value={scope}
               onChange={(ev) => setScope(ev.target.value as typeof scope)}
               className="rounded-xl border border-white/15 bg-[#0b0d14] px-3 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
             >
-              <option value="top50">Top 50 Général</option>
-              <option value="top100">Top 100 Général</option>
+              <option value="top50">{tUi("top_50_general_atl41um")}</option>
+              <option value="top100">{tUi("top_100_general_2r39d6g")}</option>
               {sagas.map((s) => (
                 <option key={s.id} value={s.id}>
-                  Saga : {s.shortLabel}
+                  {tUi("saga_2axrrmn")} {s.shortLabel}
                 </option>
               ))}
             </select>
@@ -1006,7 +1022,7 @@ export function GlobalCurveModal({
                 className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-2.5 text-xs"
               >
                 <p className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  Mur de puissance · {formatPowerGapRatio(w.stepRatio)}
+                  {tUi("mur_de_puissance_186jqle")} {formatPowerGapRatio(w.stepRatio)}
                 </p>
                 <p className="mt-0.5 truncate font-black text-white">
                   #{w.entry.rank} {w.entry.name}
@@ -1055,6 +1071,7 @@ export function GlobalCurveModal({
 /* ── 5. COMPLETE TIERING SYSTEM, SPEED & COSMOLOGY GUIDE MODAL ── */
 
 export function TieringGuideModal({ onClose }: { onClose: () => void }) {
+  const tUi = useTranslations("uiInline");
   const [tab, setTab] = useState<"tiers" | "rules" | "cosmology" | "speed">("tiers");
 
   return (
@@ -1062,18 +1079,15 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Guide du Tiering System et Cosmologie Dragon Ball"
+      aria-label={tUi("guide_du_tiering_system_et_o7pawwq")}
     >
       <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div>
             <h3 className="text-base font-black text-white">
-              Système de Tiering PWS (Tier 0 → 11-C), Règles, Vitesse &amp; Cosmologie Dragon Ball
+              {tUi("systeme_de_tiering_pws_tie_1fnjhs5")}
             </h3>
-            <p className="text-xs text-slate-300">
-              Définitions détaillées d&apos;Attack Potency, critères dimensionnels, exemples Dragon
-              Ball et échelle de vitesse.
-            </p>
+            <p className="text-xs text-slate-300">{tUi("definitions_detaillees_d_a_qytxdzp")}</p>
           </div>
           <button
             type="button"
@@ -1094,7 +1108,7 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
                 : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
             }`}
           >
-            Tiering System (0 → 11-C)
+            {tUi("tiering_system_0_11_c_4viqfp1")}
           </button>
           <button
             type="button"
@@ -1105,7 +1119,7 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
                 : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
             }`}
           >
-            Règles &amp; Méthode PWS
+            {tUi("regles_methode_pws_3piu6ct")}
           </button>
           <button
             type="button"
@@ -1116,7 +1130,7 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
                 : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
             }`}
           >
-            Cosmologie Dragon Ball
+            {tUi("cosmologie_dragon_ball_3t56ou8")}
           </button>
           <button
             type="button"
@@ -1127,7 +1141,7 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
                 : "border-white/15 bg-white/[0.04] text-white/80 hover:text-white"
             }`}
           >
-            Échelle de Vitesse
+            {tUi("echelle_de_vitesse_japa55o")}
           </button>
         </div>
 
@@ -1155,11 +1169,11 @@ export function TieringGuideModal({ onClose }: { onClose: () => void }) {
                 </div>
                 <p className="text-xs leading-relaxed text-slate-200">{t.summary}</p>
                 <p className="text-[11px] leading-snug text-slate-400">
-                  <strong className="text-white/80">Critère :</strong> {t.criteria}
+                  <strong className="text-white/80">{tUi("critere_22ftfzm")}</strong> {t.criteria}
                 </p>
                 {t.exampleDb && (
                   <p className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
-                    Repères DB : {t.exampleDb}
+                    {tUi("reperes_db_mrfuux6")} {t.exampleDb}
                   </p>
                 )}
               </div>

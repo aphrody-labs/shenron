@@ -33,6 +33,7 @@ export function LensDropzone({
   onUrlSubmit,
   onSampleSelect,
 }: LensDropzoneProps) {
+  const tUi = useTranslations("uiInline");
   const t = useTranslations("lens");
   const fileInputId = useId();
   const cameraInputId = useId();
@@ -128,6 +129,7 @@ export function LensDropzone({
         } ${compact ? "p-3" : "p-5 sm:p-7"}`}
       >
         <input
+          aria-label={tUi("a11y_input_field")}
           ref={fileInputRef}
           id={fileInputId}
           type="file"
@@ -140,6 +142,7 @@ export function LensDropzone({
           }}
         />
         <input
+          aria-label={tUi("a11y_input_field")}
           ref={cameraInputRef}
           id={cameraInputId}
           type="file"

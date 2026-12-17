@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { RewardsNotifSettings } from "@/app/api/admin/rewards-config/route";
 
 export function RewardsNotificationsPanel() {
+  const tUi = useTranslations("uiInline");
   const [cfg, setCfg] = useState<RewardsNotifSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -53,15 +55,15 @@ export function RewardsNotificationsPanel() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-            Notifications V2 · Quotidien &amp; Quêtes · Succès à Rareté
+            {tUi("notifications_v2_quotidien_301yhrh")}
           </p>
           <h2 className="mt-0.5 text-lg font-bold text-white">
-            Pilotage des notifications, Capsules Corp, Senzu et récompenses de succès
+            {tUi("pilotage_des_notifications_1smly6a")}
           </h2>
           <p className="mt-1 text-xs text-zinc-400">
-            Modifie le rendu des annonces Discord (<code>Components V2</code>), le regroupement
-            anti-spam, les Capsules interactives, les Haricots Senzu mensuels, le bonus des 3 quêtes
-            et les récompenses Zénis par rareté de succès.
+            {tUi("modifie_le_rendu_des_annon_1sdojlq")}
+            <code>{tUi("components_v2_qyxq4ik")}</code>
+            {tUi("le_regroupement_anti_spam__41jk4ht")}
           </p>
         </div>
         <button
@@ -70,7 +72,7 @@ export function RewardsNotificationsPanel() {
           onClick={() => void handleSave()}
           className="rounded-lg bg-dbz-orange px-4 py-2 text-xs font-bold text-black transition hover:bg-amber-400 disabled:opacity-50"
         >
-          {saving ? "Enregistrement…" : "💾 Enregistrer les réglages"}
+          {saving ? tUi("enregistrement_1tnhv2z") : tUi("enregistrer_les_reglages_al2vhtw")}
         </button>
       </div>
 
@@ -90,9 +92,9 @@ export function RewardsNotificationsPanel() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 text-xs">
         {/* Notifications & Capsules */}
         <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 space-y-3">
-          <h3 className="font-bold text-amber-300">🔔 Notifications &amp; Capsules</h3>
+          <h3 className="font-bold text-amber-300">{tUi("notifications_capsules_2fdx988")}</h3>
           <label className="block space-y-1">
-            <span className="text-zinc-300">Style de rendu Discord</span>
+            <span className="text-zinc-300">{tUi("style_de_rendu_discord_51m87hl")}</span>
             <select
               value={cfg.notifStyle}
               onChange={(e) =>
@@ -100,8 +102,8 @@ export function RewardsNotificationsPanel() {
               }
               className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-white"
             >
-              <option value="v2">Components V2 (recommandé · boutons +Ki &amp; Profil)</option>
-              <option value="embed">Embed classique</option>
+              <option value="v2">{tUi("components_v2_recommande_b_2fax0sb")}</option>
+              <option value="embed">{tUi("embed_classique_sn7oq5y")}</option>
             </select>
           </label>
           <label className="flex items-center gap-2 text-zinc-200 cursor-pointer">
@@ -111,7 +113,7 @@ export function RewardsNotificationsPanel() {
               onChange={(e) => setCfg({ ...cfg, bundleSameMessage: e.target.checked })}
               className="accent-amber-400"
             />
-            <span>Regrouper les notifs d&apos;un même message (anti-spam)</span>
+            <span>{tUi("regrouper_les_notifs_d_un__2qwlh0h")}</span>
           </label>
           <label className="flex items-center gap-2 text-zinc-200 cursor-pointer">
             <input
@@ -120,10 +122,10 @@ export function RewardsNotificationsPanel() {
               onChange={(e) => setCfg({ ...cfg, capsulesEnabled: e.target.checked })}
               className="accent-amber-400"
             />
-            <span>Capsules Corp interactives (bouton à cliquer)</span>
+            <span>{tUi("capsules_corp_interactives_1f8u0m4")}</span>
           </label>
           <label className="block space-y-1">
-            <span className="text-zinc-300">Bonus Zénis du bouton ⚡ Féliciter (+Ki)</span>
+            <span className="text-zinc-300">{tUi("bonus_zenis_du_bouton_feli_n60am1e")}</span>
             <input
               type="number"
               min={0}
@@ -137,11 +139,9 @@ export function RewardsNotificationsPanel() {
 
         {/* Daily & Quêtes */}
         <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 space-y-3">
-          <h3 className="font-bold text-amber-300">🎁 Daily (/daily) &amp; Quêtes (/quetes)</h3>
+          <h3 className="font-bold text-amber-300">{tUi("daily_daily_quetes_quetes_3otcrtc")}</h3>
           <label className="block space-y-1">
-            <span className="text-zinc-300">
-              Haricots Senzu gratuits / mois (bouclier de série)
-            </span>
+            <span className="text-zinc-300">{tUi("haricots_senzu_gratuits_mo_14m8g02")}</span>
             <input
               type="number"
               min={0}
@@ -152,7 +152,7 @@ export function RewardsNotificationsPanel() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-zinc-300">Bonus Zénis pour 3/3 quêtes journalières</span>
+            <span className="text-zinc-300">{tUi("bonus_zenis_pour_3_3_quete_31lehfb")}</span>
             <input
               type="number"
               min={0}
@@ -164,15 +164,12 @@ export function RewardsNotificationsPanel() {
               className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1 font-mono text-white"
             />
           </label>
-          <p className="text-[11px] text-zinc-400">
-            Cycle 7 jours actif : J1 ×1 · J2 ×1,2 · J3 ×1,4 · J4 ×1,7 · J5 ×2 · J6 ×2,4 · J7 Capsule
-            Dorée ×3,5 (+1 Senzu).
-          </p>
+          <p className="text-[11px] text-zinc-400">{tUi("cycle_7_jours_actif_j1_1_j_3mq5bnc")}</p>
         </div>
 
         {/* Récompenses Succès par rareté */}
         <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 space-y-2">
-          <h3 className="font-bold text-amber-300">🏆 Zénis par rareté de succès (/trophees)</h3>
+          <h3 className="font-bold text-amber-300">{tUi("zenis_par_rarete_de_succes_1g3rioj")}</h3>
           {(
             [
               ["achRewardCommon", "⚪ Commun"],
@@ -198,9 +195,9 @@ export function RewardsNotificationsPanel() {
 
         {/* Fusion & Synergie */}
         <div className="rounded-lg border border-white/10 bg-black/40 p-3.5 space-y-2.5">
-          <h3 className="font-bold text-amber-300">🤝 Fusion &amp; Synergie</h3>
+          <h3 className="font-bold text-amber-300">{tUi("fusion_synergie_1gb6w78")}</h3>
           <label className="block space-y-1">
-            <span className="text-zinc-300">Bonus XP vocal en duo (×)</span>
+            <span className="text-zinc-300">{tUi("bonus_xp_vocal_en_duo_2y1cqk5")}</span>
             <input
               type="number"
               step={0.05}
@@ -214,7 +211,7 @@ export function RewardsNotificationsPanel() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-zinc-300">Bonus Combo /daily en duo (%)</span>
+            <span className="text-zinc-300">{tUi("bonus_combo_daily_en_duo_2vmj4r9")}</span>
             <input
               type="number"
               min={0}
@@ -227,7 +224,7 @@ export function RewardsNotificationsPanel() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-zinc-300">Zénis quête coop hebdo (chacun)</span>
+            <span className="text-zinc-300">{tUi("zenis_quete_coop_hebdo_cha_3e3szyq")}</span>
             <input
               type="number"
               min={0}
@@ -244,7 +241,7 @@ export function RewardsNotificationsPanel() {
               onChange={(e) => setCfg({ ...cfg, fusionSenzuShareEnabled: e.target.checked })}
               className="accent-amber-400"
             />
-            <span>Autoriser le prêt de Haricots Senzu</span>
+            <span>{tUi("autoriser_le_pret_de_haric_dwbb1b2")}</span>
           </label>
         </div>
       </div>

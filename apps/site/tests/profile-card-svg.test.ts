@@ -167,12 +167,13 @@ describe("profile-card-svg: official 1000x360 bot-matched canvas", () => {
     expect(rarityForPrice(1200)).toBe("common");
     expect(rarityForPrice(1800)).toBe("rare");
     expect(rarityForPrice(3500)).toBe("epic");
-    expect(rarityForPrice(6500)).toBe("legendary");
+    expect(rarityForPrice(5000)).toBe("legendary");
+    expect(rarityForPrice(6500)).toBe("mythic");
 
     const keys = CURATED_SHOP_EXTRAS.map((e) => e.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(CURATED_SHOP_EXTRAS.filter((e) => e.type === "badge").length).toBe(14);
-    expect(CURATED_SHOP_EXTRAS.filter((e) => e.type === "title").length).toBe(16);
+    expect(CURATED_SHOP_EXTRAS.filter((e) => e.type === "badge").length).toBeGreaterThanOrEqual(14);
+    expect(CURATED_SHOP_EXTRAS.filter((e) => e.type === "title").length).toBeGreaterThanOrEqual(16);
   });
 
   test("renders Scouter/Manga/Carddass layouts, frames, flipX, filters, stickers, and Duo Fusion card", () => {

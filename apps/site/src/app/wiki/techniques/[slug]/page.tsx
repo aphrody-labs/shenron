@@ -502,12 +502,12 @@ export default async function TechniqueDetailPage({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link
+                      <GatedLink
                         href={`/wiki/characters/${u.characterSlug}#${u.variantSlug}`}
                         className="font-semibold text-dbz-orange hover:underline"
                       >
                         {u.characterName}
-                      </Link>
+                      </GatedLink>
                       <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/80">
                         {u.sagaName ?? u.variantLabel}
                       </span>

@@ -66,6 +66,8 @@ const ALLOWED = [
  * la règle générale.
  */
 const OWN_SECTION_COMPONENTS: Record<string, string> = {
+  "components/wiki/CardCatalogGridClient.tsx": "cards",
+  "components/wiki/CardCatalogSearchBar.tsx": "cards",
   "components/wiki/GamesExplorer.tsx": "games",
   "components/wiki/ItemsGrid.tsx": "items",
   "components/wiki/LocationDimensionalGps.tsx": "locations",

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -91,6 +93,7 @@ export function ScalingChainsPanel({
   onDeleteLink: (linkId: string) => void;
   onFixContradiction: (contradiction: ScalingContradiction) => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [open, setOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "graph" | "proposals">("list");
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
@@ -175,17 +178,21 @@ export function ScalingChainsPanel({
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/45 bg-violet-500/20 px-2.5 py-1 text-xs font-black text-violet-200">
             <Link2 className="h-3.5 w-3.5" />
-            Chaînes de Scaling ({visibleLinks.length})
+            {tUi("chaines_de_scaling_1fx04x6")}
+            {visibleLinks.length})
           </span>
           {contradictions.length > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/60 bg-rose-500/20 px-2.5 py-1 text-[11px] font-black text-rose-200">
               <AlertTriangle className="h-3.5 w-3.5" />
               {contradictions.length}{" "}
-              {contradictions.length > 1 ? "contradictions détectées" : "contradiction détectée"}
+              {contradictions.length > 1
+                ? tUi("contradictions_detectees_2rsdb2d")
+                : tUi("contradiction_detectee_2fbgm3a")}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">
-              <CheckCircle2 className="h-3.5 w-3.5" />0 contradiction · Classement cohérent
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {tUi("0_contradiction_classement_s1za6b2")}
             </span>
           )}
           {isAdmin && (
@@ -201,10 +208,11 @@ export function ScalingChainsPanel({
                   ? "border-amber-400/75 bg-amber-500/25 text-amber-100 shadow-sm shadow-amber-500/20 hover:bg-amber-400 hover:text-black"
                   : "border-white/20 bg-white/[0.06] text-white/80 hover:border-amber-400/50 hover:text-amber-100"
               }`}
-              title="Voir les propositions de scale soumises par les membres"
+              title={tUi("voir_les_propositions_de_s_chobex1")}
             >
               <Inbox className="h-3.5 w-3.5" />
-              Propositions de scale ({pendingProposalsCount})
+              {tUi("propositions_de_scale_3k2qsxb")}
+              {pendingProposalsCount})
               {pendingProposalsCount > 0 && (
                 <span className="h-2 w-2 rounded-full bg-amber-300 animate-pulse" />
               )}
@@ -224,7 +232,7 @@ export function ScalingChainsPanel({
                     : "text-white/70 hover:text-white"
                 }`}
               >
-                Cartes
+                {tUi("cartes_39mdjo2")}
               </button>
               <button
                 type="button"
@@ -234,7 +242,7 @@ export function ScalingChainsPanel({
                 }`}
               >
                 <Network className="h-3 w-3" />
-                Graphe
+                {tUi("graphe_kidmha8")}
               </button>
               {isAdmin && (
                 <button
@@ -252,7 +260,8 @@ export function ScalingChainsPanel({
                   }`}
                 >
                   <Inbox className="h-3 w-3" />
-                  Propositions ({pendingProposalsCount})
+                  {tUi("propositions_3vdcswr")}
+                  {pendingProposalsCount})
                 </button>
               )}
             </div>
@@ -262,7 +271,7 @@ export function ScalingChainsPanel({
             onClick={() => setOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-white/85 transition hover:border-violet-400/50 hover:text-white"
           >
-            {open ? "Masquer les chaînes" : "Inspecter les chaînes & preuves"}
+            {open ? tUi("masquer_les_chaines_391tfg6") : tUi("inspecter_les_chaines_preu_mxz87hc")}
             {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </button>
         </div>
@@ -273,7 +282,7 @@ export function ScalingChainsPanel({
           {contradictions.length > 0 && (
             <div className="space-y-2 rounded-xl border border-rose-400/45 bg-rose-500/10 p-3">
               <p className="text-xs font-black uppercase tracking-wider text-rose-200">
-                Contradictions à résoudre
+                {tUi("contradictions_a_resoudre_1d9v0c7")}
               </p>
               <div className="space-y-1.5">
                 {contradictions.map((c) => (
@@ -289,7 +298,7 @@ export function ScalingChainsPanel({
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-black text-emerald-200 hover:bg-emerald-500/35"
                       >
                         <Wand2 className="h-3 w-3" />
-                        Corriger automatiquement
+                        {tUi("corriger_automatiquement_a9e0pc9")}
                       </button>
                     )}
                   </div>
@@ -304,15 +313,15 @@ export function ScalingChainsPanel({
                 <Inbox className="h-4 w-4 text-amber-300" />
                 {pendingProposalsCount}{" "}
                 {pendingProposalsCount > 1
-                  ? "propositions de scale en attente de validation Admin"
-                  : "proposition de scale en attente de validation Admin"}
+                  ? tUi("propositions_de_scale_en_a_1ppqv4y")
+                  : tUi("proposition_de_scale_en_at_2ao86hw")}
               </span>
               <button
                 type="button"
                 onClick={() => setViewMode("proposals")}
                 className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-black text-black hover:brightness-110"
               >
-                Voir ici
+                {tUi("voir_ici_28b8v08")}
               </button>
             </div>
           )}
@@ -323,11 +332,10 @@ export function ScalingChainsPanel({
                 <div>
                   <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-200">
                     <ShieldCheck className="h-4 w-4 text-amber-300" />
-                    Propositions de scale & modifications (Vue privée Admin)
+                    {tUi("propositions_de_scale_modi_3p6yav3")}
                   </p>
                   <p className="mt-0.5 text-[11px] text-white/60">
-                    Les justifications et preuves visuelles ci-dessous sont visibles uniquement par
-                    toi.
+                    {tUi("les_justifications_et_preu_3fg0ab2")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -347,7 +355,7 @@ export function ScalingChainsPanel({
                       className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:text-white"
                     >
                       <RefreshCw className="h-3 w-3" />
-                      Actualiser
+                      {tUi("actualiser_nnm6xj0")}
                     </button>
                   )}
                   {onOpenProposalsInbox && (
@@ -357,7 +365,7 @@ export function ScalingChainsPanel({
                       className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-1 text-[11px] font-black text-cyan-100 hover:bg-cyan-400 hover:text-black"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      Boîte complète & images
+                      {tUi("boite_complete_images_2iy1ixu")}
                     </button>
                   )}
                 </div>
@@ -365,7 +373,9 @@ export function ScalingChainsPanel({
 
               {visibleProposals.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center text-xs text-white/60">
-                  Aucune proposition {showResolvedProposals ? "" : "en attente "}pour le moment.
+                  {tUi("aucune_proposition_126vowp")}{" "}
+                  {showResolvedProposals ? "" : tUi("en_attente_2faczia")}
+                  {tUi("pour_le_moment_o2znrek")}
                 </div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2">
@@ -404,8 +414,10 @@ export function ScalingChainsPanel({
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-black text-white">{prop.entryName}</span>
                               <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white/75">
-                                {ch.targetScope === "saga" ? "Saga" : "Général"} · #
-                                {prop.entryCurrentRank}
+                                {ch.targetScope === "saga"
+                                  ? tUi("saga_3562mtn")
+                                  : tUi("general_sx98i0m")}{" "}
+                                · #{prop.entryCurrentRank}
                               </span>
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
@@ -424,8 +436,9 @@ export function ScalingChainsPanel({
                               </span>
                             </div>
                             <p className="mt-0.5 text-[10px] text-white/55">
-                              Par <span className="font-bold text-white/80">{prop.authorName}</span>{" "}
-                              · {new Date(prop.createdAt).toLocaleString("fr-FR")}
+                              {tUi("par_dmrpcuh")}{" "}
+                              <span className="font-bold text-white/80">{prop.authorName}</span> ·{" "}
+                              {new Date(prop.createdAt).toLocaleString()}
                             </p>
                           </div>
                         </div>
@@ -445,7 +458,7 @@ export function ScalingChainsPanel({
 
                         <div className="rounded-lg border border-white/10 bg-black/55 p-2.5">
                           <p className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                            Argumentaire privé (Admin uniquement)
+                            {tUi("argumentaire_prive_admin_u_1eyypti")}
                           </p>
                           <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-white/85">
                             {prop.privateArgument}
@@ -458,9 +471,9 @@ export function ScalingChainsPanel({
                               <ImageIcon className="h-3 w-3" />
                               {prop.evidenceImages.length}{" "}
                               {prop.evidenceImages.length > 1
-                                ? "preuves visuelles"
-                                : "preuve visuelle"}{" "}
-                              (non stockées R2)
+                                ? tUi("preuves_visuelles_2w0j22u")
+                                : tUi("preuve_visuelle_1n8j3l1")}{" "}
+                              {tUi("non_stockees_r2_2hwxznf")}
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {prop.evidenceImages.slice(0, 4).map((img) => (
@@ -469,7 +482,7 @@ export function ScalingChainsPanel({
                                   type="button"
                                   onClick={() => onOpenProposalsInbox?.()}
                                   className="h-11 w-16 overflow-hidden rounded-md border border-white/20 bg-black/70 hover:border-amber-400"
-                                  title="Ouvrir en grand dans la boîte des propositions"
+                                  title={tUi("ouvrir_en_grand_dans_la_bo_192yfkn")}
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
                                   <img
@@ -501,7 +514,7 @@ export function ScalingChainsPanel({
                                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-400 px-2.5 py-1 text-[11px] font-black text-black hover:brightness-110 disabled:opacity-50"
                                 >
                                   <Check className="h-3 w-3" />
-                                  Appliquer & Approuver
+                                  {tUi("appliquer_approuver_2wf94s8")}
                                 </button>
                               )}
                               {onStatusActionProposal && (
@@ -519,12 +532,14 @@ export function ScalingChainsPanel({
                                   className="inline-flex items-center gap-1 rounded-lg border border-rose-400/50 bg-rose-500/20 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/35 disabled:opacity-50"
                                 >
                                   <X className="h-3 w-3" />
-                                  Refuser
+                                  {tUi("refuser_11undvs")}
                                 </button>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[10px] text-white/50">Déjà traitée</span>
+                            <span className="text-[10px] text-white/50">
+                              {tUi("deja_traitee_1kczg3r")}
+                            </span>
                           )}
                           {onOpenProposalsInbox && (
                             <button
@@ -532,7 +547,7 @@ export function ScalingChainsPanel({
                               onClick={onOpenProposalsInbox}
                               className="text-[11px] font-bold text-cyan-300 hover:underline"
                             >
-                              Ouvrir en grand →
+                              {tUi("ouvrir_en_grand_231t8pl")}
                             </button>
                           )}
                         </div>
@@ -546,7 +561,7 @@ export function ScalingChainsPanel({
             <div className="space-y-3 rounded-2xl border border-cyan-400/25 bg-black/55 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <p className="font-bold text-cyan-200">
-                  Clique sur un combattant pour isoler toutes ses chaînes entrantes et sortantes :
+                  {tUi("clique_sur_un_combattant_p_729fg9q")}
                 </p>
                 {focusedNodeId && (
                   <button
@@ -554,7 +569,7 @@ export function ScalingChainsPanel({
                     onClick={() => setFocusedNodeId(null)}
                     className="rounded-lg border border-white/15 px-2 py-0.5 text-[11px] text-white/75 hover:text-white"
                   >
-                    Tout afficher
+                    {tUi("tout_afficher_o1n35yo")}
                   </button>
                 )}
               </div>
@@ -614,7 +629,7 @@ export function ScalingChainsPanel({
                           target="_blank"
                           rel="noreferrer"
                           className="shrink-0 text-cyan-300 hover:text-cyan-200"
-                          title="Ouvrir la preuve liée"
+                          title={tUi("ouvrir_la_preuve_liee_24612mq")}
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
@@ -673,14 +688,14 @@ export function ScalingChainsPanel({
                             href={link.evidenceUrl}
                             className="inline-flex items-center gap-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 font-bold text-cyan-200 hover:bg-cyan-500/30"
                           >
-                            Preuve <ExternalLink className="h-2.5 w-2.5" />
+                            {tUi("preuve_2k9nmyi")} <ExternalLink className="h-2.5 w-2.5" />
                           </Link>
                         )}
                         {isAdmin && editMode && (
                           <button
                             type="button"
                             onClick={() => onDeleteLink(link.id)}
-                            title="Supprimer cette relation"
+                            title={tUi("supprimer_cette_relation_2sm9twh")}
                             className="rounded p-1 text-white/50 hover:bg-rose-500/20 hover:text-rose-200"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -700,24 +715,26 @@ export function ScalingChainsPanel({
               className="space-y-3 rounded-xl border border-emerald-400/35 bg-black/55 p-3.5 text-xs"
             >
               <p className="font-black text-emerald-300">
-                Ajouter une chaîne de scaling (vérifiée automatiquement)
+                {tUi("ajouter_une_chaine_de_scal_1ehglzj")}
               </p>
               <div className="grid gap-2.5 md:grid-cols-3">
                 <div className="space-y-1">
                   <input
+                    aria-label={tUi("filtrer_personnage_a_1aqiupc")}
                     type="text"
                     value={fromQuery}
                     onChange={(ev) => setFromQuery(ev.target.value)}
-                    placeholder="Filtrer Personnage A..."
+                    placeholder={tUi("filtrer_personnage_a_1aqiupc")}
                     className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
                   />
                   <select
+                    aria-label={tUi("a11y_select_field")}
                     required
                     value={fromId}
                     onChange={(ev) => setFromId(ev.target.value)}
                     className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
                   >
-                    <option value="">Choisir Personnage A...</option>
+                    <option value="">{tUi("choisir_personnage_a_venvs5y")}</option>
                     {fromOptions.map((e) => (
                       <option key={e.id} value={e.id}>
                         #{e.rank} · {e.name} ({e.formLabel})
@@ -727,35 +744,40 @@ export function ScalingChainsPanel({
                 </div>
 
                 <div className="space-y-1">
-                  <span className="block text-[11px] font-semibold text-white/70">Relation</span>
+                  <span className="block text-[11px] font-semibold text-white/70">
+                    {tUi("relation_13mj9sv")}
+                  </span>
                   <select
+                    aria-label={tUi("a11y_select_field")}
                     value={op}
                     onChange={(ev) => setOp(ev.target.value as PowerConsensusScalingOp)}
                     className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-[11px] font-bold text-amber-200 focus:border-emerald-400 focus:outline-none"
                   >
-                    <option value=">">&gt; (Supérieur à)</option>
-                    <option value="≫">≫ (Très supérieur à)</option>
-                    <option value="one-shot">ONE-SHOT (Écrase en 1 coup)</option>
-                    <option value=">=">≥ (Supérieur ou égal)</option>
-                    <option value="≈">≈ (Égal / Ex-æquo)</option>
+                    <option value=">">{tUi("superieur_a_kn06otf")}</option>
+                    <option value="≫">{tUi("tres_superieur_a_1n6ir4g")}</option>
+                    <option value="one-shot">{tUi("one_shot_ecrase_en_1_coup_1tgj97d")}</option>
+                    <option value=">=">{tUi("superieur_ou_egal_1p20ptg")}</option>
+                    <option value="≈">{tUi("egal_ex_quo_2h28smr")}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
                   <input
+                    aria-label={tUi("filtrer_personnage_b_3ty1ffi")}
                     type="text"
                     value={toQuery}
                     onChange={(ev) => setToQuery(ev.target.value)}
-                    placeholder="Filtrer Personnage B..."
+                    placeholder={tUi("filtrer_personnage_b_3ty1ffi")}
                     className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
                   />
                   <select
+                    aria-label={tUi("a11y_select_field")}
                     required
                     value={toId}
                     onChange={(ev) => setToId(ev.target.value)}
                     className="w-full rounded-lg border border-white/15 bg-[#0b0d14] px-2.5 py-1.5 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
                   >
-                    <option value="">Choisir Personnage B...</option>
+                    <option value="">{tUi("choisir_personnage_b_3b75ent")}</option>
                     {toOptions.map((e) => (
                       <option key={e.id} value={e.id}>
                         #{e.rank} · {e.name} ({e.formLabel})
@@ -767,24 +789,27 @@ export function ScalingChainsPanel({
 
               <div className="grid gap-2.5 sm:grid-cols-3">
                 <input
+                  aria-label={tUi("source_ex_dbs_manga_ch_87_3ujtdqg")}
                   type="text"
                   value={source}
                   onChange={(ev) => setSource(ev.target.value)}
-                  placeholder="Source (ex. DBS Manga Ch. 87...)"
+                  placeholder={tUi("source_ex_dbs_manga_ch_87_3ujtdqg")}
                   className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
                 />
                 <input
+                  aria-label={tUi("note_courte_optionnel_g3rlvtb")}
                   type="text"
                   value={note}
                   onChange={(ev) => setNote(ev.target.value)}
-                  placeholder="Note courte (optionnel)"
+                  placeholder={tUi("note_courte_optionnel_g3rlvtb")}
                   className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
                 />
                 <input
+                  aria-label={tUi("lien_preuve_wiki_manga_faq_17uijgo")}
                   type="text"
                   value={evidenceUrl}
                   onChange={(ev) => setEvidenceUrl(ev.target.value)}
-                  placeholder="Lien preuve (/wiki/manga/..., /faq/...)"
+                  placeholder={tUi("lien_preuve_wiki_manga_faq_17uijgo")}
                   className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
                 />
               </div>
@@ -795,7 +820,7 @@ export function ScalingChainsPanel({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-3.5 py-1.5 text-xs font-black text-black transition hover:brightness-110 disabled:opacity-40"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Ajouter la preuve
+                {tUi("ajouter_la_preuve_3p8kmnm")}
               </button>
             </form>
           )}
@@ -820,6 +845,7 @@ export function DuelSorterModal({
   onPlace: (insertIndex: number, tiedWithPrev: boolean) => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const pool = useMemo(
     () => rankedPool.filter((e) => e.id !== challenger.id && !e.hidden),
     [rankedPool, challenger.id],
@@ -866,17 +892,20 @@ export function DuelSorterModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Duel de tri rapide A vs B"
+      aria-label={tUi("duel_de_tri_rapide_a_vs_b_1norxnc")}
     >
       <div className="w-full max-w-2xl rounded-3xl border border-amber-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div>
             <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
               <Swords className="h-4 w-4" />
-              Mode Duel Rapide (Tri dichotomique) · Duel #{round} / ~{maxSteps}
+              {tUi("mode_duel_rapide_tri_dicho_11tk2ue")}
+              {round} / ~{maxSteps}
             </p>
             <p className="mt-0.5 text-[11px] text-white/65">
-              Zone de recherche actuelle : positions #{low + 1} à #{high + 1} sur {pool.length}
+              {tUi("zone_de_recherche_actuelle_22r1ywm")}
+              {low + 1} {tUi("a_2eaarag")}
+              {high + 1} {tUi("sur_3p91pvx")} {pool.length}
             </p>
           </div>
           <button
@@ -891,7 +920,7 @@ export function DuelSorterModal({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-cyan-400/45 bg-cyan-500/10 p-4 text-center">
             <span className="inline-flex rounded-full border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-cyan-200">
-              À classer
+              {tUi("a_classer_1kwxw2r")}
             </span>
             <div className="mx-auto mt-3 h-24 w-24 overflow-hidden rounded-2xl border-2 border-cyan-400/60 bg-black/70">
               {challenger.imageUrl ? (
@@ -921,7 +950,8 @@ export function DuelSorterModal({
 
           <div className="rounded-2xl border border-amber-400/45 bg-amber-500/10 p-4 text-center">
             <span className="inline-flex rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200">
-              Repère actuel · Rang #{benchmark.rank}
+              {tUi("repere_actuel_rang_3ahgalf")}
+              {benchmark.rank}
             </span>
             <div className="mx-auto mt-3 h-24 w-24 overflow-hidden rounded-2xl border-2 border-amber-400/60 bg-black/70">
               {benchmark.imageUrl ? (
@@ -951,7 +981,8 @@ export function DuelSorterModal({
         </div>
 
         <p className="mt-5 text-center text-xs font-bold text-white/85">
-          Qui est le plus fort : <span className="text-cyan-300">{challenger.name}</span> ou{" "}
+          {tUi("qui_est_le_plus_fort_yu5em2z")}{" "}
+          <span className="text-cyan-300">{challenger.name}</span> {tUi("ou_2vrxg37")}{" "}
           <span className="text-amber-300">{benchmark.name}</span> ?
         </p>
 
@@ -961,7 +992,7 @@ export function DuelSorterModal({
             onClick={pickStronger}
             className="rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-3 py-2.5 text-xs font-black text-black shadow-md transition hover:brightness-110"
           >
-            {challenger.name} est PLUS FORT
+            {challenger.name} {tUi("est_plus_fort_wyvdavg")}
           </button>
           <button
             type="button"
@@ -969,14 +1000,15 @@ export function DuelSorterModal({
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-3 py-2.5 text-xs font-black text-emerald-200 transition hover:bg-emerald-500/35"
           >
             <Equal className="h-4 w-4" />
-            ÉGAL (Ex-æquo #{benchmark.rank})
+            {tUi("egal_ex_quo_1bh9d6l")}
+            {benchmark.rank})
           </button>
           <button
             type="button"
             onClick={pickWeaker}
             className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-3 py-2.5 text-xs font-black text-black shadow-md transition hover:brightness-110"
           >
-            {benchmark.name} est PLUS FORT
+            {benchmark.name} {tUi("est_plus_fort_wyvdavg")}
           </button>
         </div>
       </div>
@@ -1007,6 +1039,7 @@ export function CompareModal({
   onQuickGapChange?: (entryId: string, ratio: number) => void;
   onClose: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [slotIds, setSlotIds] = useState<string[]>([initialLeftId, initialRightId]);
   const [queries, setQueries] = useState<Record<number, string>>({});
   const [copiedLink, setCopiedLink] = useState(false);
@@ -1274,14 +1307,15 @@ export function CompareModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Comparateur PWS 1v1 et Multi-combattants"
+      aria-label={tUi("comparateur_pws_1v1_et_mul_u7gqier")}
     >
       <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-cyan-400/45 bg-[#0d1019] p-6 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <h3 className="flex items-center gap-2 text-base font-black text-white">
             <GitCompareArrows className="h-4 w-4 text-cyan-300" />
-            Comparateur {slotIds.length === 2 ? "1v1" : `Battle Royale (${slotIds.length})`} —
-            Face-à-face DBFR
+            {tUi("comparateur_2413mtl")}{" "}
+            {slotIds.length === 2 ? "1v1" : `Battle Royale (${slotIds.length})`}{" "}
+            {tUi("face_a_face_dbfr_1rctmd4")}
           </h3>
           <div className="flex flex-wrap items-center gap-1.5">
             {slotIds.length === 2 && (
@@ -1291,7 +1325,7 @@ export function CompareModal({
                 className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white/80 hover:text-white"
               >
                 <ArrowLeftRight className="h-3 w-3" />
-                Inverser
+                {tUi("inverser_mpm4sst")}
               </button>
             )}
             {slotIds.length < 4 && (
@@ -1303,7 +1337,8 @@ export function CompareModal({
                 }}
                 className="inline-flex items-center gap-1 rounded-lg border border-fuchsia-400/45 bg-fuchsia-500/15 px-2.5 py-1 text-[11px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
               >
-                <Users className="h-3 w-3" />+ Combattant
+                <Users className="h-3 w-3" />
+                {tUi("combattant_2gtuv0m")}
               </button>
             )}
             <button
@@ -1312,7 +1347,7 @@ export function CompareModal({
               className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/30"
             >
               {copiedLink ? <Check className="h-3 w-3" /> : <Share2 className="h-3 w-3" />}
-              {copiedLink ? "Lien copié !" : "Partager"}
+              {copiedLink ? tUi("lien_copie_3o8iimo") : tUi("partager_h4r95bv")}
             </button>
             {left && right && (
               <button
@@ -1342,7 +1377,7 @@ export function CompareModal({
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30"
               >
                 <Download className="h-3 w-3" />
-                Affiche PNG
+                {tUi("affiche_png_ygxctbe")}
               </button>
             )}
             <button
@@ -1377,13 +1412,13 @@ export function CompareModal({
                 {duelPowerAnalysis.logDiff >= 1 &&
                   !duelPowerAnalysis.topTierComp?.isInfiniteDimensionalGap && (
                     <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-200">
-                      +{duelPowerAnalysis.logDiff.toFixed(1)} ordres de grandeur (10^
+                      +{duelPowerAnalysis.logDiff.toFixed(1)} {tUi("ordres_de_grandeur_10_15h39mc")}
                       {duelPowerAnalysis.logDiff.toFixed(1)})
                     </span>
                   )}
                 {duelPowerAnalysis.hasUncertaintyRange && (
                   <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
-                    Fourchette : {formatPowerGapRatio(duelPowerAnalysis.minRatio)} –{" "}
+                    {tUi("fourchette_3b4xcis")} {formatPowerGapRatio(duelPowerAnalysis.minRatio)} –{" "}
                     {formatPowerGapRatio(duelPowerAnalysis.maxRatio)}
                   </span>
                 )}
@@ -1417,12 +1452,13 @@ export function CompareModal({
                 {selectedEntries.length === 2 ? (
                   <>
                     <span className="text-amber-300">{left?.name}</span>
-                    <span className="mx-2.5 text-white/45">VS</span>
+                    <span className="mx-2.5 text-white/45">{tUi("vs_100572x")}</span>
                     <span className="text-sky-300">{right?.name}</span>
                   </>
                 ) : (
                   <span className="text-amber-200">
-                    BATTLE ROYALE PWS — {selectedEntries.length} COMBATTANTS
+                    {tUi("battle_royale_pws_kc3r7ka")} {selectedEntries.length}{" "}
+                    {tUi("combattants_2o69c6s")}
                   </span>
                 )}
               </h4>
@@ -1452,7 +1488,7 @@ export function CompareModal({
                       onClick={() => setChartScale("log")}
                       className="rounded-lg border border-amber-400/50 bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-black text-amber-100 hover:bg-amber-400 hover:text-black"
                     >
-                      Voir en échelle Log (10ⁿ)
+                      {tUi("voir_en_echelle_log_10_s6dxw2l")}
                     </button>
                   )}
               </div>
@@ -1561,7 +1597,8 @@ export function CompareModal({
                                 {p.powerDisplay}
                               </span>
                               <span className="text-[9px] font-bold text-rose-200/90">
-                                {p.relativePctLabel} {p.isOfficial ? "· BP officiel" : "· Est. PWS"}
+                                {p.relativePctLabel}{" "}
+                                {p.isOfficial ? tUi("bp_officiel_3alekdp") : tUi("est_pws_1bbztz8")}
                               </span>
                             </div>
                           )}
@@ -1580,7 +1617,10 @@ export function CompareModal({
                                   {p.powerDisplay}
                                 </span>
                                 <span className="mt-1 rounded bg-black/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/90">
-                                  {p.isOfficial ? "BP officiel" : "Est. PWS"} · {p.relativePctLabel}
+                                  {p.isOfficial
+                                    ? tUi("bp_officiel_942313v")
+                                    : tUi("est_pws_1djn8f9")}{" "}
+                                  · {p.relativePctLabel}
                                 </span>
                               </div>
                             )}
@@ -1725,12 +1765,12 @@ export function CompareModal({
                   {duelPowerAnalysis.probLeftFighter.name} · {duelPowerAnalysis.winProb.leftPct} %
                   {duelPowerAnalysis.winProb.noChanceSide === "left" && (
                     <span className="rounded-md border border-rose-400/60 bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase text-rose-100">
-                      Aucune chance
+                      {tUi("aucune_chance_h340ejx")}
                     </span>
                   )}
                   {duelPowerAnalysis.winProb.noChanceSide === "right" && (
                     <span className="rounded-md border border-emerald-400/60 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-100">
-                      Victoire certaine
+                      {tUi("victoire_certaine_l6vd1xi")}
                     </span>
                   )}
                 </span>
@@ -1740,12 +1780,12 @@ export function CompareModal({
                 <span className="flex items-center gap-1.5 text-sky-300">
                   {duelPowerAnalysis.winProb.noChanceSide === "right" && (
                     <span className="rounded-md border border-rose-400/60 bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase text-rose-100">
-                      Aucune chance
+                      {tUi("aucune_chance_h340ejx")}
                     </span>
                   )}
                   {duelPowerAnalysis.winProb.noChanceSide === "left" && (
                     <span className="rounded-md border border-emerald-400/60 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-100">
-                      Victoire certaine
+                      {tUi("victoire_certaine_l6vd1xi")}
                     </span>
                   )}
                   {duelPowerAnalysis.winProb.rightPct} % · {duelPowerAnalysis.probRightFighter.name}
@@ -1772,7 +1812,7 @@ export function CompareModal({
               )}
               {duelPowerAnalysis.winProb.factors.length > 0 && (
                 <p className="mt-1.5 text-[10px] text-white/65">
-                  Facteurs pris en compte :{" "}
+                  {tUi("facteurs_pris_en_compte_7hrldk4")}{" "}
                   <span className="text-fuchsia-200">
                     {duelPowerAnalysis.winProb.factors.join(" · ")}
                   </span>
@@ -1789,13 +1829,15 @@ export function CompareModal({
                   className="flex w-full items-center justify-between text-[11px] font-bold text-white/75 hover:text-white"
                 >
                   <span>
-                    Progression palier par palier ({duelPowerAnalysis.weakest.name} →{" "}
-                    {duelPowerAnalysis.strongest.name})
+                    {tUi("progression_palier_par_pal_1hezj8h")}
+                    {duelPowerAnalysis.weakest.name} → {duelPowerAnalysis.strongest.name})
                     {duelPowerAnalysis.isSampled &&
                       ` · 10 repères sur ${duelPowerAnalysis.totalSpan} rangs`}
                   </span>
                   <span className="inline-flex items-center gap-1 text-cyan-300">
-                    {showLadder ? "Masquer les paliers" : "Voir les paliers intermédiaires"}
+                    {showLadder
+                      ? tUi("masquer_les_paliers_13sd4qj")
+                      : tUi("voir_les_paliers_intermedi_1vcbive")}
                     {showLadder ? (
                       <ChevronUp className="h-3.5 w-3.5" />
                     ) : (
@@ -1828,7 +1870,7 @@ export function CompareModal({
                                   )
                                 }
                                 className="rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black tabular-nums text-amber-200 hover:bg-amber-400 hover:text-black"
-                                title="Cliquer pour ajuster l'écart en direct"
+                                title={tUi("cliquer_pour_ajuster_l_eca_1b8mzxz")}
                               >
                                 {formatPowerGapRatio(step.stepRatio)} ✎
                               </button>
@@ -1886,7 +1928,8 @@ export function CompareModal({
                     {editingStepId && onQuickGapChange && (
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-black/70 px-3 py-2 text-[11px]">
                         <span className="font-bold text-amber-200">
-                          Ajuster l&apos;écart de {entryMap.get(editingStepId)?.name} en direct :
+                          {tUi("ajuster_l_ecart_de_12c8qe0")} {entryMap.get(editingStepId)?.name}{" "}
+                          {tUi("en_direct_333y18k")}
                         </span>
                         <div className="flex flex-wrap items-center gap-1">
                           {POWER_GAP_PRESETS.map((p) => (
@@ -1949,6 +1992,7 @@ export function CompareModal({
               >
                 <div className="flex items-center gap-1.5">
                   <input
+                    aria-label={tUi("rechercher_parmi_p0_persos_1c76wej", { p0: entries.length })}
                     type="text"
                     value={queries[idx] ?? ""}
                     onChange={(ev) => setQueries((p) => ({ ...p, [idx]: ev.target.value }))}
@@ -1959,7 +2003,7 @@ export function CompareModal({
                         setSlotIds((prev) => prev.map((v, i) => (i === idx ? first.id : v)));
                       }
                     }}
-                    placeholder={`Rechercher parmi ${entries.length} persos (nom, forme, saga, #rang)...`}
+                    placeholder={tUi("rechercher_parmi_p0_persos_1c76wej", { p0: entries.length })}
                     className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs text-white placeholder:text-white/40 focus:border-cyan-400 focus:outline-none"
                   />
                   <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/70">
@@ -1977,6 +2021,7 @@ export function CompareModal({
                 </div>
 
                 <select
+                  aria-label={tUi("a11y_select_field")}
                   value={slotIds[idx]}
                   onChange={(ev) =>
                     setSlotIds((prev) => prev.map((v, i) => (i === idx ? ev.target.value : v)))
@@ -2040,7 +2085,7 @@ export function CompareModal({
 
                 {entry.officialPowerNote && (
                   <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200">
-                    BP officiel : {entry.officialPowerNote}
+                    {tUi("bp_officiel_1hab6oe")} {entry.officialPowerNote}
                   </div>
                 )}
 
@@ -2060,12 +2105,13 @@ export function CompareModal({
                     <BookOpen className="h-3 w-3 shrink-0 text-amber-300" />
                     <span className="truncate">{entry.source}</span>
                   </span>
-                  <Link
+                  <ClientGatedWrap
+                    access={null}
                     href={`/wiki/characters/${entry.wikiSlug}`}
                     className="inline-flex shrink-0 items-center gap-1 font-bold text-amber-200 hover:underline"
                   >
-                    Wiki <ArrowUpRight className="h-3 w-3" />
-                  </Link>
+                    {tUi("wiki_3joqxix")} <ArrowUpRight className="h-3 w-3" />
+                  </ClientGatedWrap>
                 </div>
               </div>
             );
@@ -2074,7 +2120,9 @@ export function CompareModal({
 
         {directLinks.length > 0 && (
           <div className="mt-4 space-y-2 rounded-2xl border border-violet-400/35 bg-violet-500/10 p-3.5 text-xs">
-            <p className="font-black text-violet-200">Preuves directes entre ces combattants</p>
+            <p className="font-black text-violet-200">
+              {tUi("preuves_directes_entre_ces_2gk0o1n")}
+            </p>
             {directLinks.map((l) => {
               const a = entryMap.get(l.fromId);
               const b = entryMap.get(l.toId);

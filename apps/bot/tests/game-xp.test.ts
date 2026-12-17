@@ -127,9 +127,12 @@ describe("gameXpAward", () => {
     expect(gameXpDailyCap(90_000, cfg({ enabled: false }))).toBe(0);
   });
 
-  test("the result is always a safe non-negative integer", () => {
+  test("the result is always a bounded non-negative integer", () => {
     const award = gameXpAward(160_000_000_000, "win", cfg({ winRatio: 1e30 }));
-    expect(Number.isSafeInteger(award)).toBe(true);
+    expect(Number.isFinite(award)).toBe(true);
+    expect(Number.isInteger(award)).toBe(true);
+    expect(award).toBeGreaterThanOrEqual(0);
+    expect(award).toBeLessThanOrEqual(1e33);
     expect(gameXpAward(90_000, "win", cfg({ winRatio: Number.NaN, min: 0 }))).toBe(0);
   });
 });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -125,6 +126,7 @@ function LegendsStarsRow({ stars }: { stars: number }) {
 }
 
 export function LegendsHubClient({ initialAuthenticated, initialState, roster }: Props) {
+  const tUi = useTranslations("uiInline");
   const [catalogUnits, setCatalogUnits] = useState<LegendsUnit[]>(() =>
     roster && roster.length > 0 ? roster : [...LEGENDS_ROSTER],
   );
@@ -508,8 +510,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
     void exportTeamBannerPng({
       game: "legends",
       teamName,
-      headlineMetric: `Bonus Cap. ${analysis.abilityBonusPct.toLocaleString("fr-FR")} %`,
-      subMetric: `Score ${analysis.totalScore.toLocaleString("fr-FR")} · ${analysis.zenkaiBuffCount} Zenkai`,
+      headlineMetric: `Bonus Cap. ${analysis.abilityBonusPct.toLocaleString()} %`,
+      subMetric: `Score ${analysis.totalScore.toLocaleString()} · ${analysis.zenkaiBuffCount} Zenkai`,
       cards: slots.map((uid, idx) => {
         const u = uid ? unitMap[uid] : null;
         if (!u) {
@@ -934,7 +936,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         {unit.rarity === "LL" && (
           <img
             src={DBL_LF_BANNER_ICON}
-            alt="Legends Limited"
+            alt={tUi("legends_limited_2c7ecx5")}
             referrerPolicy="no-referrer"
             className="hidden sm:block h-3 w-auto object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
           />
@@ -960,14 +962,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         {unit.isTagSwitch && (
           <img
             src={DBL_TAG_CHANGE_ICON}
-            alt="Tag Switch"
+            alt={tUi("tag_switch_lvkypb8")}
             referrerPolicy="no-referrer"
             className="h-3 w-3 sm:h-4 sm:w-4 ml-0.5 object-contain drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
           />
         )}
         {zenkaiLevel > 0 && (
           <span className="hidden sm:inline ml-0.5 rounded bg-purple-600/90 border border-amber-300/70 px-1 py-0.5 text-[9px] font-black text-amber-200 leading-none">
-            Z{zenkaiLevel}
+            {tUi("z_1vuxek3")}
+            {zenkaiLevel}
           </span>
         )}
       </div>
@@ -1096,21 +1099,23 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="ultra-badge rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
-                DB Legends
+                {tUi("db_legends_1b5bjpk")}
               </span>
               <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-200">
-                {fullRoster.length} Persos · {catalogEquips.length} Équip.
+                {fullRoster.length} {tUi("persos_3ojwh5f")} {catalogEquips.length}{" "}
+                {tUi("equip_4fzmn28")}
               </span>
               <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-200">
-                🏆 Saison PvP #{activeSeason.seasonNumber} · Fin dans {activeSeason.daysRemaining}j
+                {tUi("saison_pvp_340lv9a")}
+                {activeSeason.seasonNumber} {tUi("fin_dans_27pxc44")} {activeSeason.daysRemaining}
+                {tUi("j_ryreqxu")}
               </span>
             </div>
             <h1 className="mt-1.5 font-display text-xl sm:text-3xl font-extrabold tracking-tight text-white">
-              QG Dragon Ball Legends
+              {tUi("qg_dragon_ball_legends_39pfuu0")}
             </h1>
             <p className="hidden sm:block mt-1 max-w-2xl text-sm text-zinc-300">
-              {activeSeason.title} (auto-actualisée chaque saison PvP) · 12 persos/ligne sur PC, 6
-              sur mobile · 42 mécaniques de combat, Zenkai VII et Optimiseur IA.
+              {activeSeason.title} {tUi("auto_actualisee_chaque_sai_8z8l4p1")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1118,7 +1123,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               href="/dokkan"
               className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-red-400/40 bg-red-500/15 px-3 text-[11px] sm:text-xs font-bold text-red-200 hover:bg-red-500/25 transition-colors"
             >
-              Dokkan →
+              {tUi("dokkan_3gyimi5")}
             </Link>
             {initialAuthenticated ? (
               <span className="inline-flex min-h-9 sm:min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 text-[11px] sm:text-xs font-semibold text-emerald-200">
@@ -1139,7 +1144,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
         <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2">
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              Box
+              {tUi("box_zwdyivp")}
             </div>
             <div className="text-xs sm:text-lg font-black text-white">
               {ownedCount}
@@ -1151,7 +1156,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              UL/LL
+              {tUi("ul_ll_22nutdj")}
             </div>
             <div className="text-xs sm:text-lg font-black text-amber-300">
               {ultraCount}/{llCount}
@@ -1159,18 +1164,18 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              Cap. Z
+              {tUi("cap_z_dcmpptk")}
             </div>
             <div className="text-xs sm:text-lg font-black text-sky-300">
-              {analysis.abilityBonusPct.toLocaleString("fr-FR")}%
+              {analysis.abilityBonusPct.toLocaleString()}%
             </div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 px-2 py-1.5 sm:px-3 sm:py-2.5">
             <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-zinc-400">
-              Score
+              {tUi("score_2whtqui")}
             </div>
             <div className="text-xs sm:text-lg font-black text-purple-300">
-              {analysis.totalScore.toLocaleString("fr-FR")}
+              {analysis.totalScore.toLocaleString()}
             </div>
           </div>
         </div>
@@ -1209,11 +1214,12 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-white/10 bg-zinc-950/80 p-3.5">
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <input
+                aria-label={tUi("nom_de_ton_equipe_2ykueow")}
                 type="text"
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
                 maxLength={48}
-                placeholder="Nom de ton équipe..."
+                placeholder={tUi("nom_de_ton_equipe_2ykueow")}
                 className="min-h-10 flex-1 min-w-[160px] rounded-xl border border-white/15 bg-black/50 px-3 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
               {/* Mode Ma Box vs Labo Max (Hors Box — Tout le jeu 14★ Z7 Godly) */}
@@ -1225,19 +1231,19 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     !maxStatsMode ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
                   }`}
                 >
-                  Ma Box
+                  {tUi("ma_box_8dils1b")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMaxStatsMode(true)}
-                  title="Simule TOUS les personnages du jeu à 14★, Zenkai VII, Arts Boost 99 & 3 Équipements Godly"
+                  title={tUi("simule_tous_les_personnage_3hu1xkm")}
                   className={`rounded-lg px-2.5 py-1.5 cursor-pointer ${
                     maxStatsMode
                       ? "bg-purple-500 text-white shadow-[0_0_12px_rgba(168,85,247,0.5)]"
                       : "text-purple-200"
                   }`}
                 >
-                  Labo Max (14★ Z7)
+                  {tUi("labo_max_14_z7_38j24fu")}
                 </button>
               </div>
               <button
@@ -1245,14 +1251,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={saveCurrentTeam}
                 className="min-h-10 rounded-xl bg-amber-400 px-3.5 text-xs font-extrabold text-zinc-950 hover:bg-amber-300 cursor-pointer"
               >
-                Sauvegarder
+                {tUi("sauvegarder_1iz5twh")}
               </button>
               <button
                 type="button"
                 onClick={autoEquipWholeTeam}
                 className="min-h-10 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
               >
-                Auto-Équiper
+                {tUi("auto_equiper_zqza8w9")}
               </button>
               <button
                 type="button"
@@ -1266,14 +1272,14 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={copyShareLink}
                 className="min-h-10 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
-                {shareCopied ? "Copié ✓" : "Lien"}
+                {shareCopied ? tUi("copie_1khj516") : tUi("lien_1bfb4bd")}
               </button>
               <button
                 type="button"
                 onClick={() => setSlots([null, null, null, null, null, null])}
                 className="min-h-10 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-300 hover:bg-white/10 cursor-pointer"
               >
-                Vider
+                {tUi("vider_1pz2xhv")}
               </button>
             </div>
           </div>
@@ -1282,8 +1288,10 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           {emptySlotCount > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-400/35 bg-purple-950/25 px-4 py-3">
               <span className="text-xs font-bold text-purple-100">
-                {emptySlotCount} emplacement{emptySlotCount > 1 ? "s" : ""} libre
-                {emptySlotCount > 1 ? "s" : ""} — Compléter intelligemment (Core + Caps Zenkai) :
+                {emptySlotCount} {tUi("emplacement_ulwwcxi")}
+                {emptySlotCount > 1 ? tUi("s_nvxhlyt") : ""} {tUi("libre_25zhazm")}
+                {emptySlotCount > 1 ? tUi("s_nvxhlyt") : ""}{" "}
+                {tUi("completer_intelligemment_c_20s1xp6")}
               </span>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -1302,7 +1310,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   }
                   className="min-h-9 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer"
                 >
-                  Compléter avec Ma Box
+                  {tUi("completer_avec_ma_box_3jpubkc")}
                 </button>
                 <button
                   type="button"
@@ -1321,7 +1329,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   }}
                   className="min-h-9 rounded-xl bg-purple-500 px-3 text-xs font-extrabold text-white hover:bg-purple-400 cursor-pointer"
                 >
-                  Compléter : Meilleur du Jeu (Hors Box) ★
+                  {tUi("completer_meilleur_du_jeu__1gv87d4")}
                 </button>
               </div>
             </div>
@@ -1406,7 +1414,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             <button
                               type="button"
                               onClick={() => bumpStars(unit, -1)}
-                              title="-1 étoile"
+                              title={tUi("1_etoile_1gf2yy0")}
                               className="rounded bg-black/70 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
                             >
                               −
@@ -1415,7 +1423,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             <button
                               type="button"
                               onClick={() => bumpStars(unit, 1)}
-                              title="+1 étoile"
+                              title={tUi("1_etoile_17nv1sy")}
                               className="rounded bg-black/70 px-1 text-[9px] font-black text-zinc-300 hover:text-amber-300 cursor-pointer"
                             >
                               +
@@ -1426,7 +1434,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         <button
                           type="button"
                           onClick={() => setInspectUnitId(unit.id)}
-                          title="Ouvrir la fiche complète (courbe ★, Zenkai, équipements)"
+                          title={tUi("ouvrir_la_fiche_complete_c_35nz56u")}
                           className="block w-full truncate text-left text-xs font-extrabold text-white hover:text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] cursor-pointer"
                         >
                           {unit.name}
@@ -1488,7 +1496,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             <button
                               type="button"
                               onClick={() => swapSlots(idx, idx - 1)}
-                              title="Déplacer à gauche (vers Leader)"
+                              title={tUi("deplacer_a_gauche_vers_lea_32os7bn")}
                               className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-amber-400 cursor-pointer"
                             >
                               ◀
@@ -1499,13 +1507,13 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             onClick={() => setActiveSlotPicker(idx)}
                             className="flex-1 rounded bg-black/75 border border-white/15 py-0.5 text-[9px] font-bold text-zinc-200 hover:border-amber-400 cursor-pointer"
                           >
-                            Changer
+                            {tUi("changer_3nbyqnz")}
                           </button>
                           {idx < 5 && (
                             <button
                               type="button"
                               onClick={() => swapSlots(idx, idx + 1)}
-                              title="Déplacer à droite"
+                              title={tUi("deplacer_a_droite_2uu25q5")}
                               className="rounded bg-black/75 border border-white/15 px-1 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-amber-400 cursor-pointer"
                             >
                               ▶
@@ -1514,7 +1522,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           <button
                             type="button"
                             onClick={() => setConfigUnitId(unit.id)}
-                            title="Étoiles, Zenkai & Équipements"
+                            title={tUi("etoiles_zenkai_equipements_1dmuv8m")}
                             className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300 hover:border-sky-400 cursor-pointer"
                           >
                             ⚙
@@ -1522,7 +1530,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           <button
                             type="button"
                             onClick={() => setCropUnitId(unit.id)}
-                            title="Recadrer l'illustration"
+                            title={tUi("recadrer_l_illustration_1peq7wh")}
                             className="rounded bg-black/75 border border-white/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 hover:border-amber-400 cursor-pointer"
                           >
                             ✂
@@ -1530,7 +1538,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           <button
                             type="button"
                             onClick={() => assignSlot(idx, null)}
-                            title="Retirer"
+                            title={tUi("retirer_1xk0md5")}
                             className="rounded bg-black/75 border border-red-400/30 px-1 py-0.5 text-[9px] font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
                           >
                             ✕
@@ -1552,8 +1560,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             })}
           </div>
           <p className="sm:hidden text-[10px] text-center text-zinc-400">
-            Astuce mobile : touche une carte de ton équipe pour modifier ses étoiles, équipements ou
-            la remplacer.
+            {tUi("astuce_mobile_touche_une_c_1beud3k")}
           </p>
 
           {/* Analysis & Saved Teams */}
@@ -1561,34 +1568,34 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             <div className="rounded-2xl border border-white/12 bg-zinc-950/80 p-4 space-y-3 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold text-white">
-                  Analyse Synergie, Couverture & Stats Core
+                  {tUi("analyse_synergie_couvertur_3g8vf5r")}
                 </h2>
                 <span className="rounded-full bg-sky-500/20 border border-sky-400/40 px-3 py-0.5 text-xs font-black text-sky-200">
-                  Bonus Capacité : {analysis.abilityBonusPct.toLocaleString("fr-FR")} %
+                  {tUi("bonus_capacite_63a1u4f")} {analysis.abilityBonusPct.toLocaleString()} %
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">PV Moyen Core</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("pv_moyen_core_2nqk2t3")}</div>
                   <div className="font-black text-emerald-300">
-                    {analysis.avgCoreHp.toLocaleString("fr-FR")}
+                    {analysis.avgCoreHp.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">ATK Moy. Core</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("atk_moy_core_2rpsxyk")}</div>
                   <div className="font-black text-amber-300">
-                    {analysis.avgCoreAtk.toLocaleString("fr-FR")}
+                    {analysis.avgCoreAtk.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">Puissance Core</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("puissance_core_1p40e7e")}</div>
                   <div className="font-black text-sky-300">
-                    {analysis.corePower.toLocaleString("fr-FR")}
+                    {analysis.corePower.toLocaleString()}
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                  <div className="text-[10px] text-zinc-400">Buffs Zenkai</div>
+                  <div className="text-[10px] text-zinc-400">{tUi("buffs_zenkai_39p4pdv")}</div>
                   <div className="font-black text-purple-300">{analysis.zenkaiBuffCount}</div>
                 </div>
               </div>
@@ -1644,11 +1651,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 <div className="pt-2 border-t border-white/10 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black uppercase tracking-wider text-purple-300">
-                      Stats In-Game Core (Cap. Z + Caps Zenkai + Équipements)
+                      {tUi("stats_in_game_core_cap_z_c_2m7kppv")}
                     </span>
                     {maxStatsMode && (
                       <span className="rounded bg-purple-500/25 border border-purple-400/50 px-2 py-0.5 text-[10px] font-black text-purple-200">
-                        MODE LABO MAX 14★ Z7 GODLY
+                        {tUi("mode_labo_max_14_z7_godly_1x9o613")}
                       </span>
                     )}
                   </div>
@@ -1668,9 +1675,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           </span>
                         </div>
                         <div className="text-[10px] text-zinc-400">
-                          Cap. Z reçues :{" "}
-                          <strong className="text-white">{b.zAbilitiesReceived}/6</strong> · Caps
-                          Zenkai :{" "}
+                          {tUi("cap_z_recues_ikjxseh")}{" "}
+                          <strong className="text-white">{b.zAbilitiesReceived}/6</strong>{" "}
+                          {tUi("caps_zenkai_16iotbz")}{" "}
                           <strong className="text-purple-300">×{b.zenkaiCaps.length}</strong>
                         </div>
                         {b.zenkaiCaps.length > 0 && (
@@ -1679,9 +1686,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           </div>
                         )}
                         <div className="grid grid-cols-3 gap-1 pt-1 text-[10px] font-bold">
-                          <span className="text-emerald-300">PV {fmtStat(b.inGameHp)}</span>
-                          <span className="text-amber-300">Ph {fmtStat(b.inGameStrikeAtk)}</span>
-                          <span className="text-sky-300">Én {fmtStat(b.inGameBlastAtk)}</span>
+                          <span className="text-emerald-300">
+                            {tUi("pv_ycx9q2s")} {fmtStat(b.inGameHp)}
+                          </span>
+                          <span className="text-amber-300">
+                            {tUi("ph_3p0ki6z")} {fmtStat(b.inGameStrikeAtk)}
+                          </span>
+                          <span className="text-sky-300">
+                            {tUi("en_rmmxqch")} {fmtStat(b.inGameBlastAtk)}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1692,12 +1705,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
             <div className="rounded-2xl border border-white/12 bg-zinc-950/80 p-4 space-y-2.5">
               <h2 className="text-sm font-extrabold text-white">
-                Équipes sauvegardées ({boxState.teams.length})
+                {tUi("equipes_sauvegardees_3elpbkk")}
+                {boxState.teams.length})
               </h2>
               {boxState.teams.length === 0 ? (
-                <p className="text-xs text-zinc-400">
-                  Clique sur « Sauvegarder » pour enregistrer ton équipe sur ton compte.
-                </p>
+                <p className="text-xs text-zinc-400">{tUi("clique_sur_sauvegarder_pou_1djr68n")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {boxState.teams.map((t) => (
@@ -1750,7 +1762,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           />
 
           <GameBoxAdvisorStrip
-            title="Assistant Priorités Multi-Pouvoir Z & Zenkai (Ta Box)"
+            title={tUi("assistant_priorites_multi__390s49h")}
             items={boxAdvice}
           />
 
@@ -1777,10 +1789,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             {/* Row 1: Search + Mobile Filters Toggle + Sort + Reset */}
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <input
+                aria-label={tUi("rechercher_p0_persos_14k6sc3", { p0: fullRoster.length })}
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Rechercher (${fullRoster.length} persos...)`}
+                placeholder={tUi("rechercher_p0_persos_14k6sc3", { p0: fullRoster.length })}
                 className="min-h-9 sm:min-h-10 flex-1 min-w-[140px] rounded-xl border border-white/15 bg-black/60 px-3 text-xs sm:text-sm text-white focus:border-amber-400 focus:outline-none"
               />
               <button
@@ -1788,19 +1801,21 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={() => setMobileFiltersOpen((v) => !v)}
                 className="sm:hidden min-h-9 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 cursor-pointer"
               >
-                Filtres{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}{" "}
+                {tUi("filtres_a0qzksq")}
+                {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}{" "}
                 {mobileFiltersOpen ? "▴" : "▾"}
               </button>
               <select
+                aria-label={tUi("a11y_select_field")}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as LegendsSortKey)}
                 className="min-h-9 sm:min-h-10 rounded-xl border border-white/15 bg-black/60 px-2.5 text-[11px] sm:text-xs font-bold text-amber-200"
               >
-                <option value="recent">Récents</option>
-                <option value="power">Puissance ↓</option>
-                <option value="rarity">Rareté ↓</option>
-                <option value="owned">Box d&apos;abord</option>
-                <option value="name">Nom A–Z</option>
+                <option value="recent">{tUi("recents_1gcbqkv")}</option>
+                <option value="power">{tUi("puissance_r1etre9")}</option>
+                <option value="rarity">{tUi("rarete_22a9ioz")}</option>
+                <option value="owned">{tUi("box_d_abord_311dphg")}</option>
+                <option value="name">{tUi("nom_a_z_1vvj83r")}</option>
               </select>
               {activeFilterCount > 0 && (
                 <button
@@ -1816,7 +1831,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             {/* Quick Search Chips */}
             <div className="flex overflow-x-auto no-scrollbar items-center gap-1.5">
               <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Accès rapide :
+                {tUi("acces_rapide_36dl8eh")}
               </span>
               {[
                 "Goku",
@@ -1856,7 +1871,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                    Élément
+                    {tUi("element_1gtuyo7")}
                   </span>
                   {ALL_ELEMENTS.map((el) => {
                     const active = selectedElems.includes(el);
@@ -1865,7 +1880,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         key={el}
                         type="button"
                         onClick={() => toggleElemFilter(el)}
-                        title={`Filtrer par ${el}`}
+                        title={tUi("filtrer_par_p0_lnunvq4", { p0: el })}
                         className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
                           active
                             ? "border-amber-400 bg-amber-400/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]"
@@ -1887,7 +1902,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                    Rareté
+                    {tUi("rarete_1cwuxjx")}
                   </span>
                   {ALL_RARITIES.map((rar) => {
                     const active = selectedRarities.includes(rar);
@@ -1896,7 +1911,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         key={rar}
                         type="button"
                         onClick={() => toggleRarityFilter(rar)}
-                        title={`Filtrer ${rar}`}
+                        title={tUi("filtrer_p0_37ipyjl", { p0: rar })}
                         className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 transition-all cursor-pointer ${
                           active
                             ? "border-amber-400 bg-amber-400/20 shadow-[0_0_12px_rgba(251,191,36,0.35)]"
@@ -1912,7 +1927,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         {rar === "LL" && (
                           <img
                             src={DBL_LF_BANNER_ICON}
-                            alt="LF"
+                            alt={tUi("lf_2wclrqr")}
                             referrerPolicy="no-referrer"
                             className="h-3 w-auto object-contain"
                           />
@@ -1926,11 +1941,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               {/* Row 3: Saga + Tag + Quick Mechanics Chips */}
               <div className="flex flex-wrap items-center gap-2">
                 <select
+                  aria-label={tUi("a11y_select_field")}
                   value={filterEpisode}
                   onChange={(e) => setFilterEpisode(e.target.value)}
                   className="min-h-9 rounded-xl border border-white/15 bg-black/60 px-3 text-xs font-semibold text-zinc-200"
                 >
-                  <option value="ALL">Toutes les Sagas ({catalogEpisodes.length})</option>
+                  <option value="ALL">
+                    {tUi("toutes_les_sagas_l167zlq")}
+                    {catalogEpisodes.length})
+                  </option>
                   {catalogEpisodes.map((ep) => (
                     <option key={ep} value={ep}>
                       {ep}
@@ -1946,8 +1965,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       : "border-white/15 bg-black/60 text-zinc-200"
                   }`}
                 >
-                  Tags ({catalogTags.length})
-                  {selectedTags.length > 0 ? ` · ${selectedTags.length}` : ""}{" "}
+                  {tUi("tags_9avumpz")}
+                  {catalogTags.length}){selectedTags.length > 0 ? ` · ${selectedTags.length}` : ""}{" "}
                   {tagsPanelOpen ? "▴" : "▾"}
                 </button>
 
@@ -1960,7 +1979,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       : "border-white/15 bg-black/50 text-zinc-300"
                   }`}
                 >
-                  Zenkai
+                  {tUi("zenkai_3h2g933")}
                 </button>
                 <button
                   type="button"
@@ -1977,7 +1996,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     referrerPolicy="no-referrer"
                     className="h-3.5 w-3.5 object-contain"
                   />
-                  Tag Switch
+                  {tUi("tag_switch_lvkypb8")}
                 </button>
                 <button
                   type="button"
@@ -1988,7 +2007,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       : "border-white/15 bg-black/50 text-zinc-300"
                   }`}
                 >
-                  🏆 Boost Saison
+                  {tUi("boost_saison_39od5dy")}
                 </button>
                 {catalogTraits.length > 0 && (
                   <button
@@ -2000,7 +2019,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         : "border-white/15 bg-black/60 text-zinc-200"
                     }`}
                   >
-                    Mécaniques {selectedTraits.length > 0 ? `(${selectedTraits.length})` : ""}{" "}
+                    {tUi("mecaniques_39lukfj")}{" "}
+                    {selectedTraits.length > 0 ? `(${selectedTraits.length})` : ""}{" "}
                     {traitsPanelOpen ? "▴" : "▾"}
                   </button>
                 )}
@@ -2065,8 +2085,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               {traitsPanelOpen && catalogTraits.length > 0 && (
                 <div className="rounded-xl border border-emerald-400/30 bg-black/60 p-3 space-y-2">
                   <div className="text-[11px] font-bold text-emerald-200">
-                    Mécaniques de combat officielles ({catalogTraits.length}) — coche une ou
-                    plusieurs mécaniques :
+                    {tUi("mecaniques_de_combat_offic_2yqz3ci")}
+                    {catalogTraits.length}
+                    {tUi("coche_une_ou_plusieurs_mec_bnhvst5")}
                   </div>
                   <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pr-1">
                     {catalogTraits.map((tr) => {
@@ -2099,10 +2120,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 <div className="rounded-xl border border-amber-400/30 bg-black/60 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <input
+                      aria-label={tUi("filtrer_les_tags_saiyan_fu_8rewtiv")}
                       type="search"
                       value={tagSearch}
                       onChange={(e) => setTagSearch(e.target.value)}
-                      placeholder="Filtrer les tags (Saiyan, Fusion, Ki divin...)"
+                      placeholder={tUi("filtrer_les_tags_saiyan_fu_8rewtiv")}
                       className="min-h-8 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                     />
                     <div className="inline-flex rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-[10px] font-extrabold">
@@ -2113,7 +2135,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           tagMatchMode === "all" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
                         }`}
                       >
-                        ET (tous)
+                        {tUi("et_tous_1e859ek")}
                       </button>
                       <button
                         type="button"
@@ -2122,7 +2144,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           tagMatchMode === "any" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
                         }`}
                       >
-                        OU (au moins 1)
+                        {tUi("ou_au_moins_1_23tbnij")}
                       </button>
                     </div>
                   </div>
@@ -2163,13 +2185,12 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 px-1">
             <span>
               <strong className="text-white">{Math.min(visibleCount, filteredBox.length)}</strong> /{" "}
-              <strong className="text-white">{filteredBox.length}</strong> combattants
+              <strong className="text-white">{filteredBox.length}</strong>{" "}
+              {tUi("combattants_3bluph7")}
             </span>
             <span className="text-[10px] sm:text-[11px] text-zinc-500">
-              <span className="sm:hidden">Touche une carte pour Box / ★ / Équip.</span>
-              <span className="hidden sm:inline">
-                Clique sur « + Box » · « ⚙ » Étoiles &amp; Équipements · Nom = Fiche
-              </span>
+              <span className="sm:hidden">{tUi("touche_une_carte_pour_box__2tgknvj")}</span>
+              <span className="hidden sm:inline">{tUi("clique_sur_box_etoiles_equ_2mgejbk")}</span>
             </span>
           </div>
 
@@ -2211,7 +2232,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   <div className="relative z-10 mt-auto space-y-0.5">
                     {seasonBoost.tier === "Vedette" && (
                       <div className="inline-block rounded bg-amber-400/90 px-1 py-0 text-[7px] font-black text-zinc-950 leading-tight">
-                        BOOST
+                        {tUi("boost_1vdh6qj")}
                       </div>
                     )}
                     <div className="truncate text-[9px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] leading-tight">
@@ -2248,18 +2269,18 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                         <button
                           type="button"
                           onClick={() => quickAddToTeam(unit.id)}
-                          title="Ajouter à l'équipe"
+                          title={tUi("ajouter_a_l_equipe_3vlsfr1")}
                           className="hidden sm:inline rounded bg-black/75 border border-purple-400/45 px-1 py-0.5 text-[8px] font-black text-purple-200 leading-none hover:bg-purple-500/30 cursor-pointer"
                         >
-                          Éq
+                          {tUi("eq_2r7tm85")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setInspectUnitId(unit.id)}
-                          title="Fiche complète"
+                          title={tUi("fiche_complete_3dxw9cu")}
                           className="hidden sm:inline rounded bg-black/75 border border-sky-400/45 px-1 py-0.5 text-[8px] font-black text-sky-200 leading-none hover:bg-sky-500/30 cursor-pointer"
                         >
-                          i
+                          {tUi("i_187pm4a")}
                         </button>
                       </div>
                     </div>
@@ -2276,15 +2297,17 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
                 className="min-h-11 rounded-xl border border-amber-400/50 bg-amber-500/15 px-5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
-                Afficher +{Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} (
-                {filteredBox.length - visibleCount} restants)
+                {tUi("afficher_11d0qiu")}
+                {Math.min(PAGE_SIZE, filteredBox.length - visibleCount)} (
+                {filteredBox.length - visibleCount} {tUi("restants_3rbvzb0")}
               </button>
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredBox.length)}
                 className="min-h-11 rounded-xl border border-white/20 bg-white/5 px-4 text-xs font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
               >
-                Tout afficher ({filteredBox.length})
+                {tUi("tout_afficher_15cp699")}
+                {filteredBox.length})
               </button>
             </div>
           )}
@@ -2297,11 +2320,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           <div className="rounded-2xl border border-purple-400/35 bg-zinc-950/85 p-5 space-y-4">
             <div>
               <h2 className="text-lg font-extrabold text-white">
-                Optimiseur IA Dragon Ball Legends
+                {tUi("optimiseur_ia_dragon_ball__2m3t3xh")}
               </h2>
               <p className="mt-1 text-xs text-zinc-400">
-                Calcule la meilleure équipe de 6 combattants depuis ta Box ({ownedCount} unités) et
-                sélectionne automatiquement les 3 meilleurs Équipements officiels par personnage.
+                {tUi("calcule_la_meilleure_equip_2njl2hp")}
+                {ownedCount} {tUi("unites_et_selectionne_auto_243y90v")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -2313,7 +2336,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     aiScope === "box" ? "bg-amber-400 text-zinc-950" : "text-zinc-300"
                   }`}
                 >
-                  Depuis Ma Box
+                  {tUi("depuis_ma_box_3ua4n85")}
                 </button>
                 <button
                   type="button"
@@ -2322,7 +2345,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     aiScope === "all" ? "bg-purple-500 text-white" : "text-purple-200"
                   }`}
                 >
-                  Tout le Jeu (14★ Z7 Max)
+                  {tUi("tout_le_jeu_14_z7_max_3nz87nn")}
                 </button>
               </div>
               {(
@@ -2348,6 +2371,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               ))}
               {aiMode === "leader" && (
                 <select
+                  aria-label={tUi("a11y_select_field")}
                   value={aiForcedLeader}
                   onChange={(e) => setAiForcedLeader(e.target.value)}
                   className="min-h-10 max-w-xs rounded-xl border border-purple-400/40 bg-black/60 px-3 text-xs font-bold text-purple-200"
@@ -2364,7 +2388,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={runAi}
                 className="min-h-10 rounded-xl bg-amber-400 px-5 text-xs font-black text-zinc-950 hover:bg-amber-300 cursor-pointer"
               >
-                Lancer l&apos;IA ⚡
+                {tUi("lancer_l_ia_2v0al2z")}
               </button>
             </div>
           </div>
@@ -2375,12 +2399,13 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
                     {aiResult.usedFullRosterFallback
-                      ? "Mode Simulation (ajoute 6+ persos dans ta Box pour personnaliser)"
-                      : "Calculé exclusivement depuis ta Box enregistrée"}
+                      ? tUi("mode_simulation_ajoute_6_p_3vixwxj")
+                      : tUi("calcule_exclusivement_depu_1infade")}
                   </div>
                   <div className="mt-1 text-base font-extrabold text-white">
-                    Bonus Capacité : {aiResult.analysis.abilityBonusPct.toLocaleString("fr-FR")} % ·
-                    Score : {aiResult.analysis.totalScore.toLocaleString("fr-FR")}
+                    {tUi("bonus_capacite_63a1u4f")}{" "}
+                    {aiResult.analysis.abilityBonusPct.toLocaleString()} {tUi("score_2fzntcd")}{" "}
+                    {aiResult.analysis.totalScore.toLocaleString()}
                   </div>
                 </div>
                 <button
@@ -2388,7 +2413,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   onClick={applyAiTeam}
                   className="min-h-10 rounded-xl bg-emerald-400 px-4 text-xs font-black text-zinc-950 hover:bg-emerald-300 cursor-pointer"
                 >
-                  Charger dans le Team Builder ✓
+                  {tUi("charger_dans_le_team_build_2xeix2n")}
                 </button>
               </div>
 
@@ -2448,25 +2473,23 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  Mode Contre-Équipe PvP (Matchup)
+                  {tUi("mode_contre_equipe_pvp_mat_2y3p1fv")}
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  Choisis le trio adverse que tu affrontes en PvP : l&apos;IA génère la meilleure
-                  contre-équipe (avantage couleur + banc Zenkai) depuis ta Box.
-                </p>
+                <p className="text-xs text-zinc-400">{tUi("choisis_le_trio_adverse_qu_3r90l0q")}</p>
               </div>
               <button
                 type="button"
                 onClick={runCounterAi}
                 className="min-h-10 rounded-xl bg-rose-500 px-4 text-xs font-black text-white hover:bg-rose-400 cursor-pointer"
               >
-                Générer la Contre-Équipe ⚔
+                {tUi("generer_la_contre_equipe_1ozxall")}
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {[0, 1, 2].map((eIdx) => (
                 <select
+                  aria-label={tUi("a11y_select_field")}
                   key={eIdx}
                   value={enemyTrio[eIdx] ?? ""}
                   onChange={(e) => {
@@ -2479,7 +2502,10 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   }}
                   className="min-h-10 rounded-xl border border-rose-400/35 bg-black/60 px-3 text-xs font-bold text-white"
                 >
-                  <option value="">— Adversaire #{eIdx + 1} —</option>
+                  <option value="">
+                    {tUi("adversaire_1dh8nc2")}
+                    {eIdx + 1} —
+                  </option>
                   {fullRoster.map((u) => (
                     <option key={u.id} value={u.id}>
                       [{u.element}] {u.rarity} {u.name}
@@ -2493,8 +2519,8 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-emerald-300">
-                    Contre-Équipe prête · Bonus Capacité{" "}
-                    {counterResult.analysis.abilityBonusPct.toLocaleString("fr-FR")} %
+                    {tUi("contre_equipe_prete_bonus__1i10tge")}{" "}
+                    {counterResult.analysis.abilityBonusPct.toLocaleString()} %
                   </span>
                   <button
                     type="button"
@@ -2505,7 +2531,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     }}
                     className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-black text-zinc-950 cursor-pointer"
                   >
-                    Charger dans le Builder ✓
+                    {tUi("charger_dans_le_builder_398bbhx")}
                   </button>
                 </div>
                 <ul className="space-y-1 text-xs text-zinc-200">
@@ -2594,7 +2620,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       onClick={() => setConfigUnitId(null)}
                       className="rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-400 hover:bg-white/10 cursor-pointer"
                     >
-                      Fermer ✕
+                      {tUi("fermer_1s9v45m")}
                     </button>
                   </div>
 
@@ -2609,7 +2635,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           : "border border-amber-400/50 bg-amber-500/20 text-amber-200"
                       }`}
                     >
-                      {configEntry ? "✓ Dans Ma Box (Retirer)" : "+ Ajouter à Ma Box"}
+                      {configEntry
+                        ? tUi("dans_ma_box_retirer_1dqebvj")
+                        : tUi("ajouter_a_ma_box_t2x9suf")}
                     </button>
                     <button
                       type="button"
@@ -2619,7 +2647,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       }}
                       className="min-h-9 rounded-xl border border-purple-400/45 bg-purple-500/20 px-3 text-xs font-bold text-purple-200 cursor-pointer"
                     >
-                      + Équipe
+                      {tUi("equipe_2iv9q31")}
                     </button>
                     <button
                       type="button"
@@ -2630,7 +2658,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       }}
                       className="min-h-9 rounded-xl border border-sky-400/45 bg-sky-500/15 px-2.5 text-xs font-bold text-sky-200 cursor-pointer"
                     >
-                      ℹ Fiche
+                      {tUi("fiche_1cfjiw4")}
                     </button>
                     <button
                       type="button"
@@ -2641,34 +2669,40 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       }}
                       className="min-h-9 rounded-xl border border-white/20 bg-white/5 px-2.5 text-xs font-bold text-amber-300 cursor-pointer"
                     >
-                      ✂ Recadrer
+                      {tUi("recadrer_2wzg6zu")}
                     </button>
                   </div>
 
                   {/* Live Dynamic Stats */}
                   <div className="grid grid-cols-4 gap-2 rounded-xl border border-white/10 bg-black/50 p-2.5 text-center">
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">PV</div>
+                      <div className="text-[9px] uppercase text-zinc-400">{tUi("pv_ycx9q2s")}</div>
                       <div className="text-xs font-black text-emerald-300">
-                        {stats.hp.toLocaleString("fr-FR")}
+                        {stats.hp.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">ATK Ph.</div>
+                      <div className="text-[9px] uppercase text-zinc-400">
+                        {tUi("atk_ph_kuk83mi")}
+                      </div>
                       <div className="text-xs font-black text-amber-300">
-                        {stats.strikeAtk.toLocaleString("fr-FR")}
+                        {stats.strikeAtk.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">ATK Én.</div>
+                      <div className="text-[9px] uppercase text-zinc-400">
+                        {tUi("atk_en_1qre1jk")}
+                      </div>
                       <div className="text-xs font-black text-sky-300">
-                        {stats.blastAtk.toLocaleString("fr-FR")}
+                        {stats.blastAtk.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] uppercase text-zinc-400">DÉF Moy.</div>
+                      <div className="text-[9px] uppercase text-zinc-400">
+                        {tUi("def_moy_sb100zr")}
+                      </div>
                       <div className="text-xs font-black text-purple-300">
-                        {Math.round((stats.strikeDef + stats.blastDef) / 2).toLocaleString("fr-FR")}
+                        {Math.round((stats.strikeDef + stats.blastDef) / 2).toLocaleString()}
                       </div>
                     </div>
                   </div>
@@ -2676,9 +2710,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   {/* Stars + Zenkai + Arts Boost (only editable once in user's Box) */}
                   {!configEntry && (
                     <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
-                      Ce personnage n&apos;est pas encore dans ta Box. Clique sur{" "}
-                      <strong>« + Ajouter à Ma Box »</strong> ci-dessus pour enregistrer ses
-                      étoiles, son Zenkai et ses équipements.
+                      {tUi("ce_personnage_n_est_pas_en_ihlxv99")}{" "}
+                      <strong>{tUi("ajouter_a_ma_box_1vvuyae")}</strong>{" "}
+                      {tUi("ci_dessus_pour_enregistrer_1qc5128")}
                     </div>
                   )}
                   <div
@@ -2687,7 +2721,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-zinc-200">Étoiles (1★ à 14★)</span>
+                      <span className="font-bold text-zinc-200">
+                        {tUi("etoiles_1_a_14_3f520a6")}
+                      </span>
                       <span
                         className={`font-black ${
                           entry.stars > 7 ? "text-rose-400" : "text-amber-300"
@@ -2699,6 +2735,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                       </span>
                     </div>
                     <input
+                      aria-label={tUi("a11y_input_field")}
                       type="range"
                       min={1}
                       max={14}
@@ -2709,7 +2746,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       {configUnit.zenkaiEligible ? (
                         <label className="flex items-center gap-2 text-purple-200 font-bold">
-                          <span>Éveil Zenkai</span>
+                          <span>{tUi("eveil_zenkai_qx2kmtz")}</span>
                           <select
                             value={entry.zenkai}
                             onChange={(e) =>
@@ -2725,7 +2762,9 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           </select>
                         </label>
                       ) : (
-                        <span className="text-[11px] text-zinc-500">Pas d&apos;Éveil Zenkai</span>
+                        <span className="text-[11px] text-zinc-500">
+                          {tUi("pas_d_eveil_zenkai_ja6rwke")}
+                        </span>
                       )}
                       <label className="inline-flex items-center gap-1.5 text-zinc-200 font-semibold cursor-pointer">
                         <input
@@ -2736,7 +2775,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           }
                           className="accent-sky-400"
                         />
-                        Arts Boost 99
+                        {tUi("arts_boost_99_1pw6if8")}
                       </label>
                     </div>
                   </div>
@@ -2745,14 +2784,15 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold text-white">
-                        Équipements ({compatEquips.length} compatibles)
+                        {tUi("equipements_qjv4kmr")}
+                        {compatEquips.length} {tUi("compatibles_327jioq")}
                       </span>
                       <button
                         type="button"
                         onClick={() => autoEquipUnit(configUnit)}
                         className="rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
                       >
-                        Auto-Équiper (IA)
+                        {tUi("auto_equiper_ia_34cw3ol")}
                       </button>
                     </div>
 
@@ -2778,6 +2818,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             )}
                           </div>
                           <select
+                            aria-label={tUi("a11y_select_field")}
                             value={curSlot?.equipId ?? ""}
                             onChange={(e) => {
                               const eqId = e.target.value;
@@ -2790,7 +2831,10 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             }}
                             className="min-w-0 flex-1 rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-xs text-white"
                           >
-                            <option value="">— Emplacement #{sIdx + 1} vide —</option>
+                            <option value="">
+                              {tUi("emplacement_v66no0b")}
+                              {sIdx + 1} {tUi("vide_1i61bon")}
+                            </option>
                             {compatEquips.map((eq) => (
                               <option key={eq.id} value={eq.id}>
                                 [{eq.grade}] {eq.name}
@@ -2799,6 +2843,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                           </select>
                           {curSlot && (
                             <select
+                              aria-label={tUi("a11y_select_field")}
                               value={curSlot.rank}
                               onChange={(e) =>
                                 setEquipSlot(configUnit.id, sIdx, {
@@ -2838,7 +2883,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-white">
-                Choisir un combattant (
+                {tUi("choisir_un_combattant_39822oz")}
                 {activeSlotPicker === 0 ? "Leader Slot" : `Slot #${activeSlotPicker + 1}`})
               </h3>
               <button
@@ -2846,15 +2891,16 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                 onClick={() => setActiveSlotPicker(null)}
                 className="rounded-lg px-2.5 py-1 text-xs font-bold text-zinc-400 hover:bg-white/10 cursor-pointer"
               >
-                Fermer ✕
+                {tUi("fermer_1s9v45m")}
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
               <input
+                aria-label={tUi("rechercher_par_nom_code_db_309hbws")}
                 type="search"
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
-                placeholder="Rechercher par nom, code DBL, saga ou tag..."
+                placeholder={tUi("rechercher_par_nom_code_db_309hbws")}
                 className="min-h-10 flex-1 rounded-xl border border-white/15 bg-black/60 px-3 text-xs text-white focus:border-amber-400 focus:outline-none"
               />
               <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/40 px-3 text-xs text-zinc-200 cursor-pointer">
@@ -2864,7 +2910,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   onChange={(e) => setPickerOnlyOwned(e.target.checked)}
                   className="accent-amber-400"
                 />
-                Ma Box uniquement
+                {tUi("ma_box_uniquement_37uu0sc")}
               </label>
             </div>
 
@@ -2873,11 +2919,11 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/45 p-2.5">
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                    Meilleurs dans Ma Box
+                    {tUi("meilleurs_dans_ma_box_3kq1ie2")}
                   </div>
                   {pickerSuggestions.bestFromBox.length === 0 ? (
                     <p className="text-[10px] text-zinc-500">
-                      Ajoute des persos dans ta Box pour voir tes suggestions.
+                      {tUi("ajoute_des_persos_dans_ta__32s965g")}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -2912,7 +2958,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
 
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-black uppercase tracking-wider text-purple-300">
-                    Meilleurs du Jeu (Hors Box inclus)
+                    {tUi("meilleurs_du_jeu_hors_box__28vx3rg")}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {pickerSuggestions.bestInGame.slice(0, 3).map((s) => (
@@ -2935,7 +2981,7 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                             {s.name}
                           </div>
                           <div className="truncate max-w-[120px] text-[8px] text-purple-200">
-                            {s.owned ? "✓ Box · " : "Hors Box · "}
+                            {s.owned ? tUi("box_30zlnvi") : tUi("hors_box_32xzcxp")}
                             {s.reason}
                           </div>
                         </div>
@@ -2980,14 +3026,16 @@ export function LegendsHubClient({ initialAuthenticated, initialState, roster }:
                   onClick={() => setPickerLimit((n) => n + 120)}
                   className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-200 cursor-pointer"
                 >
-                  Voir +120 ({pickerCandidatesAll.length - pickerLimit} restants)
+                  {tUi("voir_120_23xr0je")}
+                  {pickerCandidatesAll.length - pickerLimit} {tUi("restants_3rbvzb0")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPickerLimit(pickerCandidatesAll.length)}
                   className="rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold text-zinc-200 cursor-pointer"
                 >
-                  Tout voir ({pickerCandidatesAll.length})
+                  {tUi("tout_voir_1bfqqhm")}
+                  {pickerCandidatesAll.length})
                 </button>
               </div>
             )}

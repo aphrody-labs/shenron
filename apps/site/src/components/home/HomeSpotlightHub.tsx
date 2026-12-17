@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
 import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { FlecheDroite } from "@aphrody/shenron-ui/icones";
 import { useT } from "@/components/T";
 import { WikiImg } from "@/components/wiki/WikiImg";
@@ -114,7 +115,8 @@ export function HomeSpotlightHub({
           </div>
 
           <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-4">
-            <Link
+            <ClientGatedWrap
+              access={null}
               href={`/wiki/techniques/${tech.slug}`}
               className={`group inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-dbz-orange px-4 text-xs font-extrabold text-white shadow-[0_6px_20px_-6px_rgba(168,85,247,0.55)] transition-[transform,filter] duration-150 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.97] motion-reduce:transition-none ${focusRing}`}
             >
@@ -122,13 +124,14 @@ export function HomeSpotlightHub({
               <span className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
                 <FlecheDroite size={14} />
               </span>
-            </Link>
-            <Link
+            </ClientGatedWrap>
+            <ClientGatedWrap
+              access={null}
               href="/wiki/techniques"
               className={`inline-flex min-h-10 items-center rounded-full border border-white/15 bg-white/[0.04] px-4 text-xs font-bold text-white/85 transition-colors hover:border-dbz-gold hover:text-dbz-gold ${focusRing}`}
             >
               {t("accueil.techniqueSpotlight.allTechniques")}
-            </Link>
+            </ClientGatedWrap>
           </div>
         </section>
       ) : null}

@@ -45,6 +45,7 @@ mock.module("@/lib/db", () => ({
   },
 }));
 mock.module("@/lib/db-universe", () => ({
+  assetUrl: (url: string) => url,
   dbUniverse: {
     locations: async () => [
       { slug: "planete-namek", name: "Planète Namek", image: "/assets/wiki/locations/namek.webp" },

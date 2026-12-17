@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { useTranslations } from "next-intl";
 import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import type {
@@ -298,6 +299,7 @@ export function RankingsHubClient({
   characters: RankedCharacterRow[];
   techniques: RankedTechniqueRow[];
 }) {
+  const tUi = useTranslations("uiInline");
   const tb = useTranslations("communaute.classements.boards");
 
   const [tab, setTab] = useState<RankingsTab>("works");
@@ -508,27 +510,27 @@ export function RankingsHubClient({
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-colors duration-300 ${theme.badge}`}
               >
                 <DragonBall stars={4} size={14} />
-                Palais des Classements
+                {tUi("palais_des_classements_18p8ql2")}
               </span>
               <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1 text-[10px] font-bold text-zinc-200">
                 {theme.subtitle}
               </span>
             </div>
             <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-white">
-              Classements Dragon Ball
+              {tUi("classements_dragon_ball_bwh4cml")}
             </h1>
             <p className="max-w-2xl text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Podiums 3D des meilleurs épisodes, films, jeux vidéo, personnages et techniques
-              légendaires, plus la Méta auto-actualisée DB Legends &amp; Dokkan Battle.
+              {tUi("podiums_3d_des_meilleurs_e_16qmll6")}
             </p>
           </div>
 
           <div className="w-full lg:w-80">
             <input
+              aria-label={tUi("rechercher_un_perso_une_te_1rjmen1")}
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un perso, une technique, un épisode..."
+              placeholder={tUi("rechercher_un_perso_une_te_1rjmen1")}
               className="min-h-11 w-full rounded-2xl border border-white/20 bg-black/60 px-4 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
             />
           </div>
@@ -538,26 +540,26 @@ export function RankingsHubClient({
         <div className="relative z-10 mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-2xl border border-amber-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
             <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Votes Œuvres
+              {tUi("votes_uvres_2m5aln6")}
             </div>
             <div className="text-lg sm:text-2xl font-black text-amber-300 tabular-nums">
-              {tops.globalVotes.toLocaleString("fr-FR")}
+              {tops.globalVotes.toLocaleString()}
             </div>
           </div>
           <div className="rounded-2xl border border-yellow-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
             <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Personnages classés
+              {tUi("personnages_classes_v8h5f59")}
             </div>
             <div className="text-lg sm:text-2xl font-black text-yellow-300 tabular-nums">
               {characters.length}{" "}
               <span className="text-xs font-semibold text-zinc-400">
-                ({consensus.totalLists} lists)
+                ({consensus.totalLists} {tUi("lists_29zw2rv")}
               </span>
             </div>
           </div>
           <div className="rounded-2xl border border-cyan-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
             <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Techniques classées
+              {tUi("techniques_classees_12dreg6")}
             </div>
             <div className="text-lg sm:text-2xl font-black text-cyan-300 tabular-nums">
               {techniques.length}
@@ -565,10 +567,10 @@ export function RankingsHubClient({
           </div>
           <div className="rounded-2xl border border-fuchsia-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
             <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Œuvres notées
+              {tUi("uvres_notees_1hcsk3t")}
             </div>
             <div className="text-lg sm:text-2xl font-black text-fuchsia-300 tabular-nums">
-              {totalRatedWorks.toLocaleString("fr-FR")}
+              {totalRatedWorks.toLocaleString()}
             </div>
           </div>
         </div>
@@ -633,28 +635,28 @@ export function RankingsHubClient({
                 {tb(`${activeBoard.def.id}.title`)}
               </h2>
               <p className="text-xs text-zinc-400">
-                {activeBoard.totalVotes.toLocaleString("fr-FR")} votes · {activeBoard.ratedCount}{" "}
-                fiches notées
+                {activeBoard.totalVotes.toLocaleString()} {tUi("votes_2vlw6fa")}{" "}
+                {activeBoard.ratedCount} {tUi("fiches_notees_1tt9aeu")}
               </p>
             </div>
             <Link
               href={safeBoardHref(activeBoard)}
               className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
             >
-              Explorer &amp; Noter →
+              {tUi("explorer_noter_5tha9mq")}
             </Link>
           </div>
 
           {filteredBoardEntries.length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-zinc-950/75 p-10 text-center space-y-3">
               <p className="text-sm font-bold text-zinc-300">
-                Aucune œuvre classée ne correspond à cette sélection.
+                {tUi("aucune_uvre_classee_ne_cor_3pm8jum")}
               </p>
               <Link
                 href={safeBoardHref(activeBoard)}
                 className="inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-5 text-xs font-black text-zinc-950"
               >
-                Soyez le premier à noter →
+                {tUi("soyez_le_premier_a_noter_22955rm")}
               </Link>
             </div>
           ) : (
@@ -706,7 +708,8 @@ export function RankingsHubClient({
                           <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
                             <span className="truncate">{entrySubtitleText(entry)}</span>
                             <span className="shrink-0 text-zinc-400 font-mono">
-                              {entry.count} vote{entry.count > 1 ? "s" : ""}
+                              {entry.count} {tUi("vote_1embaz2")}
+                              {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
                             </span>
                           </div>
                           <h3 className="line-clamp-2 text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
@@ -762,7 +765,8 @@ export function RankingsHubClient({
                             <span className="truncate">{entrySubtitleText(entry)}</span>
                             <span>·</span>
                             <span className="shrink-0">
-                              {entry.count} vote{entry.count > 1 ? "s" : ""}
+                              {entry.count} {tUi("vote_1embaz2")}
+                              {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
                             </span>
                           </div>
                           <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
@@ -791,18 +795,18 @@ export function RankingsHubClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white">
-                Classement des Personnages Dragon Ball
+                {tUi("classement_des_personnages_2tfgt96")}
               </h2>
               <p className="text-xs text-zinc-400">
-                Basé sur le Consensus des Tier Lists ({consensus.totalLists} lists) et tes coups de
-                cœur 🔥 en direct !
+                {tUi("base_sur_le_consensus_des__19m3i6n")}
+                {consensus.totalLists} {tUi("lists_et_tes_coups_de_c_ur_11edss9")}
               </p>
             </div>
             <Link
               href="/tierlists"
               className="inline-flex min-h-10 items-center rounded-xl bg-gradient-to-r from-yellow-400 to-rose-500 px-4 text-xs font-black text-zinc-950 hover:brightness-110 transition-all"
             >
-              Créer ma Tier List →
+              {tUi("creer_ma_tier_list_v8dnpsp")}
             </Link>
           </div>
 
@@ -817,7 +821,8 @@ export function RankingsHubClient({
                   : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30"
               }`}
             >
-              Toutes les races ({characters.length})
+              {tUi("toutes_les_races_3jt0rbm")}
+              {characters.length})
             </button>
             {characterRaces.map((race) => (
               <button
@@ -854,7 +859,8 @@ export function RankingsHubClient({
                     <div
                       className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b ${st.cardBg} ${st.ring}`}
                     >
-                      <Link
+                      <ClientGatedWrap
+                        access={null}
                         href={`/wiki/characters/${c.slug}`}
                         className="relative block aspect-[4/3] w-full overflow-hidden bg-zinc-900"
                       >
@@ -873,10 +879,11 @@ export function RankingsHubClient({
                         </span>
                         {c.sPercent > 0 && (
                           <span className="absolute right-2.5 top-2.5 rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black text-white shadow-lg">
-                            {Math.round(c.sPercent)}% Rang S
+                            {Math.round(c.sPercent)}
+                            {tUi("rang_s_pvtyt8l")}
                           </span>
                         )}
-                      </Link>
+                      </ClientGatedWrap>
                       <div className="p-3.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="rounded-full border border-yellow-400/35 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-bold text-yellow-200">
@@ -895,12 +902,13 @@ export function RankingsHubClient({
                             <span>{c.liveVotes}</span>
                           </button>
                         </div>
-                        <Link
+                        <ClientGatedWrap
+                          access={null}
                           href={`/wiki/characters/${c.slug}`}
                           className="block truncate text-base font-black text-white hover:text-yellow-300"
                         >
                           {c.name}
-                        </Link>
+                        </ClientGatedWrap>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                           <div
                             className={`h-full rounded-full ${st.bar}`}
@@ -927,7 +935,8 @@ export function RankingsHubClient({
                 key={c.id}
                 className="group overflow-hidden rounded-2xl border border-white/12 bg-zinc-950/90 hover:border-yellow-400/60 transition-all hover:-translate-y-0.5"
               >
-                <Link
+                <ClientGatedWrap
+                  access={null}
                   href={`/wiki/characters/${c.slug}`}
                   className="relative block aspect-square w-full overflow-hidden bg-zinc-900"
                 >
@@ -942,14 +951,15 @@ export function RankingsHubClient({
                   <span className="absolute left-1.5 top-1.5 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-black text-yellow-300">
                     #{idx + 4}
                   </span>
-                </Link>
+                </ClientGatedWrap>
                 <div className="p-2.5 space-y-1.5">
-                  <Link
+                  <ClientGatedWrap
+                    access={null}
                     href={`/wiki/characters/${c.slug}`}
                     className="block truncate text-xs font-extrabold text-white hover:text-yellow-300"
                   >
                     {c.name}
-                  </Link>
+                  </ClientGatedWrap>
                   <div className="flex items-center justify-between gap-1">
                     <span className="truncate text-[9px] font-semibold text-zinc-400">
                       {c.race}
@@ -979,19 +989,17 @@ export function RankingsHubClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white">
-                Classement des Techniques Légendaires
+                {tUi("classement_des_techniques__3dp638j")}
               </h2>
-              <p className="text-xs text-zinc-400">
-                Vote en 1 clic ⚡ pour propulser tes attaques préférées (Kamehameha, Final Flash,
-                Genki Dama, Hakai…) sur le Podium !
-              </p>
+              <p className="text-xs text-zinc-400">{tUi("vote_en_1_clic_pour_propul_i1re9iu")}</p>
             </div>
-            <Link
+            <ClientGatedWrap
+              access={null}
               href="/wiki/techniques"
               className="inline-flex min-h-10 items-center rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 px-4 text-xs font-black text-zinc-950 hover:brightness-110 transition-all"
             >
-              Voir toutes les Techniques →
-            </Link>
+              {tUi("voir_toutes_les_techniques_1j6uuhl")}
+            </ClientGatedWrap>
           </div>
 
           {/* Technique type chips */}
@@ -1005,7 +1013,8 @@ export function RankingsHubClient({
                   : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30"
               }`}
             >
-              Tous les types ({techniques.length})
+              {tUi("tous_les_types_2gr3hvu")}
+              {techniques.length})
             </button>
             {techniqueTypes.map((tp) => (
               <button
@@ -1042,7 +1051,8 @@ export function RankingsHubClient({
                     <div
                       className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b ${st.cardBg} ${st.ring}`}
                     >
-                      <Link
+                      <ClientGatedWrap
+                        access={null}
                         href={`/wiki/techniques/${tk.slug}`}
                         className="relative block aspect-video w-full overflow-hidden bg-zinc-900"
                       >
@@ -1062,15 +1072,16 @@ export function RankingsHubClient({
                         <span className="absolute right-2.5 top-2.5 rounded-full border border-cyan-300/60 bg-black/80 px-2.5 py-0.5 text-[10px] font-black text-cyan-200 backdrop-blur-sm">
                           {tk.type}
                         </span>
-                      </Link>
+                      </ClientGatedWrap>
                       <div className="p-3.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <Link
+                          <ClientGatedWrap
+                            access={null}
                             href={`/wiki/techniques/${tk.slug}`}
                             className="truncate text-base font-black text-white hover:text-cyan-300"
                           >
                             {tk.name}
-                          </Link>
+                          </ClientGatedWrap>
                           <button
                             type="button"
                             onClick={() => toggleFunVote(`tech:${tk.id}`)}
@@ -1113,7 +1124,8 @@ export function RankingsHubClient({
                   #{idx + 4}
                 </span>
                 {tk.image && (
-                  <Link
+                  <ClientGatedWrap
+                    access={null}
                     href={`/wiki/techniques/${tk.slug}`}
                     className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900"
                   >
@@ -1123,15 +1135,16 @@ export function RankingsHubClient({
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                  </Link>
+                  </ClientGatedWrap>
                 )}
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <Link
+                  <ClientGatedWrap
+                    access={null}
                     href={`/wiki/techniques/${tk.slug}`}
                     className="block truncate text-sm font-extrabold text-white hover:text-cyan-300"
                   >
                     {tk.name}
-                  </Link>
+                  </ClientGatedWrap>
                   <div className="truncate text-[10px] font-semibold text-cyan-200/80">
                     {tk.type}
                   </div>
@@ -1161,22 +1174,27 @@ export function RankingsHubClient({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                  Saison PvP #{legendsSeason.seasonNumber} · Fin dans {legendsSeason.daysRemaining}j
+                  {tUi("saison_pvp_ssxways")}
+                  {legendsSeason.seasonNumber} {tUi("fin_dans_27pxc44")}{" "}
+                  {legendsSeason.daysRemaining}
+                  {tUi("j_ryreqxu")}
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-white">Top 12 Méta DB Legends</h2>
+                <h2 className="text-lg sm:text-xl font-black text-white">
+                  {tUi("top_12_meta_db_legends_3vm9yac")}
+                </h2>
                 <p className="text-xs text-zinc-400">{legendsSeason.title}</p>
               </div>
               <Link
                 href="/legends"
                 className="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-black text-zinc-950 hover:bg-amber-300"
               >
-                Ouvrir QG Legends →
+                {tUi("ouvrir_qg_legends_3bfoj63")}
               </Link>
             </div>
 
             {filteredLegends.length === 0 ? (
               <p className="text-xs text-zinc-400 animate-pulse">
-                Calcul automatique du Top Méta PvP en cours…
+                {tUi("calcul_automatique_du_top__3v7wvre")}
               </p>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
@@ -1248,10 +1266,10 @@ export function RankingsHubClient({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest text-red-300">
-                  Méta Célébration Active · Auto
+                  {tUi("meta_celebration_active_au_19x9pi4")}
                 </span>
                 <h2 className="text-lg sm:text-xl font-black text-white">
-                  Top 12 Méta Dokkan Battle
+                  {tUi("top_12_meta_dokkan_battle_aphi1qo")}
                 </h2>
                 <p className="text-xs text-zinc-400">{dokkanSeason.title}</p>
               </div>
@@ -1259,13 +1277,13 @@ export function RankingsHubClient({
                 href="/dokkan"
                 className="rounded-xl bg-red-500 px-3.5 py-2 text-xs font-black text-white hover:bg-red-400"
               >
-                Ouvrir QG Dokkan →
+                {tUi("ouvrir_qg_dokkan_kotmfih")}
               </Link>
             </div>
 
             {filteredDokkan.length === 0 ? (
               <p className="text-xs text-zinc-400 animate-pulse">
-                Calcul automatique du Top Méta Dokkan en cours…
+                {tUi("calcul_automatique_du_top__2fcbtb8")}
               </p>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
@@ -1327,11 +1345,11 @@ export function RankingsHubClient({
                           <span className="truncate text-zinc-400">{u.saga ?? u.rarity}</span>
                           {u.sezaAvailable ? (
                             <span className="shrink-0 rounded bg-fuchsia-500 px-1 font-black text-white">
-                              SEZA
+                              {tUi("seza_2hcfyqx")}
                             </span>
                           ) : u.ezaAvailable ? (
                             <span className="shrink-0 rounded bg-amber-400 px-1 font-black text-zinc-950">
-                              EZA
+                              {tUi("eza_vam54m7")}
                             </span>
                           ) : null}
                         </div>
@@ -1351,18 +1369,15 @@ export function RankingsHubClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white">
-                Les 10 Matières de l&apos;Examen Dragon Ball
+                {tUi("les_10_matieres_de_l_exame_16ybutd")}
               </h2>
-              <p className="text-xs text-zinc-400">
-                1 000 questions sourcées (manga, databooks, interviews) classées par thématique et
-                niveau de difficulté.
-              </p>
+              <p className="text-xs text-zinc-400">{tUi("1_000_questions_sourcees_m_1hzmnzs")}</p>
             </div>
             <Link
               href="/quiz"
               className="inline-flex min-h-10 items-center rounded-xl bg-gradient-to-r from-emerald-400 to-amber-400 px-4 text-xs font-black text-zinc-950 hover:brightness-110"
             >
-              Passer l&apos;Examen /10 →
+              {tUi("passer_l_examen_10_2ccfsyt")}
             </Link>
           </div>
 
@@ -1380,7 +1395,7 @@ export function RankingsHubClient({
                     {subj.difficulty}
                   </span>
                   <span className="font-mono text-xs font-extrabold text-white">
-                    {subj.questions} Q
+                    {subj.questions} {tUi("q_m4cigpq")}
                   </span>
                 </div>
                 <div className="space-y-1">
@@ -1405,18 +1420,15 @@ export function RankingsHubClient({
       <section className="rounded-2xl border border-white/12 bg-zinc-950/75 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-0.5">
           <h3 className="text-sm font-extrabold text-white">
-            Tu cherches les classements des membres &amp; du Discord ?
+            {tUi("tu_cherches_les_classement_svzyd52")}
           </h3>
-          <p className="text-xs text-zinc-400">
-            Le Panthéon des Guerriers (XP), le Top Zeni, la Guerre des Races et les cartes de
-            membres sont rassemblés dans le Hub Communauté.
-          </p>
+          <p className="text-xs text-zinc-400">{tUi("le_pantheon_des_guerriers__2qqp6lu")}</p>
         </div>
         <Link
           href="/community"
           className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-400/45 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
         >
-          Ouvrir le Hub Communauté →
+          {tUi("ouvrir_le_hub_communaute_1q9t6hn")}
         </Link>
       </section>
     </div>

@@ -94,6 +94,7 @@ export function Cosmology3dShapesEditor({
   onChangeMode: (mode: Location3dGeometryMode) => void;
   onChangeShapes: (next: Location3dShape[]) => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const t = useTranslations("wikiAdminUi.cosmology3d");
   const modeLabelMap: Record<Location3dGeometryMode, { label: string; hint: string }> = {
     preset: { label: t("modePresetLabel"), hint: t("modePresetHint") },
@@ -310,6 +311,7 @@ export function Cosmology3dShapesEditor({
               {t("inspectorTitle", { label: selected.label || selected.type })}
             </span>
             <select
+              aria-label={tUi("a11y_select_field")}
               value={selected.type}
               onChange={(e) =>
                 patchShape(selected.id, { type: e.target.value as Location3dShapeType })
@@ -330,6 +332,7 @@ export function Cosmology3dShapesEditor({
                 {t("shapeLabel")}
               </label>
               <input
+                aria-label={t("shapeLabelPlaceholder")}
                 type="text"
                 value={selected.label ?? ""}
                 placeholder={t("shapeLabelPlaceholder")}
@@ -343,6 +346,7 @@ export function Cosmology3dShapesEditor({
               </label>
               <div className="flex items-center gap-1.5">
                 <input
+                  aria-label={tUi("a11y_input_field")}
                   type="color"
                   value={selected.color}
                   onChange={(e) => patchShape(selected.id, { color: e.target.value })}

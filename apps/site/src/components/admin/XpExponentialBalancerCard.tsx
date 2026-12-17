@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import type { SimPacingStatus, XpRebalancePlan } from "@/lib/xp-rebalance";
 
 function fmtMult(n: number | null): string {
   if (n === null) return "—";
   if (Math.abs(n) >= 1e12) return `×${n.toExponential(1).replace("+", "")}`;
-  return `×${new Intl.NumberFormat("fr-FR", {
+  return `×${new Intl.NumberFormat(undefined, {
     notation: Math.abs(n) >= 1_000_000 ? "compact" : "standard",
     maximumFractionDigits: 2,
   }).format(n)}`;
@@ -15,7 +16,7 @@ function fmtMult(n: number | null): string {
 
 function fmtCompact(n: number): string {
   if (Math.abs(n) >= 1e12) return n.toExponential(1).replace("+", "");
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat(undefined, {
     notation: Math.abs(n) >= 10_000 ? "compact" : "standard",
     maximumFractionDigits: 1,
   }).format(n);
@@ -38,6 +39,7 @@ const STATUS_BADGE: Record<SimPacingStatus, { label: string; cls: string }> = {
 };
 
 export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => void }) {
+  const tUi = useTranslations("uiInline");
   const [targetMessages, setTargetMessages] = useState(150);
   const [applyBase, setApplyBase] = useState(true);
   const [applyBonuses, setApplyBonuses] = useState(true);
@@ -105,16 +107,12 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-            Équilibrage complet Niv. 1 → 50 (Paliers xp.thresholds 100 % intacts)
+            {tUi("equilibrage_complet_niv_1__35l6ti7")}
           </p>
           <h2 className="mt-0.5 text-lg font-bold text-white">
-            Simulateur &amp; Calibrage Exponentiel (Base, Bonus, Races &amp; Rôles)
+            {tUi("simulateur_calibrage_expon_25h3d73")}
           </h2>
-          <p className="mt-1 text-xs text-zinc-400">
-            Ajuste les gains de base (message/vocal), les bonus de race/nuit/sleepcall/groupe/zenkai
-            et les multiplicateurs de rôles de palier pour que chaque niveau demande un effort
-            constant — ni trop facile aux niveaux 1–10, ni bloqué au niveau 18+.
-          </p>
+          <p className="mt-1 text-xs text-zinc-400">{tUi("ajuste_les_gains_de_base_m_2n0hshw")}</p>
         </div>
         <button
           type="button"
@@ -122,14 +120,14 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
           onClick={() => void handleApply()}
           className="rounded-lg bg-dbz-orange px-4 py-2 text-xs font-bold text-black transition hover:bg-amber-400 disabled:opacity-50"
         >
-          {applying ? "Application…" : "⚡ Appliquer les valeurs sélectionnées"}
+          {applying ? tUi("application_q76svk7") : tUi("appliquer_les_valeurs_sele_3iwybgn")}
         </button>
       </div>
 
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-white/10 bg-black/40 p-3 text-xs">
         <label className="flex items-center gap-2 font-semibold text-zinc-200">
-          Effort cible par niveau :
+          {tUi("effort_cible_par_niveau_1uz3za9")}
           <input
             type="range"
             min={50}
@@ -139,7 +137,9 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
             onChange={(e) => setTargetMessages(Number(e.target.value))}
             className="accent-amber-400"
           />
-          <span className="w-24 font-mono font-bold text-amber-300">{targetMessages} msgs</span>
+          <span className="w-24 font-mono font-bold text-amber-300">
+            {targetMessages} {tUi("msgs_38rg2t0")}
+          </span>
         </label>
 
         <div className="flex flex-wrap items-center gap-3 text-zinc-200">
@@ -150,7 +150,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               onChange={(e) => setApplyBase(e.target.checked)}
               className="accent-amber-400"
             />
-            <span>Gains de base</span>
+            <span>{tUi("gains_de_base_1gq1smi")}</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -159,7 +159,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               onChange={(e) => setApplyBonuses(e.target.checked)}
               className="accent-amber-400"
             />
-            <span>Bonus &amp; Races</span>
+            <span>{tUi("bonus_races_1ammv0s")}</span>
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -168,7 +168,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               onChange={(e) => setApplyRoles(e.target.checked)}
               className="accent-amber-400"
             />
-            <span>Multiplicateurs rôles</span>
+            <span>{tUi("multiplicateurs_roles_2vo3tj5")}</span>
           </label>
         </div>
       </div>
@@ -178,7 +178,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
           <div className="rounded-lg border border-white/10 bg-zinc-900/70 p-2.5">
             <div className="text-[10px] uppercase tracking-wider text-zinc-400">
-              Base Msg (Actuel → Rec.)
+              {tUi("base_msg_actuel_rec_1w9tvaa")}
             </div>
             <div className="mt-0.5 font-mono font-bold text-white">
               <span className="text-zinc-400">
@@ -186,41 +186,45 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               </span>{" "}
               →{" "}
               <span className="text-emerald-300">
-                {plan.recommendedBase.messageMin}–{plan.recommendedBase.messageMax} XP
+                {plan.recommendedBase.messageMin}–{plan.recommendedBase.messageMax}{" "}
+                {tUi("xp_35zmsnv")}
               </span>
             </div>
           </div>
           <div className="rounded-lg border border-white/10 bg-zinc-900/70 p-2.5">
             <div className="text-[10px] uppercase tracking-wider text-zinc-400">
-              Vocal / min (Actuel → Rec.)
+              {tUi("vocal_min_actuel_rec_rutcfko")}
             </div>
             <div className="mt-0.5 font-mono font-bold text-white">
               <span className="text-zinc-400">{fmtCompact(plan.currentBase.voicePerMinute)}</span> →{" "}
               <span className="text-emerald-300">
-                {fmtCompact(plan.recommendedBase.voicePerMinute)} XP
+                {fmtCompact(plan.recommendedBase.voicePerMinute)} {tUi("xp_35zmsnv")}
               </span>
             </div>
           </div>
           <div className="rounded-lg border border-white/10 bg-zinc-900/70 p-2.5">
             <div className="text-[10px] uppercase tracking-wider text-zinc-400">
-              Médiane / niveau (Avant → Après)
+              {tUi("mediane_niveau_avant_apres_3vnpeyi")}
             </div>
             <div className="mt-0.5 font-mono font-bold text-white">
               <span className="text-zinc-400">{fmtCompact(plan.summary.medianMessagesBefore)}</span>{" "}
               →{" "}
               <span className="text-emerald-300">
-                {fmtCompact(plan.summary.medianMessagesAfter)} msgs
+                {fmtCompact(plan.summary.medianMessagesAfter)} {tUi("msgs_38rg2t0")}
               </span>
             </div>
           </div>
           <div className="rounded-lg border border-white/10 bg-zinc-900/70 p-2.5">
             <div className="text-[10px] uppercase tracking-wider text-zinc-400">
-              Niveaux équilibrés ({plan.primaryRace})
+              {tUi("niveaux_equilibres_3c841sb")}
+              {plan.primaryRace})
             </div>
             <div className="mt-0.5 font-mono font-bold text-emerald-300">
               {plan.summary.balancedCount} / {plan.simulation.length}
               {plan.summary.wallCount > 0 && (
-                <span className="ml-1.5 text-rose-300">({plan.summary.wallCount} murs)</span>
+                <span className="ml-1.5 text-rose-300">
+                  ({plan.summary.wallCount} {tUi("murs_1pwopb8")}
+                </span>
               )}
             </div>
           </div>
@@ -253,7 +257,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                   : "text-zinc-400 hover:text-white"
               }`}
             >
-              Simulation Niv. 1 → {plan.simulation.length} ({plan.primaryRace})
+              {tUi("simulation_niv_1_rjtbqu8")} {plan.simulation.length} ({plan.primaryRace})
             </button>
             <button
               type="button"
@@ -264,7 +268,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                   : "text-zinc-400 hover:text-white"
               }`}
             >
-              Gains de base, Bonus &amp; Races
+              {tUi("gains_de_base_bonus_races_1fz0871")}
             </button>
             <button
               type="button"
@@ -275,7 +279,8 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                   : "text-zinc-400 hover:text-white"
               }`}
             >
-              Multiplicateurs de rôles ({plan.roles.length})
+              {tUi("multiplicateurs_de_roles_2gw3nf2")}
+              {plan.roles.length})
             </button>
           </div>
 
@@ -284,13 +289,13 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-zinc-900 text-[10px] uppercase tracking-wider text-zinc-400">
                   <tr>
-                    <th className="px-2.5 py-2">Niv.</th>
-                    <th className="px-2.5 py-2">Rôle actif</th>
-                    <th className="px-2.5 py-2 text-right">XP requis</th>
-                    <th className="px-2.5 py-2 text-right">Mult. Après</th>
-                    <th className="px-2.5 py-2 text-right">Msgs Avant → Après</th>
-                    <th className="px-2.5 py-2 text-right">Vocal Après</th>
-                    <th className="px-2.5 py-2 text-center">Rythme</th>
+                    <th className="px-2.5 py-2">{tUi("niv_hzezjom")}</th>
+                    <th className="px-2.5 py-2">{tUi("role_actif_2h8x11p")}</th>
+                    <th className="px-2.5 py-2 text-right">{tUi("xp_requis_1wonz6t")}</th>
+                    <th className="px-2.5 py-2 text-right">{tUi("mult_apres_8a9uz8p")}</th>
+                    <th className="px-2.5 py-2 text-right">{tUi("msgs_avant_apres_k6tqfee")}</th>
+                    <th className="px-2.5 py-2 text-right">{tUi("vocal_apres_2wpzf1p")}</th>
+                    <th className="px-2.5 py-2 text-center">{tUi("rythme_1cshhp7")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
@@ -305,10 +310,12 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                           {row.activeRoleName ? (
                             <span>
                               {row.activeRoleName}{" "}
-                              <span className="text-zinc-500">(Niv. {row.activeRoleLevel})</span>
+                              <span className="text-zinc-500">
+                                {tUi("niv_3ktkkao")} {row.activeRoleLevel})
+                              </span>
                             </span>
                           ) : (
-                            <span className="text-zinc-500">Aucun rôle</span>
+                            <span className="text-zinc-500">{tUi("aucun_role_2sijk4w")}</span>
                           )}
                         </td>
                         <td className="px-2.5 py-1.5 text-right font-mono text-zinc-400">
@@ -342,29 +349,36 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
           {activeTab === "base" && (
             <div className="grid gap-3 md:grid-cols-2 text-xs">
               <div className="rounded-lg border border-white/10 bg-black/30 p-3 space-y-2">
-                <h3 className="font-bold text-amber-300">Base &amp; Bonus globaux</h3>
+                <h3 className="font-bold text-amber-300">{tUi("base_bonus_globaux_1xmqn4w")}</h3>
                 <table className="w-full text-left">
                   <tbody className="divide-y divide-white/5 font-mono">
                     <tr>
-                      <td className="py-1 text-zinc-300 font-sans">Message (min–max)</td>
+                      <td className="py-1 text-zinc-300 font-sans">
+                        {tUi("message_min_max_1e49lfn")}
+                      </td>
                       <td className="py-1 text-right text-zinc-400">
                         {plan.currentBase.messageMin}–{plan.currentBase.messageMax}
                       </td>
                       <td className="py-1 text-right font-bold text-emerald-300">
-                        → {plan.recommendedBase.messageMin}–{plan.recommendedBase.messageMax} XP
+                        → {plan.recommendedBase.messageMin}–{plan.recommendedBase.messageMax}{" "}
+                        {tUi("xp_35zmsnv")}
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-1 text-zinc-300 font-sans">Vocal / minute</td>
+                      <td className="py-1 text-zinc-300 font-sans">
+                        {tUi("vocal_minute_3pol77h")}
+                      </td>
                       <td className="py-1 text-right text-zinc-400">
                         {fmtCompact(plan.currentBase.voicePerMinute)}
                       </td>
                       <td className="py-1 text-right font-bold text-emerald-300">
-                        → {fmtCompact(plan.recommendedBase.voicePerMinute)} XP
+                        → {fmtCompact(plan.recommendedBase.voicePerMinute)} {tUi("xp_35zmsnv")}
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-1 text-zinc-300 font-sans">Nuit (msg / vocal)</td>
+                      <td className="py-1 text-zinc-300 font-sans">
+                        {tUi("nuit_msg_vocal_2xa8202")}
+                      </td>
                       <td className="py-1 text-right text-zinc-400">
                         {fmtMult(plan.currentBonuses.nightMessage)} /{" "}
                         {fmtMult(plan.currentBonuses.nightVoice)}
@@ -375,7 +389,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-1 text-zinc-300 font-sans">Sleepcall</td>
+                      <td className="py-1 text-zinc-300 font-sans">{tUi("sleepcall_3isvnx5")}</td>
                       <td className="py-1 text-right text-zinc-400">
                         {fmtMult(plan.currentBonuses.sleepcall)}
                       </td>
@@ -385,7 +399,7 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                     </tr>
                     <tr>
                       <td className="py-1 text-zinc-300 font-sans">
-                        Groupe vocal (par membre / max)
+                        {tUi("groupe_vocal_par_membre_ma_20sdfjr")}
                       </td>
                       <td className="py-1 text-right text-zinc-400">
                         +{plan.currentBonuses.groupBonus} / {fmtMult(plan.currentBonuses.groupMax)}
@@ -396,7 +410,9 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-1 text-zinc-300 font-sans">Zenkai / Booster</td>
+                      <td className="py-1 text-zinc-300 font-sans">
+                        {tUi("zenkai_booster_od7hi23")}
+                      </td>
                       <td className="py-1 text-right text-zinc-400">
                         {fmtMult(plan.currentBonuses.zenkai)} /{" "}
                         {fmtMult(plan.currentBonuses.booster)}
@@ -407,7 +423,9 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-1 text-zinc-300 font-sans">Plafond cumulé (max)</td>
+                      <td className="py-1 text-zinc-300 font-sans">
+                        {tUi("plafond_cumule_max_2fd8j1z")}
+                      </td>
                       <td className="py-1 text-right text-zinc-400">
                         {fmtMult(plan.currentMaxMultiplier)}
                       </td>
@@ -420,7 +438,9 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               </div>
 
               <div className="rounded-lg border border-white/10 bg-black/30 p-3 space-y-2">
-                <h3 className="font-bold text-amber-300">Bonus de Races (Message / Vocal)</h3>
+                <h3 className="font-bold text-amber-300">
+                  {tUi("bonus_de_races_message_voc_qg5bqzv")}
+                </h3>
                 <table className="w-full text-left">
                   <tbody className="divide-y divide-white/5 font-mono">
                     {Object.entries(plan.recommendedBonuses.races).map(([race, rec]) => {
@@ -450,18 +470,18 @@ export function XpExponentialBalancerCard({ onApplied }: { onApplied?: () => voi
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-zinc-900 text-[10px] uppercase tracking-wider text-zinc-400">
                   <tr>
-                    <th className="px-3 py-2">Palier</th>
-                    <th className="px-3 py-2">Race / Rôle</th>
-                    <th className="px-3 py-2 text-right">XP du palier</th>
-                    <th className="px-3 py-2 text-right">Actuel</th>
-                    <th className="px-3 py-2 text-right">Recommandé</th>
+                    <th className="px-3 py-2">{tUi("palier_2q8yu01")}</th>
+                    <th className="px-3 py-2">{tUi("race_role_14k892c")}</th>
+                    <th className="px-3 py-2 text-right">{tUi("xp_du_palier_1779lw8")}</th>
+                    <th className="px-3 py-2 text-right">{tUi("actuel_20ilnwy")}</th>
+                    <th className="px-3 py-2 text-right">{tUi("recommande_325tukh")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {plan.roles.map((r) => (
                     <tr key={r.roleId} className="hover:bg-white/5">
                       <td className="px-3 py-1.5 font-mono font-bold text-amber-300">
-                        Niv. {r.level} → {r.nextTierLevel}
+                        {tUi("niv_hzezjom")} {r.level} → {r.nextTierLevel}
                       </td>
                       <td className="px-3 py-1.5 text-zinc-200">
                         <span className="capitalize text-zinc-400">{r.race}</span> ·{" "}

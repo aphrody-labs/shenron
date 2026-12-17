@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { sharedLinksBetween, type DokkanUnit } from "@/lib/dokkan-data";
 import { scoreGameSearch } from "@/lib/game-extras";
@@ -16,6 +17,7 @@ export function DokkanRotationSimulator({
   slots: (string | null)[];
   unitMap: Record<string, DokkanUnit>;
 }) {
+  const tUi = useTranslations("uiInline");
   const teamUnits = useMemo(
     () =>
       slots
@@ -54,7 +56,7 @@ export function DokkanRotationSimulator({
             {title}
           </span>
           <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-300">
-            Slot 2 : {middleActive.length} liens actifs
+            {tUi("slot_2_1597d1p")} {middleActive.length} {tUi("liens_actifs_3e32br5")}
           </span>
         </div>
 
@@ -104,11 +106,17 @@ export function DokkanRotationSimulator({
 
         <div className="grid grid-cols-2 gap-2 text-[10px]">
           <div className="rounded-lg bg-emerald-500/10 border border-emerald-400/25 p-1.5">
-            <span className="font-bold text-emerald-300">Slot 1 ↔ 2 ({links12.length}) :</span>{" "}
+            <span className="font-bold text-emerald-300">
+              {tUi("slot_1_2_1caz8jn")}
+              {links12.length}) :
+            </span>{" "}
             <span className="text-zinc-300">{links12.join(", ") || "Aucun"}</span>
           </div>
           <div className="rounded-lg bg-sky-500/10 border border-sky-400/25 p-1.5">
-            <span className="font-bold text-sky-300">Slot 2 ↔ 3 ({links23.length}) :</span>{" "}
+            <span className="font-bold text-sky-300">
+              {tUi("slot_2_3_2dkzhua")}
+              {links23.length}) :
+            </span>{" "}
             <span className="text-zinc-300">{links23.join(", ") || "Aucun"}</span>
           </div>
         </div>
@@ -120,12 +128,9 @@ export function DokkanRotationSimulator({
     <div className="rounded-2xl border border-amber-400/30 bg-zinc-950/85 p-4 space-y-3">
       <div>
         <h3 className="text-sm font-extrabold text-white">
-          Simulateur de Rotations Tour par Tour (Slot 1 · 2 · 3)
+          {tUi("simulateur_de_rotations_to_962dtlx")}
         </h3>
-        <p className="text-[11px] text-zinc-400">
-          Déplace tes unités avec ◀ / ▶ pour tester quel personnage en Slot 2 active le maximum de
-          liens avec ses deux voisins !
-        </p>
+        <p className="text-[11px] text-zinc-400">{tUi("deplace_tes_unites_avec_po_1efa29q")}</p>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {renderTurn("Tour 1 (Rotation A)", 0, 1, 2)}
@@ -166,6 +171,7 @@ export function GameTierListBuilder({
   game: "legends" | "dokkan";
   units: TierUnitBrief[];
 }) {
+  const tUi = useTranslations("uiInline");
   const [tiers, setTiers] = useState<Record<string, string[]>>({
     "Z+": [],
     Z: [],
@@ -236,12 +242,10 @@ export function GameTierListBuilder({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-white">
-              Créateur de Tier List {game === "legends" ? "DB Legends" : "Dokkan Battle"}
+              {tUi("createur_de_tier_list_2wuyj4y")}{" "}
+              {game === "legends" ? tUi("db_legends_1b5bjpk") : tUi("dokkan_battle_u0o6iqb")}
             </h2>
-            <p className="text-xs text-zinc-400">
-              Classe tes personnages de Z+ à B selon la saison en cours. Clique sur une miniature
-              pour la retirer ou ajoute n&apos;importe quelle carte ci-dessous.
-            </p>
+            <p className="text-xs text-zinc-400">{tUi("classe_tes_personnages_de__258z0yf")}</p>
           </div>
           <div className="flex gap-2">
             <button
@@ -249,14 +253,14 @@ export function GameTierListBuilder({
               onClick={autoFillMeta}
               className="min-h-9 rounded-xl bg-amber-400 px-3.5 text-xs font-black text-zinc-950 hover:bg-amber-300 cursor-pointer"
             >
-              Auto-Classer Méta Saison
+              {tUi("auto_classer_meta_saison_2wff0iq")}
             </button>
             <button
               type="button"
               onClick={() => setTiers({ "Z+": [], Z: [], "S+": [], S: [], A: [], B: [] })}
               className="min-h-9 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-bold text-zinc-300 cursor-pointer"
             >
-              Vider
+              {tUi("vider_1pz2xhv")}
             </button>
           </div>
         </div>
@@ -278,7 +282,7 @@ export function GameTierListBuilder({
                 </div>
                 <div className="flex flex-1 flex-wrap items-center gap-1.5 p-2">
                   {list.length === 0 ? (
-                    <span className="text-[11px] text-zinc-600">Vide</span>
+                    <span className="text-[11px] text-zinc-600">{tUi("vide_12l93rt")}</span>
                   ) : (
                     list.map((uid) => {
                       const u = unitMap[uid];
@@ -288,7 +292,7 @@ export function GameTierListBuilder({
                           key={uid}
                           type="button"
                           onClick={() => removeFromTier(uid)}
-                          title={`${u.name} (cliquer pour retirer)`}
+                          title={tUi("p0_cliquer_pour_retirer_29u24ub", { p0: u.name })}
                           className="group relative h-12 w-12 overflow-hidden rounded-lg border border-white/20 bg-zinc-900 hover:border-rose-400 cursor-pointer"
                         >
                           {u.imageUrl ? (
@@ -315,6 +319,7 @@ export function GameTierListBuilder({
         <div className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label={tUi("a11y_select_field")}
               value={selectedTierToAdd}
               onChange={(e) =>
                 setSelectedTierToAdd(e.target.value as "Z+" | "Z" | "S+" | "S" | "A" | "B")
@@ -323,15 +328,16 @@ export function GameTierListBuilder({
             >
               {TIERS.map((t) => (
                 <option key={t.id} value={t.id}>
-                  Ajouter dans {t.id}
+                  {tUi("ajouter_dans_fcphbok")} {t.id}
                 </option>
               ))}
             </select>
             <input
+              aria-label={tUi("rechercher_un_personnage_a_287k5o0")}
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un personnage à ajouter..."
+              placeholder={tUi("rechercher_un_personnage_a_287k5o0")}
               className="min-h-9 flex-1 min-w-[160px] rounded-lg border border-white/15 bg-zinc-900 px-3 text-xs text-white"
             />
           </div>
@@ -341,7 +347,7 @@ export function GameTierListBuilder({
                 key={u.id}
                 type="button"
                 onClick={() => addUnitToTier(u.id, selectedTierToAdd)}
-                title={`Ajouter ${u.name} dans ${selectedTierToAdd}`}
+                title={tUi("ajouter_p0_dans_p1_32flsix", { p0: u.name, p1: selectedTierToAdd })}
                 className="aspect-square overflow-hidden rounded-lg border border-white/15 bg-zinc-900 hover:border-amber-400 cursor-pointer"
               >
                 {u.imageUrl ? (
@@ -381,6 +387,7 @@ export function GameFarmChecklist({
   game: "legends" | "dokkan";
   tasks: FarmTaskItem[];
 }) {
+  const tUi = useTranslations("uiInline");
   const storageKey = `shenron.farm.checklist.${game}.v1`;
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
 
@@ -412,7 +419,8 @@ export function GameFarmChecklist({
     <div className="rounded-2xl border border-sky-400/30 bg-sky-950/15 p-4 space-y-2.5">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-black uppercase tracking-wider text-sky-300">
-          📋 Check-list de Farm &amp; Éveil de Ta Box ({completed}/{tasks.length})
+          {tUi("check_list_de_farm_eveil_d_oqtpc5a")}
+          {completed}/{tasks.length})
         </h3>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

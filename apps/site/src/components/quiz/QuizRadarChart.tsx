@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { QuizSubject } from "@/lib/knowledge-quiz-bank";
 
 export interface RadarAxis {
@@ -21,6 +22,7 @@ export function QuizRadarChart({
   secondaryScores?: Partial<Record<QuizSubject, number>> | null;
   secondaryLabel?: string | null;
 }) {
+  const tUi = useTranslations("uiInline");
   const size = 280;
   const cx = size / 2;
   const cy = size / 2;
@@ -50,7 +52,11 @@ export function QuizRadarChart({
         viewBox={`0 0 ${size} ${size}`}
         className="h-60 w-60 max-w-full sm:h-64 sm:w-64"
         role="img"
-        aria-label={`Graphique radar des ${n} matières : ${primaryLabel}${secondaryLabel ? ` comparé à ${secondaryLabel}` : ""}`}
+        aria-label={tUi("graphique_radar_des_p0_mat_2573gvt", {
+          p0: n,
+          p1: primaryLabel,
+          p2: secondaryLabel ? ` comparé à ${secondaryLabel}` : "",
+        })}
       >
         {/* Concentric rings (2.5, 5, 7.5, 10) */}
         {[2.5, 5, 7.5, 10].map((level) => (

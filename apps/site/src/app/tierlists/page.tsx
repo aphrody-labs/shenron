@@ -203,6 +203,7 @@ export default async function TierlistsPage({
             {sort !== "featured" && <input type="hidden" name="sort" value={sort} />}
             {template !== "all" && <input type="hidden" name="template" value={template} />}
             <input
+              aria-label={tTier("searchPlaceholder")}
               name="q"
               defaultValue={q}
               placeholder={tTier("searchPlaceholder")}

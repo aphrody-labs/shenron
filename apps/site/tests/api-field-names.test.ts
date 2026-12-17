@@ -1034,6 +1034,7 @@ const INTERNAL_KEYS: Record<string, readonly string[]> = {
     "decouvrir",
     "encyclopedie",
     "oeuvres",
+    "jeux",
     "communaute",
     "participer",
     "espace",

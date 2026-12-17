@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
+mock.module("server-only", () => ({}));
 let viewer: { discordId: string; user: { username: string } } | null = null;
 let status = "absent";
 let calls = 0;
@@ -10,6 +11,9 @@ mock.module("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, prefetch: () => {} }),
+  usePathname: () => "/profile/281114294152724491",
+  useSearchParams: () => new URLSearchParams(),
 }));
 mock.module("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
@@ -24,9 +28,18 @@ mock.module("@/lib/shenron", () => ({
   },
 }));
 mock.module("@/lib/session", () => ({ getSessionUser: async () => viewer }));
+mock.module("@/lib/env", () => ({
+  env: { NEXT_PUBLIC_SITE_URL: "https://dragonballfr.com" },
+}));
+mock.module("@/lib/db", () => ({ db: { execute: async () => [] } }));
 mock.module("@/lib/account-data", () => ({ readPublicProfileActivity: async () => null }));
 mock.module("@/lib/contributors", () => ({ getMemberContributions: async () => null }));
-mock.module("@/components/T", () => ({ T: ({ k }: { k: string }) => <span>{k}</span> }));
+mock.module("@/components/T", () => ({
+  T: ({ k }: { k: string }) => <span>{k}</span>,
+  TNumber: ({ value }: { value: number }) => <span>{String(value)}</span>,
+  TDate: ({ value }: { value: string | Date }) => <span>{String(value)}</span>,
+  TRelative: ({ value }: { value: string | Date }) => <span>{String(value)}</span>,
+}));
 mock.module("@/components/user/UserNav", () => ({ UserNav: () => <nav>account-navigation</nav> }));
 mock.module("@/components/history/ContinueRail", () => ({
   ContinueRail: () => <div>continue-library</div>,

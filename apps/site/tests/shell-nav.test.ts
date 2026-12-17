@@ -44,8 +44,8 @@ describe("public shell navigation", () => {
     ]) {
       const code = source(file);
       expect(code).not.toMatch(/href=\{?["']\/admin|["']\/admin\//);
-      expect(code).not.toMatch(/isAdmin/);
     }
+    expect(source("../src/components/SiteShell.tsx")).not.toMatch(/isAdmin/);
   });
 
   test("the administration keeps its own navigation", () => {
@@ -54,19 +54,19 @@ describe("public shell navigation", () => {
     expect(source("../src/components/admin/AdminSidebar.tsx")).toContain("ShellContextNav");
   });
 
-  test("gallery and assets are exposed in navigation, mobile sheet, and sitemap", () => {
+  test("gallery and assets stay staff-gated in sidebar and excluded from public sitemap", () => {
     const sitemapHrefs = sitemapDestinations().map((dest) => dest.href);
-    expect(sitemapHrefs).toContain("https://tv.dragonballfr.com/gallery");
-    expect(sitemapHrefs).toContain("/assets");
+    expect(sitemapHrefs).not.toContain("https://tv.dragonballfr.com/gallery");
+    expect(sitemapHrefs).not.toContain("/assets");
 
-    const shellHrefs = publicShellJourneys(null).flatMap((journey) =>
-      journey.items.map((item) => item.href),
-    );
-    expect(shellHrefs).toContain("https://tv.dragonballfr.com/gallery");
-    expect(shellHrefs).toContain("/assets");
+    const shellItems = publicShellJourneys(null).flatMap((journey) => journey.items);
+    const galleryItem = shellItems.find((i) => i.href === "https://tv.dragonballfr.com/gallery");
+    const assetsItem = shellItems.find((i) => i.href === "/assets");
+    expect(galleryItem?.staff).toBe(true);
+    expect(assetsItem?.staff).toBe(true);
 
     const mobileHrefs = MOBILE_MORE_DESTINATIONS.map((dest) => dest.href);
-    expect(mobileHrefs).toContain("https://tv.dragonballfr.com/gallery");
-    expect(mobileHrefs).toContain("/assets");
+    expect(mobileHrefs).not.toContain("https://tv.dragonballfr.com/gallery");
+    expect(mobileHrefs).not.toContain("/assets");
   });
 });

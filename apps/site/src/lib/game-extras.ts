@@ -575,7 +575,7 @@ export function buildLegendsCounterTeam(
       : `Contre ${en.name} (${en.element}) : recommande un combattant ${needed}.`;
   });
   reasons.push(
-    `Bonus Capacité : ${analysis.abilityBonusPct.toLocaleString("fr-FR")} % · ${analysis.zenkaiBuffCount} buff(s) Zenkai actifs.`,
+    `Bonus Capacité : ${analysis.abilityBonusPct.toLocaleString()} % · ${analysis.zenkaiBuffCount} buff(s) Zenkai actifs.`,
   );
 
   return { slotIds, analysis, recommendedEquips, reasons, usedFallback };
@@ -716,7 +716,7 @@ export function buildDokkanCounterTeam(
   const reasons = [
     `Boss ciblé : ${boss.name} (${DOKKAN_TYPES[boss.finalType].label}) — Avantage type recherché : ${DOKKAN_TYPES[boss.counterType].label}.`,
     `${counterUnits.length} unité(s) ${DOKKAN_TYPES[boss.counterType].label} dans l'équipe : ${counterUnits.map((u) => u.name).join(", ") || "couverture mixte garde/réduction"}.`,
-    `Couverture Leader : ${bestAnalysis.covered200}/6 à 200 % · PV totaux estimés : ${bestAnalysis.totalTeamHp.toLocaleString("fr-FR")}.`,
+    `Couverture Leader : ${bestAnalysis.covered200}/6 à 200 % · PV totaux estimés : ${bestAnalysis.totalTeamHp.toLocaleString()}.`,
     `Mémoire conseillée : ${bestMem.name}.`,
   ];
 

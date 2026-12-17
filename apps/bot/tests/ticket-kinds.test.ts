@@ -14,7 +14,14 @@ describe("types de ticket", () => {
     const buttons = source.match(/setCustomId\("ticket:open:[a-z]+"\)/g) ?? [];
     expect(buttons).toHaveLength(TICKET_KINDS.length);
     expect(TICKET_KINDS.length).toBeLessThanOrEqual(5);
-    const prompts = [...source.matchAll(/^\s+[a-z]+: "([^"]+)",$/gm)].map((match) => match[1]!);
+    const promptBlock =
+      source.match(
+        /const CONTEXT_PROMPT:\s*Record<TicketKind,\s*string>\s*=\s*\{([\s\S]*?)\};/,
+      )?.[1] ?? "";
+    const prompts = [...promptBlock.matchAll(/^\s+[a-z]+: "([^"]+)",$/gm)].map(
+      (match) => match[1]!,
+    );
+    expect(prompts).toHaveLength(TICKET_KINDS.length);
     for (const prompt of prompts) expect(prompt.length).toBeLessThanOrEqual(45);
     for (const label of Object.values(TICKET_KIND_LABELS))
       expect(label.length).toBeLessThanOrEqual(80);

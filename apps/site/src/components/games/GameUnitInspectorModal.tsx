@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import {
   computeLegendsUnitStats,
@@ -112,7 +113,7 @@ function fmtDateFr(iso: string | null | undefined): string {
   if (!iso) return "Non communiquée";
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export function LegendsUnitInspectorModal({
@@ -136,6 +137,7 @@ export function LegendsUnitInspectorModal({
   onAddToTeam: () => void;
   onOpenConfig: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [section, setSection] = useState<"abilities" | "arts" | "tags" | "banners">("abilities");
   const [detail, setDetail] = useState<LegendsLiveDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -205,7 +207,7 @@ export function LegendsUnitInspectorModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Fiche complète ${unit.name}`}
+      aria-label={tUi("fiche_complete_p0_1rtgf0i", { p0: unit.name })}
     >
       <div
         className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-amber-400/45 bg-zinc-950 p-4 sm:p-5 space-y-4 shadow-2xl"
@@ -226,7 +228,7 @@ export function LegendsUnitInspectorModal({
               {unit.isTagSwitch && (
                 <img
                   src={DBL_TAG_CHANGE_ICON}
-                  alt="Tag Switch"
+                  alt={tUi("tag_switch_lvkypb8")}
                   referrerPolicy="no-referrer"
                   className="absolute bottom-1 right-1 h-5 w-5 drop-shadow"
                 />
@@ -264,7 +266,10 @@ export function LegendsUnitInspectorModal({
                 )}
                 {seasonBoost.tier !== "Standard" && (
                   <span className="rounded border border-amber-300/50 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
-                    🏆 {seasonBoost.tier} (+{seasonBoost.atkPct}% ATK / +{seasonBoost.defPct}% DEF)
+                    🏆 {seasonBoost.tier} (+{seasonBoost.atkPct}
+                    {tUi("atk_13sj9my")}
+                    {seasonBoost.defPct}
+                    {tUi("def_1jkycxz")}
                   </span>
                 )}
               </div>
@@ -273,20 +278,33 @@ export function LegendsUnitInspectorModal({
               </h3>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                 <span>
-                  Sortie :{" "}
+                  {tUi("sortie_1eft23y")}{" "}
                   <strong className="text-white">
                     {loading ? "…" : fmtDateFr(detail?.releaseDate)}
                   </strong>
                 </span>
                 {detail?.totalBanners ? (
                   <span>
-                    · <strong className="text-amber-300">{detail.totalBanners}</strong> portail
-                    {detail.totalBanners > 1 ? "s" : ""}
+                    · <strong className="text-amber-300">{detail.totalBanners}</strong>{" "}
+                    {tUi("portail_11t4cco")}
+                    {detail.totalBanners > 1 ? tUi("s_nvxhlyt") : ""}
                   </span>
                 ) : null}
-                {detail?.kiRestore ? <span>· Ki {detail.kiRestore}</span> : null}
-                {detail?.vanishRestore ? <span>· Esquive {detail.vanishRestore}</span> : null}
-                {detail?.critical ? <span>· Crit {detail.critical}</span> : null}
+                {detail?.kiRestore ? (
+                  <span>
+                    {tUi("ki_28d8z68")} {detail.kiRestore}
+                  </span>
+                ) : null}
+                {detail?.vanishRestore ? (
+                  <span>
+                    {tUi("esquive_oin8o0r")} {detail.vanishRestore}
+                  </span>
+                ) : null}
+                {detail?.critical ? (
+                  <span>
+                    {tUi("crit_26n1wuk")} {detail.critical}
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
@@ -309,7 +327,7 @@ export function LegendsUnitInspectorModal({
             }}
             className="min-h-9 rounded-xl bg-amber-400 px-3.5 text-xs font-black text-zinc-950 hover:bg-amber-300 cursor-pointer"
           >
-            + Ajouter à mon Équipe
+            {tUi("ajouter_a_mon_equipe_1tqdvli")}
           </button>
           <button
             type="button"
@@ -319,16 +337,15 @@ export function LegendsUnitInspectorModal({
             }}
             className="min-h-9 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
           >
-            ⚙ Étoiles, Zenkai &amp; Équipements
+            {tUi("etoiles_zenkai_equipements_wyr2ixt")}
           </button>
           {unit.sourceUrl && (
             <a
               href={unit.sourceUrl}
-              target="_blank"
               rel="noreferrer"
               className="ml-auto min-h-9 inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-bold text-zinc-300 hover:text-white"
             >
-              fr.dblegends.net ↗
+              {tUi("fr_dblegends_net_32cu7ve")}
             </a>
           )}
         </div>
@@ -369,7 +386,7 @@ export function LegendsUnitInspectorModal({
 
         {loading && (
           <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 animate-pulse">
-            Chargement des capacités officielles, boosts, arts et historique des portails…
+            {tUi("chargement_des_capacites_o_2swn2k3")}
           </div>
         )}
 
@@ -379,7 +396,7 @@ export function LegendsUnitInspectorModal({
             {detail?.mainAbility && (
               <div className="rounded-xl border border-amber-400/35 bg-amber-950/20 p-3 space-y-1">
                 <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  Capacité Principale — {detail.mainAbility.title}
+                  {tUi("capacite_principale_3ov8wdy")} {detail.mainAbility.title}
                 </div>
                 <p className="whitespace-pre-line text-xs text-zinc-200 leading-relaxed">
                   {detail.mainAbility.description}
@@ -390,7 +407,8 @@ export function LegendsUnitInspectorModal({
             {detail && detail.uniqueAbilities.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-sky-300">
-                  Capacités Uniques &amp; Passifs ({detail.uniqueAbilities.length})
+                  {tUi("capacites_uniques_passifs_j9p2ble")}
+                  {detail.uniqueAbilities.length})
                 </h4>
                 {detail.uniqueAbilities.map((ab, idx) => (
                   <div
@@ -413,7 +431,7 @@ export function LegendsUnitInspectorModal({
             {detail && detail.zAbilities.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-emerald-300">
-                  Capacité Z (I → IV)
+                  {tUi("capacite_z_i_iv_30tow3g")}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {detail.zAbilities.map((z) => (
@@ -422,7 +440,7 @@ export function LegendsUnitInspectorModal({
                       className="rounded-xl border border-emerald-400/25 bg-emerald-950/15 p-2.5 space-y-1"
                     >
                       <div className="text-[11px] font-black text-emerald-300">
-                        Cap. Z {z.tier} {z.title ? `— ${z.title}` : ""}
+                        {tUi("cap_z_dcmpptk")} {z.tier} {z.title ? `— ${z.title}` : ""}
                       </div>
                       <p className="whitespace-pre-line text-[11px] text-zinc-200">
                         {z.description}
@@ -436,7 +454,7 @@ export function LegendsUnitInspectorModal({
             {detail && detail.zenkaiAbilities.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-purple-300">
-                  Capacité Zenkai (I → IV)
+                  {tUi("capacite_zenkai_i_iv_5onl7j3")}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {detail.zenkaiAbilities.map((zk) => (
@@ -445,7 +463,7 @@ export function LegendsUnitInspectorModal({
                       className="rounded-xl border border-purple-400/30 bg-purple-950/20 p-2.5 space-y-1"
                     >
                       <div className="text-[11px] font-black text-purple-300">
-                        Zenkai {zk.tier} {zk.title ? `— ${zk.title}` : ""}
+                        {tUi("zenkai_3h2g933")} {zk.tier} {zk.title ? `— ${zk.title}` : ""}
                       </div>
                       <p className="whitespace-pre-line text-[11px] text-zinc-200">
                         {zk.description}
@@ -459,12 +477,11 @@ export function LegendsUnitInspectorModal({
             {/* Best Zenkai Bench Partners */}
             <div className="space-y-2 pt-1">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
-                Meilleurs Partenaires de Banc Zenkai ({zenkaiPartners.length})
+                {tUi("meilleurs_partenaires_de_b_1uqbtho")}
+                {zenkaiPartners.length})
               </h4>
               {zenkaiPartners.length === 0 ? (
-                <p className="text-xs text-zinc-500">
-                  Aucun buffeur Zenkai direct répertorié pour cette combinaison.
-                </p>
+                <p className="text-xs text-zinc-500">{tUi("aucun_buffeur_zenkai_direc_3o2qxhs")}</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {zenkaiPartners.map((p) => (
@@ -483,7 +500,7 @@ export function LegendsUnitInspectorModal({
                       <div className="min-w-0">
                         <div className="truncate text-[11px] font-bold text-white">{p.name}</div>
                         <div className="text-[9px] text-purple-300">
-                          {owned[p.id] ? "✓ Dans ta Box" : "Non possédé"}
+                          {owned[p.id] ? tUi("dans_ta_box_2cvthkr") : tUi("non_possede_v9izayo")}
                         </div>
                       </div>
                     </div>
@@ -500,7 +517,8 @@ export function LegendsUnitInspectorModal({
             {detail && detail.heldCards.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-amber-300">
-                  Cartes d&apos;Arts détenues ({detail.heldCards.length})
+                  {tUi("cartes_d_arts_detenues_2bu8oy0")}
+                  {detail.heldCards.length})
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {detail.heldCards.map((hc, i) => (
@@ -519,7 +537,7 @@ export function LegendsUnitInspectorModal({
             {detail && detail.artsMoves.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-sky-300">
-                  Attaques (Physique, Énergie, Spéciale, Verte, Ultime)
+                  {tUi("attaques_physique_energie__1orkkep")}
                 </h4>
                 {detail.artsMoves.map((mv, i) => (
                   <div
@@ -530,7 +548,7 @@ export function LegendsUnitInspectorModal({
                       <span className="text-xs font-extrabold text-white">{mv.name}</span>
                       {mv.cost !== null && (
                         <span className="rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-black text-sky-200">
-                          Coût Ki : {mv.cost}
+                          {tUi("cout_ki_iamawym")} {mv.cost}
                         </span>
                       )}
                     </div>
@@ -546,7 +564,8 @@ export function LegendsUnitInspectorModal({
             {topEquips.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                  Équipements officiels compatibles ({topEquips.length})
+                  {tUi("equipements_officiels_comp_3r51qhf")}
+                  {topEquips.length})
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {topEquips.map((eq) => (
@@ -581,7 +600,8 @@ export function LegendsUnitInspectorModal({
           <div className="space-y-4">
             <div className="space-y-1.5">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                Tags officiels ({unit.tags.length})
+                {tUi("tags_officiels_23054no")}
+                {unit.tags.length})
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {unit.tags.map((tg) => (
@@ -598,7 +618,8 @@ export function LegendsUnitInspectorModal({
             {unit.traits && unit.traits.length > 0 && (
               <div className="space-y-1.5">
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                  Mécaniques de combat officielles ({unit.traits.length})
+                  {tUi("mecaniques_de_combat_offic_2yqz3ci")}
+                  {unit.traits.length})
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {unit.traits.map((tr) => (
@@ -615,17 +636,17 @@ export function LegendsUnitInspectorModal({
 
             <div className="space-y-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
-                Progression des Stats (3★ → 14★)
+                {tUi("progression_des_stats_3_14_2wckpgd")}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-white/10 text-[10px] uppercase text-zinc-400">
-                      <th className="py-1.5 pr-2">Étoiles</th>
-                      <th className="py-1.5 pr-2">PV</th>
-                      <th className="py-1.5 pr-2">ATK Ph.</th>
-                      <th className="py-1.5 pr-2">ATK Én.</th>
-                      <th className="py-1.5">DEF Moy.</th>
+                      <th className="py-1.5 pr-2">{tUi("etoiles_2ngl0m8")}</th>
+                      <th className="py-1.5 pr-2">{tUi("pv_ycx9q2s")}</th>
+                      <th className="py-1.5 pr-2">{tUi("atk_ph_kuk83mi")}</th>
+                      <th className="py-1.5 pr-2">{tUi("atk_en_1qre1jk")}</th>
+                      <th className="py-1.5">{tUi("def_moy_1ak3cyv")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -640,18 +661,16 @@ export function LegendsUnitInspectorModal({
                             {stars > 7 ? `${stars - 7}★ Rouge (${stars}★)` : `${stars}★`}
                           </td>
                           <td className="py-1.5 pr-2 text-emerald-300">
-                            {stats.hp.toLocaleString("fr-FR")}
+                            {stats.hp.toLocaleString()}
                           </td>
                           <td className="py-1.5 pr-2 text-white">
-                            {stats.strikeAtk.toLocaleString("fr-FR")}
+                            {stats.strikeAtk.toLocaleString()}
                           </td>
                           <td className="py-1.5 pr-2 text-sky-300">
-                            {stats.blastAtk.toLocaleString("fr-FR")}
+                            {stats.blastAtk.toLocaleString()}
                           </td>
                           <td className="py-1.5 text-purple-300">
-                            {Math.round((stats.strikeDef + stats.blastDef) / 2).toLocaleString(
-                              "fr-FR",
-                            )}
+                            {Math.round((stats.strikeDef + stats.blastDef) / 2).toLocaleString()}
                           </td>
                         </tr>
                       );
@@ -669,16 +688,18 @@ export function LegendsUnitInspectorModal({
             <div className="rounded-xl border border-amber-400/35 bg-amber-950/20 p-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  Date de sortie officielle
+                  {tUi("date_de_sortie_officielle_1yah9kw")}
                 </div>
                 <div className="text-sm font-extrabold text-white">
                   {fmtDateFr(detail?.releaseDate)}
                 </div>
               </div>
               <div className="text-xs font-bold text-zinc-300">
-                Apparu dans <strong className="text-amber-300">{detail?.totalBanners ?? 0}</strong>{" "}
-                portail
-                {(detail?.totalBanners ?? 0) > 1 ? "s" : ""} d&apos;invocation
+                {tUi("apparu_dans_3thugj0")}{" "}
+                <strong className="text-amber-300">{detail?.totalBanners ?? 0}</strong>{" "}
+                {tUi("portail_11t4cco")}
+                {(detail?.totalBanners ?? 0) > 1 ? tUi("s_nvxhlyt") : ""}{" "}
+                {tUi("d_invocation_1ldsprs")}
               </div>
             </div>
 
@@ -699,17 +720,17 @@ export function LegendsUnitInspectorModal({
                     <div className="flex flex-wrap items-center gap-1">
                       {b.isNew && (
                         <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-zinc-950">
-                          SORTIE
+                          {tUi("sortie_3gqu8u7")}
                         </span>
                       )}
                       {b.isFeatured && (
                         <span className="rounded bg-emerald-500/25 border border-emerald-400/40 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
-                          VEDETTE
+                          {tUi("vedette_g0d7224")}
                         </span>
                       )}
                       {b.isStepUp && (
                         <span className="rounded bg-purple-500/25 border border-purple-400/40 px-1.5 py-0.5 text-[9px] font-black text-purple-200">
-                          STEP-UP
+                          {tUi("step_up_1nggkr5")}
                         </span>
                       )}
                     </div>
@@ -717,9 +738,7 @@ export function LegendsUnitInspectorModal({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-zinc-400">
-                Unité événementielle / gratuite ou aucun portail d&apos;invocation répertorié.
-              </p>
+              <p className="text-xs text-zinc-400">{tUi("unite_evenementielle_gratu_3jbf38t")}</p>
             )}
           </div>
         )}
@@ -745,6 +764,7 @@ export function DokkanUnitInspectorModal({
   onAddToTeam: () => void;
   onOpenConfig: () => void;
 }) {
+  const tUi = useTranslations("uiInline");
   const [section, setSection] = useState<"skills" | "supers" | "taxo" | "banners">("skills");
   const [detail, setDetail] = useState<DokkanLiveDetail | null>(null);
   const [stateIdx, setStateIdx] = useState(0);
@@ -812,7 +832,7 @@ export function DokkanUnitInspectorModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Fiche complète ${unit.name}`}
+      aria-label={tUi("fiche_complete_p0_1rtgf0i", { p0: unit.name })}
     >
       <div
         className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-red-400/45 bg-zinc-950 p-4 sm:p-5 space-y-4 shadow-2xl"
@@ -853,11 +873,11 @@ export function DokkanUnitInspectorModal({
                 </span>
                 {unit.sezaAvailable ? (
                   <span className="rounded bg-fuchsia-500 px-1.5 py-0.5 text-[10px] font-black text-white">
-                    SUPER EZA
+                    {tUi("super_eza_17tgqcv")}
                   </span>
                 ) : unit.ezaAvailable ? (
                   <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-zinc-950">
-                    Z-TUR / EZA
+                    {tUi("z_tur_eza_3l7l8jn")}
                   </span>
                 ) : null}
               </div>
@@ -869,17 +889,29 @@ export function DokkanUnitInspectorModal({
               )}
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                 <span>
-                  Sortie :{" "}
+                  {tUi("sortie_1eft23y")}{" "}
                   <strong className="text-white">
                     {loading ? "…" : fmtDateFr(detail?.releaseDate)}
                   </strong>
                 </span>
-                {detail?.cost ? <span>· Coût {detail.cost}</span> : null}
-                {detail?.lvMax ? <span>· Niv. {detail.lvMax}</span> : null}
-                {detail?.skillLvMax ? <span>· Spé {detail.skillLvMax}</span> : null}
+                {detail?.cost ? (
+                  <span>
+                    {tUi("cout_2c1z946")} {detail.cost}
+                  </span>
+                ) : null}
+                {detail?.lvMax ? (
+                  <span>
+                    {tUi("niv_1b08q0l")} {detail.lvMax}
+                  </span>
+                ) : null}
+                {detail?.skillLvMax ? (
+                  <span>
+                    {tUi("spe_3ku22nz")} {detail.skillLvMax}
+                  </span>
+                ) : null}
                 {detail?.ki12Mult ? (
                   <span>
-                    · Ki 12: {detail.ki12Mult}%
+                    {tUi("ki_12_7ylhxon")} {detail.ki12Mult}%
                     {detail.ki24Mult ? ` / Ki 24: ${detail.ki24Mult}%` : ""}
                   </span>
                 ) : null}
@@ -905,7 +937,7 @@ export function DokkanUnitInspectorModal({
             }}
             className="min-h-9 rounded-xl bg-amber-400 px-3.5 text-xs font-black text-zinc-950 hover:bg-amber-300 cursor-pointer"
           >
-            + Ajouter à mon Équipe
+            {tUi("ajouter_a_mon_equipe_1tqdvli")}
           </button>
           <button
             type="button"
@@ -915,16 +947,15 @@ export function DokkanUnitInspectorModal({
             }}
             className="min-h-9 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
           >
-            ⚙ Potentiel, Liens &amp; Sphères
+            {tUi("potentiel_liens_spheres_4w1t3q7")}
           </button>
           {unit.sourceUrl && (
             <a
               href={unit.sourceUrl}
-              target="_blank"
               rel="noreferrer"
               className="ml-auto min-h-9 inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-bold text-zinc-300 hover:text-white"
             >
-              dokkanbattle.net ↗
+              {tUi("dokkanbattle_net_13w9y5n")}
             </a>
           )}
         </div>
@@ -965,8 +996,7 @@ export function DokkanUnitInspectorModal({
 
         {loading && (
           <div className="rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2 text-xs text-red-200 animate-pulse">
-            Chargement de l&apos;aptitude Leader, Passif complet, Spé, Active/Standby, Catégories et
-            Liens officiels…
+            {tUi("chargement_de_l_aptitude_l_1aoecxq")}
           </div>
         )}
 
@@ -976,7 +1006,7 @@ export function DokkanUnitInspectorModal({
             {detail && detail.states.length > 1 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                  État :
+                  {tUi("etat_qdtqjor")}
                 </span>
                 {detail.states.map((st, idx) => (
                   <button
@@ -999,30 +1029,30 @@ export function DokkanUnitInspectorModal({
               <>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl border border-emerald-400/25 bg-emerald-950/15 p-2">
-                    <div className="text-[10px] text-zinc-400">PV (100% / Base)</div>
+                    <div className="text-[10px] text-zinc-400">{tUi("pv_100_base_394p7co")}</div>
                     <div className="text-sm font-black text-emerald-300">
-                      {activeState.hp100?.toLocaleString("fr-FR") ?? "—"}
+                      {activeState.hp100?.toLocaleString() ?? "—"}
                     </div>
                     <div className="text-[10px] text-zinc-400">
-                      Base : {activeState.hpBase?.toLocaleString("fr-FR") ?? "—"}
+                      {tUi("base_3aqd90g")} {activeState.hpBase?.toLocaleString() ?? "—"}
                     </div>
                   </div>
                   <div className="rounded-xl border border-amber-400/25 bg-amber-950/15 p-2">
-                    <div className="text-[10px] text-zinc-400">ATK (100% / Base)</div>
+                    <div className="text-[10px] text-zinc-400">{tUi("atk_100_base_24atcyz")}</div>
                     <div className="text-sm font-black text-amber-300">
-                      {activeState.atk100?.toLocaleString("fr-FR") ?? "—"}
+                      {activeState.atk100?.toLocaleString() ?? "—"}
                     </div>
                     <div className="text-[10px] text-zinc-400">
-                      Base : {activeState.atkBase?.toLocaleString("fr-FR") ?? "—"}
+                      {tUi("base_3aqd90g")} {activeState.atkBase?.toLocaleString() ?? "—"}
                     </div>
                   </div>
                   <div className="rounded-xl border border-sky-400/25 bg-sky-950/15 p-2">
-                    <div className="text-[10px] text-zinc-400">DEF (100% / Base)</div>
+                    <div className="text-[10px] text-zinc-400">{tUi("def_100_base_2r0k43k")}</div>
                     <div className="text-sm font-black text-sky-300">
-                      {activeState.def100?.toLocaleString("fr-FR") ?? "—"}
+                      {activeState.def100?.toLocaleString() ?? "—"}
                     </div>
                     <div className="text-[10px] text-zinc-400">
-                      Base : {activeState.defBase?.toLocaleString("fr-FR") ?? "—"}
+                      {tUi("base_3aqd90g")} {activeState.defBase?.toLocaleString() ?? "—"}
                     </div>
                   </div>
                 </div>
@@ -1030,7 +1060,8 @@ export function DokkanUnitInspectorModal({
                 {activeState.leaderDesc && (
                   <div className="rounded-xl border border-amber-400/35 bg-amber-950/20 p-3 space-y-1">
                     <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                      Aptitude Leader {activeState.leaderName ? `— ${activeState.leaderName}` : ""}
+                      {tUi("aptitude_leader_36m4sy7")}{" "}
+                      {activeState.leaderName ? `— ${activeState.leaderName}` : ""}
                     </div>
                     <p className="whitespace-pre-line text-xs text-zinc-100 leading-relaxed">
                       {activeState.leaderDesc}
@@ -1041,7 +1072,7 @@ export function DokkanUnitInspectorModal({
                 {activeState.passiveDesc && (
                   <div className="rounded-xl border border-sky-400/35 bg-sky-950/20 p-3 space-y-1">
                     <div className="text-[10px] font-black uppercase tracking-wider text-sky-300">
-                      Aptitude Passive{" "}
+                      {tUi("aptitude_passive_xbubvkj")}{" "}
                       {activeState.passiveName ? `— ${activeState.passiveName}` : ""}
                     </div>
                     <p className="whitespace-pre-line text-xs text-zinc-100 leading-relaxed">
@@ -1055,16 +1086,16 @@ export function DokkanUnitInspectorModal({
             {/* Dupe curve fallback / summary */}
             <div className="space-y-1.5">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
-                Progression Potentiel (55% → 100% Arc-en-ciel)
+                {tUi("progression_potentiel_55_1_2r2fw2n")}
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-white/10 text-[10px] uppercase text-zinc-400">
-                      <th className="py-1.5 pr-2">Potentiel</th>
-                      <th className="py-1.5 pr-2">PV</th>
-                      <th className="py-1.5 pr-2">ATK</th>
-                      <th className="py-1.5">DEF</th>
+                      <th className="py-1.5 pr-2">{tUi("potentiel_m3bht14")}</th>
+                      <th className="py-1.5 pr-2">{tUi("pv_ycx9q2s")}</th>
+                      <th className="py-1.5 pr-2">{tUi("atk_1ns61l5")}</th>
+                      <th className="py-1.5">{tUi("def_2iz77m5")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1079,12 +1110,10 @@ export function DokkanUnitInspectorModal({
                           {dupePct === 100 ? "100% ★" : `${dupePct}%`}
                         </td>
                         <td className="py-1.5 pr-2 text-emerald-300">
-                          {stats.hp.toLocaleString("fr-FR")}
+                          {stats.hp.toLocaleString()}
                         </td>
-                        <td className="py-1.5 pr-2 text-white">
-                          {stats.atk.toLocaleString("fr-FR")}
-                        </td>
-                        <td className="py-1.5 text-sky-300">{stats.def.toLocaleString("fr-FR")}</td>
+                        <td className="py-1.5 pr-2 text-white">{stats.atk.toLocaleString()}</td>
+                        <td className="py-1.5 text-sky-300">{stats.def.toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1100,7 +1129,7 @@ export function DokkanUnitInspectorModal({
             {detail && detail.supers.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-red-300">
-                  Attaques Spéciales &amp; Ultra Spéciales
+                  {tUi("attaques_speciales_ultra_s_3fr5mxt")}
                 </h4>
                 {detail.supers.map((sp, i) => (
                   <div
@@ -1110,7 +1139,7 @@ export function DokkanUnitInspectorModal({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold text-white">{sp.name}</span>
                       <span className="rounded bg-red-500/20 px-2 py-0.5 text-[10px] font-black text-red-200">
-                        Ki {sp.ki} · {sp.style}
+                        {tUi("ki_2n4i8i0")} {sp.ki} · {sp.style}
                       </span>
                     </div>
                     <p className="whitespace-pre-line text-[11px] text-zinc-300">{sp.desc}</p>
@@ -1122,11 +1151,11 @@ export function DokkanUnitInspectorModal({
             {detail?.active && (
               <div className="rounded-xl border border-amber-400/40 bg-amber-950/20 p-3 space-y-1">
                 <div className="text-xs font-black text-amber-300">
-                  ⚡ Active Skill — {detail.active.name}
+                  {tUi("active_skill_ug6v2he")} {detail.active.name}
                 </div>
                 {detail.active.condition && (
                   <p className="text-[11px] font-semibold text-amber-100/90">
-                    Condition : {detail.active.condition}
+                    {tUi("condition_36ait22")} {detail.active.condition}
                   </p>
                 )}
                 <p className="whitespace-pre-line text-xs text-zinc-200">{detail.active.desc}</p>
@@ -1139,10 +1168,12 @@ export function DokkanUnitInspectorModal({
                 className="rounded-xl border border-purple-400/40 bg-purple-950/20 p-3 space-y-1"
               >
                 <div className="text-xs font-black text-purple-300">
-                  🛡️ Standby Skill — {sb.name}
+                  {tUi("standby_skill_1onz2hb")} {sb.name}
                 </div>
                 {sb.condition && (
-                  <p className="text-[11px] text-purple-200/90">Condition : {sb.condition}</p>
+                  <p className="text-[11px] text-purple-200/90">
+                    {tUi("condition_36ait22")} {sb.condition}
+                  </p>
                 )}
                 <p className="whitespace-pre-line text-xs text-zinc-200">{sb.desc}</p>
               </div>
@@ -1153,9 +1184,13 @@ export function DokkanUnitInspectorModal({
                 key={i}
                 className="rounded-xl border border-rose-400/40 bg-rose-950/20 p-3 space-y-1"
               >
-                <div className="text-xs font-black text-rose-300">💥 Finish Skill — {fn.name}</div>
+                <div className="text-xs font-black text-rose-300">
+                  {tUi("finish_skill_qsbo3v5")} {fn.name}
+                </div>
                 {fn.condition && (
-                  <p className="text-[11px] text-rose-200/90">Condition : {fn.condition}</p>
+                  <p className="text-[11px] text-rose-200/90">
+                    {tUi("condition_36ait22")} {fn.condition}
+                  </p>
                 )}
                 <p className="whitespace-pre-line text-xs text-zinc-200">{fn.desc}</p>
               </div>
@@ -1164,7 +1199,7 @@ export function DokkanUnitInspectorModal({
             {detail?.dokkanField && (
               <div className="rounded-xl border border-emerald-400/40 bg-emerald-950/20 p-3 space-y-1">
                 <div className="text-xs font-black text-emerald-300">
-                  🌌 Domaine (Dokkan Field) — {detail.dokkanField.name}
+                  {tUi("domaine_dokkan_field_wibkjkc")} {detail.dokkanField.name}
                 </div>
                 <p className="whitespace-pre-line text-xs text-zinc-200">
                   {detail.dokkanField.desc}
@@ -1175,7 +1210,7 @@ export function DokkanUnitInspectorModal({
             {detail && detail.transformsInto.length > 0 && (
               <div className="space-y-1.5">
                 <h4 className="text-xs font-black uppercase tracking-wider text-sky-300">
-                  Transformations / Échanges
+                  {tUi("transformations_echanges_3oaqgwr")}
                 </h4>
                 {detail.transformsInto.map((t) => (
                   <div
@@ -1198,7 +1233,8 @@ export function DokkanUnitInspectorModal({
           <div className="space-y-4">
             <div className="space-y-1.5">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                Toutes les Catégories officielles ({allCategories.length})
+                {tUi("toutes_les_categories_offi_2t3xf7x")}
+                {allCategories.length})
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {allCategories.map((c) => (
@@ -1214,7 +1250,8 @@ export function DokkanUnitInspectorModal({
 
             <div className="space-y-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                Aptitudes de Lien ({detail?.links.length ?? unit.links.length})
+                {tUi("aptitudes_de_lien_3f3c2i3")}
+                {detail?.links.length ?? unit.links.length})
               </h4>
               {detail && detail.links.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1224,10 +1261,14 @@ export function DokkanUnitInspectorModal({
                       className="rounded-xl border border-emerald-400/25 bg-black/50 p-2.5 space-y-0.5"
                     >
                       <div className="text-xs font-extrabold text-emerald-200">{l.name}</div>
-                      {l.lv1 && <div className="text-[10px] text-zinc-400">Niv. 1 : {l.lv1}</div>}
+                      {l.lv1 && (
+                        <div className="text-[10px] text-zinc-400">
+                          {tUi("niv_1_10twdhp")} {l.lv1}
+                        </div>
+                      )}
                       {l.lv10 && (
                         <div className="text-[10px] font-semibold text-emerald-300">
-                          Niv. 10 : {l.lv10}
+                          {tUi("niv_10_3jnn80e")} {l.lv10}
                         </div>
                       )}
                     </div>
@@ -1250,7 +1291,7 @@ export function DokkanUnitInspectorModal({
             {/* Best Link Partners */}
             <div className="space-y-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                Meilleurs Partenaires de Liens
+                {tUi("meilleurs_partenaires_de_l_2tpniqs")}
               </h4>
               {detail && detail.linkPartners.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1261,7 +1302,7 @@ export function DokkanUnitInspectorModal({
                     >
                       <div className="truncate text-[11px] font-bold text-white">{p.name}</div>
                       <div className="text-[10px] font-black text-emerald-300">
-                        {p.shared} liens partagés · {p.rarity}
+                        {p.shared} {tUi("liens_partages_39sz441")} {p.rarity}
                       </div>
                     </div>
                   ))}
@@ -1275,7 +1316,9 @@ export function DokkanUnitInspectorModal({
                     >
                       <div className="truncate text-[11px] font-bold text-white">{cand.name}</div>
                       <div className="text-[10px] text-emerald-300">
-                        {shared.length}/7 liens · {owned[cand.id] ? "✓ Box" : "Hors Box"}
+                        {shared.length}
+                        {tUi("7_liens_2urkfc6")}{" "}
+                        {owned[cand.id] ? tUi("box_1ci0pij") : tUi("hors_box_7zwyjzx")}
                       </div>
                     </div>
                   ))}
@@ -1286,7 +1329,7 @@ export function DokkanUnitInspectorModal({
             {detail && detail.topLeaders.length > 0 && (
               <div className="space-y-1.5">
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
-                  Meilleurs Leaders compatibles
+                  {tUi("meilleurs_leaders_compatib_2szdgkx")}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {detail.topLeaders.map((ld) => (
@@ -1296,7 +1339,8 @@ export function DokkanUnitInspectorModal({
                     >
                       <span className="truncate font-bold text-white">{ld.name}</span>
                       <span className="shrink-0 rounded bg-purple-500/25 px-1.5 py-0.5 text-[10px] font-black text-purple-200">
-                        Ki+{ld.ki} · {ld.hp}%/{ld.atk}%/{ld.def}%
+                        {tUi("ki_2a6pvgo")}
+                        {ld.ki} · {ld.hp}%/{ld.atk}%/{ld.def}%
                       </span>
                     </div>
                   ))}
@@ -1312,14 +1356,14 @@ export function DokkanUnitInspectorModal({
             <div className="rounded-xl border border-red-400/35 bg-red-950/20 p-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-[10px] font-black uppercase tracking-wider text-red-300">
-                  Date de sortie officielle
+                  {tUi("date_de_sortie_officielle_1yah9kw")}
                 </div>
                 <div className="text-sm font-extrabold text-white">
                   {fmtDateFr(detail?.releaseDate)}
                 </div>
               </div>
               <div className="text-xs text-zinc-300">
-                ID Carte :{" "}
+                {tUi("id_carte_hj1ntbv")}{" "}
                 <strong className="font-mono text-white">{unit.cardId ?? unit.id}</strong>
               </div>
             </div>
@@ -1327,7 +1371,8 @@ export function DokkanUnitInspectorModal({
             {detail && detail.awakeningChain.length > 0 && (
               <div className="space-y-1.5">
                 <h4 className="text-xs font-black uppercase tracking-wider text-amber-300">
-                  Chaîne d&apos;Éveil Dokkan ({detail.awakeningChain.length} étapes)
+                  {tUi("chaine_d_eveil_dokkan_yfymvkt")}
+                  {detail.awakeningChain.length} {tUi("etapes_3d93rer")}
                 </h4>
                 <div className="space-y-1">
                   {detail.awakeningChain.map((step, i) => (
@@ -1347,7 +1392,8 @@ export function DokkanUnitInspectorModal({
 
             <div className="space-y-1.5">
               <h4 className="text-xs font-black uppercase tracking-wider text-sky-300">
-                Portails d&apos;invocation répertoriés ({unit.banners?.length ?? 0})
+                {tUi("portails_d_invocation_repe_sfur3y5")}
+                {unit.banners?.length ?? 0})
               </h4>
               {unit.banners && unit.banners.length > 0 ? (
                 <div className="space-y-1.5">
@@ -1355,7 +1401,6 @@ export function DokkanUnitInspectorModal({
                     <a
                       key={b.id}
                       href={`https://dokkanbattle.net/gacha/${b.id}`}
-                      target="_blank"
                       rel="noreferrer"
                       className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/50 p-2.5 hover:border-amber-400/50 transition-colors"
                     >
@@ -1368,15 +1413,13 @@ export function DokkanUnitInspectorModal({
                 </div>
               ) : (
                 <p className="text-xs text-zinc-400">
-                  Aucun portail récent mis en avant répertorié pour cette carte (ou carte F2P /
-                  événementielle). Consulte la page officielle sur{" "}
+                  {tUi("aucun_portail_recent_mis_e_vzhq4rc")}{" "}
                   <a
                     href={unit.sourceUrl ?? `https://dokkanbattle.net/card/${unit.cardId}`}
-                    target="_blank"
                     rel="noreferrer"
                     className="text-amber-300 underline"
                   >
-                    dokkanbattle.net
+                    {tUi("dokkanbattle_net_2ak2w4i")}
                   </a>
                   .
                 </p>

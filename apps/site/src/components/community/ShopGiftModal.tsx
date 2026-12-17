@@ -104,6 +104,7 @@ export function ShopGiftModal({
               {t("chooseRecipient")}
             </label>
             <input
+              aria-label={t("searchPlaceholder")}
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -142,6 +143,7 @@ export function ShopGiftModal({
           <div>
             <label className="block text-xs font-semibold text-zinc-300">{t("messageLabel")}</label>
             <input
+              aria-label={t("messagePlaceholder")}
               type="text"
               maxLength={140}
               value={message}

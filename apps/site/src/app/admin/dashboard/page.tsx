@@ -164,6 +164,7 @@ const CATALOG_TILES: readonly {
 ];
 
 export default function DashboardPage() {
+  const tUi = useTranslations("uiInline");
   const queryClient = useQueryClient();
   const t = useTranslations("adminDashboard");
   const tDesign = useTranslations("adminDesign");
@@ -302,7 +303,7 @@ export default function DashboardPage() {
             </Link>
             <Link href="/admin/quiz" className={styles.toolbarButton}>
               <Shield className="h-4 w-4" aria-hidden="true" />
-              Audit Examen
+              {tUi("audit_examen_35hlrtx")}
               {(quizAudit.data?.summary.flaggedCount ?? 0) > 0 && (
                 <span className="ml-1 rounded-full bg-rose-500 px-1.5 py-0.5 font-mono text-[10px] font-black text-white">
                   {quizAudit.data!.summary.flaggedCount}
@@ -325,8 +326,8 @@ export default function DashboardPage() {
           <div className="space-y-1">
             <p className="flex items-center gap-2 font-bold text-rose-300">
               <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Alerte anti-triche Examen DB : {quizAudit.data!.summary.flaggedCount} compte(s)
-              suspect(s) détecté(s)
+              {tUi("alerte_anti_triche_examen__3qhliwj")} {quizAudit.data!.summary.flaggedCount}{" "}
+              {tUi("compte_s_suspect_s_detecte_24kfwfb")}
             </p>
             <p className="text-xs text-muted-foreground">
               {(quizAudit.data?.flagged ?? [])
@@ -341,7 +342,7 @@ export default function DashboardPage() {
             href="/admin/quiz"
             className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-rose-500 px-4 text-xs font-extrabold text-white hover:bg-rose-400"
           >
-            Inspecter le classement →
+            {tUi("inspecter_le_classement_1gsybcy")}
           </Link>
         </div>
       )}

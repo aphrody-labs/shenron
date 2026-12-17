@@ -1655,7 +1655,7 @@ export function optimizeLegendsTeam(
   const leader = unitLookup[bestSlots[0]!]!;
   const reasons: string[] = [
     `Leader optimal : ${leader.name} (${leader.rarity} ${leader.element} · ${leader.episode}) maximise le Leader Slot.`,
-    `Bonus de Capacité : ${bestAnalysis.abilityBonusPct.toLocaleString("fr-FR")} % · Moy. Core : ${bestAnalysis.avgCoreHp.toLocaleString("fr-FR")} PV / ${bestAnalysis.avgCoreAtk.toLocaleString("fr-FR")} ATK.`,
+    `Bonus de Capacité : ${bestAnalysis.abilityBonusPct.toLocaleString()} % · Moy. Core : ${bestAnalysis.avgCoreHp.toLocaleString()} PV / ${bestAnalysis.avgCoreAtk.toLocaleString()} ATK.`,
     ...bestAnalysis.strengths.slice(0, 2),
   ];
 

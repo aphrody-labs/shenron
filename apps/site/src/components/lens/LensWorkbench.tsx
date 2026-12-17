@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -616,7 +617,12 @@ export function LensWorkbench() {
                   </Link>
                 </div>
 
-                <div role="tablist" aria-label={t("filterAria")} className="flex flex-wrap gap-1.5">
+                <div
+                  role="tablist"
+                  onKeyDown={onTablistKeyDown}
+                  aria-label={t("filterAria")}
+                  className="flex flex-wrap gap-1.5"
+                >
                   {FILTER_KINDS.map((kind) => {
                     const count =
                       kind === "all" ? result.matches.length : (result.counts[kind] ?? 0);

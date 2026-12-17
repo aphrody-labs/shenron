@@ -1049,6 +1049,7 @@ export function TierlistEditor({
                           aria-hidden
                         />
                         <input
+                          aria-label={tEditor("searchAffiliationPlaceholder")}
                           value={affiliationSearch}
                           onChange={(e) => setAffiliationSearch(e.target.value)}
                           placeholder={tEditor("searchAffiliationPlaceholder")}

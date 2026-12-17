@@ -67,6 +67,7 @@ export function ProfileDokkanBox({
   crops?: Record<string, DokkanCropConfig>;
   isOwner: boolean;
 }) {
+  const tUi = useTranslations("uiInline");
   const t = useTranslations("profile");
   const [catalog, setCatalog] = useState<readonly DokkanUnit[]>(DOKKAN_ROSTER);
   const [bucket, setBucket] = useState<FilterBucket>("all");
@@ -342,6 +343,7 @@ export function ProfileDokkanBox({
                   aria-hidden
                 />
                 <input
+                  aria-label={t("dokkanSearchPlaceholder")}
                   type="search"
                   value={query}
                   onChange={(e) => {
@@ -429,7 +431,7 @@ export function ProfileDokkanBox({
                         <div className="flex items-center gap-0.5">
                           {(entry.seza || entry.eza) && (
                             <span className="rounded bg-rose-500/30 px-1 text-[8px] font-black text-rose-200">
-                              {entry.seza ? "SEZA" : "ZLR"}
+                              {entry.seza ? tUi("seza_2hcfyqx") : tUi("zlr_10j3cwn")}
                             </span>
                           )}
                           {entry.linkLevel >= 10 && (

@@ -1391,7 +1391,7 @@ export function describeCombatGap(
 export function formatHypotheticalBp(log10Power: number): string {
   if (!Number.isFinite(log10Power)) return "—";
   if (log10Power < 6) {
-    return Math.round(10 ** log10Power).toLocaleString("fr-FR");
+    return Math.round(10 ** log10Power).toLocaleString();
   }
   if (log10Power < 9) {
     return `${(10 ** (log10Power - 6)).toFixed(1).replace(/\.0$/, "")} M`;

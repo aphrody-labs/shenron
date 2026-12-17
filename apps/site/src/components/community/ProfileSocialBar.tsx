@@ -358,6 +358,7 @@ export function ProfileSocialBar({
               <span>{t("comparatorTitle", { name: target.username })}</span>
             </h3>
             <input
+              aria-label={t("searchPlaceholder")}
               type="search"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}

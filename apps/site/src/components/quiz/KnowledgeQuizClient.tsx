@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import type { KnowledgeLeaderboardEntry, MemberKnowledgeStats } from "@/lib/knowledge-quiz-db";
@@ -101,6 +102,7 @@ export function KnowledgeQuizClient({
   initialRankTitle: string | null;
   initialLeaderboard: KnowledgeLeaderboardEntry[];
 }) {
+  const tUi = useTranslations("uiInline");
   const [stats, setStats] = useState<MemberKnowledgeStats | null>(initialStats);
   const [rankTitle, setRankTitle] = useState<string | null>(initialRankTitle);
   const [leaderboard, setLeaderboard] = useState<KnowledgeLeaderboardEntry[]>(initialLeaderboard);
@@ -470,24 +472,23 @@ export function KnowledgeQuizClient({
           <div className="space-y-2.5 sm:space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="rounded-full border border-dbz-orange/50 bg-dbz-orange/20 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-200 sm:px-3 sm:text-[11px] sm:tracking-widest">
-                Examen Dragon Ball · 9 Matières
+                {tUi("examen_dragon_ball_9_matie_152mqfk")}
               </span>
               <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[10px] font-bold text-zinc-200 sm:px-3 sm:text-[11px]">
-                {totalQuestions.toLocaleString("fr-FR")} Q
+                {totalQuestions.toLocaleString()} {tUi("q_m4cigpq")}
               </span>
               <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 sm:px-3 sm:text-[11px]">
-                {answeredThisMonth.toLocaleString("fr-FR")} /{" "}
-                {totalQuestions.toLocaleString("fr-FR")} ce mois
+                {answeredThisMonth.toLocaleString()} / {totalQuestions.toLocaleString()}{" "}
+                {tUi("ce_mois_3vprs8e")}
               </span>
             </div>
             <h1 className="font-saiyan text-2xl tracking-wide text-white sm:text-5xl">
-              Examen Général Dragon Ball
+              {tUi("examen_general_dragon_ball_ljqkpan")}
             </h1>
             <p className="max-w-2xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
-              Teste ta maîtrise sur toute l&apos;œuvre (DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco,
-              Neko Majin, Jeux &amp; SDBH, interviews, databooks, WSJ &amp; V-Jump). Chaque matière
-              a sa <strong className="text-emerald-300">sous-note /10</strong> et chaque question
-              est verrouillée jusqu&apos;au{" "}
+              {tUi("teste_ta_maitrise_sur_tout_16rkmqj")}{" "}
+              <strong className="text-emerald-300">{tUi("sous_note_10_3cod0al")}</strong>{" "}
+              {tUi("et_chaque_question_est_ver_20j4alg")}{" "}
               <strong className="text-cyan-300">{nextResetLabel}</strong>.
             </p>
             {/* Mobile quick actions: start immediately or jump to leaderboard */}
@@ -499,14 +500,14 @@ export function KnowledgeQuizClient({
                   onClick={() => void loadNextQuestion()}
                   className="quiz-touch-btn inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-4 text-xs font-black uppercase tracking-wider text-black shadow active:scale-[0.985] disabled:opacity-50"
                 >
-                  {loadingNext ? "Préparation…" : "Lancer l'Examen"}
+                  {loadingNext ? tUi("preparation_fu6o8n6") : tUi("lancer_l_examen_ksaaadh")}
                 </button>
               )}
               <a
                 href="#knowledge-leaderboard"
                 className="quiz-touch-btn inline-flex min-h-11 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-3.5 text-xs font-bold text-cyan-200"
               >
-                Classements ↓
+                {tUi("classements_2be37f3")}
               </a>
             </div>
           </div>
@@ -528,20 +529,21 @@ export function KnowledgeQuizClient({
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
-                    Moyenne ({stats.evaluatedSubjectsCount}/{subjects.length} matières)
+                    {tUi("moyenne_1xe53zp")}
+                    {stats.evaluatedSubjectsCount}/{subjects.length} {tUi("matieres_q8ruacr")}
                   </p>
                   <p className="truncate text-sm font-extrabold text-white sm:text-base">
                     {rankTitle ?? "Non classé"}
                   </p>
                   <p className="text-xs text-zinc-300">
-                    {stats.totalCorrect}/{stats.totalAnswered} ({accuracyPct} %) · Série{" "}
-                    {stats.currentStreak} (max {stats.bestStreak})
+                    {stats.totalCorrect}/{stats.totalAnswered} ({accuracyPct} {tUi("serie_60l5ddh")}{" "}
+                    {stats.currentStreak} {tUi("max_55rdsvl")} {stats.bestStreak})
                   </p>
                   {stats.evaluatedSubjectsCount < subjects.length && (
                     <p className="text-[10px] text-amber-200/80">
-                      Chaque matière non évaluée compte 0/10 dans la moyenne générale — évalue les{" "}
-                      {subjects.length - stats.evaluatedSubjectsCount} restante(s) pour monter ta
-                      note !
+                      {tUi("chaque_matiere_non_evaluee_2sw79ng")}{" "}
+                      {subjects.length - stats.evaluatedSubjectsCount}{" "}
+                      {tUi("restante_s_pour_monter_ta__tf9rj9i")}
                     </p>
                   )}
                   {discordId && (
@@ -549,7 +551,7 @@ export function KnowledgeQuizClient({
                       href={`/profile/${discordId}`}
                       className="inline-block text-[11px] font-bold text-cyan-300 hover:underline"
                     >
-                      Voir sur mon profil →
+                      {tUi("voir_sur_mon_profil_35w0b8z")}
                     </Link>
                   )}
                 </div>
@@ -557,20 +559,19 @@ export function KnowledgeQuizClient({
             ) : (
               <div className="rounded-2xl border border-white/15 bg-black/55 p-4 sm:p-5">
                 <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                  Bulletin /10 &amp; Classements
+                  {tUi("bulletin_10_classements_67z49ks")}
                 </p>
                 <p className="mt-1 text-sm font-bold text-white">
-                  Connecte-toi pour enregistrer ton bulletin par matière !
+                  {tUi("connecte_toi_pour_enregist_1olrq1p")}
                 </p>
                 <p className="mt-1 text-xs text-zinc-400">
-                  Ta moyenne générale et tes 9 sous-notes s&apos;affichent sur ton profil et dans
-                  les classements.
+                  {tUi("ta_moyenne_generale_et_tes_1rzoatm")}
                 </p>
                 <Link
                   href="/signin"
                   className="quiz-touch-btn mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-dbz-orange px-4 text-xs font-extrabold text-black hover:bg-amber-400 sm:w-auto"
                 >
-                  Connexion Discord
+                  {tUi("connexion_discord_2etvo78")}
                 </Link>
               </div>
             )}
@@ -587,19 +588,20 @@ export function KnowledgeQuizClient({
               className="quiz-touch-btn flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3.5 py-2 text-left lg:hidden"
             >
               <span className="text-xs font-extrabold uppercase tracking-wide text-amber-300">
-                Ton Bulletin ({stats.evaluatedSubjectsCount}/{subjects.length} matières)
+                {tUi("ton_bulletin_11l68ba")}
+                {stats.evaluatedSubjectsCount}/{subjects.length} {tUi("matieres_q8ruacr")}
               </span>
               <span className="text-xs font-bold text-zinc-300">
-                {showMobileBulletin ? "Masquer ▲" : "Voir les notes ▼"}
+                {showMobileBulletin ? tUi("masquer_1mx8pmb") : tUi("voir_les_notes_2bqzanq")}
               </span>
             </button>
 
             <div className="hidden lg:mb-2.5 lg:flex lg:items-center lg:justify-between lg:gap-2">
               <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                Ton Bulletin par Matière (Clique sur une matière pour t&apos;entraîner dessus)
+                {tUi("ton_bulletin_par_matiere_c_3717a0z")}
               </p>
               <span className="text-[11px] text-zinc-400">
-                Renouvellement mensuel : {nextResetLabel}
+                {tUi("renouvellement_mensuel_akchdoz")} {nextResetLabel}
               </span>
             </div>
 
@@ -670,7 +672,7 @@ export function KnowledgeQuizClient({
           {question && (
             <div className="flex items-center justify-between gap-2 lg:hidden">
               <span className="truncate text-xs font-bold text-zinc-300">
-                Filtre :{" "}
+                {tUi("filtre_1vvqwb5")}{" "}
                 <strong className="text-amber-300">
                   {selectedSubject === "all"
                     ? "Toutes matières"
@@ -684,7 +686,7 @@ export function KnowledgeQuizClient({
                 onClick={() => setShowMobileFilters((v) => !v)}
                 className="quiz-touch-btn min-h-9 shrink-0 rounded-lg border border-white/15 bg-black/45 px-3 text-[11px] font-bold text-zinc-200"
               >
-                {showMobileFilters ? "Masquer filtres" : "Changer filtre"}
+                {showMobileFilters ? tUi("masquer_filtres_163bdy1") : tUi("changer_filtre_33dfk27")}
               </button>
             </div>
           )}
@@ -695,7 +697,7 @@ export function KnowledgeQuizClient({
           >
             <div>
               <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
-                Matière évaluée
+                {tUi("matiere_evaluee_255fgvp")}
               </p>
               <div className="quiz-scroll-row flex flex-nowrap gap-2 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 <button
@@ -712,7 +714,8 @@ export function KnowledgeQuizClient({
                       : "border-white/12 bg-black/40 text-zinc-300 hover:border-white/30"
                   }`}
                 >
-                  Toutes ({totalQuestions.toLocaleString("fr-FR")})
+                  {tUi("toutes_2g6m72v")}
+                  {totalQuestions.toLocaleString()})
                 </button>
                 {subjects.map((s) => (
                   <button
@@ -743,7 +746,7 @@ export function KnowledgeQuizClient({
 
             <div>
               <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400">
-                Niveau d&apos;épreuve
+                {tUi("niveau_d_epreuve_1qtd72v")}
               </p>
               <div className="quiz-scroll-row flex flex-nowrap gap-2 overflow-x-auto pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {(["mixed", "easy", "medium", "hard", "trap"] as const).map((d) => {
@@ -779,15 +782,19 @@ export function KnowledgeQuizClient({
               role="alert"
               className="rounded-xl border border-amber-400/45 bg-amber-500/15 p-3 text-xs font-semibold text-amber-200"
             >
-              Anti-triche : la question précédente abandonnée (F5 / sortie) a été automatiquement
-              comptée fausse et verrouillée pour le mois.
+              {tUi("anti_triche_la_question_pr_x14o6w6")}
             </div>
           )}
 
           {certifiedMode && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/35 px-3.5 py-2 text-xs font-bold text-emerald-200">
-              <span>Examen Officiel Certifié en cours : {certifiedCount}/30 questions</span>
-              <span className="font-mono">{certifiedCorrect} bonnes</span>
+              <span>
+                {tUi("examen_officiel_certifie_e_25vkevz")} {certifiedCount}
+                {tUi("30_questions_1mfj0vc")}
+              </span>
+              <span className="font-mono">
+                {certifiedCorrect} {tUi("bonnes_33ek4di")}
+              </span>
             </div>
           )}
 
@@ -808,14 +815,13 @@ export function KnowledgeQuizClient({
             >
               <p className="font-saiyan text-2xl text-emerald-300 sm:text-3xl">
                 {exhausted.remainingTotal === 0
-                  ? "Toutes les questions du mois sont complétées !"
-                  : "Toutes les questions de ce filtre sont complétées !"}
+                  ? tUi("toutes_les_questions_du_mo_33x9j51")
+                  : tUi("toutes_les_questions_de_ce_3skmmy2")}
               </p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-200 sm:text-sm">
-                Tu as déjà répondu aux{" "}
-                <strong>{exhausted.totalInPool.toLocaleString("fr-FR")}</strong> questions
-                disponibles pour cette sélection ce mois-ci. Les questions déjà répondues ne
-                reviendront qu&apos;à partir du{" "}
+                {tUi("tu_as_deja_repondu_aux_26sukdr")}{" "}
+                <strong>{exhausted.totalInPool.toLocaleString()}</strong>{" "}
+                {tUi("questions_disponibles_pour_2qgm0zv")}{" "}
                 <strong className="text-amber-300">{exhausted.nextResetLabel}</strong>.
               </p>
               {exhausted.remainingTotal > 0 && (
@@ -829,8 +835,8 @@ export function KnowledgeQuizClient({
                     }}
                     className="quiz-touch-btn min-h-12 w-full rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-5 text-xs font-black uppercase tracking-wider text-black transition hover:brightness-110 sm:w-auto"
                   >
-                    Continuer sur les {exhausted.remainingTotal.toLocaleString("fr-FR")} questions
-                    restantes →
+                    {tUi("continuer_sur_les_1pc8xlj")} {exhausted.remainingTotal.toLocaleString()}{" "}
+                    {tUi("questions_restantes_1pi68wn")}
                   </button>
                 </div>
               )}
@@ -838,12 +844,11 @@ export function KnowledgeQuizClient({
           ) : !question ? (
             <div className="rounded-2xl border border-white/10 bg-black/45 p-5 text-center sm:p-10">
               <p className="font-saiyan text-2xl text-amber-300 sm:text-3xl">
-                Prêt pour l&apos;Examen DB ?
+                {tUi("pret_pour_l_examen_db_177fmln")}
               </p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-300 sm:text-sm">
-                Compte à rebours strict (10 à 15s) vérifié côté serveur, zéro répétition
-                jusqu&apos;au <strong>{nextResetLabel}</strong>. Quitter l&apos;onglet pendant une
-                question annule automatiquement le point.
+                {tUi("compte_a_rebours_strict_10_1n3ko2i")} <strong>{nextResetLabel}</strong>
+                {tUi("quitter_l_onglet_pendant_u_1vlibl7")}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
@@ -855,7 +860,9 @@ export function KnowledgeQuizClient({
                   }}
                   className="quiz-touch-btn inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-dbz-orange to-amber-400 px-7 py-3 text-sm font-black uppercase tracking-wider text-black shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-50 sm:w-auto"
                 >
-                  {loadingNext ? "Préparation…" : "Lancer l'Examen Dragon Ball"}
+                  {loadingNext
+                    ? tUi("preparation_fu6o8n6")
+                    : tUi("lancer_l_examen_dragon_bal_1sw54be")}
                 </button>
                 {initialAuthenticated && !stats?.certifiedExamScore10 && (
                   <button
@@ -871,7 +878,7 @@ export function KnowledgeQuizClient({
                     }}
                     className="quiz-touch-btn inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-5 py-3 text-xs font-black uppercase tracking-wider text-emerald-200 transition hover:bg-emerald-500/25 sm:w-auto"
                   >
-                    Examen Certifié (30 Q)
+                    {tUi("examen_certifie_30_q_3vwd0ib")}
                   </button>
                 )}
               </div>
@@ -926,7 +933,7 @@ export function KnowledgeQuizClient({
                 {/* Barre de Compte à Rebours */}
                 <div
                   role="progressbar"
-                  aria-label="Temps restant"
+                  aria-label={tUi("temps_restant_2roii2w")}
                   aria-valuemin={0}
                   aria-valuemax={question.timeLimitSec}
                   aria-valuenow={feedback ? 0 : secondsLeft}
@@ -947,7 +954,7 @@ export function KnowledgeQuizClient({
               {/* 4 Choix Tactiles XL (>= 56px de hauteur) */}
               <div
                 role="radiogroup"
-                aria-label="Choix de réponse"
+                aria-label={tUi("choix_de_reponse_3s5kejw")}
                 className="grid grid-cols-1 gap-2.5 sm:gap-3"
               >
                 {question.options.map((opt, idx) => {
@@ -1007,7 +1014,7 @@ export function KnowledgeQuizClient({
                     {feedback.explanation}
                   </p>
                   <p className="mt-2 font-mono text-[11px] text-amber-300">
-                    Source : {feedback.source}
+                    {tUi("source_bh893ux")} {feedback.source}
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -1017,11 +1024,11 @@ export function KnowledgeQuizClient({
                       onClick={() => void loadNextQuestion()}
                       className="quiz-touch-btn min-h-12 w-full rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-5 text-xs font-black uppercase tracking-wider text-black transition hover:brightness-110 active:scale-[0.985] sm:w-auto"
                     >
-                      {loadingNext ? "Chargement…" : "Question suivante →"}
+                      {loadingNext ? tUi("chargement_hgk7qyj") : tUi("question_suivante_3icz3on")}
                     </button>
                     {reportSent ? (
                       <span className="text-[11px] font-bold text-amber-300">
-                        Signalement transmis à l&apos;équipe admin.
+                        {tUi("signalement_transmis_a_l_e_2qn7nt8")}
                       </span>
                     ) : (
                       <button
@@ -1029,7 +1036,7 @@ export function KnowledgeQuizClient({
                         onClick={() => setReportOpen((v) => !v)}
                         className="quiz-touch-btn min-h-10 rounded-lg border border-white/15 bg-black/35 px-3 text-[11px] font-bold text-zinc-300 hover:border-amber-400/50 hover:text-amber-200"
                       >
-                        Signaler une erreur
+                        {tUi("signaler_une_erreur_1uqr7p7")}
                       </button>
                     )}
                   </div>
@@ -1070,7 +1077,7 @@ export function KnowledgeQuizClient({
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-cyan-300">
-                Panthéon des Érudits
+                {tUi("pantheon_des_erudits_3ot4tsr")}
               </p>
               <h2 className="mt-0.5 text-lg font-bold text-white sm:text-xl">
                 {!initialAuthenticated
@@ -1081,22 +1088,23 @@ export function KnowledgeQuizClient({
               </h2>
             </div>
             <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-cyan-200">
-              Note / 10
+              {tUi("note_10_rpr4uzd")}
             </span>
           </div>
 
           {!initialAuthenticated ? (
             <div className="mt-5 rounded-2xl border border-amber-400/30 bg-black/50 p-6 text-center">
-              <p className="font-saiyan text-2xl text-amber-300">Classement réservé aux membres</p>
+              <p className="font-saiyan text-2xl text-amber-300">
+                {tUi("classement_reserve_aux_mem_n1tfuzd")}
+              </p>
               <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-zinc-300 sm:text-sm">
-                Connecte-toi à ton compte sur le site pour consulter le classement général, les 9
-                classements par matière, ton radar de compétences et le comparateur 1v1.
+                {tUi("connecte_toi_a_ton_compte__2d7fjt4")}
               </p>
               <Link
                 href="/signin"
                 className="quiz-touch-btn mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-5 text-xs font-black uppercase tracking-wider text-black transition hover:brightness-110 sm:w-auto"
               >
-                Se connecter pour voir le classement
+                {tUi("se_connecter_pour_voir_le__3lvv9y4")}
               </Link>
             </div>
           ) : (
@@ -1116,7 +1124,7 @@ export function KnowledgeQuizClient({
                       : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
                   }`}
                 >
-                  Panthéon (Global)
+                  {tUi("pantheon_global_3897gql")}
                 </button>
                 <button
                   type="button"
@@ -1131,7 +1139,8 @@ export function KnowledgeQuizClient({
                       : "border-white/10 bg-black/35 text-zinc-400 hover:border-white/25"
                   }`}
                 >
-                  Saison ({monthKey})
+                  {tUi("saison_3bokhh5")}
+                  {monthKey})
                 </button>
               </div>
 
@@ -1150,7 +1159,7 @@ export function KnowledgeQuizClient({
                       : "border-white/10 bg-black/35 text-zinc-300 hover:border-white/25"
                   }`}
                 >
-                  Général
+                  {tUi("general_sx98i0m")}
                 </button>
                 {subjects.map((s) => (
                   <button
@@ -1188,7 +1197,7 @@ export function KnowledgeQuizClient({
                         onClick={() => setCompareEntry(null)}
                         className="text-[11px] font-bold text-zinc-400 hover:text-white"
                       >
-                        Fermer ✕
+                        {tUi("fermer_1s9v45m")}
                       </button>
                     )}
                   </div>
@@ -1204,11 +1213,11 @@ export function KnowledgeQuizClient({
 
               {loadingLeaderboard ? (
                 <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
-                  Chargement du classement…
+                  {tUi("chargement_du_classement_2cj5v70")}
                 </div>
               ) : leaderboard.length === 0 ? (
                 <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-6 text-center text-xs text-zinc-400">
-                  Aucun membre classé dans cette matière pour le moment — sois le premier !
+                  {tUi("aucun_membre_classe_dans_c_1z6sdrd")}
                 </div>
               ) : (
                 <div className="mt-4 space-y-2.5">
@@ -1273,7 +1282,7 @@ export function KnowledgeQuizClient({
                               </span>
                               {entry.certifiedExamScore10 !== null && (
                                 <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
-                                  30Q {entry.certifiedExamScore10.toFixed(1)}
+                                  {tUi("30q_3f7wd0c")} {entry.certifiedExamScore10.toFixed(1)}
                                 </span>
                               )}
                             </div>
@@ -1295,7 +1304,9 @@ export function KnowledgeQuizClient({
                             }
                             className="quiz-touch-btn min-h-8 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25"
                           >
-                            {compareEntry?.discordId === entry.discordId ? "Actif" : "1v1"}
+                            {compareEntry?.discordId === entry.discordId
+                              ? tUi("actif_25bcv7g")
+                              : tUi("1v1_34thfpa")}
                           </button>
                           <div className="text-right">
                             <p className="font-saiyan text-xl leading-none text-amber-300">
@@ -1303,7 +1314,7 @@ export function KnowledgeQuizClient({
                               <span className="text-xs text-zinc-400">/10</span>
                             </p>
                             <p className="mt-0.5 text-[10px] text-zinc-400">
-                              Série {entry.bestStreak}
+                              {tUi("serie_txyq8jp")} {entry.bestStreak}
                             </p>
                           </div>
                         </div>
@@ -1320,7 +1331,7 @@ export function KnowledgeQuizClient({
               href="#quiz-arena"
               className="quiz-touch-btn flex min-h-11 w-full items-center justify-center rounded-xl border border-white/15 bg-black/40 text-xs font-bold text-zinc-200"
             >
-              Retour à l&apos;examen ↑
+              {tUi("retour_a_l_examen_i31oqoh")}
             </a>
           </div>
         </section>

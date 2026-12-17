@@ -67,7 +67,7 @@ export function getActiveLegendsPvpSeason(nowMs: number = Date.now()): LegendsPv
   const daysRemaining = Math.max(1, Math.ceil((nextResetMs - nowMs) / (24 * 60 * 60 * 1000)));
   const rot = SEASON_ROTATIONS[idx % SEASON_ROTATIONS.length]!;
   const endDate = new Date(nextResetMs);
-  const endsAtLabel = endDate.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+  const endsAtLabel = endDate.toLocaleDateString(undefined, { day: "2-digit", month: "short" });
   return {
     seasonNumber,
     title: rot.title,

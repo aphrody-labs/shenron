@@ -1,4 +1,5 @@
 "use client";
+import { onTablistKeyDown } from "@/lib/tablist-keys";
 // SPDX-License-Identifier: Apache-2.0
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -131,6 +132,7 @@ export function TechniqueCitationsSection({
       {filterButtons.length > 2 && (
         <div
           role="tablist"
+          onKeyDown={onTablistKeyDown}
           aria-label={t("citationsTabAria")}
           className="flex flex-wrap items-center gap-2"
         >

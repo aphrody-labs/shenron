@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type {
@@ -91,6 +92,7 @@ function fmtMs(ms: number | null): string {
 }
 
 export function QuizAuditDashboardClient() {
+  const tUi = useTranslations("uiInline");
   const [data, setData] = useState<AuditOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -240,7 +242,7 @@ export function QuizAuditDashboardClient() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-2xl border border-white/10 bg-black/40 p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-            Joueurs classés
+            {tUi("joueurs_classes_3vha0xg")}
           </p>
           <p className="mt-1 font-mono text-2xl font-black text-white">
             {data?.summary.totalPlayers ?? "—"}
@@ -248,7 +250,7 @@ export function QuizAuditDashboardClient() {
         </div>
         <div className="rounded-2xl border border-rose-500/35 bg-rose-950/25 p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
-            Suspects / Quarantaine
+            {tUi("suspects_quarantaine_ngu0l3l")}
           </p>
           <p className="mt-1 font-mono text-2xl font-black text-rose-200">
             {data?.summary.flaggedCount ?? "—"} / {data?.summary.quarantinedCount ?? 0}
@@ -256,7 +258,7 @@ export function QuizAuditDashboardClient() {
         </div>
         <div className="rounded-2xl border border-amber-400/30 bg-amber-950/20 p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-            Signalements Q
+            {tUi("signalements_q_vb89fhu")}
           </p>
           <p className="mt-1 font-mono text-2xl font-black text-amber-200">
             {data?.summary.openReportsCount ?? "—"}
@@ -264,7 +266,7 @@ export function QuizAuditDashboardClient() {
         </div>
         <div className="rounded-2xl border border-cyan-400/30 bg-cyan-950/20 p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-            Q désactivées
+            {tUi("q_desactivees_5yyuwx2")}
           </p>
           <p className="mt-1 font-mono text-2xl font-black text-cyan-200">
             {data?.summary.disabledQuestionsCount ?? "—"}
@@ -272,7 +274,7 @@ export function QuizAuditDashboardClient() {
         </div>
         <div className="rounded-2xl border border-white/10 bg-black/40 p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-            Réponses auditées
+            {tUi("reponses_auditees_2b9r2l8")}
           </p>
           <p className="mt-1 font-mono text-2xl font-black text-emerald-300">
             {data?.summary.totalAnswersLogged ?? "—"}
@@ -284,8 +286,9 @@ export function QuizAuditDashboardClient() {
       {flaggedPlayers.length > 0 && (
         <div className="rounded-2xl border border-rose-500/50 bg-rose-950/35 p-4 sm:p-5">
           <p className="text-sm font-black uppercase tracking-wide text-rose-200">
-            Alerte anti-triche automatique — {flaggedPlayers.length} compte(s) suspect(s) (
-            {data?.summary.quarantinedCount ?? 0} en quarantaine automatique)
+            {tUi("alerte_anti_triche_automat_ljy8xcd")} {flaggedPlayers.length}{" "}
+            {tUi("compte_s_suspect_s_2o2t8wt")}
+            {data?.summary.quarantinedCount ?? 0} {tUi("en_quarantaine_automatique_35o5izy")}
           </p>
           <div className="mt-3 space-y-2">
             {flaggedPlayers.slice(0, 6).map((p) => (
@@ -303,7 +306,7 @@ export function QuizAuditDashboardClient() {
                     </span>
                     {p.suspicion.quarantined && (
                       <span className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white">
-                        MASQUÉ DU CLASSEMENT
+                        {tUi("masque_du_classement_iggk091")}
                       </span>
                     )}
                   </div>
@@ -319,7 +322,7 @@ export function QuizAuditDashboardClient() {
                   }}
                   className="min-h-9 rounded-lg bg-rose-500 px-3 text-xs font-extrabold text-white hover:bg-rose-400"
                 >
-                  Inspecter →
+                  {tUi("inspecter_2mu3a65")}
                 </button>
               </div>
             ))}
@@ -356,7 +359,7 @@ export function QuizAuditDashboardClient() {
           onClick={() => void loadOverview()}
           className="min-h-9 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-bold text-zinc-200 hover:border-white/30"
         >
-          Actualiser
+          {tUi("actualiser_nnm6xj0")}
         </button>
       </div>
 
@@ -396,7 +399,7 @@ export function QuizAuditDashboardClient() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Pseudo ou ID Discord…"
+              placeholder={tUi("pseudo_ou_id_discord_7ovobby")}
               className="min-h-9 rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
             />
           </div>
@@ -405,11 +408,11 @@ export function QuizAuditDashboardClient() {
             <div className="space-y-2 xl:col-span-5">
               {loading ? (
                 <div className="rounded-2xl border border-white/10 bg-black/35 p-6 text-center text-xs text-zinc-400">
-                  Analyse du classement…
+                  {tUi("analyse_du_classement_3ic9qj0")}
                 </div>
               ) : filteredPlayers.length === 0 ? (
                 <div className="rounded-2xl border border-white/10 bg-black/35 p-6 text-center text-xs text-zinc-400">
-                  Aucun joueur correspondant à ce filtre.
+                  {tUi("aucun_joueur_correspondant_n16ggci")}
                 </div>
               ) : (
                 filteredPlayers.map((p) => {
@@ -446,14 +449,15 @@ export function QuizAuditDashboardClient() {
                             </span>
                             {p.suspicion.quarantined && (
                               <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white">
-                                QUARANTAINE
+                                {tUi("quarantaine_2fqwrkg")}
                               </span>
                             )}
                           </div>
                           <p className="truncate text-[11px] text-zinc-400">
-                            {p.accuracyPct}% ({p.totalCorrect}/{p.totalAnswered}) · Moy.{" "}
-                            {fmtMs(p.suspicion.avgResponseMs)} · F5: {p.suspicion.abandonedCount} ·
-                            Onglets: {p.suspicion.tabSwitchCount}
+                            {p.accuracyPct}% ({p.totalCorrect}/{p.totalAnswered}
+                            {tUi("moy_1hr7noh")} {fmtMs(p.suspicion.avgResponseMs)}{" "}
+                            {tUi("f5_34db1mx")} {p.suspicion.abandonedCount}{" "}
+                            {tUi("onglets_2oybxg3")} {p.suspicion.tabSwitchCount}
                           </p>
                         </div>
                       </div>
@@ -461,7 +465,9 @@ export function QuizAuditDashboardClient() {
                         <p className="font-mono text-base font-black text-amber-300">
                           {p.score10.toFixed(1)}/10
                         </p>
-                        <p className="text-[10px] text-zinc-400">Risque {p.suspicion.score}%</p>
+                        <p className="text-[10px] text-zinc-400">
+                          {tUi("risque_3opcmep")} {p.suspicion.score}%
+                        </p>
                       </div>
                     </button>
                   );
@@ -473,16 +479,15 @@ export function QuizAuditDashboardClient() {
             <div className="rounded-2xl border border-white/12 bg-black/40 p-4 sm:p-6 xl:col-span-7">
               {!selectedId ? (
                 <div className="py-12 text-center text-sm text-zinc-400">
-                  Sélectionne un membre du classement pour inspecter ses réponses, temps exacts,
-                  abandons F5 et alertes anti-triche.
+                  {tUi("selectionne_un_membre_du_c_2q4yxtq")}
                 </div>
               ) : loadingInspect ? (
                 <div className="py-12 text-center text-sm text-zinc-400">
-                  Chargement du dossier…
+                  {tUi("chargement_du_dossier_3np6324")}
                 </div>
               ) : !inspection ? (
                 <div className="py-12 text-center text-sm text-rose-300">
-                  Impossible de charger les détails de ce joueur.
+                  {tUi("impossible_de_charger_les__3ttmyrl")}
                 </div>
               ) : (
                 <div className="space-y-5">
@@ -507,7 +512,8 @@ export function QuizAuditDashboardClient() {
                           </span>
                         </div>
                         <p className="font-mono text-xs text-zinc-400">
-                          ID: {inspection.discordId} · Note: {inspection.stats.score10.toFixed(1)}
+                          {tUi("id_reo50av")} {inspection.discordId} {tUi("note_1luvfix")}{" "}
+                          {inspection.stats.score10.toFixed(1)}
                           /10
                           {inspection.stats.adminVerdict
                             ? ` · Verdict admin: ${inspection.stats.adminVerdict}`
@@ -520,7 +526,7 @@ export function QuizAuditDashboardClient() {
                         href={`/profile/${inspection.discordId}`}
                         className="min-h-9 inline-flex items-center rounded-lg border border-white/15 bg-black/50 px-3 text-xs font-bold text-cyan-300 hover:border-cyan-400"
                       >
-                        Profil →
+                        {tUi("profil_3r90pi5")}
                       </Link>
                       <button
                         type="button"
@@ -534,7 +540,7 @@ export function QuizAuditDashboardClient() {
                         }
                         className="min-h-9 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50"
                       >
-                        Acquitter
+                        {tUi("acquitter_158n8t2")}
                       </button>
                       <button
                         type="button"
@@ -548,7 +554,7 @@ export function QuizAuditDashboardClient() {
                         }
                         className="min-h-9 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/30 disabled:opacity-50"
                       >
-                        Disqualifier
+                        {tUi("disqualifier_bp85jb8")}
                       </button>
                       <button
                         type="button"
@@ -562,7 +568,7 @@ export function QuizAuditDashboardClient() {
                         }
                         className="min-h-9 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 text-xs font-bold text-rose-200 hover:bg-rose-500/30 disabled:opacity-50"
                       >
-                        Reset
+                        {tUi("reset_15tfx5m")}
                       </button>
                     </div>
                   </div>
@@ -570,7 +576,7 @@ export function QuizAuditDashboardClient() {
                   {inspection.suspicion.reasons.length > 0 && (
                     <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5">
                       <p className="text-xs font-black uppercase tracking-wider text-rose-200">
-                        Signaux suspects détectés
+                        {tUi("signaux_suspects_detectes_1161g5m")}
                       </p>
                       <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-rose-100">
                         {inspection.suspicion.reasons.map((r, i) => (
@@ -582,13 +588,17 @@ export function QuizAuditDashboardClient() {
 
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                     <div className="rounded-xl border border-white/10 bg-black/50 p-3">
-                      <p className="text-[10px] font-bold uppercase text-zinc-400">Moyenne</p>
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        {tUi("moyenne_2dagpyr")}
+                      </p>
                       <p className="mt-0.5 font-mono text-sm font-black text-white">
                         {fmtMs(inspection.suspicion.avgResponseMs)}
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-black/50 p-3">
-                      <p className="text-[10px] font-bold uppercase text-zinc-400">Min (juste)</p>
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        {tUi("min_juste_234z2ot")}
+                      </p>
                       <p
                         className={`mt-0.5 font-mono text-sm font-black ${
                           inspection.suspicion.minResponseMs !== null &&
@@ -601,19 +611,25 @@ export function QuizAuditDashboardClient() {
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-black/50 p-3">
-                      <p className="text-[10px] font-bold uppercase text-zinc-400">&lt; 1,2s</p>
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        {tUi("1_2s_k5trkkn")}
+                      </p>
                       <p className="mt-0.5 font-mono text-sm font-black text-white">
                         {inspection.suspicion.fastCorrectCount}
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-black/50 p-3">
-                      <p className="text-[10px] font-bold uppercase text-zinc-400">Onglets</p>
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        {tUi("onglets_3qkt5o3")}
+                      </p>
                       <p className="mt-0.5 font-mono text-sm font-black text-amber-300">
                         {inspection.suspicion.tabSwitchCount}
                       </p>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-black/50 p-3">
-                      <p className="text-[10px] font-bold uppercase text-zinc-400">F5 / Skip</p>
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        {tUi("f5_skip_6ayn319")}
+                      </p>
                       <p className="mt-0.5 font-mono text-sm font-black text-rose-300">
                         {inspection.suspicion.abandonedCount}
                       </p>
@@ -622,7 +638,8 @@ export function QuizAuditDashboardClient() {
 
                   <div>
                     <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                      Journal des réponses vérifiées ({inspection.answers.length} dernières)
+                      {tUi("journal_des_reponses_verif_2y3wdkb")}
+                      {inspection.answers.length} {tUi("dernieres_1a7ztzb")}
                     </p>
                     <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
                       {inspection.answers.map((a, idx) => {
@@ -660,12 +677,12 @@ export function QuizAuditDashboardClient() {
                                 </span>
                                 {a.tabSwitched && (
                                   <span className="rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-black text-rose-200">
-                                    ONGLET / FOCUS
+                                    {tUi("onglet_focus_3jtqo7a")}
                                   </span>
                                 )}
                                 {tooFast && (
                                   <span className="rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-black text-rose-200">
-                                    ULTRA-RAPIDE
+                                    {tUi("ultra_rapide_2duwtg7")}
                                   </span>
                                 )}
                               </div>
@@ -674,19 +691,20 @@ export function QuizAuditDashboardClient() {
                                   tooFast ? "text-rose-300" : "text-amber-300"
                                 }`}
                               >
-                                {fmtMs(a.responseTimeMs)} / {a.timeLimitSec}s
+                                {fmtMs(a.responseTimeMs)} / {a.timeLimitSec}
+                                {tUi("s_nvxhlyt")}
                               </span>
                             </div>
                             <p className="mt-1.5 font-semibold text-white">{a.question}</p>
                             <p className="mt-1 text-[11px] text-zinc-300">
-                              Choix :{" "}
+                              {tUi("choix_18xeojq")}{" "}
                               <strong className={a.correct ? "text-emerald-300" : "text-rose-300"}>
                                 {a.selectedOption ?? "Aucune réponse"}
                               </strong>
                               {!a.correct && (
                                 <>
                                   {" "}
-                                  · Attendu :{" "}
+                                  {tUi("attendu_nvcm3uy")}{" "}
                                   <strong className="text-emerald-300">{a.correctOption}</strong>
                                 </>
                               )}
@@ -708,7 +726,7 @@ export function QuizAuditDashboardClient() {
         <div className="space-y-3">
           {(data?.reports ?? []).length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-black/35 p-8 text-center text-xs text-zinc-400">
-              Aucun signalement d&apos;erreur en attente.
+              {tUi("aucun_signalement_d_erreur_tphvs8l")}
             </div>
           ) : (
             data!.reports.map((rep) => (
@@ -726,7 +744,9 @@ export function QuizAuditDashboardClient() {
                     </span>
                   </div>
                   <p className="text-sm font-bold text-white">{rep.question}</p>
-                  <p className="text-xs text-emerald-300">Bonne réponse : {rep.correctOption}</p>
+                  <p className="text-xs text-emerald-300">
+                    {tUi("bonne_reponse_12812rs")} {rep.correctOption}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -735,7 +755,7 @@ export function QuizAuditDashboardClient() {
                     onClick={() => void handleResolveReport(rep.id, "disable")}
                     className="min-h-9 rounded-lg bg-rose-500 px-3 text-xs font-extrabold text-white hover:bg-rose-400 disabled:opacity-50"
                   >
-                    Désactiver la question
+                    {tUi("desactiver_la_question_wpx2kxe")}
                   </button>
                   <button
                     type="button"
@@ -743,7 +763,7 @@ export function QuizAuditDashboardClient() {
                     onClick={() => void handleResolveReport(rep.id, "dismiss")}
                     className="min-h-9 rounded-lg border border-white/15 bg-black/50 px-3 text-xs font-bold text-zinc-300 hover:border-white/30 disabled:opacity-50"
                   >
-                    Ignorer
+                    {tUi("ignorer_146ds0r")}
                   </button>
                 </div>
               </div>
@@ -757,8 +777,7 @@ export function QuizAuditDashboardClient() {
         <div className="space-y-3">
           {(data?.abnormalQuestions ?? []).length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-black/35 p-8 text-center text-xs text-zinc-400">
-              Aucune question statistiquement anormale (&le; 15 % ou &ge; 98 % de réussite sur &ge;
-              8 réponses) détectée pour le moment.
+              {tUi("aucune_question_statistiqu_3cafrmd")}
             </div>
           ) : (
             data!.abnormalQuestions.map((item) => (
@@ -793,7 +812,7 @@ export function QuizAuditDashboardClient() {
                       : "bg-rose-500 text-white hover:bg-rose-400"
                   }`}
                 >
-                  {item.disabled ? "Réactiver" : "Désactiver"}
+                  {item.disabled ? tUi("reactiver_2rmwvxr") : tUi("desactiver_1injuul")}
                 </button>
               </div>
             ))
