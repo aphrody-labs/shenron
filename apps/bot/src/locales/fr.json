@@ -131,10 +131,27 @@
   },
   "help": {
     "title": "Centre d'aide Shenron",
-    "intro": "Bienvenue, guerrier ! Choisis une catégorie de commandes ou un guide de documentation complet ci-dessous.",
+    "intro": "Bienvenue, guerrier ! Explore les piliers du serveur en un clic ou ouvre un guide complet ci-dessous.",
     "placeholder": "Choisir une catégorie de commandes…",
     "docPlaceholder": "Lire un guide de documentation…",
-    "whatsNewBanner": "> ✨ **Nouveautés :** `/rpg` (Webhook unique), `/tower`, `/gravity`, `/pws`, `/vs`, `/raid`, `/capsule-pull`, `/voc`, Tickets Beerus v2 & Logs séparés\n> 💡 *Tape `/help commande:<nom>` pour la fiche complète d'une commande ou choisis un Guide ci-dessous.*",
+    "whatsNewBanner": "✨ **À la une — Nouveautés Shenron**\n`/aventure` RPG · `/gravite` · `/tour-karin` · `/budokai` (IA DBZ) · `/arene` Blitz · **Clic droit** (Canon / Profil / Scouter)",
+    "tipLine": "💡 **Astuce :** Fais un **clic droit** sur un message (*Vérifier le canon*) ou un membre (*Profil / Scouter*), ou tape `/help commande:<nom>` pour une fiche détaillée.",
+    "staffBadge": "🛡️ *Vue Staff active : Mod Pro, Administration, `/admin health` et Guide Staff débloqués.*",
+    "buttons": {
+      "open": "Ouvrir",
+      "discover": "Découvrir",
+      "home": "Accueil",
+      "guide": "Guide associé",
+      "prevGuide": "Guide précédent",
+      "nextGuide": "Guide suivant",
+      "category": "Catégorie"
+    },
+    "pillars": {
+      "rpg": "⚔️ **RPG, Combats & Arène**\n└ `/aventure` · `/tour-karin` · `/gravite` · `/budokai` · `/duel` · `/arene`",
+      "events": "☄️ **Événements, Guerre & Gacha**\n└ `/raid` · `/dragon-balls` · `/guerre-races` · `/invoquer` · `/salle-esprit`",
+      "wiki": "📜 **Encyclopédie, Canon & PWS**\n└ `/ask` · `/wiki` · `/canon` · `/pws` · `/vs` · `/databooks` · *Clic droit*",
+      "profil": "⚡ **Profil, Économie & Vocal**\n└ `/profil` · `/daily` · `/quetes` · `/fusion` · `/voc` · `/ticket`"
+    },
     "docFooter": "Documentation interactive Shenron · /help commande:<nom>",
     "commandNotFound": "Commande `/{name}` introuvable ou réservée au staff.",
     "commandUsageLabel": "Syntaxe & sous-commandes",

@@ -9,6 +9,7 @@ import { ComponentType, MessageFlags, PermissionsBitField } from "discord.js";
 import { MetadataStorage, type DApplicationCommand } from "discordx";
 import {
   CATEGORIES,
+  HELP_BUTTON_PATTERN,
   HELP_DOC_MENU_PATTERN,
   HELP_MENU_PATTERN,
   HelpCommand,
@@ -200,7 +201,7 @@ describe("/help command", () => {
       replied: false,
       deferred: false,
       memberPermissions: new PermissionsBitField(),
-      isMessageComponent: () => Boolean(extra.values),
+      isMessageComponent: () => Boolean(extra.values || extra.customId),
       isModalSubmit: () => false,
       isFromMessage: () => false,
       reply: mock(async (..._args: unknown[]) => {}),
@@ -292,5 +293,37 @@ describe("/help command", () => {
     expect(i.reply).toHaveBeenCalledTimes(1);
     const payload = i.reply.mock.calls[0]![0] as unknown as Sent;
     expect(textsOf(payload)).toContain("Niveaux, XP, Boosts");
+  });
+
+  test("quick-navigation buttons jump between home, categories and guides while enforcing staff isolation", async () => {
+    expect(HELP_BUTTON_PATTERN.test("help:v1:btn:home")).toBe(true);
+    expect(HELP_BUTTON_PATTERN.test("help:v1:btn:cat:rpg")).toBe(true);
+    expect(HELP_BUTTON_PATTERN.test("help:v1:btn:doc:whats-new")).toBe(true);
+
+    const openRpg = interaction({ customId: "help:v1:btn:cat:rpg", locale: "fr" });
+    await new HelpCommand().onQuickButton(openRpg as never);
+    expect(openRpg.update).toHaveBeenCalledTimes(1);
+    expect(textsOf(openRpg.update.mock.calls[0]![0] as unknown as Sent)).toContain(
+      "RPG Webhook et combats DB",
+    );
+
+    const openDoc = interaction({ customId: "help:v1:btn:doc:whats-new", locale: "fr" });
+    await new HelpCommand().onQuickButton(openDoc as never);
+    expect(textsOf(openDoc.update.mock.calls[0]![0] as unknown as Sent)).toContain(
+      "Nouveautés Shenron",
+    );
+
+    // Crafted staff button falls back to home for regular members
+    const sneaky = interaction({ customId: "help:v1:btn:cat:mod", locale: "fr" });
+    await new HelpCommand().onQuickButton(sneaky as never);
+    expect(textsOf(sneaky.update.mock.calls[0]![0] as unknown as Sent)).toContain(
+      "Centre d'aide Shenron",
+    );
+
+    const goHome = interaction({ customId: "help:v1:btn:home", locale: "fr" });
+    await new HelpCommand().onQuickButton(goHome as never);
+    expect(textsOf(goHome.update.mock.calls[0]![0] as unknown as Sent)).toContain(
+      "Centre d'aide Shenron",
+    );
   });
 });

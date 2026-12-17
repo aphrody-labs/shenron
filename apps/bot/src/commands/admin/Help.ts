@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 import { resolveSiteUrl } from "@aphrody/shenron-config/public-urls";
 import {
   Bot,
+  ButtonComponent,
   Discord,
   Guard,
   MetadataStorage,
@@ -15,6 +17,7 @@ import {
   PermissionsBitField,
   type AutocompleteInteraction,
   type BaseInteraction,
+  type ButtonInteraction,
   type CommandInteraction,
   type LocaleString,
   type StringSelectMenuInteraction,
@@ -39,28 +42,44 @@ import {
 } from "~/lib/i18n";
 import {
   actions,
+  button,
   card,
   clip,
   customId,
   edit,
   link,
   reply,
+  section,
   select,
+  separator,
+  text,
   LIMITS,
   type Accent,
+  type ActionItem,
+  type ContainerChild,
   type UiMessage,
+  type UiRow,
 } from "~/ui";
 
 const SITE_URL = resolveSiteUrl(Bun.env);
+const SHENRON_THUMBNAIL = {
+  url: `${SITE_URL}/icon-512.png`,
+  description: "Shenron — dragonballfr.com",
+};
 
-/** Pilot of the Components V2 kit (`~/ui`): `/help` is a card, category + documentation selects, and link buttons. */
+/** Pilot of the Components V2 kit (`~/ui`): interactive dashboard with sections, quick buttons, selects & links. */
 export const HELP_MENU_NS = "help";
 export const HELP_MENU_VERSION = 1;
 const HELP_MENU_ID = customId(HELP_MENU_NS, HELP_MENU_VERSION, "category");
 const HELP_DOC_MENU_ID = customId(HELP_MENU_NS, HELP_MENU_VERSION, "doc");
+const HELP_BTN_HOME = customId(HELP_MENU_NS, HELP_MENU_VERSION, "btn", "home");
+const helpCatBtnId = (key: string) => customId(HELP_MENU_NS, HELP_MENU_VERSION, "btn", "cat", key);
+const helpDocBtnId = (id: string) => customId(HELP_MENU_NS, HELP_MENU_VERSION, "btn", "doc", id);
+
 /** Menus of messages sent before the id was versioned (`help:category`) still work. */
 export const HELP_MENU_PATTERN = /^help:(?:v1:)?category$/;
 export const HELP_DOC_MENU_PATTERN = /^help:(?:v1:)?doc$/;
+export const HELP_BUTTON_PATTERN = /^help:v1:btn:(?:home|cat:[a-z0-9-]+|doc:[a-z0-9-]+)$/;
 
 type CategoryI18n =
   | "profile"
@@ -84,6 +103,8 @@ export interface CategoryDef {
   accent: Accent;
   /** Top-level command or group names (`/shop`, `/config ...`) of the category. */
   cmds: Set<string>;
+  /** Thematic documentation guide associated with this category. */
+  relatedGuide?: HelpDocId;
   modOnly?: boolean;
 }
 
@@ -96,6 +117,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "profile",
     icon: "⚡",
     accent: "level",
+    relatedGuide: "levels",
     cmds: new Set(["profil", "top", "stats", "scan", "boosts", "race", "trophees"]),
   },
   {
@@ -103,6 +125,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "economy",
     icon: "💰",
     accent: "economy",
+    relatedGuide: "races-fusion",
     cmds: new Set([
       "solde",
       "daily",
@@ -118,6 +141,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "rpg",
     icon: "⚔️",
     accent: "games",
+    relatedGuide: "rpg-combat",
     cmds: new Set(["rpg", "tower", "gravity", "duel", "fusion-duel", "budokai"]),
   },
   {
@@ -125,6 +149,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "events",
     icon: "☄️",
     accent: "economy",
+    relatedGuide: "events-gacha",
     cmds: new Set([
       "raid",
       "dragonballs",
@@ -141,6 +166,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "lore",
     icon: "📜",
     accent: "lore",
+    relatedGuide: "wiki-pws",
     cmds: new Set([
       "ask",
       "wiki",
@@ -159,6 +185,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "games",
     icon: "🎮",
     accent: "games",
+    relatedGuide: "rpg-combat",
     cmds: new Set([
       "dbdle",
       "guess-episode",
@@ -180,6 +207,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "support",
     icon: "🎫",
     accent: "brand",
+    relatedGuide: "voice-tickets",
     cmds: new Set(["voc", "ticket", "close", "poll", "remind", "notifs", "notif-tiktok", "report"]),
   },
   {
@@ -187,6 +215,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "community",
     icon: "🎁",
     accent: "economy",
+    relatedGuide: "events-gacha",
     cmds: new Set(["giveaway", "invitations", "inviteur"]),
   },
   {
@@ -194,6 +223,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "moderation",
     icon: "🛡️",
     accent: "staff",
+    relatedGuide: "staff-mod",
     cmds: new Set([
       "warn",
       "unwarn",
@@ -228,6 +258,7 @@ export const CATEGORIES: CategoryDef[] = [
     i18n: "admin",
     icon: "⚙️",
     accent: "staff",
+    relatedGuide: "staff-mod",
     cmds: new Set([
       "niveau",
       "zeni",
@@ -253,6 +284,16 @@ export const CATEGORIES: CategoryDef[] = [
     accent: "brand",
     cmds: new Set(),
   },
+];
+
+const HOME_PILLARS: ReadonlyArray<{
+  key: "rpg" | "events" | "wiki" | "profil";
+  style: "primary" | "secondary";
+}> = [
+  { key: "rpg", style: "primary" },
+  { key: "events", style: "secondary" },
+  { key: "wiki", style: "secondary" },
+  { key: "profil", style: "secondary" },
 ];
 
 /** Top-level name of a slash command: its group for a subcommand, else its own name. */
@@ -342,8 +383,11 @@ function navigation(
   canSeeMod: boolean,
   currentCategoryKey: string,
   currentDocId?: string,
-) {
-  return [
+  topRow?: UiRow,
+): UiRow[] {
+  const rows: UiRow[] = [];
+  if (topRow) rows.push(topRow);
+  rows.push(
     actions(
       select({
         id: HELP_MENU_ID,
@@ -388,26 +432,49 @@ function navigation(
         emoji: "📚",
       }),
     ),
-  ];
+  );
+  return rows;
 }
 
-/** The overview: what's new highlights plus every category visible to the member. */
+/** The interactive Components V2 dashboard: emblem thumbnail, spotlight, 1-click pillars & tips. */
 export function buildHomeView(lang: BotLang, canSeeMod: boolean, totalCmds: number): UiMessage {
+  const tipLines = [t(lang, "help.tipLine")];
+  if (canSeeMod) tipLines.push(t(lang, "help.staffBadge"));
+
+  const blocks: ContainerChild[] = [
+    separator({ spacing: "small", divider: true }),
+    section({
+      lines: [t(lang, "help.whatsNewBanner")],
+      button: button({
+        id: helpDocBtnId("whats-new"),
+        label: t(lang, "help.buttons.discover"),
+        emoji: "✨",
+        style: "success",
+      }),
+    }),
+    separator({ spacing: "small", divider: true }),
+    ...HOME_PILLARS.map((pillar) =>
+      section({
+        lines: [t(lang, `help.pillars.${pillar.key}` as BotMessageKey)],
+        button: button({
+          id: helpCatBtnId(pillar.key),
+          label: t(lang, "help.buttons.open"),
+          style: pillar.style,
+        }),
+      }),
+    ),
+    separator({ spacing: "small", divider: true }),
+    text(tipLines),
+  ];
+
   return {
     components: [
       card({
         accent: "brand",
         title: `🐉 ${t(lang, "help.title")}`,
-        lines: [
-          t(lang, "help.intro"),
-          "",
-          t(lang, "help.whatsNewBanner"),
-          "",
-          ...visibleCategories(canSeeMod).map(
-            (cat) =>
-              `> ${cat.icon} **${categoryTitle(lang, cat)}**\n> └ *${categoryDescription(lang, cat)}*`,
-          ),
-        ],
+        lines: [t(lang, "help.intro")],
+        thumbnail: SHENRON_THUMBNAIL,
+        blocks,
         footer: tn(lang, "help.active", totalCmds),
         actions: navigation(lang, canSeeMod, "home"),
       }),
@@ -416,9 +483,9 @@ export function buildHomeView(lang: BotLang, canSeeMod: boolean, totalCmds: numb
 }
 
 /** Text budget of the command list, leaving room for the title, primer and footer. */
-const LIST_BUDGET = LIMITS.textTotal - 850;
+const LIST_BUDGET = LIMITS.textTotal - 900;
 
-/** One category: its primer and commands, whole lines only (a cut would break the markdown). */
+/** One category: domain accent, emblem thumbnail, primer, sorted commands & quick-nav buttons. */
 export function buildCategoryView(
   lang: BotLang,
   cat: CategoryDef,
@@ -444,6 +511,24 @@ export function buildCategoryView(
   }
   const hidden = lines.length - kept.length;
   const primer = CATEGORY_PRIMERS[cat.key]?.[lang] ?? categoryDescription(lang, cat);
+  const relatedGuide = cat.relatedGuide ? findDocGuide(cat.relatedGuide, canSeeMod) : undefined;
+
+  const quickButtons: ActionItem[] = [
+    button({
+      id: HELP_BTN_HOME,
+      label: t(lang, "help.buttons.home"),
+      emoji: "🏠",
+      style: "secondary",
+    }),
+    relatedGuide &&
+      button({
+        id: helpDocBtnId(relatedGuide.id),
+        label: clip(t(lang, "help.buttons.guide"), 80),
+        emoji: relatedGuide.icon,
+        style: "primary",
+      }),
+  ];
+
   return {
     components: [
       card({
@@ -455,23 +540,56 @@ export function buildCategoryView(
           ...(kept.length > 0 ? kept : [`*${t(lang, "help.empty")}*`]),
           ...(hidden > 0 ? [tn(lang, "help.more", hidden)] : []),
         ],
+        thumbnail: SHENRON_THUMBNAIL,
         footer: tn(lang, "help.active", commands.length),
-        actions: navigation(lang, canSeeMod, cat.key),
+        actions: navigation(lang, canSeeMod, cat.key, undefined, actions(...quickButtons)),
       }),
     ],
   };
 }
 
-/** One full thematic documentation guide selected from the documentation menu or `/help guide:<topic>`. */
+/** One full thematic documentation guide with visual separators and book-style Prev/Home/Next buttons. */
 export function buildDocView(lang: BotLang, guide: HelpDocGuide, canSeeMod: boolean): UiMessage {
+  const visible = visibleDocGuides(canSeeMod);
+  const idx = visible.findIndex((g) => g.id === guide.id);
+  const prevGuide =
+    visible.length > 1 ? visible[(idx - 1 + visible.length) % visible.length] : undefined;
+  const nextGuide = visible.length > 1 ? visible[(idx + 1) % visible.length] : undefined;
+
+  const pagerRow = actions(
+    prevGuide &&
+      button({
+        id: helpDocBtnId(prevGuide.id),
+        label: t(lang, "help.buttons.prevGuide"),
+        emoji: "⬅️",
+        style: "secondary",
+      }),
+    button({
+      id: HELP_BTN_HOME,
+      label: t(lang, "help.buttons.home"),
+      emoji: "🏠",
+      style: "primary",
+    }),
+    nextGuide &&
+      nextGuide.id !== prevGuide?.id &&
+      button({
+        id: helpDocBtnId(nextGuide.id),
+        label: t(lang, "help.buttons.nextGuide"),
+        emoji: "➡️",
+        style: "secondary",
+      }),
+  );
+
   return {
     components: [
       card({
         accent: guide.accent,
         title: `${guide.icon} ${guide.title[lang]}`,
-        lines: [`*${guide.summary[lang]}*`, "", ...guide.sections[lang]],
+        lines: [`*${guide.summary[lang]}*`],
+        thumbnail: SHENRON_THUMBNAIL,
+        blocks: [separator({ spacing: "small", divider: true }), text(guide.sections[lang])],
         footer: t(lang, "help.docFooter"),
-        actions: navigation(lang, canSeeMod, "", guide.id),
+        actions: navigation(lang, canSeeMod, "", guide.id, pagerRow),
       }),
     ],
   };
@@ -501,8 +619,22 @@ export function buildCommandDocView(
           accent: "error",
           title: `🐉 ${t(lang, "help.title")}`,
           lines: [t(lang, "help.commandNotFound", { name: root || "?" })],
+          thumbnail: SHENRON_THUMBNAIL,
           footer: t(lang, "help.docFooter"),
-          actions: navigation(lang, canSeeMod, "home"),
+          actions: navigation(
+            lang,
+            canSeeMod,
+            "home",
+            undefined,
+            actions(
+              button({
+                id: HELP_BTN_HOME,
+                label: t(lang, "help.buttons.home"),
+                emoji: "🏠",
+                style: "primary",
+              }),
+            ),
+          ),
         }),
       ],
     };
@@ -521,38 +653,73 @@ export function buildCommandDocView(
     .toSorted()
     .slice(0, 12);
 
-  const body: string[] = [];
-  if (doc) {
-    body.push(`*${doc.summary}*`, "");
-  }
-  body.push(`**${t(lang, "help.commandUsageLabel")}**`, ...syntaxLines);
+  const headerLines: string[] = [];
+  if (doc) headerLines.push(`*${doc.summary}*`);
 
+  const detailBlocks: ContainerChild[] = [
+    separator({ spacing: "small", divider: true }),
+    text([`**${t(lang, "help.commandUsageLabel")}**`, ...syntaxLines]),
+  ];
+
+  const relatedGuide = doc?.guideId ? findDocGuide(doc.guideId, canSeeMod) : undefined;
   if (doc) {
-    body.push("", `**${t(lang, "help.commandMechanicsLabel")}**`, doc.mechanics);
+    const extra: string[] = [`**${t(lang, "help.commandMechanicsLabel")}**`, doc.mechanics];
     if (doc.examples.length > 0) {
-      body.push(
+      extra.push(
         "",
         `**${t(lang, "help.commandExamplesLabel")}**`,
         ...doc.examples.map((ex) => `• \`${ex}\``),
       );
     }
     if (doc.tip) {
-      body.push("", `**${t(lang, "help.commandTipLabel")} :** ${doc.tip}`);
+      extra.push("", `**${t(lang, "help.commandTipLabel")} :** ${doc.tip}`);
     }
-    const relatedGuide = findDocGuide(doc.guideId, canSeeMod);
     if (relatedGuide) {
-      body.push("", t(lang, "help.commandRelatedGuide", { guide: relatedGuide.title[lang] }));
+      extra.push("", t(lang, "help.commandRelatedGuide", { guide: relatedGuide.title[lang] }));
     }
+    detailBlocks.push(separator({ spacing: "small", divider: true }), text(extra));
   }
+
+  const quickButtons: ActionItem[] = [
+    button({
+      id: HELP_BTN_HOME,
+      label: t(lang, "help.buttons.home"),
+      emoji: "🏠",
+      style: "secondary",
+    }),
+    cat &&
+      (!cat.modOnly || canSeeMod) &&
+      button({
+        id: helpCatBtnId(cat.key),
+        label: clip(`${t(lang, "help.buttons.category")} · ${categoryTitle(lang, cat)}`, 80),
+        emoji: cat.icon,
+        style: "secondary",
+      }),
+    relatedGuide &&
+      button({
+        id: helpDocBtnId(relatedGuide.id),
+        label: clip(t(lang, "help.buttons.guide"), 80),
+        emoji: relatedGuide.icon,
+        style: "primary",
+      }),
+  ];
 
   return {
     components: [
       card({
         accent: cat?.accent ?? "brand",
         title: `${cat?.icon ?? "📖"} /${root}`,
-        lines: body,
+        lines: headerLines,
+        thumbnail: SHENRON_THUMBNAIL,
+        blocks: detailBlocks,
         footer: t(lang, "help.docFooter"),
-        actions: navigation(lang, canSeeMod, cat?.key ?? "", doc?.guideId),
+        actions: navigation(
+          lang,
+          canSeeMod,
+          cat?.key ?? "",
+          doc?.guideId,
+          actions(...quickButtons),
+        ),
       }),
     ],
   };
@@ -670,6 +837,36 @@ export class HelpCommand {
     }
 
     await reply(resolvedInteraction, buildHomeView(lang, canSeeMod, onGuild.length));
+  }
+
+  @ButtonComponent({ id: HELP_BUTTON_PATTERN })
+  async onQuickButton(interaction: ButtonInteraction) {
+    const lang = interactionLang(interaction);
+    const canSeeMod = canSeeModeration(interaction);
+    const onGuild = getGuildCommands(env.GUILD_ID);
+    const parts = interaction.customId.split(":");
+    const kind = parts[3];
+    const target = parts[4];
+
+    if (kind === "cat" && target) {
+      const cat = visibleCategories(canSeeMod).find((c) => c.key === target);
+      if (cat) {
+        const matched = commandsOfCategory(cat, onGuild, staffOnlyRoots(), canSeeMod);
+        await edit(
+          interaction,
+          buildCategoryView(lang, cat, matched, canSeeMod, interaction.locale),
+        );
+        return;
+      }
+    } else if (kind === "doc" && target) {
+      const guide = findDocGuide(target, canSeeMod);
+      if (guide) {
+        await edit(interaction, buildDocView(lang, guide, canSeeMod));
+        return;
+      }
+    }
+
+    await edit(interaction, buildHomeView(lang, canSeeMod, onGuild.length));
   }
 
   @SelectMenuComponent({ id: HELP_MENU_PATTERN })

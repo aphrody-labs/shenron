@@ -131,10 +131,27 @@
   },
   "help": {
     "title": "Shenron ヘルプセンター",
-    "intro": "ようこそ、戦士よ！コマンドのカテゴリまたは詳細ドキュメントガイドを選んでください。",
+    "intro": "ようこそ、戦士よ！ワンクリックで各カテゴリへ移動するか、下のガイドを開いてください。",
     "placeholder": "コマンドカテゴリを選択…",
     "docPlaceholder": "ドキュメントガイドを読む…",
-    "whatsNewBanner": "> ✨ **新機能：** `/rpg`（常設Webhook）、`/tower`、`/gravity`、`/pws`、`/vs`、`/raid`、`/capsule-pull`、`/voc`、ビルスチケットv2、分類ログ\n> 💡 *`/help command:<名前>` で個別コマンドの詳細を確認できます。*",
+    "whatsNewBanner": "✨ **注目 — Shenron の新機能**\n`/rpg` 冒険 · `/gravity` · `/tower` · `/budokai`（DBZ AI） · `/arena` ブリッツ · **右クリック**（正史・プロフィール・スカウター）",
+    "tipLine": "💡 **ヒント：** メッセージを**右クリック**（正史チェック）やメンバーを右クリック（プロフィール／戦闘力）、または `/help command:<名前>` で詳細を表示できます。",
+    "staffBadge": "🛡️ *スタッフ表示有効：Mod Pro・管理・`/admin health`・スタッフガイドを表示中。*",
+    "buttons": {
+      "open": "開く",
+      "discover": "詳しく見る",
+      "home": "ホーム",
+      "guide": "関連ガイド",
+      "prevGuide": "前のガイド",
+      "nextGuide": "次のガイド",
+      "category": "カテゴリ"
+    },
+    "pillars": {
+      "rpg": "⚔️ **RPG・対戦・アリーナ**\n└ `/rpg` · `/tower` · `/gravity` · `/budokai` · `/duel` · `/arena`",
+      "events": "☄️ **イベント・種族戦・ガチャ**\n└ `/raid` · `/dragonballs` · `/race-war` · `/capsule-pull` · `/chamber`",
+      "wiki": "📜 **百科事典・正史・PWS**\n└ `/ask` · `/wiki` · `/canon` · `/pws` · `/vs` · `/databooks` · *右クリック*",
+      "profil": "⚡ **プロフィール・経済・ボイス**\n└ `/profil` · `/daily` · `/quetes` · `/fusion` · `/voc` · `/ticket`"
+    },
     "docFooter": "Shenron 対話型ドキュメント · /help command:<名前>",
     "commandNotFound": "コマンド `/{name}` が見つからないか、スタッフ専用です。",
     "commandUsageLabel": "構文・サブコマンド",

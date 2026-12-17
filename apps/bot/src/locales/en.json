@@ -131,10 +131,27 @@
   },
   "help": {
     "title": "Shenron help center",
-    "intro": "Welcome, warrior! Pick a command category or open a full documentation guide below.",
+    "intro": "Welcome, warrior! Jump into any server pillar in one click or open a full guide below.",
     "placeholder": "Choose a command category…",
     "docPlaceholder": "Read a documentation guide…",
-    "whatsNewBanner": "> ✨ **What's new:** `/rpg` (Single Webhook), `/tower`, `/gravity`, `/pws`, `/vs`, `/raid`, `/capsule-pull`, `/voc`, Beerus Tickets v2 & Separated Logs\n> 💡 *Run `/help command:<name>` for full command docs or pick a Guide below.*",
+    "whatsNewBanner": "✨ **Spotlight — What's new in Shenron**\n`/rpg` Chronicles · `/gravity` · `/tower` · `/budokai` (DBZ AI) · `/arena` Blitz · **Right-click** (Canon / Profile / Scouter)",
+    "tipLine": "💡 **Tip:** **Right-click** any message (*Check canon*) or member (*Profile / Scouter*), or run `/help command:<name>` for full command docs.",
+    "staffBadge": "🛡️ *Staff view active: Mod Pro, Administration, `/admin health` and Staff Guide unlocked.*",
+    "buttons": {
+      "open": "Open",
+      "discover": "Explore",
+      "home": "Home",
+      "guide": "Related guide",
+      "prevGuide": "Previous guide",
+      "nextGuide": "Next guide",
+      "category": "Category"
+    },
+    "pillars": {
+      "rpg": "⚔️ **RPG, Combat & Arena**\n└ `/rpg` · `/tower` · `/gravity` · `/budokai` · `/duel` · `/arena`",
+      "events": "☄️ **Events, Race War & Gacha**\n└ `/raid` · `/dragonballs` · `/race-war` · `/capsule-pull` · `/chamber`",
+      "wiki": "📜 **Encyclopedia, Canon & PWS**\n└ `/ask` · `/wiki` · `/canon` · `/pws` · `/vs` · `/databooks` · *Right-click*",
+      "profil": "⚡ **Profile, Economy & Voice**\n└ `/profil` · `/daily` · `/quetes` · `/fusion` · `/voc` · `/ticket`"
+    },
     "docFooter": "Shenron interactive docs · /help command:<name>",
     "commandNotFound": "Command `/{name}` not found or restricted to staff.",
     "commandUsageLabel": "Syntax & subcommands",
