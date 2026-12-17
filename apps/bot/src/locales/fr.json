@@ -216,6 +216,10 @@
     },
     "voice": {
       "required": "Rejoins d'abord un salon vocal, puis relance la commande : l'Arène se joue à plusieurs, dans le vocal."
+    },
+    "actions": {
+      "quickplay": "Jouer en Arène Blitz (5 manches)",
+      "web": "Ouvrir les jeux sur dragonballfr.com"
     }
   }
 }

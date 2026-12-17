@@ -18,6 +18,7 @@ import {
   ButtonStyle,
   EmbedBuilder,
   MessageFlags,
+  PermissionFlagsBits,
   StringSelectMenuBuilder,
   type ButtonInteraction,
   type CommandInteraction,
@@ -27,6 +28,7 @@ import {
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { userTransformer } from "~/lib/slash-user";
+import { logger } from "~/lib/logger";
 import { LevelService } from "~/services/LevelService";
 import { EconomyService } from "~/services/EconomyService";
 import { GameRewardService } from "~/services/GameRewardService";
@@ -52,7 +54,7 @@ import { SHENRON_THEME } from "~/lib/embeds";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { randomInt } from "~/lib/xp";
 
-interface ActiveDuelSession {
+export interface ActiveDuelSession {
   id: string;
   mode: "solo" | "fusion";
   fighterA: BudokaiFighter;
@@ -67,21 +69,64 @@ interface ActiveDuelSession {
   finished: boolean;
 }
 
-interface ActiveTournament {
+export interface TournamentParticipant {
   id: string;
+  name: string;
+  race: RaceId | null;
+  isAi?: boolean;
+}
+
+export interface ActiveTournament {
+  id: string;
+  guildId: string;
   hostId: string;
   maxSlots: number;
-  participants: Array<{ id: string; name: string; race: RaceId | null }>;
+  participants: TournamentParticipant[];
   bets: Record<string, { bettorId: string; pickId: string; amount: number }>;
   started: boolean;
   finished: boolean;
+  cancelled: boolean;
   matches: BudokaiMatch[];
-  champion: { id: string; name: string } | null;
+  champion: { id: string; name: string; isAi?: boolean } | null;
 }
 
-const activeDuels = new Map<string, ActiveDuelSession>();
-let activeTournament: ActiveTournament | null = null;
+const AI_ROSTER: readonly TournamentParticipant[] = [
+  { id: "ai-vegeta", name: "Vegeta (IA)", race: "saiyan", isAi: true },
+  { id: "ai-piccolo", name: "Piccolo (IA)", race: "namek", isAi: true },
+  { id: "ai-gohan", name: "Gohan Ultime (IA)", race: "saiyan", isAi: true },
+  { id: "ai-freezer", name: "Freezer Doré (IA)", race: "mutant", isAi: true },
+  { id: "ai-cell", name: "Cell Parfait (IA)", race: "cyborg", isAi: true },
+  { id: "ai-trunks", name: "Trunks du Futur (IA)", race: "saiyan", isAi: true },
+  { id: "ai-boo", name: "Majin Boo (IA)", race: "majin", isAi: true },
+  { id: "ai-krilin", name: "Krilin (IA)", race: "humain", isAi: true },
+];
+
+export const activeDuels = new Map<string, ActiveDuelSession>();
+export const activeTournaments = new Map<string, ActiveTournament>();
 const MAX_DUEL_STAKE = 5_000;
+export const TOURNAMENT_BET_AMOUNT = 250;
+
+export function getBudokaiStats() {
+  return {
+    activeDuels: activeDuels.size,
+    activeTournaments: [...activeTournaments.values()].filter((t) => !t.finished && !t.cancelled)
+      .length,
+  };
+}
+
+function isHostOrAdmin(
+  interaction: ButtonInteraction | CommandInteraction,
+  hostId: string,
+): boolean {
+  if (interaction.user.id === hostId) return true;
+  if (
+    interaction.inCachedGuild() &&
+    interaction.member.permissions.has(PermissionFlagsBits.Administrator)
+  ) {
+    return true;
+  }
+  return false;
+}
 
 @Discord()
 @Bot("shenron")
@@ -109,8 +154,13 @@ export class BudokaiCommands {
     await interaction.deferReply();
     const state = await this.raceWar.getState();
     const ranked = rankRaceWarFactions(state);
-    const buf = await renderRaceWarCard(state);
-    const file = new AttachmentBuilder(buf, { name: `racewar-${state.weekKey}.png` });
+    let file: AttachmentBuilder | null = null;
+    try {
+      const buf = await renderRaceWarCard(state);
+      file = new AttachmentBuilder(buf, { name: `racewar-${state.weekKey}.png` });
+    } catch (err) {
+      logger.warn({ err }, "race-war: canvas render fallback to embed");
+    }
 
     const embed = new EmbedBuilder()
       .setColor(SHENRON_THEME.gold)
@@ -130,10 +180,11 @@ export class BudokaiCommands {
           ),
         ].join("\n"),
       )
-      .setImage(`attachment://racewar-${state.weekKey}.png`)
       .setFooter({ text: "Choisis ta race via /race · dragonballfr.com" });
 
-    await interaction.editReply({ embeds: [embed], files: [file] });
+    if (file) embed.setImage(`attachment://racewar-${state.weekKey}.png`);
+
+    await interaction.editReply({ embeds: [embed], files: file ? [file] : [] });
   }
 
   // ─── 2. /duel — Combat Budokai PvP / IA + Classement ELO ────────────────
@@ -209,12 +260,13 @@ export class BudokaiCommands {
     }
 
     const wager = opponent ? Math.min(MAX_DUEL_STAKE, Math.max(0, stake ?? 0)) : 0;
+    const [userA, userB] = await Promise.all([
+      this.levels.getUser(interaction.user.id).catch(() => undefined),
+      opponent ? this.levels.getUser(opponent.id).catch(() => undefined) : Promise.resolve(null),
+    ]);
+
     if (wager > 0 && opponent) {
-      const [balA, balB] = await Promise.all([
-        this.levels.getUser(interaction.user.id),
-        this.levels.getUser(opponent.id),
-      ]);
-      if ((balA?.zeni ?? 0) < wager || (balB?.zeni ?? 0) < wager) {
+      if ((userA?.zeni ?? 0) < wager || (userB?.zeni ?? 0) < wager) {
         await interaction.editReply({
           content: `Les deux combattants doivent posséder au moins **${formatZeni(wager, "fr")}** pour miser cette somme.`,
         });
@@ -222,8 +274,6 @@ export class BudokaiCommands {
       }
     }
 
-    const userA = await this.levels.getUser(interaction.user.id);
-    const userB = opponent ? await this.levels.getUser(opponent.id) : null;
     const fighterA = createBudokaiFighter({
       id: interaction.user.id,
       name: interaction.user.displayName ?? interaction.user.username,
@@ -309,8 +359,8 @@ export class BudokaiCommands {
     const [synA, synB, userA, userB] = await Promise.all([
       this.fusionSynergy.getState(myFusion.pairKey),
       this.fusionSynergy.getState(oppFusion.pairKey),
-      this.levels.getUser(interaction.user.id),
-      this.levels.getUser(opponent.id),
+      this.levels.getUser(interaction.user.id).catch(() => undefined),
+      this.levels.getUser(opponent.id).catch(() => undefined),
     ]);
     const rankA = resolveFusionRank(synA.points).current;
     const rankB = resolveFusionRank(synB.points).current;
@@ -358,16 +408,21 @@ export class BudokaiCommands {
     const fLine = (f: BudokaiFighter) =>
       `**${f.name}** — ❤️ **${f.hp}/${f.maxHp}** · ⚡ **${f.ki}% Ki**`;
 
-    const buf = await renderBudokaiDuelCard({
-      mode: s.mode,
-      turn: s.turn,
-      stake: s.stake,
-      fighterA: s.fighterA,
-      fighterB: s.fighterB,
-      lastLine: s.log.at(-1) ?? "Le combat commence !",
-      finished: s.finished,
-    });
-    const file = new AttachmentBuilder(buf, { name: `duel-${s.id}-t${s.turn}.png` });
+    let file: AttachmentBuilder | null = null;
+    try {
+      const buf = await renderBudokaiDuelCard({
+        mode: s.mode,
+        turn: s.turn,
+        stake: s.stake,
+        fighterA: s.fighterA,
+        fighterB: s.fighterB,
+        lastLine: s.log.at(-1) ?? "Le combat commence !",
+        finished: s.finished,
+      });
+      file = new AttachmentBuilder(buf, { name: `duel-${s.id}-t${s.turn}.png` });
+    } catch (err) {
+      logger.warn({ err, duelId: s.id }, "duel: canvas render fallback to embed");
+    }
 
     const embed = new EmbedBuilder()
       .setColor(s.finished ? SHENRON_THEME.gold : SHENRON_THEME.orange)
@@ -384,10 +439,11 @@ export class BudokaiCommands {
           ...s.log.slice(-4).map((l) => `> ${l}`),
         ].join("\n"),
       )
-      .setImage(`attachment://${file.name}`)
       .setFooter({
         text: "Garde bloque Frappe · Vague brise Garde · Ultime à 100 % Ki",
       });
+
+    if (file) embed.setImage(`attachment://${file.name}`);
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
@@ -427,7 +483,7 @@ export class BudokaiCommands {
         ),
       );
     }
-    return { embeds: [embed], files: [file], components: rows };
+    return { attachments: [], embeds: [embed], files: file ? [file] : [], components: rows };
   }
 
   @ButtonComponent({ id: /^bduel:[a-z0-9-]+:(strike|blast|guard|ultimate|senzu)$/ })
@@ -450,16 +506,26 @@ export class BudokaiCommands {
       return;
     }
 
+    // Determine whether this click resolves the turn so we acknowledge within Discord's 3s window.
+    const willResolve = s.fighterB.isBot || (isA ? s.moveB !== null : s.moveA !== null);
+
     if (move === "senzu") {
-      const count = await this.rewardsProg.getSenzuCount(interaction.user.id);
+      if (willResolve) {
+        await interaction.deferUpdate();
+      } else {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      }
+      const count = await this.rewardsProg.getSenzuCount(interaction.user.id).catch(() => 0);
       if (count <= 0) {
-        await interaction.reply({
-          content: "Tu n'as aucun Haricot Senzu en réserve (`/daily`) !",
-          flags: MessageFlags.Ephemeral,
-        });
+        const text = "Tu n'as aucun Haricot Senzu en réserve (`/daily`) !";
+        if (willResolve) {
+          await interaction.followUp({ content: text, flags: MessageFlags.Ephemeral });
+        } else {
+          await interaction.editReply({ content: text });
+        }
         return;
       }
-      await this.rewardsProg.addSenzu(interaction.user.id, -1);
+      await this.rewardsProg.addSenzu(interaction.user.id, -1).catch(() => null);
     }
 
     if (isA) s.moveA = move;
@@ -470,11 +536,18 @@ export class BudokaiCommands {
     }
 
     if (!s.moveA || !s.moveB) {
-      await interaction.reply({
-        content: "✅ Coup verrouillé ! En attente de l'adversaire…",
-        flags: MessageFlags.Ephemeral,
-      });
+      const waitMsg = "✅ Coup verrouillé ! En attente de l'adversaire…";
+      if (interaction.deferred) {
+        await interaction.editReply({ content: waitMsg });
+      } else {
+        await interaction.reply({ content: waitMsg, flags: MessageFlags.Ephemeral });
+      }
       return;
+    }
+
+    // Always deferUpdate BEFORE running multi-step DB/API settlement calls!
+    if (!interaction.deferred) {
+      await interaction.deferUpdate();
     }
 
     const res = resolveBudokaiTurn(s.fighterA, s.moveA, s.fighterB, s.moveB);
@@ -488,7 +561,6 @@ export class BudokaiCommands {
       await this.settleFinishedDuel(s, res.winnerId);
     }
 
-    await interaction.deferUpdate();
     await interaction.editReply(await this.buildDuelPayload(s));
   }
 
@@ -513,37 +585,45 @@ export class BudokaiCommands {
     }
 
     if (s.mode === "solo" && !s.fighterB.isBot && winUsers[0] && loseUsers[0]) {
-      const elo = await this.raceWar.recordDuelResult(
-        { id: winUsers[0], name: winFighter.name },
-        { id: loseUsers[0], name: loseFighter.name },
-      );
-      s.log.push(
-        `🏆 **${winFighter.name}** remporte le duel ! (+**${elo.delta} ELO** → **${elo.winnerElo}**)`,
-      );
+      const elo = await this.raceWar
+        .recordDuelResult(
+          { id: winUsers[0], name: winFighter.name },
+          { id: loseUsers[0], name: loseFighter.name },
+        )
+        .catch(() => null);
+      if (elo) {
+        s.log.push(
+          `🏆 **${winFighter.name}** remporte le duel ! (+**${elo.delta} ELO** → **${elo.winnerElo}**)`,
+        );
+      } else {
+        s.log.push(`🏆 **${winFighter.name}** remporte le duel !`);
+      }
     } else {
       s.log.push(`🏆 **${winFighter.name}** remporte la victoire !`);
     }
 
-    for (const uid of winUsers) {
-      await this.eco
-        .creditZeni(uid, s.mode === "fusion" ? 400 : 250, {
-          kind: "game",
-          source: "game",
-          propagateFusion: false,
-        })
-        .catch(() => {});
-      await this.gameRewards
-        .grantGameXp({ userId: uid, outcome: "win", game: "budokai_duel" })
-        .catch(() => {});
-      await this.events.recordWeeklyProgress("gamesWon", 1, uid).catch(() => {});
-      const u = await this.levels.getUser(uid);
-      await this.raceWar.addRacePoints(u?.race as RaceId | null, uid, 40).catch(() => {});
-    }
-    for (const uid of loseUsers) {
-      await this.gameRewards
-        .grantGameXp({ userId: uid, outcome: "play", game: "budokai_duel" })
-        .catch(() => {});
-    }
+    await Promise.all([
+      ...winUsers.map(async (uid) => {
+        await this.eco
+          .creditZeni(uid, s.mode === "fusion" ? 400 : 250, {
+            kind: "game",
+            source: "game",
+            propagateFusion: false,
+          })
+          .catch(() => {});
+        await this.gameRewards
+          .grantGameXp({ userId: uid, outcome: "win", game: "budokai_duel" })
+          .catch(() => {});
+        await this.events.recordWeeklyProgress("gamesWon", 1, uid).catch(() => {});
+        const u = await this.levels.getUser(uid).catch(() => undefined);
+        await this.raceWar.addRacePoints(u?.race as RaceId | null, uid, 40).catch(() => {});
+      }),
+      ...loseUsers.map((uid) =>
+        this.gameRewards
+          .grantGameXp({ userId: uid, outcome: "play", game: "budokai_duel" })
+          .catch(() => {}),
+      ),
+    ]);
   }
 
   // ─── 4. /budokai (FR: /tournoi) — Tenkaichi Budokai automatisé + Paris ──
@@ -571,119 +651,194 @@ export class BudokaiCommands {
     interaction: CommandInteraction,
   ) {
     await interaction.deferReply();
+    const guildKey = interaction.guildId ?? "global";
+    const existing = activeTournaments.get(guildKey);
+    const hasOpenTournament = Boolean(existing && !existing.finished && !existing.cancelled);
 
-    if (
-      !activeTournament ||
-      activeTournament.finished ||
-      action === "open4" ||
-      action === "open8"
-    ) {
-      if (action === "view" && (!activeTournament || activeTournament.finished)) {
+    if (action === "view") {
+      if (!existing || existing.cancelled) {
         await interaction.editReply({
           content:
             "Aucun Tenkaichi Budokai en cours ! Utilise `/tournoi action:open4` ou `open8` pour ouvrir les inscriptions.",
         });
         return;
       }
-      const maxSlots = action === "open4" ? 4 : 8;
-      const hostUser = await this.levels.getUser(interaction.user.id);
-      activeTournament = {
-        id: `tourn-${Date.now().toString(36)}`,
-        hostId: interaction.user.id,
-        maxSlots,
-        participants: [
-          {
-            id: interaction.user.id,
-            name: interaction.user.displayName ?? interaction.user.username,
-            race: (hostUser?.race as RaceId | null) ?? null,
-          },
-        ],
-        bets: {},
-        started: false,
-        finished: false,
-        matches: [],
-        champion: null,
-      };
+      await interaction.editReply(await this.buildTournamentPayload(existing));
+      return;
     }
 
-    await interaction.editReply(await this.buildTournamentPayload(activeTournament));
+    // Never silently destroy an active tournament and eat players' bets!
+    if (hasOpenTournament && existing) {
+      await interaction.editReply({
+        ...(await this.buildTournamentPayload(existing)),
+        content:
+          "Un Tenkaichi Budokai est déjà ouvert ! Rejoins-le, complète-le avec l'IA ou annule-le si tu en es l'hôte.",
+      });
+      return;
+    }
+
+    const maxSlots = action === "open4" ? 4 : 8;
+    const hostUser = await this.levels.getUser(interaction.user.id).catch(() => undefined);
+    const tournament: ActiveTournament = {
+      id: `tourn-${Date.now().toString(36)}-${randomInt(10, 99)}`,
+      guildId: guildKey,
+      hostId: interaction.user.id,
+      maxSlots,
+      participants: [
+        {
+          id: interaction.user.id,
+          name: interaction.user.displayName ?? interaction.user.username,
+          race: (hostUser?.race as RaceId | null) ?? null,
+        },
+      ],
+      bets: {},
+      started: false,
+      finished: false,
+      cancelled: false,
+      matches: [],
+      champion: null,
+    };
+    activeTournaments.set(guildKey, tournament);
+
+    await interaction.editReply(await this.buildTournamentPayload(tournament));
+  }
+
+  private findTournamentById(id: string): ActiveTournament | undefined {
+    for (const t of activeTournaments.values()) {
+      if (t.id === id) return t;
+    }
+    return undefined;
   }
 
   private async buildTournamentPayload(t: ActiveTournament) {
-    const buf = await renderTournamentBracketCard({
-      title: `Tenkaichi Budokai (${t.maxSlots} combattants)`,
-      participants: t.participants,
-      matches: t.matches,
-      championName: t.champion?.name ?? null,
-    });
-    const file = new AttachmentBuilder(buf, { name: `budokai-${t.id}.png` });
+    let file: AttachmentBuilder | null = null;
+    try {
+      const buf = await renderTournamentBracketCard({
+        title: `Tenkaichi Budokai (${t.maxSlots} combattants)`,
+        participants: t.participants,
+        matches: t.matches,
+        championName: t.champion?.name ?? null,
+      });
+      file = new AttachmentBuilder(buf, { name: `budokai-${t.id}.png` });
+    } catch (err) {
+      logger.warn({ err, tournamentId: t.id }, "budokai: bracket canvas fallback to embed");
+    }
+
+    const betCount = Object.keys(t.bets).length;
+    let description: string;
+    if (t.cancelled) {
+      description =
+        "Tournoi annulé par l'hôte ou un administrateur. Tous les paris placés ont été intégralement remboursés.";
+    } else if (t.finished) {
+      const champLabel = t.champion
+        ? t.champion.isAi
+          ? `**${t.champion.name}**`
+          : `<@${t.champion.id}> (**${t.champion.name}**)`
+        : "Aucun";
+      const winners = Object.values(t.bets).filter((b) => b.pickId === t.champion?.id);
+      const matchLines = t.matches.slice(-7).map((m) => {
+        const prefix =
+          m.round === Math.max(...t.matches.map((x) => x.round)) ? "FINALE" : `T${m.round}`;
+        return `• **[${prefix}]** ${m.fighterA.name} vs ${m.fighterB.name} → **${m.summary}**`;
+      });
+      description = [
+        `👑 **Vainqueur : ${champLabel}**${t.champion && !t.champion.isAi ? ` (+**${formatZeni(1_500, "fr")}** + XP !)` : ""}`,
+        winners.length > 0
+          ? `🎟️ Parieurs gagnants (×2) : ${winners.map((w) => `<@${w.bettorId}>`).join(", ")}`
+          : betCount > 0
+            ? "🎟️ Aucun parieur n'avait misé sur le champion cette fois !"
+            : "",
+        "",
+        "**Résumé des combats :**",
+        ...matchLines,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    } else {
+      description = [
+        `Hôte : <@${t.hostId}> · Inscrits : **${t.participants.map((p) => p.name).join(" · ")}**`,
+        `Paris spectateurs : **${betCount}** pari(s) placé(s) (${formatZeni(TOURNAMENT_BET_AMOUNT, "fr")} chacun, gain ×2).`,
+        "Clique sur **Rejoindre**, complète avec des **combattants IA DBZ**, parie sur ton favori ou **Lance le Tournoi** dès 2+ inscrits !",
+      ].join("\n");
+    }
 
     const embed = new EmbedBuilder()
-      .setColor(t.finished ? SHENRON_THEME.gold : SHENRON_THEME.orange)
-      .setTitle(`🏟️ TENKAICHI BUDOKAI (${t.participants.length}/${t.maxSlots})`)
-      .setDescription(
-        t.finished
-          ? `👑 **Vainqueur : <@${t.champion?.id}>** (+**${formatZeni(1_500, "fr")}** + Gloire du Budokai !)\n` +
-              `Les parieurs gagnants ont reçu **×2 leur mise** !`
-          : [
-              `Inscrits : **${t.participants.map((p) => p.name).join(" · ")}**`,
-              `Paris spectateurs : **${Object.keys(t.bets).length}** pari(s) placé(s) (200 Ƶ chacun).`,
-              "Clique sur **Rejoindre** pour entrer sur le tatami, **Parier** sur le favori, ou **Lancer** dès 2+ inscrits !",
-            ].join("\n"),
+      .setColor(
+        t.cancelled
+          ? SHENRON_THEME.majinRed
+          : t.finished
+            ? SHENRON_THEME.gold
+            : SHENRON_THEME.orange,
       )
-      .setImage(`attachment://budokai-${t.id}.png`);
+      .setTitle(
+        t.cancelled
+          ? "🏟️ TENKAICHI BUDOKAI (ANNULÉ)"
+          : `🏟️ TENKAICHI BUDOKAI (${t.participants.length}/${t.maxSlots})`,
+      )
+      .setDescription(description);
 
+    if (file) embed.setImage(`attachment://budokai-${t.id}.png`);
+
+    const closed = t.finished || t.started || t.cancelled;
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(`tourn:join:${t.id}`)
         .setLabel(`Rejoindre (${t.participants.length}/${t.maxSlots})`)
         .setEmoji("🥊")
         .setStyle(ButtonStyle.Primary)
-        .setDisabled(t.finished || t.started || t.participants.length >= t.maxSlots),
+        .setDisabled(closed || t.participants.length >= t.maxSlots),
+      new ButtonBuilder()
+        .setCustomId(`tourn:fill:${t.id}`)
+        .setLabel("Compléter IA DBZ")
+        .setEmoji("🤖")
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(closed || t.participants.length >= t.maxSlots),
       new ButtonBuilder()
         .setCustomId(`tourn:start:${t.id}`)
         .setLabel("Lancer le Tournoi")
         .setEmoji("🔥")
         .setStyle(ButtonStyle.Success)
-        .setDisabled(t.finished || t.started || t.participants.length < 2),
+        .setDisabled(closed || t.participants.length < 2),
+      new ButtonBuilder()
+        .setCustomId(`tourn:cancel:${t.id}`)
+        .setLabel("Annuler")
+        .setEmoji("✖️")
+        .setStyle(ButtonStyle.Danger)
+        .setDisabled(closed),
     );
 
     const components: Array<
       ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>
     > = [row];
-    if (!t.finished && !t.started && t.participants.length >= 1) {
+    if (!closed && t.participants.length >= 1) {
       const betMenu = new StringSelectMenuBuilder()
         .setCustomId(`tourn:betpick:${t.id}`)
-        .setPlaceholder("🎟️ Parier 250 Ƶ sur un combattant (gain ×2)...")
+        .setPlaceholder(`🎟️ Parier ${TOURNAMENT_BET_AMOUNT} Ƶ sur un combattant (gain ×2)...`)
         .addOptions(
           t.participants.slice(0, 25).map((p, i) => ({
             label: `#${i + 1} ${p.name.slice(0, 80)}`,
-            description: "Miser 250 Ƶ sur sa victoire au Budokai (gain 500 Ƶ)",
+            description: `Miser ${TOURNAMENT_BET_AMOUNT} Ƶ sur sa victoire au Budokai (gain ${TOURNAMENT_BET_AMOUNT * 2} Ƶ)`,
             value: p.id,
           })),
         );
       components.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(betMenu));
     }
 
-    return { embeds: [embed], files: [file], components };
+    return { attachments: [], embeds: [embed], files: file ? [file] : [], components };
   }
 
   @SelectMenuComponent({ id: /^tourn:betpick:[a-z0-9-]+$/ })
   async onTournamentBetPick(interaction: StringSelectMenuInteraction) {
     const id = interaction.customId.slice("tourn:betpick:".length);
-    if (
-      !activeTournament ||
-      activeTournament.id !== id ||
-      activeTournament.finished ||
-      activeTournament.started
-    ) {
+    const t = this.findTournamentById(id);
+    if (!t || t.finished || t.started || t.cancelled) {
       await interaction.reply({
         content: "Les paris sont fermés pour ce tournoi.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
-    if (activeTournament.bets[interaction.user.id]) {
+    if (t.bets[interaction.user.id]) {
       await interaction.reply({
         content: "Tu as déjà placé un pari sur ce tournoi !",
         flags: MessageFlags.Ephemeral,
@@ -691,7 +846,7 @@ export class BudokaiCommands {
       return;
     }
     const pickId = interaction.values[0];
-    const pick = activeTournament.participants.find((p) => p.id === pickId);
+    const pick = t.participants.find((p) => p.id === pickId);
     if (!pick) {
       await interaction.reply({
         content: "Combattant introuvable.",
@@ -699,103 +854,183 @@ export class BudokaiCommands {
       });
       return;
     }
-    const paid = await this.eco.removeZeni(interaction.user.id, 250);
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const paid = await this.eco
+      .removeZeni(interaction.user.id, TOURNAMENT_BET_AMOUNT)
+      .catch(() => false);
     if (!paid) {
-      await interaction.reply({
-        content: "Il te faut au moins **250 Ƶ** pour parier.",
-        flags: MessageFlags.Ephemeral,
+      await interaction.editReply({
+        content: `Il te faut au moins **${formatZeni(TOURNAMENT_BET_AMOUNT, "fr")}** pour parier.`,
       });
       return;
     }
-    activeTournament.bets[interaction.user.id] = {
+    t.bets[interaction.user.id] = {
       bettorId: interaction.user.id,
       pickId: pick.id,
-      amount: 250,
+      amount: TOURNAMENT_BET_AMOUNT,
     };
-    await interaction.reply({
-      content: `🎟️ Pari de **250 Ƶ** verrouillé sur **${pick.name}** ! (Gain **500 Ƶ** s'il remporte le Tenkaichi Budokai !)`,
-      flags: MessageFlags.Ephemeral,
+    await interaction.editReply({
+      content: `🎟️ Pari de **${formatZeni(TOURNAMENT_BET_AMOUNT, "fr")}** verrouillé sur **${pick.name}** ! (Gain **${formatZeni(TOURNAMENT_BET_AMOUNT * 2, "fr")}** s'il remporte le Tenkaichi Budokai !)`,
     });
+    // Refresh the public tournament card so the live bet count updates.
+    if (interaction.message?.editable) {
+      const refreshed = await this.buildTournamentPayload(t).catch(() => null);
+      if (refreshed) await interaction.message.edit(refreshed).catch(() => {});
+    }
   }
 
-  @ButtonComponent({ id: /^tourn:(join|bet|start):[a-z0-9-]+$/ })
+  @ButtonComponent({ id: /^tourn:(join|fill|bet|start|cancel):[a-z0-9-]+$/ })
   async onTournamentAction(interaction: ButtonInteraction) {
     const [, act, id] = interaction.customId.split(":");
-    if (!activeTournament || activeTournament.id !== id || activeTournament.finished) {
+    const t = id ? this.findTournamentById(id) : undefined;
+    if (!t || t.finished || t.cancelled) {
       await interaction.reply({
         content: "Ce tournoi est terminé.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
+    if (t.started) {
+      await interaction.reply({
+        content: "Ce tournoi est déjà en cours de résolution !",
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
 
     if (act === "join") {
-      if (activeTournament.participants.some((p) => p.id === interaction.user.id)) {
+      if (t.participants.some((p) => p.id === interaction.user.id)) {
         await interaction.reply({
           content: "Tu es déjà inscrit sur le tatami !",
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
-      if (activeTournament.participants.length >= activeTournament.maxSlots) {
+      if (t.participants.length >= t.maxSlots) {
         await interaction.reply({
           content: "Le tournoi est complet !",
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
-      const u = await this.levels.getUser(interaction.user.id);
-      activeTournament.participants.push({
+      await interaction.deferUpdate();
+      const u = await this.levels.getUser(interaction.user.id).catch(() => undefined);
+      t.participants.push({
         id: interaction.user.id,
         name: interaction.user.displayName ?? interaction.user.username,
         race: (u?.race as RaceId | null) ?? null,
       });
+      await interaction.editReply(await this.buildTournamentPayload(t));
+      return;
+    }
+
+    if (act === "fill") {
+      if (!isHostOrAdmin(interaction, t.hostId)) {
+        await interaction.reply({
+          content:
+            "Seul l'hôte du tournoi ou un administrateur peut compléter le tableau avec l'IA.",
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+      if (t.participants.length >= t.maxSlots) {
+        await interaction.reply({
+          content: "Le tournoi est déjà complet !",
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
       await interaction.deferUpdate();
-      await interaction.editReply(await this.buildTournamentPayload(activeTournament));
+      const existingIds = new Set(t.participants.map((p) => p.id));
+      for (const ai of AI_ROSTER) {
+        if (t.participants.length >= t.maxSlots) break;
+        if (!existingIds.has(ai.id)) {
+          t.participants.push({ ...ai });
+          existingIds.add(ai.id);
+        }
+      }
+      await interaction.editReply(await this.buildTournamentPayload(t));
+      return;
+    }
+
+    if (act === "cancel") {
+      if (!isHostOrAdmin(interaction, t.hostId)) {
+        await interaction.reply({
+          content: "Seul l'hôte du tournoi ou un administrateur peut annuler ce tournoi.",
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+      await interaction.deferUpdate();
+      t.cancelled = true;
+      await Promise.all(
+        Object.values(t.bets).map((bet) =>
+          this.eco
+            .creditZeni(bet.bettorId, bet.amount, {
+              kind: "stake",
+              source: "game",
+              propagateFusion: false,
+            })
+            .catch(() => {}),
+        ),
+      );
+      await interaction.editReply(await this.buildTournamentPayload(t));
       return;
     }
 
     if (act === "bet") {
-      if (activeTournament.bets[interaction.user.id]) {
+      if (t.bets[interaction.user.id]) {
         await interaction.reply({
           content: "Tu as déjà parié sur ce tournoi !",
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
-      const u = await this.levels.getUser(interaction.user.id);
-      if ((u?.zeni ?? 0) < 200) {
-        await interaction.reply({
-          content: "Il te faut au moins **200 Ƶ** pour parier.",
-          flags: MessageFlags.Ephemeral,
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const paid = await this.eco
+        .removeZeni(interaction.user.id, TOURNAMENT_BET_AMOUNT)
+        .catch(() => false);
+      if (!paid) {
+        await interaction.editReply({
+          content: `Il te faut au moins **${formatZeni(TOURNAMENT_BET_AMOUNT, "fr")}** pour parier.`,
         });
         return;
       }
-      const pick =
-        activeTournament.participants[randomInt(0, activeTournament.participants.length - 1)]!;
-      await this.eco.removeZeni(interaction.user.id, 200).catch(() => false);
-      activeTournament.bets[interaction.user.id] = {
+      const pick = t.participants[randomInt(0, t.participants.length - 1)]!;
+      t.bets[interaction.user.id] = {
         bettorId: interaction.user.id,
         pickId: pick.id,
-        amount: 200,
+        amount: TOURNAMENT_BET_AMOUNT,
       };
-      await interaction.reply({
-        content: `🎟️ Pari de **200 Ƶ** placé sur **${pick.name}** ! (Gain **×2** s'il remporte le Budokai !)`,
-        flags: MessageFlags.Ephemeral,
+      await interaction.editReply({
+        content: `🎟️ Pari de **${formatZeni(TOURNAMENT_BET_AMOUNT, "fr")}** placé sur **${pick.name}** ! (Gain **×2** s'il remporte le Budokai !)`,
       });
       return;
     }
 
     if (act === "start") {
-      if (activeTournament.participants.length < 2) {
+      if (t.participants.length < 2) {
         await interaction.reply({
-          content: "Il faut au moins 2 combattants !",
+          content:
+            "Il faut au moins 2 combattants ! Clique sur **Compléter IA DBZ** si tu joues seul.",
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
-      activeTournament.started = true;
-      let pool = [...activeTournament.participants];
+      if (t.participants.length < t.maxSlots && !isHostOrAdmin(interaction, t.hostId)) {
+        await interaction.reply({
+          content: "Seul l'hôte (ou un admin) peut lancer le tournoi avant qu'il ne soit complet.",
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+
+      // Acknowledge immediately BEFORE simulating + settling DB/API rewards!
+      t.started = true;
+      await interaction.deferUpdate();
+
+      let pool = [...t.participants];
       let round = 1;
       while (pool.length > 1) {
         const nextRound: typeof pool = [];
@@ -806,16 +1041,17 @@ export class BudokaiCommands {
             nextRound.push(a);
             continue;
           }
-          const fa = createBudokaiFighter({ id: a.id, name: a.name, race: a.race });
-          const fb = createBudokaiFighter({ id: b.id, name: b.name, race: b.race });
+          const fa = createBudokaiFighter({ id: a.id, name: a.name, race: a.race, isBot: a.isAi });
+          const fb = createBudokaiFighter({ id: b.id, name: b.name, race: b.race, isBot: b.isAi });
           let winnerId: string | null = null;
-          for (let t = 0; t < 15 && !winnerId; t++) {
+          for (let turn = 0; turn < 15 && !winnerId; turn++) {
             const res = resolveBudokaiTurn(fa, chooseAiMove(fa), fb, chooseAiMove(fb));
             if (res.finished) winnerId = res.winnerId ?? (fa.hp >= fb.hp ? fa.id : fb.id);
           }
+          if (!winnerId) winnerId = fa.hp >= fb.hp ? fa.id : fb.id;
           const finalWinner = winnerId === b.id ? b : a;
           nextRound.push(finalWinner);
-          activeTournament.matches.push({
+          t.matches.push({
             round,
             fighterA: { id: a.id, name: a.name },
             fighterB: { id: b.id, name: b.name },
@@ -827,39 +1063,56 @@ export class BudokaiCommands {
         round++;
       }
 
-      activeTournament.champion = pool[0] ? { id: pool[0].id, name: pool[0].name } : null;
-      activeTournament.finished = true;
+      t.champion = pool[0] ? { id: pool[0].id, name: pool[0].name, isAi: pool[0].isAi } : null;
+      t.finished = true;
 
-      if (activeTournament.champion) {
-        await this.eco
-          .creditZeni(activeTournament.champion.id, 1_500, {
-            kind: "game",
-            source: "game",
-            propagateFusion: false,
-          })
-          .catch(() => {});
-        await this.gameRewards
-          .grantGameXp({
-            userId: activeTournament.champion.id,
-            outcome: "win",
-            game: "budokai_tournament",
-          })
-          .catch(() => {});
-        for (const bet of Object.values(activeTournament.bets)) {
-          if (bet.pickId === activeTournament.champion.id) {
-            await this.eco
-              .creditZeni(bet.bettorId, bet.amount * 2, {
-                kind: "stake",
+      if (t.champion) {
+        const settlements: Promise<unknown>[] = [];
+        if (!t.champion.isAi) {
+          settlements.push(
+            this.eco
+              .creditZeni(t.champion.id, 1_500, {
+                kind: "game",
                 source: "game",
                 propagateFusion: false,
               })
-              .catch(() => {});
+              .catch(() => {}),
+            this.gameRewards
+              .grantGameXp({
+                userId: t.champion.id,
+                outcome: "win",
+                game: "budokai_tournament",
+              })
+              .catch(() => {}),
+          );
+        }
+        // Grant participation XP to all human fighters
+        for (const p of t.participants) {
+          if (!p.isAi && p.id !== t.champion.id) {
+            settlements.push(
+              this.gameRewards
+                .grantGameXp({ userId: p.id, outcome: "play", game: "budokai_tournament" })
+                .catch(() => {}),
+            );
           }
         }
+        for (const bet of Object.values(t.bets)) {
+          if (bet.pickId === t.champion.id) {
+            settlements.push(
+              this.eco
+                .creditZeni(bet.bettorId, bet.amount * 2, {
+                  kind: "stake",
+                  source: "game",
+                  propagateFusion: false,
+                })
+                .catch(() => {}),
+            );
+          }
+        }
+        await Promise.all(settlements);
       }
 
-      await interaction.deferUpdate();
-      await interaction.editReply(await this.buildTournamentPayload(activeTournament));
+      await interaction.editReply(await this.buildTournamentPayload(t));
     }
   }
 }

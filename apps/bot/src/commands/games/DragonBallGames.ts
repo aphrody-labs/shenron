@@ -417,7 +417,7 @@ export class DragonBallCorpusGames {
         .setDisabled(session.answered || session.stage >= 3),
     );
 
-    return { embeds: [embed], files: [file], components: [rowAnswers, rowHint] };
+    return { attachments: [], embeds: [embed], files: [file], components: [rowAnswers, rowHint] };
   }
 
   @ButtonComponent({ id: /^epquiz:hint:[a-z0-9-]+$/ })
@@ -463,23 +463,26 @@ export class DragonBallCorpusGames {
       return;
     }
     session.answered = true;
+    await interaction.deferUpdate();
     const chosen = Number.parseInt(idxRaw ?? "0", 10);
     const won = chosen === session.correctIndex;
     const rewardZeni = won ? (session.stage === 1 ? 450 : session.stage === 2 ? 300 : 180) : 0;
 
     if (won) {
-      await this.eco
-        .creditZeni(interaction.user.id, rewardZeni, {
-          kind: "game",
-          source: "game",
-          propagateFusion: false,
-        })
-        .catch(() => {});
-      await this.gameRewards
-        .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "guess_episode" })
-        .catch(() => {});
-      await this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {});
-      await this.awardRacePts(interaction.user.id, 25);
+      await Promise.all([
+        this.eco
+          .creditZeni(interaction.user.id, rewardZeni, {
+            kind: "game",
+            source: "game",
+            propagateFusion: false,
+          })
+          .catch(() => {}),
+        this.gameRewards
+          .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "guess_episode" })
+          .catch(() => {}),
+        this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {}),
+        this.awardRacePts(interaction.user.id, 25),
+      ]);
     } else {
       await this.gameRewards
         .grantGameXp({ userId: interaction.user.id, outcome: "play", game: "guess_episode" })
@@ -487,7 +490,6 @@ export class DragonBallCorpusGames {
     }
 
     session.stage = 3;
-    await interaction.deferUpdate();
     const buf = await renderMysteryFrameCard(session.clue.imageUrl, 3, session.clue.series);
     const file = new AttachmentBuilder(buf, { name: `reveal-${session.id}.png` });
     const embed = new EmbedBuilder()
@@ -509,7 +511,12 @@ export class DragonBallCorpusGames {
         .setEmoji("🎬")
         .setStyle(ButtonStyle.Primary),
     );
-    await interaction.editReply({ embeds: [embed], files: [file], components: [nextRow] });
+    await interaction.editReply({
+      attachments: [],
+      embeds: [embed],
+      files: [file],
+      components: [nextRow],
+    });
   }
 
   @ButtonComponent({ id: /^epquiz:next:\d+$/ })
@@ -639,22 +646,25 @@ export class DragonBallCorpusGames {
       return;
     }
     session.answered = true;
+    await interaction.deferUpdate();
     const won = Number.parseInt(idxRaw ?? "-1", 10) === session.correctIndex;
     const nextStreak = won ? session.streak + 1 : 0;
     const reward = Math.min(500, 250 + session.streak * 40);
     if (won) {
-      await this.eco
-        .creditZeni(interaction.user.id, reward, {
-          kind: "game",
-          source: "game",
-          propagateFusion: false,
-        })
-        .catch(() => {});
-      await this.gameRewards
-        .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "guess_technique" })
-        .catch(() => {});
-      await this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {});
-      await this.awardRacePts(interaction.user.id, 15);
+      await Promise.all([
+        this.eco
+          .creditZeni(interaction.user.id, reward, {
+            kind: "game",
+            source: "game",
+            propagateFusion: false,
+          })
+          .catch(() => {}),
+        this.gameRewards
+          .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "guess_technique" })
+          .catch(() => {}),
+        this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {}),
+        this.awardRacePts(interaction.user.id, 15),
+      ]);
     }
 
     const embed = new EmbedBuilder()
@@ -676,7 +686,7 @@ export class DragonBallCorpusGames {
         .setEmoji("⚡")
         .setStyle(ButtonStyle.Success),
     );
-    await interaction.update({ embeds: [embed], components: [nextRow] });
+    await interaction.editReply({ embeds: [embed], components: [nextRow] });
   }
 
   @ButtonComponent({ id: /^techquiz:next:\d+:\d+$/ })
@@ -752,6 +762,7 @@ export class DragonBallCorpusGames {
       return;
     }
     session.answered = true;
+    await interaction.deferUpdate();
     const item = CANON_QUIZ_BANK[session.statementIndex]!;
     const guessTrue = ansStr === "true";
     const won = guessTrue === item.isTrue;
@@ -761,25 +772,31 @@ export class DragonBallCorpusGames {
     const prevBest = Number.parseInt((await this.settings.getRaw(bestKey)) ?? "0", 10) || 0;
     const best = Math.max(prevBest, nextStreak);
     if (best > prevBest) {
-      await this.settings.set(bestKey, String(best));
-      await this.recordLeaderboardBest("engage.canon_quiz.leaderboard", interaction.user.id, best);
+      await this.settings.set(bestKey, String(best)).catch(() => null);
+      await this.recordLeaderboardBest(
+        "engage.canon_quiz.leaderboard",
+        interaction.user.id,
+        best,
+      ).catch(() => null);
     }
 
     let rewardText = "";
     if (won) {
       const zeni = Math.min(400, 120 + nextStreak * 30);
-      await this.eco
-        .creditZeni(interaction.user.id, zeni, {
-          kind: "game",
-          source: "game",
-          propagateFusion: false,
-        })
-        .catch(() => {});
-      await this.gameRewards
-        .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "canon_quiz" })
-        .catch(() => {});
-      await this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {});
-      await this.awardRacePts(interaction.user.id, 15);
+      await Promise.all([
+        this.eco
+          .creditZeni(interaction.user.id, zeni, {
+            kind: "game",
+            source: "game",
+            propagateFusion: false,
+          })
+          .catch(() => {}),
+        this.gameRewards
+          .grantGameXp({ userId: interaction.user.id, outcome: "win", game: "canon_quiz" })
+          .catch(() => {}),
+        this.events.recordWeeklyProgress("gamesWon", 1, interaction.user.id).catch(() => {}),
+        this.awardRacePts(interaction.user.id, 15),
+      ]);
       rewardText = `\n🎁 +**${formatZeni(zeni, "fr")}** + XP · Série active : **${nextStreak}** (record : **${best}**)`;
     } else {
       rewardText = `\n💔 Série terminée à **${session.streak}** (record personnel : **${best}**)`;
@@ -809,11 +826,12 @@ export class DragonBallCorpusGames {
         .setEmoji("🏆")
         .setStyle(ButtonStyle.Secondary),
     );
-    await interaction.update({ embeds: [embed], components: [nextRow] });
+    await interaction.editReply({ embeds: [embed], components: [nextRow] });
   }
 
   @ButtonComponent({ id: "canonq:top" })
   async onCanonTop(interaction: ButtonInteraction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const raw = await this.settings.getRaw("engage.canon_quiz.leaderboard");
     const lb: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
     const top = Object.entries(lb)
@@ -831,7 +849,7 @@ export class DragonBallCorpusGames {
               )
               .join("\n"),
       );
-    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    await interaction.editReply({ embeds: [embed] });
   }
 
   @ButtonComponent({ id: /^canonq:next:\d+:\d+$/ })

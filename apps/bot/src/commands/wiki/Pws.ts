@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable } from "tsyringe";
-import { Discord, Guard, Slash, SlashOption } from "discordx";
+import { Bot, Discord, Guard, Slash, SlashOption } from "discordx";
 import { ApplicationCommandOptionType, EmbedBuilder, type CommandInteraction } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
@@ -31,6 +31,7 @@ interface PwsApiLink {
 }
 
 @Discord()
+@Bot("shenron")
 @injectable()
 export class PwsCommands {
   @Slash({

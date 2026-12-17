@@ -538,14 +538,16 @@ export class DragonBallRpgCommands {
     }
 
     if (selected === "top") {
+      await interaction.deferReply();
       const state = await this.loadState();
-      await interaction.reply({ embeds: [this.buildLeaderboardEmbed(state)] });
+      await interaction.editReply({ embeds: [this.buildLeaderboardEmbed(state)] });
       return;
     }
 
     if (selected === "profile") {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const payload = await this.buildProfilePayload(interaction.member);
-      await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+      await interaction.editReply(payload);
       return;
     }
 
@@ -583,6 +585,7 @@ export class DragonBallRpgCommands {
   @ButtonComponent({ id: "rpg:hub:zone" })
   async onHubZone(interaction: ButtonInteraction) {
     if (!interaction.inCachedGuild()) return;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const state = await this.loadState();
     const profile = this.ensureProfile(state, interaction.user.id, interaction.member.displayName);
     const userRow = await this.levels.getUser(interaction.user.id).catch(() => undefined);
@@ -611,7 +614,7 @@ export class DragonBallRpgCommands {
         }),
       );
 
-    await interaction.reply({
+    await interaction.editReply({
       embeds: [
         brandedEmbed({
           title: "🗺️ Carte des Arcs Dragon Ball",
@@ -620,13 +623,13 @@ export class DragonBallRpgCommands {
         }),
       ],
       components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)],
-      flags: MessageFlags.Ephemeral,
     });
   }
 
   @SelectMenuComponent({ id: "rpg:select:zone" })
   async onZoneSelected(interaction: StringSelectMenuInteraction) {
     if (!interaction.inCachedGuild()) return;
+    await interaction.deferUpdate();
     const zoneId = interaction.values[0];
     const state = await this.loadState();
     const profile = this.ensureProfile(state, interaction.user.id, interaction.member.displayName);
@@ -635,7 +638,7 @@ export class DragonBallRpgCommands {
     const unlocked = getUnlockedZones(profile.rpgLevel, discordLevel);
     const chosen = unlocked.find((z) => z.id === zoneId);
     if (!chosen) {
-      await interaction.reply({
+      await interaction.followUp({
         embeds: [
           warningEmbed(
             "Zone verrouillée",
@@ -647,7 +650,7 @@ export class DragonBallRpgCommands {
       return;
     }
     selectedPlayerZones.set(interaction.user.id, chosen.id);
-    await interaction.update({
+    await interaction.editReply({
       embeds: [
         successEmbed(
           "Zone sélectionnée",
@@ -661,60 +664,59 @@ export class DragonBallRpgCommands {
   @ButtonComponent({ id: "rpg:hub:profile" })
   async onHubProfile(interaction: ButtonInteraction) {
     if (!interaction.inCachedGuild()) return;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const payload = await this.buildProfilePayload(interaction.member);
-    await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+    await interaction.editReply(payload);
   }
 
   @ButtonComponent({ id: "rpg:hub:senzu-energy" })
   async onSenzuEnergy(interaction: ButtonInteraction) {
     if (!interaction.inCachedGuild()) return;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const state = await this.loadState();
     const profile = this.ensureProfile(state, interaction.user.id, interaction.member.displayName);
     if (profile.energy >= RPG_MAX_ENERGY) {
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [
           warningEmbed(
             "Énergie déjà pleine",
             `Tu as déjà **${RPG_MAX_ENERGY}/${RPG_MAX_ENERGY}** d'énergie.`,
           ),
         ],
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
     const senzuCount = await this.rewards.getSenzuCount(interaction.user.id).catch(() => 0);
     if (senzuCount < 1) {
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [
           warningEmbed(
             "Aucun Senzu",
             "Tu n'as aucun Haricot Senzu en stock (gagne-en via `/daily` ou les Boss).",
           ),
         ],
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
     await this.rewards.addSenzu(interaction.user.id, -1).catch(() => null);
     profile.energy = Math.min(RPG_MAX_ENERGY, profile.energy + 4);
     await this.saveState(state);
-    await interaction.reply({
+    await interaction.editReply({
       embeds: [
         successEmbed(
           "🌿 Haricot Senzu consommé !",
           `Ton énergie RPG remonte à **${profile.energy}/${RPG_MAX_ENERGY}** !`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
     });
   }
 
   @ButtonComponent({ id: "rpg:hub:top" })
   async onHubTop(interaction: ButtonInteraction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const state = await this.loadState();
-    await interaction.reply({
+    await interaction.editReply({
       embeds: [this.buildLeaderboardEmbed(state)],
-      flags: MessageFlags.Ephemeral,
     });
   }
 

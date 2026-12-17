@@ -60,11 +60,13 @@ export class CommunityEventsCommands {
     bossId: string | undefined,
     interaction: CommandInteraction,
   ) {
-    if (!interaction.inCachedGuild()) return;
     await interaction.deferReply();
 
     if (action === "spawn") {
-      if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+      const isAdmin =
+        interaction.inCachedGuild() &&
+        interaction.member.permissions.has(PermissionFlagsBits.Administrator);
+      if (!isAdmin) {
         await interaction.editReply({
           content: "Seuls les administrateurs peuvent invoquer un Boss Mondial manuellement.",
         });
@@ -86,6 +88,7 @@ export class CommunityEventsCommands {
 
   @ButtonComponent({ id: /^raid:atk:(kikoha|special|genki|senzu):[a-z0-9-]+$/ })
   async onRaidAttack(interaction: ButtonInteraction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const parts = interaction.customId.split(":");
     const kind = parts[2] as "kikoha" | "special" | "genki" | "senzu";
     const raidId = parts[3] ?? "";
@@ -98,14 +101,14 @@ export class CommunityEventsCommands {
     );
 
     if (!result.ok) {
-      await interaction.reply({ content: result.reply, flags: MessageFlags.Ephemeral });
+      await interaction.editReply({ content: result.reply });
       return;
     }
 
-    await interaction.reply({ content: result.reply, flags: MessageFlags.Ephemeral });
+    await interaction.editReply({ content: result.reply });
     if (result.raid) {
       const payload = await this.events.buildRaidPayload(result.raid);
-      await interaction.message.edit(payload).catch(() => {});
+      await interaction.message.edit({ attachments: [], ...payload }).catch(() => {});
     }
   }
 
@@ -175,6 +178,7 @@ export class CommunityEventsCommands {
 
   @ButtonComponent({ id: /^dball:catch:[a-z0-9-]+$/ })
   async onCatchDragonBall(interaction: ButtonInteraction) {
+    await interaction.deferUpdate();
     const dropId = interaction.customId.slice("dball:catch:".length);
     const res = await this.events.catchDragonBall(
       dropId,
@@ -182,7 +186,7 @@ export class CommunityEventsCommands {
       interaction.user.displayName ?? interaction.user.username,
     );
     if (!res.ok) {
-      await interaction.reply({ content: res.reply, flags: MessageFlags.Ephemeral });
+      await interaction.followUp({ content: res.reply, flags: MessageFlags.Ephemeral });
       return;
     }
 
@@ -200,7 +204,7 @@ export class CommunityEventsCommands {
         ]
       : [];
 
-    await interaction.update({
+    await interaction.editReply({
       content: res.reply,
       embeds: [],
       components,
@@ -209,17 +213,21 @@ export class CommunityEventsCommands {
 
   @ButtonComponent({ id: /^dball:wish:(xp|zeni|senzu)$/ })
   async onVoteWish(interaction: ButtonInteraction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const wish = interaction.customId.split(":")[2] as ShenronWishId;
     const res = await this.events.voteShenronWish(interaction.user.id, wish);
     if (!res.ok) {
-      await interaction.reply({ content: res.reply, flags: MessageFlags.Ephemeral });
+      await interaction.editReply({ content: res.reply });
       return;
     }
     if (res.executed) {
-      await interaction.reply({ content: res.reply });
+      await interaction.editReply({ content: res.reply });
+      if (interaction.channel?.isSendable()) {
+        await interaction.channel.send({ content: res.reply }).catch(() => {});
+      }
       await interaction.message.edit({ components: [] }).catch(() => {});
     } else {
-      await interaction.reply({ content: res.reply, flags: MessageFlags.Ephemeral });
+      await interaction.editReply({ content: res.reply });
     }
   }
 
@@ -290,7 +298,8 @@ export class CommunityEventsCommands {
 
   @ButtonComponent({ id: "weekly:claim" })
   async onClaimWeekly(interaction: ButtonInteraction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const res = await this.events.claimWeeklyChallengeReward(interaction.user.id);
-    await interaction.reply({ content: res.reply, flags: MessageFlags.Ephemeral });
+    await interaction.editReply({ content: res.reply });
   }
 }

@@ -33,6 +33,7 @@ import "./commands/moderation/ModPro";
 import "./commands/moderation/Moderation";
 import "./commands/race/Race";
 import "./commands/ticket/Ticket";
+import "./commands/utility/ContextMenus";
 import "./commands/utility/Invitations";
 import "./commands/utility/Notifs";
 import "./commands/utility/ServerUtilities";

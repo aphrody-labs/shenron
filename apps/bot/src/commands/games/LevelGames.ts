@@ -15,6 +15,7 @@ import {
   MessageFlags,
   type ButtonInteraction,
   type CommandInteraction,
+  type GuildMember,
 } from "discord.js";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { GuildOnly } from "~/guards/GuildOnly";
@@ -27,6 +28,7 @@ import { SettingsService } from "~/services/SettingsService";
 import { resolveFusionRank } from "~/lib/fusion-synergy";
 import { memberRaceId } from "~/lib/race-levels";
 import { levelFromXp } from "~/lib/xp";
+import { logger } from "~/lib/logger";
 import { BRAND_FOOTER, brandedEmbed, errorEmbed, warningEmbed } from "~/lib/embeds";
 import {
   KARIN_FLOORS,
@@ -61,8 +63,28 @@ const MAX_GRAVITY_RUNS_PER_DAY = 3;
 export const activeTowers = new Map<string, TowerBattleState>();
 export const activeGravity = new Map<string, GravitySessionState>();
 
+export function getLevelGamesStats() {
+  return {
+    activeTowers: activeTowers.size,
+    activeGravity: activeGravity.size,
+  };
+}
+
 function dayKeyUtc(now = Date.now()): string {
   return new Date(now).toISOString().slice(0, 10);
+}
+
+function resolveDisplayName(interaction: CommandInteraction | ButtonInteraction): string {
+  if (interaction.inCachedGuild() && interaction.member?.displayName) {
+    return interaction.member.displayName;
+  }
+  return interaction.user.displayName ?? interaction.user.username;
+}
+
+function resolveCachedMember(
+  interaction: CommandInteraction | ButtonInteraction,
+): GuildMember | undefined {
+  return interaction.inCachedGuild() ? interaction.member : undefined;
 }
 
 @Discord()
@@ -109,7 +131,7 @@ export class LevelGameCommands {
 
   private buildTowerButtons(state: TowerBattleState) {
     const disabled = state.status !== "fighting";
-    return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(`tower:act:${state.id}:strike`)
         .setLabel("Frappe Rapide (+25 Ki)")
@@ -135,11 +157,24 @@ export class LevelGameCommands {
         .setStyle(ButtonStyle.Success)
         .setDisabled(disabled || state.senzuUsed),
     );
+    const rows = [row];
+    if (state.status === "won" && state.floor.floor < KARIN_FLOORS.length) {
+      rows.push(
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId(`tower:next:${state.userId}:${state.floor.floor + 1}`)
+            .setLabel(`Défier l'Étage ${state.floor.floor + 1}`)
+            .setEmoji("☁️")
+            .setStyle(ButtonStyle.Success),
+        ),
+      );
+    }
+    return rows;
   }
 
   private buildGravityButtons(state: GravitySessionState) {
     const disabled = state.status !== "active";
-    return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(`grav:act:${state.id}:push20`)
         .setLabel("Pousser +20G")
@@ -165,6 +200,218 @@ export class LevelGameCommands {
         .setStyle(ButtonStyle.Success)
         .setDisabled(disabled || state.gravityG <= 10),
     );
+    const rows = [row];
+    if (state.status !== "active") {
+      rows.push(
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId(`grav:retry:${state.userId}`)
+            .setLabel("Nouvelle séance")
+            .setEmoji("🔄")
+            .setStyle(ButtonStyle.Primary),
+        ),
+      );
+    }
+    return rows;
+  }
+
+  private async renderTowerPayload(state: TowerBattleState) {
+    const components = this.buildTowerButtons(state);
+    try {
+      const png = await renderKarinTowerCard(state);
+      return {
+        attachments: [],
+        embeds: [],
+        files: [new AttachmentBuilder(png, { name: `tour-karin-${state.id}-t${state.turn}.png` })],
+        components,
+      };
+    } catch (err) {
+      logger.warn({ err, battleId: state.id }, "tower: canvas render fallback to embed");
+      return {
+        attachments: [],
+        files: [],
+        embeds: [
+          brandedEmbed({
+            title: `Tour de Karin — Étage ${state.floor.floor}/10 (${state.floor.bossName})`,
+            description: [
+              `**${state.username}** (Niv. ${state.level}) — PV **${state.playerHp}/${state.playerMaxHp}** · Ki **${state.playerKi}/100**`,
+              `**${state.floor.bossName}** — PV **${state.bossHp}/${state.bossMaxHp}**`,
+              "",
+              `> ${state.lastLog}`,
+            ].join("\n"),
+            kind: state.status === "won" ? "success" : state.status === "lost" ? "error" : "brand",
+            footer: BRAND_FOOTER,
+          }),
+        ],
+        components,
+      };
+    }
+  }
+
+  private async renderGravityPayload(state: GravitySessionState) {
+    const components = this.buildGravityButtons(state);
+    try {
+      const png = await renderGravityCard(state);
+      return {
+        attachments: [],
+        embeds: [],
+        files: [new AttachmentBuilder(png, { name: `gravite-${state.id}-s${state.steps}.png` })],
+        components,
+      };
+    } catch (err) {
+      logger.warn({ err, sessionId: state.id }, "gravity: canvas render fallback to embed");
+      const potential = computeGravityReward(state.gravityG, state.level);
+      const risk20 = Math.round(
+        computeGravityOverloadRisk(state.gravityG + 20, 20, state.level, state.stability) * 100,
+      );
+      const risk50 = Math.round(
+        computeGravityOverloadRisk(state.gravityG + 50, 50, state.level, state.stability) * 100,
+      );
+      return {
+        attachments: [],
+        files: [],
+        embeds: [
+          brandedEmbed({
+            title: `Capsule Corp · Salle de Gravité — ${state.gravityG} G`,
+            description: [
+              `**${state.username}** (Niv. ${state.level}) · Stabilité **${state.stability}%**${state.protectedNext ? " *(Bouclier Senzu)*" : ""}`,
+              `Gain accumulé : **+${formatZeni(potential, "fr-FR")}**`,
+              `Risque surcharge : +20G (**${risk20}%**) · +50G (**${risk50}%**)`,
+              "",
+              `> ${state.lastLog}`,
+            ].join("\n"),
+            kind:
+              state.status === "cashed"
+                ? "success"
+                : state.status === "overloaded"
+                  ? "error"
+                  : "brand",
+            footer: BRAND_FOOTER,
+          }),
+        ],
+        components,
+      };
+    }
+  }
+
+  private async createTowerSession(
+    interaction: CommandInteraction | ButtonInteraction,
+    targetFloorNum: number,
+  ): Promise<
+    { ok: true; state: TowerBattleState } | { ok: false; embed: ReturnType<typeof warningEmbed> }
+  > {
+    const [progressMap, userRow] = await Promise.all([
+      this.loadTowerProgress(),
+      this.levels.getUser(interaction.user.id).catch(() => undefined),
+    ]);
+    const xpInfo = { xp: userRow?.xp ?? 0, level: levelFromXp(userRow?.xp ?? 0) };
+    const userProg = progressMap[interaction.user.id]?.highestCleared ?? 0;
+    const clampedFloor = Math.max(1, Math.min(KARIN_FLOORS.length, targetFloorNum));
+    const floor = KARIN_FLOORS[clampedFloor - 1]!;
+
+    if (clampedFloor > userProg + 1) {
+      return {
+        ok: false,
+        embed: warningEmbed(
+          "Étage verrouillé",
+          `Tu dois d'abord vaincre l'**Étage ${userProg + 1}** avant de défier l'Étage ${clampedFloor}.`,
+        ),
+      };
+    }
+    if (xpInfo.level < floor.requiredLevel) {
+      return {
+        ok: false,
+        embed: warningEmbed(
+          "Niveau insuffisant",
+          `L'**Étage ${floor.floor} (${floor.bossName})** exige le **Niveau ${floor.requiredLevel}** sur le serveur (tu es actuellement Niveau **${xpInfo.level}**).\nContinue à participer en chat/vocal pour débloquer la suite de la Tour !`,
+        ),
+      };
+    }
+
+    const cachedMember = resolveCachedMember(interaction);
+    const race = cachedMember ? memberRaceId(cachedMember) : ((userRow?.race as never) ?? null);
+    let fusionRank = 0;
+    const partner = await this.fusionSynergy
+      .getActivePartner(interaction.user.id)
+      .catch(() => null);
+    if (partner) {
+      const fState = await this.fusionSynergy.getState(partner.pairKey).catch(() => null);
+      if (fState) fusionRank = resolveFusionRank(fState.points).current.rank;
+    }
+    const stats = computeTowerStats(xpInfo.level, race, fusionRank);
+
+    const state: TowerBattleState = {
+      id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      userId: interaction.user.id,
+      username: resolveDisplayName(interaction),
+      level: xpInfo.level,
+      floor,
+      playerHp: stats.maxHp,
+      playerMaxHp: stats.maxHp,
+      playerKi: 30,
+      stats,
+      bossHp: floor.bossHp,
+      bossMaxHp: floor.bossHp,
+      turn: 1,
+      senzuUsed: false,
+      lastLog: `${floor.bossName} se dresse devant toi a l'Etage ${floor.floor} ! Choisis ton attaque.`,
+      status: "fighting",
+    };
+    activeTowers.set(state.id, state);
+    setTimeout(() => activeTowers.delete(state.id), 15 * 60_000);
+    return { ok: true, state };
+  }
+
+  private async createGravitySession(
+    interaction: CommandInteraction | ButtonInteraction,
+  ): Promise<
+    { ok: true; state: GravitySessionState } | { ok: false; embed: ReturnType<typeof warningEmbed> }
+  > {
+    const [records, userRow] = await Promise.all([
+      this.loadGravityRecords(),
+      this.levels.getUser(interaction.user.id).catch(() => undefined),
+    ]);
+    const today = dayKeyUtc();
+    const rec = records[interaction.user.id];
+    const usedToday = rec && rec.lastDayKey === today ? rec.todayRuns : 0;
+    if (usedToday >= MAX_GRAVITY_RUNS_PER_DAY) {
+      return {
+        ok: false,
+        embed: warningEmbed(
+          "Salle en refroidissement",
+          `Tu as déjà effectué tes **${MAX_GRAVITY_RUNS_PER_DAY} séances** de gravité aujourd'hui. Reviens demain !`,
+        ),
+      };
+    }
+
+    const displayName = resolveDisplayName(interaction);
+    const xpInfo = { xp: userRow?.xp ?? 0, level: levelFromXp(userRow?.xp ?? 0) };
+    const state: GravitySessionState = {
+      id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      userId: interaction.user.id,
+      username: displayName,
+      level: xpInfo.level,
+      gravityG: 10,
+      stability: 100,
+      steps: 0,
+      senzuUsed: false,
+      protectedNext: false,
+      status: "active",
+      lastLog: `Seance ${usedToday + 1}/${MAX_GRAVITY_RUNS_PER_DAY} a 10 G -- Niv. ${xpInfo.level} booste stabilite & Zenis !`,
+    };
+
+    records[interaction.user.id] = {
+      bestG: rec?.bestG ?? 0,
+      username: displayName,
+      updatedAt: Date.now(),
+      lastDayKey: today,
+      todayRuns: usedToday + 1,
+    };
+    await this.saveGravityRecords(records);
+
+    activeGravity.set(state.id, state);
+    setTimeout(() => activeGravity.delete(state.id), 10 * 60_000);
+    return { ok: true, state };
   }
 
   // ────────────────────────────── /tower (FR: tour-karin)
@@ -197,15 +444,13 @@ export class LevelGameCommands {
     requestedFloor: number | undefined,
     interaction: CommandInteraction,
   ) {
-    if (!interaction.inCachedGuild()) return;
     const selectedMode = mode ?? "climb";
-    const [progressMap, userRow] = await Promise.all([
-      this.loadTowerProgress(),
-      this.levels.getUser(interaction.user.id).catch(() => undefined),
-    ]);
-    const xpInfo = { xp: userRow?.xp ?? 0, level: levelFromXp(userRow?.xp ?? 0) };
+    await interaction.deferReply({
+      flags: selectedMode === "status" ? MessageFlags.Ephemeral : undefined,
+    });
 
     if (selectedMode === "top") {
+      const progressMap = await this.loadTowerProgress();
       const ranked = Object.entries(progressMap)
         .toSorted(
           (a, b) => b[1].highestCleared - a[1].highestCleared || a[1].updatedAt - b[1].updatedAt,
@@ -217,7 +462,7 @@ export class LevelGameCommands {
           : ranked
               .map(([uid, r], i) => `**${i + 1}.** <@${uid}> — Étage **${r.highestCleared}/10**`)
               .join("\n");
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [
           brandedEmbed({
             title: "☁️ Classement — Tour de Karin",
@@ -230,16 +475,20 @@ export class LevelGameCommands {
       return;
     }
 
-    const userProg = progressMap[interaction.user.id]?.highestCleared ?? 0;
-
     if (selectedMode === "status") {
+      const [progressMap, userRow] = await Promise.all([
+        this.loadTowerProgress(),
+        this.levels.getUser(interaction.user.id).catch(() => undefined),
+      ]);
+      const xpInfo = { xp: userRow?.xp ?? 0, level: levelFromXp(userRow?.xp ?? 0) };
+      const userProg = progressMap[interaction.user.id]?.highestCleared ?? 0;
       const lines = KARIN_FLOORS.map((f) => {
         const cleared = userProg >= f.floor;
         const levelOk = xpInfo.level >= f.requiredLevel;
         const icon = cleared ? "✅" : levelOk ? "⚔️" : "🔒";
         return `${icon} **Étage ${f.floor}** — ${f.bossName} *(Niv. ${f.requiredLevel}+)* · +${f.firstClearZeni} Ƶ${f.firstClearSenzu > 0 ? ` + ${f.firstClearSenzu} 🌿` : ""}`;
       });
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [
           brandedEmbed({
             title: `☁️ Tour de Karin — Ton niveau : ${xpInfo.level}`,
@@ -252,80 +501,44 @@ export class LevelGameCommands {
             kind: "brand",
           }),
         ],
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    const targetFloorNum = requestedFloor ?? Math.min(10, userProg + 1);
-    const floor = KARIN_FLOORS[targetFloorNum - 1]!;
-    if (targetFloorNum > userProg + 1) {
+    const progressMap = await this.loadTowerProgress();
+    const userProg = progressMap[interaction.user.id]?.highestCleared ?? 0;
+    const targetFloorNum = requestedFloor ?? Math.min(KARIN_FLOORS.length, userProg + 1);
+    const created = await this.createTowerSession(interaction, targetFloorNum);
+    if (!created.ok) {
+      await interaction.editReply({ embeds: [created.embed] });
+      return;
+    }
+
+    await interaction.editReply(await this.renderTowerPayload(created.state));
+  }
+
+  @ButtonComponent({ id: /^tower:next:\d+:\d+$/ })
+  async onTowerNextFloor(interaction: ButtonInteraction) {
+    const [, , ownerId, floorRaw] = interaction.customId.split(":");
+    if (ownerId !== interaction.user.id) {
       await interaction.reply({
-        embeds: [
-          warningEmbed(
-            "Étage verrouillé",
-            `Tu dois d'abord vaincre l'**Étage ${userProg + 1}** avant de défier l'Étage ${targetFloorNum}.`,
-          ),
-        ],
+        embeds: [errorEmbed("Pas ton ascension", "Lance ta propre ascension avec `/tour-karin`.")],
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
-    if (xpInfo.level < floor.requiredLevel) {
-      await interaction.reply({
-        embeds: [
-          warningEmbed(
-            "Niveau insuffisant",
-            `L'**Étage ${floor.floor} (${floor.bossName})** exige le **Niveau ${floor.requiredLevel}** sur le serveur (tu es actuellement Niveau **${xpInfo.level}**).\nContinue à participer en chat/vocal pour débloquer la suite de la Tour !`,
-          ),
-        ],
-        flags: MessageFlags.Ephemeral,
-      });
+    await interaction.deferUpdate();
+    const nextFloor = Number.parseInt(floorRaw ?? "1", 10) || 1;
+    const created = await this.createTowerSession(interaction, nextFloor);
+    if (!created.ok) {
+      await interaction.followUp({ embeds: [created.embed], flags: MessageFlags.Ephemeral });
       return;
     }
-
-    await interaction.deferReply();
-    const race = memberRaceId(interaction.member);
-    let fusionRank = 0;
-    const partner = await this.fusionSynergy
-      .getActivePartner(interaction.user.id)
-      .catch(() => null);
-    if (partner) {
-      const fState = await this.fusionSynergy.getState(partner.pairKey).catch(() => null);
-      if (fState) fusionRank = resolveFusionRank(fState.points).current.rank;
-    }
-    const stats = computeTowerStats(xpInfo.level, race, fusionRank);
-
-    const state: TowerBattleState = {
-      id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      userId: interaction.user.id,
-      username: interaction.member.displayName,
-      level: xpInfo.level,
-      floor,
-      playerHp: stats.maxHp,
-      playerMaxHp: stats.maxHp,
-      playerKi: 30,
-      stats,
-      bossHp: floor.bossHp,
-      bossMaxHp: floor.bossHp,
-      turn: 1,
-      senzuUsed: false,
-      lastLog: `${floor.bossName} se dresse devant toi a l'Etage ${floor.floor} ! Choisis ton attaque.`,
-      status: "fighting",
-    };
-    activeTowers.set(state.id, state);
-    setTimeout(() => activeTowers.delete(state.id), 15 * 60_000);
-
-    const png = await renderKarinTowerCard(state);
-    await interaction.editReply({
-      files: [new AttachmentBuilder(png, { name: `tour-karin-${state.id}-t1.png` })],
-      components: [this.buildTowerButtons(state)],
-    });
+    await interaction.editReply(await this.renderTowerPayload(created.state));
   }
 
   @ButtonComponent({ id: /^tower:act:[a-z0-9]+:(?:strike|ult|guard|senzu)$/ })
   async onTowerAction(interaction: ButtonInteraction) {
-    if (!interaction.inCachedGuild()) return;
     const [, , battleId, act] = interaction.customId.split(":");
     const state = battleId ? activeTowers.get(battleId) : undefined;
     if (!state) {
@@ -342,7 +555,13 @@ export class LevelGameCommands {
       });
       return;
     }
-    if (state.status !== "fighting") return;
+    if (state.status !== "fighting") {
+      await interaction.reply({
+        embeds: [warningEmbed("Combat déjà terminé", "Lance `/tour-karin` pour un nouvel étage.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
 
     await interaction.deferUpdate();
 
@@ -388,6 +607,8 @@ export class LevelGameCommands {
       playerMsg = `[FRAPPE] -${dmg} PV${crit ? " (CRIT!)" : ""}`;
     }
 
+    const cachedMember = resolveCachedMember(interaction);
+
     if (state.bossHp <= 0) {
       state.status = "won";
       activeTowers.delete(state.id);
@@ -403,7 +624,9 @@ export class LevelGameCommands {
         await this.saveTowerProgress(progressMap);
       }
       const zeniGain = isFirstClear ? state.floor.firstClearZeni : state.floor.repeatZeni;
-      await this.eco.addZeni(state.userId, zeniGain, { source: "game", kind: "game" });
+      await this.eco
+        .addZeni(state.userId, zeniGain, { source: "game", kind: "game" })
+        .catch(() => null);
       if (isFirstClear && state.floor.firstClearSenzu > 0) {
         await this.rewards.addSenzu(state.userId, state.floor.firstClearSenzu).catch(() => null);
       }
@@ -412,7 +635,7 @@ export class LevelGameCommands {
           userId: state.userId,
           outcome: "win",
           game: `tower-f${state.floor.floor}`,
-          member: interaction.member,
+          member: cachedMember,
         })
         .catch(() => ({ xp: 0, capped: false, levelUp: false, oldLevel: 0, newLevel: 0 }));
 
@@ -433,7 +656,7 @@ export class LevelGameCommands {
             userId: state.userId,
             outcome: "play",
             game: `tower-f${state.floor.floor}`,
-            member: interaction.member,
+            member: cachedMember,
           })
           .catch(() => null);
         state.lastLog = `DEFAITE a l'Etage ${state.floor.floor} -- Monte de Niveau ou utilise un Senzu !`;
@@ -442,12 +665,7 @@ export class LevelGameCommands {
       }
     }
 
-    const png = await renderKarinTowerCard(state);
-    await interaction.editReply({
-      attachments: [],
-      files: [new AttachmentBuilder(png, { name: `tour-karin-${state.id}-t${state.turn}.png` })],
-      components: [this.buildTowerButtons(state)],
-    });
+    await interaction.editReply(await this.renderTowerPayload(state));
   }
 
   // ────────────────────────────── /gravity (FR: gravite)
@@ -469,11 +687,11 @@ export class LevelGameCommands {
     mode: "train" | "top" | undefined,
     interaction: CommandInteraction,
   ) {
-    if (!interaction.inCachedGuild()) return;
     const selectedMode = mode ?? "train";
-    const records = await this.loadGravityRecords();
+    await interaction.deferReply();
 
     if (selectedMode === "top") {
+      const records = await this.loadGravityRecords();
       const ranked = Object.entries(records)
         .filter(([, r]) => r.bestG > 0)
         .toSorted((a, b) => b[1].bestG - a[1].bestG)
@@ -482,7 +700,7 @@ export class LevelGameCommands {
         ranked.length === 0
           ? "Aucun record enregistré. Entre dans la salle avec `/gravite` !"
           : ranked.map(([uid, r], i) => `**${i + 1}.** <@${uid}> — **${r.bestG} G**`).join("\n");
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [
           brandedEmbed({
             title: "🌌 Records — Salle de Gravité Capsule Corp",
@@ -495,60 +713,36 @@ export class LevelGameCommands {
       return;
     }
 
-    const today = dayKeyUtc();
-    const rec = records[interaction.user.id];
-    const usedToday = rec && rec.lastDayKey === today ? rec.todayRuns : 0;
-    if (usedToday >= MAX_GRAVITY_RUNS_PER_DAY) {
+    const created = await this.createGravitySession(interaction);
+    if (!created.ok) {
+      await interaction.editReply({ embeds: [created.embed] });
+      return;
+    }
+
+    await interaction.editReply(await this.renderGravityPayload(created.state));
+  }
+
+  @ButtonComponent({ id: /^grav:retry:\d+$/ })
+  async onGravityRetry(interaction: ButtonInteraction) {
+    const ownerId = interaction.customId.split(":")[2];
+    if (ownerId !== interaction.user.id) {
       await interaction.reply({
-        embeds: [
-          warningEmbed(
-            "Salle en refroidissement",
-            `Tu as déjà effectué tes **${MAX_GRAVITY_RUNS_PER_DAY} séances** de gravité aujourd'hui. Reviens demain !`,
-          ),
-        ],
+        embeds: [errorEmbed("Pas ta séance", "Entre dans ta propre salle avec `/gravite`.")],
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
-
-    await interaction.deferReply();
-    const userRow = await this.levels.getUser(interaction.user.id).catch(() => undefined);
-    const xpInfo = { xp: userRow?.xp ?? 0, level: levelFromXp(userRow?.xp ?? 0) };
-    records[interaction.user.id] = {
-      bestG: rec?.bestG ?? 0,
-      username: interaction.member.displayName,
-      updatedAt: Date.now(),
-      lastDayKey: today,
-      todayRuns: usedToday + 1,
-    };
-    await this.saveGravityRecords(records);
-
-    const state: GravitySessionState = {
-      id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      userId: interaction.user.id,
-      username: interaction.member.displayName,
-      level: xpInfo.level,
-      gravityG: 10,
-      stability: 100,
-      steps: 0,
-      senzuUsed: false,
-      protectedNext: false,
-      status: "active",
-      lastLog: `Seance ${usedToday + 1}/${MAX_GRAVITY_RUNS_PER_DAY} a 10 G -- Niv. ${xpInfo.level} booste stabilite & Zenis !`,
-    };
-    activeGravity.set(state.id, state);
-    setTimeout(() => activeGravity.delete(state.id), 10 * 60_000);
-
-    const png = await renderGravityCard(state);
-    await interaction.editReply({
-      files: [new AttachmentBuilder(png, { name: `gravite-${state.id}-s0.png` })],
-      components: [this.buildGravityButtons(state)],
-    });
+    await interaction.deferUpdate();
+    const created = await this.createGravitySession(interaction);
+    if (!created.ok) {
+      await interaction.followUp({ embeds: [created.embed], flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await interaction.editReply(await this.renderGravityPayload(created.state));
   }
 
   @ButtonComponent({ id: /^grav:act:[a-z0-9]+:(?:push20|push50|senzu|cash)$/ })
   async onGravityAction(interaction: ButtonInteraction) {
-    if (!interaction.inCachedGuild()) return;
     const [, , sessId, act] = interaction.customId.split(":");
     const state = sessId ? activeGravity.get(sessId) : undefined;
     if (!state) {
@@ -565,9 +759,21 @@ export class LevelGameCommands {
       });
       return;
     }
-    if (state.status !== "active") return;
+    if (state.status !== "active") {
+      await interaction.reply({
+        embeds: [
+          warningEmbed(
+            "Séance déjà terminée",
+            "Clique sur **Nouvelle séance** ou relance `/gravite`.",
+          ),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
 
     await interaction.deferUpdate();
+    const cachedMember = resolveCachedMember(interaction);
 
     if (act === "senzu") {
       const senzuCount = await this.rewards.getSenzuCount(state.userId).catch(() => 0);
@@ -589,13 +795,15 @@ export class LevelGameCommands {
       state.steps++;
       activeGravity.delete(state.id);
       const reward = computeGravityReward(state.gravityG, state.level);
-      await this.eco.addZeni(state.userId, reward, { source: "game", kind: "game" });
+      await this.eco
+        .addZeni(state.userId, reward, { source: "game", kind: "game" })
+        .catch(() => null);
       const xpGrant = await this.gameRewards
         .grantGameXp({
           userId: state.userId,
           outcome: "win",
           game: "gravity-room",
-          member: interaction.member,
+          member: cachedMember,
         })
         .catch(() => ({ xp: 0, capped: false, levelUp: false, oldLevel: 0, newLevel: 0 }));
 
@@ -633,7 +841,7 @@ export class LevelGameCommands {
             userId: state.userId,
             outcome: "play",
             game: "gravity-room",
-            member: interaction.member,
+            member: cachedMember,
           })
           .catch(() => null);
         state.lastLog = `SURCHARGE a ${nextG} G ! Tu t'ecroules au sol -- gains perdus.`;
@@ -645,11 +853,6 @@ export class LevelGameCommands {
       }
     }
 
-    const png = await renderGravityCard(state);
-    await interaction.editReply({
-      attachments: [],
-      files: [new AttachmentBuilder(png, { name: `gravite-${state.id}-s${state.steps}.png` })],
-      components: [this.buildGravityButtons(state)],
-    });
+    await interaction.editReply(await this.renderGravityPayload(state));
   }
 }

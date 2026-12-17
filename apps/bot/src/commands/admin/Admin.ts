@@ -7,14 +7,21 @@ import {
   type CommandInteraction,
   type User,
 } from "discord.js";
+import { getBotRuntimeInfo } from "@aphrody/shenron-discord-kit";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { userTransformer } from "~/lib/slash-user";
 import { BackendClient } from "~/lib/backend-client";
+import { CronRegistry } from "~/lib/cron-registry";
+import { getArenaStats } from "~/commands/games/Arena";
+import { getBudokaiStats } from "~/commands/games/Budokai";
+import { activeRpgSessions } from "~/commands/games/DragonBallRpg";
+import { getLevelGamesStats } from "~/commands/games/LevelGames";
 import { SettingsService } from "~/services/SettingsService";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { AchievementService } from "~/services/AchievementService";
 import { CommandPermissionsService } from "~/services/CommandPermissionsService";
 import { GuideNoticeService } from "~/services/GuideNoticeService";
+import botPkg from "../../../package.json";
 import {
   brandedEmbed,
   COLORS,
@@ -49,7 +56,56 @@ export class AdminCommands {
     @inject(AchievementService) private ach: AchievementService,
     @inject(CommandPermissionsService) private permissions: CommandPermissionsService,
     @inject(GuideNoticeService) private guideNotice: GuideNoticeService,
+    @inject(CronRegistry) private crons: CronRegistry,
   ) {}
+
+  @Slash({
+    name: "health",
+    description: "Diagnostic temps réel du bot (version, latence, crons, Canvas, sessions actives)",
+  })
+  async health(interaction: CommandInteraction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const t0 = Date.now();
+    const apiHealth = await this.backend.health().catch(() => ({ ok: false }));
+    const apiLatencyMs = Date.now() - t0;
+
+    const runtime = getBotRuntimeInfo();
+    const uptimeSec = Math.floor(process.uptime());
+    const h = Math.floor(uptimeSec / 3600);
+    const m = Math.floor((uptimeSec % 3600) / 60);
+    const s = uptimeSec % 60;
+    const mem = process.memoryUsage();
+    const jobs = this.crons.list();
+    const failingJobs = jobs.filter((j) => Boolean(j.lastError));
+    const runningJobs = jobs.filter((j) => j.running);
+    const levelStats = getLevelGamesStats();
+    const budokaiStats = getBudokaiStats();
+    const arenaStats = getArenaStats();
+    const canvasOk = Boolean((globalThis as Record<string, unknown>).shenronCanvasNativeOk ?? true);
+
+    const embed = shenronEmbed({
+      header: "TELEMETRIE BOT",
+      title: `Diagnostic Shenron v${botPkg.version}`,
+      color: apiHealth.ok && failingJobs.length === 0 ? COLORS.success : COLORS.warning,
+      description: [
+        `**Runtime :** Bun ${runtime.bunVersion} (${runtime.platform}-${runtime.arch}, ${runtime.isCompiled ? "compilé" : "source"})`,
+        `**Uptime :** ${h}h ${m}m ${s}s · **RAM RSS :** ${formatBytes(mem.rss)} · **Canvas Skia :** ${canvasOk ? "Actif" : "Shim"}`,
+        `**Gateway Discord :** ${Math.max(0, Math.round(interaction.client.ws.ping))} ms · **Serveurs :** ${interaction.client.guilds.cache.size}`,
+        `**API Shenron :** ${apiHealth.ok ? "En ligne" : "Indisponible"} (${apiLatencyMs} ms) · \`${this.backend.baseUrl}\``,
+        `**Tâches cron :** ${jobs.length} enregistrées · ${runningJobs.length} en cours · ${failingJobs.length} en erreur`,
+        `**Sessions actives :** Gravité \`${levelStats.activeGravity}\` · Tour Karin \`${levelStats.activeTowers}\` · Duels \`${budokaiStats.activeDuels}\` · Tournois \`${budokaiStats.activeTournaments}\` · Arène Blitz \`${arenaStats.activeArenaBlitz}\` · RPG \`${activeRpgSessions.size}\``,
+        failingJobs.length > 0
+          ? `\n**Erreurs cron récentes :**\n${failingJobs
+              .slice(0, 5)
+              .map((j) => `• \`${j.name}\` : ${truncate(j.lastError ?? "", 120)}`)
+              .join("\n")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+    await interaction.editReply({ embeds: [embed] });
+  }
 
   @Slash({
     name: "reload",

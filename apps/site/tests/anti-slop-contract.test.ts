@@ -1138,5 +1138,30 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const rustTimeout = Number(rustBlock.match(/timeout-minutes:\s*(\d+)/)?.[1] ?? "0");
     expect(rustTimeout).toBeGreaterThanOrEqual(60);
     expect(rustBlock).toContain("actions/cache@");
+
+    // Bot games & PWS reliability guards: /gravite & /tour-karin must not drop uncached guilds
+    // silently, /budokai must clear PNG attachments on update and expose AI fill, /pws must bind
+    // @Bot("shenron"), and /arene must expose the in-Discord Arena Blitz quickplay action.
+    const levelGames = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "games", "LevelGames.ts"),
+      "utf8",
+    );
+    expect(levelGames).not.toMatch(/if\s*\(\s*!interaction\.inCachedGuild\(\)\s*\)\s*return;/);
+    const budokai = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "games", "Budokai.ts"),
+      "utf8",
+    );
+    expect(budokai).toContain("attachments: []");
+    expect(budokai).toContain("tourn:fill:");
+    const pws = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "wiki", "Pws.ts"),
+      "utf8",
+    );
+    expect(pws).toContain('@Bot("shenron")');
+    const arena = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "games", "Arena.ts"),
+      "utf8",
+    );
+    expect(arena).toContain("arena:quickplay");
   });
 });

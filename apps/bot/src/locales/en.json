@@ -216,6 +216,10 @@
     },
     "voice": {
       "required": "Join a voice channel first, then run the command again: the Arena is played together, in voice."
+    },
+    "actions": {
+      "quickplay": "Play Arena Blitz (5 rounds)",
+      "web": "Open games on dragonballfr.com"
     }
   }
 }

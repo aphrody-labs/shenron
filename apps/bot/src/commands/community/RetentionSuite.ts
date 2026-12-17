@@ -230,6 +230,7 @@ export class RetentionSuiteCommands {
       return;
     }
     await interaction.editReply({
+      attachments: [],
       embeds: res.embeds,
       files: res.files,
       components: res.components,
@@ -257,6 +258,7 @@ export class RetentionSuiteCommands {
       return;
     }
     await interaction.editReply({
+      attachments: [],
       embeds: res.embeds,
       files: res.files,
       components: res.components,
@@ -435,9 +437,10 @@ export class RetentionSuiteCommands {
       });
       return;
     }
+    await interaction.deferUpdate();
     const fromBox = await this.getCollection(offer.fromId);
     if ((fromBox[offer.cardId] ?? 0) < 1) {
-      await interaction.reply({
+      await interaction.followUp({
         content: "L'expéditeur ne possède plus cette carte.",
         flags: MessageFlags.Ephemeral,
       });
@@ -453,7 +456,7 @@ export class RetentionSuiteCommands {
       this.saveCollection(offer.toId, toBox),
     ]);
     const card = CAPSULE_CARDS.find((c) => c.id === offer.cardId);
-    await interaction.update({
+    await interaction.editReply({
       content: `✅ Échange terminé ! <@${offer.toId}> a reçu **[${card?.rarity}] ${card?.name}** de <@${offer.fromId}> !`,
       components: [],
     });
@@ -572,7 +575,11 @@ export class RetentionSuiteCommands {
   @ButtonComponent({ id: /^debate:vote:\d{4}-\d{2}-\d{2}:(A|B)$/ })
   async onDebateVote(interaction: ButtonInteraction) {
     const [, , dateKey, side] = interaction.customId.split(":");
-    if (!dateKey || (side !== "A" && side !== "B")) return;
+    if (!dateKey || (side !== "A" && side !== "B")) {
+      await interaction.reply({ content: "Vote invalide.", flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await interaction.deferUpdate();
     const kvKey = `engage.debate.votes.${dateKey}`;
     const raw = await this.settings.getRaw(kvKey);
     const votes: Record<string, "A" | "B"> = raw
@@ -580,7 +587,7 @@ export class RetentionSuiteCommands {
       : {};
     const firstVote = !votes[interaction.user.id];
     votes[interaction.user.id] = side;
-    await this.settings.set(kvKey, JSON.stringify(votes));
+    await this.settings.set(kvKey, JSON.stringify(votes)).catch(() => null);
 
     if (firstVote) {
       await this.eco
@@ -589,7 +596,7 @@ export class RetentionSuiteCommands {
     }
 
     const payload = await this.buildDebatePayload(dateKey);
-    await interaction.update(payload);
+    await interaction.editReply(payload);
     if (firstVote) {
       await interaction.followUp({
         content: `🗳️ Vote enregistré pour le **Camp ${side}** ! (+**50 Ƶ** offerts !)`,
