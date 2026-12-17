@@ -127,7 +127,7 @@ export function HomeScreenDeck({ children }: { children: ReactNode }) {
         data-home-motion={motion ? "running" : "paused"}
         onPointerDown={handlePointerDown}
       >
-        <div className="home-ki-progress" aria-hidden="true">
+        <div className="home-ki-progress hidden lg:block" aria-hidden="true">
           <span ref={progressBarRef} className="home-ki-progress-bar" />
         </div>
         <section ref={ref} className="home-screen-deck" aria-label={t("accueil.hero.title")}>

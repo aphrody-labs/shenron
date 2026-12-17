@@ -30,10 +30,10 @@ const FOCUS =
 function Indicator({ on, children }: { on: boolean; children: ReactNode }) {
   return (
     <span
-      className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none ${
+      className={`grid h-8 w-14 place-items-center rounded-full transition-[background-color,color,box-shadow,transform] duration-200 motion-reduce:transition-none ${
         on
-          ? "bg-[var(--secondary)] text-[var(--secondary-foreground)] ring-1 ring-[var(--border)]"
-          : "text-os/75 group-hover:bg-os/[0.08]"
+          ? "bg-[color-mix(in_srgb,var(--color-dbz-orange)_18%,var(--secondary))] text-dbz-orange ring-1 ring-dbz-orange/50 shadow-[0_0_14px_-4px_color-mix(in_srgb,var(--color-dbz-orange)_55%,transparent)]"
+          : "text-os/72 group-hover:bg-os/[0.08] group-active:scale-95"
       }`}
     >
       {children}
@@ -46,6 +46,7 @@ export function ShellTabBar({
   sections,
   contextNav,
   activeHref,
+  tabActiveHref,
   open,
   onOpenChange,
   footer,
@@ -56,13 +57,15 @@ export function ShellTabBar({
   sections: readonly ShellNavSection[];
   contextNav: ShellContextNavValue | null;
   activeHref: string | null;
+  tabActiveHref?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   footer?: ReactNode;
   labels: ShellLabels;
   linkComponent: ShellLinkComponent;
 }) {
-  const tabActive = tabs.some((tab) => tab.href === activeHref);
+  const effectiveTabHref = tabActiveHref !== undefined ? tabActiveHref : activeHref;
+  const tabActive = tabs.some((tab) => tab.href === effectiveTabHref);
   const closeOnNavigation = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       event.defaultPrevented ||
@@ -82,7 +85,7 @@ export function ShellTabBar({
       <MobileNavFrame label={labels.primaryNav}>
         <ul className="mx-auto flex max-w-[480px] items-stretch pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
           {tabs.slice(0, 4).map((tab) => {
-            const on = tab.href === activeHref;
+            const on = tab.href === effectiveTabHref;
             return (
               <li key={tab.href} className="min-w-14 flex-1">
                 <Link
@@ -93,7 +96,7 @@ export function ShellTabBar({
                   <Indicator on={on}>{on && tab.activeIcon ? tab.activeIcon : tab.icon}</Indicator>
                   <span
                     className={`max-w-full truncate px-1 text-[0.71875rem] leading-none ${
-                      on ? "font-bold text-os" : "font-semibold text-os/75"
+                      on ? "font-bold text-dbz-orange" : "font-semibold text-os/75"
                     }`}
                   >
                     {tab.label}
@@ -111,7 +114,9 @@ export function ShellTabBar({
               </Indicator>
               <span
                 className={`text-[0.71875rem] leading-none ${
-                  open ? "font-bold text-ecaille-claire" : "font-semibold text-os/75"
+                  open || (!tabActive && activeHref !== null)
+                    ? "font-bold text-dbz-orange"
+                    : "font-semibold text-os/75"
                 }`}
               >
                 {labels.more}

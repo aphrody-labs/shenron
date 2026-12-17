@@ -103,11 +103,23 @@ export function ShellTopBar({
             data-shell-brand
             href={brand.href}
             aria-label={brand.label}
-            className={`${ICON_BUTTON} lg:hidden`}
+            className={
+              siteStyle && (!current || trail.length <= 1)
+                ? `flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1.5 lg:hidden ${SITE_BRAND_FOCUS}`
+                : `${ICON_BUTTON} lg:hidden`
+            }
           >
-            <span aria-hidden className="grid h-8 w-8 place-items-center">
+            <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center">
               {brand.mark}
             </span>
+            {siteStyle && (!current || trail.length <= 1) && (
+              <span
+                aria-hidden
+                className="max-w-[7.25rem] truncate font-display text-[0.875rem] font-extrabold tracking-[-0.02em] text-os [&_img]:h-6 [&_img]:w-auto"
+              >
+                {brand.name}
+              </span>
+            )}
           </Link>
         )}
 

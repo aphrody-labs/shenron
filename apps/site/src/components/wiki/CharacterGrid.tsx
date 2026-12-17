@@ -515,16 +515,16 @@ export function CharacterGrid({
           : t("resultCharacters", { shown: filtered.length, total: characters.length })
       }
     >
-      {/* Barre d'accès rapide par grandes factions + filtre illustrés */}
+      {/* Barre d'accès rapide par grandes factions + filtre illustrés (rail horizontal sur mobile) */}
       {quickFactionsAvailable.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-1.5">
+        <div className="mobile-scroll-x mb-5 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
           <button
             type="button"
             onClick={() => setAffiliations([])}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               affiliations.length === 0
                 ? "border-dbz-orange bg-dbz-orange/20 text-dbz-orange"
-                : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"
+                : "border-white/12 text-white/70 hover:border-white/35 hover:text-white"
             }`}
           >
             {t("quickAll")}
@@ -540,10 +540,10 @@ export function CharacterGrid({
                     prev.includes(faction) ? prev.filter((x) => x !== faction) : [...prev, faction],
                   )
                 }
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? "border-emerald-400 bg-emerald-400/15 text-emerald-200"
-                    : "border-white/12 text-white/65 hover:border-white/35 hover:text-white"
+                    : "border-white/12 text-white/70 hover:border-white/35 hover:text-white"
                 }`}
               >
                 {faction}
@@ -554,10 +554,10 @@ export function CharacterGrid({
             type="button"
             onClick={() => setOnlyWithImage((v) => !v)}
             aria-pressed={onlyWithImage}
-            className={`ml-auto rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors md:ml-auto ${
               onlyWithImage
                 ? "border-sky-400/60 bg-sky-400/15 text-sky-300"
-                : "border-white/12 text-white/55 hover:border-white/35 hover:text-white"
+                : "border-white/12 text-white/60 hover:border-white/35 hover:text-white"
             }`}
           >
             {t("onlyWithImage")}

@@ -45,8 +45,8 @@ const PERSONAS = {
   whis: {
     id: "whis",
     name: "Whis",
-    avatar: "/assets/personas/whis.png", // fallback local avatar
-    icon: "🥋",
+    avatar: "/assets/personas/whis.png",
+    sigil: "天",
     accentColor: "from-cyan-400 to-amber-300",
     shadowColor: "shadow-cyan-500/10",
     glowBg: "rgba(34, 211, 238, 0.12)",
@@ -61,7 +61,7 @@ const PERSONAS = {
     id: "beerus",
     name: "Beerus",
     avatar: "/assets/personas/beerus.png",
-    icon: "🪐",
+    sigil: "破",
     accentColor: "from-violet-600 to-amber-400",
     shadowColor: "shadow-violet-500/10",
     glowBg: "rgba(139, 92, 246, 0.12)",
@@ -76,7 +76,7 @@ const PERSONAS = {
     id: "shenron",
     name: "Shenron",
     avatar: "/assets/personas/shenron.png",
-    icon: "🐉",
+    sigil: "龍",
     accentColor: "from-emerald-500 to-amber-400",
     shadowColor: "shadow-emerald-500/10",
     glowBg: "rgba(16, 185, 129, 0.12)",
@@ -91,7 +91,7 @@ const PERSONAS = {
     id: "grandpretre",
     name: "Grand Prêtre",
     avatar: "/assets/personas/grandpretre.png",
-    icon: "😇",
+    sigil: "神",
     accentColor: "from-sky-300 to-blue-600",
     shadowColor: "shadow-sky-500/10",
     glowBg: "rgba(125, 211, 252, 0.12)",
@@ -106,7 +106,7 @@ const PERSONAS = {
     id: "kaio",
     name: "Maître Kaïo",
     avatar: "/assets/personas/kaio.png",
-    icon: "🐒",
+    sigil: "界",
     accentColor: "from-emerald-400 to-sky-400",
     shadowColor: "shadow-emerald-500/10",
     glowBg: "rgba(52, 211, 153, 0.12)",
@@ -121,7 +121,7 @@ const PERSONAS = {
     id: "enma",
     name: "Enma Daïō",
     avatar: "/assets/personas/enma.png",
-    icon: "👹",
+    sigil: "閻",
     accentColor: "from-red-500 to-amber-600",
     shadowColor: "shadow-red-500/10",
     glowBg: "rgba(239, 68, 68, 0.12)",
@@ -320,25 +320,27 @@ export default function AskPage() {
         className="relative z-10 flex flex-1 flex-col gap-6 lg:flex-row"
       >
         {/* Colonne de Gauche : Sélecteur de Persona + Suggestions */}
-        <div className="w-full lg:w-80 flex flex-col gap-6 shrink-0">
+        <div className="w-full lg:w-80 flex flex-col gap-3 sm:gap-5 shrink-0">
           {/* Titre */}
-          <div className="dbz-panel p-6 bg-dbz-card/40 border border-white/5 backdrop-blur-md">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-5 h-5 text-dbz-orange animate-pulse" />
+          <div className="dbz-panel rounded-2xl p-4 sm:p-5 bg-dbz-card/60 border border-white/10">
+            <div className="flex items-center gap-2 mb-1.5 sm:mb-2.5">
+              <Sparkles className="w-4 h-4 text-dbz-orange animate-pulse" />
               <span className="scouter-text text-xs text-dbz-orange font-bold">
                 {t("connected")}
               </span>
             </div>
-            <h1 className="text-3xl font-saiyan tracking-widest text-white mb-2">{t("title")}</h1>
+            <h1 className="text-2xl sm:text-3xl font-saiyan tracking-widest text-white mb-1.5">
+              {t("title")}
+            </h1>
             <p className="text-xs text-zinc-400 leading-relaxed font-sans">{t("intro")}</p>
           </div>
 
-          {/* Sélecteur */}
-          <div className="dbz-panel p-4 bg-dbz-card/40 border border-white/5 backdrop-blur-md">
-            <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-400 font-bold mb-3 px-2 font-display">
+          {/* Sélecteur (rail horizontal sur mobile pour afficher le chat dès le premier écran) */}
+          <div className="dbz-panel rounded-2xl p-3 sm:p-4 bg-dbz-card/60 border border-white/10">
+            <h2 className="text-xs uppercase tracking-[0.2em] text-zinc-400 font-bold mb-2.5 px-1 font-display">
               {t("chooseOracle")}
             </h2>
-            <div className="flex flex-col gap-2">
+            <div className="mobile-scroll-x flex flex-nowrap gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
               {(Object.keys(PERSONAS) as PersonaId[]).map((pId) => {
                 const p = PERSONAS[pId];
                 const isSelected = persona === pId;
@@ -347,23 +349,31 @@ export default function AskPage() {
                     key={pId}
                     type="button"
                     onClick={() => setPersona(pId)}
-                    // L'oracle actif n'était signalé que par la couleur du bouton.
                     aria-pressed={isSelected}
-                    className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-all duration-300 ${
+                    className={`min-h-11 shrink-0 lg:w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all duration-200 ${
                       isSelected
                         ? `bg-gradient-to-r ${p.accentColor} text-black font-semibold border-transparent shadow-lg ${p.shadowColor}`
-                        : "bg-black/30 border-white/5 text-zinc-300 hover:bg-white/5 hover:border-white/10"
+                        : "bg-black/35 border-white/10 text-zinc-300 hover:bg-white/5 hover:border-white/20"
                     }`}
                   >
-                    <span className="text-2xl">{p.icon}</span>
-                    <div className="flex-1 min-w-0">
+                    <span
+                      aria-hidden
+                      className={`grid size-8 shrink-0 place-items-center rounded-full border font-jp text-sm font-black ${
+                        isSelected
+                          ? "border-black/25 bg-black/15 text-black"
+                          : "border-white/15 bg-black/50 text-white"
+                      }`}
+                    >
+                      {p.sigil}
+                    </span>
+                    <div className="min-w-0 lg:flex-1">
                       <p
-                        className={`text-sm font-display font-bold leading-tight ${isSelected ? "text-black" : "text-white"}`}
+                        className={`whitespace-nowrap text-sm font-display font-bold leading-tight ${isSelected ? "text-black" : "text-white"}`}
                       >
                         {p.name}
                       </p>
                       <p
-                        className={`text-[10px] truncate uppercase tracking-wider ${isSelected ? "text-black/70" : "text-zinc-500"}`}
+                        className={`hidden lg:block text-[11px] truncate uppercase tracking-wider ${isSelected ? "text-black/75" : "text-zinc-400"}`}
                       >
                         {t(`personas.${pId}.role`)}
                       </p>
@@ -403,15 +413,20 @@ export default function AskPage() {
           {/* Sub-Header Chat */}
           <div className="p-4 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-black/50 border border-white/10 flex items-center justify-center text-xl relative">
-                <span>{chatTheme.icon}</span>
+              <div
+                aria-hidden
+                className={`w-10 h-10 rounded-full bg-gradient-to-br ${chatTheme.accentColor} p-0.5 relative shrink-0`}
+              >
+                <span className="grid h-full w-full place-items-center rounded-full bg-black/85 font-jp text-base font-black text-white">
+                  {chatTheme.sigil}
+                </span>
                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border border-black" />
               </div>
               <div>
                 <h2 className="text-sm font-display font-bold text-white flex items-center gap-1.5">
                   {chatTheme.name}
                 </h2>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
                   {personaRole}
                 </p>
               </div>
@@ -442,14 +457,17 @@ export default function AskPage() {
                 }`}
               >
                 {msg.role === "assistant" && (
-                  <div className="w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center text-base shrink-0 mt-0.5 select-none">
-                    {chatTheme.icon}
+                  <div
+                    aria-hidden
+                    className="w-8 h-8 rounded-full bg-black/60 border border-white/15 flex items-center justify-center font-jp text-xs font-black text-white shrink-0 mt-0.5 select-none"
+                  >
+                    {chatTheme.sigil}
                   </div>
                 )}
 
                 <div className="flex flex-col gap-1">
                   <div
-                    className={`p-4 rounded-2xl text-sm leading-relaxed font-sans shadow-md ${
+                    className={`p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed font-sans shadow-md ${
                       msg.role === "user"
                         ? "bg-gradient-to-r from-amber-500 to-orange-600 text-black font-semibold rounded-tr-none"
                         : `${chatTheme.bubbleBg} border rounded-tl-none`
@@ -458,8 +476,8 @@ export default function AskPage() {
                     {msg.id === "welcome" ? welcomeText : msg.content}
                   </div>
                   {msg.hits && msg.hits.length > 0 && (
-                    <div className="flex items-center gap-1 px-1 mt-1 text-[9px] text-zinc-500">
-                      <BookOpen className="w-3 h-3 text-dbz-orange/60" />
+                    <div className="flex items-center gap-1 px-1 mt-1 text-[11px] text-zinc-400">
+                      <BookOpen className="w-3 h-3 text-dbz-orange/70" />
                       <span>
                         {t(msg.mode === "hybrid+rerank" ? "ragHybrid" : "ragLexical", {
                           count: msg.hits.length,
@@ -473,8 +491,11 @@ export default function AskPage() {
 
             {isLoading && (
               <div className="flex items-start gap-3 mr-auto max-w-[85%]">
-                <div className="w-8 h-8 rounded-full bg-black/50 border border-white/10 flex items-center justify-center text-base shrink-0 select-none">
-                  {chatTheme.icon}
+                <div
+                  aria-hidden
+                  className="w-8 h-8 rounded-full bg-black/60 border border-white/15 flex items-center justify-center font-jp text-xs font-black text-white shrink-0 select-none"
+                >
+                  {chatTheme.sigil}
                 </div>
                 <output
                   aria-label={t("typing")}
@@ -496,6 +517,21 @@ export default function AskPage() {
               </div>
             )}
             <div ref={messagesEndRef} />
+          </div>
+
+          {/* Mobile quick prompt suggestions */}
+          <div className="mobile-scroll-x flex flex-nowrap gap-2 overflow-x-auto border-t border-white/5 px-3 py-2 lg:hidden">
+            {SUGGESTION_KEYS.map((k) => t(`personas.${persona}.${k}`)).map((sug, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => handleSend(sug)}
+                disabled={isLoading}
+                className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs text-zinc-200 transition hover:border-dbz-orange/50 hover:text-white disabled:opacity-50"
+              >
+                {sug}
+              </button>
+            ))}
           </div>
 
           {/* Formulaire d'envoi */}

@@ -80,14 +80,14 @@ export default async function CommandsPage({
         <T k="commands.syncNote" />
       </p>
 
-      {/* Persona filter pills */}
-      <div className="flex flex-wrap gap-2 mb-8 justify-center">
+      {/* Persona filter pills (horizontal scroll rail on mobile) */}
+      <div className="mobile-scroll-x mb-8 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center">
         <a
           href="/commands"
-          className={`px-3 py-2 font-saiyan uppercase tracking-wider text-sm border-2 transition-all ${
+          className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 font-display text-xs font-bold uppercase tracking-wider transition-all ${
             !filterPersona
-              ? "bg-dbz-orange text-white border-dbz-orange"
-              : "border-dbz-border text-dbz-blue-light hover:border-dbz-orange"
+              ? "border-dbz-orange bg-gradient-to-r from-dbz-orange to-amber-400 text-black shadow-[0_4px_14px_-4px_rgba(231,130,32,0.55)]"
+              : "border-dbz-border bg-dbz-card/80 text-dbz-blue-light hover:border-dbz-orange hover:text-white"
           }`}
         >
           <T k="commands.all" values={{ total }} />
@@ -96,10 +96,10 @@ export default async function CommandsPage({
           <a
             key={p.id}
             href={`/commands?persona=${p.id}`}
-            className={`px-3 py-2 font-saiyan uppercase tracking-wider text-sm border-2 transition-all flex items-center gap-2 ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 font-display text-xs font-bold uppercase tracking-wider transition-all ${
               filterPersona === p.id
-                ? "bg-dbz-orange text-white border-dbz-orange"
-                : `${PERSONA_COLORS[p.id] ?? ""} hover:bg-dbz-bg`
+                ? "border-dbz-orange bg-gradient-to-r from-dbz-orange to-amber-400 text-black shadow-[0_4px_14px_-4px_rgba(231,130,32,0.55)]"
+                : `${PERSONA_COLORS[p.id] ?? "border-dbz-border"} bg-dbz-card/80 hover:bg-dbz-bg`
             }`}
           >
             {p.avatar && (
@@ -108,7 +108,7 @@ export default async function CommandsPage({
                 alt=""
                 width={20}
                 height={20}
-                className="w-5 h-5 rounded-full border border-current"
+                className="h-5 w-5 rounded-full border border-current"
               />
             )}
             {PERSONA_LABELS[p.id] ?? p.id} ({p.commandCount})
@@ -152,41 +152,41 @@ export default async function CommandsPage({
                 <h2 className={`text-3xl font-saiyan uppercase mb-4 border-b-4 pb-2 ${colorClass}`}>
                   {PERSONA_LABELS[pid] ?? pid} ({filtered.length})
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((c) => (
                     <div
                       key={`${pid}-${c.name}`}
-                      className="dbz-panel p-4 hover:border-dbz-orange transition-colors"
+                      className="dbz-panel rounded-xl p-4 transition-colors hover:border-dbz-orange"
                     >
-                      <div className="flex items-baseline justify-between gap-2 mb-1">
-                        <code className="text-dbz-orange font-mono text-sm font-bold">
+                      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                        <code className="rounded-md bg-dbz-orange/12 px-2 py-0.5 font-mono text-sm font-bold text-dbz-orange">
                           /{c.name}
                         </code>
                         {c.options && c.options.length > 0 && (
-                          <span className="text-[10px] text-gray-500 uppercase">
+                          <span className="text-[11px] uppercase text-white/55">
                             <T k="commands.optionCount" values={{ count: c.options.length }} />
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-gray-300 leading-snug">
+                      <p className="text-xs leading-relaxed text-gray-300">
                         {c.description || (
-                          <span className="italic text-gray-600">
+                          <span className="italic text-gray-500">
                             <T k="commands.noDescription" />
                           </span>
                         )}
                       </p>
                       {c.options && c.options.length > 0 && (
                         <details className="mt-2">
-                          <summary className="text-[10px] text-dbz-blue-light cursor-pointer hover:text-dbz-orange uppercase tracking-widest">
+                          <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold uppercase tracking-wider text-dbz-blue-light hover:text-dbz-orange">
                             <T k="commands.options" />
                           </summary>
-                          <ul className="mt-1 space-y-1">
+                          <ul className="mt-1 space-y-1.5 border-t border-white/8 pt-2">
                             {c.options.slice(0, 8).map((o, i) => (
-                              <li key={i} className="text-[10px] font-mono text-gray-400">
+                              <li key={i} className="font-mono text-xs text-gray-300">
                                 <span className="text-dbz-yellow">{o.name}</span>
-                                {o.required && <span className="text-red-400 ml-1">*</span>}
+                                {o.required && <span className="ml-1 text-red-400">*</span>}
                                 {o.description && (
-                                  <span className="text-gray-600"> — {o.description}</span>
+                                  <span className="text-white/55"> — {o.description}</span>
                                 )}
                               </li>
                             ))}

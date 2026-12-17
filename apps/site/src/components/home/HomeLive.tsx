@@ -145,10 +145,12 @@ type DockTab = "live" | "pantheon" | "guardians";
  * - sur mobile/tablette, barre compacte sur une ligne qui n'écrase pas le haut de page.
  */
 export function HomeLiveDock({
+  variant = "all",
   showCommunity = true,
   showPantheon = false,
   showGuardians = false,
 }: {
+  variant?: "all" | "desktop" | "mobile";
   showCommunity?: boolean;
   showPantheon?: boolean;
   showGuardians?: boolean;
@@ -185,10 +187,8 @@ export function HomeLiveDock({
 
   const auraBar = (
     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
-      <span className="text-[0.6875rem] font-semibold text-white/60">
-        {t("accueil.aura.label")}
-      </span>
-      <div className="flex items-center gap-1.5">
+      <span className="text-xs font-semibold text-white/65">{t("accueil.aura.label")}</span>
+      <div className="flex items-center">
         {HOME_AURAS.map((item) => {
           const active = aura === item.id;
           return (
@@ -199,12 +199,17 @@ export function HomeLiveDock({
               title={t(`accueil.aura.${item.id}`)}
               aria-label={t(`accueil.aura.${item.id}`)}
               onClick={() => pickAura(item.id)}
-              className={`size-5 cursor-pointer rounded-full transition-transform duration-150 hover:scale-115 active:scale-95 motion-reduce:transition-none ${item.dot} ${
-                active
-                  ? `ring-2 ring-offset-2 ring-offset-dbz-bg ${item.ring}`
-                  : "opacity-75 hover:opacity-100"
-              } ${focusRing}`}
-            />
+              className={`grid size-11 cursor-pointer place-items-center rounded-full transition-transform duration-150 hover:scale-110 active:scale-95 motion-reduce:transition-none ${focusRing}`}
+            >
+              <span
+                aria-hidden
+                className={`block size-5 rounded-full ${item.dot} ${
+                  active
+                    ? `ring-2 ring-offset-2 ring-offset-dbz-bg ${item.ring}`
+                    : "opacity-80 hover:opacity-100"
+                }`}
+              />
+            </button>
           );
         })}
       </div>
@@ -242,7 +247,7 @@ export function HomeLiveDock({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setDockTab(item.id)}
-                className={`min-h-8 cursor-pointer truncate rounded-lg px-2 text-[0.6875rem] font-extrabold transition-colors ${
+                className={`min-h-11 cursor-pointer truncate rounded-lg px-2 text-xs font-extrabold transition-colors ${
                   selected
                     ? "bg-gradient-to-r from-dbz-orange to-dbz-gold text-black shadow-sm"
                     : "text-white/70 hover:bg-white/[0.06] hover:text-white"
@@ -397,7 +402,7 @@ export function HomeLiveDock({
 
       <ExternalLink
         href={DISCORD_INVITE}
-        className={`inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 text-xs font-extrabold text-black shadow-[0_4px_16px_-4px_rgba(254,134,72,0.5)] transition-[transform,filter] duration-150 hover:brightness-110 active:scale-[0.97] motion-reduce:transition-none ${focusRing}`}
+        className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 text-xs font-extrabold text-black shadow-[0_4px_16px_-4px_rgba(254,134,72,0.5)] transition-[transform,filter] duration-150 hover:brightness-110 active:scale-[0.97] motion-reduce:transition-none ${focusRing}`}
       >
         {t("home.joinServer")}
       </ExternalLink>
@@ -407,88 +412,92 @@ export function HomeLiveDock({
   return (
     <>
       {/* Desktop right-side floating dock */}
-      <aside
-        id="community"
-        aria-label={t("accueil.live.title")}
-        className="fixed right-4 top-24 z-30 hidden w-72 flex-col xl:flex"
-      >
-        <div className="rounded-2xl border border-dbz-green/35 bg-dbz-bg/85 p-3 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.75),0_0_24px_-12px_rgba(34,197,94,0.35)] backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label={open ? t("accueil.live.closePanel") : t("accueil.live.openPanel")}
-              onClick={() => setOpen((v) => !v)}
-              className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left ${focusRing} rounded-lg`}
-            >
-              <Pastille on={enLigne || live.presence.online > 0} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-extrabold tracking-wide text-white">
+      {variant !== "mobile" && (
+        <aside
+          id="community"
+          aria-label={t("accueil.live.title")}
+          className="fixed right-4 top-24 z-30 hidden w-72 flex-col xl:flex"
+        >
+          <div className="rounded-2xl border border-dbz-green/35 bg-dbz-bg/85 p-3 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.75),0_0_24px_-12px_rgba(34,197,94,0.35)] backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-label={open ? t("accueil.live.closePanel") : t("accueil.live.openPanel")}
+                onClick={() => setOpen((v) => !v)}
+                className={`flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left ${focusRing} rounded-lg`}
+              >
+                <Pastille on={enLigne || live.presence.online > 0} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-extrabold tracking-wide text-white">
+                    {t("accueil.live.title")}
+                  </span>
+                  <span className="block whitespace-nowrap text-xs font-semibold tabular-nums text-dbz-green">
+                    {t("home.pantheon.onlinePill", { count: live.presence.online })}
+                  </span>
+                </span>
+                {membres.length > 0 && (
+                  <span className="flex -space-x-2" aria-hidden>
+                    {membres.slice(0, 3).map((m) => (
+                      <Avatar
+                        key={m.id}
+                        src={m.avatarUrl}
+                        userId={m.id}
+                        size={24}
+                        alt=""
+                        className="border-2 border-dbz-bg"
+                      />
+                    ))}
+                  </span>
+                )}
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/80">
+                  {open ? <ChevronHaut size={14} /> : <ChevronBas size={14} />}
+                </span>
+              </button>
+            </div>
+            {open && expandedBody}
+            {auraBar}
+          </div>
+        </aside>
+      )}
+
+      {/* Mobile / tablet compact community strip (rendered below Hero so video & CTA stay above the fold) */}
+      {variant !== "desktop" && (
+        <div className="mx-auto w-full max-w-[var(--shell-max,80rem)] px-[var(--shell-pad,1rem)] py-3 xl:hidden">
+          <div className="rounded-2xl border border-dbz-green/30 bg-dbz-card/90 px-3.5 py-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-label={open ? t("accueil.live.closePanel") : t("accueil.live.openPanel")}
+                onClick={() => setOpen((v) => !v)}
+                className={`flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left ${focusRing} rounded-lg`}
+              >
+                <Pastille on={enLigne || live.presence.online > 0} />
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">
                   {t("accueil.live.title")}
                 </span>
-                <span className="block text-[0.75rem] font-semibold tabular-nums text-dbz-green">
+                <span className="shrink-0 whitespace-nowrap rounded-full border border-dbz-green/35 bg-dbz-green/15 px-2.5 py-1 text-xs font-bold tabular-nums text-dbz-green">
                   {t("home.pantheon.onlinePill", { count: live.presence.online })}
                 </span>
-              </span>
-              {membres.length > 0 && (
-                <span className="flex -space-x-2" aria-hidden>
-                  {membres.slice(0, 3).map((m) => (
-                    <Avatar
-                      key={m.id}
-                      src={m.avatarUrl}
-                      userId={m.id}
-                      size={24}
-                      alt=""
-                      className="border-2 border-dbz-bg"
-                    />
-                  ))}
+                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/80">
+                  {open ? <ChevronHaut size={15} /> : <ChevronBas size={15} />}
                 </span>
+              </button>
+              {!open && (
+                <ExternalLink
+                  href={DISCORD_INVITE}
+                  className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 text-xs font-extrabold text-black ${focusRing}`}
+                >
+                  {t("home.joinServer")}
+                </ExternalLink>
               )}
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/80">
-                {open ? <ChevronHaut size={14} /> : <ChevronBas size={14} />}
-              </span>
-            </button>
+            </div>
+            {open && expandedBody}
+            {auraBar}
           </div>
-          {open && expandedBody}
-          {auraBar}
         </div>
-      </aside>
-
-      {/* Mobile / tablet compact single-row bar */}
-      <div className="mx-auto w-full max-w-[var(--shell-max,80rem)] px-[var(--shell-pad,1rem)] pt-3 xl:hidden">
-        <div className="rounded-2xl border border-dbz-green/30 bg-dbz-card/85 px-3.5 py-2.5 backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label={open ? t("accueil.live.closePanel") : t("accueil.live.openPanel")}
-              onClick={() => setOpen((v) => !v)}
-              className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left ${focusRing} rounded-lg`}
-            >
-              <Pastille on={enLigne || live.presence.online > 0} />
-              <span className="truncate text-sm font-bold text-white">
-                {t("accueil.live.title")}
-              </span>
-              <span className="rounded-full border border-dbz-green/35 bg-dbz-green/15 px-2.5 py-0.5 text-xs font-bold tabular-nums text-dbz-green">
-                {t("home.pantheon.onlinePill", { count: live.presence.online })}
-              </span>
-              <span className="ml-auto grid size-8 shrink-0 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/80">
-                {open ? <ChevronHaut size={15} /> : <ChevronBas size={15} />}
-              </span>
-            </button>
-            {!open && (
-              <ExternalLink
-                href={DISCORD_INVITE}
-                className={`inline-flex min-h-9 items-center rounded-full bg-gradient-to-r from-dbz-orange to-dbz-gold px-3.5 text-xs font-extrabold text-black ${focusRing}`}
-              >
-                {t("home.joinServer")}
-              </ExternalLink>
-            )}
-          </div>
-          {open && expandedBody}
-          {auraBar}
-        </div>
-      </div>
+      )}
     </>
   );
 }

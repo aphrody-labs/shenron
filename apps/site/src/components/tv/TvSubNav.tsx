@@ -68,8 +68,8 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
       aria-label={t("subNavLabel")}
       className={
         bare
-          ? "flex flex-wrap items-center gap-2"
-          : "flex flex-wrap items-center gap-2 border-b border-white/[0.08] pb-3"
+          ? "mobile-scroll-x flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap"
+          : "mobile-scroll-x flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-white/[0.08] pb-3 sm:flex-wrap"
       }
     >
       {items.map(({ id, href, label, Icon }) => {
@@ -90,7 +90,7 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
                     borderColor: activeTheme.border,
                   }
             }
-            className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 ${
               isCurrent
                 ? "shadow-sm"
                 : "border text-[#E4E4E7] hover:brightness-125 hover:text-white"

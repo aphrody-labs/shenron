@@ -192,7 +192,7 @@ export function ReportButton({ inline = false }: { inline?: boolean }) {
             role="dialog"
             aria-modal="true"
             aria-label={t("reportDialog.title")}
-            className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
+            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:pb-4"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) fermer();
             }}
@@ -211,7 +211,7 @@ export function ReportButton({ inline = false }: { inline?: boolean }) {
                   type="button"
                   onClick={fermer}
                   aria-label={t("reportDialog.close")}
-                  className="rounded-full p-1.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <Croix className="h-4 w-4" />
                 </button>

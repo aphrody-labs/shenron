@@ -89,21 +89,21 @@ export function HomeDailyQuote({ initialIndex }: { initialIndex: number }) {
             <button
               type="button"
               onClick={copyQuote}
-              className={`inline-flex min-h-9 items-center rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-semibold text-white/85 hover:border-dbz-gold/60 hover:text-white ${tactilePress} ${focusRing}`}
+              className={`inline-flex min-h-11 items-center rounded-full border border-white/15 bg-white/[0.05] px-3.5 text-xs font-semibold text-white/85 hover:border-dbz-gold/60 hover:text-white ${tactilePress} ${focusRing}`}
             >
               {copied ? t("accueil.dailyQuote.copied") : t("accueil.dailyQuote.copy")}
             </button>
             <button
               type="button"
               onClick={nextQuote}
-              className={`inline-flex min-h-9 items-center rounded-full bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-3.5 text-xs font-extrabold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.55)] hover:brightness-110 ${tactilePress} ${focusRing}`}
+              className={`inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 text-xs font-extrabold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.55)] hover:brightness-110 ${tactilePress} ${focusRing}`}
             >
               {t("accueil.dailyQuote.another")}
             </button>
           </div>
         </div>
 
-        <blockquote className="space-y-3 border-l-2 border-amber-400/60 pl-4 sm:pl-5">
+        <blockquote className="space-y-3 rounded-r-xl border-l-4 border-dbz-orange bg-black/20 py-2.5 pl-4 pr-3 sm:pl-5">
           <p
             lang="ja"
             className="font-jp text-base font-semibold leading-relaxed text-amber-100 sm:text-lg"
@@ -111,7 +111,9 @@ export function HomeDailyQuote({ initialIndex }: { initialIndex: number }) {
             {quote.ja}
           </p>
           {lang !== "ja" && (
-            <p className="text-sm leading-relaxed text-white/85 sm:text-[0.95rem]">{translation}</p>
+            <p className="font-serif text-[0.95rem] leading-relaxed text-white/90 sm:text-base">
+              {translation}
+            </p>
           )}
         </blockquote>
 
@@ -126,7 +128,7 @@ export function HomeDailyQuote({ initialIndex }: { initialIndex: number }) {
 
           <Link
             href={quote.href}
-            className={`group inline-flex min-h-10 items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 px-4 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-400/20 hover:text-white ${focusRing}`}
+            className={`group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 px-4 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-400/20 hover:text-white ${focusRing}`}
           >
             <span>{t("accueil.dailyQuote.readSource")}</span>
             <span className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">

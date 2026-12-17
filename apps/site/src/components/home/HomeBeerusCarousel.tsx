@@ -86,6 +86,7 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
   const now = useSyncExternalStore(subscribeClock, clockSnapshot, serverClock);
   const [announcement, setAnnouncement] = useState("");
   const [momentSecs, setMomentSecs] = useState<Record<number, number>>({});
+  const [readyVideos, setReadyVideos] = useState<Record<number, boolean>>({});
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -317,6 +318,20 @@ export function HomeBeerusCarousel({ slides }: { slides: readonly BeerusSlide[] 
                   playsInline
                   preload={active ? "auto" : near ? "metadata" : "none"}
                   onLoadedMetadata={() => seekSlideToRandomMoment(position, false)}
+                  onPlaying={() =>
+                    setReadyVideos((prev) =>
+                      prev[slide.id] ? prev : { ...prev, [slide.id]: true },
+                    )
+                  }
+                  onCanPlay={() =>
+                    setReadyVideos((prev) =>
+                      prev[slide.id] ? prev : { ...prev, [slide.id]: true },
+                    )
+                  }
+                  style={{
+                    opacity: readyVideos[slide.id] ? 1 : 0,
+                    transition: "opacity 280ms ease-out",
+                  }}
                   className={styles.mediaVideo}
                   data-hero-video={slide.id}
                 />

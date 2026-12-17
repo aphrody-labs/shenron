@@ -1014,13 +1014,13 @@ function EpisodePlaylistSection({
           role="switch"
           aria-checked={autoplayEnabled}
           onClick={onToggleAutoplay}
-          className="min-h-[44px] inline-flex items-center gap-2 px-2 rounded-lg text-xs font-medium text-[#A1A1AA] hover:text-[#F1F1F1] transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] shrink-0"
+          className="min-h-[44px] inline-flex items-center gap-2 px-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring shrink-0"
         >
           <span>{t("autoplayNext")}</span>
           <span
             aria-hidden="true"
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors motion-reduce:transition-none ${
-              autoplayEnabled ? "bg-[#FF0033]" : "bg-white/20"
+              autoplayEnabled ? "bg-dbz-orange" : "bg-white/20"
             }`}
           >
             <span
@@ -1049,10 +1049,10 @@ function EpisodePlaylistSection({
                   type="button"
                   aria-pressed={audioFilter === option.id}
                   onClick={() => setAudioFilter(option.id)}
-                  className={`min-h-[44px] px-3 rounded-md text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#4BA8FF] ${
+                  className={`min-h-[44px] px-3 rounded-md text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                     audioFilter === option.id
-                      ? "bg-[#F1F1F1] text-[#0F0F0F]"
-                      : "bg-white/[0.06] text-[#A1A1AA] hover:text-[#F1F1F1]"
+                      ? "bg-foreground text-background"
+                      : "bg-white/[0.06] text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {option.label}

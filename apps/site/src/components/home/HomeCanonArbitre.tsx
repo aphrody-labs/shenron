@@ -65,22 +65,22 @@ export function HomeCanonArbitre({
               placeholder={placeholder}
               autoComplete="off"
               enterKeyHint="search"
-              className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 text-sm text-white placeholder:text-white/45 transition-[border-color,box-shadow] duration-150 focus:border-amber-300/80 focus:shadow-[0_0_18px_-4px_rgba(254,134,72,0.45)] focus:outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 text-sm text-white placeholder:text-white/45 transition-[border-color,box-shadow] duration-150 focus:border-amber-300/80 focus:shadow-[0_0_18px_-4px_rgba(254,134,72,0.45)] focus:outline-none"
             />
             <button
               type="submit"
-              className="cursor-pointer min-h-10 shrink-0 rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 font-display text-xs font-extrabold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.5)] transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.96] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
+              className="cursor-pointer min-h-11 shrink-0 rounded-xl bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold px-4 font-display text-xs font-extrabold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.5)] transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.96] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
             >
               <T k="home.canon.submit" />
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0">
+          <div className="mobile-scroll-x flex flex-nowrap items-center gap-1.5 overflow-x-auto lg:shrink-0 lg:flex-wrap">
             {rangs.slice(0, 4).map((rang) => (
               <Link
                 key={rang.id}
                 href={`/wiki/canon?tier=${encodeURIComponent(rang.id)}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] font-semibold text-white/80 transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-semibold text-white/85 transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white"
               >
                 <span
                   aria-hidden
@@ -92,7 +92,7 @@ export function HomeCanonArbitre({
             ))}
             <Link
               href="/wiki/canon"
-              className="ml-1 text-[0.6875rem] font-semibold text-white/55 transition-colors hover:text-dbz-gold"
+              className="ml-1 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-2 text-xs font-semibold text-white/65 transition-colors hover:text-dbz-gold"
             >
               <T k="home.canon.counts" values={{ sujets: doctrine.entries.length, references }} />
             </Link>

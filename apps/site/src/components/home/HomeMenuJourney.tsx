@@ -66,7 +66,7 @@ export function HomeMenuJourney({
               </>
             );
             const cls =
-              "group inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-dbz-orange/30 bg-dbz-card/85 px-3.5 py-1.5 transition-[border-color,background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange";
+              "group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-dbz-orange/30 bg-dbz-card/85 px-4 py-1.5 transition-[border-color,background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-dbz-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange";
             return (
               <li key={hub.href}>
                 {hub.external ? (

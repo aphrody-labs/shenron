@@ -216,7 +216,7 @@ export function HomeDailyQuiz({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 5 daily question step pills */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center">
               {questions.map((q, idx) => {
                 const state = answers[q.id];
                 const isCurrent = idx === activeIndex;
@@ -233,9 +233,13 @@ export function HomeDailyQuiz({
                     type="button"
                     onClick={() => setActiveIndex(idx)}
                     aria-current={isCurrent ? "step" : undefined}
-                    className={`grid size-8 cursor-pointer place-items-center rounded-full border text-xs font-extrabold tabular-nums transition-colors ${pillTone} ${focusRing}`}
+                    className={`grid size-11 cursor-pointer place-items-center rounded-full ${focusRing}`}
                   >
-                    {idx + 1}
+                    <span
+                      className={`grid size-8 place-items-center rounded-full border text-xs font-extrabold tabular-nums transition-colors ${pillTone}`}
+                    >
+                      {idx + 1}
+                    </span>
                   </button>
                 );
               })}
@@ -338,7 +342,7 @@ export function HomeDailyQuiz({
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Link
                 href={entry.href}
-                className={`group inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:border-dbz-gold hover:text-dbz-gold ${focusRing}`}
+                className={`group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition-colors hover:border-dbz-gold hover:text-dbz-gold ${focusRing}`}
               >
                 <span>{t("accueil.dailyQuiz.explore")}</span>
                 <span className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none">
@@ -349,7 +353,7 @@ export function HomeDailyQuiz({
                 <button
                   type="button"
                   onClick={nextQuestion}
-                  className={`inline-flex min-h-10 items-center rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 px-4 text-xs font-extrabold text-black hover:brightness-110 ${tactilePress} ${focusRing}`}
+                  className={`inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 px-4 text-xs font-extrabold text-black hover:brightness-110 ${tactilePress} ${focusRing}`}
                 >
                   {t("accueil.dailyQuiz.next")}
                 </button>

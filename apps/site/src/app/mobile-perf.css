@@ -59,14 +59,16 @@ input[type="button"] {
 
 /* ── 2. Optimisations Mobile & Tablette (<= 1023px) ───────────────────────── */
 @media (max-width: 1023px) {
-  /* Coupe les animations plein-écran coûteuses sur CPU/GPU mobile */
+  /* Coupe les animations plein-écran coûteuses et will-change permanents sur CPU/GPU mobile */
   .starfield-anim,
   .aurora,
   .grain-shift,
   .ken-burns,
   .scene-ken,
   .wordmark-glow,
-  .scroll-progress {
+  .scroll-progress,
+  .home-tilt-card,
+  [class*="mediaImage"] {
     animation: none !important;
     will-change: auto !important;
   }

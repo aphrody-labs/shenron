@@ -250,6 +250,7 @@ export function HomeView(rawProps: HomeViewProps) {
     >
       {showDock && (
         <HomeLiveDock
+          variant="desktop"
           showCommunity={showCommunity}
           showPantheon={showPantheon}
           showGuardians={showGuardians}
@@ -257,6 +258,17 @@ export function HomeView(rawProps: HomeViewProps) {
       )}
       <HomeScreenDeck>
         <HomeHero hero={config.hero} heroFrame={props.heroFrame} beerus={props.beerus} />
+
+        {showDock && (
+          <div className="xl:hidden">
+            <HomeLiveDock
+              variant="mobile"
+              showCommunity={showCommunity}
+              showPantheon={showPantheon}
+              showGuardians={showGuardians}
+            />
+          </div>
+        )}
 
         <SectionScene scene={SECTION_SCENE.guardians}>
           <HomeDailyHub
@@ -344,7 +356,7 @@ function UniverseTabContent({
       return <SagaBestOf sagas={bestof} catalog={catalog} access={access} />;
     case "personnages":
       return (
-        <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5 lg:grid-cols-6">
           {characters.map((c) => (
             <li key={c.id}>
               <HomeTiltCard className="rounded-xl">
@@ -356,15 +368,15 @@ function UniverseTabContent({
                   <WikiImg
                     src={c.image}
                     alt=""
-                    sizes="(min-width: 1024px) 15vw, (min-width: 640px) 23vw, 31vw"
+                    sizes="(min-width: 1024px) 15vw, (min-width: 640px) 23vw, 46vw"
                     className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.07] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-2.5 pb-2.5 pt-10">
-                    <span className="block truncate font-display text-[0.8125rem] font-extrabold text-white transition-colors group-hover:text-dbz-gold">
+                    <span className="block truncate font-display text-sm font-extrabold text-white transition-colors group-hover:text-dbz-gold">
                       {c.name}
                     </span>
                     {c.race && (
-                      <span className="mt-1 inline-block max-w-full truncate rounded-full border border-dbz-orange/35 bg-dbz-orange/15 px-2 py-0.5 text-[0.625rem] font-semibold text-amber-200">
+                      <span className="mt-1 inline-block max-w-full truncate rounded-full border border-dbz-orange/35 bg-dbz-orange/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-200">
                         {c.race}
                       </span>
                     )}

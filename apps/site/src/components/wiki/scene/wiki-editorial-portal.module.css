@@ -476,8 +476,8 @@
     max-width: none;
   }
   .heading h1 {
-    font-size: 36px;
-    max-width: 255px;
+    font-size: clamp(1.75rem, 7.2vw, 2.25rem);
+    max-width: 14ch;
   }
   .eyebrow {
     font-size: 12px;
@@ -529,10 +529,16 @@
   }
   .usages {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 19px;
+    gap: 20px 16px;
   }
   .usage li a {
     font-size: 14px;
+    transition:
+      color 140ms ease,
+      padding-inline-start 140ms ease;
+  }
+  .usage li a:hover {
+    color: var(--color-dbz-orange, #e78220);
   }
   .usage h3 {
     font-size: 12px;
@@ -573,6 +579,12 @@
   .history h2 {
     width: 100%;
     padding-top: 8px;
+  }
+}
+@media (max-width: 390px) {
+  .usages {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

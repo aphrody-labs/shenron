@@ -565,33 +565,33 @@ export function CommunityHubClient({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2.5 pt-1">
+            <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-wrap">
               <Link
                 href={member ? `/profile/${member.discordId}` : "/signin"}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-lg shadow-orange-500/20 transition hover:brightness-110"
+                className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-dbz-orange to-amber-400 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-lg shadow-orange-500/20 transition hover:brightness-110 sm:col-span-1"
               >
-                <Zap className="h-3.5 w-3.5" aria-hidden />
+                <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {member ? t("ctaProfileStudio") : t("ctaDiscordLogin")}
               </Link>
               <Link
                 href="/shop"
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
               >
-                <Gift className="h-3.5 w-3.5" aria-hidden />
-                {t("ctaShopGifts")}
+                <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{t("ctaShopGifts")}</span>
               </Link>
               <Link
                 href="/leaderboard?period=month"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/45 px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-white/35 hover:text-white"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-black/45 px-3.5 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-white/35 hover:text-white"
               >
-                <Trophy className="h-3.5 w-3.5" aria-hidden />
-                {t("ctaLeaderboard")}
+                <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{t("ctaLeaderboard")}</span>
               </Link>
               <Link
                 href="/tierlists"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-black/45 px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-white/35 hover:text-white"
+                className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-black/45 px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-white/35 hover:text-white sm:col-span-1"
               >
-                <Layers className="h-3.5 w-3.5" aria-hidden />
+                <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {t("ctaTierlists")}
               </Link>
             </div>

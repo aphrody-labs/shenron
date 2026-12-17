@@ -38,7 +38,7 @@ export function HomeUniverseTabs({
     <section
       id={current.id}
       aria-labelledby="home-universe-tabs-title"
-      className="mx-auto w-full max-w-[var(--shell-max,80rem)] scroll-mt-24 px-[var(--shell-pad,1rem)]"
+      className="mx-auto w-full max-w-[var(--shell-max,80rem)] scroll-mt-24"
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -54,13 +54,13 @@ export function HomeUniverseTabs({
           {current.subtitle && <p className="mt-0.5 text-sm text-white/65">{current.subtitle}</p>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex max-w-full flex-wrap items-center gap-2.5">
           {tabs.length > 1 && (
             <div
               role="tablist"
               onKeyDown={onTablistKeyDown}
               aria-label={t("accueil.universeTabs.tablistLabel")}
-              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/12 bg-dbz-card/85 p-1 backdrop-blur-md"
+              className="mobile-scroll-x inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-white/12 bg-dbz-card/85 p-1 backdrop-blur-md"
             >
               {tabs.map((item) => {
                 const active = item.id === current.id;
@@ -73,7 +73,7 @@ export function HomeUniverseTabs({
                     aria-selected={active}
                     aria-controls={`universe-panel-${item.id}`}
                     onClick={() => setActiveId(item.id)}
-                    className={`min-h-9 cursor-pointer rounded-full px-3.5 text-xs font-extrabold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none ${
+                    className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3.5 text-xs font-extrabold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none ${
                       active
                         ? "bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.5)]"
                         : "text-white/75 hover:bg-white/[0.06] hover:text-white"
@@ -88,7 +88,7 @@ export function HomeUniverseTabs({
 
           <Link
             href={current.moreHref}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-bold text-amber-200 transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 text-xs font-bold text-amber-200 transition-colors hover:border-dbz-gold/60 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
           >
             <span>{current.moreLabel}</span>
             <ArrowRight size={13} aria-hidden="true" />

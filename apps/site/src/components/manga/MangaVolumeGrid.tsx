@@ -842,12 +842,12 @@ export function MangaVolumeGrid({
           aria-modal="true"
           aria-label={collectionLabel(selected)}
           data-collection-modal={selected}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:p-6"
           onClick={(event) => {
             if (event.target === event.currentTarget) update({ collection: "all" });
           }}
         >
-          <div className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 shadow-2xl">
+          <div className="relative flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-white/10 bg-zinc-900/80 px-5 py-4">
               <div>
                 <h2 className="font-display text-lg font-bold text-white sm:text-xl">
@@ -861,7 +861,7 @@ export function MangaVolumeGrid({
                 type="button"
                 aria-label={tLib("closeDialog")}
                 onClick={() => update({ collection: "all" })}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-base font-bold text-white/80 hover:border-dbz-orange hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-lg font-bold text-white/80 hover:border-dbz-orange hover:text-white"
               >
                 ×
               </button>

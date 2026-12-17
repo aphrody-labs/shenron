@@ -225,9 +225,13 @@ export function SiteShellClient({
       linkComponent={NavLink}
       actions={
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-          <EpisodeThemeSwitcher compact />
+          <span className="hidden sm:inline-flex">
+            <EpisodeThemeSwitcher compact />
+          </span>
           <LanguageSwitcher variant="compact" />
-          <PwaControls variant="icon" />
+          <span className="hidden sm:inline-flex">
+            <PwaControls variant="icon" />
+          </span>
         </div>
       }
       account={
@@ -239,10 +243,11 @@ export function SiteShellClient({
       mobileAccount={<NavAuth variant="compact" />}
       desktopAccount={<NavAuth variant="compact" />}
       sheetFooter={
-        <>
+        <div className="space-y-3">
+          <EpisodeThemeSwitcher />
           <NavAuth variant="sheet" />
           <PwaControls />
-        </>
+        </div>
       }
       footer={footer}
       onCommandIntent={() => setArmed(true)}

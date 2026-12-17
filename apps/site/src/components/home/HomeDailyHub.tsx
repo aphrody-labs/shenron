@@ -43,7 +43,7 @@ export function HomeDailyHub({
     <section
       id="quotidien"
       aria-labelledby="home-daily-hub-title"
-      className="mx-auto w-full max-w-[var(--shell-max,80rem)] px-[var(--shell-pad,1rem)]"
+      className="mx-auto w-full max-w-[var(--shell-max,80rem)]"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -62,7 +62,7 @@ export function HomeDailyHub({
           role="tablist"
           onKeyDown={onTablistKeyDown}
           aria-label={t("accueil.dailyHub.tablistLabel")}
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/12 bg-dbz-card/85 p-1 backdrop-blur-md"
+          className="mobile-scroll-x inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-white/12 bg-dbz-card/85 p-1 backdrop-blur-md"
         >
           {TABS.map(({ id, labelKey, Icon }) => {
             const active = tab === id;
@@ -75,7 +75,7 @@ export function HomeDailyHub({
                 aria-selected={active}
                 aria-controls={`daily-panel-${id}`}
                 onClick={() => setTab(id)}
-                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none ${
+                className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-extrabold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none ${
                   active
                     ? "bg-gradient-to-r from-dbz-orange via-amber-400 to-dbz-gold text-black shadow-[0_4px_14px_-4px_rgba(254,134,72,0.55)]"
                     : "text-white/75 hover:bg-white/[0.06] hover:text-white"

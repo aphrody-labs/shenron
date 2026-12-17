@@ -356,6 +356,17 @@ export function AppShell({
     [pathname, navSections, tabs, contextNav],
   );
 
+  const tabActiveHref = useMemo(
+    () =>
+      contextNav
+        ? null
+        : matchActiveHref(
+            pathname,
+            tabs.map((tab) => tab.href),
+          ),
+    [pathname, tabs, contextNav],
+  );
+
   const shellSidebar = (
     <ShellSidebar
       brand={brand}
@@ -411,6 +422,7 @@ export function AppShell({
           sections={navSections}
           contextNav={contextNav}
           activeHref={activeHref}
+          tabActiveHref={tabActiveHref}
           open={sheetOpen}
           onOpenChange={setSheetOpen}
           footer={sheetFooter}

@@ -793,14 +793,16 @@
     display: flex;
     flex-direction: column;
   }
-  .hasCarousel > .content {
-    order: 0;
-    pointer-events: auto;
-  }
   .carousel {
-    order: 1;
+    order: 0;
     display: block;
     padding-top: 0;
+  }
+  .hasCarousel > .content {
+    order: 1;
+    pointer-events: auto;
+    padding: 0 1rem 1rem;
+    gap: 0.5rem;
   }
   .mediaStack {
     position: relative;
@@ -815,11 +817,38 @@
     object-position: 70% top;
   }
   .carouselBody {
-    padding: 0.75rem 1.25rem 1.5rem;
+    padding: 0.625rem 1rem 1rem;
+  }
+  .carouselBody > :first-child + * {
+    max-height: 4.5rem;
+  }
+  .meta {
+    margin: 0.5rem 0 0;
+    gap: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+  }
+  .carousel .episodeTitle {
+    font-size: 1.25rem;
+    margin-top: 0.3rem;
+  }
+  .actions {
+    margin-top: 0.75rem;
+    gap: 0.5rem;
+  }
+  .primary,
+  .secondary {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0.6rem 1rem;
+    font-size: 0.8125rem;
+  }
+  .controlBar {
+    margin-top: 1rem;
+    gap: 0.625rem;
   }
   .segments {
-    grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
-    gap: 0.45rem;
+    grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
+    gap: 0.4rem;
   }
   .segmentThumbLabel {
     display: none;

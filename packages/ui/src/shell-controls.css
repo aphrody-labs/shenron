@@ -150,12 +150,8 @@
 }
 @media (max-width: 479px) {
   [data-shell-header="site"] [data-shell-title] {
-    flex: 1 1 0;
-    inline-size: 0;
-    padding-inline: 0;
-  }
-  [data-shell-header="site"] [data-shell-title] > p {
-    display: none;
+    min-width: 0;
+    padding-inline: 0.25rem;
   }
 }
 @media (display-mode: standalone) {

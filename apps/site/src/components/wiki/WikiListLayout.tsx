@@ -179,7 +179,7 @@ export function WikiListLayout({
               </DialogTitle>
             </div>
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">{filters}</div>
-            <div className="flex items-center gap-3 border-t border-white/10 px-5 py-4">
+            <div className="flex items-center gap-3 border-t border-white/10 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {effacer}
               <DialogClose className="ml-auto inline-flex min-h-11 items-center rounded-xl bg-dbz-orange px-5 font-display text-sm font-bold text-black transition-colors hover:bg-dbz-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 {l("show", { count: resultCount })}

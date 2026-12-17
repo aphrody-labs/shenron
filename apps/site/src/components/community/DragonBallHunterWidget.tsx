@@ -74,7 +74,7 @@ export function DragonBallHunterWidget() {
   };
 
   return (
-    <div className="fixed bottom-20 right-4 z-40 max-w-xs rounded-2xl border border-amber-400/50 bg-zinc-950/95 p-3 shadow-xl backdrop-blur">
+    <div className="fab-secondary fixed bottom-20 right-4 z-[65] max-w-[calc(100vw-2rem)] sm:max-w-xs rounded-2xl border border-amber-400/50 bg-zinc-950/95 p-3 shadow-xl backdrop-blur">
       {message ? (
         <div className="space-y-1.5 text-xs">
           <p className="font-bold text-amber-200">{message}</p>
@@ -88,7 +88,7 @@ export function DragonBallHunterWidget() {
             <button
               type="button"
               onClick={() => setMessage(null)}
-              className="text-zinc-400 hover:text-white"
+              className="inline-flex min-h-11 items-center px-2 text-zinc-400 hover:text-white"
             >
               {t("close")}
             </button>
