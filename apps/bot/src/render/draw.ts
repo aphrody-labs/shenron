@@ -124,7 +124,7 @@ export function drawHalftone(
   ctx.restore();
 }
 
-/** Ink frame of the whole card: black outline plus an accent hairline inside. */
+/** Ink frame of the whole card: black outline, accent hairline inside, plus a subtle top rim highlight. */
 export function drawFrame(
   ctx: SKRSContext2D,
   palette: RenderPalette,
@@ -140,7 +140,14 @@ export function drawFrame(
   ctx.stroke();
   rrect(ctx, 6, 6, width - 12, height - 12, Math.max(2, radius - 4));
   ctx.lineWidth = 1.25;
-  ctx.strokeStyle = rgba(accent, 0.55);
+  ctx.strokeStyle = rgba(accent, 0.58);
+  ctx.stroke();
+  // Subtle top rim highlight so dark cards lift cleanly off Discord's dark surface.
+  ctx.beginPath();
+  ctx.moveTo(radius + 6, 7);
+  ctx.lineTo(width - radius - 6, 7);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = rgba(palette.os, 0.16);
   ctx.stroke();
   ctx.restore();
 }
@@ -181,13 +188,16 @@ export function drawPanel(
   rrect(ctx, x, y, w, h, r);
   ctx.fillStyle = options.fill ?? rgba(palette.card, 0.9);
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // Subtle top inner highlight for tactile depth.
+  ctx.fillStyle = rgba(palette.os, 0.08);
+  ctx.fillRect(x, y, w, 1.5);
   if (options.accent) {
-    ctx.save();
-    ctx.clip();
     ctx.fillStyle = options.accent;
     ctx.fillRect(x, y, 5, h);
-    ctx.restore();
   }
+  ctx.restore();
   rrect(ctx, x, y, w, h, r);
   ctx.lineWidth = options.lineWidth ?? 2.5;
   ctx.strokeStyle = rgba(options.line ?? palette.os, options.lineAlpha ?? 0.78);
@@ -215,6 +225,20 @@ export interface ChipOptions {
   shadow?: string;
 }
 
+/** Measures the rendered pill width of `drawChip` so callers can right-align or clip rows. */
+export function measureChipWidth(
+  ctx: SKRSContext2D,
+  text: string,
+  options: Pick<ChipOptions, "font" | "padX" | "minWidth" | "spacing">,
+): number {
+  ctx.save();
+  ctx.font = options.font;
+  if (options.spacing) ctx.letterSpacing = options.spacing;
+  const textWidth = ctx.measureText(text).width;
+  ctx.restore();
+  return Math.max(options.minWidth ?? 0, textWidth + (options.padX ?? 14) * 2);
+}
+
 /** Pill with an ink outline; returns its width so chips can be laid out in a row. */
 export function drawChip(
   ctx: SKRSContext2D,
@@ -224,12 +248,7 @@ export function drawChip(
   options: ChipOptions,
 ): number {
   const h = options.height ?? 28;
-  ctx.save();
-  ctx.font = options.font;
-  if (options.spacing) ctx.letterSpacing = options.spacing;
-  const textWidth = ctx.measureText(text).width;
-  ctx.restore();
-  const w = Math.max(options.minWidth ?? 0, textWidth + (options.padX ?? 14) * 2);
+  const w = measureChipWidth(ctx, text, options);
   ctx.save();
   if (options.shadow) {
     rrect(ctx, x + 2.5, y + 2.5, w, h, h / 2);

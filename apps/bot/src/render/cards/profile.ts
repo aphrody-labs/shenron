@@ -5,7 +5,17 @@
 import type { SKRSContext2D } from "@napi-rs/canvas";
 import { rgba } from "~/lib/canvas-kit";
 import { xpProgress, type XpProgress } from "~/lib/xp";
-import { drawAvatar, drawChip, drawCoin, drawGauge, drawPanel, hashSeed, rrect } from "../draw";
+import {
+  drawAvatar,
+  drawChip,
+  drawCoin,
+  drawGauge,
+  drawPanel,
+  hashSeed,
+  measureChipWidth,
+  rrect,
+} from "../draw";
+import { drawIcon } from "../icons";
 import type { ShadeZone } from "../backdrop";
 import type { FrameBackdrop } from "~/frames/types";
 import { avatarImage, loadWordmark } from "../images";
@@ -554,7 +564,7 @@ function drawAvatarFrameOverlay(
     ctx.strokeStyle = "#F59E0B";
     ctx.lineWidth = 6;
     ctx.stroke();
-    // 4 small red stars at top of the ring
+    // 4 canonical manga stars at top of the Dragon Ball ring
     for (const angle of [
       -Math.PI / 2 - 0.34,
       -Math.PI / 2 - 0.11,
@@ -563,10 +573,9 @@ function drawAvatarFrameOverlay(
     ]) {
       const sx = cx + Math.cos(angle) * (r + 6);
       const sy = cy + Math.sin(angle) * (r + 6);
-      ctx.beginPath();
-      ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = "#DC2626";
-      ctx.fill();
+      drawIcon(ctx, "ballStar", sx, sy, 12, "#DC2626", {
+        outline: { color: "#131b08", width: 1.5 },
+      });
     }
   } else if (frame === "ssj") {
     ctx.beginPath();
@@ -656,7 +665,7 @@ function drawAvatarFrameOverlay(
   ctx.restore();
 }
 
-/** Draws a custom Kikoha gradient XP gauge with glowing tip. */
+/** Draws a custom Kikoha gradient XP gauge with hard drop shadow, specular highlight and glowing tip. */
 function drawKikohaGauge(
   ctx: SKRSContext2D,
   x: number,
@@ -668,7 +677,13 @@ function drawKikohaGauge(
   ink: string,
 ): void {
   const r = h / 2;
+  const clamped = Math.max(0, Math.min(1, ratio));
   ctx.save();
+  // Hard Toriyama drop shadow matching `drawGauge`.
+  rrect(ctx, x + 3, y + 3, w, h, r);
+  ctx.fillStyle = rgba(ink, 0.58);
+  ctx.fill();
+
   rrect(ctx, x, y, w, h, r);
   ctx.fillStyle = "rgba(12, 10, 9, 0.85)";
   ctx.fill();
@@ -676,27 +691,33 @@ function drawKikohaGauge(
   ctx.strokeStyle = ink;
   ctx.stroke();
 
-  const fillW = Math.max(h, Math.round(w * Math.max(0, Math.min(1, ratio))));
-  ctx.save();
-  rrect(ctx, x + 2, y + 2, w - 4, h - 4, r - 2);
-  ctx.clip();
-  const grad = ctx.createLinearGradient(x, y, x + fillW, y);
-  grad.addColorStop(0, stops[0]);
-  grad.addColorStop(0.75, stops[1]);
-  grad.addColorStop(1, stops[2]);
-  ctx.fillStyle = grad;
-  rrect(ctx, x + 2, y + 2, fillW - 4, h - 4, r - 2);
-  ctx.fill();
+  if (clamped > 0.005) {
+    const fillW = Math.max(h, Math.round(w * clamped));
+    ctx.save();
+    rrect(ctx, x + 2, y + 2, w - 4, h - 4, r - 2);
+    ctx.clip();
+    const grad = ctx.createLinearGradient(x, y, x + fillW, y);
+    grad.addColorStop(0, stops[0]);
+    grad.addColorStop(0.75, stops[1]);
+    grad.addColorStop(1, stops[2]);
+    ctx.fillStyle = grad;
+    rrect(ctx, x + 2, y + 2, fillW - 4, h - 4, r - 2);
+    ctx.fill();
 
-  // Glowing energy orb at tip
-  const tipX = x + Math.min(w - r, Math.max(r, fillW - r / 2));
-  ctx.beginPath();
-  ctx.arc(tipX, y + r, r - 3, 0, Math.PI * 2);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.shadowColor = stops[1];
-  ctx.shadowBlur = 10;
-  ctx.fill();
-  ctx.restore();
+    // Subtle upper specular highlight band.
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.fillRect(x + 2, y + 3, Math.max(0, fillW - 6), Math.max(3, Math.round(h * 0.24)));
+
+    // Glowing energy orb at tip
+    const tipX = x + Math.min(w - r, Math.max(r, fillW - r / 2));
+    ctx.beginPath();
+    ctx.arc(tipX, y + r, r - 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.shadowColor = stops[1];
+    ctx.shadowBlur = 10;
+    ctx.fill();
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -886,23 +907,14 @@ export async function renderProfileCard(
 
     drawLayoutOverlay(ctx, W, H, layout, rawStyle.layoutHeader);
 
-    if (avatarFrame !== "none" && avatar) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(AV.x, AV.y, AV.r, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.drawImage(avatar, AV.x - AV.r, AV.y - AV.r, AV.r * 2, AV.r * 2);
-      ctx.restore();
-      drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
-    } else {
-      drawAvatar(ctx, palette, AV.x, AV.y, AV.r, avatar, {
-        ring: accent,
-        aura: effectiveAura,
-        seed,
-        name: input.name,
-      });
-      drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
-    }
+    // Always preserve base Toriyama avatar shadow, Ki aura, and inner ink ring under custom frames.
+    drawAvatar(ctx, palette, AV.x, AV.y, AV.r, avatar, {
+      ring: accent,
+      aura: effectiveAura,
+      seed,
+      name: input.name,
+    });
+    drawAvatarFrameOverlay(ctx, AV.x, AV.y, AV.r, avatarFrame, accent);
     const badge = input.badge ? graphemes(input.badge)[0] : null;
     if (badge) {
       const bx = AV.x + AV.r * 0.72;
@@ -932,7 +944,13 @@ export async function renderProfileCard(
     const hasRank = typeof input.rank === "number" && input.rank > 0;
 
     // Rank, top right.
+    let rankWidth = 0;
     if (hasRank) {
+      const rankStr = `#${formatInt(input.rank as number, locale)}`;
+      ctx.save();
+      ctx.font = num(92);
+      rankWidth = ctx.measureText(rankStr).width;
+      ctx.restore();
       drawText(ctx, shout(labels.rank), XR, 38, {
         font: ui(700, 13),
         fill: palette.text,
@@ -940,7 +958,7 @@ export async function renderProfileCard(
         align: "right",
         spacing: "3px",
       });
-      drawText(ctx, `#${formatInt(input.rank as number, locale)}`, XR, 108, {
+      drawText(ctx, rankStr, XR, 108, {
         font: num(92),
         fill: rankNumberColor,
         align: "right",
@@ -950,16 +968,16 @@ export async function renderProfileCard(
     }
 
     // Title, name.
+    const nameMax = hasRank ? Math.max(220, XR - X0 - Math.ceil(rankWidth) - 24) : XR - X0;
     if (input.title) {
       drawText(ctx, input.title, X0, 44, {
         font: `italic ${ui(600, 17)}`,
         fill: lighten(accent, 0.45),
-        maxWidth: 420,
+        maxWidth: Math.min(420, nameMax),
         stroke: { color: rgba(palette.ink, 0.7), width: 4 },
       });
     }
     const name = shout(input.name);
-    const nameMax = hasRank ? XR - X0 - 190 : XR - X0;
     const nameSize = fitSize(ctx, name, nameMax, num, 68, 34);
     drawText(ctx, name, X0, 110, {
       font: num(nameSize),
@@ -969,20 +987,21 @@ export async function renderProfileCard(
       shadow: { color: rgba(palette.ink, 0.7), dx: 3, dy: 4 },
     });
 
-    // Race, tier and fusion chips.
+    // Race, tier and fusion chips — bounded strictly within XR so long combos never overflow the right frame.
     let chipX = X0;
     const chipY = 124;
     const chip = (text: string, color: string) => {
-      const fill = mix(palette.card, color, 0.3);
-      chipX +=
-        drawChip(ctx, text, chipX, chipY, {
-          font: ui(700, 14),
-          color: lighten(color, 0.5),
-          fill,
-          line: color,
-          spacing: "1px",
-          shadow: rgba(palette.ink, 0.6),
-        }) + 12;
+      const chipOpts = {
+        font: ui(700, 14),
+        color: lighten(color, 0.5),
+        fill: mix(palette.card, color, 0.3),
+        line: color,
+        spacing: "1px",
+        shadow: rgba(palette.ink, 0.6),
+      };
+      const needed = measureChipWidth(ctx, text, chipOpts);
+      if (chipX + needed > XR) return;
+      chipX += drawChip(ctx, text, chipX, chipY, chipOpts) + 12;
     };
     if (input.race) {
       const color =
@@ -1100,10 +1119,19 @@ export async function renderProfileCard(
         paper: palette.os,
       });
     }
+    const pctLabel = `${Math.round(progress.ratio * 100)}%`;
     if (progress.ratio > 0.12) {
-      drawText(ctx, `${Math.round(progress.ratio * 100)}%`, X0 + 16, gaugeY + 15, {
+      drawText(ctx, pctLabel, X0 + 16, gaugeY + 15, {
         font: num(22),
         fill: palette.os,
+        baseline: "middle",
+        stroke: { color: palette.ink, width: 4 },
+      });
+    } else {
+      drawText(ctx, pctLabel, XR - 14, gaugeY + 15, {
+        font: num(20),
+        fill: palette.muted,
+        align: "right",
         baseline: "middle",
         stroke: { color: palette.ink, width: 4 },
       });

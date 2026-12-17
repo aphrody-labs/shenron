@@ -24,6 +24,10 @@ import { levelUpMessage } from "~/lib/dbz-flavor";
 import { levelUpEmbed } from "~/lib/embeds";
 import { env } from "~/lib/env";
 import { logger } from "~/lib/logger";
+import { formatZeni } from "@aphrody/shenron-config/zeni";
+import { getRace } from "@aphrody/shenron-config/races";
+import { pickFrameBackdrop, renderCardOnPool } from "~/render";
+import { canvasFile, card, sendPayload, text } from "~/ui";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { SettingsService } from "~/services/SettingsService";
 import { AntiCheatService } from "~/services/AntiCheatService";
@@ -356,6 +360,71 @@ export class LevelService {
 
     const u = await this.getUser(member.id);
     const lang = await this.settings.getLanguage();
+    const roleId = raceLevelRoleAt(race, newLevel);
+    const discordRole = roleId ? member.guild.roles.cache.get(roleId) : null;
+    const raceMeta = getRace(race);
+    const accentColor = discordRole?.color || raceMeta?.color || undefined;
+    const accentHex = accentColor ? `#${accentColor.toString(16).padStart(6, "0")}` : undefined;
+
+    const labels =
+      lang === "en"
+        ? { title: "Tier reached", level: "Level", newRole: "New transformation" }
+        : lang === "ja"
+          ? { title: "ランク到達", level: "レベル", newRole: "新たな変身" }
+          : { title: "Palier atteint", level: "Niveau", newRole: "Nouvelle transformation" };
+
+    const flavor = levelUpMessage(member.id, newLevel, lang);
+    const tierCard = await renderCardOnPool(
+      "tier",
+      {
+        name: member.displayName ?? member.user.username,
+        avatarUrl: member.displayAvatarURL({ extension: "png", size: 256 }),
+        fromLevel,
+        toLevel: newLevel,
+        role: discordRole ? { label: discordRole.name, accent: accentHex } : null,
+        accent: accentHex,
+        frame: pickFrameBackdrop({ purpose: "tier", seed: `${member.id}:${newLevel}` }),
+        labels,
+      },
+      { locale: lang },
+    ).catch((err) => {
+      logger.warn(
+        { err, userId: member.id, newLevel },
+        "tier card render failed; using embed fallback",
+      );
+      return null;
+    });
+
+    if (tierCard) {
+      const img = canvasFile(
+        tierCard.buffer,
+        `tier-${member.id}-${newLevel}.png`,
+        `${member.displayName} — ${labels.level} ${newLevel}`,
+      );
+      const summaryParts = [
+        `<@${member.id}> · **${labels.level} ${fromLevel} → ${newLevel}**`,
+        ...(discordRole ? [`⚡ **${discordRole.name}**`] : []),
+        ...(bonusZeni > 0 ? [`💰 **+${formatZeni(bonusZeni, lang)}**`] : []),
+      ];
+      const payload = sendPayload({
+        components: [
+          card({
+            accent: accentColor ?? "level",
+            title: flavor,
+            media: {
+              url: img.url,
+              description: `${member.displayName} — ${labels.level} ${newLevel}`,
+            },
+            blocks: [text(summaryParts.join("  ·  "))],
+          }),
+        ],
+        files: [img.file],
+        allowedMentions: { users: [member.id] },
+      });
+      await channel.send(payload as Parameters<typeof channel.send>[0]).catch(() => {});
+      return;
+    }
+
     const embed = levelUpEmbed({
       member,
       lang,
@@ -363,7 +432,7 @@ export class LevelService {
       level: newLevel,
       xp: u?.xp ?? 0,
       zeniBonus: bonusZeni,
-      message: levelUpMessage(member.id, newLevel, lang),
+      message: flavor,
     });
     await channel.send({ content: `<@${member.id}>`, embeds: [embed] }).catch(() => {});
   }

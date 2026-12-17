@@ -28,10 +28,17 @@ import { LeaderboardService, type LeaderboardEntry } from "~/services/Leaderboar
 import { logger } from "~/lib/logger";
 import { levelForXP } from "~/lib/xp";
 import { formatXP } from "@aphrody/shenron-config/xp";
-import { DEFAULT_LEVEL_RACE, memberRaceId, tierEntitlement } from "~/lib/race-levels";
+import {
+  DEFAULT_LEVEL_RACE,
+  memberRaceId,
+  raceLevelRoleAt,
+  tierEntitlement,
+} from "~/lib/race-levels";
+import { getRace } from "@aphrody/shenron-config/races";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { fusionBonusLabel } from "~/lib/fusion-names";
-import { SHENRON_THEME, SHENRON_SEPARATORS } from "~/lib/embeds";
+import { SHENRON_THEME } from "~/lib/embeds";
+import { actions, canvasFile, card, edit, link, text } from "~/ui";
 import { SettingsService } from "~/services/SettingsService";
 import { boosterXpMultiplier } from "~/lib/booster";
 import { env } from "~/lib/env";
@@ -190,14 +197,15 @@ export class LevelCommands {
       `• Micro coupé : ${percent(cfg.voice.mutedRatio)} % du gain · casque coupé : ${percent(cfg.voice.deafenedRatio)} %`,
     );
 
-    const embed = new EmbedBuilder()
-      .setColor(SHENRON_THEME.gold)
-      .setTitle("⚡ Multiplicateurs d'XP")
-      .setDescription(lines.join("\n"))
-      .setFooter({
-        text: `Rôle et booster ne se cumulent pas · plafond cumulé ${formatMultiplier(cfg.maxMultiplier)} · ${cfg.night.timezone}`,
-      });
-    await interaction.editReply({ embeds: [embed] });
+    await edit(
+      interaction,
+      card({
+        accent: "level",
+        title: "⚡ Multiplicateurs d'XP",
+        lines,
+        footer: `Rôle et booster ne se cumulent pas · plafond cumulé ${formatMultiplier(cfg.maxMultiplier)} · ${cfg.night.timezone}`,
+      }),
+    );
   }
 
   @Slash({
@@ -440,6 +448,18 @@ export class LevelCommands {
         }
       }
 
+      // Résolution de la race et du palier de transformation pour les chips de la carte 2x
+      const raceDef = getRace(data?.race);
+      const userLevel = levelForXP(xp);
+      const guildMember = interaction.guild?.members?.cache?.get(user.id);
+      const effectiveRaceId = raceDef?.id ?? (guildMember ? memberRaceId(guildMember) : null);
+      const tierRoleId = effectiveRaceId ? raceLevelRoleAt(effectiveRaceId, userLevel) : null;
+      const tierDiscordRole = tierRoleId ? interaction.guild?.roles?.cache?.get(tierRoleId) : null;
+      const tierAccent =
+        tierDiscordRole && tierDiscordRole.color
+          ? `#${tierDiscordRole.color.toString(16).padStart(6, "0")}`
+          : undefined;
+
       // Rendu natif 2x (2000x720) dans le moteur Skia du bot avec parité complète Studio v4
       // (fond rogné + zoom/miroir/filtre, voiles de bannière, 5 layouts, 7 cadres avatar,
       // 5 jauges Kikoha, 13 stats personnalisables, stickers, 62 citations canoniques et logo dragonballfr.com).
@@ -459,12 +479,26 @@ export class LevelCommands {
         badge: badgeText,
         title: titleText,
         color: colorHex,
+        race: raceDef
+          ? {
+              id: raceDef.id,
+              label: raceDef.name,
+              emoji: raceDef.emoji,
+              accent: `#${raceDef.color.toString(16).padStart(6, "0")}`,
+            }
+          : null,
+        tier: tierDiscordRole ? { label: tierDiscordRole.name, accent: tierAccent } : null,
         fused: !!fusion,
         rank,
+        locale: "fr",
         episodeFrame: false,
         ...(fusedLabel ? { labels: { fused: fusedLabel } } : {}),
       });
-      const file = new AttachmentBuilder(buffer, { name: `profil-${user.id}.png` });
+      const img = canvasFile(
+        buffer,
+        `profil-${user.id}.png`,
+        `Carte de profil de ${user.displayName ?? user.username}`,
+      );
 
       // Seules les informations cliquables ou absentes de la carte (mention Fusion, Top 5 personnages)
       // apparaissent dans le texte afin d'éviter toute redondance avec l'image.
@@ -479,36 +513,35 @@ export class LevelCommands {
         extraLines.push(`💔 **Détestés :** ${effectiveCardPrefs.hatedList.slice(0, 5).join(", ")}`);
       }
 
-      const embed = new EmbedBuilder()
-        .setColor(colorHex ? parseInt(colorHex.replace("#", ""), 16) : SHENRON_THEME.saiyanBlue)
-        .setAuthor({
-          name: user.displayName ?? user.username,
-          iconURL: user.displayAvatarURL({ size: 128 }),
-        })
-        .setImage(`attachment://profil-${user.id}.png`)
-        .setFooter({
-          text: "dragonballfr.com",
-          iconURL: "https://dragonballfr.com/favicon.ico",
-        });
+      const parsedAccent = colorHex ? Number.parseInt(colorHex.replace("#", ""), 16) : Number.NaN;
+      const cardAccent =
+        Number.isInteger(parsedAccent) && parsedAccent >= 0 && parsedAccent <= 0xffffff
+          ? parsedAccent
+          : "level";
 
-      if (extraLines.length > 0) {
-        embed.setDescription(extraLines.join("\n"));
-      }
-
-      const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder()
-          .setLabel("Personnaliser sur le Site")
-          .setEmoji("🎨")
-          .setStyle(ButtonStyle.Link)
-          .setURL(`${siteBase}/profile/${user.id}`),
-        new ButtonBuilder()
-          .setLabel("Boutique Capsule Corp")
-          .setEmoji("🏪")
-          .setStyle(ButtonStyle.Link)
-          .setURL(`${siteBase}/shop`),
-      );
-
-      await interaction.editReply({ embeds: [embed], files: [file], components: [row] });
+      await edit(interaction, {
+        components: [
+          card({
+            accent: cardAccent,
+            media: {
+              url: img.url,
+              description: `Carte de profil de ${user.displayName ?? user.username}`,
+            },
+            blocks: extraLines.length > 0 ? [text(extraLines.join("\n"))] : undefined,
+            footer: "dragonballfr.com",
+            actions: actions(
+              link({
+                label: "Personnaliser sur le Site",
+                url: `${siteBase}/profile/${user.id}`,
+                emoji: "🎨",
+              }),
+              link({ label: "Boutique Capsule Corp", url: `${siteBase}/shop`, emoji: "🏪" }),
+              link({ label: "Classement", url: `${siteBase}/leaderboard`, emoji: "🏆" }),
+            ),
+          }),
+        ],
+        files: [img.file],
+      });
     } catch (err) {
       logger.error({ err }, "Échec de rendu /profil");
       await interaction.editReply({
@@ -532,11 +565,12 @@ export class LevelCommands {
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const guildName = interaction.guild.name;
 
-    // Résout un user Discord → entry leaderboard (avatar + username)
+    // Résout un user Discord → entry leaderboard (avatar + username + caption)
     const toEntry = async (row: {
       id: string;
       xp: number;
       zeni: number;
+      race?: string | null;
     }): Promise<LeaderboardEntry> => {
       let username = `Saiyan #${row.id.slice(-4)}`;
       let avatarURL = discordEmbedAvatar(0);
@@ -547,7 +581,10 @@ export class LevelCommands {
       } catch {
         /* user left Discord ou fetch failed — garde les placeholders */
       }
-      return { id: row.id, username, avatarURL, xp: row.xp, zeni: row.zeni };
+      const lvl = levelForXP(row.xp);
+      const raceMeta = getRace(row.race);
+      const caption = raceMeta ? `Niv. ${lvl} · ${raceMeta.name}` : `Niv. ${lvl}`;
+      return { id: row.id, username, avatarURL, xp: row.xp, zeni: row.zeni, caption };
     };
 
     const podiumMedals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
@@ -564,6 +601,7 @@ export class LevelCommands {
         page: i + 1,
         totalPages,
         total,
+        requesterId: interaction.user.id,
       });
       const file = new AttachmentBuilder(buffer, { name: `top-p${i + 1}.png` });
 
@@ -582,15 +620,7 @@ export class LevelCommands {
             interaction.guild.iconURL({ size: 128 }) ?? "https://dragonballfr.com/favicon.ico",
         })
         .setTitle("🏆 CLASSEMENT DE PUISSANCE SHENRON · 頂上決戦")
-        .setDescription(
-          [
-            `*Les combattants les plus puissants du sanctuaire réunis.*`,
-            "",
-            `${SHENRON_SEPARATORS.solid}`,
-            lines.join("\n"),
-            `${SHENRON_SEPARATORS.solid}`,
-          ].join("\n"),
-        )
+        .setDescription(lines.join("\n"))
         .setImage(`attachment://top-p${i + 1}.png`)
         .setFooter({
           text: `Page ${i + 1}/${totalPages} · ${total} combattants répertoriés · dragonballfr.com`,

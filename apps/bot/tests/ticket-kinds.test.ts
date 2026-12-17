@@ -9,10 +9,14 @@ describe("types de ticket", () => {
     expect(TICKET_KIND_LABELS.staff).toBe("Candidature staff");
   });
 
-  test("le panel tient dans une rangée Discord et ses libellés dans les limites", async () => {
+  test("le panel expose tous les types de ticket et ses libellés tiennent dans les limites", async () => {
     const source = await Bun.file(`${import.meta.dir}/../src/commands/ticket/Ticket.ts`).text();
-    const buttons = source.match(/setCustomId\("ticket:open:[a-z]+"\)/g) ?? [];
-    expect(buttons).toHaveLength(TICKET_KINDS.length);
+    const { buildTicketPanelMessage } = await import("~/commands/ticket/Ticket");
+    const panel = buildTicketPanelMessage();
+    const serialized = JSON.stringify(panel.components ?? []);
+    for (const kind of TICKET_KINDS) {
+      expect(serialized).toContain(`"custom_id":"ticket:open:${kind}"`);
+    }
     expect(TICKET_KINDS.length).toBeLessThanOrEqual(5);
     const promptBlock =
       source.match(

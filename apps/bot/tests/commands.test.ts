@@ -171,15 +171,14 @@ describe("LevelCommands", () => {
     assertResponded(int);
     const editCall = int.calls.find((c) => c.method === "editReply");
     const payload = editCall?.args[0] as
-      | { embeds?: Array<{ toJSON?: () => Record<string, unknown> }>; files?: unknown[] }
+      | { components?: unknown[]; files?: unknown[]; flags?: number }
       | undefined;
-    const json = payload?.embeds?.[0]?.toJSON?.();
-    expect(json).toBeDefined();
     expect(payload?.files?.length).toBe(1);
-    expect(json?.fields ?? []).toHaveLength(0);
-    expect(json?.title).toBeUndefined();
-    expect(String(json?.description ?? "")).not.toContain("Progression Martiale");
-    expect(String(json?.description ?? "")).not.toContain("Équipement Actif");
+    expect(payload?.components?.length).toBeGreaterThanOrEqual(1);
+    const serialized = JSON.stringify(payload?.components ?? []);
+    expect(serialized).toContain("attachment://profil-");
+    expect(serialized).not.toContain("Progression Martiale");
+    expect(serialized).not.toContain("Équipement Actif");
   });
 
   test("/boosts", async () => {
@@ -218,6 +217,25 @@ describe("EconomyCommands", () => {
     const int = interaction();
     await cmd.solde(undefined, int as never);
     assertResponded(int);
+    const editCall = int.calls.find((c) => c.method === "editReply");
+    const payload = editCall?.args[0] as { components?: unknown[]; files?: unknown[] } | undefined;
+    expect(payload?.components?.length).toBeGreaterThanOrEqual(1);
+    expect(payload?.files?.length).toBe(1);
+  });
+
+  test("/race renders 6 Components V2 sections without exceeding 5-button row limit", async () => {
+    const { RaceCommands } = await import("~/commands/race/Race");
+    const raceCmd = container.resolve(RaceCommands);
+    const int = interaction();
+    await raceCmd.race(int as never);
+    assertResponded(int);
+    const replyCall = int.calls.find((c) => c.method === "reply");
+    const payload = replyCall?.args[0] as { components?: unknown[] } | undefined;
+    expect(payload?.components?.length).toBe(1);
+    const serialized = JSON.stringify(payload?.components ?? []);
+    for (const id of ["saiyan", "humain", "namek", "mutant", "cyborg", "majin"]) {
+      expect(serialized).toContain(`"custom_id":"race:set:${id}"`);
+    }
   });
 
   test("/fusion self-target rejected", async () => {

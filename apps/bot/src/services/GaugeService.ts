@@ -151,7 +151,9 @@ export class GaugeService {
     const PCT_CY = 170;
     const pctText = input.pct > 100 ? "101" : String(input.pct);
 
-    // Chiffre géant en font Scouter
+    // Chiffre géant avec signe % mesuré dynamiquement (jamais de collision sur 100%/101% ni d'écart sur 1 chiffre)
+    ctx.font = font("700 140px");
+    const pctWidth = ctx.measureText(pctText).width;
     textStroked(ctx, pctText, PCT_CX, PCT_CY, {
       font: font("700 140px"),
       color: input.accent,
@@ -160,7 +162,7 @@ export class GaugeService {
       align: "center",
     });
     // Signe %
-    textWithShadow(ctx, "%", PCT_CX + 90, PCT_CY - 20, {
+    textWithShadow(ctx, "%", PCT_CX + pctWidth / 2 + 8, PCT_CY - 20, {
       font: font("700 60px"),
       color: input.accent,
       shadow: rgba(input.accent, 0.7),

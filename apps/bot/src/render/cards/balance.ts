@@ -134,8 +134,9 @@ export async function renderBalanceCard(
         spacing: "1.6px",
         maxWidth: cell - 16,
       });
+      const statSize = fitSize(ctx, stat.value, cell - 16, num, 40, 22);
       drawText(ctx, stat.value, x + cell / 2, panelY + 66, {
-        font: num(40),
+        font: num(statSize),
         fill: toneColor(stat.tone, palette),
         align: "center",
         maxWidth: cell - 16,

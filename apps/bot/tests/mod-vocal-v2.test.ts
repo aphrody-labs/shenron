@@ -141,14 +141,17 @@ describe("Vocal Tempo v2 — naming, Enma isolation, and de-facto images", () =>
 });
 
 describe("Ticket Beerus Panel v2", () => {
-  test("uses permanent CDN Beerus banner and all 5 hierarchical buttons", () => {
+  test("uses permanent CDN Beerus banner and all 5 hierarchical buttons in Components V2", () => {
     expect(TICKET_BANNER_URL).toContain(
       "cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png",
     );
     const msg = buildTicketPanelMessage();
-    expect(msg.embeds.length).toBeGreaterThanOrEqual(1);
-    expect(msg.embeds[0]?.data?.image?.url).toBe(TICKET_BANNER_URL);
-    expect(msg.components.length).toBe(2);
+    expect(msg.components?.length ?? 0).toBeGreaterThanOrEqual(1);
+    const serialized = JSON.stringify(msg.components ?? []);
+    expect(serialized).toContain(TICKET_BANNER_URL);
+    for (const kind of ["report", "achat", "shop", "abus", "staff"]) {
+      expect(serialized).toContain(`ticket:open:${kind}`);
+    }
   });
 });
 

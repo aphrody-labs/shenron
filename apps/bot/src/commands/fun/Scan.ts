@@ -59,23 +59,60 @@ export async function renderScouter(user: User, xp: number, accent: string): Pro
   const ctx = canvas.getContext("2d");
   ctx.scale(2, 2);
 
-  // Fond noir façon scouter
+  // Fond noir façon scouter arrondi avec ciblage HUD
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 500, 200, 18);
+  ctx.clip();
   const grad = ctx.createLinearGradient(0, 0, 500, 200);
-  grad.addColorStop(0, "#000000");
-  grad.addColorStop(0.5, "#0a0a0a");
-  grad.addColorStop(1, "#1a1a1a");
+  grad.addColorStop(0, "#050708");
+  grad.addColorStop(0.55, "#0b1114");
+  grad.addColorStop(1, "#161d22");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 500, 200);
 
-  // Scanlines horizontales
-  drawScanlines(ctx, 0, 0, 500, 200, rgba(accent, 0.13));
+  // Halo radial subtil de lentille Scouter
+  const lens = ctx.createRadialGradient(420, 48, 12, 420, 48, 220);
+  lens.addColorStop(0, rgba(accent, 0.22));
+  lens.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = lens;
+  ctx.fillRect(0, 0, 500, 200);
 
-  // Bordure + glow
+  // Scanlines horizontales
+  drawScanlines(ctx, 0, 0, 500, 200, rgba(accent, 0.12));
+
+  // Réticule de ciblage Scouter en haut à droite
+  ctx.save();
+  ctx.strokeStyle = rgba(accent, 0.45);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(452, 42, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.setLineDash([5, 4]);
+  ctx.arc(452, 42, 13, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(452, 14);
+  ctx.lineTo(452, 24);
+  ctx.moveTo(452, 60);
+  ctx.lineTo(452, 70);
+  ctx.moveTo(424, 42);
+  ctx.lineTo(434, 42);
+  ctx.moveTo(470, 42);
+  ctx.lineTo(480, 42);
+  ctx.stroke();
+  ctx.restore();
+
+  // Bordure arrondie + glow
   ctx.shadowColor = accent;
-  ctx.shadowBlur = 20;
+  ctx.shadowBlur = 18;
   ctx.strokeStyle = accent;
   ctx.lineWidth = 3;
-  ctx.strokeRect(4, 4, 492, 192);
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 492, 192, 15);
+  ctx.stroke();
   ctx.shadowBlur = 0;
 
   // Label
@@ -123,9 +160,10 @@ export async function renderScouter(user: User, xp: number, accent: string): Pro
 
   // Sous-label aligné à droite dans les limites de la carte
   ctx.font = font("700 11px");
-  ctx.fillStyle = rgba(accent, 0.7);
+  ctx.fillStyle = rgba(accent, 0.78);
   ctx.fillText(reading.sub, 480, 178);
   ctx.textAlign = "left";
+  ctx.restore();
 
   // `encode` async via libuv threadpool — mini-card 500×200 ~50 ms.
   return canvas.encode("png");

@@ -1,14 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { Bot, ButtonComponent, Discord, Guard, Slash } from "discordx";
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  EmbedBuilder,
-  MessageFlags,
-  type ButtonInteraction,
-  type CommandInteraction,
-} from "discord.js";
+import { type ButtonInteraction, type CommandInteraction } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { BackendClient } from "~/lib/backend-client";
@@ -21,11 +13,22 @@ import {
   type RaceId,
 } from "@aphrody/shenron-config/races";
 import { logger } from "~/lib/logger";
-import { COLORS } from "~/lib/embeds";
+import {
+  button,
+  card,
+  edit,
+  reply,
+  section,
+  separator,
+  text,
+  type ContainerChild,
+  type UiMessage,
+} from "~/ui";
 
 /**
  * /race — choisir/consulter sa race (système inspiré Xenoverse 2).
- * La race module la progression (XP, vocal, zéni, jeux) via lib/races.ts.
+ * La race module la progression (XP, vocal, zéni, jeux) via @aphrody/shenron-config/races.
+ * Utilise Components V2 (6 sections avec bouton 1-clic) pour éviter la limite de 5 boutons par ligne.
  */
 @Discord()
 @Bot("shenron")
@@ -37,40 +40,45 @@ export class RaceCommands {
     @inject(LevelService) private levels: LevelService,
   ) {}
 
-  private overview(currentRace: string | null): EmbedBuilder {
+  private buildRaceCard(currentRace: string | null, bannerTitle?: string): UiMessage {
     const cur = getRace(currentRace);
-    const embed = new EmbedBuilder()
-      .setTitle("🐉 Choisis ta race")
-      .setColor(cur?.color ?? COLORS.brand)
-      .setDescription(
-        cur
-          ? `Ta race actuelle : **${cur.emoji} ${cur.name}**\n*${cur.perk}*\n\nClique pour en changer :`
-          : "Chaque race modifie ta **progression** (XP, vocal, zéni, jeux). Choisis la tienne :",
-      );
-    for (const id of RACE_IDS) {
-      const r = RACES[id];
-      embed.addFields({
-        name: `${r.emoji} ${r.name}${cur?.id === id ? "  ✓" : ""}`,
-        value: `${r.perk}\n*${r.trait}*`,
-      });
-    }
-    return embed;
-  }
+    const accent = cur ? cur.color : "brand";
+    const header = bannerTitle ?? "🐉 Choisis ta race";
+    const intro = cur
+      ? `Ta race actuelle : **${cur.emoji} ${cur.name}**\n*${cur.perk}*`
+      : "Chaque race modifie ta **progression** (XP, vocal, zéni, jeux). Choisis la tienne en un clic :";
 
-  private buttons(currentRace: string | null) {
-    const row = new ActionRowBuilder<ButtonBuilder>();
+    const blocks: ContainerChild[] = [separator({ spacing: "small", divider: true })];
+
     for (const id of RACE_IDS) {
       const r = RACES[id];
-      row.addComponents(
-        new ButtonBuilder()
-          .setCustomId(`race:set:${id}`)
-          .setLabel(r.name)
-          .setEmoji(r.emoji)
-          .setStyle(currentRace === id ? ButtonStyle.Success : ButtonStyle.Secondary)
-          .setDisabled(currentRace === id),
+      const active = cur?.id === id;
+      blocks.push(
+        section({
+          lines: [
+            `**${r.emoji} ${r.name}**${active ? "  ·  *(Active)*" : ""}`,
+            `${r.perk}\n*${r.trait}*`,
+          ],
+          button: button({
+            id: `race:set:${id}`,
+            label: active ? "Actif" : "Choisir",
+            style: active ? "success" : "secondary",
+            disabled: active,
+          }),
+        }),
       );
     }
-    return row;
+
+    return {
+      components: [
+        card({
+          accent,
+          title: header,
+          lines: [intro],
+          blocks,
+        }),
+      ],
+    };
   }
 
   @Slash({
@@ -79,11 +87,7 @@ export class RaceCommands {
   })
   async race(interaction: CommandInteraction) {
     const u = await this.levels.getUser(interaction.user.id);
-    await interaction.reply({
-      embeds: [this.overview(u?.race ?? null)],
-      components: [this.buttons(u?.race ?? null)],
-      flags: MessageFlags.Ephemeral,
-    });
+    await reply(interaction, this.buildRaceCard(u?.race ?? null));
   }
 
   @ButtonComponent({ id: /^race:set:(saiyan|humain|namek|mutant|cyborg|majin)$/ })
@@ -108,24 +112,12 @@ export class RaceCommands {
         if (toRemove.length) await member.roles.remove(toRemove, "Changement de race");
         if (!member.roles.cache.has(def.roleId))
           await member.roles.add(def.roleId, `Race : ${def.name}`);
-        // Réaligne les rôles de palier sur la nouvelle race (retire ceux des
-        // autres races, pose ceux de la race choisie jusqu'au niveau atteint).
-        // La race est passée explicitement : le cache des rôles de `member`
-        // porte encore l'ancienne, dont les paliers auraient été gardés et ceux
-        // de la nouvelle retirés.
         await this.levels.syncRaceLevelRoles(member, id);
       }
     } catch (err) {
       logger.warn({ err, race: id }, "race role assignment failed");
     }
 
-    await interaction.editReply({
-      embeds: [
-        this.overview(id)
-          .setTitle(`${def.emoji} Tu es désormais ${def.name} !`)
-          .setColor(def.color),
-      ],
-      components: [this.buttons(id)],
-    });
+    await edit(interaction, this.buildRaceCard(id, `${def.emoji} Tu es désormais ${def.name} !`));
   }
 }

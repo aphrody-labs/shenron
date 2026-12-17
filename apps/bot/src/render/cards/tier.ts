@@ -138,7 +138,8 @@ export async function renderTierCard(
     const baseline = hasRole ? 250 : 288;
     const from = formatInt(input.fromLevel, locale);
     const to = formatInt(input.toLevel, locale);
-    ctx.font = num(120);
+    const fromSize = fitSize(ctx, from, 140, num, 120, 68);
+    ctx.font = num(fromSize);
     const fromWidth = ctx.measureText(from).width;
     const toSize = fitSize(ctx, to, 300, num, 190, 110);
     ctx.font = num(toSize);
@@ -146,7 +147,7 @@ export async function renderTierCard(
     const arrow = 96;
     const gap = 26;
     const total = fromWidth + gap + arrow + gap + toWidth;
-    let x = cx - total / 2;
+    let x = Math.max(310, cx - total / 2);
     drawText(ctx, shout(labels.level), cx, baseline - toSize * 0.72 - 18, {
       font: ui(700, 15),
       fill: palette.muted,
@@ -155,7 +156,7 @@ export async function renderTierCard(
       stroke: { color: rgba(palette.ink, 0.8), width: 4 },
     });
     drawText(ctx, from, x, baseline, {
-      font: num(120),
+      font: num(fromSize),
       fill: palette.muted,
       stroke: { color: palette.ink, width: 9 },
     });
@@ -192,10 +193,18 @@ export async function renderTierCard(
       ctx.fillStyle = rgba(palette.ink, 0.5);
       ctx.fill();
       const roleText = shout(input.role.label);
+      const roleFontSize = fitSize(
+        ctx,
+        roleText,
+        ribbonW - 56,
+        (px) => title(roleText, px),
+        46,
+        22,
+      );
       drawRibbon(ctx, palette, roleText, ribbonX, 296, ribbonW, 64, {
         fill: roleAccent,
         color: readableOn(roleAccent, palette),
-        font: title(roleText, 46),
+        font: title(roleText, roleFontSize),
         skew: 18,
         spacing: "1px",
       });

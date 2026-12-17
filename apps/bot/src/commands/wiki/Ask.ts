@@ -225,30 +225,36 @@ export class AskCommands {
       ),
     );
 
+    const isStaff = botStaffPolicy().isStaff(interaction.user.id);
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
         .setLabel(clip(`Ouvrir : ${top.title}`, 80))
         .setURL(siteLink(top.url)),
     );
-    if (top.rowid > 0)
+    if (top.rowid > 0) {
+      if (isStaff) {
+        row.addComponents(
+          new ButtonBuilder()
+            .setStyle(ButtonStyle.Success)
+            .setLabel("Valider Vérité")
+            .setEmoji("🎯")
+            .setCustomId(`rag:train:gold:${top.rowid}`),
+          new ButtonBuilder()
+            .setStyle(ButtonStyle.Secondary)
+            .setLabel("Diagnostic RAG")
+            .setEmoji("🔍")
+            .setCustomId(`rag:train:diag:${top.rowid}`),
+        );
+      }
       row.addComponents(
-        new ButtonBuilder()
-          .setStyle(ButtonStyle.Success)
-          .setLabel("Valider Vérité")
-          .setEmoji("🎯")
-          .setCustomId(`rag:train:gold:${top.rowid}`),
-        new ButtonBuilder()
-          .setStyle(ButtonStyle.Secondary)
-          .setLabel("Diagnostic RAG")
-          .setEmoji("🔍")
-          .setCustomId(`rag:train:diag:${top.rowid}`),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Danger)
           .setLabel("Signaler")
           .setEmoji("⚠️")
           .setCustomId(`rag:train:fb:${top.rowid}`),
       );
+    }
 
     await interaction.editReply({
       embeds: [embed],

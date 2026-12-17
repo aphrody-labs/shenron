@@ -4,7 +4,16 @@
  */
 import type { SKRSContext2D } from "@napi-rs/canvas";
 import { rgba } from "~/lib/canvas-kit";
-import { drawAvatar, drawBall, drawChip, drawPanel, drawSparkle, hashSeed, rrect } from "../draw";
+import {
+  drawAvatar,
+  drawBall,
+  drawChip,
+  drawPanel,
+  drawSparkle,
+  hashSeed,
+  measureChipWidth,
+  rrect,
+} from "../draw";
 import { drawIcon } from "../icons";
 import type { ShadeZone } from "../backdrop";
 import type { FrameBackdrop } from "~/frames/types";
@@ -208,7 +217,7 @@ function drawRows(
     });
     drawAvatar(ctx, palette, box.x + 100, mid, avatarR, row.avatar, {
       ring: rankColor(row.rank, palette),
-      seed: 1,
+      seed: hashSeed(row.entry.id),
       name: row.entry.name,
       ringWidth: 3,
     });
@@ -311,7 +320,7 @@ export async function renderLeaderboardCard(
       });
     }
     if (input.pageLabel) {
-      drawChip(ctx, input.pageLabel, W - 34 - 150, 28, {
+      const pageOpts = {
         font: ui(700, 15),
         color: palette.ink,
         fill: palette.title,
@@ -320,7 +329,9 @@ export async function renderLeaderboardCard(
         spacing: "1px",
         shadow: rgba(palette.ink, 0.6),
         height: 32,
-      });
+      };
+      const chipW = measureChipWidth(ctx, input.pageLabel, pageOpts);
+      drawChip(ctx, input.pageLabel, W - 34 - chipW, 28, pageOpts);
     }
 
     if (podium) {

@@ -26,6 +26,8 @@ import { FusionRoleService } from "~/services/FusionRoleService";
 import { fusionBonusLabel, fusionName } from "~/lib/fusion-names";
 import { formatZeni } from "@aphrody/shenron-config/zeni";
 import { COLORS, SHENRON_THEME, SHENRON_SEPARATORS } from "~/lib/embeds";
+import { renderCardOnPool } from "~/render";
+import { actions, button, canvasFile, card, edit, link, reply, text } from "~/ui";
 
 const BRAND_ICON = "https://dragonballfr.com/favicon.ico";
 
@@ -258,29 +260,89 @@ export class EconomyCommands {
   @Slash({ name: "defusion", description: "Annuler votre fusion active" })
   async defusion(interaction: CommandInteraction) {
     const partner = await this.eco.partnerOf(interaction.user.id);
+    if (!partner) {
+      await reply(
+        interaction,
+        card({
+          accent: "staff",
+          title: "ℹ️ Aucune Fusion",
+          lines: ["Tu ne possèdes aucune fusion active."],
+        }),
+      );
+      return;
+    }
+
+    const ratios = await this.eco.fusionRatios();
+    await reply(
+      interaction,
+      card({
+        accent: "error",
+        title: "💔 Confirmer la rupture de fusion ?",
+        lines: [
+          `Tu es actuellement uni(e) avec <@${partner}> *(bonus actif : **${fusionBonusLabel(ratios)}**)*.`,
+          "Cette action mettra immédiatement fin à votre fusion et retirera votre rôle partagé.",
+        ],
+        actions: actions(
+          button({
+            id: `defusion:confirm:${interaction.user.id}`,
+            label: "Rompre la fusion",
+            emoji: "💔",
+            style: "danger",
+          }),
+          button({
+            id: `defusion:cancel:${interaction.user.id}`,
+            label: "Garder la fusion",
+            style: "secondary",
+          }),
+        ),
+      }),
+    );
+  }
+
+  @ButtonComponent({ id: /^defusion:(confirm|cancel):\d+$/ })
+  async handleDefusionDecision(interaction: ButtonInteraction) {
+    const [, action, ownerId] = interaction.customId.split(":");
+    if (interaction.user.id !== ownerId) {
+      await reply(
+        interaction,
+        card({ accent: "staff", lines: ["Seul l'auteur de `/defusion` peut confirmer."] }),
+      );
+      return;
+    }
+    await interaction.deferUpdate();
+    if (action === "cancel") {
+      await edit(
+        interaction,
+        card({
+          accent: "brand",
+          title: "✨ Fusion maintenue",
+          lines: ["Votre union reste intacte."],
+        }),
+      );
+      return;
+    }
+
+    const partner = await this.eco.partnerOf(interaction.user.id);
     const ok = await this.eco.breakFusion(interaction.user.id);
     const ratios = await this.eco.fusionRatios();
     if (ok && partner && interaction.guild) {
       await this.fusionRoles.removeFromPair(interaction.guild, interaction.user.id, partner);
     }
-
-    const embed = new EmbedBuilder()
-      .setColor(ok ? SHENRON_THEME.majinRed : COLORS.muted)
-      .setTitle(ok ? "💔 Rupture de Fusion" : "ℹ️ Aucune Fusion")
-      .setDescription(
-        ok
-          ? `La fusion a été rompue. Toi et <@${partner}> avez repris vos identités distinctes et le bonus (${fusionBonusLabel(ratios)}) a été retiré.`
-          : "Tu ne possèdes aucune fusion active.",
-      )
-      .setFooter({ text: "Économie Shenron" });
-
-    await interaction.reply({
-      embeds: [embed],
-      flags: ok ? undefined : MessageFlags.Ephemeral,
-    });
+    await edit(
+      interaction,
+      card({
+        accent: ok ? "error" : "staff",
+        title: ok ? "💔 Rupture de Fusion" : "ℹ️ Aucune Fusion",
+        lines: [
+          ok
+            ? `La fusion a été rompue. Toi et <@${partner}> avez repris vos identités distinctes et le bonus (${fusionBonusLabel(ratios)}) a été retiré.`
+            : "Tu ne possèdes aucune fusion active.",
+        ],
+      }),
+    );
   }
 
-  // /solde
+  // /solde — carte Canvas 2x Toriyama + Components V2
   @Slash({ name: "solde", description: "Consulter votre fortune de zénis et statut financier" })
   async solde(
     @SlashOption(
@@ -295,6 +357,7 @@ export class EconomyCommands {
     target: User | undefined,
     interaction: CommandInteraction,
   ) {
+    await interaction.deferReply();
     const user = target ?? interaction.user;
     const bal = await this.eco.getBalance(user.id);
     const fusion = await this.eco.getFusion(user.id);
@@ -302,57 +365,76 @@ export class EconomyCommands {
     const inv = await this.eco.listInventory(user.id);
     const partnerId = fusion?.userA === user.id ? fusion.userB : fusion?.userA;
 
-    const embed = new EmbedBuilder()
-      .setColor(SHENRON_THEME.gold)
-      .setAuthor({
-        name: `Coffre-Fort & Fortune · ${user.displayName ?? user.username}`,
-        iconURL: user.displayAvatarURL({ size: 128 }),
-      })
-      .setTitle("💰 Trésor de Zénis · 財宝")
-      .setDescription(
-        [
-          `*La monnaie officielle circulant dans tout le sanctuaire Dragon Ball.*`,
-          "",
-          `${SHENRON_SEPARATORS.solid}`,
-          `> **Solde Disponible :** **${formatZeni(bal, "fr")}** *(Zénis)*`,
-          `${SHENRON_SEPARATORS.solid}`,
-        ].join("\n"),
-      )
-      .addFields(
-        {
-          name: "🎒 Inventaire",
-          value: `**${inv.length}** objet${inv.length > 1 ? "s" : ""}`,
-          inline: true,
-        },
-        {
-          name: "💫 Statut d'Union",
-          value: partnerId
-            ? `Uni(e) avec <@${partnerId}>\n*${fusionBonusLabel(ratios)}*`
-            : "*Aucune fusion*",
-          inline: true,
-        },
-      )
-      .setFooter({
-        text: "Économie Shenron · Boutique & Inventaire sur dragonballfr.com",
-        iconURL: BRAND_ICON,
-      })
-      .setTimestamp();
-
     const siteBase = publicSiteBase();
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setLabel("Boutique Capsule Corp")
-        .setEmoji("🏪")
-        .setStyle(ButtonStyle.Link)
-        .setURL(`${siteBase}/shop`),
-      new ButtonBuilder()
-        .setLabel("Studio & Inventaire")
-        .setEmoji("🎨")
-        .setStyle(ButtonStyle.Link)
-        .setURL(`${siteBase}/profile/${user.id}`),
+    const navRow = actions(
+      link({ label: "Boutique Capsule Corp", url: `${siteBase}/shop`, emoji: "🏪" }),
+      link({ label: "Studio & Inventaire", url: `${siteBase}/profile/${user.id}`, emoji: "🎨" }),
     );
 
-    await interaction.reply({ embeds: [embed], components: [row] });
+    const cardImg = await renderCardOnPool(
+      "balance",
+      {
+        name: user.displayName ?? user.username,
+        avatarUrl: user.displayAvatarURL({ extension: "png", size: 256 }),
+        zeni: bal,
+        stats: [
+          {
+            label: "Inventaire",
+            value: String(inv.length),
+            tone: "neutral",
+          },
+          {
+            label: "Fusion",
+            value: partnerId ? "Active" : "Solo",
+            tone: partnerId ? "good" : "info",
+          },
+        ],
+        labels: {
+          zeni: "Zénis",
+        },
+      },
+      { locale: "fr" },
+    ).catch(() => null);
+
+    const details = [
+      `🎒 **Inventaire :** **${inv.length}** objet${inv.length > 1 ? "s" : ""}`,
+      partnerId
+        ? `💫 **Union active :** <@${partnerId}> *(${fusionBonusLabel(ratios)})*`
+        : "💫 **Union :** *Aucune fusion active*",
+    ].join("  ·  ");
+
+    if (cardImg) {
+      const img = canvasFile(
+        cardImg.buffer,
+        `solde-${user.id}.png`,
+        `Solde de ${user.displayName ?? user.username}`,
+      );
+      await edit(interaction, {
+        components: [
+          card({
+            accent: "economy",
+            media: { url: img.url, description: `Solde de ${user.displayName ?? user.username}` },
+            blocks: [text(details)],
+            footer: "Économie Shenron · dragonballfr.com",
+            actions: navRow,
+          }),
+        ],
+        files: [img.file],
+      });
+      return;
+    }
+
+    await edit(
+      interaction,
+      card({
+        accent: "economy",
+        title: `💰 Trésor de Zénis · ${user.displayName ?? user.username}`,
+        lines: [`> **Solde disponible :** **${formatZeni(bal, "fr")}**`],
+        blocks: [text(details)],
+        footer: "Économie Shenron · dragonballfr.com",
+        actions: navRow,
+      }),
+    );
   }
 
   // Admin: /zeni give|remove

@@ -144,8 +144,10 @@ export async function followUp(interaction: UiInteraction, input: UiInput): Prom
  */
 export async function edit(interaction: UiInteraction, input: UiInput): Promise<unknown> {
   const fromMessage =
-    interaction.isMessageComponent() ||
-    (interaction.isModalSubmit() && interaction.isFromMessage());
+    (typeof interaction.isMessageComponent === "function" && interaction.isMessageComponent()) ||
+    (typeof interaction.isModalSubmit === "function" &&
+      interaction.isModalSubmit() &&
+      interaction.isFromMessage());
   if (fromMessage && !interaction.replied && !interaction.deferred) {
     return interaction.update(editPayload(input));
   }

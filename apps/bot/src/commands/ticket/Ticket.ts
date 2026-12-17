@@ -54,81 +54,109 @@ const CONTEXT_PROMPT: Record<TicketKind, string> = {
 const isTicketKind = (value: string): value is TicketKind =>
   (TICKET_KINDS as readonly string[]).includes(value);
 
+import {
+  actions,
+  button,
+  card,
+  link,
+  replyPayload,
+  section,
+  separator,
+  type ButtonStyleName,
+} from "~/ui";
+
 export const TICKET_BANNER_URL =
   "https://cdn.dragonballfr.com/assets/gallery/public/ticket-beerus.png";
 
 export function buildTicketPanelMessage() {
-  const embed = brandedEmbed({
-    title: "🎫 CENTRE DE SUPPORT & TICKETS — DRAGON BALL FR",
-    description: [
-      "Besoin d'aide, d'un signalement ou envie de rejoindre l'équipe ? Sélectionne la catégorie adaptée ci-dessous pour ouvrir un **salon privé sécurisé** avec les membres habilités du staff.",
-      "",
-      "🔒 *Accès strictement cloisonné par hiérarchie : les signalements d'abus staff et candidatures ne sont visibles que par la Haute Direction & les Responsables Staff.*",
-    ].join("\n"),
-    footer:
-      "Un ticket ouvert par catégorie · Transcription archivée automatiquement · dragonballfr.com",
-    timestamp: false,
-  })
-    .setImage(TICKET_BANNER_URL)
-    .addFields(
-      {
-        name: "🚨 Signaler un membre",
-        value: "Comportement, spam, harcèlement ou infraction\n*Accès : Helpeurs → Direction*",
-        inline: true,
-      },
-      {
-        name: "🛒 Support & Achats",
-        value: "Question générale, aide serveur ou achat\n*Accès : Helpeurs → Direction*",
-        inline: true,
-      },
-      {
-        name: "🏪 Boutique & Site",
-        value: "Problème dragonballfr.com, profil ou rôle\n*Accès : Modérateurs → Direction*",
-        inline: true,
-      },
-      {
-        name: "⚠️ Abus de Permission",
-        value: "Signalement confidentiel visant un staff\n*Accès : Resp. Staff & Direction*",
-        inline: true,
-      },
-      {
-        name: "📝 Candidature Staff",
-        value: "Postuler pour rejoindre l'équipe DBFR\n*Accès : Resp. Staff & Direction*",
-        inline: true,
-      },
-    );
+  const categories: Array<{
+    id: TicketKind;
+    title: string;
+    desc: string;
+    access: string;
+    label: string;
+    emoji: string;
+    style: ButtonStyleName;
+  }> = [
+    {
+      id: "report",
+      title: "🚨 Signaler un membre",
+      desc: "Comportement, spam, harcèlement ou infraction",
+      access: "Helpeurs → Direction",
+      label: "Signaler",
+      emoji: "🚨",
+      style: "danger",
+    },
+    {
+      id: "achat",
+      title: "🛒 Support & Achats",
+      desc: "Question générale, aide serveur ou achat",
+      access: "Helpeurs → Direction",
+      label: "Support & Achats",
+      emoji: "🛒",
+      style: "primary",
+    },
+    {
+      id: "shop",
+      title: "🏪 Boutique & Site",
+      desc: "Problème dragonballfr.com, profil ou rôle",
+      access: "Modérateurs → Direction",
+      label: "Boutique & Site",
+      emoji: "🏪",
+      style: "secondary",
+    },
+    {
+      id: "abus",
+      title: "⚠️ Abus de Permission",
+      desc: "Signalement confidentiel visant un membre du staff",
+      access: "Resp. Staff & Direction",
+      label: "Abus Staff",
+      emoji: "⚠️",
+      style: "danger",
+    },
+    {
+      id: "staff",
+      title: "📝 Candidature Staff",
+      desc: "Postuler pour rejoindre l'équipe Dragon Ball FR",
+      access: "Resp. Staff & Direction",
+      label: "Candidature",
+      emoji: "📝",
+      style: "success",
+    },
+  ];
 
-  const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId("ticket:open:report")
-      .setLabel("Signaler")
-      .setEmoji("🚨")
-      .setStyle(ButtonStyle.Danger),
-    new ButtonBuilder()
-      .setCustomId("ticket:open:achat")
-      .setLabel("Support & Achats")
-      .setEmoji("🛒")
-      .setStyle(ButtonStyle.Primary),
-    new ButtonBuilder()
-      .setCustomId("ticket:open:shop")
-      .setLabel("Boutique & Site")
-      .setEmoji("🏪")
-      .setStyle(ButtonStyle.Secondary),
-  );
-  const row2 = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId("ticket:open:abus")
-      .setLabel("Abus Staff (Confidentiel)")
-      .setEmoji("⚠️")
-      .setStyle(ButtonStyle.Danger),
-    new ButtonBuilder()
-      .setCustomId("ticket:open:staff")
-      .setLabel("Candidature Staff")
-      .setEmoji("📝")
-      .setStyle(ButtonStyle.Success),
-  );
-
-  return { embeds: [embed], components: [row1, row2] };
+  return replyPayload({
+    public: true,
+    components: [
+      card({
+        accent: "brand",
+        title: "🎫 CENTRE DE SUPPORT & TICKETS — DRAGON BALL FR",
+        lines: [
+          "Besoin d'aide, d'un signalement ou envie de rejoindre l'équipe ? Sélectionne la catégorie adaptée pour ouvrir un **salon privé sécurisé** avec le staff habilité.",
+        ],
+        media: { url: TICKET_BANNER_URL, description: "Centre de support Dragon Ball FR" },
+        blocks: [
+          separator({ spacing: "small", divider: true }),
+          ...categories.map((cat) =>
+            section({
+              lines: [`**${cat.title}**`, `${cat.desc}\n-# Accès : ${cat.access}`],
+              button: button({
+                id: `ticket:open:${cat.id}`,
+                label: cat.label,
+                emoji: cat.emoji,
+                style: cat.style,
+              }),
+            }),
+          ),
+        ],
+        footer:
+          "🔒 Accès cloisonné par hiérarchie · Un ticket ouvert par catégorie · Transcription archivée automatiquement",
+        actions: actions(
+          link({ label: "dragonballfr.com", url: "https://dragonballfr.com", emoji: "🐉" }),
+        ),
+      }),
+    ],
+  });
 }
 
 @Discord()

@@ -19,6 +19,8 @@ export interface LeaderboardEntry {
   avatarURL: string;
   xp: number;
   zeni: number;
+  /** Optional caption shown under the warrior name on roomy rows (e.g. "Niv. 18 · Saiyan"). */
+  caption?: string;
 }
 
 export interface LeaderboardMeta {
@@ -32,6 +34,8 @@ export interface LeaderboardMeta {
   generatedAt?: Date;
   /** Valeur classée : l'XP (défaut) ou les zéni. */
   metric?: "xp" | "zeni";
+  /** Optional requester Discord ID whose row is visually highlighted on the canvas. */
+  requesterId?: string;
   /** Textes du pied de carte et de l'unité, localisés par l'appelant. */
   text?: Partial<LeaderboardCardText>;
   /** Langue des nombres (`fr`, `en`, `ja`). */
@@ -99,6 +103,8 @@ export class LeaderboardService {
           name: entry.username,
           avatarUrl: entry.avatarURL,
           value: meta.metric === "zeni" ? entry.zeni : entry.xp,
+          ...(entry.caption ? { caption: entry.caption } : {}),
+          ...(meta.requesterId && entry.id === meta.requesterId ? { highlight: true } : {}),
         })),
         firstRank: (meta.page - 1) * 10 + 1,
         podium: meta.page === 1,

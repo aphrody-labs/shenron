@@ -13,6 +13,7 @@ import {
   drawRibbon,
   drawSparkle,
   hashSeed,
+  measureChipWidth,
   rrect,
 } from "../draw";
 import { firstImage, loadWordmark } from "../images";
@@ -184,7 +185,6 @@ function drawPreview(
   ctx.lineWidth = 1.25;
   ctx.strokeStyle = rgba(palette.os, 0.55);
   ctx.stroke();
-  ctx.restore();
 }
 
 /** One item: preview on the left, category, name, description and price on the right. */
@@ -373,15 +373,17 @@ export async function renderShopBoardCard(
       });
     }
     if (input.balanceLabel) {
-      drawChip(ctx, input.balanceLabel, W - 34 - 260, 30, {
+      const balOpts = {
         font: ui(700, 15),
         color: palette.ink,
         fill: palette.title,
         line: palette.ink,
-        minWidth: 260,
+        minWidth: 200,
         height: 34,
         shadow: rgba(palette.ink, 0.6),
-      });
+      };
+      const balW = measureChipWidth(ctx, input.balanceLabel, balOpts);
+      drawChip(ctx, input.balanceLabel, W - 34 - balW, 30, balOpts);
     }
     const gap = 18;
     const tileW = (W - 64 - gap) / 2;

@@ -1163,5 +1163,25 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "utf8",
     );
     expect(arena).toContain("arena:quickplay");
+
+    // Mobile shell & aesthetic guards: no double bottom padding on FooterFrame (barre-nav.css handles
+    // body padding-bottom), no 6-button single-row Discord 50035 crash in /race, no raw emojis in /ask,
+    // and desktop 6-menu header compact breakpoint covers 1280px (80rem).
+    const footerFrame = readFileSync(
+      join(REPO_ROOT, "packages", "ui", "src", "navigation", "FooterFrame.tsx"),
+      "utf8",
+    );
+    expect(footerFrame).not.toContain("pb-[calc(4.75rem+env(safe-area-inset-bottom))]");
+    const siteCss = readFileSync(join(REPO_ROOT, "packages", "ui", "src", "site.css"), "utf8");
+    expect(siteCss).toContain("max-width: 89.999rem");
+    const raceCmd = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "commands", "race", "Race.ts"),
+      "utf8",
+    );
+    expect(raceCmd).not.toContain("new ActionRowBuilder");
+    expect(raceCmd).toContain("section({");
+    const askPage = readFileSync(join(SITE_SRC, "app", "ask", "page.tsx"), "utf8");
+    expect(askPage).not.toContain("🥋");
+    expect(askPage).not.toContain("🐉");
   });
 });
