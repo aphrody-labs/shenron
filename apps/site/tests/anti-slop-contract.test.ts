@@ -1164,6 +1164,27 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(arena).toContain("arena:quickplay");
 
+    // LogService must auto-discover server log channels by name + keep fallback chains,
+    // personas must include GuildExpressions & GuildWebhooks for AuditLog structure events,
+    // and InviteTracker must handle Vanity URLs and new-invite race conditions.
+    const logService = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "services", "LogService.ts"),
+      "utf8",
+    );
+    expect(logService).toContain("matchChannelByName");
+    expect(logService).toContain("autoBindGuildChannels");
+    const personas = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "lib", "personas.ts"),
+      "utf8",
+    );
+    expect(personas).toContain("I.GuildExpressions");
+    expect(personas).toContain("I.GuildWebhooks");
+    const inviteTracker = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "services", "InviteTracker.ts"),
+      "utf8",
+    );
+    expect(inviteTracker).toContain("fetchVanityData");
+
     // Mobile shell & aesthetic guards: no double bottom padding on FooterFrame (barre-nav.css handles
     // body padding-bottom), no 6-button single-row Discord 50035 crash in /race, no raw emojis in /ask,
     // and desktop 6-menu header compact breakpoint covers 1280px (80rem).

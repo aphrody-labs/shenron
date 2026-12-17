@@ -479,6 +479,41 @@ export class AuditLogEventHandler {
     await this.logs.send(channel.client, "structure", embed);
   }
 
+  @On({ event: "threadCreate" })
+  async onThreadCreate([thread]: ArgsOf<"threadCreate">) {
+    if (!thread.guild || thread.guild.id !== env.GUILD_ID) return;
+    const embed = this.logs.makeEmbed("🧵 Fil de discussion créé", 0x38bdf8).addFields(
+      { name: "Fil", value: `<#${thread.id}> (\`${thread.name}\`)`, inline: true },
+      {
+        name: "Salon parent",
+        value: thread.parentId ? `<#${thread.parentId}>` : "—",
+        inline: true,
+      },
+      {
+        name: "Créé par",
+        value: thread.ownerId ? `<@${thread.ownerId}>` : "Inconnu",
+        inline: true,
+      },
+    );
+    await this.logs.send(thread.client, "structure", embed);
+  }
+
+  @On({ event: "threadDelete" })
+  async onThreadDelete([thread]: ArgsOf<"threadDelete">) {
+    if (!thread.guild || thread.guild.id !== env.GUILD_ID) return;
+    const exec = await this.fetchExecutor(thread.guild, AuditLogEvent.ThreadDelete, thread.id);
+    const embed = this.logs.makeEmbed("🗑️ Fil de discussion supprimé", 0xef4444).addFields(
+      { name: "Fil", value: `\`${thread.name}\` (\`${thread.id}\`)`, inline: true },
+      {
+        name: "Salon parent",
+        value: thread.parentId ? `<#${thread.parentId}>` : "—",
+        inline: true,
+      },
+      { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+    );
+    await this.logs.send(thread.client, "structure", embed);
+  }
+
   @On({ event: "guildUpdate" })
   async onGuildUpdate([oldG, newG]: ArgsOf<"guildUpdate">) {
     if (newG.id !== env.GUILD_ID) return;
@@ -548,6 +583,30 @@ export class AuditLogEventHandler {
             { name: "Membre", value: userTag, inline: true },
             { name: "Salon", value: `<#${newCh}>`, inline: true },
             { name: "Par", value: exec ? `<@${exec.id}>` : "Inconnu", inline: true },
+          );
+        await this.logs.send(newState.client, "voice", embed);
+      }
+      if (oldState.streaming !== newState.streaming) {
+        const embed = this.logs
+          .makeEmbed(
+            newState.streaming ? "📺 Partage d'écran lancé" : "⏹️ Partage d'écran arrêté",
+            newState.streaming ? 0xa855f7 : 0x64748b,
+          )
+          .addFields(
+            { name: "Membre", value: userTag, inline: true },
+            { name: "Salon", value: `<#${newCh}>`, inline: true },
+          );
+        await this.logs.send(newState.client, "voice", embed);
+      }
+      if (oldState.selfVideo !== newState.selfVideo) {
+        const embed = this.logs
+          .makeEmbed(
+            newState.selfVideo ? "📹 Caméra activée" : "📷 Caméra coupée",
+            newState.selfVideo ? 0x38bdf8 : 0x64748b,
+          )
+          .addFields(
+            { name: "Membre", value: userTag, inline: true },
+            { name: "Salon", value: `<#${newCh}>`, inline: true },
           );
         await this.logs.send(newState.client, "voice", embed);
       }

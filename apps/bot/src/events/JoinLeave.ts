@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, On, Once, type ArgsOf } from "discordx";
 import {
@@ -20,9 +21,22 @@ import { BackendClient } from "~/lib/backend-client";
 import { AUTO_ROLE_ID } from "~/lib/constants";
 import { ModerationService } from "~/services/ModerationService";
 import { LevelService } from "~/services/LevelService";
+import { formatVoiceDuration } from "~/events/AuditLog";
 import { RACE_ROLE_IDS } from "@aphrody/shenron-config/races";
 import { levelOfRoleId, memberRaceId } from "~/lib/race-levels";
 import { env } from "~/lib/env";
+
+const INVITE_LEAVES_KEY = "engage.invites.leaves";
+const RAID_BURST_WINDOW_MS = 60_000;
+const RAID_BURST_THRESHOLD = 6;
+const RAID_ALERT_COOLDOWN_MS = 5 * 60_000;
+
+interface InviterLeaveRecord {
+  leftUserIds: string[];
+}
+
+const recentJoinTimestamps: number[] = [];
+let lastRaidAlertAt = 0;
 
 @Discord()
 @Bot("shenron")
@@ -37,6 +51,44 @@ export class JoinLeaveEvent {
     @inject(ModerationService) private mod: ModerationService,
     @inject(LevelService) private levels: LevelService,
   ) {}
+
+  private async loadLeavesMap(): Promise<Record<string, InviterLeaveRecord>> {
+    const raw = await this.settings.getRaw(INVITE_LEAVES_KEY).catch(() => undefined);
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw) as Record<string, InviterLeaveRecord>;
+    } catch {
+      return {};
+    }
+  }
+
+  private async saveLeavesMap(map: Record<string, InviterLeaveRecord>): Promise<void> {
+    await this.settings.set(INVITE_LEAVES_KEY, JSON.stringify(map)).catch(() => null);
+  }
+
+  private async recordInviteeLeave(inviterId: string, leftUserId: string): Promise<number> {
+    const map = await this.loadLeavesMap();
+    const rec = map[inviterId] ?? { leftUserIds: [] };
+    if (!rec.leftUserIds.includes(leftUserId)) {
+      rec.leftUserIds.push(leftUserId);
+      if (rec.leftUserIds.length > 500) rec.leftUserIds = rec.leftUserIds.slice(-500);
+      map[inviterId] = rec;
+      await this.saveLeavesMap(map);
+    }
+    return rec.leftUserIds.length;
+  }
+
+  private async clearInviteeLeave(inviterId: string, rejoinedUserId: string): Promise<number> {
+    const map = await this.loadLeavesMap();
+    const rec = map[inviterId];
+    if (!rec) return 0;
+    const next = rec.leftUserIds.filter((id) => id !== rejoinedUserId);
+    if (next.length !== rec.leftUserIds.length) {
+      map[inviterId] = { leftUserIds: next };
+      await this.saveLeavesMap(map);
+    }
+    return next.length;
+  }
 
   @Once({ event: "clientReady" })
   async init([client]: [Client]) {
@@ -53,7 +105,7 @@ export class JoinLeaveEvent {
     const inviter = invite.inviter;
     const embed = this.logs.makeEmbed("📨 Lien d'invitation créé", 0x38bdf8).addFields(
       { name: "Créé par", value: inviter ? `${inviter} (${inviter.id})` : "Inconnu", inline: true },
-      { name: "Code", value: `\`${invite.code}\``, inline: true },
+      { name: "Code", value: `\`discord.gg/${invite.code}\``, inline: true },
       { name: "Salon", value: invite.channel ? `<#${invite.channel.id}>` : "—", inline: true },
       {
         name: "Limite d'utilisations",
@@ -89,7 +141,7 @@ export class JoinLeaveEvent {
     const embed = this.logs
       .makeEmbed("🗑️ Lien d'invitation supprimé", 0xef4444)
       .addFields(
-        { name: "Code", value: `\`${invite.code}\``, inline: true },
+        { name: "Code", value: `\`discord.gg/${invite.code}\``, inline: true },
         { name: "Salon", value: invite.channel ? `<#${invite.channel.id}>` : "—", inline: true },
         { name: "Supprimé par", value: deletedBy, inline: true },
       );
@@ -100,6 +152,32 @@ export class JoinLeaveEvent {
   async onJoin([member]: ArgsOf<"guildMemberAdd">) {
     if (member.guild?.id && member.guild.id !== env.GUILD_ID) return;
     await this.backend.economy.ensureUser(member.id).catch(() => null);
+
+    // Anti-raid join velocity detector (rolling 60s window)
+    const now = Date.now();
+    recentJoinTimestamps.push(now);
+    while (
+      recentJoinTimestamps.length > 0 &&
+      now - recentJoinTimestamps[0]! > RAID_BURST_WINDOW_MS
+    ) {
+      recentJoinTimestamps.shift();
+    }
+    if (
+      recentJoinTimestamps.length >= RAID_BURST_THRESHOLD &&
+      now - lastRaidAlertAt > RAID_ALERT_COOLDOWN_MS
+    ) {
+      lastRaidAlertAt = now;
+      const raidEmbed = this.logs
+        .makeEmbed("🚨 Alerte pic d'arrivées (Anti-Raid)", 0xef4444)
+        .setDescription(
+          `**${recentJoinTimestamps.length} membres** viennent de rejoindre le serveur en moins de 60 secondes.\nUtilise \`/verrouillage\` si un raid est en cours.`,
+        )
+        .addFields(
+          { name: "Dernier arrivant", value: `${member} (${member.id})`, inline: true },
+          { name: "Membres total", value: String(member.guild.memberCount), inline: true },
+        );
+      await this.logs.send(member.client, "modNotify", raidEmbed);
+    }
 
     const activeJail = await this.mod.getActiveJail(member.id);
     let jailedOnRejoin = false;
@@ -160,6 +238,7 @@ export class JoinLeaveEvent {
     if (!jailedOnRejoin) {
       await this.assignAutoRole(member);
     }
+
     const detected = await this.invites.detectInviter(member.guild);
     await this.backend
       .rpc("invites.record", {
@@ -169,69 +248,111 @@ export class JoinLeaveEvent {
       })
       .catch(() => null);
 
-    let inviterStats: { total: number; week: number } | null = null;
+    let dbStats: { total: number; week: number } | null = null;
+    let leftCount = 0;
     if (detected.inviterId) {
-      inviterStats = await this.backend
-        .rpcOr<{ total: number; week: number } | null>(
-          "invites.stats",
-          { inviterId: detected.inviterId },
-          null,
-        )
-        .catch(() => null);
+      [dbStats, leftCount] = await Promise.all([
+        this.backend
+          .rpcOr<{ total: number; week: number } | null>(
+            "invites.stats",
+            { inviterId: detected.inviterId },
+            null,
+          )
+          .catch(() => null),
+        this.clearInviteeLeave(detected.inviterId, member.id),
+      ]);
     }
 
+    const totalInvites = detected.inviterId
+      ? Math.max(dbStats?.total ?? 0, detected.inviterDiscordUses, 1)
+      : 0;
+    const activeInvites = Math.max(0, totalInvites - leftCount);
+    const weekInvites = Math.max(dbStats?.week ?? 0, detected.inviterId ? 1 : 0);
+
     const accountAgeDays = Math.floor((Date.now() - member.user.createdTimestamp) / 86_400_000);
-    const freshWarning = accountAgeDays < 7 ? " ⚠️ *(compte récent)*" : "";
-    const inviterDisplay = detected.inviterId
-      ? `<@${detected.inviterId}> (code \`${detected.code ?? "?"}\`)${inviterStats ? ` · **${inviterStats.total}** invite(s) au total (${inviterStats.week} cette semaine)` : ""}`
-      : "Inconnu / lien vanity ou expiré";
+    const freshWarning = accountAgeDays < 7 ? ` ⚠️ *(compte récent : ${accountAgeDays}j)*` : "";
+
+    const inviterSummary =
+      detected.kind === "vanity"
+        ? `🔗 Lien personnalisé (\`discord.gg/${detected.code ?? "?"}\` · **${detected.codeUses ?? "?"}** utilisations)`
+        : detected.inviterId
+          ? `<@${detected.inviterId}> · code \`discord.gg/${detected.code ?? "?"}\`\n🏆 **${totalInvites}** invitation(s) au total (**${activeInvites}** actif(s) · **${leftCount}** parti(s) · **${weekInvites}** sur 7j)`
+          : "Inconnu (lien expiré, widget ou découverte)";
 
     const embed = this.logs
       .makeEmbed("🟢 Nouveau membre", 0x22c55e)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
-        { name: "Membre", value: `${member} (${member.id})`, inline: true },
+        { name: "Membre", value: `${member} (\`${member.id}\`)`, inline: true },
         {
           name: "Compte créé",
           value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${freshWarning}`,
           inline: true,
         },
         { name: "Membres serveur", value: String(member.guild.memberCount), inline: true },
-        { name: "Invité par", value: inviterDisplay, inline: false },
+        { name: "Invité par", value: inviterSummary, inline: false },
       );
+
+    const [joinLeaveChId, invitesChId] = await Promise.all([
+      this.logs.resolveChannelId("joinLeave", member.client),
+      this.logs.resolveChannelId("invites", member.client),
+    ]);
+
     await this.logs.send(member.client, "joinLeave", embed);
 
-    const inviteEmbed = this.logs
-      .makeEmbed("📨 Arrivée par invitation", detected.inviterId ? 0x22c55e : 0xfbbf24)
-      .setThumbnail(member.user.displayAvatarURL())
-      .addFields(
-        { name: "Membre arrivé", value: `${member} (${member.id})`, inline: true },
-        {
-          name: "Inviteur",
-          value: detected.inviterId ? `<@${detected.inviterId}>` : "Inconnu",
-          inline: true,
-        },
-        {
-          name: "Code utilisé",
-          value: detected.code ? `\`discord.gg/${detected.code}\`` : "—",
-          inline: true,
-        },
-        {
-          name: "Total invitations de l'inviteur",
-          value: inviterStats
-            ? `**${inviterStats.total}** au total · **${inviterStats.week}** sur les 7 derniers jours`
-            : detected.inviterId
-              ? "1"
+    // Send dedicated rich invite log when `invites` has its own channel (avoid double-post in same channel).
+    if (invitesChId && invitesChId !== joinLeaveChId) {
+      const inviteTitle =
+        detected.kind === "vanity"
+          ? "🔗 Arrivée via lien personnalisé (Vanity)"
+          : detected.inviterId
+            ? "📨 Arrivée par invitation"
+            : "❓ Arrivée sans inviteur identifié";
+
+      const inviteEmbed = this.logs
+        .makeEmbed(
+          inviteTitle,
+          detected.inviterId ? 0x22c55e : detected.kind === "vanity" ? 0x38bdf8 : 0xfbbf24,
+        )
+        .setThumbnail(member.user.displayAvatarURL())
+        .addFields(
+          { name: "Membre arrivé", value: `${member} (\`${member.id}\`)`, inline: true },
+          {
+            name: "Invité par",
+            value: detected.inviterId
+              ? `<@${detected.inviterId}>`
+              : detected.kind === "vanity"
+                ? "Lien Vanity du serveur"
+                : "Inconnu",
+            inline: true,
+          },
+          {
+            name: "Code utilisé",
+            value: detected.code
+              ? `\`discord.gg/${detected.code}\`${detected.codeUses ? ` (${detected.codeUses} util.)` : ""}`
               : "—",
-          inline: false,
-        },
-        {
-          name: "Âge du compte",
-          value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${freshWarning}`,
-          inline: true,
-        },
-      );
-    await this.logs.send(member.client, "invites", inviteEmbed);
+            inline: true,
+          },
+          ...(detected.channelId
+            ? [{ name: "Salon d'entrée", value: `<#${detected.channelId}>`, inline: true }]
+            : []),
+          {
+            name: "Compteur de l'inviteur",
+            value: detected.inviterId
+              ? `**${totalInvites}** au total · **${activeInvites}** actif(s) · **${leftCount}** parti(s) · **${weekInvites}** cette semaine`
+              : detected.kind === "vanity" && detected.codeUses
+                ? `**${detected.codeUses}** utilisations cumulées sur le lien Vanity`
+                : "—",
+            inline: false,
+          },
+          {
+            name: "Âge du compte",
+            value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${freshWarning}`,
+            inline: true,
+          },
+        );
+      await this.logs.send(member.client, "invites", inviteEmbed);
+    }
 
     // Carte de bienvenue Skia 2× (activée par défaut si un salon de bienvenue existe),
     // avec repli automatique sur le template texte `welcome`.
@@ -324,13 +445,8 @@ export class JoinLeaveEvent {
 
   private async assignAutoRole(member: GuildMember): Promise<boolean> {
     if (member.user.bot) return false;
-    // Setting `role.auto_join` override la constante AUTO_ROLE_ID — l'admin
-    // peut désactiver le feature en ne configurant rien (et la const fallback
-    // est aussi un placeholder valide que l'admin peut remplacer).
     const roleId = (await this.settings.getSnowflake("role.auto_join")) ?? AUTO_ROLE_ID;
     if (!roleId) return false;
-    // Sécurité : un rôle de RACE ne doit JAMAIS être attribué automatiquement
-    // (la race est un choix via /race) — empêche le re-bug « Saiyan auto à tous ».
     if (RACE_ROLE_IDS.includes(roleId)) return false;
     if (member.roles.cache.has(roleId)) return false;
     const role =
@@ -380,49 +496,92 @@ export class JoinLeaveEvent {
       )
       .catch(() => null);
 
+    const stayDuration = member.joinedTimestamp
+      ? formatVoiceDuration(Date.now() - member.joinedTimestamp)
+      : "—";
+
+    let leftCount = 0;
+    let totalInvites = 0;
+    let activeInvites = 0;
+    if (invRecord?.inviterId) {
+      const [invStats, nextLeft] = await Promise.all([
+        this.backend
+          .rpcOr<{ total: number; week: number } | null>(
+            "invites.stats",
+            { inviterId: invRecord.inviterId },
+            null,
+          )
+          .catch(() => null),
+        this.recordInviteeLeave(invRecord.inviterId, member.id),
+      ]);
+      leftCount = nextLeft;
+      const liveUses = this.invites.getInviterLiveSummary(
+        member.guild,
+        invRecord.inviterId,
+      ).totalUses;
+      totalInvites = Math.max(invStats?.total ?? 0, liveUses, leftCount);
+      activeInvites = Math.max(0, totalInvites - leftCount);
+    }
+
     const embed = this.logs
       .makeEmbed("🔴 Départ d'un membre", 0xef4444)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
         {
           name: "Membre",
-          value: `${member.user.username} (<@${member.id}> · ${member.id})`,
+          value: `${member.user.username} (<@${member.id}> · \`${member.id}\`)`,
           inline: true,
         },
         {
           name: "Avait rejoint",
           value: member.joinedTimestamp
-            ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>`
+            ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R> (${stayDuration})`
             : "—",
           inline: true,
         },
         { name: "Membres restants", value: String(member.guild.memberCount), inline: true },
+        ...(invRecord?.inviterId
+          ? [
+              {
+                name: "Avait été invité par",
+                value: `<@${invRecord.inviterId}> (code \`${invRecord.code ?? "?"}\` · **${activeInvites}** actif(s) / **${totalInvites}** total)`,
+                inline: false,
+              },
+            ]
+          : []),
         { name: "Rôles portés", value: rolesList.slice(0, 1024), inline: false },
       );
+
+    const [joinLeaveChId, invitesChId] = await Promise.all([
+      this.logs.resolveChannelId("joinLeave", member.client),
+      this.logs.resolveChannelId("invites", member.client),
+    ]);
+
     await this.logs.send(member.client, "joinLeave", embed);
 
-    if (invRecord?.inviterId) {
-      const invStats = await this.backend
-        .rpcOr<{ total: number; week: number } | null>(
-          "invites.stats",
-          { inviterId: invRecord.inviterId },
-          null,
-        )
-        .catch(() => null);
-      const invLeaveEmbed = this.logs.makeEmbed("📤 Départ d'un membre invité", 0xf97316).addFields(
-        { name: "Membre parti", value: `${member.user.username} (${member.id})`, inline: true },
-        { name: "Avait été invité par", value: `<@${invRecord.inviterId}>`, inline: true },
-        {
-          name: "Code initial",
-          value: invRecord.code ? `\`${invRecord.code}\`` : "—",
-          inline: true,
-        },
-        {
-          name: "Historique inviteur",
-          value: invStats ? `**${invStats.total}** arrivées enregistrées` : "—",
-          inline: false,
-        },
-      );
+    if (invRecord?.inviterId && invitesChId && invitesChId !== joinLeaveChId) {
+      const invLeaveEmbed = this.logs
+        .makeEmbed("📤 Départ d'un membre invité", 0xf97316)
+        .setThumbnail(member.user.displayAvatarURL())
+        .addFields(
+          {
+            name: "Membre parti",
+            value: `${member.user.username} (\`${member.id}\`)`,
+            inline: true,
+          },
+          { name: "Avait été invité par", value: `<@${invRecord.inviterId}>`, inline: true },
+          {
+            name: "Code initial",
+            value: invRecord.code ? `\`discord.gg/${invRecord.code}\`` : "—",
+            inline: true,
+          },
+          { name: "Temps sur le serveur", value: stayDuration, inline: true },
+          {
+            name: "Compteur mis à jour de l'inviteur",
+            value: `**${activeInvites}** actif(s) · **${leftCount}** parti(s) · **${totalInvites}** au total`,
+            inline: false,
+          },
+        );
       await this.logs.send(member.client, "invites", invLeaveEmbed);
     }
 

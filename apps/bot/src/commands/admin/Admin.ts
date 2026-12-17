@@ -1,5 +1,5 @@
 import { injectable, inject } from "tsyringe";
-import { Bot, Discord, Guard, Slash, SlashGroup, SlashOption } from "discordx";
+import { Bot, Discord, Guard, Slash, SlashChoice, SlashGroup, SlashOption } from "discordx";
 import {
   ApplicationCommandOptionType,
   MessageFlags,
@@ -21,6 +21,7 @@ import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { AchievementService } from "~/services/AchievementService";
 import { CommandPermissionsService } from "~/services/CommandPermissionsService";
 import { GuideNoticeService } from "~/services/GuideNoticeService";
+import { LogService, type LogResolutionSource } from "~/services/LogService";
 import botPkg from "../../../package.json";
 import {
   brandedEmbed,
@@ -57,7 +58,144 @@ export class AdminCommands {
     @inject(CommandPermissionsService) private permissions: CommandPermissionsService,
     @inject(GuideNoticeService) private guideNotice: GuideNoticeService,
     @inject(CronRegistry) private crons: CronRegistry,
+    @inject(LogService) private logs: LogService,
   ) {}
+
+  @Slash({
+    name: "logs",
+    description: "Inspecter, auto-lier et tester tous les salons de logs du serveur",
+  })
+  async logsControl(
+    @SlashChoice({ name: "status", value: "status" })
+    @SlashChoice({ name: "autobind", value: "autobind" })
+    @SlashChoice({ name: "test", value: "test" })
+    @SlashOption({
+      name: "action",
+      description: "Afficher l'état, auto-lier les salons existants ou envoyer un test en direct",
+      type: ApplicationCommandOptionType.String,
+      required: false,
+    })
+    action: "status" | "autobind" | "test" | undefined,
+    interaction: CommandInteraction,
+  ) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const mode = action ?? "status";
+
+    if (mode === "autobind") {
+      const res = await this.logs.autoBindGuildChannels(interaction.client, { persist: true });
+      const lines = [
+        res.bound.length > 0
+          ? `**Nouveaux salons liés (${res.bound.length}) :**\n${res.bound.map((b) => `• \`${b.category}\` → <#${b.channelId}> (\`${b.settingKey}\`)`).join("\n")}`
+          : "Aucun nouveau salon à lier automatiquement.",
+        res.alreadyConfigured.length > 0
+          ? `\n**Déjà configurés (${res.alreadyConfigured.length}) :** ${res.alreadyConfigured.map((c) => `\`${c}\``).join(", ")}`
+          : "",
+        res.unmatched.length > 0
+          ? `\n**Sans salon dédié (${res.unmatched.length}) :** ${res.unmatched.map((c) => `\`${c}\``).join(", ")} *(utilisent les replis automatiques ou \`/config channel\`)*`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      await interaction.editReply({
+        embeds: [
+          shenronEmbed({
+            header: "LOGS SERVEUR",
+            title: "Auto-liaison des salons de logs",
+            color: res.bound.length > 0 ? COLORS.success : COLORS.info,
+            description: truncate(lines, 3900),
+          }),
+        ],
+      });
+      return;
+    }
+
+    const routes = await this.logs.inspectAll(interaction.client);
+
+    if (mode === "test") {
+      const testedChannels = new Set<string>();
+      const sent: string[] = [];
+      const failed: string[] = [];
+      for (const r of routes) {
+        if (!r.channelId) continue;
+        if (testedChannels.has(r.channelId)) continue;
+        testedChannels.add(r.channelId);
+        const testEmbed = this.logs
+          .makeEmbed("✅ Test de journalisation Shenron", 0x22c55e)
+          .setDescription(
+            `Ce salon reçoit bien les logs de la catégorie **${r.label}** (\`${r.category}\`).`,
+          )
+          .addFields(
+            { name: "Clé", value: `\`${r.settingKey}\``, inline: true },
+            { name: "Source", value: r.source, inline: true },
+            { name: "Déclenché par", value: `<@${interaction.user.id}>`, inline: true },
+          );
+        const ok = await this.logs.send(interaction.client, r.category, testEmbed);
+        if (ok) sent.push(`✅ <#${r.channelId}> (\`${r.category}\`)`);
+        else
+          failed.push(
+            `❌ <#${r.channelId}> (\`${r.category}\` : ${r.missingPerms.join(", ") || "échec envoi"})`,
+          );
+      }
+
+      await interaction.editReply({
+        embeds: [
+          shenronEmbed({
+            header: "TEST DES LOGS",
+            title: `Résultat du test en direct (${sent.length} OK · ${failed.length} échec)`,
+            color: failed.length === 0 && sent.length > 0 ? COLORS.success : COLORS.warning,
+            description: truncate(
+              [
+                sent.length > 0 ? sent.join("\n") : "Aucun salon actif trouvé.",
+                failed.length > 0 ? `\n**Échecs :**\n${failed.join("\n")}` : "",
+              ]
+                .filter(Boolean)
+                .join("\n"),
+              3900,
+            ),
+          }),
+        ],
+      });
+      return;
+    }
+
+    const badge: Record<LogResolutionSource, string> = {
+      setting: "Config",
+      env: "Env",
+      auto: "Auto",
+      fallback: "Repli",
+      none: "Aucun",
+    };
+    const lines = routes.map((r) => {
+      const icon = r.canSend ? "✅" : r.channelId ? "⚠️" : "❌";
+      const dest = r.channelId ? `<#${r.channelId}>` : "*non configuré*";
+      const src =
+        r.source === "fallback" && r.fallbackFrom
+          ? `${badge[r.source]}→${r.fallbackFrom}`
+          : badge[r.source];
+      const permNote = r.missingPerms.length > 0 ? ` — *manque: ${r.missingPerms.join(", ")}*` : "";
+      return `${icon} **${r.category}** → ${dest} \`[${src}]\`${permNote}`;
+    });
+
+    const readyCount = routes.filter((r) => r.canSend).length;
+    await interaction.editReply({
+      embeds: [
+        shenronEmbed({
+          header: "DIAGNOSTIC LOGS",
+          title: `Routage des logs (${readyCount}/${routes.length} opérationnels)`,
+          color: readyCount === routes.length ? COLORS.success : COLORS.warning,
+          description: truncate(
+            [
+              ...lines,
+              "",
+              "*Utilise `/admin logs action:autobind` pour lier automatiquement tous les salons existants, ou `/admin logs action:test` pour envoyer un message test.*",
+            ].join("\n"),
+            3900,
+          ),
+        }),
+      ],
+    });
+  }
 
   @Slash({
     name: "health",

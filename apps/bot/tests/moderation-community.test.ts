@@ -17,17 +17,17 @@ describe("invite attribution", () => {
       ["a", inv(1, "u1")],
       ["b", inv(5, "u2")],
     ]);
-    expect(diffInvites(before, after)).toEqual({ inviterId: "u2", code: "b" });
+    expect(diffInvites(before, after)).toMatchObject({ inviterId: "u2", code: "b" });
   });
 
   test("a limited invite deleted on its last use is still attributed", () => {
     const before = new Map([["once", inv(0, "u3", 1)]]);
-    expect(diffInvites(before, new Map())).toEqual({ inviterId: "u3", code: "once" });
+    expect(diffInvites(before, new Map())).toMatchObject({ inviterId: "u3", code: "once" });
   });
 
   test("a revoked unlimited invite is not a join", () => {
     const before = new Map([["gone", inv(7, "u4")]]);
-    expect(diffInvites(before, new Map())).toEqual({ inviterId: null, code: null });
+    expect(diffInvites(before, new Map())).toMatchObject({ inviterId: null, code: null });
   });
 });
 

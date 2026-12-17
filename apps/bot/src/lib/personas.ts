@@ -78,6 +78,8 @@ export const PERSONAS: Record<PersonaId, PersonaConfig> = {
       I.MessageContent,
       I.GuildInvites,
       I.GuildModeration,
+      I.GuildExpressions,
+      I.GuildWebhooks,
       I.GuildPresences,
     ],
   },

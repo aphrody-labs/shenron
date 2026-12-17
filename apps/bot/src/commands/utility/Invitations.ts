@@ -1,17 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
 import { Bot, Discord, Guard, Slash, SlashOption } from "discordx";
 import type { InviteEntry, InviteStatsResponse } from "@aphrody/shenron-api/bot-client";
-import {
-  ApplicationCommandOptionType,
-  MessageFlags,
-  type CommandInteraction,
-  type User,
-} from "discord.js";
+import { ApplicationCommandOptionType, type CommandInteraction, type User } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
 import { CommandsChannelOnly } from "~/guards/CommandsChannelOnly";
 import { BackendClient } from "~/lib/backend-client";
+import { InviteTracker } from "~/services/InviteTracker";
+import { SettingsService } from "~/services/SettingsService";
 import { userTransformer } from "~/lib/slash-user";
 import { brandedEmbed } from "~/lib/embeds";
+
+const INVITE_LEAVES_KEY = "engage.invites.leaves";
 
 function toEpochSec(v: string | number | null | undefined): number {
   if (!v) return 0;
@@ -24,9 +24,16 @@ function toEpochSec(v: string | number | null | undefined): number {
 @Guard(GuildOnly, CommandsChannelOnly)
 @injectable()
 export class InvitationsCommand {
-  constructor(@inject(BackendClient) private backend: BackendClient) {}
+  constructor(
+    @inject(BackendClient) private backend: BackendClient,
+    @inject(InviteTracker) private tracker: InviteTracker,
+    @inject(SettingsService) private settings: SettingsService,
+  ) {}
 
-  @Slash({ name: "invitations", description: "Voir qui un membre a invité" })
+  @Slash({
+    name: "invitations",
+    description: "Voir le compteur et les liens d'invitation d'un membre",
+  })
   async invitations(
     @SlashOption(
       {
@@ -40,49 +47,88 @@ export class InvitationsCommand {
     target: User | undefined,
     interaction: CommandInteraction,
   ) {
+    await interaction.deferReply();
     const user = target ?? interaction.user;
-    const stats = await this.backend.rpcOr<InviteStatsResponse>(
-      "invites.stats",
-      { inviterId: user.id },
-      { total: 0, week: 0, firstTs: null, recent: [] },
-    );
 
-    if (stats.total === 0) {
-      await interaction.reply({
+    if (interaction.guild) {
+      await this.tracker.sync(interaction.guild).catch(() => null);
+    }
+
+    const [stats, rawLeaves] = await Promise.all([
+      this.backend.rpcOr<InviteStatsResponse>(
+        "invites.stats",
+        { inviterId: user.id },
+        { total: 0, week: 0, firstTs: null, recent: [] },
+      ),
+      this.settings.getRaw(INVITE_LEAVES_KEY).catch(() => undefined),
+    ]);
+
+    let leftCount = 0;
+    if (rawLeaves) {
+      try {
+        const parsed = JSON.parse(rawLeaves) as Record<string, { leftUserIds?: string[] }>;
+        leftCount = parsed[user.id]?.leftUserIds?.length ?? 0;
+      } catch {
+        leftCount = 0;
+      }
+    }
+
+    const live = interaction.guild
+      ? this.tracker.getInviterLiveSummary(interaction.guild, user.id)
+      : { totalUses: 0, links: [] };
+    const total = Math.max(stats.total, live.totalUses);
+    const active = Math.max(0, total - leftCount);
+
+    if (total === 0 && live.links.length === 0) {
+      await interaction.editReply({
         embeds: [
           brandedEmbed({
             title: "📨 Invitations",
-            description: `<@${user.id}> n'a encore invité personne (depuis l'activation du suivi).`,
+            description: `<@${user.id}> n'a encore invité personne (aucune utilisation enregistrée ni lien actif).`,
             kind: "muted",
           }),
         ],
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
     const recentLines = stats.recent
-      .map((r) => `• <@${r.userId}> · <t:${toEpochSec(r.joinedAt)}:R> · code \`${r.code ?? "?"}\``)
+      .slice(0, 5)
+      .map((r) => `• <@${r.userId}> · <t:${toEpochSec(r.joinedAt)}:R> · \`${r.code ?? "?"}\``)
+      .join("\n");
+
+    const linkLines = live.links
+      .slice(0, 5)
+      .map(
+        (l) =>
+          `• \`discord.gg/${l.code}\` — **${l.uses}** util.${l.channelId ? ` (<#${l.channelId}>)` : ""}`,
+      )
       .join("\n");
 
     const embed = brandedEmbed({
-      title: `📨 Invitations — ${user.username}`,
+      title: `📨 Invitations — ${user.displayName ?? user.username}`,
       kind: "info",
-      footer: "Suivi depuis l'activation · lien vanity non suivi",
+      footer: "Suivi en direct Discord + historique DB · dragonballfr.com",
     })
       .setThumbnail(user.displayAvatarURL({ size: 256 }))
       .addFields(
-        { name: "Total", value: `**${stats.total}** membre(s) invité(s)`, inline: true },
-        { name: "7 derniers jours", value: `**${stats.week}**`, inline: true },
+        { name: "Total", value: `**${total}** invitation(s)`, inline: true },
         {
-          name: "Première invitation",
-          value: stats.firstTs ? `<t:${toEpochSec(stats.firstTs)}:R>` : "—",
+          name: "Actifs / Partis",
+          value: `**${active}** actif(s) · **${leftCount}** parti(s)`,
           inline: true,
         },
-        { name: "5 plus récents", value: recentLines || "—" },
+        { name: "7 derniers jours", value: `**${stats.week}**`, inline: true },
       );
 
-    await interaction.reply({ embeds: [embed] });
+    if (linkLines) {
+      embed.addFields({ name: "Liens Discord actifs", value: linkLines, inline: false });
+    }
+    if (recentLines) {
+      embed.addFields({ name: "5 derniers arrivants suivis", value: recentLines, inline: false });
+    }
+
+    await interaction.editReply({ embeds: [embed] });
   }
 
   @Slash({ name: "inviteur", description: "Voir qui a invité un membre" })
@@ -99,6 +145,7 @@ export class InvitationsCommand {
     target: User,
     interaction: CommandInteraction,
   ) {
+    await interaction.deferReply();
     const entry = await this.backend.rpcOr<InviteEntry | null>(
       "invites.inviterOf",
       { userId: target.id },
@@ -106,31 +153,51 @@ export class InvitationsCommand {
     );
 
     if (!entry) {
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [
           brandedEmbed({
-            title: `🔍 Inviteur de ${target.username}`,
-            description: `Aucune donnée pour <@${target.id}> (arrivé avant l'activation du suivi, ou par le lien vanity).`,
+            title: `🔍 Inviteur de ${target.displayName ?? target.username}`,
+            description: `Aucune donnée enregistrée pour <@${target.id}> (arrivé avant l'activation du suivi ou via le lien Vanity).`,
             kind: "muted",
           }),
         ],
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    const embed = brandedEmbed({ title: `🔍 Inviteur de ${target.username}`, kind: "success" })
+    let inviterCountText = "";
+    if (entry.inviterId) {
+      const invStats = await this.backend
+        .rpcOr<InviteStatsResponse>(
+          "invites.stats",
+          { inviterId: entry.inviterId },
+          { total: 0, week: 0, firstTs: null, recent: [] },
+        )
+        .catch(() => null);
+      const liveUses = interaction.guild
+        ? this.tracker.getInviterLiveSummary(interaction.guild, entry.inviterId).totalUses
+        : 0;
+      const total = Math.max(invStats?.total ?? 0, liveUses, 1);
+      inviterCountText = ` (**${total}** invitation(s) au total)`;
+    }
+
+    const embed = brandedEmbed({
+      title: `🔍 Inviteur de ${target.displayName ?? target.username}`,
+      kind: "success",
+    })
       .setThumbnail(target.displayAvatarURL({ size: 256 }))
       .addFields(
         { name: "Membre", value: `<@${target.id}>`, inline: true },
         {
           name: "Invité par",
-          value: entry.inviterId ? `<@${entry.inviterId}>` : "Inconnu (vanity / non tracké)",
+          value: entry.inviterId
+            ? `<@${entry.inviterId}>${inviterCountText}`
+            : "Inconnu (vanity / non tracké)",
           inline: true,
         },
         {
           name: "Code",
-          value: entry.code ? `\`${entry.code}\`` : "—",
+          value: entry.code ? `\`discord.gg/${entry.code}\`` : "—",
           inline: true,
         },
         {
@@ -140,6 +207,6 @@ export class InvitationsCommand {
         },
       );
 
-    await interaction.reply({ embeds: [embed] });
+    await interaction.editReply({ embeds: [embed] });
   }
 }

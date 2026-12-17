@@ -408,10 +408,25 @@ describe("/arene Arena Blitz, Context Menus & /admin health", () => {
       {} as never,
       {} as never,
       { list: mock(() => [{ name: "raid-cron", running: false, lastError: null }]) } as never,
+      {
+        inspectAll: mock(async () => []),
+        autoBindGuildChannels: mock(async () => ({
+          bound: [],
+          alreadyConfigured: [],
+          unmatched: [],
+        })),
+        send: mock(async () => true),
+        makeEmbed: mock(() => ({ setDescription: () => ({ addFields: () => ({}) }) })),
+      } as never,
     );
     const fx = makeFakeInteraction();
     await admin.health(fx.interaction);
     expect(fx.events[0]).toBe("deferReply");
     expect(fx.edits).toHaveLength(1);
+
+    const logsFx = makeFakeInteraction();
+    await admin.logsControl("status", logsFx.interaction);
+    expect(logsFx.events[0]).toBe("deferReply");
+    expect(logsFx.edits).toHaveLength(1);
   });
 });
