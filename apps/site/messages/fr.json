@@ -4847,7 +4847,27 @@
       "kiriScaleTitle": "Échelle Kiri : {value} / {max} Kiri",
       "logScaleTitle": "Échelle logarithmique exacte (max {max})",
       "measure": "Mesure",
-      "empty": "Aucun niveau de puissance ne correspond à votre filtre."
+      "empty": "Aucun niveau de puissance ne correspond à votre filtre.",
+      "statTotalLabel": "Relevés recensés",
+      "statCanonLabel": "Relevés canon",
+      "statDerivedLabel": "Dérivés & jeux",
+      "statSourcesLabel": "Types de sources",
+      "canonFilterLabel": "Filtrer par statut canonique",
+      "canonAll": "Tous",
+      "canonOnly": "Canon uniquement",
+      "derivedOnly": "Dérivés & jeux",
+      "resultsCount": "{shown} / {total} relevés",
+      "resetFilters": "Réinitialiser",
+      "sourceFilterLabel": "Filtrer par source éditoriale",
+      "badgeCanon": "Canon",
+      "badgeDerived": "Dérivé",
+      "oozaruFactor": "×10",
+      "kaiokenFactor": "×2 — ×20",
+      "ssj1Factor": "×50",
+      "ssj23Factor": "×100 / ×400",
+      "kiriFactor": "≈ 50 000 BP",
+      "multipliersHeading": "Repères de multiplication attestés",
+      "sourceLinkTitle": "Consulter la source : {label}"
     }
   },
   "common": {

@@ -88,7 +88,7 @@ export function PageHero({
         </>
       )}
       <div
-        className={`relative mx-auto max-w-[1280px] px-6 lg:px-10 flex ${
+        className={`relative mx-auto w-full max-w-[1280px] px-6 lg:px-10 flex ${
           image ? "items-end" : "items-center"
         }`}
       >

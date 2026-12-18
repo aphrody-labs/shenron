@@ -4847,7 +4847,27 @@
       "kiriScaleTitle": "キリ尺度：{value} / {max} キリ",
       "logScaleTitle": "厳密な対数尺度（最大 {max}）",
       "measure": "測定",
-      "empty": "フィルターに一致する戦闘力はありません。"
+      "empty": "フィルターに一致する戦闘力はありません。",
+      "statTotalLabel": "収録データ",
+      "statCanonLabel": "正史データ",
+      "statDerivedLabel": "外伝・ゲーム",
+      "statSourcesLabel": "出典種別",
+      "canonFilterLabel": "正史区分で絞り込む",
+      "canonAll": "すべて",
+      "canonOnly": "正史のみ",
+      "derivedOnly": "外伝・ゲーム",
+      "resultsCount": "{shown} / {total} 件",
+      "resetFilters": "リセット",
+      "sourceFilterLabel": "出典で絞り込む",
+      "badgeCanon": "正史",
+      "badgeDerived": "派生",
+      "oozaruFactor": "×10",
+      "kaiokenFactor": "×2 — ×20",
+      "ssj1Factor": "×50",
+      "ssj23Factor": "×100 / ×400",
+      "kiriFactor": "≈ 50,000 BP",
+      "multipliersHeading": "公式倍率の基準",
+      "sourceLinkTitle": "出典を見る：{label}"
     }
   },
   "common": {

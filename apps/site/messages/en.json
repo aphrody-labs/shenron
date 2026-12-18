@@ -4847,7 +4847,27 @@
       "kiriScaleTitle": "Kiri scale: {value} / {max} Kiri",
       "logScaleTitle": "Exact logarithmic scale (max {max})",
       "measure": "Reading",
-      "empty": "No power level matches your filter."
+      "empty": "No power level matches your filter.",
+      "statTotalLabel": "Recorded readings",
+      "statCanonLabel": "Canon readings",
+      "statDerivedLabel": "Derived & games",
+      "statSourcesLabel": "Source types",
+      "canonFilterLabel": "Filter by canon status",
+      "canonAll": "All",
+      "canonOnly": "Canon only",
+      "derivedOnly": "Derived & games",
+      "resultsCount": "{shown} / {total} readings",
+      "resetFilters": "Reset",
+      "sourceFilterLabel": "Filter by editorial source",
+      "badgeCanon": "Canon",
+      "badgeDerived": "Derived",
+      "oozaruFactor": "×10",
+      "kaiokenFactor": "×2 — ×20",
+      "ssj1Factor": "×50",
+      "ssj23Factor": "×100 / ×400",
+      "kiriFactor": "≈ 50,000 BP",
+      "multipliersHeading": "Attested multiplication benchmarks",
+      "sourceLinkTitle": "View source: {label}"
     }
   },
   "common": {

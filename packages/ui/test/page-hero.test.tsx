@@ -29,5 +29,6 @@ test("large image and plain variants preserve actions and compact spacing", () =
   expect(html).toContain('href="/read"');
   const plain = renderToStaticMarkup(<PageHero eyebrow="Library" title="Reference" />);
   expect(plain).toContain("py-5 md:py-6");
+  expect(plain).toContain("w-full max-w-[1280px]");
   expect(plain).not.toContain("<img");
 });
