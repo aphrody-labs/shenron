@@ -648,7 +648,11 @@ describe("CDN manifest and import", () => {
     class DirectUploadBucket extends Bucket {
       metaByKey = new Map<
         string,
-        { etag?: string; httpMetadata?: { contentType?: string; cacheControl?: string } }
+        {
+          etag?: string;
+          httpMetadata?: { contentType?: string; cacheControl?: string };
+          customMetadata?: Record<string, string>;
+        }
       >();
       override async head(key: string) {
         const data = this.objects.get(key);
