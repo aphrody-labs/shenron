@@ -8039,7 +8039,16 @@
       "cancelRefundPrompt": "Cancel and REFUND this notice? Reason:",
       "cancelPrompt": "Cancel this notice? Reason:",
       "cancelledDone": "Notice {reference} cancelled.",
-      "cancelledRefunded": "Notice {reference} cancelled and refunded."
+      "cancelledRefunded": "Notice {reference} cancelled and refunded.",
+      "frozenTitle": "Frozen accounts (Anti-Cheat)",
+      "frozenIntro": "Live list of accounts blocked from gaining XP and Zeni (zeni_frozen = 1) in PostgreSQL.",
+      "frozenEmpty": "No accounts are currently frozen.",
+      "frozenUnfreezeSafe": "Unfreeze false positives (< 10B Z)",
+      "frozenUnfreezeOne": "Unfreeze",
+      "frozenUnfreezeDone": "Unfroze {count} account(s) and resolved open flags.",
+      "frozenColXp": "XP",
+      "frozenColZeni": "Zeni",
+      "frozenColMessages": "Messages"
     },
     "databookPages": {
       "saved": "Pages saved — public cache revalidated.",

@@ -151,16 +151,26 @@ async fn load_guild_settings(state: &AppState, guild_id: &str) -> HashMap<String
     if let Ok(client) = state.store.pg_client().await
         && let Ok(rows) = client
             .query(
-                "SELECT key, value FROM bot.guild_settings WHERE key LIKE $1",
+                "SELECT key, value FROM bot.guild_settings WHERE key NOT LIKE '%:%' OR key LIKE $1",
                 &[&format!("{prefix}%")],
             )
             .await
     {
         let mut map = HashMap::new();
-        for r in rows {
-            if let (Ok(k), Ok(v)) = (r.try_get::<_, String>(0), r.try_get::<_, String>(1)) {
-                let short = k.strip_prefix(&prefix).unwrap_or(&k).to_owned();
-                map.insert(short, v);
+        // Pass 1: unprefixed mono-guild base settings
+        for r in &rows {
+            if let (Ok(k), Ok(v)) = (r.try_get::<_, String>(0), r.try_get::<_, String>(1))
+                && !k.contains(':')
+            {
+                map.insert(k, v);
+            }
+        }
+        // Pass 2: explicit guild-prefixed overrides
+        for r in &rows {
+            if let (Ok(k), Ok(v)) = (r.try_get::<_, String>(0), r.try_get::<_, String>(1))
+                && let Some(short) = k.strip_prefix(&prefix)
+            {
+                map.insert(short.to_owned(), v);
             }
         }
         return map;
@@ -179,12 +189,16 @@ async fn save_guild_settings(
     patch: &serde_json::Map<String, Value>,
 ) -> HashMap<String, String> {
     let prefix = format!("{guild_id}:");
+    let now_ms = chrono::Utc::now().timestamp_millis();
     if let Ok(client) = state.store.pg_client().await {
         for (k, v) in patch {
-            let full_key = format!("{prefix}{k}");
+            let prefixed_key = format!("{prefix}{k}");
             if v.is_null() {
                 let _ = client
-                    .execute("DELETE FROM bot.guild_settings WHERE key = $1", &[&full_key])
+                    .execute(
+                        "DELETE FROM bot.guild_settings WHERE key = $1 OR key = $2",
+                        &[k, &prefixed_key],
+                    )
                     .await;
             } else {
                 let val_str = match v {
@@ -193,10 +207,13 @@ async fn save_guild_settings(
                 };
                 let _ = client
                     .execute(
-                        "INSERT INTO bot.guild_settings (key, value, updated_at) VALUES ($1, $2, now()) \
-                         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
-                        &[&full_key, &val_str],
+                        "INSERT INTO bot.guild_settings (key, value, updated_at) VALUES ($1, $2, $3) \
+                         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at",
+                        &[k, &val_str, &now_ms],
                     )
+                    .await;
+                let _ = client
+                    .execute("DELETE FROM bot.guild_settings WHERE key = $1", &[&prefixed_key])
                     .await;
             }
         }

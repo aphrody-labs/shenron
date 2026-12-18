@@ -52,6 +52,16 @@ type Inflation = {
   history: Array<{ day: string; supply: number; index: number }>;
 };
 
+type FrozenAccount = {
+  id: string;
+  xp: number;
+  zeni: number;
+  messageCount: number;
+  totalVoiceMs: number;
+  race: string | null;
+  lastLevelReached: number;
+};
+
 const STATUSES: readonly Notice["status"][] = ["pending", "notified", "collected", "cancelled"];
 
 export default function AdminUrsafPage() {
@@ -75,6 +85,14 @@ export default function AdminUrsafPage() {
     queryKey: ["economy-inflation"],
     queryFn: () => api.get<Inflation>("/public/economy/inflation"),
   });
+  const frozen = useQuery({
+    queryKey: ["anticheat-frozen"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/anticheat/frozen?limit=200", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as { ok: boolean; count: number; frozen: FrozenAccount[] };
+    },
+  });
 
   async function run<T>(label: string, fn: () => Promise<T>, done: (r: T) => string) {
     setBusy(label);
@@ -84,6 +102,7 @@ export default function AdminUrsafPage() {
       setMessage(done(r));
       await qc.invalidateQueries({ queryKey: ["ursaf-notices"] });
       await qc.invalidateQueries({ queryKey: ["economy-inflation"] });
+      await qc.invalidateQueries({ queryKey: ["anticheat-frozen"] });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : t("failed"));
     } finally {
@@ -326,6 +345,99 @@ export default function AdminUrsafPage() {
               </div>
             )}
           </>
+        )}
+      </section>
+
+      {/* ── Comptes gelés (Anti-Cheat) ────────────────────────────── */}
+      <section className="rounded-xl border border-white/10 bg-dbz-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-saiyan text-xl text-white">{t("frozenTitle")}</h2>
+            <p className="mt-1 max-w-2xl text-xs text-white/50">{t("frozenIntro")}</p>
+          </div>
+          {(frozen.data?.frozen.length ?? 0) > 0 && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                void run(
+                  "unfreeze-safe",
+                  async () => {
+                    const res = await fetch("/api/admin/anticheat/frozen", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "unfreeze_safe", resolveFlags: true }),
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return (await res.json()) as { updated: number };
+                  },
+                  (r) => t("frozenUnfreezeDone", { count: r.updated }),
+                );
+              }}
+              className="rounded-xl border border-emerald-400/60 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50"
+            >
+              {t("frozenUnfreezeSafe")}
+            </button>
+          )}
+        </div>
+        {frozen.isLoading ? (
+          <p className="mt-3 text-sm text-white/45">
+            <LoadingText />
+          </p>
+        ) : (frozen.data?.frozen.length ?? 0) === 0 ? (
+          <p className="mt-3 text-sm text-white/45">{t("frozenEmpty")}</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
+            <table className="w-full min-w-[40rem] text-sm">
+              <thead className="bg-white/[.03] text-left text-xs uppercase tracking-wider text-white/45">
+                <tr>
+                  <th className="p-2">{t("colMember")}</th>
+                  <th className="p-2 text-right">{t("frozenColXp")}</th>
+                  <th className="p-2 text-right">{t("frozenColZeni")}</th>
+                  <th className="p-2 text-right">{t("frozenColMessages")}</th>
+                  <th className="p-2" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {frozen.data!.frozen.map((u) => (
+                  <tr key={u.id}>
+                    <td className="p-2 font-mono text-xs">{u.id}</td>
+                    <td className="p-2 text-right font-mono">{format.number(u.xp)}</td>
+                    <td className="p-2 text-right font-mono">{formatZeni(u.zeni, locale)}</td>
+                    <td className="p-2 text-right font-mono">{format.number(u.messageCount)}</td>
+                    <td className="p-2 text-right">
+                      <button
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => {
+                          void run(
+                            `unfreeze-${u.id}`,
+                            async () => {
+                              const res = await fetch("/api/admin/anticheat/frozen", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  action: "unfreeze",
+                                  userId: u.id,
+                                  resolveFlags: true,
+                                }),
+                              });
+                              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                              return (await res.json()) as { updated: number };
+                            },
+                            (r) => t("frozenUnfreezeDone", { count: r.updated }),
+                          );
+                        }}
+                        className="rounded-xl border border-emerald-400/50 px-2 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50"
+                      >
+                        {t("frozenUnfreezeOne")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

@@ -33,6 +33,8 @@ function toRows<T>(res: unknown): T[] {
 
 async function listFrozenUsers(limit = 500): Promise<FrozenUserRow[]> {
   const safeLimit = Math.min(500, Math.max(1, Math.trunc(limit)));
+  // Include volatile `clock_timestamp()` so Cloudflare Hyperdrive never serves a stale
+  // cached SELECT right after an admin unfreeze mutation.
   const raw = await db.execute(sql`
     SELECT
       id,
@@ -41,7 +43,8 @@ async function listFrozenUsers(limit = 500): Promise<FrozenUserRow[]> {
       COALESCE(message_count, 0)::integer AS message_count,
       COALESCE(total_voice_ms, 0)::double precision AS total_voice_ms,
       race,
-      COALESCE(last_level_reached, 0)::integer AS last_level_reached
+      COALESCE(last_level_reached, 0)::integer AS last_level_reached,
+      clock_timestamp() AS fetched_at
     FROM bot.users
     WHERE COALESCE(zeni_frozen, 0) <> 0
     ORDER BY xp DESC

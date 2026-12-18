@@ -8039,7 +8039,16 @@
       "cancelRefundPrompt": "この通知を取り消して返金しますか？ 理由：",
       "cancelPrompt": "この通知を取り消しますか？ 理由：",
       "cancelledDone": "通知 {reference} を取り消しました。",
-      "cancelledRefunded": "通知 {reference} を取り消し、返金しました。"
+      "cancelledRefunded": "通知 {reference} を取り消し、返金しました。",
+      "frozenTitle": "凍結アカウント（アンチチート）",
+      "frozenIntro": "PostgreSQLでXPとゼニー獲得が停止されているアカウント一覧（zeni_frozen = 1）。",
+      "frozenEmpty": "現在凍結されているアカウントはありません。",
+      "frozenUnfreezeSafe": "誤検知を一括解除（100億Z未満）",
+      "frozenUnfreezeOne": "解除",
+      "frozenUnfreezeDone": "{count}件のアカウントを解除し、フラグを解決しました。",
+      "frozenColXp": "XP",
+      "frozenColZeni": "ゼニー",
+      "frozenColMessages": "メッセージ"
     },
     "databookPages": {
       "saved": "ページを保存しました — 公開キャッシュを再検証しました。",

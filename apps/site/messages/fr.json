@@ -8039,7 +8039,16 @@
       "cancelRefundPrompt": "Annuler et REMBOURSER cet avis ? Motif :",
       "cancelPrompt": "Annuler cet avis ? Motif :",
       "cancelledDone": "Avis {reference} annulé.",
-      "cancelledRefunded": "Avis {reference} annulé et remboursé."
+      "cancelledRefunded": "Avis {reference} annulé et remboursé.",
+      "frozenTitle": "Comptes gelés (Anti-Cheat)",
+      "frozenIntro": "Liste en direct des comptes bloqués en XP et Zénis (zeni_frozen = 1) dans PostgreSQL.",
+      "frozenEmpty": "Aucun compte gelé actuellement.",
+      "frozenUnfreezeSafe": "Dégeler les faux positifs (< 10 Md Z)",
+      "frozenUnfreezeOne": "Dégeler",
+      "frozenUnfreezeDone": "{count} compte(s) dégelé(s) et alertes résolues.",
+      "frozenColXp": "XP",
+      "frozenColZeni": "Zénis",
+      "frozenColMessages": "Messages"
     },
     "databookPages": {
       "saved": "Pages enregistrées — cache public revalidé.",

@@ -1223,5 +1223,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(msgLog).toContain("buildBulkDeleteTranscript");
     expect(logService).toContain("maybeSendDailyDigest");
     expect(logService).toContain("isIgnored");
+    // Rust bot_rpc save_guild_settings must write bigint epoch ms (never timestamp `now()`),
+    // and Hyperdrive admin reads must bypass stale read cache with `clock_timestamp()`.
+    const botRpcRs = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-api", "src", "bot_rpc.rs"),
+      "utf8",
+    );
+    expect(botRpcRs).not.toContain("VALUES ($1, $2, now())");
+    expect(botRpcRs).toContain("timestamp_millis()");
+    const frozenRoute = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "anticheat", "frozen", "route.ts"),
+      "utf8",
+    );
+    expect(frozenRoute).toContain("clock_timestamp()");
   });
 });

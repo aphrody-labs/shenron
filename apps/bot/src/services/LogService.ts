@@ -155,8 +155,8 @@ export const CATEGORY_MAP: Record<LogCategory, LogCategorySpec> = {
     label: "Structure (salons/rôles/webhooks/émojis)",
     settingKey: "channel.log_structure",
     namePatterns: [
-      /\blogs?[-_]?(?:salons?[-_]?roles?|structure|serveur|server|roles?|salons?|channels?)\b/,
-      /\b(?:salons?[-_]?roles?|structure|serveur)[-_]?logs?\b/,
+      /\blogs?[-_]?(?:salons?[-_]?roles?|structure|roles?|salons?|channels?)\b/,
+      /\b(?:salons?[-_]?roles?|structure)[-_]?logs?\b/,
     ],
     fallbackCategories: ["audit"],
   },

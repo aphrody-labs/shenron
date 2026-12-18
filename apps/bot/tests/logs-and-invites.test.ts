@@ -57,6 +57,31 @@ describe("LogService smart channel auto-discovery", () => {
     expect(matchChannelByName("games", guildChannels)?.id).toBe("110");
     expect(matchChannelByName("commands", guildChannels)?.id).toBe("111");
   });
+
+  test("routes logs-serveur to audit and logs-salons-roles to structure without collision", () => {
+    const liveServerChannels = [
+      { id: "1032622751845990401", name: "📩・logs-message", type: ChannelType.GuildText },
+      { id: "1497882301818867802", name: "🧷・logs-sanction", type: ChannelType.GuildText },
+      { id: "1497882455326199893", name: "🚦・logs-join-leave", type: ChannelType.GuildText },
+      { id: "1497882547982565506", name: "🎚️・logs-level", type: ChannelType.GuildText },
+      { id: "1497882647119134830", name: "🎫・logs-ticket", type: ChannelType.GuildText },
+      { id: "1497882741692305618", name: "💱・logs-economie", type: ChannelType.GuildText },
+      { id: "1500601702146113566", name: "📩・logs-serveur", type: ChannelType.GuildText },
+      { id: "1582847081163390996", name: "📨・logs-invitations", type: ChannelType.GuildText },
+      { id: "1582847084317380879", name: "🔊・logs-vocal", type: ChannelType.GuildText },
+      { id: "1582847086271926354", name: "👤・logs-membres", type: ChannelType.GuildText },
+      { id: "1582847088830451832", name: "🏗️・logs-salons-roles", type: ChannelType.GuildText },
+      { id: "1582847090868883614", name: "🎮・logs-jeux", type: ChannelType.GuildText },
+      { id: "1582847094061011004", name: "🤖・logs-commandes", type: ChannelType.GuildText },
+    ];
+    expect(matchChannelByName("audit", liveServerChannels)?.id).toBe("1500601702146113566");
+    expect(matchChannelByName("structure", liveServerChannels)?.id).toBe("1582847088830451832");
+    expect(matchChannelByName("invites", liveServerChannels)?.id).toBe("1582847081163390996");
+    expect(matchChannelByName("voice", liveServerChannels)?.id).toBe("1582847084317380879");
+    expect(matchChannelByName("members", liveServerChannels)?.id).toBe("1582847086271926354");
+    expect(matchChannelByName("games", liveServerChannels)?.id).toBe("1582847090868883614");
+    expect(matchChannelByName("commands", liveServerChannels)?.id).toBe("1582847094061011004");
+  });
 });
 
 describe("InviteTracker diffing, race safety & Vanity URL detection", () => {
