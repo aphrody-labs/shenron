@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { injectable, inject } from "tsyringe";
-import { Bot, Discord, Guard, Slash, SlashOption } from "discordx";
+import { Bot, Discord, Guard, Slash, SlashChoice, SlashOption } from "discordx";
 import type { InviteEntry, InviteStatsResponse } from "@aphrody/shenron-api/bot-client";
 import { ApplicationCommandOptionType, type CommandInteraction, type User } from "discord.js";
 import { GuildOnly } from "~/guards/GuildOnly";
@@ -32,7 +32,7 @@ export class InvitationsCommand {
 
   @Slash({
     name: "invitations",
-    description: "Voir le compteur et les liens d'invitation d'un membre",
+    description: "Voir le compteur et les liens d'invitation d'un membre ou le classement Top 10",
   })
   async invitations(
     @SlashOption(
@@ -45,14 +45,115 @@ export class InvitationsCommand {
       userTransformer,
     )
     target: User | undefined,
+    @SlashChoice({ name: "profile", value: "profile" })
+    @SlashChoice({ name: "top", value: "top" })
+    @SlashOption({
+      name: "mode",
+      description: "Afficher un profil ou le classement Top 10 des recruteurs",
+      type: ApplicationCommandOptionType.String,
+      required: false,
+    })
+    mode: "profile" | "top" | undefined,
     interaction: CommandInteraction,
   ) {
     await interaction.deferReply();
-    const user = target ?? interaction.user;
 
     if (interaction.guild) {
       await this.tracker.sync(interaction.guild).catch(() => null);
     }
+
+    if (mode === "top") {
+      const [dbRows, rawLeaves] = await Promise.all([
+        this.backend.rpcOr<
+          Array<{ inviterId: string; total: number; uniqueUsers: number; week: number }>
+        >("invites.leaderboard", { limit: 30 }, []),
+        this.settings.getRaw(INVITE_LEAVES_KEY).catch(() => undefined),
+      ]);
+
+      let leavesMap: Record<string, { leftUserIds?: string[] }> = {};
+      if (rawLeaves) {
+        try {
+          leavesMap = JSON.parse(rawLeaves) as Record<string, { leftUserIds?: string[] }>;
+        } catch {
+          leavesMap = {};
+        }
+      }
+
+      const liveByInviter = interaction.guild
+        ? this.tracker.getAllInvitersLiveSummary(interaction.guild)
+        : new Map<string, number>();
+
+      const merged = new Map<
+        string,
+        { inviterId: string; total: number; left: number; active: number; week: number }
+      >();
+
+      for (const r of dbRows) {
+        const left = leavesMap[r.inviterId]?.leftUserIds?.length ?? 0;
+        const live = liveByInviter.get(r.inviterId) ?? 0;
+        const total = Math.max(r.total, live);
+        merged.set(r.inviterId, {
+          inviterId: r.inviterId,
+          total,
+          left,
+          active: Math.max(0, total - left),
+          week: r.week,
+        });
+      }
+      for (const [inviterId, liveTotal] of liveByInviter) {
+        if (liveTotal <= 0 || merged.has(inviterId)) continue;
+        const left = leavesMap[inviterId]?.leftUserIds?.length ?? 0;
+        merged.set(inviterId, {
+          inviterId,
+          total: liveTotal,
+          left,
+          active: Math.max(0, liveTotal - left),
+          week: 0,
+        });
+      }
+
+      const top = [...merged.values()]
+        .filter((e) => e.total > 0)
+        .sort((a, b) => b.active - a.active || b.total - a.total)
+        .slice(0, 10);
+
+      if (top.length === 0) {
+        await interaction.editReply({
+          embeds: [
+            brandedEmbed({
+              title: "🏆 Classement des recruteurs",
+              description: "Aucune invitation active enregistrée pour le moment.",
+              kind: "muted",
+            }),
+          ],
+        });
+        return;
+      }
+
+      const medals = ["🥇", "🥈", "🥉"];
+      const lines = top.map((e, i) => {
+        const rank = medals[i] ?? `\`#${i + 1}\``;
+        return `${rank} <@${e.inviterId}> — **${e.active}** actif(s) · ${e.total} total · ${e.left} parti(s)${e.week > 0 ? ` · *+${e.week} (7j)*` : ""}`;
+      });
+
+      await interaction.editReply({
+        embeds: [
+          brandedEmbed({
+            title: "🏆 Top 10 des recruteurs",
+            description: [
+              ...lines,
+              "",
+              "*Paliers auto-récompensés : **5** (+1 500 Ƶ) · **15** (+5 000 Ƶ) · **30** (+12 000 Ƶ) invitations actives.*",
+            ].join("\n"),
+            kind: "info",
+            footer: "Classement live Discord + historique DB · dragonballfr.com",
+          }),
+        ],
+      });
+      return;
+    }
+
+    const user = target ?? interaction.user;
 
     const [stats, rawLeaves] = await Promise.all([
       this.backend.rpcOr<InviteStatsResponse>(

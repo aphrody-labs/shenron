@@ -55,6 +55,18 @@ export class InviteTracker {
     return { totalUses, links };
   }
 
+  /** Sums live Discord invite uses per inviter across the guild (for `/invitations mode:top`). */
+  getAllInvitersLiveSummary(guild: Guild): Map<string, number> {
+    const totals = new Map<string, number>();
+    const snap = this.snapshots.get(guild.id);
+    if (!snap) return totals;
+    for (const inv of snap.values()) {
+      if (!inv.inviterId) continue;
+      totals.set(inv.inviterId, (totals.get(inv.inviterId) ?? 0) + (inv.uses ?? 0));
+    }
+    return totals;
+  }
+
   async detectInviter(guild: Guild): Promise<DetectedInvite> {
     const before = this.snapshots.get(guild.id);
     const prevVanity = this.vanityUses.get(guild.id);

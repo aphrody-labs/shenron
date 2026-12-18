@@ -488,6 +488,93 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                 state.store.query_count("SELECT count(*)::bigint FROM bot.users", &[]).await;
             Ok(json!(total))
         },
+        "users.listFrozen" => {
+            let limit = param_i64(params, "limit", 200).clamp(1, 500);
+            let rows = state
+                .store
+                .query_json_rows(
+                    "SELECT json_build_object(\
+                        'id', id, \
+                        'xp', COALESCE(xp, 0), \
+                        'zeni', COALESCE(zeni, 0), \
+                        'messageCount', COALESCE(message_count, 0), \
+                        'totalVoiceMs', COALESCE(total_voice_ms, 0), \
+                        'race', race, \
+                        'lastLevelReached', COALESCE(last_level_reached, 0)\
+                     ) FROM bot.users \
+                     WHERE COALESCE(zeni_frozen, 0) <> 0 \
+                     ORDER BY xp DESC LIMIT $1",
+                    &[&limit],
+                )
+                .await
+                .unwrap_or_default();
+            Ok(json!(rows))
+        },
+        "users.setFrozen" => {
+            let frozen = params.get("frozen").and_then(Value::as_bool).unwrap_or(false);
+            let resolve_flags = params.get("resolveFlags").and_then(Value::as_bool).unwrap_or(true);
+            let mut ids: Vec<String> = Vec::new();
+            if let Some(uid) = param_str(params, "userId")
+                && !uid.is_empty()
+            {
+                ids.push(uid.to_owned());
+            }
+            if let Some(arr) = params.get("userIds").and_then(Value::as_array) {
+                for item in arr {
+                    if let Some(uid) = item.as_str()
+                        && !uid.is_empty()
+                        && !ids.iter().any(|existing| existing == uid)
+                    {
+                        ids.push(uid.to_owned());
+                    }
+                }
+            }
+            let sql = if frozen {
+                "UPDATE bot.users SET zeni_frozen = 1 WHERE id = $1"
+            } else {
+                "UPDATE bot.users SET zeni_frozen = 0 WHERE id = $1"
+            };
+            let mut updated: usize = 0;
+            if let Ok(client) = state.store.pg_client().await {
+                for uid in &ids {
+                    if let Ok(n) = client.execute(sql, &[uid]).await
+                        && n > 0
+                    {
+                        updated += 1;
+                    }
+                    if !frozen && resolve_flags {
+                        let _ = client
+                            .execute(
+                                "UPDATE bot.economy_flags SET status = 'resolved' WHERE user_id = $1 AND status = 'open'",
+                                &[uid],
+                            )
+                            .await;
+                    }
+                }
+            }
+            Ok(json!({ "updated": updated, "userIds": ids, "frozen": frozen }))
+        },
+        "invites.leaderboard" => {
+            let limit = param_i64(params, "limit", 15).clamp(1, 50);
+            let week_ago = chrono::Utc::now().timestamp_millis() - 7 * 86_400_000;
+            let rows = state
+                .store
+                .query_json_rows(
+                    "SELECT json_build_object(\
+                        'inviterId', inviter_id, \
+                        'total', COUNT(*)::bigint, \
+                        'uniqueUsers', COUNT(DISTINCT user_id)::bigint, \
+                        'week', COUNT(*) FILTER (WHERE joined_at >= $1)::bigint\
+                     ) FROM bot.invites_log \
+                     WHERE inviter_id IS NOT NULL \
+                     GROUP BY inviter_id \
+                     ORDER BY COUNT(*) DESC LIMIT $2",
+                    &[&week_ago, &limit],
+                )
+                .await
+                .unwrap_or_default();
+            Ok(json!(rows))
+        },
         "economy.listShop" => {
             let rows = state
                 .store

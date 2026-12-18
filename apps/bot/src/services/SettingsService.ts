@@ -903,6 +903,20 @@ export const SETTINGS_KEYS: SettingDef[] = [
     max: 10,
   },
   {
+    key: "logs.ignore_channels",
+    type: "string",
+    category: "moderation",
+    description: "IDs de salons ignorés par les logs messages et vocaux (séparés par des virgules)",
+    default: "",
+  },
+  {
+    key: "logs.ignore_roles",
+    type: "string",
+    category: "moderation",
+    description: "IDs de rôles ignorés par les logs messages et vocaux (séparés par des virgules)",
+    default: "",
+  },
+  {
     key: "automod.enabled",
     type: "bool",
     category: "moderation",

@@ -1678,6 +1678,94 @@ export class BotPgRpcStore {
         );
       }
 
+      case "users.listFrozen": {
+        const limit = Math.min(500, Math.max(1, int(params.limit, 200)));
+        return this.tryQuery(
+          async (sql) => {
+            const rows = (await sql`
+              SELECT id, xp, zeni, message_count, total_voice_ms, race, last_level_reached
+              FROM bot.users
+              WHERE COALESCE(zeni_frozen, 0) <> 0
+              ORDER BY xp DESC
+              LIMIT ${limit}
+            `) as Array<Record<string, unknown>>;
+            return rows.map((r) => ({
+              id: str(r.id),
+              xp: num(r.xp, 0),
+              zeni: num(r.zeni, 0),
+              messageCount: int(r.message_count, 0),
+              totalVoiceMs: num(r.total_voice_ms, 0),
+              race: optStr(r.race),
+              lastLevelReached: int(r.last_level_reached, 0),
+            }));
+          },
+          () =>
+            [...mem.users.values()]
+              .filter((u) => u.zeniFrozen)
+              .sort((a, b) => b.xp - a.xp)
+              .slice(0, limit)
+              .map((u) => ({
+                id: u.id,
+                xp: u.xp,
+                zeni: u.zeni,
+                messageCount: u.messageCount,
+                totalVoiceMs: u.totalVoiceMs,
+                race: u.race,
+                lastLevelReached: u.lastLevelReached,
+              })),
+        );
+      }
+
+      case "users.setFrozen": {
+        const single = str(params.userId);
+        const batch = Array.isArray(params.userIds)
+          ? params.userIds.map((v) => str(v)).filter(Boolean)
+          : [];
+        const ids = [...new Set([...(single ? [single] : []), ...batch])];
+        const frozen = Boolean(params.frozen);
+        const resolveFlags = params.resolveFlags !== false;
+        const now = Date.now();
+        if (ids.length === 0) return { updated: 0, userIds: [], frozen };
+        return this.tryQuery(
+          async (sql) => {
+            let updated = 0;
+            for (const uid of ids) {
+              const rows = (await sql`
+                UPDATE bot.users
+                SET zeni_frozen = ${frozen ? 1 : 0}, updated_at = ${now}
+                WHERE id = ${uid}
+                RETURNING id
+              `) as Array<{ id: string }>;
+              if (rows.length > 0) updated++;
+              if (!frozen && resolveFlags) {
+                await sql`
+                  UPDATE bot.economy_flags
+                  SET status = 'resolved'
+                  WHERE user_id = ${uid} AND status = 'open'
+                `.catch(() => null);
+              }
+            }
+            return { updated, userIds: ids, frozen };
+          },
+          () => {
+            let updated = 0;
+            for (const uid of ids) {
+              const u = mem.users.get(uid);
+              if (u) {
+                u.zeniFrozen = frozen;
+                updated++;
+              }
+              if (!frozen && resolveFlags) {
+                for (const f of mem.flags) {
+                  if (f.userId === uid && f.status === "open") f.status = "resolved";
+                }
+              }
+            }
+            return { updated, userIds: ids, frozen };
+          },
+        );
+      }
+
       // ── Economy, Fusions & Achievements ─────────────────────────────────
       case "economy.getBalance": {
         const userId = str(params.userId);
@@ -2448,8 +2536,10 @@ export class BotPgRpcStore {
         const d = (params.detection ?? {}) as Partial<AntiCheatDetection>;
         const autoFreezeHigh = Boolean(params.autoFreezeHigh);
         const shouldFreeze =
-          Boolean(d.freeze) ||
-          (autoFreezeHigh && (d.severity === "high" || d.severity === "critical"));
+          d.freeze === false
+            ? false
+            : Boolean(d.freeze) ||
+              (autoFreezeHigh && (d.severity === "high" || d.severity === "critical"));
         const now = Date.now();
         return this.tryQuery(
           async (sql) => {
@@ -3864,6 +3954,53 @@ export class BotPgRpcStore {
               firstTs: mine[0]?.joinedAt ?? null,
               recent: mine.slice(-10).toReversed(),
             };
+          },
+        );
+      }
+
+      case "invites.leaderboard": {
+        const limit = Math.min(50, Math.max(1, int(params.limit, 15)));
+        const weekAgo = Date.now() - 7 * 86_400_000;
+        return this.tryQuery(
+          async (sql) => {
+            const rows = (await sql`
+              SELECT
+                inviter_id,
+                COUNT(*)::bigint AS total,
+                COUNT(DISTINCT user_id)::bigint AS unique_users,
+                COUNT(*) FILTER (WHERE joined_at >= ${weekAgo})::bigint AS week
+              FROM bot.invites_log
+              WHERE inviter_id IS NOT NULL
+              GROUP BY inviter_id
+              ORDER BY total DESC
+              LIMIT ${limit}
+            `) as Array<Record<string, unknown>>;
+            return rows.map((r) => ({
+              inviterId: str(r.inviter_id),
+              total: int(r.total, 0),
+              uniqueUsers: int(r.unique_users, 0),
+              week: int(r.week, 0),
+            }));
+          },
+          () => {
+            const agg = new Map<string, { total: number; users: Set<string>; week: number }>();
+            for (const row of mem.invites) {
+              if (!row.inviterId) continue;
+              const cur = agg.get(row.inviterId) ?? { total: 0, users: new Set(), week: 0 };
+              cur.total++;
+              cur.users.add(row.userId);
+              if (num(row.joinedAt) >= weekAgo) cur.week++;
+              agg.set(row.inviterId, cur);
+            }
+            return [...agg.entries()]
+              .map(([inviterId, v]) => ({
+                inviterId,
+                total: v.total,
+                uniqueUsers: v.users.size,
+                week: v.week,
+              }))
+              .sort((a, b) => b.total - a.total)
+              .slice(0, limit);
           },
         );
       }

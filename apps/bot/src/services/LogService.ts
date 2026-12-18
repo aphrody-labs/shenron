@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { container, singleton } from "tsyringe";
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   ChannelType,
   Client,
   EmbedBuilder,
@@ -234,6 +237,95 @@ export interface ResolvedLogRoute {
   missingPerms: string[];
 }
 
+export interface DailyLogStats {
+  day: string;
+  counts: Partial<Record<LogCategory, number>>;
+  joins: number;
+  leaves: number;
+  bulkPurges: number;
+  raidAlerts: number;
+  topInviters: Record<string, number>;
+}
+
+const DAILY_STATS_KEY = "engage.logs.daily_stats";
+const LAST_DIGEST_DAY_KEY = "engage.logs.last_digest_day";
+
+/** Parses a comma/space/newline-separated string of Discord snowflakes into a clean Set. */
+export function parseSnowflakeList(raw: string | null | undefined): Set<string> {
+  if (!raw) return new Set();
+  const matches = raw.match(/\d{17,20}/g);
+  return new Set(matches ?? []);
+}
+
+/** Returns current YYYY-MM-DD date string in Europe/Paris timezone. */
+export function parisDateKey(now = Date.now()): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Paris",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(now));
+  } catch {
+    return new Date(now).toISOString().slice(0, 10);
+  }
+}
+
+/** Returns current { hour, minute } in Europe/Paris timezone. */
+export function parisHourMinute(now = Date.now()): { hour: number; minute: number } {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Paris",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(now));
+    const hour = Number.parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10);
+    const minute = Number.parseInt(parts.find((p) => p.type === "minute")?.value ?? "0", 10);
+    return { hour: Number.isFinite(hour) ? hour : 0, minute: Number.isFinite(minute) ? minute : 0 };
+  } catch {
+    const d = new Date(now);
+    return { hour: d.getUTCHours(), minute: d.getUTCMinutes() };
+  }
+}
+
+/** One-click staff moderation row attached under recent-account join alerts & suspicious events. */
+export function buildLogModActionRow(userId: string): ActionRowBuilder<ButtonBuilder> {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`logact:dossier:${userId}`)
+      .setLabel("Dossier")
+      .setEmoji("🔍")
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`modpro:mute1h:${userId}`)
+      .setLabel("Mute 1h")
+      .setEmoji("🔇")
+      .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId(`logact:jail24h:${userId}`)
+      .setLabel("Jail 24h")
+      .setEmoji("⛓️")
+      .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId(`logact:kick:${userId}`)
+      .setLabel("Kick")
+      .setEmoji("🥾")
+      .setStyle(ButtonStyle.Danger),
+  );
+}
+
+/** One-click Anti-Raid lockdown button row attached under join-burst alerts. */
+export function buildRaidLockdownRow(): ActionRowBuilder<ButtonBuilder> {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId("logact:lockdown")
+      .setLabel("Activer Lockdown")
+      .setEmoji("🔒")
+      .setStyle(ButtonStyle.Danger),
+  );
+}
+
 /**
  * Normalizes a Discord channel name by removing emojis, bullets (`・`, `┃`, `│`),
  * diacritics and collapsing separators into single hyphens.
@@ -278,11 +370,196 @@ export class LogService {
   private autoCache = new Map<LogCategory, { channelId: string | null; ts: number }>();
   private warnedMissing = new Set<string>();
   private readonly AUTO_CACHE_TTL_MS = 60_000;
+  private dailyStats: DailyLogStats | null = null;
+  private dailyDirty = false;
+  private lastDailyFlush = 0;
 
   /** Clears cached auto-discovery results (e.g. after `/admin logs action:autobind` or channel edits). */
   invalidateCache(): void {
     this.autoCache.clear();
     this.warnedMissing.clear();
+  }
+
+  /**
+   * Checks whether a channel or any member role is listed in `logs.ignore_channels`
+   * or `logs.ignore_roles` (configurable via `/config`).
+   */
+  async isIgnored(opts: {
+    channelId?: string | null;
+    roleIds?: Iterable<string> | null;
+  }): Promise<boolean> {
+    const settings = container.resolve(SettingsService);
+    const [rawChannels, rawRoles] = await Promise.all([
+      settings.getString("logs.ignore_channels", "").catch(() => ""),
+      settings.getString("logs.ignore_roles", "").catch(() => ""),
+    ]);
+    if (opts.channelId && rawChannels) {
+      if (parseSnowflakeList(rawChannels).has(opts.channelId)) return true;
+    }
+    if (opts.roleIds && rawRoles) {
+      const ignoredRoles = parseSnowflakeList(rawRoles);
+      if (ignoredRoles.size > 0) {
+        for (const rid of opts.roleIds) {
+          if (ignoredRoles.has(rid)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private emptyDailyStats(day: string): DailyLogStats {
+    return {
+      day,
+      counts: {},
+      joins: 0,
+      leaves: 0,
+      bulkPurges: 0,
+      raidAlerts: 0,
+      topInviters: {},
+    };
+  }
+
+  async getDailyStats(now = Date.now()): Promise<DailyLogStats> {
+    const today = parisDateKey(now);
+    if (this.dailyStats && this.dailyStats.day === today) {
+      return this.dailyStats;
+    }
+    const settings = container.resolve(SettingsService);
+    const raw = await settings.getRaw(DAILY_STATS_KEY).catch(() => undefined);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as DailyLogStats;
+        if (parsed && parsed.day === today) {
+          this.dailyStats = {
+            ...this.emptyDailyStats(today),
+            ...parsed,
+            counts: parsed.counts ?? {},
+            topInviters: parsed.topInviters ?? {},
+          };
+          return this.dailyStats;
+        }
+      } catch {
+        // Ignore malformed cache and start fresh for today.
+      }
+    }
+    this.dailyStats = this.emptyDailyStats(today);
+    return this.dailyStats;
+  }
+
+  private async flushDailyStats(force = false): Promise<void> {
+    if (!this.dailyStats || (!this.dailyDirty && !force)) return;
+    const now = Date.now();
+    if (!force && now - this.lastDailyFlush < 30_000) return;
+    this.dailyDirty = false;
+    this.lastDailyFlush = now;
+    const settings = container.resolve(SettingsService);
+    await settings.set(DAILY_STATS_KEY, JSON.stringify(this.dailyStats)).catch(() => null);
+  }
+
+  /** Increments structured daily metrics used for the 23h55 Europe/Paris digest. */
+  async recordDailyMetric(
+    metric: "join" | "leave" | "bulkPurge" | "raidAlert",
+    inviterId?: string | null,
+    now = Date.now(),
+  ): Promise<void> {
+    const stats = await this.getDailyStats(now);
+    if (metric === "join") {
+      stats.joins++;
+      if (inviterId) {
+        stats.topInviters[inviterId] = (stats.topInviters[inviterId] ?? 0) + 1;
+      }
+    } else if (metric === "leave") {
+      stats.leaves++;
+    } else if (metric === "bulkPurge") {
+      stats.bulkPurges++;
+    } else if (metric === "raidAlert") {
+      stats.raidAlerts++;
+    }
+    this.dailyDirty = true;
+    await this.flushDailyStats(false);
+  }
+
+  /** Builds the daily digest embed from aggregated counters. */
+  buildDailyDigestEmbed(stats: DailyLogStats): EmbedBuilder {
+    const net = stats.joins - stats.leaves;
+    const netLabel = net >= 0 ? `+${net}` : String(net);
+    const topRecruiters = Object.entries(stats.topInviters)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([id, count], idx) => `${idx + 1}. <@${id}> — **${count}** arrivée(s)`)
+      .join("\n");
+
+    const msgLogs = stats.counts.message ?? 0;
+    const sanctions = stats.counts.sanction ?? 0;
+    const voiceEvents = stats.counts.voice ?? 0;
+    const memberUpdates = stats.counts.members ?? 0;
+    const structureUpdates = stats.counts.structure ?? 0;
+    const totalLogged = Object.values(stats.counts).reduce((sum, n) => sum + (n ?? 0), 0);
+
+    return this.makeEmbed(`📊 Bilan quotidien des logs — ${stats.day}`, 0x38bdf8)
+      .setDescription(
+        `Synthèse automatique de l'activité journalisée aujourd'hui (**${totalLogged}** événements enregistrés).`,
+      )
+      .addFields(
+        {
+          name: "👥 Mouvements membres",
+          value: `Arrivées : **${stats.joins}** · Départs : **${stats.leaves}** · Bilan net : **${netLabel}**`,
+          inline: false,
+        },
+        {
+          name: "📨 Top 3 recruteurs du jour",
+          value: topRecruiters || "*Aucune invitation suivie aujourd'hui.*",
+          inline: false,
+        },
+        {
+          name: "⚖️ Modération & Sécurité",
+          value: `Sanctions : **${sanctions}** · Alertes Anti-Raid : **${stats.raidAlerts}**`,
+          inline: true,
+        },
+        {
+          name: "💬 Messages",
+          value: `Édit/Suppr : **${msgLogs}** · Purges en masse : **${stats.bulkPurges}**`,
+          inline: true,
+        },
+        {
+          name: "🔊 Vocal & Structure",
+          value: `Événements vocaux : **${voiceEvents}** · Membres : **${memberUpdates}** · Structure : **${structureUpdates}**`,
+          inline: false,
+        },
+      );
+  }
+
+  /**
+   * Publishes the daily digest once per Europe/Paris day when local time reaches 23:50+
+   * (or immediately when `force: true` is passed from `/admin logs action:digest`).
+   */
+  async maybeSendDailyDigest(
+    client: Client,
+    options: { now?: number; force?: boolean } = {},
+  ): Promise<{ sent: boolean; day: string; reason: string }> {
+    const now = options.now ?? Date.now();
+    const today = parisDateKey(now);
+    const { hour, minute } = parisHourMinute(now);
+    const settings = container.resolve(SettingsService);
+
+    if (!options.force) {
+      if (hour < 23 || minute < 50) {
+        return { sent: false, day: today, reason: "before-window" };
+      }
+      const lastDay = await settings.getRaw(LAST_DIGEST_DAY_KEY).catch(() => undefined);
+      if (lastDay === today) {
+        return { sent: false, day: today, reason: "already-sent" };
+      }
+    }
+
+    const stats = await this.getDailyStats(now);
+    const embed = this.buildDailyDigestEmbed(stats);
+    const ok = await this.send(client, "audit", embed);
+    if (ok && !options.force) {
+      await settings.set(LAST_DIGEST_DAY_KEY, today).catch(() => null);
+    }
+    await this.flushDailyStats(true);
+    return { sent: ok, day: today, reason: ok ? "sent" : "no-channel" };
   }
 
   private resolveDirectChannelFromGuild(
@@ -503,6 +780,7 @@ export class LogService {
     category: LogCategory,
     embed: EmbedBuilder,
     files?: AttachmentBuilder[],
+    components?: ActionRowBuilder<ButtonBuilder>[],
   ): Promise<boolean> {
     const channelId = await this.resolveChannelId(category, client);
     if (!channelId) {
@@ -546,7 +824,14 @@ export class LogService {
       await (ch as TextChannel).send({
         embeds: [embed],
         ...(files?.length ? { files } : {}),
+        ...(components?.length ? { components } : {}),
       });
+      const stats = await this.getDailyStats().catch(() => null);
+      if (stats) {
+        stats.counts[category] = (stats.counts[category] ?? 0) + 1;
+        this.dailyDirty = true;
+        void this.flushDailyStats(false);
+      }
       return true;
     } catch (err) {
       logger.warn({ err, category, channelId }, "Failed to send log");

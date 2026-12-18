@@ -30,6 +30,7 @@ import {
   TextInputStyle,
   type ButtonInteraction,
   type CommandInteraction,
+  type Guild,
   type ModalSubmitInteraction,
   type TextChannel,
   type User,
@@ -161,32 +162,9 @@ export class ModProCommands {
     );
   }
 
-  // ────────────────────────────── /dossier (FR: casier)
-  @Slash({
-    name: "dossier",
-    nameLocalizations: { fr: "casier" },
-    description:
-      "Dossier modération unifié d'un membre (warns, jail, notes staff & actions rapides)",
-  })
-  async dossier(
-    @SlashOption(
-      {
-        name: "member",
-        nameLocalizations: { fr: "membre" },
-        description: "Membre à inspecter",
-        type: ApplicationCommandOptionType.User,
-        required: true,
-      },
-      userTransformer,
-    )
-    target: User,
-    interaction: CommandInteraction,
-  ) {
-    if (!interaction.inCachedGuild()) return;
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
+  private async buildDossierPayload(guild: Guild, target: User) {
     const [member, warns, jail, ban, notes, tempBans, userRow, zeni] = await Promise.all([
-      interaction.guild.members.fetch(target.id).catch(() => null),
+      guild.members.fetch(target.id).catch(() => null),
       this.mod.listActiveWarns(target.id),
       this.mod.getActiveJail(target.id),
       this.mod.getActiveBan(target.id),
@@ -284,7 +262,224 @@ export class ModProCommands {
         .setStyle(ButtonStyle.Primary),
     );
 
-    await interaction.editReply({ embeds: [embed], components: [actions] });
+    return { embeds: [embed], components: [actions] };
+  }
+
+  // ────────────────────────────── /dossier (FR: casier)
+  @Slash({
+    name: "dossier",
+    nameLocalizations: { fr: "casier" },
+    description:
+      "Dossier modération unifié d'un membre (warns, jail, notes staff & actions rapides)",
+  })
+  async dossier(
+    @SlashOption(
+      {
+        name: "member",
+        nameLocalizations: { fr: "membre" },
+        description: "Membre à inspecter",
+        type: ApplicationCommandOptionType.User,
+        required: true,
+      },
+      userTransformer,
+    )
+    target: User,
+    interaction: CommandInteraction,
+  ) {
+    if (!interaction.inCachedGuild()) return;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const payload = await this.buildDossierPayload(interaction.guild, target);
+    await interaction.editReply(payload);
+  }
+
+  // ── One-click staff action buttons under alert logs (logact:*) ──────
+  @ButtonComponent({ id: /^logact:dossier:\d{17,20}$/ })
+  async onLogQuickDossier(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    if (!this.hasStaffAccess(interaction)) {
+      await interaction.reply({
+        embeds: [errorEmbed("Accès staff requis", "Permission de modération manquante.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const targetId = interaction.customId.split(":")[2]!;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const target = await interaction.client.users.fetch(targetId).catch(() => null);
+    if (!target) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Membre introuvable", `Impossible de charger \`${targetId}\`.`)],
+      });
+      return;
+    }
+    const payload = await this.buildDossierPayload(interaction.guild, target);
+    await interaction.editReply(payload);
+  }
+
+  @ButtonComponent({ id: /^logact:jail24h:\d{17,20}$/ })
+  async onLogQuickJail(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    if (!this.hasStaffAccess(interaction)) {
+      await interaction.reply({
+        embeds: [errorEmbed("Accès staff requis", "Permission de modération manquante.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const targetId = interaction.customId.split(":")[2]!;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const member = await interaction.guild.members.fetch(targetId).catch(() => null);
+    if (!member || !member.moderatable) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Impossible de jail", "Membre introuvable ou au-dessus du bot.")],
+      });
+      return;
+    }
+    try {
+      await this.mod.jail(
+        member,
+        interaction.user.id,
+        "Jail rapide 24h depuis alerte logs",
+        24 * 3_600_000,
+      );
+      const logEmb = sanctionEmbed({
+        target: member.user,
+        moderator: interaction.user,
+        action: "jail",
+        reason: "Jail rapide 24h depuis alerte logs",
+        duration: "24h",
+      });
+      await this.logs.send(interaction.client, "sanction", logEmb);
+      await interaction.editReply({
+        embeds: [
+          successEmbed("Cachot appliqué", `<@${member.id}> a été placé en jail pour **24h**.`),
+        ],
+      });
+    } catch (err) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Jail impossible", errorMessage(err))],
+      });
+    }
+  }
+
+  @ButtonComponent({ id: /^logact:kick:\d{17,20}$/ })
+  async onLogQuickKick(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    const perms = interaction.member.permissions;
+    if (
+      !perms.has(PermissionFlagsBits.KickMembers) &&
+      !perms.has(PermissionFlagsBits.Administrator)
+    ) {
+      await interaction.reply({
+        embeds: [errorEmbed("Permission requise", "La permission `KickMembers` est requise.")],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const targetId = interaction.customId.split(":")[2]!;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const member = await interaction.guild.members.fetch(targetId).catch(() => null);
+    if (!member || !member.kickable) {
+      await interaction.editReply({
+        embeds: [errorEmbed("Kick impossible", "Membre introuvable ou non expulsable par le bot.")],
+      });
+      return;
+    }
+    const reason = "Expulsion rapide depuis alerte logs";
+    await member.kick(auditReason(reason, interaction.user));
+    await this.mod.log("KICK", member.id, interaction.user.id, reason);
+    const logEmb = sanctionEmbed({
+      target: member.user,
+      moderator: interaction.user,
+      action: "kick",
+      reason,
+    });
+    await this.logs.send(interaction.client, "sanction", logEmb);
+    await interaction.editReply({
+      embeds: [successEmbed("Membre expulsé", `<@${member.id}> a été expulsé du serveur.`)],
+    });
+  }
+
+  @ButtonComponent({ id: "logact:lockdown" })
+  async onLogQuickLockdown(interaction: ButtonInteraction) {
+    if (!interaction.inCachedGuild()) return;
+    if (
+      !interaction.member.permissions.has(PermissionFlagsBits.Administrator) &&
+      !interaction.member.permissions.has(PermissionFlagsBits.ManageGuild)
+    ) {
+      await interaction.reply({
+        embeds: [
+          errorEmbed(
+            "Permission requise",
+            "Seuls les administrateurs peuvent déclencher le verrouillage anti-raid.",
+          ),
+        ],
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const raw = await this.settings.getRaw(LOCKDOWN_SETTING_KEY).catch(() => undefined);
+    const state = parseJsonSetting<LockdownState | null>(raw, null);
+    if (state?.active) {
+      await interaction.editReply({
+        embeds: [
+          warningEmbed(
+            "Verrouillage déjà actif",
+            `Un verrouillage est déjà actif depuis ${discordTime(new Date(state.lockedAt), "R")} par <@${state.lockedBy}>.`,
+          ),
+        ],
+      });
+      return;
+    }
+    const everyoneId = interaction.guild.id;
+    const saved: Record<string, boolean | null> = {};
+    let lockedCount = 0;
+    for (const ch of interaction.guild.channels.cache.values()) {
+      if (ch.type !== ChannelType.GuildText) continue;
+      const textCh = ch as TextChannel;
+      const perms = textCh.permissionsFor(everyoneId);
+      if (
+        !perms?.has(PermissionFlagsBits.ViewChannel) ||
+        !perms.has(PermissionFlagsBits.SendMessages)
+      ) {
+        continue;
+      }
+      const ow = textCh.permissionOverwrites.cache.get(everyoneId);
+      const prev: boolean | null = ow?.allow.has(PermissionFlagsBits.SendMessages)
+        ? true
+        : ow?.deny.has(PermissionFlagsBits.SendMessages)
+          ? false
+          : null;
+      try {
+        await textCh.permissionOverwrites.edit(
+          everyoneId,
+          { SendMessages: false },
+          { reason: auditReason("LOCKDOWN: alerte anti-raid 1-clic", interaction.user) },
+        );
+        saved[textCh.id] = prev;
+        lockedCount++;
+      } catch {
+        // Skip channels the bot cannot edit.
+      }
+    }
+    const nextState: LockdownState = {
+      active: true,
+      reason: "Alerte anti-raid (1-clic logs)",
+      lockedBy: interaction.user.id,
+      lockedAt: Date.now(),
+      channels: saved,
+    };
+    await this.settings.set(LOCKDOWN_SETTING_KEY, JSON.stringify(nextState)).catch(() => null);
+    await this.mod.log("LOCKDOWN_ON", null, interaction.user.id, nextState.reason ?? undefined, {
+      lockedCount,
+    });
+    const emb = warningEmbed(
+      "🚨 Verrouillage d'urgence activé",
+      `**${lockedCount}** salon(s) public(s) verrouillé(s) en écriture via l'alerte Anti-Raid par <@${interaction.user.id}>.\n\nUtilise \`/verrouillage mode:disable\` pour restaurer.`,
+    );
+    await interaction.editReply({ embeds: [emb] });
+    await this.logs.send(interaction.client, "sanction", emb);
   }
 
   @ButtonComponent({ id: /^modpro:warn:\d{17,20}$/ })

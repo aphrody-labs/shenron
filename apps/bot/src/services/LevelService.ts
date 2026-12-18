@@ -151,12 +151,14 @@ export class LevelService {
       const ceiling = singleGainCeiling(limits, gainSource);
       if (grant > ceiling) {
         const anticheat = container.resolve(AntiCheatService);
+        // Clipping to `ceiling` already neutralises any spike; never auto-freeze the account
+        // on XP spikes (legitimate high-multiplier boosts previously locked normal members out of XP).
         await anticheat.flag(userId, {
           code: "XP_SPIKE",
-          severity: grant > ceiling * 10 ? "critical" : "high",
+          severity: "medium",
           reason: `Gain XP ${grant} > plafond ${ceiling} (${source})`,
           meta: { grant, ceiling, source },
-          freeze: grant > ceiling * 10,
+          freeze: false,
         });
         grant = ceiling;
       }

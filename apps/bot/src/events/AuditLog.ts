@@ -555,6 +555,14 @@ export class AuditLogEventHandler {
     const userTag = member ? `${member} (${member.id})` : `<@${userId}> (${userId})`;
     const oldCh = oldState.channelId;
     const newCh = newState.channelId;
+    if (
+      await this.logs.isIgnored?.({
+        channelId: newCh ?? oldCh,
+        roleIds: member?.roles?.cache?.keys(),
+      })
+    ) {
+      return;
+    }
 
     // 1. Server Mute / Server Deafen toggles inside the same channel
     if (oldCh && newCh && oldCh === newCh) {

@@ -1204,5 +1204,24 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const askPage = readFileSync(join(SITE_SRC, "app", "ask", "page.tsx"), "utf8");
     expect(askPage).not.toContain("🥋");
     expect(askPage).not.toContain("🐉");
+
+    // Anti-cheat freeze regression guard: `anticheat.flag` must honor explicit `freeze: false`,
+    // `XP_SPIKE` in LevelService must never freeze accounts, and `/admin unfreeze` + `users.listFrozen`
+    // must exist alongside bulk delete transcripts, ignore filters, and daily log digest.
+    expect(botPgRpc).toContain("d.freeze === false");
+    expect(botPgRpc).toContain('case "users.listFrozen"');
+    expect(botPgRpc).toContain('case "users.setFrozen"');
+    const levelSvc = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "services", "LevelService.ts"),
+      "utf8",
+    );
+    expect(levelSvc).toContain("freeze: false");
+    const msgLog = readFileSync(
+      join(REPO_ROOT, "apps", "bot", "src", "events", "MessageLog.ts"),
+      "utf8",
+    );
+    expect(msgLog).toContain("buildBulkDeleteTranscript");
+    expect(logService).toContain("maybeSendDailyDigest");
+    expect(logService).toContain("isIgnored");
   });
 });

@@ -10,6 +10,48 @@ import { logger } from "~/lib/logger";
 // Limite de ré-upload Discord (serveur non boosté = 10 Mio). On garde une marge.
 const REUPLOAD_MAX_BYTES = 8 * 1024 * 1024;
 
+export interface BulkTranscriptEntry {
+  id: string;
+  createdTimestamp?: number | null;
+  author?: { id?: string; username?: string } | null;
+  content?: string | null;
+  attachments?:
+    | Iterable<{ name?: string | null; url: string }>
+    | { values(): Iterable<{ name?: string | null; url: string }> };
+}
+
+/** Builds a chronological UTF-8 text transcript for `messageDeleteBulk` evidence preservation. */
+export function buildBulkDeleteTranscript(
+  messages: Iterable<BulkTranscriptEntry>,
+  channelLabel: string,
+): string {
+  const sorted = [...messages].sort(
+    (a, b) => (a.createdTimestamp ?? 0) - (b.createdTimestamp ?? 0),
+  );
+  const header = [
+    `# Purge Transcript — #${channelLabel}`,
+    `# Exported: ${new Date().toISOString()}`,
+    `# Messages: ${sorted.length}`,
+    "",
+  ];
+  const body = sorted.map((m) => {
+    const ts = m.createdTimestamp ? new Date(m.createdTimestamp).toISOString() : "unknown-time";
+    const who = m.author?.username ? `${m.author.username} (${m.author.id ?? "?"})` : "Unknown";
+    const text = (m.content ?? "").trim() || "(vide ou non caché)";
+    const rawAtts = m.attachments
+      ? "values" in m.attachments
+        ? [...m.attachments.values()]
+        : [...m.attachments]
+      : [];
+    const attSuffix =
+      rawAtts.length > 0
+        ? ` [attachments: ${rawAtts.map((a) => `${a.name ?? "file"}=${a.url}`).join(", ")}]`
+        : "";
+    return `[${ts}] ${who} [${m.id}]: ${text}${attSuffix}`;
+  });
+  return [...header, ...body].join("\n");
+}
+
 @Discord()
 @Bot("shenron")
 @injectable()
@@ -21,6 +63,14 @@ export class MessageLogEvent {
   @Guard(NotBot)
   async onDelete([message]: ArgsOf<"messageDelete">) {
     if (!message.guild || message.guild.id !== env.GUILD_ID) return;
+    if (
+      await this.logs.isIgnored?.({
+        channelId: message.channelId,
+        roleIds: message.member?.roles?.cache?.keys(),
+      })
+    ) {
+      return;
+    }
 
     // Look up moderator executor in Audit Logs when someone else deleted the message.
     let deletedBy: string | null = null;
@@ -109,6 +159,7 @@ export class MessageLogEvent {
   @On({ event: "messageDeleteBulk" })
   async onDeleteBulk([messages, channel]: ArgsOf<"messageDeleteBulk">) {
     if (!("guild" in channel) || !channel.guild || channel.guild.id !== env.GUILD_ID) return;
+    if (await this.logs.isIgnored?.({ channelId: channel.id })) return;
 
     let deletedBy = "Inconnu / commande purge";
     if (typeof channel.guild.fetchAuditLogs === "function") {
@@ -150,7 +201,15 @@ export class MessageLogEvent {
           : []),
       );
 
-    await this.logs.send(channel.client, "message", embed);
+    const channelLabel =
+      "name" in channel && typeof channel.name === "string" ? channel.name : channel.id;
+    const transcript = buildBulkDeleteTranscript(messages.values(), channelLabel);
+    const transcriptFile = new AttachmentBuilder(Buffer.from(transcript, "utf8"), {
+      name: `purge-transcript-${channel.id}-${Date.now()}.txt`,
+    });
+
+    await this.logs.recordDailyMetric?.("bulkPurge");
+    await this.logs.send(channel.client, "message", embed, [transcriptFile]);
   }
 
   @On({ event: "messageUpdate" })
@@ -162,6 +221,14 @@ export class MessageLogEvent {
       oldM.content === newM.content
     )
       return;
+    if (
+      await this.logs.isIgnored?.({
+        channelId: newM.channelId,
+        roleIds: newM.member?.roles?.cache?.keys(),
+      })
+    ) {
+      return;
+    }
     // Embed unfurl of an uncached message: no text change to report.
     if (oldM.partial && !newM.content) return;
     const embed = this.logs

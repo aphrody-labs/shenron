@@ -5,12 +5,18 @@ import { ChannelType, Collection } from "discord.js";
 import {
   LOG_CATEGORIES,
   LogService,
+  buildLogModActionRow,
+  buildRaidLockdownRow,
   matchChannelByName,
   normalizeChannelName,
+  parisDateKey,
+  parisHourMinute,
+  parseSnowflakeList,
 } from "../src/services/LogService";
 import { InviteTracker, diffInvites } from "../src/services/InviteTracker";
-import { JoinLeaveEvent } from "../src/events/JoinLeave";
-import { MessageLogEvent } from "../src/events/MessageLog";
+import { INVITE_MILESTONES, JoinLeaveEvent } from "../src/events/JoinLeave";
+import { MessageLogEvent, buildBulkDeleteTranscript } from "../src/events/MessageLog";
+import { BotPgRpcStore } from "../src/lib/bot-pg-rpc";
 import { env } from "../src/lib/env";
 
 describe("LogService smart channel auto-discovery", () => {
@@ -123,20 +129,35 @@ describe("InviteTracker diffing, race safety & Vanity URL detection", () => {
 });
 
 describe("JoinLeave invite counter logs & MessageLog bulk delete", () => {
-  test("JoinLeave posts inviter identity and accurate active/total/week count to joinLeave & invites", async () => {
-    const sent: Array<{ category: string; title: string; fields: string }> = [];
+  test("JoinLeave posts inviter identity, active/total/week count, and mod buttons on recent accounts", async () => {
+    const sent: Array<{
+      category: string;
+      title: string;
+      fields: string;
+      componentCount: number;
+    }> = [];
     const logs = {
       makeEmbed: (title: string, color: number) => new LogService().makeEmbed(title, color),
       resolveChannelId: mock(async (cat: string) => (cat === "invites" ? "ch-inv" : "ch-jl")),
-      send: mock(async (_client: unknown, category: string, embed: any) => {
-        const j = embed.toJSON();
-        sent.push({
-          category,
-          title: j.title ?? "",
-          fields: (j.fields ?? []).map((f: any) => `${f.name}: ${f.value}`).join(" | "),
-        });
-        return true;
-      }),
+      recordDailyMetric: mock(async () => {}),
+      send: mock(
+        async (
+          _client: unknown,
+          category: string,
+          embed: any,
+          _files?: unknown,
+          components?: unknown[],
+        ) => {
+          const j = embed.toJSON();
+          sent.push({
+            category,
+            title: j.title ?? "",
+            fields: (j.fields ?? []).map((f: any) => `${f.name}: ${f.value}`).join(" | "),
+            componentCount: components?.length ?? 0,
+          });
+          return true;
+        },
+      ),
     };
     const invites = {
       detectInviter: mock(async () => ({
@@ -165,6 +186,9 @@ describe("JoinLeave invite counter logs & MessageLog bulk delete", () => {
       getBool: mock(async () => false),
       getSnowflake: mock(async () => undefined),
     };
+    const eco = {
+      creditZeni: mock(async () => ({ credited: 1500 })),
+    };
 
     const handler = new JoinLeaveEvent(
       logs as never,
@@ -174,6 +198,7 @@ describe("JoinLeave invite counter logs & MessageLog bulk delete", () => {
       settings as never,
       { getActiveJail: mock(async () => null) } as never,
       {} as never,
+      eco as never,
     );
 
     const member = {
@@ -199,6 +224,12 @@ describe("JoinLeave invite counter logs & MessageLog bulk delete", () => {
 
     await handler.onJoin([member] as never);
     expect(sent.map((s) => s.category)).toEqual(["joinLeave", "invites"]);
+    const joinLog = sent.find((s) => s.category === "joinLeave")!;
+    // Account is 2 days old (< 7d) -> one-click staff moderation buttons attached.
+    expect(joinLog.componentCount).toBe(1);
+    // Young account (< 7d) must NOT trigger invite milestone Zeni rewards.
+    expect(eco.creditZeni).not.toHaveBeenCalled();
+
     const invLog = sent.find((s) => s.category === "invites")!;
     expect(invLog.fields).toContain("<@inviter-1>");
     expect(invLog.fields).toContain("discord.gg/dbfr99");
@@ -207,22 +238,138 @@ describe("JoinLeave invite counter logs & MessageLog bulk delete", () => {
     expect(invLog.fields).toContain("**14** actif(s)");
   });
 
-  test("MessageLog logs bulk message deletions cleanly", async () => {
+  test("JoinLeave grants milestone Zeni once for mature accounts and flags rejoin-leave invite farming", async () => {
     const sent: Array<{ category: string; title: string }> = [];
     const logs = {
       makeEmbed: (title: string, color: number) => new LogService().makeEmbed(title, color),
+      resolveChannelId: mock(async () => "ch-jl"),
+      recordDailyMetric: mock(async () => {}),
       send: mock(async (_client: unknown, category: string, embed: any) => {
         sent.push({ category, title: embed.toJSON().title ?? "" });
         return true;
       }),
     };
+    const invites = {
+      detectInviter: mock(async () => ({
+        kind: "invite" as const,
+        inviterId: "recruiter-1",
+        code: "dbfr5",
+        channelId: "ch-welcome",
+        codeUses: 5,
+        inviterDiscordUses: 5,
+      })),
+      getInviterLiveSummary: mock(() => ({ totalUses: 5, links: [] })),
+    };
+    const backend = {
+      economy: { ensureUser: mock(async () => {}) },
+      rpc: mock(async () => true),
+      rpcOr: mock(async (action: string) =>
+        action === "invites.stats" ? { total: 5, week: 5 } : null,
+      ),
+    };
+    const settingsStore = new Map<string, string>();
+    const settings = {
+      getRaw: mock(async (k: string) => settingsStore.get(k)),
+      set: mock(async (k: string, v: string) => {
+        settingsStore.set(k, v);
+      }),
+      getBool: mock(async () => false),
+      getSnowflake: mock(async () => undefined),
+    };
+    const eco = {
+      creditZeni: mock(async () => ({ credited: INVITE_MILESTONES[0]!.zeni })),
+    };
+
+    const handler = new JoinLeaveEvent(
+      logs as never,
+      invites as never,
+      backend as never,
+      { publish: mock(async () => {}) } as never,
+      settings as never,
+      { getActiveJail: mock(async () => null) } as never,
+      {} as never,
+      eco as never,
+    );
+
+    const matureMember = {
+      id: "mature-1",
+      displayName: "Gohan",
+      user: {
+        id: "mature-1",
+        username: "gohan",
+        bot: false,
+        createdTimestamp: Date.now() - 60 * 86_400_000,
+        displayAvatarURL: () => "https://cdn.dragonballfr.com/a.png",
+      },
+      guild: {
+        id: env.GUILD_ID,
+        name: "Dragon Ball FR",
+        memberCount: 501,
+        roles: { cache: new Map() },
+      },
+      roles: { cache: new Map() },
+      client: {},
+      toString: () => "<@mature-1>",
+    };
+
+    await handler.onJoin([matureMember] as never);
+    expect(eco.creditZeni).toHaveBeenCalledTimes(1);
+    expect(sent.some((s) => s.title.includes("Palier d'invitations"))).toBe(true);
+
+    // Simulate churn loop: same user previously left + already churned once -> 2nd rejoin triggers Anti-Farm alert.
+    settingsStore.set(
+      "engage.invites.leaves",
+      JSON.stringify({ "recruiter-1": { leftUserIds: ["mature-1"] } }),
+    );
+    settingsStore.set("engage.invites.churn", JSON.stringify({ "recruiter-1:mature-1": 1 }));
+    sent.length = 0;
+
+    await handler.onJoin([matureMember] as never);
+    expect(sent.some((s) => s.category === "modNotify" && s.title.includes("Anti-Farm"))).toBe(
+      true,
+    );
+  });
+
+  test("MessageLog attaches chronological .txt transcript on messageDeleteBulk and respects ignore filters", async () => {
+    const sent: Array<{ category: string; title: string; fileCount: number }> = [];
+    let ignored = false;
+    const logs = {
+      makeEmbed: (title: string, color: number) => new LogService().makeEmbed(title, color),
+      isIgnored: mock(async () => ignored),
+      recordDailyMetric: mock(async () => {}),
+      send: mock(async (_client: unknown, category: string, embed: any, files?: unknown[]) => {
+        sent.push({
+          category,
+          title: embed.toJSON().title ?? "",
+          fileCount: files?.length ?? 0,
+        });
+        return true;
+      }),
+    };
     const handler = new MessageLogEvent(logs as never);
     const msgs = new Collection<string, any>([
-      ["m1", { id: "m1", content: "spam 1", author: { username: "Raditz" } }],
-      ["m2", { id: "m2", content: "spam 2", author: { username: "Raditz" } }],
+      [
+        "m2",
+        {
+          id: "m2",
+          createdTimestamp: 2_000,
+          content: "second message",
+          author: { id: "u2", username: "Nappa" },
+        },
+      ],
+      [
+        "m1",
+        {
+          id: "m1",
+          createdTimestamp: 1_000,
+          content: "first message",
+          author: { id: "u1", username: "Raditz" },
+        },
+      ],
     ]);
     const channel = {
       id: "ch-1",
+      name: "general",
       guild: { id: env.GUILD_ID },
       client: {},
     };
@@ -230,5 +377,107 @@ describe("JoinLeave invite counter logs & MessageLog bulk delete", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.category).toBe("message");
     expect(sent[0]!.title).toContain("2 messages");
+    expect(sent[0]!.fileCount).toBe(1);
+
+    const transcript = buildBulkDeleteTranscript(msgs.values(), "general");
+    expect(transcript.indexOf("first message")).toBeLessThan(transcript.indexOf("second message"));
+    expect(transcript).toContain("Raditz (u1)");
+
+    // When channel is ignored, bulk delete must be skipped silently.
+    ignored = true;
+    await handler.onDeleteBulk([msgs, channel] as never);
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe("Log filters, daily digest helpers, action buttons & anti-cheat unfreeze RPCs", () => {
+  test("parseSnowflakeList extracts valid Discord IDs cleanly", () => {
+    const set = parseSnowflakeList(
+      "1177739856307298485, <#123456789012345678>  bad  999888777666555444",
+    );
+    expect(set.has("1177739856307298485")).toBe(true);
+    expect(set.has("123456789012345678")).toBe(true);
+    expect(set.has("999888777666555444")).toBe(true);
+    expect(set.size).toBe(3);
+  });
+
+  test("buildLogModActionRow and buildRaidLockdownRow expose expected staff customIds", () => {
+    const row = buildLogModActionRow("1177739856307298485").toJSON();
+    expect(row.components.map((c: any) => c.custom_id)).toEqual([
+      "logact:dossier:1177739856307298485",
+      "modpro:mute1h:1177739856307298485",
+      "logact:jail24h:1177739856307298485",
+      "logact:kick:1177739856307298485",
+    ]);
+    const raid = buildRaidLockdownRow().toJSON();
+    expect((raid.components[0] as any).custom_id).toBe("logact:lockdown");
+  });
+
+  test("daily digest helpers format Paris date/time and build summary embed", () => {
+    const svc = new LogService();
+    expect(parisDateKey(Date.UTC(2026, 11, 18, 22, 55, 0))).toBe("2026-12-18");
+    const hm = parisHourMinute(Date.UTC(2026, 11, 18, 22, 55, 0));
+    expect(hm.hour).toBe(23);
+    expect(hm.minute).toBe(55);
+
+    const embed = svc.buildDailyDigestEmbed({
+      day: "2026-12-18",
+      counts: { message: 12, sanction: 3, voice: 40 },
+      joins: 9,
+      leaves: 2,
+      bulkPurges: 1,
+      raidAlerts: 0,
+      topInviters: { "111": 5, "222": 2 },
+    });
+    const text = JSON.stringify(embed.toJSON());
+    expect(text).toContain("2026-12-18");
+    expect(text).toContain("+7");
+    expect(text).toContain("<@111>");
+  });
+
+  test("anticheat.flag respects explicit freeze:false and users.listFrozen / users.setFrozen manage frozen accounts", async () => {
+    const store = new BotPgRpcStore({ databaseUrl: "" });
+    await store.rpc("xp.add", { userId: "u-safe", amount: 500, source: "message" });
+    await store.rpc("xp.add", { userId: "u-bad", amount: 100, source: "message" });
+
+    // Explicit freeze: false MUST NOT freeze even when autoFreezeHigh=true and severity="high".
+    const noFreeze = (await store.rpc("anticheat.flag", {
+      userId: "u-safe",
+      autoFreezeHigh: true,
+      detection: {
+        code: "XP_SPIKE",
+        severity: "high",
+        reason: "boost",
+        freeze: false,
+      },
+    })) as { frozen: boolean };
+    expect(noFreeze.frozen).toBe(false);
+
+    // Explicit freeze: true freezes u-bad.
+    const didFreeze = (await store.rpc("anticheat.flag", {
+      userId: "u-bad",
+      autoFreezeHigh: true,
+      detection: {
+        code: "SPIKE",
+        severity: "critical",
+        reason: "exploit",
+        freeze: true,
+      },
+    })) as { frozen: boolean };
+    expect(didFreeze.frozen).toBe(true);
+
+    const frozen = (await store.rpc("users.listFrozen", {})) as Array<{ id: string }>;
+    expect(frozen.map((u) => u.id)).toEqual(["u-bad"]);
+
+    const unfrozen = (await store.rpc("users.setFrozen", {
+      userId: "u-bad",
+      frozen: false,
+      resolveFlags: true,
+    })) as { updated: number; frozen: boolean };
+    expect(unfrozen.updated).toBe(1);
+    expect(unfrozen.frozen).toBe(false);
+
+    const after = (await store.rpc("users.listFrozen", {})) as Array<{ id: string }>;
+    expect(after).toHaveLength(0);
   });
 });

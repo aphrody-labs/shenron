@@ -63,23 +63,42 @@ export class AdminCommands {
 
   @Slash({
     name: "logs",
-    description: "Inspecter, auto-lier et tester tous les salons de logs du serveur",
+    description: "Inspecter, auto-lier, tester ou publier le bilan quotidien des logs",
   })
   async logsControl(
     @SlashChoice({ name: "status", value: "status" })
     @SlashChoice({ name: "autobind", value: "autobind" })
     @SlashChoice({ name: "test", value: "test" })
+    @SlashChoice({ name: "digest", value: "digest" })
     @SlashOption({
       name: "action",
-      description: "Afficher l'état, auto-lier les salons existants ou envoyer un test en direct",
+      description: "Afficher l'état, auto-lier, envoyer un test ou publier le bilan quotidien",
       type: ApplicationCommandOptionType.String,
       required: false,
     })
-    action: "status" | "autobind" | "test" | undefined,
+    action: "status" | "autobind" | "test" | "digest" | undefined,
     interaction: CommandInteraction,
   ) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const mode = action ?? "status";
+
+    if (mode === "digest") {
+      const res = await this.logs.maybeSendDailyDigest(interaction.client, { force: true });
+      await interaction.editReply({
+        embeds: [
+          res.sent
+            ? successEmbed(
+                "Bilan quotidien publié",
+                `Le récapitulatif des logs du **${res.day}** a été publié dans le salon d'audit.`,
+              )
+            : errorEmbed(
+                "Impossible de publier le bilan",
+                "Aucun salon `audit` ou de repli n'est résolu. Lance `/admin logs action:autobind` d'abord.",
+              ),
+        ],
+      });
+      return;
+    }
 
     if (mode === "autobind") {
       const res = await this.logs.autoBindGuildChannels(interaction.client, { persist: true });
@@ -189,6 +208,171 @@ export class AdminCommands {
               ...lines,
               "",
               "*Utilise `/admin logs action:autobind` pour lier automatiquement tous les salons existants, ou `/admin logs action:test` pour envoyer un message test.*",
+            ].join("\n"),
+            3900,
+          ),
+        }),
+      ],
+    });
+  }
+
+  @Slash({
+    name: "unfreeze",
+    description: "Lister, dégeler ou geler les comptes bloqués par l'anti-cheat (XP/Zeni)",
+  })
+  async unfreezeControl(
+    @SlashChoice({ name: "list", value: "list" })
+    @SlashChoice({ name: "unfreeze", value: "unfreeze" })
+    @SlashChoice({ name: "freeze", value: "freeze" })
+    @SlashChoice({ name: "unfreeze_safe", value: "unfreeze_safe" })
+    @SlashOption({
+      name: "action",
+      description:
+        "Lister les comptes gelés, dégeler/geler un membre ou dégeler tous les faux positifs",
+      type: ApplicationCommandOptionType.String,
+      required: false,
+    })
+    action: "list" | "unfreeze" | "freeze" | "unfreeze_safe" | undefined,
+    @SlashOption(
+      {
+        name: "member",
+        nameLocalizations: { fr: "membre" },
+        description: "Membre à dégeler ou geler (requis pour unfreeze / freeze)",
+        type: ApplicationCommandOptionType.User,
+        required: false,
+      },
+      userTransformer,
+    )
+    target: User | undefined,
+    interaction: CommandInteraction,
+  ) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const mode = action ?? (target ? "unfreeze" : "list");
+
+    if (mode === "unfreeze" || mode === "freeze") {
+      if (!target) {
+        await interaction.editReply({
+          embeds: [
+            errorEmbed(
+              "Membre requis",
+              "Précise le paramètre `membre` pour dégeler ou geler un compte.",
+            ),
+          ],
+        });
+        return;
+      }
+      const frozen = mode === "freeze";
+      const res = await this.backend.rpcOr<{ updated: number; frozen: boolean }>(
+        "users.setFrozen",
+        { userId: target.id, frozen, resolveFlags: !frozen },
+        { updated: 0, frozen },
+      );
+      if (res.updated === 0) {
+        await interaction.editReply({
+          embeds: [
+            brandedEmbed({
+              title: "Membre introuvable",
+              description: `<@${target.id}> n'a pas encore de profil enregistré en base.`,
+              kind: "muted",
+            }),
+          ],
+        });
+        return;
+      }
+      await this.logs.send(
+        interaction.client,
+        "modNotify",
+        this.logs
+          .makeEmbed(
+            frozen ? "🧊 Compte gelé (Anti-Cheat)" : "🔓 Compte dégelé (Anti-Cheat)",
+            frozen ? 0xef4444 : 0x22c55e,
+          )
+          .addFields(
+            { name: "Membre", value: `<@${target.id}> (\`${target.id}\`)`, inline: true },
+            { name: "Par", value: `<@${interaction.user.id}>`, inline: true },
+          ),
+      );
+      await interaction.editReply({
+        embeds: [
+          successEmbed(
+            frozen ? "Compte gelé" : "Compte dégelé",
+            frozen
+              ? `<@${target.id}> est désormais gelé (gains XP et Zeni suspendus).`
+              : `<@${target.id}> est dégelé : ses gains d'XP et de Zeni sont rétablis et ses alertes ouvertes ont été résolues.`,
+          ),
+        ],
+      });
+      return;
+    }
+
+    const frozenList = await this.backend.rpcOr<
+      Array<{
+        id: string;
+        xp: number;
+        zeni: number;
+        messageCount: number;
+        totalVoiceMs: number;
+        race: string | null;
+      }>
+    >("users.listFrozen", { limit: 200 }, []);
+
+    if (mode === "unfreeze_safe") {
+      const SAFE_ZENI_CAP = 10_000_000_000;
+      const toUnfreeze = frozenList.filter((u) => u.zeni < SAFE_ZENI_CAP);
+      const skipped = frozenList.filter((u) => u.zeni >= SAFE_ZENI_CAP);
+      if (toUnfreeze.length > 0) {
+        await this.backend.rpcOr(
+          "users.setFrozen",
+          { userIds: toUnfreeze.map((u) => u.id), frozen: false, resolveFlags: true },
+          { updated: 0 },
+        );
+      }
+      await interaction.editReply({
+        embeds: [
+          successEmbed(
+            "Dégel des faux positifs terminé",
+            [
+              `**${toUnfreeze.length}** compte(s) dégelé(s) : ${toUnfreeze.map((u) => `<@${u.id}>`).join(", ") || "aucun"}`,
+              skipped.length > 0
+                ? `\n**${skipped.length}** compte(s) conservé(s) gelé(s) (Zeni >= 10 Md) : ${skipped.map((u) => `<@${u.id}> (${u.zeni.toLocaleString("fr-FR")} Z)`).join(", ")}`
+                : "",
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          ),
+        ],
+      });
+      return;
+    }
+
+    if (frozenList.length === 0) {
+      await interaction.editReply({
+        embeds: [
+          successEmbed(
+            "Aucun compte gelé",
+            "Aucun membre n'est actuellement bloqué par l'anti-cheat.",
+          ),
+        ],
+      });
+      return;
+    }
+
+    const lines = frozenList.slice(0, 25).map((u) => {
+      const hours = (u.totalVoiceMs / 3_600_000).toFixed(1);
+      return `• <@${u.id}> (\`${u.id}\`) — XP: **${u.xp.toLocaleString("fr-FR")}** · Zeni: **${u.zeni.toLocaleString("fr-FR")}** · ${u.messageCount} msgs · ${hours}h voc`;
+    });
+
+    await interaction.editReply({
+      embeds: [
+        shenronEmbed({
+          header: "ANTI-CHEAT",
+          title: `Comptes gelés (${frozenList.length})`,
+          color: COLORS.warning,
+          description: truncate(
+            [
+              ...lines,
+              "",
+              "*Utilise `/admin unfreeze action:unfreeze membre:@...` pour dégeler un membre, ou `action:unfreeze_safe` pour dégeler tous les faux positifs.*",
             ].join("\n"),
             3900,
           ),

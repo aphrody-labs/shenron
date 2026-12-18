@@ -13,7 +13,7 @@ import {
 } from "discord.js";
 import { renderWelcomeCard } from "~/lib/welcome-card";
 import { GUIDE_NOTICE_DEFAULT_CHANNEL_ID } from "~/lib/guide-notice";
-import { LogService } from "~/services/LogService";
+import { LogService, buildLogModActionRow, buildRaidLockdownRow } from "~/services/LogService";
 import { InviteTracker } from "~/services/InviteTracker";
 import { MessageTemplateService } from "~/services/MessageTemplateService";
 import { SettingsService } from "~/services/SettingsService";
@@ -21,15 +21,24 @@ import { BackendClient } from "~/lib/backend-client";
 import { AUTO_ROLE_ID } from "~/lib/constants";
 import { ModerationService } from "~/services/ModerationService";
 import { LevelService } from "~/services/LevelService";
+import { EconomyService } from "~/services/EconomyService";
 import { formatVoiceDuration } from "~/events/AuditLog";
 import { RACE_ROLE_IDS } from "@aphrody/shenron-config/races";
 import { levelOfRoleId, memberRaceId } from "~/lib/race-levels";
 import { env } from "~/lib/env";
 
 const INVITE_LEAVES_KEY = "engage.invites.leaves";
+const INVITE_CHURN_KEY = "engage.invites.churn";
+const INVITE_MILESTONES_KEY = "engage.invites.milestones";
 const RAID_BURST_WINDOW_MS = 60_000;
 const RAID_BURST_THRESHOLD = 6;
 const RAID_ALERT_COOLDOWN_MS = 5 * 60_000;
+
+export const INVITE_MILESTONES: ReadonlyArray<{ count: number; zeni: number }> = [
+  { count: 5, zeni: 1_500 },
+  { count: 15, zeni: 5_000 },
+  { count: 30, zeni: 12_000 },
+];
 
 interface InviterLeaveRecord {
   leftUserIds: string[];
@@ -50,6 +59,7 @@ export class JoinLeaveEvent {
     @inject(SettingsService) private settings: SettingsService,
     @inject(ModerationService) private mod: ModerationService,
     @inject(LevelService) private levels: LevelService,
+    @inject(EconomyService) private eco: EconomyService,
   ) {}
 
   private async loadLeavesMap(): Promise<Record<string, InviterLeaveRecord>> {
@@ -78,16 +88,90 @@ export class JoinLeaveEvent {
     return rec.leftUserIds.length;
   }
 
-  private async clearInviteeLeave(inviterId: string, rejoinedUserId: string): Promise<number> {
+  private async clearInviteeLeave(
+    inviterId: string,
+    rejoinedUserId: string,
+  ): Promise<{ leftCount: number; wasPreviousLeaver: boolean; churnCount: number }> {
     const map = await this.loadLeavesMap();
     const rec = map[inviterId];
-    if (!rec) return 0;
-    const next = rec.leftUserIds.filter((id) => id !== rejoinedUserId);
-    if (next.length !== rec.leftUserIds.length) {
+    const wasPreviousLeaver = Boolean(rec?.leftUserIds.includes(rejoinedUserId));
+    let leftCount = rec?.leftUserIds.length ?? 0;
+    if (rec && wasPreviousLeaver) {
+      const next = rec.leftUserIds.filter((id) => id !== rejoinedUserId);
       map[inviterId] = { leftUserIds: next };
       await this.saveLeavesMap(map);
+      leftCount = next.length;
     }
-    return next.length;
+
+    let churnCount = 0;
+    if (wasPreviousLeaver) {
+      const rawChurn = await this.settings.getRaw(INVITE_CHURN_KEY).catch(() => undefined);
+      let churn: Record<string, number> = {};
+      if (rawChurn) {
+        try {
+          churn = JSON.parse(rawChurn) as Record<string, number>;
+        } catch {
+          churn = {};
+        }
+      }
+      const pairKey = `${inviterId}:${rejoinedUserId}`;
+      churnCount = (churn[pairKey] ?? 0) + 1;
+      churn[pairKey] = churnCount;
+      const keys = Object.keys(churn);
+      if (keys.length > 500) {
+        for (const k of keys.slice(0, keys.length - 500)) delete churn[k];
+      }
+      await this.settings.set(INVITE_CHURN_KEY, JSON.stringify(churn)).catch(() => null);
+    }
+
+    return { leftCount, wasPreviousLeaver, churnCount };
+  }
+
+  private async grantInviteMilestones(
+    client: Client,
+    inviterId: string,
+    activeInvites: number,
+  ): Promise<void> {
+    if (activeInvites < INVITE_MILESTONES[0]!.count) return;
+    const raw = await this.settings.getRaw(INVITE_MILESTONES_KEY).catch(() => undefined);
+    let claimed: Record<string, number[]> = {};
+    if (raw) {
+      try {
+        claimed = JSON.parse(raw) as Record<string, number[]>;
+      } catch {
+        claimed = {};
+      }
+    }
+    const done = new Set(claimed[inviterId] ?? []);
+    const newlyReached = INVITE_MILESTONES.filter(
+      (m) => activeInvites >= m.count && !done.has(m.count),
+    );
+    if (newlyReached.length === 0) return;
+
+    for (const m of newlyReached) {
+      done.add(m.count);
+      await this.eco
+        .creditZeni(inviterId, m.zeni, {
+          source: "activity",
+          propagateFusion: false,
+        })
+        .catch(() => null);
+
+      const milestoneEmbed = this.logs
+        .makeEmbed("🏆 Palier d'invitations atteint !", 0xfbbf24)
+        .setDescription(
+          `<@${inviterId}> vient d'atteindre **${m.count} invitations actives** et reçoit **+${m.zeni.toLocaleString("fr-FR")} Ƶ** !`,
+        )
+        .addFields(
+          { name: "Recruteur", value: `<@${inviterId}>`, inline: true },
+          { name: "Palier", value: `**${m.count}** actifs`, inline: true },
+          { name: "Récompense", value: `+${m.zeni.toLocaleString("fr-FR")} Ƶ`, inline: true },
+        );
+      await this.logs.send(client, "invites", milestoneEmbed);
+    }
+
+    claimed[inviterId] = [...done].sort((a, b) => a - b);
+    await this.settings.set(INVITE_MILESTONES_KEY, JSON.stringify(claimed)).catch(() => null);
   }
 
   @Once({ event: "clientReady" })
@@ -170,13 +254,16 @@ export class JoinLeaveEvent {
       const raidEmbed = this.logs
         .makeEmbed("🚨 Alerte pic d'arrivées (Anti-Raid)", 0xef4444)
         .setDescription(
-          `**${recentJoinTimestamps.length} membres** viennent de rejoindre le serveur en moins de 60 secondes.\nUtilise \`/verrouillage\` si un raid est en cours.`,
+          `**${recentJoinTimestamps.length} membres** viennent de rejoindre le serveur en moins de 60 secondes.\nUtilise le bouton ci-dessous ou \`/verrouillage\` si un raid est en cours.`,
         )
         .addFields(
           { name: "Dernier arrivant", value: `${member} (${member.id})`, inline: true },
           { name: "Membres total", value: String(member.guild.memberCount), inline: true },
         );
-      await this.logs.send(member.client, "modNotify", raidEmbed);
+      await this.logs.recordDailyMetric?.("raidAlert");
+      await this.logs.send(member.client, "modNotify", raidEmbed, undefined, [
+        buildRaidLockdownRow(),
+      ]);
     }
 
     const activeJail = await this.mod.getActiveJail(member.id);
@@ -250,8 +337,9 @@ export class JoinLeaveEvent {
 
     let dbStats: { total: number; week: number } | null = null;
     let leftCount = 0;
+    let churnCount = 0;
     if (detected.inviterId) {
-      [dbStats, leftCount] = await Promise.all([
+      const [statsRes, leaveRes] = await Promise.all([
         this.backend
           .rpcOr<{ total: number; week: number } | null>(
             "invites.stats",
@@ -261,6 +349,9 @@ export class JoinLeaveEvent {
           .catch(() => null),
         this.clearInviteeLeave(detected.inviterId, member.id),
       ]);
+      dbStats = statsRes;
+      leftCount = leaveRes.leftCount;
+      churnCount = leaveRes.churnCount;
     }
 
     const totalInvites = detected.inviterId
@@ -268,19 +359,23 @@ export class JoinLeaveEvent {
       : 0;
     const activeInvites = Math.max(0, totalInvites - leftCount);
     const weekInvites = Math.max(dbStats?.week ?? 0, detected.inviterId ? 1 : 0);
+    const isInviteFarmLoop = churnCount >= 2;
 
     const accountAgeDays = Math.floor((Date.now() - member.user.createdTimestamp) / 86_400_000);
     const freshWarning = accountAgeDays < 7 ? ` ⚠️ *(compte récent : ${accountAgeDays}j)*` : "";
+    const farmWarning = isInviteFarmLoop
+      ? `\n🚨 **Anti-Farm** : allers-retours répétés (${churnCount}×) détectés — palier non crédité.`
+      : "";
 
     const inviterSummary =
       detected.kind === "vanity"
         ? `🔗 Lien personnalisé (\`discord.gg/${detected.code ?? "?"}\` · **${detected.codeUses ?? "?"}** utilisations)`
         : detected.inviterId
-          ? `<@${detected.inviterId}> · code \`discord.gg/${detected.code ?? "?"}\`\n🏆 **${totalInvites}** invitation(s) au total (**${activeInvites}** actif(s) · **${leftCount}** parti(s) · **${weekInvites}** sur 7j)`
+          ? `<@${detected.inviterId}> · code \`discord.gg/${detected.code ?? "?"}\`\n🏆 **${totalInvites}** invitation(s) au total (**${activeInvites}** actif(s) · **${leftCount}** parti(s) · **${weekInvites}** sur 7j)${farmWarning}`
           : "Inconnu (lien expiré, widget ou découverte)";
 
     const embed = this.logs
-      .makeEmbed("🟢 Nouveau membre", 0x22c55e)
+      .makeEmbed("🟢 Nouveau membre", accountAgeDays < 7 ? 0xf59e0b : 0x22c55e)
       .setThumbnail(member.user.displayAvatarURL())
       .addFields(
         { name: "Membre", value: `${member} (\`${member.id}\`)`, inline: true },
@@ -298,7 +393,31 @@ export class JoinLeaveEvent {
       this.logs.resolveChannelId("invites", member.client),
     ]);
 
-    await this.logs.send(member.client, "joinLeave", embed);
+    const modButtons = accountAgeDays < 7 ? [buildLogModActionRow(member.id)] : undefined;
+    await this.logs.recordDailyMetric?.("join", detected.inviterId);
+    await this.logs.send(member.client, "joinLeave", embed, undefined, modButtons);
+
+    if (isInviteFarmLoop && detected.inviterId) {
+      const farmEmbed = this.logs
+        .makeEmbed("🚨 Alerte Anti-Farm Invitations", 0xef4444)
+        .setDescription(
+          `<@${member.id}> a quitté et rejoint le serveur **${churnCount} fois** via les invitations de <@${detected.inviterId}>.\nLes récompenses de palier sont bloquées pour cet événement.`,
+        )
+        .addFields(
+          {
+            name: "Inviteur",
+            value: `<@${detected.inviterId}> (\`${detected.inviterId}\`)`,
+            inline: true,
+          },
+          { name: "Compte utilisé", value: `${member} (\`${member.id}\`)`, inline: true },
+          { name: "Âge du compte", value: `${accountAgeDays} jour(s)`, inline: true },
+        );
+      await this.logs.send(member.client, "modNotify", farmEmbed, undefined, [
+        buildLogModActionRow(detected.inviterId),
+      ]);
+    } else if (detected.inviterId && accountAgeDays >= 7 && !member.user.bot) {
+      await this.grantInviteMilestones(member.client, detected.inviterId, activeInvites);
+    }
 
     // Send dedicated rich invite log when `invites` has its own channel (avoid double-post in same channel).
     if (invitesChId && invitesChId !== joinLeaveChId) {
@@ -557,6 +676,7 @@ export class JoinLeaveEvent {
       this.logs.resolveChannelId("invites", member.client),
     ]);
 
+    await this.logs.recordDailyMetric?.("leave");
     await this.logs.send(member.client, "joinLeave", embed);
 
     if (invRecord?.inviterId && invitesChId && invitesChId !== joinLeaveChId) {
