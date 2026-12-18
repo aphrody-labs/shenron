@@ -114,6 +114,9 @@ describe("power-levels Ki encyclopedia", () => {
 
   test("classifies sagas into narrative eras and orders manga milestones chronologically", () => {
     expect(classifyPowerEra("23e Tenkaichi Budōkai")).toBe("dragon-ball");
+    expect(classifyPowerEra("Origines", "daizenshuu_7", "Son Goku Nouveau-né (Kakarot)")).toBe(
+      "dragon-ball",
+    );
     expect(classifyPowerEra("Saga Saiyans")).toBe("saiyans");
     expect(classifyPowerEra("Saga de Freeza")).toBe("namek");
     expect(classifyPowerEra("Saga des Cyborgs")).toBe("cell");
@@ -127,6 +130,7 @@ describe("power-levels Ki encyclopedia", () => {
       expect(chronologicalSortKey(curve[i].row)).toBeGreaterThanOrEqual(
         chronologicalSortKey(curve[i - 1].row),
       );
+      expect(curve[i].bp).toBeGreaterThan(curve[i - 1].bp);
     }
   });
 

@@ -220,7 +220,11 @@ export function PowerLevelsTable({
 
     for (const p of powers) {
       sCounts.set(p.source_kind, (sCounts.get(p.source_kind) ?? 0) + 1);
-      const era = classifyPowerEra(p.saga_name, p.source_kind);
+      const era = classifyPowerEra(
+        p.saga_name,
+        p.source_kind,
+        `${p.character_name} ${p.form ?? ""}`,
+      );
       eCounts.set(era, (eCounts.get(era) ?? 0) + 1);
       if (p.battle_power == null || p.battle_power <= 0) continue;
       if (isKiriReading(p)) {
@@ -250,7 +254,11 @@ export function PowerLevelsTable({
     const list = powers.filter((p) => {
       if (canonFilter === "canon" && !p.canon) return false;
       if (canonFilter === "derived" && p.canon) return false;
-      if (eraFilter !== "all" && classifyPowerEra(p.saga_name, p.source_kind) !== eraFilter) {
+      if (
+        eraFilter !== "all" &&
+        classifyPowerEra(p.saga_name, p.source_kind, `${p.character_name} ${p.form ?? ""}`) !==
+          eraFilter
+      ) {
         return false;
       }
       if (sourceFilter !== "ALL" && p.source_kind !== sourceFilter) return false;

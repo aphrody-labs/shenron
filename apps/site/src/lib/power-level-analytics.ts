@@ -37,10 +37,21 @@ export function isUnfathomableReading(p: Pick<PowerLevel, "battle_power_display"
 export function classifyPowerEra(
   sagaName: string | null | undefined,
   sourceKind?: string | null,
+  formOrName?: string | null,
 ): PowerEraId {
   const s = fold(sagaName);
   const src = fold(sourceKind);
+  const extra = fold(formOrName);
 
+  if (
+    s.includes("prologue") ||
+    s.includes("origine") ||
+    s.includes("naissance") ||
+    extra.includes("nouveau-ne") ||
+    extra.includes("kakarot")
+  ) {
+    return "dragon-ball";
+  }
   if (
     s.includes("film") ||
     s.includes("movie") ||
@@ -87,13 +98,20 @@ export function classifyPowerEra(
  * Computes a deterministic manga-chronological sort key (era -> sub-milestone -> battle power).
  */
 export function chronologicalSortKey(p: PowerLevel): number {
-  const era = classifyPowerEra(p.saga_name, p.source_kind);
+  const era = classifyPowerEra(p.saga_name, p.source_kind, `${p.character_name} ${p.form ?? ""}`);
   const eraBase = POWER_ERA_ORDER.indexOf(era) * 1000;
   const s = `${fold(p.saga_name)} ${fold(p.form)} ${fold(p.character_name)}`;
 
   let sub = 500;
   if (era === "dragon-ball") {
-    if (s.includes("pilaf") || s.includes("debut")) sub = 100;
+    if (
+      s.includes("nouveau-ne") ||
+      s.includes("kakarot") ||
+      s.includes("naissance") ||
+      s.includes("prologue")
+    )
+      sub = 30;
+    else if (s.includes("pilaf") || s.includes("debut")) sub = 100;
     else if (s.includes("21e")) sub = 200;
     else if (s.includes("ruban rouge") || s.includes("tao")) sub = 300;
     else if (s.includes("22e")) sub = 400;
@@ -174,7 +192,9 @@ export function buildCanonicalEscalationCurve<T extends PowerLevel>(
         p.battle_power != null &&
         p.battle_power > 0 &&
         !isKiriReading(p) &&
-        !isUnfathomableReading(p),
+        !isUnfathomableReading(p) &&
+        classifyPowerEra(p.saga_name, p.source_kind, `${p.character_name} ${p.form ?? ""}`) !==
+          "movies-gt",
     )
     .toSorted((a, b) => {
       const diff = chronologicalSortKey(a) - chronologicalSortKey(b);
@@ -184,44 +204,35 @@ export function buildCanonicalEscalationCurve<T extends PowerLevel>(
 
   if (candidates.length === 0) return [];
 
-  // Deduplicate entries that sit at nearly identical battle power within the same era,
-  // preferring distinct narrative jumps so the logarithmic curve stays readable.
-  const deduped: T[] = [];
+  // Keep a readable ascending envelope of canonical milestones across the manga
+  // (plus the very first reading) so low side-characters later in an arc don't zig-zag the curve.
+  const envelope: T[] = [];
+  let runningMax = 0;
   for (const item of candidates) {
-    const prev = deduped.at(-1);
-    const era = classifyPowerEra(item.saga_name, item.source_kind);
-    if (!prev) {
-      deduped.push(item);
-      continue;
+    const bp = item.battle_power ?? 0;
+    if (envelope.length === 0 || bp >= runningMax * 1.45) {
+      envelope.push(item);
+      if (bp > runningMax) runningMax = bp;
     }
-    const prevEra = classifyPowerEra(prev.saga_name, prev.source_kind);
-    const ratio =
-      (item.battle_power ?? 1) > (prev.battle_power ?? 1)
-        ? (item.battle_power ?? 1) / Math.max(1, prev.battle_power ?? 1)
-        : (prev.battle_power ?? 1) / Math.max(1, item.battle_power ?? 1);
-    if (era === prevEra && ratio < 1.35) {
-      // Keep the higher or better-documented milestone
-      if ((item.battle_power ?? 0) > (prev.battle_power ?? 0)) {
-        deduped[deduped.length - 1] = item;
-      }
-      continue;
-    }
-    deduped.push(item);
   }
 
-  let sampled = deduped;
-  if (deduped.length > maxPoints) {
+  let sampled = envelope;
+  if (envelope.length > maxPoints) {
     sampled = [];
     for (let i = 0; i < maxPoints; i++) {
-      const idx = Math.round((i * (deduped.length - 1)) / (maxPoints - 1));
-      const item = deduped[idx];
+      const idx = Math.round((i * (envelope.length - 1)) / (maxPoints - 1));
+      const item = envelope[idx];
       if (item && sampled.at(-1)?.id !== item.id) sampled.push(item);
     }
   }
 
   return sampled.map((row) => ({
     row,
-    era: classifyPowerEra(row.saga_name, row.source_kind),
+    era: classifyPowerEra(
+      row.saga_name,
+      row.source_kind,
+      `${row.character_name} ${row.form ?? ""}`,
+    ),
     bp: row.battle_power ?? 1,
     logValue: Math.log10(Math.max(1, row.battle_power ?? 1)),
   }));

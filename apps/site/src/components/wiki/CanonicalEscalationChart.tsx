@@ -94,19 +94,19 @@ export function CanonicalEscalationChart({
               >
                 <defs>
                   <linearGradient id="scouterCurveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="var(--color-dbz-green, #2e9b41)" />
-                    <stop offset="55%" stopColor="var(--color-dbz-orange, #e78220)" />
-                    <stop offset="100%" stopColor="var(--color-dbz-yellow, #fefd03)" />
+                    <stop offset="0%" stopColor="var(--color-emerald-400, #34d399)" />
+                    <stop offset="55%" stopColor="var(--color-orange-400, #fb923c)" />
+                    <stop offset="100%" stopColor="var(--color-yellow-300, #fde047)" />
                   </linearGradient>
                   <linearGradient id="scouterCurveFill" x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop
                       offset="0%"
-                      stopColor="var(--color-dbz-orange, #e78220)"
-                      stopOpacity="0.28"
+                      stopColor="var(--color-orange-400, #fb923c)"
+                      stopOpacity="0.3"
                     />
                     <stop
                       offset="100%"
-                      stopColor="var(--color-dbz-green, #2e9b41)"
+                      stopColor="var(--color-emerald-400, #34d399)"
                       stopOpacity="0.02"
                     />
                   </linearGradient>
@@ -178,7 +178,7 @@ export function CanonicalEscalationChart({
                             cy={pt.y}
                             r="11"
                             fill="rgba(251,191,36,0.18)"
-                            stroke="var(--color-dbz-yellow, #fefd03)"
+                            stroke="var(--color-yellow-300, #fde047)"
                             strokeWidth="1.5"
                           />
                         </>
@@ -189,8 +189,8 @@ export function CanonicalEscalationChart({
                         r={isActive ? 5.5 : 4}
                         fill={
                           isActive
-                            ? "var(--color-dbz-yellow, #fefd03)"
-                            : "var(--color-dbz-orange, #e78220)"
+                            ? "var(--color-yellow-300, #fde047)"
+                            : "var(--color-orange-400, #fb923c)"
                         }
                         stroke="var(--color-encre, #131b08)"
                         strokeWidth="1.5"
