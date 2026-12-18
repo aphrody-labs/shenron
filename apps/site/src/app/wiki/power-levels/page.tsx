@@ -156,6 +156,7 @@ const CHARACTER_IMAGE_PATHS: Record<string, string> = {
   "son goku": "./assets/wiki/characters/068c1dc8-22cc-4ee4-9423-17dc101e0705.jpg",
   vegeta: "./assets/dbz/characters/vegeta_normal.webp",
   "baby vegeta": "assets/wiki/characters/c180.png",
+  "super baby 2": "./assets/dbz/xv2-portraits/SB2.png",
   piccolo: "./assets/dbz/characters/picolo_normal.webp",
   "piccolo daimao": "./assets/wiki/characters/39fa1cb4-898b-4e71-9895-41c51ed5e34d.png",
   freezer: "./assets/dbz/characters/Freezer.webp",
@@ -171,13 +172,36 @@ const CHARACTER_IMAGE_PATHS: Record<string, string> = {
   bardock: "./assets/dbz/characters/Bardock_Artwork.webp",
   raditz: "./assets/dbz/characters/Raditz_artwork_Dokkan.webp",
   vegetto: "./assets/dbz/characters/Vegetto.webp",
+  gogeta: "./assets/dbz/xv2-portraits/GGT.png",
   broly: "assets/wiki/characters/c252.png",
   "super c-17": "./assets/dbz/xv2-portraits/S17.png",
+  "c-16": "./assets/dbz/xv2-portraits/G16.png",
+  "c-17": "./assets/dbz/xv2-portraits/G17.png",
+  "c-18": "./assets/dbz/xv2-portraits/G18.png",
+  "c-13": "./assets/dbz/xv2-portraits/G13.png",
   nappa: "./assets/dbz/xv2-portraits/NAP.png",
   dabra: "./assets/dbz/xv2-portraits/DBR.png",
   "tao pai pai": "./assets/wiki/characters/2dd51cbe-c55f-4a3e-a3df-0181efecdbf3.png",
   "super buu": "./assets/dbz/xv2-portraits/BUM.png",
+  "majin buu": "./assets/dbz/xv2-portraits/BUU.png",
   "kid buu": "./dbz/transformations/majin-buu-pure.webp",
+  "super li shenron": "./assets/dbz/xv2-portraits/SD1.png",
+  coola: "./assets/dbz/xv2-portraits/COL.png",
+  "coola final": "./assets/dbz/xv2-portraits/CO2.png",
+  nail: "./assets/dbz/xv2-portraits/NIL.png",
+  saibaiman: "./assets/dbz/xv2-portraits/SBM.png",
+  dodoria: "./assets/dbz/xv2-portraits/DDR.png",
+  zarbon: "./assets/dbz/xv2-portraits/ZBN.png",
+  recoome: "./assets/dbz/xv2-portraits/RCM.png",
+  burter: "./assets/dbz/xv2-portraits/BAT.png",
+  jeice: "./assets/dbz/xv2-portraits/JES.png",
+  guldo: "./assets/dbz/xv2-portraits/GRD.png",
+  thales: "./assets/dbz/xv2-portraits/TLS.png",
+  slug: "./assets/dbz/xv2-portraits/SLG.png",
+  janemba: "./assets/dbz/xv2-portraits/JNB.png",
+  bojack: "./assets/dbz/xv2-portraits/BJK.png",
+  "mr. satan": "./assets/dbz/xv2-portraits/STN.png",
+  videl: "./assets/dbz/xv2-portraits/VDL.png",
 };
 
 const KAIOKEN_IMAGE_URL =
@@ -208,26 +232,77 @@ export default async function PuissancesPage() {
       return assetUrl(CHARACTER_IMAGE_PATHS["trunks du futur"]);
     }
     if (norm.includes("trunks")) return assetUrl(CHARACTER_IMAGE_PATHS.trunks);
+    if (norm.includes("super baby 2")) return assetUrl(CHARACTER_IMAGE_PATHS["super baby 2"]);
     if (norm.includes("baby")) return assetUrl(CHARACTER_IMAGE_PATHS["baby vegeta"]);
+    if (norm.includes("li shenron") || norm.includes("omega shenron")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["super li shenron"]);
+    }
+    if (norm.includes("coola") || norm.includes("cooler")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.coola);
+    }
     if (norm.includes("freeza") || norm.includes("freezer")) {
       return assetUrl(CHARACTER_IMAGE_PATHS.freezer);
     }
     if (norm.includes("kid buu") || norm.includes("majin buu pur")) {
       return assetUrl(CHARACTER_IMAGE_PATHS["kid buu"]);
     }
-    if (norm.includes("super buu") || norm.includes("majin buu")) {
-      return assetUrl(CHARACTER_IMAGE_PATHS["super buu"]);
+    if (norm.includes("super buu")) return assetUrl(CHARACTER_IMAGE_PATHS["super buu"]);
+    if (norm.includes("majin buu") || norm.includes("majin boo")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["majin buu"]);
     }
     if (norm.includes("piccolo daimao")) {
       return assetUrl(CHARACTER_IMAGE_PATHS["piccolo daimao"]);
     }
     if (norm.includes("super c-17")) return assetUrl(CHARACTER_IMAGE_PATHS["super c-17"]);
+    if (norm.includes("c-16") || norm.includes("android 16")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["c-16"]);
+    }
+    if (norm.includes("c-17") || norm.includes("android 17")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["c-17"]);
+    }
+    if (norm.includes("c-18") || norm.includes("android 18")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["c-18"]);
+    }
+    if (norm.includes("c-13") || norm.includes("android 13")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["c-13"]);
+    }
     if (norm.includes("tao pai pai")) return assetUrl(CHARACTER_IMAGE_PATHS["tao pai pai"]);
     if (norm.includes("ginyu")) return assetUrl(CHARACTER_IMAGE_PATHS.ginyu);
+    if (norm.includes("nail")) return assetUrl(CHARACTER_IMAGE_PATHS.nail);
+    if (norm.includes("saibaiman") || norm.includes("saibamen")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.saibaiman);
+    }
+    if (norm.includes("dodoria") || norm.includes("doria")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.dodoria);
+    }
+    if (norm.includes("zarbon")) return assetUrl(CHARACTER_IMAGE_PATHS.zarbon);
+    if (norm.includes("recoome") || norm.includes("reacum")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.recoome);
+    }
+    if (norm.includes("burter") || norm.includes("barta")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.burter);
+    }
+    if (norm.includes("jeice") || norm.includes("jeece")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.jeice);
+    }
+    if (norm.includes("guldo") || norm.includes("gourdo")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.guldo);
+    }
+    if (norm.includes("thales") || norm.includes("turles")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.thales);
+    }
+    if (norm.includes("slug")) return assetUrl(CHARACTER_IMAGE_PATHS.slug);
+    if (norm.includes("janemba")) return assetUrl(CHARACTER_IMAGE_PATHS.janemba);
+    if (norm.includes("bojack")) return assetUrl(CHARACTER_IMAGE_PATHS.bojack);
+    if (norm.includes("satan")) return assetUrl(CHARACTER_IMAGE_PATHS["mr. satan"]);
+    if (norm.includes("videl")) return assetUrl(CHARACTER_IMAGE_PATHS.videl);
     if (norm.includes("kame sennin") || norm.includes("tortue geniale")) {
       return assetUrl(CHARACTER_IMAGE_PATHS["tortue geniale"]);
     }
-    if (norm.includes("vegetto")) return assetUrl(CHARACTER_IMAGE_PATHS.vegetto);
+    if (norm.includes("vegetto") || norm.includes("vegito")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS.vegetto);
+    }
+    if (norm.includes("gogeta")) return assetUrl(CHARACTER_IMAGE_PATHS.gogeta);
     if (norm.includes("broly")) return assetUrl(CHARACTER_IMAGE_PATHS.broly);
     if (norm.includes("goku")) return assetUrl(CHARACTER_IMAGE_PATHS["son goku"]);
     if (norm.includes("gohan")) return assetUrl(CHARACTER_IMAGE_PATHS["son gohan"]);
@@ -265,6 +340,9 @@ export default async function PuissancesPage() {
       (form.includes("100 %") || form.includes("100%") || form.includes("full power"))
     ) {
       return findTransExact("Forme 100 % (Full Power)") ?? findCharImg(p.character_name);
+    }
+    if ((char.includes("coola") || char.includes("cooler")) && form.includes("finale")) {
+      return assetUrl(CHARACTER_IMAGE_PATHS["coola final"]);
     }
     if ((char.includes("freezer") || char.includes("freeza")) && form.includes("forme finale")) {
       return findTransExact("Forme Finale / Supérieure") ?? findCharImg(p.character_name);

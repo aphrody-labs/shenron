@@ -13,8 +13,21 @@ import {
   Flamme,
   LienExterne,
   Recherche,
+  Scouter,
 } from "@aphrody/shenron-ui/icones";
+import { CanonicalEscalationChart } from "@/components/wiki/CanonicalEscalationChart";
+import { PowerMultiplierSimulator } from "@/components/wiki/PowerMultiplierSimulator";
+import { PowerDuelDrawer, ScouterDetailModal } from "@/components/wiki/PowerScouterOverlays";
 import type { PowerLevel } from "@/lib/db-universe";
+import {
+  chronologicalSortKey,
+  classifyPowerEra,
+  isKiriReading,
+  isUnfathomableReading,
+  POWER_ERA_ORDER,
+  type CanonicalMultiplierOption,
+  type PowerEraId,
+} from "@/lib/power-level-analytics";
 import { parseInlineWikiLinks, warriorMonogram } from "@/lib/power-level-links";
 import { CHARACTER_CANONICAL_SLUGS } from "@/lib/wiki-slugs";
 import { isPathPublic, type AccessSnapshot } from "@aphrody/shenron-config/wiki-launch";
@@ -38,12 +51,14 @@ const SOURCE_KEYS: Record<string, string> = {
 };
 
 type CanonFilter = "all" | "canon" | "derived";
+type SortMode = "desc" | "asc" | "chrono";
+type EraFilter = "all" | PowerEraId;
 
 export type PowerLevelRow = PowerLevel & { image?: string | null };
 
 function sortWeight(p: PowerLevelRow): number {
   if (p.battle_power != null) return p.battle_power;
-  if (/insondable/i.test(p.battle_power_display)) return Number.MAX_SAFE_INTEGER;
+  if (isUnfathomableReading(p)) return Number.MAX_SAFE_INTEGER;
   return 0;
 }
 
@@ -53,10 +68,6 @@ function normalizeSearch(value: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
-}
-
-function isKiriEntry(p: PowerLevelRow): boolean {
-  return p.source_kind === "kiri_babidi" || /kiri|kili/i.test(p.battle_power_display);
 }
 
 function powerValueTone(p: PowerLevelRow, isUnfathomable: boolean, isKiri: boolean): string {
@@ -110,7 +121,11 @@ function RichWikiText({
               className="inline-flex items-baseline gap-1 font-medium text-dbz-blue-light underline decoration-white/25 underline-offset-2 transition-colors hover:text-dbz-orange hover:decoration-dbz-orange"
             >
               <span>{seg.label}</span>
-              <LienExterne size={11} className="inline shrink-0 self-center opacity-70" aria-hidden />
+              <LienExterne
+                size={11}
+                className="inline shrink-0 self-center opacity-70"
+                aria-hidden
+              />
             </Link>
           );
         }
@@ -186,17 +201,29 @@ export function PowerLevelsTable({
   const [query, setQuery] = useState("");
   const [sourceFilter, setSourceFilter] = useState("ALL");
   const [canonFilter, setCanonFilter] = useState<CanonFilter>("all");
-  const [sortBy, setSortBy] = useState<"asc" | "desc">("desc");
+  const [eraFilter, setEraFilter] = useState<EraFilter>("all");
+  const [sortMode, setSortMode] = useState<SortMode>("desc");
 
-  const { maxLogBp, maxKiri, sourceCounts, availableSources } = useMemo(() => {
+  // Interactive simulator state
+  const [simBase, setSimBase] = useState<number>(3_000_000);
+  const [simMultiplier, setSimMultiplier] = useState<CanonicalMultiplierOption["id"]>("ssj1");
+
+  // Interactive 1v1 duel & Scouter modal state
+  const [duelIds, setDuelIds] = useState<number[]>([]);
+  const [inspectedRow, setInspectedRow] = useState<PowerLevelRow | null>(null);
+
+  const { maxLogBp, maxKiri, sourceCounts, availableSources, eraCounts } = useMemo(() => {
     let maxBp = 1;
     let maxK = 3000;
-    const counts = new Map<string, number>();
+    const sCounts = new Map<string, number>();
+    const eCounts = new Map<PowerEraId, number>();
 
     for (const p of powers) {
-      counts.set(p.source_kind, (counts.get(p.source_kind) ?? 0) + 1);
+      sCounts.set(p.source_kind, (sCounts.get(p.source_kind) ?? 0) + 1);
+      const era = classifyPowerEra(p.saga_name, p.source_kind);
+      eCounts.set(era, (eCounts.get(era) ?? 0) + 1);
       if (p.battle_power == null || p.battle_power <= 0) continue;
-      if (isKiriEntry(p)) {
+      if (isKiriReading(p)) {
         if (p.battle_power > maxK) maxK = p.battle_power;
       } else if (p.battle_power > maxBp) {
         maxBp = p.battle_power;
@@ -204,15 +231,16 @@ export function PowerLevelsTable({
     }
 
     const orderedKnown = Object.keys(SOURCE_KEYS).filter(
-      (k) => k === "ALL" || (counts.get(k) ?? 0) > 0,
+      (k) => k === "ALL" || (sCounts.get(k) ?? 0) > 0,
     );
-    const extras = [...counts.keys()].filter((k) => !(k in SOURCE_KEYS));
+    const extras = [...sCounts.keys()].filter((k) => !(k in SOURCE_KEYS));
 
     return {
       maxLogBp: Math.max(Math.log10(maxBp), 9.3),
       maxKiri: maxK,
-      sourceCounts: counts,
+      sourceCounts: sCounts,
       availableSources: [...orderedKnown, ...extras],
+      eraCounts: eCounts,
     };
   }, [powers]);
 
@@ -222,6 +250,9 @@ export function PowerLevelsTable({
     const list = powers.filter((p) => {
       if (canonFilter === "canon" && !p.canon) return false;
       if (canonFilter === "derived" && p.canon) return false;
+      if (eraFilter !== "all" && classifyPowerEra(p.saga_name, p.source_kind) !== eraFilter) {
+        return false;
+      }
       if (sourceFilter !== "ALL" && p.source_kind !== sourceFilter) return false;
       if (!q) return true;
 
@@ -245,18 +276,54 @@ export function PowerLevelsTable({
     });
 
     return list.toSorted((a, b) => {
+      if (sortMode === "chrono") {
+        const diff = chronologicalSortKey(a) - chronologicalSortKey(b);
+        if (Math.abs(diff) > 0.0001) return diff;
+        return sortWeight(a) - sortWeight(b);
+      }
       const valA = sortWeight(a);
       const valB = sortWeight(b);
-      return sortBy === "desc" ? valB - valA : valA - valB;
+      return sortMode === "desc" ? valB - valA : valA - valB;
     });
-  }, [powers, query, sourceFilter, canonFilter, sortBy]);
+  }, [powers, query, sourceFilter, canonFilter, eraFilter, sortMode]);
 
-  const hasActiveFilters = query.trim().length > 0 || sourceFilter !== "ALL" || canonFilter !== "all";
+  const duelRows = useMemo(
+    () =>
+      duelIds
+        .map((id) => powers.find((p) => p.id === id))
+        .filter((row): row is PowerLevelRow => Boolean(row)),
+    [duelIds, powers],
+  );
+
+  const toggleDuel = (row: PowerLevelRow) => {
+    setDuelIds((prev) => {
+      if (prev.includes(row.id)) return prev.filter((id) => id !== row.id);
+      if (prev.length >= 2) return [prev[1], row.id];
+      return [...prev, row.id];
+    });
+  };
+
+  const hasActiveFilters =
+    query.trim().length > 0 ||
+    sourceFilter !== "ALL" ||
+    canonFilter !== "all" ||
+    eraFilter !== "all";
 
   const resetAllFilters = () => {
     setQuery("");
     setSourceFilter("ALL");
     setCanonFilter("all");
+    setEraFilter("all");
+  };
+
+  const activateSimulatorPreset = (
+    multId: CanonicalMultiplierOption["id"],
+    recommendedBase: number,
+  ) => {
+    setSimBase(recommendedBase);
+    setSimMultiplier(multId);
+    const el = document.getElementById("simulateur-multiplicateurs");
+    el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   const multiplierCards = [
@@ -267,6 +334,7 @@ export function PowerLevelsTable({
       value: tp("oozaruValue"),
       text: tp("oozaruText"),
       pct: 28,
+      simPreset: { multId: "oozaru" as const, base: 18_000 },
       icon: <DragonBall size={15} />,
       topBar: "from-amber-500 to-orange-400",
       borderHover: "hover:border-amber-400/45",
@@ -283,6 +351,7 @@ export function PowerLevelsTable({
       value: tp("kaiokenValue"),
       text: tp("kaiokenText"),
       pct: 42,
+      simPreset: { multId: "kaioken20" as const, base: 3_000_000 },
       icon: <Flamme size={15} />,
       topBar: "from-red-500 to-rose-400",
       borderHover: "hover:border-red-400/45",
@@ -299,6 +368,7 @@ export function PowerLevelsTable({
       value: tp("ssj1Value"),
       text: tp("ssj1Text"),
       pct: 62,
+      simPreset: { multId: "ssj1" as const, base: 3_000_000 },
       icon: <Eclair size={15} />,
       topBar: "from-yellow-400 to-amber-300",
       borderHover: "hover:border-yellow-400/45",
@@ -315,6 +385,7 @@ export function PowerLevelsTable({
       value: tp("ssj23Value"),
       text: tp("ssj23Text"),
       pct: 92,
+      simPreset: { multId: "ssj3" as const, base: 3_000_000 },
       icon: <Etincelle size={15} />,
       topBar: "from-amber-300 via-yellow-200 to-orange-400",
       borderHover: "hover:border-amber-300/45",
@@ -331,6 +402,7 @@ export function PowerLevelsTable({
       value: tp("kiriValue"),
       text: tp("kiriText"),
       pct: 72,
+      simPreset: null,
       icon: <DragonRadar size={15} />,
       topBar: "from-purple-500 to-fuchsia-400",
       borderHover: "hover:border-purple-400/45",
@@ -411,15 +483,42 @@ export function PowerLevelsTable({
                 </div>
               </div>
 
-              <p className="relative mt-3 text-[11px] leading-relaxed text-white/65">{card.text}</p>
+              <div className="relative mt-3 space-y-2.5">
+                <p className="text-[11px] leading-relaxed text-white/65">{card.text}</p>
+                {card.simPreset && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      activateSimulatorPreset(card.simPreset.multId, card.simPreset.base)
+                    }
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/12 bg-black/50 px-2.5 py-1 font-scouter text-[10px] font-bold uppercase tracking-wider text-white/80 transition-colors hover:border-amber-400/55 hover:text-amber-200"
+                  >
+                    <Eclair size={11} aria-hidden />
+                    <span>{tp("simulator.tryCard")}</span>
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>
       </section>
 
+      {/* Interactive Canonical Multiplier Simulator */}
+      <PowerMultiplierSimulator
+        powers={powers}
+        baseBp={simBase}
+        multiplierId={simMultiplier}
+        onBaseChange={setSimBase}
+        onMultiplierChange={setSimMultiplier}
+        onInspectRow={setInspectedRow}
+      />
+
+      {/* Logarithmic Canonical Escalation Curve */}
+      <CanonicalEscalationChart powers={powers} onSelectRow={setInspectedRow} />
+
       {/* Filter & Search Console */}
       <div className="min-w-0 space-y-3.5 rounded-2xl border border-white/12 bg-zinc-950/85 p-4 shadow-md shadow-black/40 sm:p-5">
-        {/* Row 1: Full-width search + Canon segment + Sort */}
+        {/* Row 1: Full-width search + Canon segment + 3-mode Sort */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Recherche
@@ -484,20 +583,79 @@ export function PowerLevelsTable({
               })}
             </fieldset>
 
-            {/* Sort toggle */}
-            <button
-              type="button"
-              aria-pressed={sortBy === "asc"}
-              onClick={() => setSortBy(sortBy === "desc" ? "asc" : "desc")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/12 bg-black/55 px-3.5 py-2 font-scouter text-xs font-semibold text-white/85 transition-colors hover:border-dbz-orange/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
+            {/* 3-Mode Sort Selector */}
+            <fieldset
+              aria-label={tp("sortModeLabel")}
+              className="m-0 inline-flex min-h-11 items-center rounded-xl border border-white/12 bg-black/55 p-1"
             >
-              {tp("sort", { order: sortBy })}
-            </button>
+              {(
+                [
+                  { id: "desc", label: tp("sortDesc") },
+                  { id: "asc", label: tp("sortAsc") },
+                  { id: "chrono", label: tp("sortChrono") },
+                ] as const
+              ).map((opt) => {
+                const active = sortMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSortMode(opt.id)}
+                    className={`min-h-9 rounded-lg px-2.5 py-1.5 font-scouter text-xs font-semibold transition-all ${
+                      active
+                        ? "bg-dbz-orange/25 text-amber-200 ring-1 ring-dbz-orange/60"
+                        : "text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </fieldset>
           </div>
         </div>
 
-        {/* Row 2: Active source pills with real counts + live results counter */}
-        <div className="flex flex-col gap-3 border-t border-white/8 pt-3.5 sm:flex-row sm:items-start sm:justify-between">
+        {/* Row 2: Era / Saga quick pills */}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/8 pt-3">
+          <fieldset
+            aria-label={tp("eraFilterLabel")}
+            className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
+          >
+            {(["all", ...POWER_ERA_ORDER] as const).map((eraId) => {
+              const count = eraId === "all" ? powers.length : (eraCounts.get(eraId) ?? 0);
+              if (eraId !== "all" && count === 0) return null;
+              const isSelected = eraFilter === eraId;
+              return (
+                <button
+                  key={eraId}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setEraFilter(eraId)}
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all ${
+                    isSelected
+                      ? "border-emerald-400/75 bg-emerald-500/20 text-emerald-100"
+                      : "border-white/10 bg-black/45 text-white/70 hover:border-white/25 hover:text-white"
+                  }`}
+                >
+                  <span>{tp(`eras.${eraId}`)}</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-scouter text-[10px] tabular-nums ${
+                      isSelected
+                        ? "bg-emerald-400 text-black font-bold"
+                        : "bg-white/5 text-white/55"
+                    }`}
+                  >
+                    {format.number(count)}
+                  </span>
+                </button>
+              );
+            })}
+          </fieldset>
+        </div>
+
+        {/* Row 3: Active source pills with real counts + live results counter */}
+        <div className="flex flex-col gap-3 border-t border-white/8 pt-3 sm:flex-row sm:items-start sm:justify-between">
           <fieldset
             aria-label={tp("sourceFilterLabel")}
             className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
@@ -511,7 +669,7 @@ export function PowerLevelsTable({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSourceFilter(k)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${
                     isSelected
                       ? "border-dbz-orange bg-dbz-orange/20 text-white shadow-sm shadow-orange-950/40"
                       : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
@@ -520,7 +678,9 @@ export function PowerLevelsTable({
                   <span>{sourceLabel(k)}</span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 font-scouter text-[10px] tabular-nums ${
-                      isSelected ? "bg-dbz-orange text-black font-bold" : "bg-black/50 text-white/55"
+                      isSelected
+                        ? "bg-dbz-orange text-black font-bold"
+                        : "bg-black/50 text-white/55"
                     }`}
                   >
                     {format.number(count)}
@@ -560,46 +720,48 @@ export function PowerLevelsTable({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-white/10 bg-black/55 font-scouter text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">
-                <th scope="col" className="w-[27%] px-4 py-3.5">
+                <th scope="col" className="w-[24%] px-4 py-3.5">
                   {tp("colWarrior")}
                 </th>
-                <th scope="col" className="w-[14%] px-4 py-3.5">
+                <th scope="col" className="w-[13%] px-3 py-3.5">
                   {tp("colPeriod")}
                 </th>
-                <th scope="col" className="w-[19%] px-4 py-3.5 text-right">
+                <th scope="col" className="w-[18%] px-3 py-3.5 text-right">
                   {tp("colBattlePower")}
                 </th>
-                <th scope="col" className="w-[20%] px-4 py-3.5">
+                <th scope="col" className="w-[18%] px-3 py-3.5">
                   {tp("colDevice")}
                 </th>
-                <th scope="col" className="w-[20%] px-4 py-3.5">
+                <th scope="col" className="w-[17%] px-3 py-3.5">
                   {tp("colContext")}
+                </th>
+                <th scope="col" className="w-[10%] px-3 py-3.5 text-right">
+                  {tp("colActions")}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
               {filtered.map((p) => {
-                const isUnfathomable = /insondable/i.test(p.battle_power_display);
-                const isKiri = isKiriEntry(p);
+                const isUnfathomable = isUnfathomableReading(p);
+                const isKiri = isKiriReading(p);
                 const barPct = computeBarPct(p, isUnfathomable, isKiri);
                 const charHref = p.character_id
                   ? `/wiki/characters/${CHARACTER_CANONICAL_SLUGS[p.character_id] ?? p.character_id}`
                   : null;
+                const duelSlot = duelIds.indexOf(p.id) + 1;
 
                 return (
                   <tr
                     key={p.id}
                     id={`niveau-${p.id}`}
-                    className="group transition-colors hover:bg-white/[0.035]"
+                    className={`group transition-colors ${
+                      duelSlot > 0 ? "bg-emerald-500/[0.06]" : "hover:bg-white/[0.035]"
+                    }`}
                   >
                     {/* Warrior & Form */}
                     <td className="px-4 py-3.5 align-middle">
                       <div className="flex items-center gap-3">
-                        <WarriorPortrait
-                          row={p}
-                          isKiri={isKiri}
-                          isUnfathomable={isUnfathomable}
-                        />
+                        <WarriorPortrait row={p} isKiri={isKiri} isUnfathomable={isUnfathomable} />
                         <div className="min-w-0 flex-1">
                           {charHref && ouvert(charHref) ? (
                             <Link
@@ -623,14 +785,14 @@ export function PowerLevelsTable({
                     </td>
 
                     {/* Period / Saga */}
-                    <td className="px-4 py-3.5 align-middle">
+                    <td className="px-3 py-3.5 align-middle">
                       <span className="inline-block rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs leading-snug text-white/75">
                         {p.saga_name ?? tp("classicSaga")}
                       </span>
                     </td>
 
                     {/* Battle Power + Scouter Gauge */}
-                    <td className="px-4 py-3.5 align-middle text-right">
+                    <td className="px-3 py-3.5 align-middle text-right">
                       <div className="flex flex-col items-end gap-1.5">
                         {isUnfathomable ? (
                           <span className="inline-flex items-center rounded-full border border-fuchsia-400/45 bg-fuchsia-500/15 px-3 py-1 font-scouter text-xs font-bold whitespace-nowrap text-fuchsia-200">
@@ -645,14 +807,13 @@ export function PowerLevelsTable({
                         )}
                         {barPct > 0 && (
                           <div
-                            className="relative h-2 w-36 overflow-hidden rounded-full border border-white/10 bg-black/60"
+                            className="relative h-2 w-32 overflow-hidden rounded-full border border-white/10 bg-black/60"
                             title={scaleTitle(p, isUnfathomable, isKiri)}
                           >
                             <div
                               className={`h-full rounded-full transition-all ${powerBarGradient(p, isUnfathomable, isKiri)}`}
                               style={{ width: `${barPct.toFixed(1)}%` }}
                             />
-                            {/* Subtle scouter graduation ticks */}
                             <div
                               aria-hidden
                               className="pointer-events-none absolute inset-0 grid grid-cols-4 divide-x divide-black/45"
@@ -668,7 +829,7 @@ export function PowerLevelsTable({
                     </td>
 
                     {/* Device & Source */}
-                    <td className="px-4 py-3.5 align-middle">
+                    <td className="px-3 py-3.5 align-middle">
                       <div className="space-y-1.5">
                         <div className="text-xs font-semibold leading-snug text-white/90">
                           {p.scouter_device ?? tp("measure")}
@@ -700,7 +861,7 @@ export function PowerLevelsTable({
                     </td>
 
                     {/* Context & Quote */}
-                    <td className="px-4 py-3.5 align-middle">
+                    <td className="px-3 py-3.5 align-middle">
                       <div className="text-xs leading-relaxed text-white/75">
                         {p.notes ? (
                           <RichWikiText
@@ -711,6 +872,36 @@ export function PowerLevelsTable({
                         ) : (
                           "—"
                         )}
+                      </div>
+                    </td>
+
+                    {/* Scouter Actions (Compare + Inspect) */}
+                    <td className="px-3 py-3.5 align-middle text-right">
+                      <div className="flex flex-col items-end gap-1.5">
+                        <button
+                          type="button"
+                          aria-pressed={duelSlot > 0}
+                          aria-label={tp("compareAria", { name: p.character_name })}
+                          onClick={() => toggleDuel(p)}
+                          className={`inline-flex min-h-8 items-center justify-center rounded-lg border px-2.5 py-1 font-scouter text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                            duelSlot > 0
+                              ? "border-emerald-400 bg-emerald-500/25 text-emerald-100"
+                              : "border-white/12 bg-white/[0.03] text-white/75 hover:border-emerald-400/50 hover:text-emerald-200"
+                          }`}
+                        >
+                          {duelSlot > 0
+                            ? tp("comparePinned", { slot: duelSlot })
+                            : tp("compareBtn")}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={tp("inspectAria", { name: p.character_name })}
+                          onClick={() => setInspectedRow(p)}
+                          className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-white/10 bg-black/45 px-2.5 py-1 font-scouter text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap text-white/70 transition-colors hover:border-amber-400/50 hover:text-amber-200"
+                        >
+                          <Scouter size={11} aria-hidden />
+                          <span>{tp("inspectBtn")}</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -725,23 +916,31 @@ export function PowerLevelsTable({
         )}
       </section>
 
-      {/* Mobile & Tablet Scouter Cards (< lg) — zero horizontal overflow */}
-      <section aria-label={tp("tableLabel")} className="grid min-w-0 gap-3 sm:grid-cols-2 lg:hidden">
+      {/* Mobile & Tablet Scouter Cards (< lg) */}
+      <section
+        aria-label={tp("tableLabel")}
+        className="grid min-w-0 gap-3 sm:grid-cols-2 lg:hidden"
+      >
         {filtered.map((p) => {
-          const isUnfathomable = /insondable/i.test(p.battle_power_display);
-          const isKiri = isKiriEntry(p);
+          const isUnfathomable = isUnfathomableReading(p);
+          const isKiri = isKiriReading(p);
           const barPct = computeBarPct(p, isUnfathomable, isKiri);
           const charHref = p.character_id
             ? `/wiki/characters/${CHARACTER_CANONICAL_SLUGS[p.character_id] ?? p.character_id}`
             : null;
+          const duelSlot = duelIds.indexOf(p.id) + 1;
 
           return (
             <article
               key={p.id}
               id={`niveau-mobile-${p.id}`}
-              className="flex min-w-0 flex-col justify-between gap-3.5 rounded-2xl border border-white/12 bg-zinc-950/85 p-4"
+              className={`flex min-w-0 flex-col justify-between gap-3.5 rounded-2xl border p-4 ${
+                duelSlot > 0
+                  ? "border-emerald-400/55 bg-emerald-950/20"
+                  : "border-white/12 bg-zinc-950/85"
+              }`}
             >
-              {/* Card header: portrait + warrior + canon badge */}
+              {/* Card header */}
               <div className="flex min-w-0 items-start gap-3">
                 <WarriorPortrait row={p} isKiri={isKiri} isUnfathomable={isUnfathomable} />
                 <div className="min-w-0 flex-1">
@@ -844,6 +1043,32 @@ export function PowerLevelsTable({
                   </p>
                 )}
               </div>
+
+              {/* Card footer actions */}
+              <div className="flex items-center gap-2 border-t border-white/8 pt-2.5">
+                <button
+                  type="button"
+                  aria-pressed={duelSlot > 0}
+                  aria-label={tp("compareAria", { name: p.character_name })}
+                  onClick={() => toggleDuel(p)}
+                  className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-xl border px-3 py-1.5 font-scouter text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                    duelSlot > 0
+                      ? "border-emerald-400 bg-emerald-500/25 text-emerald-100"
+                      : "border-white/12 bg-white/[0.03] text-white/80 hover:border-emerald-400/50"
+                  }`}
+                >
+                  {duelSlot > 0 ? tp("comparePinned", { slot: duelSlot }) : tp("compareBtn")}
+                </button>
+                <button
+                  type="button"
+                  aria-label={tp("inspectAria", { name: p.character_name })}
+                  onClick={() => setInspectedRow(p)}
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-black/50 px-3 py-1.5 font-scouter text-[11px] font-semibold uppercase tracking-wider text-white/80 hover:border-amber-400/50 hover:text-amber-200"
+                >
+                  <Scouter size={12} aria-hidden />
+                  <span>{tp("inspectBtn")}</span>
+                </button>
+              </div>
             </article>
           );
         })}
@@ -854,6 +1079,27 @@ export function PowerLevelsTable({
           </div>
         )}
       </section>
+
+      {/* 1v1 Scouter Comparator Drawer */}
+      <PowerDuelDrawer
+        duelRows={duelRows}
+        onSwap={() => setDuelIds((prev) => (prev.length === 2 ? [prev[1], prev[0]] : prev))}
+        onRemove={(id) => setDuelIds((prev) => prev.filter((item) => item !== id))}
+        onClear={() => setDuelIds([])}
+        onInspect={setInspectedRow}
+      />
+
+      {/* Scouter Tactical Detail Modal */}
+      <ScouterDetailModal
+        row={inspectedRow}
+        allPowers={powers}
+        isPinned={inspectedRow ? duelIds.includes(inspectedRow.id) : false}
+        ouvert={ouvert}
+        sourceLabel={sourceLabel}
+        onClose={() => setInspectedRow(null)}
+        onSelectRow={setInspectedRow}
+        onToggleCompare={toggleDuel}
+      />
     </div>
   );
 }
