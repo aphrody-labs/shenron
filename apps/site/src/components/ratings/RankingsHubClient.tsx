@@ -229,8 +229,8 @@ const EXAM_SUBJECTS = [
   },
   {
     id: "mix",
-    title: "Examen Global (1 000 questions)",
-    questions: 1000,
+    title: "Examen Global (900 questions)",
+    questions: 900,
     difficulty: "Ultime",
     levelPct: 100,
     accent: "from-amber-400/30 to-rose-500/10 border-amber-300/65",

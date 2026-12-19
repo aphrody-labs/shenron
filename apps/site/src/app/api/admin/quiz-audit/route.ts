@@ -5,6 +5,7 @@ import {
   QUIZ_SUBJECTS,
   readQuizAuditOverview,
   readQuizPlayerInspection,
+  removeMemberWrongQuizAnswers,
   resetMemberQuizStats,
   resolveQuizQuestionReport,
   setMemberQuizAdminVerdict,
@@ -80,6 +81,15 @@ export async function POST(req: NextRequest) {
   ) {
     const ok = await resetMemberQuizStats(body.discordId.trim());
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
+  }
+
+  if (
+    body?.action === "remove_wrong_answers" &&
+    typeof body.discordId === "string" &&
+    body.discordId.trim()
+  ) {
+    const result = await removeMemberWrongQuizAnswers(body.discordId.trim());
+    return NextResponse.json(result, { status: result.ok ? 200 : 404 });
   }
 
   if (

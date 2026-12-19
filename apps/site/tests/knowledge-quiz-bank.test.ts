@@ -5,6 +5,7 @@ mock.module("server-only", () => ({}));
 mock.module("@/lib/db", () => ({ db: { execute: async () => [] } }));
 
 const {
+  isGeneralOnlyQuestion,
   KNOWLEDGE_QUIZ_BANK,
   KNOWLEDGE_QUIZ_BANK_CORE,
   KNOWLEDGE_QUIZ_MAP,
@@ -24,6 +25,7 @@ const {
   getQuizPool,
   parseKnowledgeStats,
   pickNextQuizQuestion,
+  stripWrongAnswersFromStats,
 } = await import("../src/lib/knowledge-quiz-db");
 
 function normalizeText(s: string): string {
@@ -38,8 +40,9 @@ function normalizeText(s: string): string {
 describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
   it("has the exact same number of playable questions (100) in every single one of the 9 subjects", () => {
     expect(KNOWLEDGE_QUIZ_BANK_CORE.length).toBe(100);
-    expect(KNOWLEDGE_QUIZ_BANK.length).toBe(1000);
+    expect(KNOWLEDGE_QUIZ_BANK.length).toBe(900);
     expect(Object.keys(KNOWLEDGE_QUIZ_MAP).length).toBe(KNOWLEDGE_QUIZ_BANK.length);
+    expect(KNOWLEDGE_QUIZ_BANK.filter(isGeneralOnlyQuestion).length).toBe(0);
 
     const perSubjectCounts = QUIZ_SUBJECT_IDS.map((subj) => KNOWLEDGE_QUIZ_SUBJECT_COUNTS[subj]);
     const uniqueCounts = new Set(perSubjectCounts);
@@ -262,15 +265,53 @@ describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
     expect(botReport.reasons.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("excludes series/collection giveaway questions when filtering by a specific matière", () => {
-    const dbgtPool = getQuizPool("mixed", "dbgt");
-    expect(dbgtPool.length).toBeGreaterThanOrEqual(80);
-    for (const q of dbgtPool) {
-      expect(q.question).not.toMatch(/^À quelle série animée Dragon Ball appartient/i);
-      expect(q.question).not.toMatch(/^Dans quelle série ou période de la licence se déroule/i);
-      expect(q.options[q.correctIndex]).not.toMatch(/^Dragon Ball GT$/i);
+  it("excludes series/collection giveaway questions when filtering by a specific matière and guarantees balanced difficulties + episode ranges", () => {
+    // Synthetic giveaway must still be detected by isGeneralOnlyQuestion
+    expect(
+      isGeneralOnlyQuestion({
+        id: "synthetic-giveaway",
+        difficulty: "easy",
+        category: "Chronologie & Sagas",
+        subject: "dbgt",
+        timeLimitSec: 15,
+        question: "À quelle série animée Dragon Ball appartient l'épisode test ?",
+        options: ["Dragon Ball", "Dragon Ball Z", "Dragon Ball GT", "Dragon Ball Super"],
+        correctIndex: 2,
+        explanation: "Test synthétique.",
+        source: "Test",
+      }),
+    ).toBe(true);
+
+    // Every subject must have balanced difficulties (easy, medium, hard, trap) and zero slop templates
+    const forbiddenRe =
+      /Quel numéro porte l'épisode|Quel intervenant officiel participe|À quelle collection officielle appartient|À quelle catégorie d'ouvrage officiel appartient|bibliothèque Dragon Ball FR|lignée évolutive|Super-compétences|Compétence ultime|Super attaques|arc cellulaire|Dans Dragon Ball Legends, quel est l'attribut élémentaire/i;
+
+    for (const subj of QUIZ_SUBJECT_IDS) {
+      const pool = getQuizPool("mixed", subj);
+      expect(pool.length).toBe(100);
+      const diffCounts = { easy: 0, medium: 0, hard: 0, trap: 0 };
+      for (const q of pool) {
+        diffCounts[q.difficulty]++;
+        const combined = `${q.question} ${q.options.join(" ")} ${q.explanation}`;
+        expect(combined).not.toMatch(forbiddenRe);
+        expect(q.explanation.trim()).toMatch(/[.!?»)]$/);
+      }
+      expect(diffCounts.easy).toBeGreaterThanOrEqual(22);
+      expect(diffCounts.medium).toBeGreaterThanOrEqual(30);
+      expect(diffCounts.hard).toBeGreaterThanOrEqual(18);
+      expect(diffCounts.trap).toBeGreaterThanOrEqual(12);
     }
-    // General mode ("all") still includes the full 5,000+ bank including series questions
+
+    // All 5 anime subjects must include event-in-episode-range questions instead of exact episode-title trivia
+    for (const animeSubj of ["db", "dbz", "dbs", "dbgt", "daima"] as const) {
+      const pool = getQuizPool("mixed", animeSubj);
+      const rangeCount = pool.filter((q) =>
+        /tranche d'épisodes|Épisodes \d+ à \d+/i.test(`${q.question} ${q.options.join(" ")}`),
+      ).length;
+      expect(rangeCount).toBeGreaterThanOrEqual(8);
+    }
+
+    // General mode ("all") includes the full curated 900-question bank
     const allPool = getQuizPool("mixed", "all");
     expect(allPool.length).toBe(KNOWLEDGE_QUIZ_BANK.length);
   });
@@ -309,5 +350,80 @@ describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
     // Clearing verdict lifts quarantine
     const cleared = parseKnowledgeStats({ ...f5Cheater, adminVerdict: "cleared" });
     expect(evaluateQuizSuspicion(cleared).quarantined).toBe(false);
+
+    // Stripping wrong answers preserves correct answers, unlocks wrong QIDs, and clears abandon/tab flags
+    const withErrors = parseKnowledgeStats({
+      totalAnswered: 3,
+      totalCorrect: 1,
+      weightedPoints: 1.5,
+      weightedPossible: 5.5,
+      answeredMonth: getQuizMonthKey(),
+      answeredIdsThisMonth: ["q001", "q002", "q003"],
+      seasonAnswered: 3,
+      seasonCorrect: 1,
+      seasonWeightedPoints: 1.5,
+      seasonWeightedPossible: 5.5,
+      tabSwitchCount: 1,
+      abandonedCount: 1,
+      subjects: {
+        ...emptySubjectsMap(),
+        db: { answered: 3, correct: 1, weightedPoints: 1.5, weightedPossible: 5.5, score10: 3.9 },
+      },
+      recentAnswers: [
+        {
+          qid: "q001",
+          subject: "db",
+          difficulty: "medium",
+          correct: true,
+          selectedIndex: 0,
+          correctIndex: 0,
+          responseTimeMs: 4000,
+          timeLimitSec: 12,
+          timedOut: false,
+          tabSwitched: false,
+          abandoned: false,
+          answeredAt: 1000,
+        },
+        {
+          qid: "q002",
+          subject: "db",
+          difficulty: "hard",
+          correct: false,
+          selectedIndex: -1,
+          correctIndex: 1,
+          responseTimeMs: 1500,
+          timeLimitSec: 10,
+          timedOut: true,
+          tabSwitched: true,
+          abandoned: false,
+          answeredAt: 2000,
+        },
+        {
+          qid: "q003",
+          subject: "db",
+          difficulty: "easy",
+          correct: false,
+          selectedIndex: -1,
+          correctIndex: 2,
+          responseTimeMs: 25000,
+          timeLimitSec: 15,
+          timedOut: true,
+          tabSwitched: false,
+          abandoned: true,
+          answeredAt: 3000,
+        },
+      ],
+    });
+    const stripped = stripWrongAnswersFromStats(withErrors);
+    expect(stripped.removedWrongCount).toBe(2);
+    expect(stripped.unlockedQids).toEqual(["q002", "q003"]);
+    expect(stripped.next.answeredIdsThisMonth).toEqual(["q001"]);
+    expect(stripped.next.totalAnswered).toBe(1);
+    expect(stripped.next.totalCorrect).toBe(1);
+    expect(stripped.next.subjects.db.answered).toBe(1);
+    expect(stripped.next.subjects.db.weightedPossible).toBe(1.5);
+    expect(stripped.next.abandonedCount).toBe(0);
+    expect(stripped.next.tabSwitchCount).toBe(0);
+    expect(stripped.next.recentAnswers.length).toBe(1);
   });
 });

@@ -22,11 +22,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10 | DBFR",
   description:
-    "1 000 questions triées et sourcées (100 par matière : DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, Jeux & SDBH, interviews, databooks), bulletin /10 et classements.",
+    "900 questions triées et sourcées (100 par matière : DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, Jeux & SDBH, interviews, databooks), bulletin /10 et classements.",
   ...ogMeta({
     title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
     description:
-      "1 000 questions vérifiées (100 par matière), 9 matières notées /10, moyenne générale et classements communautaires.",
+      "900 questions vérifiées (100 par matière), 9 matières notées /10, moyenne générale et classements communautaires.",
     canonical: "/quiz",
   }),
 };

@@ -1236,5 +1236,26 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "utf8",
     );
     expect(frozenRoute).toContain("clock_timestamp()");
+
+    // Quiz bank anti-slop guard: forbid exact episode-title-to-number guessing, interview-participant
+    // metadata prompts, DBFR library volume counts, broken scraped headers, and DB Legends attribute drills.
+    const quizCoreSrc = readFileSync(join(SITE_SRC, "lib", "knowledge-quiz-bank.ts"), "utf8");
+    const quizExtSrc = readFileSync(
+      join(SITE_SRC, "lib", "knowledge-quiz-bank-extended.json"),
+      "utf8",
+    );
+    const quizAllSrc = `${quizCoreSrc}\n${quizExtSrc}`;
+    for (const badPattern of [
+      "Quel numéro porte l'épisode",
+      "Quel intervenant officiel participe",
+      "bibliothèque Dragon Ball FR",
+      "lignée évolutive",
+      "Super-compétences",
+      "Compétence ultime",
+      "arc cellulaire",
+      "quel est l'attribut élémentaire de",
+    ]) {
+      expect(quizAllSrc).not.toContain(badPattern);
+    }
   });
 });

@@ -1499,6 +1499,125 @@ export async function readQuizPlayerInspection(discordId: string): Promise<{
   };
 }
 
+export function stripWrongAnswersFromStats(prev: MemberKnowledgeStats): {
+  next: MemberKnowledgeStats;
+  removedWrongCount: number;
+  unlockedQids: string[];
+} {
+  const wrongQids = new Set(prev.recentAnswers.filter((a) => !a.correct).map((a) => a.qid));
+  const keptAnswers = prev.recentAnswers.filter((a) => a.correct);
+
+  const subjects = emptySubjectsMap();
+  let evaluatedSubjectsCount = 0;
+  for (const s of QUIZ_SUBJECT_IDS) {
+    const st = prev.subjects[s] ?? emptySubjectStats();
+    const correct = Math.max(0, Math.min(st.answered, st.correct));
+    const wPts = Math.round(Math.max(0, st.weightedPoints) * 100) / 100;
+    const score10 =
+      correct > 0
+        ? computeSubjectScore10({
+            answered: correct,
+            weightedPoints: wPts,
+            weightedPossible: wPts,
+          })
+        : 0;
+    subjects[s] = {
+      answered: correct,
+      correct,
+      weightedPoints: wPts,
+      weightedPossible: wPts,
+      score10,
+    };
+    if (correct > 0) evaluatedSubjectsCount++;
+  }
+
+  const totalCorrect = Math.max(0, Math.min(prev.totalAnswered, prev.totalCorrect));
+  const removedWrongCount = Math.max(0, prev.totalAnswered - totalCorrect);
+  const weightedPoints = Math.round(Math.max(0, prev.weightedPoints) * 100) / 100;
+
+  const seasonCorrect = Math.max(0, Math.min(prev.seasonAnswered, prev.seasonCorrect));
+  const seasonWeightedPoints = Math.round(Math.max(0, prev.seasonWeightedPoints) * 100) / 100;
+  const seasonScore10 =
+    seasonCorrect > 0
+      ? computeSubjectScore10({
+          answered: seasonCorrect,
+          weightedPoints: seasonWeightedPoints,
+          weightedPossible: seasonWeightedPoints,
+        })
+      : 0;
+
+  const score10 =
+    totalCorrect > 0
+      ? computeKnowledgeScore10({
+          totalAnswered: totalCorrect,
+          weightedPoints,
+          weightedPossible: weightedPoints,
+          subjects,
+        })
+      : 0;
+
+  const unlockedQids: string[] = [];
+  const answeredIdsThisMonth = prev.answeredIdsThisMonth.filter((qid) => {
+    if (wrongQids.has(qid) || !KNOWLEDGE_QUIZ_MAP[qid]) {
+      unlockedQids.push(qid);
+      return false;
+    }
+    return true;
+  });
+
+  const next: MemberKnowledgeStats = {
+    ...prev,
+    score10,
+    bestScore10: Math.max(prev.bestScore10, score10),
+    totalAnswered: totalCorrect,
+    totalCorrect,
+    weightedPoints,
+    weightedPossible: weightedPoints,
+    subjects,
+    evaluatedSubjectsCount,
+    answeredIdsThisMonth,
+    seasonAnswered: seasonCorrect,
+    seasonCorrect,
+    seasonWeightedPoints,
+    seasonWeightedPossible: seasonWeightedPoints,
+    seasonScore10,
+    pendingQuestion: null,
+    tabSwitchCount: keptAnswers.filter((a) => a.tabSwitched).length,
+    abandonedCount: keptAnswers.filter((a) => a.abandoned).length,
+    fastCorrectCount: keptAnswers.filter(
+      (a) => a.correct && a.responseTimeMs > 0 && a.responseTimeMs < 1200,
+    ).length,
+    recentAnswers: keptAnswers,
+    updatedAt: Date.now(),
+  };
+
+  return { next, removedWrongCount, unlockedQids };
+}
+
+export async function removeMemberWrongQuizAnswers(discordId: string): Promise<{
+  ok: boolean;
+  removedWrongCount: number;
+  unlockedQids: string[];
+  stats: MemberKnowledgeStats | null;
+}> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
+      .catch(() => []),
+  );
+  if (!rows[0]) {
+    return { ok: false, removedWrongCount: 0, unlockedQids: [], stats: null };
+  }
+  const existing = parsePrefs(rows[0].prefs);
+  const prev = parseKnowledgeStats(existing.knowledgeQuiz);
+  const { next, removedWrongCount, unlockedQids } = stripWrongAnswersFromStats(prev);
+  await saveMemberKnowledgeStats(discordId, existing, next);
+  return { ok: true, removedWrongCount, unlockedQids, stats: next };
+}
+
 export async function resetMemberQuizStats(discordId: string): Promise<boolean> {
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
