@@ -25,6 +25,7 @@ const {
   getQuizPool,
   parseKnowledgeStats,
   pickNextQuizQuestion,
+  stripAbandonedAnswersFromStats,
   stripWrongAnswersFromStats,
 } = await import("../src/lib/knowledge-quiz-db");
 
@@ -425,5 +426,15 @@ describe("KNOWLEDGE_QUIZ_BANK balanced 9 matières & integrity", () => {
     expect(stripped.next.abandonedCount).toBe(0);
     expect(stripped.next.tabSwitchCount).toBe(0);
     expect(stripped.next.recentAnswers.length).toBe(1);
+
+    // Stripping only abandoned answers preserves genuine wrong answers while cancelling false abandons
+    const strippedAband = stripAbandonedAnswersFromStats(withErrors);
+    expect(strippedAband.removedAbandonedCount).toBe(1);
+    expect(strippedAband.unlockedQids).toEqual(["q003"]);
+    expect(strippedAband.next.answeredIdsThisMonth).toEqual(["q001", "q002"]);
+    expect(strippedAband.next.totalAnswered).toBe(2);
+    expect(strippedAband.next.totalCorrect).toBe(1);
+    expect(strippedAband.next.abandonedCount).toBe(0);
+    expect(strippedAband.next.recentAnswers.length).toBe(2);
   });
 });

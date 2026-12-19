@@ -1629,6 +1629,147 @@ export async function removeMemberWrongQuizAnswers(discordId: string): Promise<{
   return { ok: true, removedWrongCount, unlockedQids, stats: next };
 }
 
+export function stripAbandonedAnswersFromStats(prev: MemberKnowledgeStats): {
+  next: MemberKnowledgeStats;
+  removedAbandonedCount: number;
+  unlockedQids: string[];
+} {
+  const abandonedEntries = prev.recentAnswers.filter((a) => a.abandoned && !a.correct);
+  const abandonedQids = new Set(abandonedEntries.map((a) => a.qid));
+  const keptAnswers = prev.recentAnswers.filter((a) => !(a.abandoned && !a.correct));
+
+  const abandonedBySubj: Record<QuizSubject, { count: number; weight: number }> =
+    Object.fromEntries(QUIZ_SUBJECT_IDS.map((s) => [s, { count: 0, weight: 0 }])) as Record<
+      QuizSubject,
+      { count: number; weight: number }
+    >;
+  let totalRemovedWeight = 0;
+  for (const a of abandonedEntries) {
+    const w = difficultyWeight(a.difficulty);
+    abandonedBySubj[a.subject].count++;
+    abandonedBySubj[a.subject].weight =
+      Math.round((abandonedBySubj[a.subject].weight + w) * 100) / 100;
+    totalRemovedWeight = Math.round((totalRemovedWeight + w) * 100) / 100;
+  }
+
+  const subjects = emptySubjectsMap();
+  let evaluatedSubjectsCount = 0;
+  for (const s of QUIZ_SUBJECT_IDS) {
+    const st = prev.subjects[s] ?? emptySubjectStats();
+    const rem = abandonedBySubj[s];
+    const correct = Math.max(0, Math.min(st.answered, st.correct));
+    const answered = Math.max(correct, st.answered - rem.count);
+    const wPts = Math.round(Math.max(0, st.weightedPoints) * 100) / 100;
+    const wPoss = Math.round(Math.max(wPts, st.weightedPossible - rem.weight) * 100) / 100;
+    const score10 =
+      answered > 0
+        ? computeSubjectScore10({
+            answered,
+            weightedPoints: wPts,
+            weightedPossible: wPoss,
+          })
+        : 0;
+    subjects[s] = {
+      answered,
+      correct,
+      weightedPoints: wPts,
+      weightedPossible: wPoss,
+      score10,
+    };
+    if (answered > 0) evaluatedSubjectsCount++;
+  }
+
+  const removedAbandonedCount = abandonedEntries.length;
+  const totalCorrect = Math.max(0, Math.min(prev.totalAnswered, prev.totalCorrect));
+  const totalAnswered = Math.max(totalCorrect, prev.totalAnswered - removedAbandonedCount);
+  const weightedPoints = Math.round(Math.max(0, prev.weightedPoints) * 100) / 100;
+  const weightedPossible =
+    Math.round(Math.max(weightedPoints, prev.weightedPossible - totalRemovedWeight) * 100) / 100;
+
+  const seasonCorrect = Math.max(0, Math.min(prev.seasonAnswered, prev.seasonCorrect));
+  const seasonAnswered = Math.max(seasonCorrect, prev.seasonAnswered - removedAbandonedCount);
+  const seasonWeightedPoints = Math.round(Math.max(0, prev.seasonWeightedPoints) * 100) / 100;
+  const seasonWeightedPossible =
+    Math.round(
+      Math.max(seasonWeightedPoints, prev.seasonWeightedPossible - totalRemovedWeight) * 100,
+    ) / 100;
+  const seasonScore10 =
+    seasonAnswered > 0
+      ? computeSubjectScore10({
+          answered: seasonAnswered,
+          weightedPoints: seasonWeightedPoints,
+          weightedPossible: seasonWeightedPossible,
+        })
+      : 0;
+
+  const score10 =
+    totalAnswered > 0
+      ? computeKnowledgeScore10({
+          totalAnswered,
+          weightedPoints,
+          weightedPossible,
+          subjects,
+        })
+      : 0;
+
+  const unlockedQids: string[] = [];
+  const answeredIdsThisMonth = prev.answeredIdsThisMonth.filter((qid) => {
+    if (abandonedQids.has(qid) || !KNOWLEDGE_QUIZ_MAP[qid]) {
+      unlockedQids.push(qid);
+      return false;
+    }
+    return true;
+  });
+
+  const next: MemberKnowledgeStats = {
+    ...prev,
+    score10,
+    bestScore10: Math.max(prev.bestScore10, score10),
+    totalAnswered,
+    totalCorrect,
+    weightedPoints,
+    weightedPossible,
+    subjects,
+    evaluatedSubjectsCount,
+    answeredIdsThisMonth,
+    seasonAnswered,
+    seasonCorrect,
+    seasonWeightedPoints,
+    seasonWeightedPossible,
+    seasonScore10,
+    pendingQuestion: null,
+    abandonedCount: 0,
+    recentAnswers: keptAnswers,
+    updatedAt: Date.now(),
+  };
+
+  return { next, removedAbandonedCount, unlockedQids };
+}
+
+export async function removeMemberAbandonedQuizAnswers(discordId: string): Promise<{
+  ok: boolean;
+  removedAbandonedCount: number;
+  unlockedQids: string[];
+  stats: MemberKnowledgeStats | null;
+}> {
+  const identity = `d:${discordId}`;
+  const rows = toRows<{ prefs: unknown }>(
+    await db
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
+      .catch(() => []),
+  );
+  if (!rows[0]) {
+    return { ok: false, removedAbandonedCount: 0, unlockedQids: [], stats: null };
+  }
+  const existing = parsePrefs(rows[0].prefs);
+  const prev = parseKnowledgeStats(existing.knowledgeQuiz);
+  const { next, removedAbandonedCount, unlockedQids } = stripAbandonedAnswersFromStats(prev);
+  await saveMemberKnowledgeStats(discordId, existing, next);
+  return { ok: true, removedAbandonedCount, unlockedQids, stats: next };
+}
+
 export async function resetMemberQuizStats(discordId: string): Promise<boolean> {
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(

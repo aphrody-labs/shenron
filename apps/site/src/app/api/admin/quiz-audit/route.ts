@@ -5,6 +5,7 @@ import {
   QUIZ_SUBJECTS,
   readQuizAuditOverview,
   readQuizPlayerInspection,
+  removeMemberAbandonedQuizAnswers,
   removeMemberWrongQuizAnswers,
   resetMemberQuizStats,
   resolveQuizQuestionReport,
@@ -89,6 +90,15 @@ export async function POST(req: NextRequest) {
     body.discordId.trim()
   ) {
     const result = await removeMemberWrongQuizAnswers(body.discordId.trim());
+    return NextResponse.json(result, { status: result.ok ? 200 : 404 });
+  }
+
+  if (
+    body?.action === "remove_abandoned_answers" &&
+    typeof body.discordId === "string" &&
+    body.discordId.trim()
+  ) {
+    const result = await removeMemberAbandonedQuizAnswers(body.discordId.trim());
     return NextResponse.json(result, { status: result.ok ? 200 : 404 });
   }
 
