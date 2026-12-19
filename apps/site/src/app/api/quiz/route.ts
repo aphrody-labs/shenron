@@ -45,12 +45,14 @@ export async function GET(req: Request) {
 
   const session = await getSessionUser().catch(() => null);
   const authenticated = Boolean(session?.discordId);
-  const [leaderboard, stats] = authenticated
-    ? await Promise.all([
-        readKnowledgeLeaderboard(30, subject, scope).catch(() => []),
-        readMemberKnowledgeRating(session!.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS })),
-      ])
-    : [[], null];
+  const leaderboard = authenticated
+    ? await readKnowledgeLeaderboard(30, subject, scope).catch(() => [])
+    : [];
+  const stats = authenticated
+    ? await readMemberKnowledgeRating(session!.discordId).catch(() => ({
+        ...EMPTY_KNOWLEDGE_STATS,
+      }))
+    : null;
 
   return NextResponse.json({
     authenticated,
@@ -89,16 +91,14 @@ export async function POST(req: Request) {
       ? body.excludeIds.filter((x): x is string => typeof x === "string").slice(-6000)
       : [];
 
-    const [telemetry, memberStats] = await Promise.all([
-      readQuizGlobalTelemetry().catch(() => ({
-        disabledIds: [] as string[],
-        reports: [],
-        questionStats: {},
-      })),
-      session?.discordId
-        ? readMemberKnowledgeRating(session.discordId).catch(() => null)
-        : Promise.resolve(null),
-    ]);
+    const telemetry = await readQuizGlobalTelemetry().catch(() => ({
+      disabledIds: [] as string[],
+      reports: [],
+      questionStats: {},
+    }));
+    const memberStats = session?.discordId
+      ? await readMemberKnowledgeRating(session.discordId).catch(() => null)
+      : null;
 
     const serverAnswered = memberStats?.answeredIdsThisMonth ?? [];
     const pendingQid = memberStats?.pendingQuestion?.qid ? [memberStats.pendingQuestion.qid] : [];
@@ -192,7 +192,7 @@ export async function POST(req: Request) {
         tabSwitched,
       }).catch(() => null);
     }
-    void recordQuestionCommunityOutcome(q.id, isCorrect).catch(() => undefined);
+    await recordQuestionCommunityOutcome(q.id, isCorrect).catch(() => undefined);
 
     return NextResponse.json({
       ok: true,

@@ -37,12 +37,14 @@ export const metadata: Metadata = {
 export default async function CanonReplacedByQuizPage() {
   const session = await getSessionUser().catch(() => null);
   const authenticated = Boolean(session?.discordId);
-  const [leaderboard, stats] = authenticated
-    ? await Promise.all([
-        readKnowledgeLeaderboard(30, "all").catch(() => []),
-        readMemberKnowledgeRating(session!.discordId).catch(() => ({ ...EMPTY_KNOWLEDGE_STATS })),
-      ])
-    : [[], null];
+  const leaderboard = authenticated
+    ? await readKnowledgeLeaderboard(30, "all").catch(() => [])
+    : [];
+  const stats = authenticated
+    ? await readMemberKnowledgeRating(session!.discordId).catch(() => ({
+        ...EMPTY_KNOWLEDGE_STATS,
+      }))
+    : null;
 
   const subjects = QUIZ_SUBJECTS.map((s) => ({
     ...s,

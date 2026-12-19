@@ -639,7 +639,7 @@ export async function readQuizGlobalTelemetry(): Promise<QuizGlobalTelemetry> {
   const rows = toRows<{ prefs: unknown }>(
     await db
       .execute(
-        sql`SELECT prefs FROM public.user_preferences WHERE identity = ${TELEMETRY_IDENTITY} LIMIT 1`,
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${TELEMETRY_IDENTITY} LIMIT 1`,
       )
       .catch(() => []),
   );
@@ -836,7 +836,9 @@ export async function readMemberKnowledgeRating(discordId: string): Promise<Memb
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   const prefs = parsePrefs(rows[0]?.prefs);
@@ -1003,7 +1005,9 @@ export async function issuePendingQuizQuestion(
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   const existing = parsePrefs(rows[0]?.prefs);
@@ -1047,7 +1051,9 @@ export async function recordQuizAnswer(
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   const existing = parsePrefs(rows[0]?.prefs);
@@ -1065,7 +1071,9 @@ export async function recordCertifiedExamCompletion(
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   const existing = parsePrefs(rows[0]?.prefs);
@@ -1090,7 +1098,9 @@ export async function setMemberQuizAdminVerdict(
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   if (!rows[0]) return false;
@@ -1124,7 +1134,8 @@ export async function readKnowledgeLeaderboard(
           m.username,
           m.global_name,
           m.nickname,
-          m.avatar_hash
+          m.avatar_hash,
+          clock_timestamp() AS _fresh
         FROM public.user_preferences p
         LEFT JOIN bot.users u ON u.id = SUBSTRING(p.identity FROM 3)
         LEFT JOIN bot.discord_members m ON m.user_id = SUBSTRING(p.identity FROM 3)
@@ -1290,40 +1301,39 @@ export async function readQuizAuditOverview(limit = 150): Promise<{
     disabled: boolean;
   }>;
 }> {
-  const [rows, telemetry] = await Promise.all([
-    db
-      .execute(sql`
-        SELECT
-          SUBSTRING(p.identity FROM 3) AS discord_id,
-          p.prefs,
-          m.username,
-          m.global_name,
-          m.nickname,
-          m.avatar_hash
-        FROM public.user_preferences p
-        LEFT JOIN bot.discord_members m ON m.user_id = SUBSTRING(p.identity FROM 3)
-        WHERE p.identity LIKE 'd:%'
-          AND p.prefs ? 'knowledgeQuiz'
-          AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
-        LIMIT ${limit}
-      `)
-      .then((res) =>
-        toRows<{
-          discord_id: string;
-          prefs: unknown;
-          username?: string | null;
-          global_name?: string | null;
-          nickname?: string | null;
-          avatar_hash?: string | null;
-        }>(res),
-      )
-      .catch(() => []),
-    readQuizGlobalTelemetry().catch(() => ({
-      disabledIds: [],
-      reports: [],
-      questionStats: {},
-    })),
-  ]);
+  const rows = await db
+    .execute(sql`
+      SELECT
+        SUBSTRING(p.identity FROM 3) AS discord_id,
+        p.prefs,
+        m.username,
+        m.global_name,
+        m.nickname,
+        m.avatar_hash,
+        clock_timestamp() AS _fresh
+      FROM public.user_preferences p
+      LEFT JOIN bot.discord_members m ON m.user_id = SUBSTRING(p.identity FROM 3)
+      WHERE p.identity LIKE 'd:%'
+        AND p.prefs ? 'knowledgeQuiz'
+        AND COALESCE((p.prefs->'knowledgeQuiz'->>'totalAnswered')::int, 0) > 0
+      LIMIT ${limit}
+    `)
+    .then((res) =>
+      toRows<{
+        discord_id: string;
+        prefs: unknown;
+        username?: string | null;
+        global_name?: string | null;
+        nickname?: string | null;
+        avatar_hash?: string | null;
+      }>(res),
+    )
+    .catch(() => []);
+  const telemetry = await readQuizGlobalTelemetry().catch(() => ({
+    disabledIds: [],
+    reports: [],
+    questionStats: {},
+  }));
 
   let criticalCount = 0;
   let suspectCount = 0;
@@ -1452,7 +1462,8 @@ export async function readQuizPlayerInspection(discordId: string): Promise<{
           m.username,
           m.global_name,
           m.nickname,
-          m.avatar_hash
+          m.avatar_hash,
+          clock_timestamp() AS _fresh
         FROM public.user_preferences p
         LEFT JOIN bot.discord_members m ON m.user_id = ${discordId}
         WHERE p.identity = ${identity}
@@ -1622,7 +1633,9 @@ export async function resetMemberQuizStats(discordId: string): Promise<boolean> 
   const identity = `d:${discordId}`;
   const rows = toRows<{ prefs: unknown }>(
     await db
-      .execute(sql`SELECT prefs FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`)
+      .execute(
+        sql`SELECT prefs, clock_timestamp() AS _fresh FROM public.user_preferences WHERE identity = ${identity} LIMIT 1`,
+      )
       .catch(() => []),
   );
   if (!rows[0]) return false;

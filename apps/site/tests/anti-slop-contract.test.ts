@@ -1257,5 +1257,23 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     ]) {
       expect(quizAllSrc).not.toContain(badPattern);
     }
+
+    // Hyperdrive 60s read-cache guard for quiz: every SQL SELECT in knowledge-quiz-db.ts must
+    // include `clock_timestamp()` so rapid question-to-question writes never read a stale
+    // `pendingQuestion` and falsely penalize answered questions as abandoned; and quiz entrypoints
+    // must never fire concurrent Hyperdrive queries via `Promise.all`.
+    const quizDbSrc = readFileSync(join(SITE_SRC, "lib", "knowledge-quiz-db.ts"), "utf8");
+    const quizSelectBlocks = [...quizDbSrc.matchAll(/sql`([\s\S]*?)`/g)]
+      .map((m) => m[1]!)
+      .filter((q) => /\bSELECT\b/i.test(q));
+    expect(quizSelectBlocks.length).toBeGreaterThanOrEqual(10);
+    for (const block of quizSelectBlocks) {
+      expect(block).toContain("clock_timestamp()");
+    }
+    expect(quizDbSrc).not.toContain("Promise.all(");
+    const quizRouteSrc = readFileSync(join(SITE_SRC, "app", "api", "quiz", "route.ts"), "utf8");
+    expect(quizRouteSrc).not.toContain("Promise.all(");
+    const quizPageSrc = readFileSync(join(SITE_SRC, "app", "quiz", "page.tsx"), "utf8");
+    expect(quizPageSrc).not.toContain("Promise.all(");
   });
 });
