@@ -70,7 +70,7 @@ function TopEntryCard({
   if (!entry) return compact ? null : <PodiumEmpty rank={rank} href={board.def.browseHref} />;
   const text = entryText(entry);
 
-  const scorePct = Math.max(0, Math.min(100, Math.round((entry.average / 5) * 100)));
+  const scorePct = Math.max(0, Math.min(100, Math.round((entry.average / 10) * 100)));
 
   return (
     <PodiumCard rank={rank} href={entry.href}>
@@ -95,7 +95,7 @@ function TopEntryCard({
         {/* La moyenne est écrite, pas suggérée : elle est la raison du rang. */}
         <span className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-black/80 px-2.5 py-0.5 text-[0.75rem] font-extrabold tabular-nums text-amber-200 backdrop-blur-md">
           <Etoile className="h-3.5 w-3.5 fill-current text-amber-400" aria-hidden />
-          {entry.average.toFixed(1)}
+          {entry.average.toFixed(1)}/10
         </span>
       </div>
       <div className="space-y-1.5 bg-gradient-to-b from-dbz-card to-dbz-bg/95 p-3">
@@ -163,7 +163,7 @@ function TopRunnerUpRow({ entry }: { entry: CommunityTopBoard["entries"][number]
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
           <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
             <Etoile className="h-3.5 w-3.5 fill-current text-dbz-orange" aria-hidden />
-            {entry.average.toFixed(1)}
+            {entry.average.toFixed(1)}/10
           </span>
           <span className="text-[0.6875rem] font-medium text-white/65">
             <T
@@ -366,7 +366,7 @@ export function CommunityTops({
                     selected ? "bg-black/15 text-black" : "bg-amber-400/15 text-amber-200"
                   }`}
                 >
-                  ★ {b.entries[0]?.average.toFixed(1)}
+                  ★ {b.entries[0]?.average.toFixed(1)}/10
                 </span>
               )}
             </button>

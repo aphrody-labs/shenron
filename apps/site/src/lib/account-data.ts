@@ -26,6 +26,7 @@ import {
   wikiRevisions,
 } from "@/db/schema";
 import { db } from "@/lib/db";
+import { normalizeStoredScore } from "@/lib/ratings-rules";
 
 export type { AccountIdentity } from "@aphrody/shenron-db/repos/accounts";
 
@@ -84,6 +85,7 @@ export async function readAccountSummary(appUserId: string) {
       .select({
         id: siteRatings.id,
         createdAt: siteRatings.createdAt,
+        updatedAt: siteRatings.updatedAt,
         targetType: siteRatings.targetType,
         targetId: siteRatings.targetId,
         score: siteRatings.score,
@@ -108,7 +110,10 @@ export async function readAccountSummary(appUserId: string) {
     recent: {
       contributions: recentContributions,
       reports: recentReports,
-      ratings: recentRatings,
+      ratings: recentRatings.map((r) => ({
+        ...r,
+        score: normalizeStoredScore(r.score, r.updatedAt),
+      })),
     },
   };
 }
@@ -168,7 +173,10 @@ export async function readPublicProfileActivity(discordId: string) {
       contributions: contributionRows[0]?.value ?? 0,
       comments: commentRows[0]?.value ?? 0,
     },
-    recentRatings,
+    recentRatings: recentRatings.map((r) => ({
+      ...r,
+      score: normalizeStoredScore(r.score, r.updatedAt),
+    })),
     recentTierlists,
   };
 }
@@ -258,7 +266,10 @@ export async function readAccountData(identity: AccountIdentity) {
     preferences,
     activity: events,
     community: {
-      ratings,
+      ratings: ratings.map((r) => ({
+        ...r,
+        score: normalizeStoredScore(r.score, r.updatedAt),
+      })),
       tierlistVotes: votes,
       tierlists: userTierlists,
       posts: userPosts,

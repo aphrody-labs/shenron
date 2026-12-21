@@ -1,14 +1,15 @@
 /**
- * Règles de validation des notes — testées SUR LE CODE RÉEL.
- *
- * Ce fichier re-déclarait auparavant `isRatingTargetType` et `clampScore`
- * localement, faute de pouvoir importer `lib/ratings.ts` (marqué `server-only`,
- * donc rejeté par bun test). Il testait donc une copie : changer la vraie
- * implémentation ne pouvait pas le faire échouer. Les règles vivent désormais
- * dans `lib/ratings-rules.ts`, client-safe, et sont importées ici.
+ * Règles de validation des notes (/10 par demi-étoiles) — testées SUR LE CODE RÉEL.
  */
 import { describe, expect, test } from "bun:test";
-import { RATING_TARGET_TYPES, clampScore, isRatingTargetType } from "../src/lib/ratings-rules";
+import {
+  RATING_SCALE_10_CUTOVER_ISO,
+  RATING_TARGET_TYPES,
+  clampScore,
+  isRatingTargetType,
+  normalizeStoredScore,
+  ratingWriteTimestamp,
+} from "../src/lib/ratings-rules";
 
 const TYPES = RATING_TARGET_TYPES;
 
@@ -25,17 +26,44 @@ describe("rating target types", () => {
   });
 });
 
-describe("rating score", () => {
-  test("1..5 valides", () => {
+describe("rating score (1..10 half-star steps)", () => {
+  test("1..10 valides", () => {
     expect(clampScore(1)).toBe(1);
     expect(clampScore(5)).toBe(5);
-    expect(clampScore(3.4)).toBe(3);
-    expect(clampScore(3.6)).toBe(4);
+    expect(clampScore(9)).toBe(9);
+    expect(clampScore(10)).toBe(10);
+    expect(clampScore(7.4)).toBe(7);
+    expect(clampScore(7.6)).toBe(8);
   });
   test("hors plage / NaN → null", () => {
     expect(clampScore(0)).toBeNull();
-    expect(clampScore(6)).toBeNull();
+    expect(clampScore(11)).toBeNull();
     expect(clampScore(NaN)).toBeNull();
     expect(clampScore(Infinity)).toBeNull();
+  });
+});
+
+describe("lossless legacy 1..5 to 1..10 normalization", () => {
+  test("doubles legacy pre-cutover scores (1..5 -> 2..10)", () => {
+    const before = new Date("2026-12-20T12:00:00.000Z");
+    expect(normalizeStoredScore(1, before)).toBe(2);
+    expect(normalizeStoredScore(3, before)).toBe(6);
+    expect(normalizeStoredScore(4, before)).toBe(8);
+    expect(normalizeStoredScore(5, before)).toBe(10);
+  });
+
+  test("preserves post-cutover scores (1..10) verbatim, including 1..5 half-stars", () => {
+    const after = new Date("2026-12-22T00:00:00.000Z");
+    expect(normalizeStoredScore(1, after)).toBe(1);
+    expect(normalizeStoredScore(3, after)).toBe(3);
+    expect(normalizeStoredScore(5, after)).toBe(5);
+    expect(normalizeStoredScore(9, after)).toBe(9);
+    expect(normalizeStoredScore(10, after)).toBe(10);
+  });
+
+  test("ratingWriteTimestamp is always strictly after cutover", () => {
+    expect(ratingWriteTimestamp().getTime()).toBeGreaterThan(
+      Date.parse(RATING_SCALE_10_CUTOVER_ISO),
+    );
   });
 });

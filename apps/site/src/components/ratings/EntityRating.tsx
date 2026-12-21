@@ -234,7 +234,7 @@ export function EntityRatingSummary({
         <>
           <Stars value={summary.average} size="sm" label={t("average")} />
           <span className="text-sm font-bold tabular-nums text-foreground">
-            {summary.average.toFixed(1)}
+            {summary.average.toFixed(1)}/10
           </span>
           <span className="text-[0.75rem] tabular-nums text-muted-foreground">
             {t("count", { count: summary.count })}
@@ -315,7 +315,7 @@ export function EntityRating({
 
   async function submit(score: number, comment: string) {
     if (saving) return;
-    if (score < 1 || score > 5) {
+    if (score < 1 || score > 10) {
       setSaveErr(t("errorScore"));
       return;
     }
@@ -516,9 +516,13 @@ export function EntityRating({
                     }}
                     label={t("yourRating")}
                   />
-                  {draftScore > 0 && (
-                    <span className="text-[13px] tabular-nums text-muted-foreground">
-                      {draftScore}/5
+                  {(hover ?? draftScore) > 0 && (
+                    <span
+                      className={`text-[13px] font-bold tabular-nums ${
+                        hover != null ? "text-primary" : "text-muted-foreground"
+                      }`}
+                    >
+                      {hover ?? draftScore}/10
                     </span>
                   )}
                 </div>
@@ -619,6 +623,9 @@ export function EntityRating({
                             </p>
                             <div className="flex items-center gap-2">
                               <Stars value={c.score} size="sm" />
+                              <span className="text-[11px] font-semibold tabular-nums text-foreground/80">
+                                {c.score}/10
+                              </span>
                               <span className="text-[11px] text-muted-foreground">
                                 <TDate value={c.updatedAt} />
                               </span>
@@ -697,7 +704,7 @@ export function AggregateRatingBanner({
       <div>
         <p className="font-display text-lg font-bold tabular-nums leading-none text-foreground">
           {count > 0 ? average.toFixed(1) : "—"}
-          <span className="text-sm font-normal text-muted-foreground"> / 5</span>
+          <span className="text-sm font-normal text-muted-foreground"> / 10</span>
         </p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
           {count > 0 ? t("arcsCount", { count }) : t("arcsNone")}

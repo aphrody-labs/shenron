@@ -847,7 +847,7 @@
       "proposal": "Proposition wiki",
       "reportOn": "Signalement sur {label}",
       "report": "Signalement envoyé",
-      "rating": "Note {score}/5"
+      "rating": "Note {score}/10"
     },
     "status": {
       "pending": "En attente",
@@ -4409,8 +4409,9 @@
     },
     "stars": {
       "label": "Note",
-      "valueLabel": "{label} : {value} sur 5",
+      "valueLabel": "{label} : {value} sur 10",
       "star": "{count, plural, one {# étoile} other {# étoiles}}",
+      "scoreOutOfTen": "{score} sur 10",
       "notRated": "Pas encore noté",
       "ratingCount": "{count, plural, one {# note} other {# notes}}"
     },
@@ -5257,7 +5258,7 @@
         "worksTitle": "Podiums des œuvres",
         "worksStandfirst": "Épisodes, films, jeux et arcs, série par série. Une place libre se prend en notant.",
         "ctaTitle": "Fais monter tes favoris",
-        "ctaText": "Connecte-toi avec Discord, ouvre une fiche épisode, film ou jeu, et donne ta note de 1 à 5 étoiles. Chaque vote compte.",
+        "ctaText": "Connecte-toi avec Discord, ouvre une fiche épisode, film ou jeu, et donne ta note sur 10 par demi-étoiles. Chaque vote compte.",
         "rateEpisode": "Noter un épisode",
         "rateMovie": "Noter un film",
         "rateGame": "Noter un jeu"
@@ -5349,7 +5350,7 @@
         "arcOrderJa": "Arc · ordre {order} · {nameJa}",
         "arc": "Arc narratif"
       },
-      "rankBadgeDetail": "{board} : {average} sur 5, {count, plural, one {# note} other {# notes}}"
+      "rankBadgeDetail": "{board} : {average} sur 10, {count, plural, one {# note} other {# notes}}"
     },
     "ratings": {
       "loadError": "Impossible de charger les notes.",
@@ -5360,7 +5361,7 @@
       "tablistLabel": "Notes et avis",
       "reviewsTab": "Avis",
       "heading": "Notes de la communauté",
-      "intro": "Note {target, select, game {ce jeu} arc {cet arc} other {cette fiche}} sur 5 étoiles. Commentaire facultatif — les avis s'affichent dans l'onglet voisin.",
+      "intro": "Note {target, select, game {ce jeu} arc {cet arc} other {cette fiche}} sur 10 (par demi-étoiles). Commentaire facultatif — les avis s'affichent dans l'onglet voisin.",
       "yourRating": "Ta note",
       "commentLabel": "Commentaire <optional>(optionnel)</optional>",
       "commentPlaceholder": "Un avis court…",
@@ -5375,7 +5376,7 @@
       "deleteMine": "Supprimer mon avis",
       "noCommentsYet": "Des notes sans commentaire pour l'instant — sois le premier à laisser un avis dans l'onglet <strong>Noter</strong>.",
       "noReviews": "Aucun avis pour l'instant. Ouvre l'onglet <tab>Noter</tab> pour lancer le classement.",
-      "errorScore": "Choisis une note entre 1 et 5 étoiles.",
+      "errorScore": "Choisis une note entre 1 et 10 (demi-étoiles).",
       "errorSignIn": "Connecte-toi avec Discord pour noter.",
       "errorRateLimit": "Trop de notes d'affilée. Réessaie dans un moment.",
       "errorTooLong": "Commentaire trop long.",

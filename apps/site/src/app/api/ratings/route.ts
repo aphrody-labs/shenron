@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 const postSchema = z.object({
   type: z.string(),
   id: z.string().min(1).max(64),
-  score: z.number().int().min(1).max(5),
+  score: z.number().int().min(1).max(10),
   // undefined = ne pas toucher ; null/"" = effacer
   comment: z.string().max(RATING_COMMENT_MAX).nullish(),
 });

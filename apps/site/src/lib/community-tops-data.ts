@@ -29,6 +29,7 @@ import {
   getAllExternalReferenceRatings,
   type ExternalRatingKind,
 } from "@/lib/external-ratings";
+import { NORMALIZED_SCORE_SQL } from "@/lib/ratings";
 
 type AggRow = {
   targetId: string;
@@ -44,7 +45,7 @@ async function ratingAggs(
   const rows = await db
     .select({
       targetId: siteRatings.targetId,
-      average: sql<string>`avg(${siteRatings.score})::float8`,
+      average: sql<string>`avg(${NORMALIZED_SCORE_SQL})::float8`,
       count: sql<string>`count(*)::int`,
     })
     .from(siteRatings)
@@ -270,9 +271,9 @@ function mergeExternalFallbacks(
     const weight = externalReferenceWeight(ref.votes);
     merged.set(targetId, {
       targetId,
-      average: ref.score5,
+      average: ref.score10,
       count: 0,
-      bayes: bayesianScore(ref.score5, weight),
+      bayes: bayesianScore(ref.score10, weight),
       reference: {
         source: ref.source,
         score10: ref.score10,
@@ -382,7 +383,7 @@ async function loadCommunityTops(
  */
 export const getCommunityTops = unstable_cache(
   () => loadCommunityTops(0, true),
-  ["community-tops-v5"],
+  ["community-tops-v6"],
   {
     revalidate: 300,
     tags: ["community-tops"],
@@ -424,7 +425,7 @@ export async function getCommunityRankFor(
  */
 export const getHomeCommunityTops = unstable_cache(
   () => loadCommunityTops(HOME_TOPS_MIN_ENTRY_VOTES, false),
-  ["community-tops-home-v3"],
+  ["community-tops-home-v4"],
   { revalidate: 300, tags: ["community-tops"] },
 );
 
@@ -476,7 +477,7 @@ async function loadAllRankedWorks(): Promise<AllRankedWorksSnapshot> {
   }
 }
 
-const getAllRankedWorks = unstable_cache(() => loadAllRankedWorks(), ["community-tops-all-v1"], {
+const getAllRankedWorks = unstable_cache(() => loadAllRankedWorks(), ["community-tops-all-v2"], {
   revalidate: 300,
   tags: ["community-tops"],
 });

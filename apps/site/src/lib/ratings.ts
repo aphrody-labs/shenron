@@ -20,8 +20,17 @@ import { siteRatings, users, type RatingTargetType, type SiteRating } from "@/db
 import type { RatingSummaryBase as RatingSummary } from "@aphrody/shenron-api/contract";
 export { RATING_COMMENT_MAX, isRatingTargetType, type RatingTargetType } from "@/lib/ratings-rules";
 
-import { RATING_COMMENT_MAX, clampScore } from "@/lib/ratings-rules";
+import {
+  RATING_COMMENT_MAX,
+  RATING_SCALE_10_CUTOVER_ISO,
+  clampScore,
+  normalizeStoredScore,
+  ratingWriteTimestamp,
+} from "@/lib/ratings-rules";
 import { getExternalReferenceRating, type ExternalReferenceRating } from "@/lib/external-ratings";
+
+/** SQL expression converting legacy pre-cutover 1..5 scores to 1..10 losslessly. */
+export const NORMALIZED_SCORE_SQL = sql<number>`CASE WHEN ${siteRatings.updatedAt} < ${RATING_SCALE_10_CUTOVER_ISO}::timestamp AND ${siteRatings.score} <= 5 THEN ${siteRatings.score} * 2 ELSE ${siteRatings.score} END`;
 
 export type { RatingSummary };
 
@@ -61,21 +70,21 @@ function emptySummary(): RatingSummary {
 function rowToMine(r: SiteRating): UserRating {
   return {
     id: r.id,
-    score: r.score,
+    score: normalizeStoredScore(r.score, r.updatedAt),
     comment: r.comment,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };
 }
 
-/** Moyenne + count pour une entité. */
+/** Moyenne + count pour une entité (échelle /10). */
 async function getRatingSummary(
   targetType: RatingTargetType,
   targetId: string,
 ): Promise<RatingSummary> {
   const [row] = await db
     .select({
-      average: avg(siteRatings.score),
+      average: avg(NORMALIZED_SCORE_SQL),
       count: count(),
     })
     .from(siteRatings)
@@ -88,7 +97,7 @@ async function getRatingSummary(
 }
 
 /**
- * Résumés pour une liste d'ids (grille jeux, etc.).
+ * Résumés pour une liste d'ids (grille jeux, etc.) — échelle /10.
  * Retourne une Map targetId → summary (ids sans note absents de la map).
  */
 export async function getRatingSummaries(
@@ -101,7 +110,7 @@ export async function getRatingSummaries(
   const rows = await db
     .select({
       targetId: siteRatings.targetId,
-      average: avg(siteRatings.score),
+      average: avg(NORMALIZED_SCORE_SQL),
       count: count(),
     })
     .from(siteRatings)
@@ -120,7 +129,7 @@ export async function getRatingSummaries(
 }
 
 /**
- * Agrégat multi-cibles (ex. moyenne d'une saga = toutes les notes de ses arcs).
+ * Agrégat multi-cibles (ex. moyenne d'une saga = toutes les notes de ses arcs, échelle /10).
  */
 export async function getAggregateSummary(
   targetType: RatingTargetType,
@@ -130,7 +139,7 @@ export async function getAggregateSummary(
 
   const [row] = await db
     .select({
-      average: avg(siteRatings.score),
+      average: avg(NORMALIZED_SCORE_SQL),
       count: count(),
     })
     .from(siteRatings)
@@ -178,7 +187,7 @@ async function listRatingComments(
 
   return rows.map((r) => ({
     id: r.id,
-    score: r.score,
+    score: normalizeStoredScore(r.score, r.updatedAt),
     comment: (r.comment ?? "").trim(),
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
@@ -248,7 +257,7 @@ export async function upsertRating(opts: {
     commentValue = t.length === 0 ? null : t;
   }
 
-  const now = new Date();
+  const now = ratingWriteTimestamp();
   // Écriture atomique sur la contrainte `site_ratings_target_user_unique`.
   // La forme précédente lisait la note existante puis choisissait entre UPDATE
   // et INSERT : deux clics rapprochés (ou deux onglets) passaient tous deux par
@@ -294,13 +303,14 @@ export async function deleteRating(id: string): Promise<{
   return { deleted: row };
 }
 
-/** Efface seulement le commentaire d'une note (garde le score). Admin ou auteur. */
+/** Efface seulement le commentaire d'une note (garde le score normalisé /10). Admin ou auteur. */
 export async function clearRatingComment(id: string): Promise<SiteRating | null> {
   const [row] = await db.select().from(siteRatings).where(eq(siteRatings.id, id)).limit(1);
   if (!row) return null;
+  const normalizedScore = normalizeStoredScore(row.score, row.updatedAt);
   const [updated] = await db
     .update(siteRatings)
-    .set({ comment: null, updatedAt: new Date() })
+    .set({ score: normalizedScore, comment: null, updatedAt: ratingWriteTimestamp() })
     .where(eq(siteRatings.id, id))
     .returning();
   return updated ?? null;

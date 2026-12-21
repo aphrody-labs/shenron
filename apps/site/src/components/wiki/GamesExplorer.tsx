@@ -320,10 +320,10 @@ export function GamesExplorer({
                           {rating && rating.count > 0 ? (
                             <span className={styles.ratingPill}>
                               <Star size={11} aria-hidden="true" />
-                              {new Intl.NumberFormat(locale, {
+                              {`${new Intl.NumberFormat(locale, {
                                 maximumFractionDigits: 1,
                                 minimumFractionDigits: 1,
-                              }).format(rating.average)}
+                              }).format(rating.average)}/10`}
                             </span>
                           ) : (
                             <span className={styles.unratedPill}>{t("noRating")}</span>

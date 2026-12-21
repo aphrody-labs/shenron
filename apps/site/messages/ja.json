@@ -847,7 +847,7 @@
       "proposal": "Wikiへの提案",
       "reportOn": "{label}についての報告",
       "report": "報告を送信しました",
-      "rating": "評価 {score}/5"
+      "rating": "評価 {score}/10"
     },
     "status": {
       "pending": "保留中",
@@ -4409,8 +4409,9 @@
     },
     "stars": {
       "label": "評価",
-      "valueLabel": "{label}：5点中{value}点",
+      "valueLabel": "{label}：10点中{value}点",
       "star": "{count, plural, other {星#つ}}",
+      "scoreOutOfTen": "10点中{score}点",
       "notRated": "まだ評価されていません",
       "ratingCount": "{count, plural, other {#件の評価}}"
     },
@@ -5257,7 +5258,7 @@
         "worksTitle": "作品の表彰台",
         "worksStandfirst": "エピソード、映画、ゲーム、編をシリーズごとに。空いている枠は評価して手に入れよう。",
         "ctaTitle": "お気に入りを押し上げよう",
-        "ctaText": "Discordでログインし、エピソード、映画、ゲームのページを開いて、星1〜5で評価しよう。すべての一票が大切です。",
+        "ctaText": "Discordでログインし、エピソード、映画、ゲームのページを開いて、半星刻みの10点満点で評価しよう。すべての一票が大切です。",
         "rateEpisode": "エピソードを評価",
         "rateMovie": "映画を評価",
         "rateGame": "ゲームを評価"
@@ -5349,7 +5350,7 @@
         "arcOrderJa": "編 · {order}番目 · {nameJa}",
         "arc": "編"
       },
-      "rankBadgeDetail": "{board}：5点中{average}、{count, plural, other {#件の評価}}"
+      "rankBadgeDetail": "{board}：10点中{average}、{count, plural, other {#件の評価}}"
     },
     "ratings": {
       "loadError": "評価を読み込めませんでした。",
@@ -5360,7 +5361,7 @@
       "tablistLabel": "評価とレビュー",
       "reviewsTab": "レビュー",
       "heading": "コミュニティの評価",
-      "intro": "{target, select, game {このゲーム} arc {このアーク} other {このページ}}を5つ星で評価しよう。コメントは任意です。レビューは隣のタブに表示されます。",
+      "intro": "{target, select, game {このゲーム} arc {このアーク} other {このページ}}を半星刻みの10点満点で評価しよう。コメントは任意です。レビューは隣のタブに表示されます。",
       "yourRating": "あなたの評価",
       "commentLabel": "コメント <optional>（任意）</optional>",
       "commentPlaceholder": "短いレビュー…",
@@ -5375,7 +5376,7 @@
       "deleteMine": "自分のレビューを削除",
       "noCommentsYet": "まだコメント付きの評価はありません。<strong>評価する</strong>タブで最初のレビューを書こう。",
       "noReviews": "まだレビューはありません。<tab>評価する</tab>タブを開いてランキングを始めよう。",
-      "errorScore": "1〜5の星で評価を選んでください。",
+      "errorScore": "1〜10（半星刻み）で評価を選んでください。",
       "errorSignIn": "評価するにはDiscordでログインしてください。",
       "errorRateLimit": "評価の連続投稿が多すぎます。しばらくしてから再試行してください。",
       "errorTooLong": "コメントが長すぎます。",

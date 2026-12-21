@@ -19,6 +19,8 @@ import { contentComments, siteRatings, users, type RatingTargetType } from "@/db
 import { botArcs, botEpisodes, botGames, botMovies } from "@/db/bot-schema";
 import { HIDDEN_COMMENT_BODY, type SocialKind } from "@/lib/social-shared";
 import { detectCheatSignals, type CheatSignal } from "@/lib/contributors-rules";
+import { NORMALIZED_SCORE_SQL } from "@/lib/ratings";
+import { normalizeStoredScore } from "@/lib/ratings-rules";
 
 // Règles pures (signaux d'intégrité) : hors de ce module parce que `server-only`
 // les rendrait intestables — même découpage que `ratings` / `ratings-rules`.
@@ -344,7 +346,7 @@ export async function getMemberContributions(
       .select({
         ratings: sql<number>`count(*)::int`,
         written: sql<number>`count(*) filter (where ${siteRatings.comment} is not null and length(trim(${siteRatings.comment})) > 0)::int`,
-        average: sql<string>`coalesce(avg(${siteRatings.score}), 0)::float8`,
+        average: sql<string>`coalesce(avg(${NORMALIZED_SCORE_SQL}), 0)::float8`,
       })
       .from(siteRatings)
       .where(eq(siteRatings.userId, member.id)),
@@ -360,7 +362,7 @@ export async function getMemberContributions(
       id: r.id,
       targetType: r.targetType as RatingTargetType,
       targetId: r.targetId,
-      score: r.score,
+      score: normalizeStoredScore(r.score, r.updatedAt),
       comment: r.comment,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),

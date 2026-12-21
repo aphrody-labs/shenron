@@ -833,7 +833,7 @@ export function RankingsHubClient({
                     const st = PODIUM_STYLES[pos];
                     const orderClass =
                       pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
-                    const pct = Math.min(100, Math.round((entry.average / 5) * 100));
+                    const pct = Math.min(100, Math.round((entry.average / 10) * 100));
 
                     return (
                       <div
@@ -878,7 +878,7 @@ export function RankingsHubClient({
                               {st.label}
                             </span>
                             <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/65 bg-black/85 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg tabular-nums">
-                              ★ {entry.average.toFixed(2)}
+                              ★ {entry.average.toFixed(1)}/10
                             </span>
                             {entry.reference && (
                               <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[10px] font-black text-black shadow-md tabular-nums">
@@ -975,7 +975,7 @@ export function RankingsHubClient({
                 {worksListEntries.length > 0 && (
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                     {worksListEntries.map((entry) => {
-                      const pct = Math.min(100, Math.round((entry.average / 5) * 100));
+                      const pct = Math.min(100, Math.round((entry.average / 10) * 100));
                       const rankTone =
                         entry.rank <= 10
                           ? "border-amber-400/45 bg-amber-400/12 text-amber-200"
@@ -1044,7 +1044,7 @@ export function RankingsHubClient({
                             ) : (
                               <>
                                 <span className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-xs font-black text-amber-200">
-                                  ★ {entry.average.toFixed(2)}
+                                  ★ {entry.average.toFixed(1)}/10
                                 </span>
                                 <span className="font-mono text-[10px] font-semibold text-amber-200/75">
                                   {entry.count} {tUi("vote_1embaz2")}

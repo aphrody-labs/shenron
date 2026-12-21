@@ -387,7 +387,7 @@ export default async function SagaPage({ params }: { params: Promise<{ slug: str
                       if (!r || r.count <= 0) return null;
                       return (
                         <p className="mt-2 text-[12px] font-display font-semibold text-dbz-orange">
-                          ★ {r.average.toFixed(1)}{" "}
+                          ★ {r.average.toFixed(1)}/10{" "}
                           <span className="text-white/50 font-normal">({r.count})</span>
                         </p>
                       );

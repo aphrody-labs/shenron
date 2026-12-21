@@ -2118,7 +2118,7 @@ pub async fn handle_get_ratings(
     if let Ok(client) = state.store.pg_client().await
         && let Ok(row) = client
             .query_one(
-                "SELECT count(*)::bigint, coalesce(avg(score)::float8, 0.0) \
+                "SELECT count(*)::bigint, coalesce(avg(CASE WHEN \"updatedAt\" < '2026-12-21T13:55:00.000Z'::timestamp AND score <= 5 THEN score * 2 ELSE score END)::float8, 0.0) \
                  FROM public.site_ratings WHERE \"targetType\" = $1 AND \"targetId\" = $2",
                 &[&target_type, &target_id],
             )
@@ -2152,11 +2152,11 @@ pub async fn handle_post_ratings(
         );
     }
     let score = body.get("score").and_then(Value::as_i64).unwrap_or(0);
-    if !(1..=5).contains(&score) {
+    if !(1..=10).contains(&score) {
         return bad_request_json(
             "Invalid rating score",
             "invalid_score",
-            "Score must be an integer between 1 and 5.",
+            "Score must be an integer between 1 and 10.",
         );
     }
     let user_id = body

@@ -1427,7 +1427,7 @@ function SiteActivity({
                       <span>
                         <T k={ratingKey(rating.targetType)} />
                       </span>
-                      <strong className="text-dbz-orange">{rating.score}/5</strong>
+                      <strong className="text-dbz-orange">{rating.score}/10</strong>
                     </Link>
                   </li>
                 ))}

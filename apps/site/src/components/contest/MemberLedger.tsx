@@ -43,7 +43,7 @@ function Score({ score }: { score: number }) {
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <Stars value={score} size="sm" />
       <span aria-hidden className="text-[0.75rem] font-bold tabular-nums text-white/70">
-        {score}/5
+        {score}/10
       </span>
     </span>
   );
@@ -126,7 +126,7 @@ export function MemberLedger({
             {counts.ratingComments} <T k="profile.ledgerWritten" />
           </li>
           <li>
-            <T k="profile.ledgerAverage" /> {counts.averageScore}/5
+            <T k="profile.ledgerAverage" /> {counts.averageScore}/10
           </li>
         </ul>
       </div>

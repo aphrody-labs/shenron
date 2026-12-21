@@ -6,9 +6,9 @@
 
 export const COMMUNITY_TOP_LIMIT = 10;
 
-/** Confiance bayésienne : lisse les moyennes avec peu de votes. */
+/** Confiance bayésienne (échelle /10) : lisse les moyennes avec peu de votes. */
 const COMMUNITY_TOP_PRIOR_VOTES = 2;
-const COMMUNITY_TOP_PRIOR_MEAN = 3.5;
+const COMMUNITY_TOP_PRIOR_MEAN = 7.0;
 
 export type CommunityTopKind = "episode" | "movie" | "game" | "arc";
 export type CommunityTopBoardKind = CommunityTopKind | "global";

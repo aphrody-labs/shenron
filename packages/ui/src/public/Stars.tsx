@@ -1,19 +1,20 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- behavior-preserving legacy pattern, reviewed */
 /**
- * Affichage / saisie d'étoiles 1–5 (SVG). Présentation pure + mode interactif.
+ * Affichage / saisie d'étoiles sur 10 par demi-étoiles (5 étoiles SVG).
+ * Présentation pure + mode interactif (1 = 0,5 ★ … 10 = 5 ★).
  */
 "use client";
 
 import { useTranslations } from "use-intl";
 
 type StarsProps = {
-  /** Valeur 0–5 (peut être fractionnaire pour la moyenne). */
+  /** Score on the 0–10 scale (fractional averages supported; 5 full stars = 10/10). */
   value: number;
   /** Taille visuelle. */
   size?: "sm" | "md" | "lg";
-  /** Si true, les étoiles sont cliquables. */
+  /** Si true, chaque demi-étoile (1..10) est cliquable. */
   interactive?: boolean;
-  /** Hover preview (0–5). */
+  /** Hover preview (0–10). */
   hover?: number | null;
   onHover?: (n: number | null) => void;
   onSelect?: (n: number) => void;
@@ -32,7 +33,7 @@ function StarIcon({
   fill,
   className,
 }: {
-  /** 0 = vide, 1 = plein, 0.5 = demi (approx via clip). */
+  /** 0 = empty, 0.5 = half star, 1 = full star (clipped smoothly for averages). */
   fill: number;
   className?: string;
 }) {
@@ -43,7 +44,7 @@ function StarIcon({
       <svg viewBox="0 0 24 24" className="absolute inset-0 text-white/20" fill="currentColor">
         <path d="M12 2.5l2.9 6.1 6.7.9-4.9 4.6 1.3 6.6L12 17.5 6 20.7l1.3-6.6L2.4 9.5l6.7-.9L12 2.5z" />
       </svg>
-      {/* Remplissage orange */}
+      {/* Remplissage orange (clippé au pourcentage exact pour les demi-étoiles et moyennes) */}
       <span className="absolute inset-0 overflow-hidden" style={{ width: `${pct}%` }}>
         <svg viewBox="0 0 24 24" className="h-full w-auto text-dbz-orange" fill="currentColor">
           <path d="M12 2.5l2.9 6.1 6.7.9-4.9 4.6 1.3 6.6L12 17.5 6 20.7l1.3-6.6L2.4 9.5l6.7-.9L12 2.5z" />
@@ -65,7 +66,8 @@ export function Stars({
 }: StarsProps) {
   const t = useTranslations("kit.stars");
   const name = label ?? t("label");
-  const display = hover != null ? hover : value;
+  const displayScore = hover != null ? hover : value;
+  const displayStars = displayScore / 2;
   const sz = SIZE[size];
 
   return (
@@ -80,40 +82,52 @@ export function Stars({
               value: value > 0 ? value.toFixed(1).replace(/\.0$/, "") : "—",
             })
       }
+      onMouseLeave={interactive ? () => onHover?.(null) : undefined}
     >
       {[1, 2, 3, 4, 5].map((n) => {
-        const fill = Math.max(0, Math.min(1, display - (n - 1)));
+        const fill = Math.max(0, Math.min(1, displayStars - (n - 1)));
         if (!interactive) {
           return <StarIcon key={n} fill={fill} className={sz} />;
         }
+        const halfScore = n * 2 - 1;
+        const fullScore = n * 2;
+        const interactiveFill = fill >= 0.75 ? 1 : fill >= 0.25 ? 0.5 : 0;
         return (
-          <button
+          <span
             key={n}
-            type="button"
-            role="radio"
-            aria-checked={Math.round(value) === n}
-            aria-label={t("star", { count: n })}
-            // Le dessin garde sa taille (`sz` reste sur l'icône) mais la zone
-            // cliquable monte à 44 px : à 28 px, une étoile était hors de
-            // portée du pouce. On élargit la boîte plutôt que d'employer
-            // `.cible-44`, dont les zones se chevaucheraient d'une étoile à
-            // l'autre et feraient noter à côté.
-            className="grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-lg transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange"
-            onMouseEnter={() => onHover?.(n)}
-            onMouseLeave={() => onHover?.(null)}
-            onFocus={() => onHover?.(n)}
-            onBlur={() => onHover?.(null)}
-            onClick={() => onSelect?.(n)}
+            className="relative inline-grid min-h-11 min-w-11 place-items-center rounded-lg transition-transform hover:scale-110"
           >
-            <StarIcon fill={fill >= 0.5 ? 1 : 0} className={sz} />
-          </button>
+            <StarIcon fill={interactiveFill} className={sz} />
+            <button
+              type="button"
+              role="radio"
+              aria-checked={Math.round(value) === halfScore}
+              aria-label={t("scoreOutOfTen", { score: halfScore })}
+              className="absolute inset-y-0 left-0 w-1/2 cursor-pointer rounded-l-lg focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange"
+              onMouseEnter={() => onHover?.(halfScore)}
+              onFocus={() => onHover?.(halfScore)}
+              onBlur={() => onHover?.(null)}
+              onClick={() => onSelect?.(halfScore)}
+            />
+            <button
+              type="button"
+              role="radio"
+              aria-checked={Math.round(value) === fullScore}
+              aria-label={t("scoreOutOfTen", { score: fullScore })}
+              className="absolute inset-y-0 right-0 w-1/2 cursor-pointer rounded-r-lg focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange"
+              onMouseEnter={() => onHover?.(fullScore)}
+              onFocus={() => onHover?.(fullScore)}
+              onBlur={() => onHover?.(null)}
+              onClick={() => onSelect?.(fullScore)}
+            />
+          </span>
         );
       })}
     </div>
   );
 }
 
-/** Badge compact moyenne + count (listes / cartes). */
+/** Badge compact moyenne /10 + count (listes / cartes). */
 export function RatingBadge({
   average,
   count,
@@ -139,7 +153,7 @@ export function RatingBadge({
       title={t("ratingCount", { count })}
     >
       <span aria-hidden>★</span>
-      <span className="tabular-nums text-white">{average.toFixed(1)}</span>
+      <span className="tabular-nums text-white">{average.toFixed(1)}/10</span>
       <span className="text-white/50 font-normal">({count})</span>
     </span>
   );

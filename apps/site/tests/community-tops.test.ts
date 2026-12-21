@@ -48,19 +48,19 @@ describe("community tops catalog", () => {
 
 describe("bayesianScore", () => {
   test("sans votes → 0", () => {
-    expect(bayesianScore(5, 0)).toBe(0);
+    expect(bayesianScore(10, 0)).toBe(0);
   });
 
   test("beaucoup de votes → proche de la moyenne brute", () => {
-    const s = bayesianScore(5, 100);
-    expect(s).toBeGreaterThan(4.9);
-    expect(s).toBeLessThanOrEqual(5);
+    const s = bayesianScore(10, 100);
+    expect(s).toBeGreaterThan(9.8);
+    expect(s).toBeLessThanOrEqual(10);
   });
 
-  test("un seul 5★ est moins fort que dix 4.5★", () => {
-    const oneFive = bayesianScore(5, 1);
-    const manyHigh = bayesianScore(4.5, 10);
-    expect(manyHigh).toBeGreaterThan(oneFive);
+  test("un seul 10/10 est moins fort que dix 9/10", () => {
+    const oneTen = bayesianScore(10, 1);
+    const manyHigh = bayesianScore(9, 10);
+    expect(manyHigh).toBeGreaterThan(oneTen);
   });
 });
 

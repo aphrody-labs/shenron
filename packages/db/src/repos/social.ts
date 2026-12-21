@@ -59,14 +59,15 @@ export function createRatingsRepository(db: SocialDatabase) {
       targetId: string,
       userId?: string | null,
     ): Promise<RatingSummary> {
+      const normalizedScoreExpr = sql<number>`CASE WHEN ${siteRatings.updatedAt} < '2026-12-21T13:55:00.000Z'::timestamp AND ${siteRatings.score} <= 5 THEN ${siteRatings.score} * 2 ELSE ${siteRatings.score} END`;
       const rows = await db
         .select({
-          score: siteRatings.score,
+          score: normalizedScoreExpr,
           count: sql<number>`count(*)::int`,
         })
         .from(siteRatings)
         .where(and(eq(siteRatings.targetType, targetType), eq(siteRatings.targetId, targetId)))
-        .groupBy(siteRatings.score);
+        .groupBy(normalizedScoreExpr);
 
       const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
       let totalCount = 0;
@@ -74,8 +75,9 @@ export function createRatingsRepository(db: SocialDatabase) {
       for (const row of rows as Array<{ score: number; count: number }>) {
         const s = Math.trunc(Number(row.score));
         const c = Math.trunc(Number(row.count));
-        if (s >= 1 && s <= 5 && c > 0) {
-          distribution[s as 1 | 2 | 3 | 4 | 5] = c;
+        if (s >= 1 && s <= 10 && c > 0) {
+          const bucket = Math.min(5, Math.max(1, Math.ceil(s / 2))) as 1 | 2 | 3 | 4 | 5;
+          distribution[bucket] += c;
           totalCount += c;
           weightedSum += s * c;
         }
@@ -85,7 +87,7 @@ export function createRatingsRepository(db: SocialDatabase) {
       let userComment: string | null = null;
       if (userId) {
         const [mine] = await db
-          .select({ score: siteRatings.score, comment: siteRatings.comment })
+          .select({ score: normalizedScoreExpr, comment: siteRatings.comment })
           .from(siteRatings)
           .where(
             and(
@@ -126,7 +128,7 @@ export function createRatingsRepository(db: SocialDatabase) {
           userId: siteRatings.userId,
           username: users.username,
           avatar: users.avatar,
-          score: siteRatings.score,
+          score: sql<number>`CASE WHEN ${siteRatings.updatedAt} < '2026-12-21T13:55:00.000Z'::timestamp AND ${siteRatings.score} <= 5 THEN ${siteRatings.score} * 2 ELSE ${siteRatings.score} END`,
           comment: siteRatings.comment,
           createdAt: siteRatings.createdAt,
           updatedAt: siteRatings.updatedAt,
@@ -155,8 +157,8 @@ export function createRatingsRepository(db: SocialDatabase) {
 
     async upsert(input: UpsertRatingInput): Promise<RatingSummary> {
       const score = Math.trunc(input.score);
-      if (!Number.isInteger(score) || score < 1 || score > 5) {
-        throw new RangeError("Rating score must be an integer between 1 and 5");
+      if (!Number.isInteger(score) || score < 1 || score > 10) {
+        throw new RangeError("Rating score must be an integer between 1 and 10");
       }
       const comment = input.comment?.trim() ? input.comment.trim().slice(0, 2000) : null;
       const now = new Date();

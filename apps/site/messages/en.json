@@ -847,7 +847,7 @@
       "proposal": "Wiki proposal",
       "reportOn": "Report on {label}",
       "report": "Report sent",
-      "rating": "Rated {score}/5"
+      "rating": "Rated {score}/10"
     },
     "status": {
       "pending": "Pending",
@@ -4409,8 +4409,9 @@
     },
     "stars": {
       "label": "Rating",
-      "valueLabel": "{label}: {value} out of 5",
+      "valueLabel": "{label}: {value} out of 10",
       "star": "{count, plural, one {# star} other {# stars}}",
+      "scoreOutOfTen": "{score} out of 10",
       "notRated": "Not rated yet",
       "ratingCount": "{count, plural, one {# rating} other {# ratings}}"
     },
@@ -5257,7 +5258,7 @@
         "worksTitle": "Podiums of the works",
         "worksStandfirst": "Episodes, movies, games and arcs, series by series. Rate to claim an open spot.",
         "ctaTitle": "Push your favorites up",
-        "ctaText": "Sign in with Discord, open an episode, movie or game page, and give it a rating from 1 to 5 stars. Every vote counts.",
+        "ctaText": "Sign in with Discord, open an episode, movie or game page, and give it a rating out of 10 with half-stars. Every vote counts.",
         "rateEpisode": "Rate an episode",
         "rateMovie": "Rate a movie",
         "rateGame": "Rate a game"
@@ -5349,7 +5350,7 @@
         "arcOrderJa": "Arc · order {order} · {nameJa}",
         "arc": "Story arc"
       },
-      "rankBadgeDetail": "{board}: {average} out of 5, {count, plural, one {# rating} other {# ratings}}"
+      "rankBadgeDetail": "{board}: {average} out of 10, {count, plural, one {# rating} other {# ratings}}"
     },
     "ratings": {
       "loadError": "Couldn't load the ratings.",
@@ -5360,7 +5361,7 @@
       "tablistLabel": "Ratings and reviews",
       "reviewsTab": "Reviews",
       "heading": "Community ratings",
-      "intro": "Rate {target, select, game {this game} arc {this arc} other {this page}} out of 5 stars. Comments are optional — reviews appear in the next tab.",
+      "intro": "Rate {target, select, game {this game} arc {this arc} other {this page}} out of 10 (half-star steps). Comments are optional — reviews appear in the next tab.",
       "yourRating": "Your rating",
       "commentLabel": "Comment <optional>(optional)</optional>",
       "commentPlaceholder": "A short review…",
@@ -5375,7 +5376,7 @@
       "deleteMine": "Delete my review",
       "noCommentsYet": "Ratings without comments so far — be the first to leave a review in the <strong>Rate</strong> tab.",
       "noReviews": "No reviews yet. Open the <tab>Rate</tab> tab to start the ranking.",
-      "errorScore": "Pick a rating between 1 and 5 stars.",
+      "errorScore": "Pick a rating between 1 and 10 (half-stars).",
       "errorSignIn": "Sign in with Discord to rate.",
       "errorRateLimit": "Too many ratings in a row. Try again in a moment.",
       "errorTooLong": "Comment too long.",
