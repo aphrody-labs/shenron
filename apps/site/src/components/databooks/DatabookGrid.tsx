@@ -35,6 +35,11 @@ import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { databookVariantUrl } from "@/lib/databook-media";
 import {
+  DaizenshuuDragonFresco,
+  extractChozenshuVolumeNumber,
+  extractDaizenshuuVolumeNumber,
+} from "./DaizenshuuDragonFresco";
+import {
   DATABOOK_CATEGORIES,
   resolveDatabookCategory,
   type DatabookCategory,
@@ -450,6 +455,16 @@ export function DatabookGrid({
       .slice()
       .toSorted((a, b) => {
         if (order === "featured") {
+          if (collection === "chozenshu") {
+            const na = extractChozenshuVolumeNumber(a) ?? 99;
+            const nb = extractChozenshuVolumeNumber(b) ?? 99;
+            if (na !== nb) return na - nb;
+          }
+          if (collection === "daizenshuu") {
+            const na = extractDaizenshuuVolumeNumber(a) ?? 99;
+            const nb = extractDaizenshuuVolumeNumber(b) ?? 99;
+            if (na !== nb) return na - nb;
+          }
           const diff = featuredScore(b) - featuredScore(a);
           if (diff !== 0) return diff;
           return (b.publishedAt ?? 0) - (a.publishedAt ?? 0);
@@ -464,7 +479,7 @@ export function DatabookGrid({
         const bv = b.publishedAt ?? 0;
         return order === "desc" ? bv - av : av - bv;
       });
-  }, [items, activeTab, activeCollectionSpec, contentFilter, q, order, fromBound, toBound]);
+  }, [items, activeTab, activeCollectionSpec, collection, contentFilter, q, order, fromBound, toBound]);
 
   const PAR_PAGE = 35;
   const [page, setPage] = useState(1);
@@ -1040,8 +1055,10 @@ export function DatabookGrid({
         </section>
       )}
 
-      {/* Grille « Couverture pure » — style librairie / collection */}
-      {filtered.length === 0 ? (
+      {/* Mode Fresque Shenron dédié lorsque la collection Daizenshuu est sélectionnée */}
+      {collection === "daizenshuu" && !showPlateResults && !q.trim() && filtered.length > 0 ? (
+        <DaizenshuuDragonFresco items={filtered} access={access} />
+      ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-14 text-center">
           <p className="text-sm text-white/60">{text("emptyBooks")}</p>
           {hasActiveFilters && (
@@ -1161,14 +1178,16 @@ export function DatabookGrid({
         </div>
       )}
 
-      <Pagination
-        page={pageSure}
-        parPage={PAR_PAGE}
-        total={filtered.length}
-        onPageChange={setPage}
-        unite={text("booksUnit")}
-        className="pt-4"
-      />
+      {!(collection === "daizenshuu" && !showPlateResults && !q.trim() && filtered.length > 0) && (
+        <Pagination
+          page={pageSure}
+          parPage={PAR_PAGE}
+          total={filtered.length}
+          onPageChange={setPage}
+          unite={text("booksUnit")}
+          className="pt-4"
+        />
+      )}
     </div>
   );
 }

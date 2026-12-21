@@ -10,6 +10,10 @@ import {
   kindFromCategory,
   resolveDatabookCategory,
 } from "../src/lib/databook-categories";
+import {
+  extractChozenshuVolumeNumber,
+  extractDaizenshuuVolumeNumber,
+} from "../src/components/databooks/DaizenshuuDragonFresco";
 import { extractYoutubeId, youtubeEmbedUrl, youtubeThumbUrl } from "../src/lib/youtube";
 
 describe("databook categories", () => {
@@ -181,6 +185,15 @@ describe("source features shipped", () => {
     ).text();
     expect(src).toContain("Boolean(publicDatabookImage(p.image)) || Boolean(p.text?.trim())");
     expect(src).not.toContain("const blockedScanReferences = 0");
+  });
+
+  test("extraction de numéros de tomes Daizenshuu (1-7) et Chōzenshū (1-4)", () => {
+    expect(extractDaizenshuuVolumeNumber({ title: "Dragon Ball Daizenshuu 1 — Complete Illustrations" })).toBe(1);
+    expect(extractDaizenshuuVolumeNumber({ title: "Dragon Ball Daizenshuu 7 — Dragon Ball Daijiten" })).toBe(7);
+    expect(extractDaizenshuuVolumeNumber({ title: "Dragon Ball Supplemental Daizenshuu: TV Animation Part 3" })).toBeNull();
+    expect(extractDaizenshuuVolumeNumber({ title: "Dragon Ball Extra Daizenshuu: Carddass Perfect File Part 1" })).toBeNull();
+    expect(extractChozenshuVolumeNumber({ title: "Dragon Ball Chōzenshū 1: Story & World Guide" })).toBe(1);
+    expect(extractChozenshuVolumeNumber({ title: "Dragon Ball Chōzenshū 4: Dragon Ball Super Encyclopedia" })).toBe(4);
   });
 });
 

@@ -1457,6 +1457,12 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "utf8",
     );
     expect(databooksTranscriptionSrc).toContain("jsonb_typeof(d.pages) = 'string'");
+    const databookGridSrc = readFileSync(
+      join(SITE_SRC, "components", "databooks", "DatabookGrid.tsx"),
+      "utf8",
+    );
+    expect(databookGridSrc).toContain("DaizenshuuDragonFresco");
+    expect(databookGridSrc).toContain("extractChozenshuVolumeNumber");
 
     // Card catalog guards:
     // (1) horizontal Bandai Carddass cards render upright by default (no forced 90-degree auto-rotation);
