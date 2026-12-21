@@ -10,7 +10,7 @@
  * permet d'affiner librement les décalages, l'espacement ou les préréglages et d'exporter
  * la configuration en JSON (persistance locale uniquement, zéro écriture en base).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowDown,
@@ -98,11 +98,50 @@ function classifyDaizenshuuBonus(item: DaizenshuuFrescoItem): "card1" | "card2" 
   return "other";
 }
 
-function readSavedConfig(): FrescoConfig {
+const frescoListeners = new Set<() => void>();
+let cachedRawConfig: string | null | undefined;
+let cachedParsedConfig: FrescoConfig = DEFAULT_CONFIG;
+
+function subscribeFrescoConfig(listener: () => void): () => void {
+  frescoListeners.add(listener);
+  if (typeof window === "undefined") {
+    return () => {
+      frescoListeners.delete(listener);
+    };
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === STORAGE_KEY) {
+      cachedRawConfig = undefined;
+      listener();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    frescoListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getFrescoConfigSnapshot(): FrescoConfig {
   if (typeof window === "undefined") return DEFAULT_CONFIG;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_CONFIG;
+    if (raw === cachedRawConfig) return cachedParsedConfig;
+    cachedRawConfig = raw;
+    cachedParsedConfig = parseSavedConfig(raw);
+    return cachedParsedConfig;
+  } catch {
+    return DEFAULT_CONFIG;
+  }
+}
+
+function getServerFrescoConfigSnapshot(): FrescoConfig {
+  return DEFAULT_CONFIG;
+}
+
+function parseSavedConfig(raw: string | null): FrescoConfig {
+  if (!raw) return DEFAULT_CONFIG;
+  try {
     const parsed = JSON.parse(raw) as Partial<FrescoConfig>;
     const preset: FrescoPreset =
       parsed.preset === "wave" || parsed.preset === "two-rows" ? parsed.preset : "panorama";
@@ -153,19 +192,24 @@ export function DaizenshuuDragonFresco({
   const t = useTranslations("wiki.databooks.grid");
   const text = useTranslations("wikiMediaCatalogue");
   const [composerOpen, setComposerOpen] = useState(false);
-  const [config, setConfig] = useState<FrescoConfig>(DEFAULT_CONFIG);
+  const config = useSyncExternalStore(
+    subscribeFrescoConfig,
+    getFrescoConfigSnapshot,
+    getServerFrescoConfigSnapshot,
+  );
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    setConfig(readSavedConfig());
-  }, []);
-
   const persist = (next: FrescoConfig) => {
-    setConfig(next);
+    const serialized = JSON.stringify(next);
+    cachedRawConfig = serialized;
+    cachedParsedConfig = next;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(STORAGE_KEY, serialized);
     } catch {
       // Storage unavailable in private mode.
+    }
+    for (const listener of frescoListeners) {
+      listener();
     }
   };
 
@@ -249,7 +293,7 @@ export function DaizenshuuDragonFresco({
     return (
       <div
         key={item.id}
-        className={`relative shrink-0 transition-transform duration-200 ${opts.tileWidthClass}`}
+        className={`relative min-w-0 transition-transform duration-200 ${opts.tileWidthClass}`}
         style={hasOffset ? { transform: `translate3d(${off.x}px, ${off.y}px, 0)` } : undefined}
       >
         <ClientGatedWrap
@@ -442,8 +486,8 @@ export function DaizenshuuDragonFresco({
       {/* Scène principale : Fresque Shenron 1 → 7 à gauche + Volumes bonus à droite */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end">
         {/* 1. Les 7 Daizenshuu principaux formant Shenron */}
-        <div className="min-w-0 flex-[7]">
-          <div className="overflow-x-auto pb-1 [scrollbar-width:thin]">
+        <div className="min-w-0 xl:flex-[7]">
+          <div className="overflow-x-auto pb-1 lg:overflow-visible [scrollbar-width:thin]">
             {config.preset === "two-rows" ? (
               <div className="inline-flex min-w-full flex-col items-center rounded-xl border border-dbz-orange/35 bg-white p-2 shadow-inner">
                 <div
@@ -454,7 +498,7 @@ export function DaizenshuuDragonFresco({
                     renderTile(item, {
                       vol,
                       badge: t("daizenshuuVolumeBadge", { number: vol }),
-                      tileWidthClass: "w-[116px] sm:w-[132px]",
+                      tileWidthClass: "w-[116px] shrink-0 sm:w-[132px]",
                     }),
                   )}
                 </div>
@@ -463,15 +507,19 @@ export function DaizenshuuDragonFresco({
                     renderTile(item, {
                       vol,
                       badge: t("daizenshuuVolumeBadge", { number: vol }),
-                      tileWidthClass: "w-[116px] sm:w-[132px]",
+                      tileWidthClass: "w-[116px] shrink-0 sm:w-[132px]",
                     }),
                   )}
                 </div>
               </div>
             ) : (
               <div
-                className={`flex w-max min-w-full items-center overflow-hidden rounded-xl border border-dbz-orange/40 bg-white shadow-inner ${
-                  config.preset === "wave" ? "py-6 px-1" : "p-0"
+                className={`flex w-max items-center rounded-xl border border-dbz-orange/40 bg-white shadow-inner lg:grid lg:w-full lg:grid-cols-7 ${
+                  composerOpen
+                    ? "overflow-visible px-1 py-4"
+                    : config.preset === "wave"
+                      ? "overflow-hidden px-1 py-6"
+                      : "overflow-hidden p-0"
                 }`}
                 style={{ gap: `${config.gap}px` }}
               >
@@ -479,7 +527,7 @@ export function DaizenshuuDragonFresco({
                   renderTile(item, {
                     vol,
                     badge: t("daizenshuuVolumeBadge", { number: vol }),
-                    tileWidthClass: "w-[120px] sm:w-[136px] xl:flex-1 xl:w-auto",
+                    tileWidthClass: "w-[116px] shrink-0 lg:w-full lg:shrink",
                   }),
                 )}
               </div>
@@ -496,25 +544,27 @@ export function DaizenshuuDragonFresco({
 
         {/* 2. Volumes bonus sur le côté : Carddass 1 & 2 (leur propre dragon!) + Supplément */}
         {(carddassPair.length > 0 || supplemental.length > 0 || otherBonus.length > 0) && (
-          <div className="shrink-0 xl:flex-[3] xl:border-l xl:border-white/10 xl:pl-4">
+          <div className="min-w-0 xl:flex-[3] xl:border-l xl:border-white/10 xl:pl-4">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-dbz-yellow">
               <span>{t("daizenshuuBonusTitle")}</span>
               <span className="text-white/50">
                 {t("daizenshuuBonusCarddass")} · {t("daizenshuuBonusSup")}
               </span>
             </div>
-            <div className="flex flex-wrap items-end gap-2.5 xl:flex-nowrap">
+            <div className="flex flex-wrap items-end gap-2.5 xl:grid xl:grid-cols-3">
               {/* Paire Carddass Perfect File 1 + 2 soudée bord à bord -> forme leur Shenron */}
               {carddassPair.length > 0 && (
                 <div
-                  className="flex flex-[2] overflow-hidden rounded-xl border border-dbz-yellow/45 bg-white shadow-inner"
+                  className={`flex rounded-xl border border-dbz-yellow/45 bg-white shadow-inner xl:col-span-2 xl:grid xl:grid-cols-2 ${
+                    composerOpen ? "overflow-visible p-1" : "overflow-hidden"
+                  }`}
                   style={{ gap: `${config.gap}px` }}
                 >
                   {carddassPair.map((item, idx) =>
                     renderTile(item, {
                       badge: t("daizenshuuBonusCarddass"),
                       trimBorder: idx === 1,
-                      tileWidthClass: "w-[118px] sm:w-[132px] xl:flex-1 xl:w-auto",
+                      tileWidthClass: "w-[116px] shrink-0 sm:w-[128px] xl:w-full xl:shrink",
                     }),
                   )}
                 </div>
@@ -524,11 +574,13 @@ export function DaizenshuuDragonFresco({
               {supplemental.map((item) => (
                 <div
                   key={item.id}
-                  className="flex-1 overflow-hidden rounded-xl border border-dbz-orange/45 bg-white shadow-inner"
+                  className={`rounded-xl border border-dbz-orange/45 bg-white shadow-inner xl:col-span-1 ${
+                    composerOpen ? "overflow-visible p-1" : "overflow-hidden"
+                  }`}
                 >
                   {renderTile(item, {
                     badge: t("daizenshuuBonusSup"),
-                    tileWidthClass: "w-[118px] sm:w-[132px] xl:w-full",
+                    tileWidthClass: "w-[116px] shrink-0 sm:w-[128px] xl:w-full xl:shrink",
                   })}
                 </div>
               ))}
@@ -536,11 +588,13 @@ export function DaizenshuuDragonFresco({
               {otherBonus.map((item) => (
                 <div
                   key={item.id}
-                  className="flex-1 overflow-hidden rounded-xl border border-white/20 bg-white shadow-inner"
+                  className={`rounded-xl border border-white/20 bg-white shadow-inner xl:col-span-1 ${
+                    composerOpen ? "overflow-visible p-1" : "overflow-hidden"
+                  }`}
                 >
                   {renderTile(item, {
                     badge: t("daizenshuuBonusTitle"),
-                    tileWidthClass: "w-[118px] sm:w-[132px] xl:w-full",
+                    tileWidthClass: "w-[116px] shrink-0 sm:w-[128px] xl:w-full xl:shrink",
                   })}
                 </div>
               ))}
