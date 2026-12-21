@@ -1346,5 +1346,32 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
         /title:\s*"[^"]*(?:\|\s*DBFR|\|\s*Dragon Ball FR|—\s*Dragon Ball FR)"/,
       );
     }
+
+    // DatabookReader height/virtualizer & deep-link `?page=` guards:
+    // (1) `globals.css` must scan `packages/ui/src/reader` and `packages/ui/src/m3/reader` for Tailwind v4;
+    // (2) `m3/reader/styles.css` must enforce `.m3-reader-container` height/overflow without raw `@source`;
+    // (3) `DatabookReader` must forward `initialPage` and attach `.m3-reader-viewport`.
+    const globalsCss = readFileSync(join(SITE_SRC, "app", "globals.css"), "utf8");
+    expect(globalsCss).toContain('@source "../../../../packages/ui/src/reader";');
+    expect(globalsCss).toContain('@source "../../../../packages/ui/src/m3/reader";');
+    const readerStylesCss = readFileSync(
+      join(REPO_ROOT, "packages", "ui", "src", "m3", "reader", "styles.css"),
+      "utf8",
+    );
+    expect(readerStylesCss).not.toContain("@source");
+    expect(readerStylesCss).toContain(".m3-reader-container");
+    expect(readerStylesCss).toContain("height: 84svh;");
+    expect(readerStylesCss).toContain("min-height: 460px;");
+    const siteReaderWrapper = readFileSync(
+      join(SITE_SRC, "components", "databooks", "DatabookReader.tsx"),
+      "utf8",
+    );
+    expect(siteReaderWrapper).toContain("initialPage={initialPage}");
+    const uiDatabookReader = readFileSync(
+      join(REPO_ROOT, "packages", "ui", "src", "reader", "DatabookReader.tsx"),
+      "utf8",
+    );
+    expect(uiDatabookReader).toContain("initialPage?: number");
+    expect(uiDatabookReader).toContain("m3-reader-viewport");
   });
 });

@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* Scan the canonical reader utilities in every host, including isolated installs. */
-@source ".";
 
 /* Readers inherit the host Material 3 scheme; dark fallback keeps scanned pages legible. */
 .m3-reader {
@@ -13,6 +11,30 @@
   background: var(--reader-surface);
   font-size: 18px;
   line-height: 1.5;
+}
+/* Structural layout guarantees: prevent virtualized readers from collapsing to 0px if host
+   Tailwind utility scanning omits arbitrary values such as h-[84svh] or min-h-[460px]. */
+.m3-reader-container {
+  display: flex;
+  flex-direction: column;
+  height: 84svh;
+  min-height: 460px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  contain: inline-size;
+}
+.m3-reader-container:fullscreen {
+  height: 100vh;
+  min-height: 100vh;
+  border-radius: 0;
+}
+.m3-reader-container > .m3-reader-viewport {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 .m3-reader .m3-reader-hud {
   color: var(--reader-on-surface);

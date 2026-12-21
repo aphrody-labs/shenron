@@ -26,6 +26,7 @@ export type DatabookReaderProps = {
 export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
   const canvasWarmup = useKoharuCanvasWarmup();
   const { prechargement } = useReglages();
+  const [initialPage, setInitialPage] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(Number(pages[0]?.number) || 1);
   const [ready, setReady] = useState(false);
 
@@ -33,7 +34,11 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
     const query = new URLSearchParams(window.location.search);
     const requested = Number(query.get("page") ?? query.get("planche"));
     if (Number.isFinite(requested) && requested >= 1) {
-      setCurrentPage(Math.trunc(requested));
+      const normalized = Math.trunc(requested);
+      setInitialPage(normalized);
+      setCurrentPage(normalized);
+    } else {
+      setInitialPage(undefined);
     }
     setReady(true);
   }, [bookId]);
@@ -78,9 +83,10 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
     <div className="m3-reader--dragon-ball" data-koharu-canvas={canvasWarmup}>
       {bookId != null && <StudioSourceLink kind="databook" id={bookId} page={currentPage} />}
       <BaseDatabookReader
-        key={`${bookId ?? title}-${ready ? "ready" : "init"}`}
+        key={`${bookId ?? title}-${ready ? `ready-${initialPage ?? 1}` : "init"}`}
         pages={pages}
         title={title}
+        initialPage={initialPage}
         resolveAssetUrl={resolveAssetUrl}
         imageSrc={optimizedSrc}
         imageSrcSet={optimizedSrcSet}

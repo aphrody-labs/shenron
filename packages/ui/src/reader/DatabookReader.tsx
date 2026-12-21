@@ -98,6 +98,8 @@ export type DatabookReaderProps = {
   loadTranscriptions?: (pages: number[], signal: AbortSignal) => Promise<Record<string, string>>;
   renderTranscription?: (transcription: ReaderTranscription) => ReactNode;
   preloadCount?: number;
+  /** Optional editorial page number to open on initial mount (e.g. from `?page=7`). */
+  initialPage?: number;
   /** Canonical printed page number, unlike the manga reader's one-based ordinal. */
   onPageChange?: (number: number) => void;
 };
@@ -224,6 +226,7 @@ export function DatabookReader({
   loadTranscriptions,
   renderTranscription,
   preloadCount = 4,
+  initialPage,
   onPageChange,
 }: DatabookReaderProps): ReactElement {
   const t = useTranslations("reader");
@@ -235,8 +238,18 @@ export function DatabookReader({
   const items = useMemo(() => resolvePages(pages, resolveAssetUrl), [pages, resolveAssetUrl]);
   const total = items.length;
 
+  const initialIndex = useMemo(() => {
+    if (total === 0 || initialPage == null || !Number.isFinite(initialPage)) return 0;
+    const target = Math.trunc(initialPage);
+    if (target <= 0) return 0;
+    const byNumber = items.findIndex((it) => it.number === target);
+    if (byNumber >= 0) return byNumber;
+    return Math.min(Math.max(target - 1, 0), total - 1);
+  }, [items, total, initialPage]);
+
   const [mode, setMode] = useState<ViewMode>("vertical");
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(initialIndex);
+  const [retriedUrls, setRetriedUrls] = useState<Record<string, boolean>>({});
   const selectedNumber = items[current]?.number;
   useEffect(() => {
     if (selectedNumber !== undefined) onPageChange?.(selectedNumber);
@@ -266,15 +279,14 @@ export function DatabookReader({
     if (total === 0) setCurrent(0);
   }, [total, current]);
 
-  // Précharge planche courante ± voisines.
+  // Précharge uniquement la planche suivante pour ne pas saturer la bande passante
+  // sur des scans haute résolution (5 à 20 Mo par planche).
   useEffect(() => {
     if (total === 0) return;
-    for (const idx of [current - 1, current, current + 1, current + 2]) {
-      const url = items[idx]?.imageUrl;
-      if (!url) continue;
-      const img = new Image();
-      img.src = url;
-    }
+    const url = items[current + 1]?.imageUrl;
+    if (!url) return;
+    const img = new Image();
+    img.src = url;
   }, [current, items, total]);
 
   // Détection côté client uniquement (`document` absent au rendu serveur).
@@ -314,23 +326,27 @@ export function DatabookReader({
   );
 
   const previousMode = useRef(mode);
+  const initialScrollPending = useRef(initialIndex > 0);
   const restoringVerticalPage = useRef(false);
   useLayoutEffect(() => {
     const changed = previousMode.current !== mode;
     previousMode.current = mode;
-    if (!changed || mode !== "vertical" || total === 0) return;
+    const needsInitialScroll = initialScrollPending.current && mode === "vertical";
+    if (needsInitialScroll) initialScrollPending.current = false;
+    if ((!changed && !needsInitialScroll) || mode !== "vertical" || total === 0) return;
     const viewport = scrollParentRef.current;
     if (!viewport) return;
 
     // Rows acquire their actual heights after mounting and image loading. Keep
-    // the selected page centered through those measurements, until the reader
+    // the selected page aligned through those measurements, until the reader
     // deliberately scrolls or navigates. A single estimated offset can land
     // several pages away once the rows above it shrink.
+    const align: "start" | "center" = needsInitialScroll ? "start" : "center";
     restoringVerticalPage.current = true;
     let frame = 0;
     const restore = () => {
       frame = 0;
-      if (restoringVerticalPage.current) virtualizer.scrollToIndex(current, { align: "center" });
+      if (restoringVerticalPage.current) virtualizer.scrollToIndex(current, { align });
     };
     const scheduleRestore = () => {
       if (restoringVerticalPage.current && !frame) frame = requestAnimationFrame(restore);
@@ -622,7 +638,7 @@ export function DatabookReader({
       </div>
 
       {/* Zone de lecture */}
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--reader-surface)]">
+      <div className="m3-reader-viewport relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--reader-surface)]">
         {mode === "paged" ? (
           /* Layout côte à côte ≥ lg : planche fixe à gauche, texte scrollable
 					   à droite — les légendes longues ne réduisent plus l'image. */
@@ -769,23 +785,41 @@ export function DatabookReader({
                           aria-label={t("openPageFullscreen", { number: item.number })}
                         >
                           <img
-                            src={imageSrc(item.imageUrl, 1080)}
-                            srcSet={imageSrcSet(item.imageUrl, [828, 1080, 1920]) || undefined}
+                            src={
+                              retriedUrls[item.imageUrl]
+                                ? `${imageSrc(item.imageUrl, 1080)}${imageSrc(item.imageUrl, 1080).includes("?") ? "&" : "?"}retry=1`
+                                : imageSrc(item.imageUrl, 1080)
+                            }
+                            srcSet={
+                              retriedUrls[item.imageUrl]
+                                ? undefined
+                                : imageSrcSet(item.imageUrl, [828, 1080, 1920]) || undefined
+                            }
                             sizes="(min-width: 768px) 768px, 100vw"
                             // Dimensions intrinsèques indicatives (planche portrait 2:3) : réservent le rapport
                             // avant le chargement (CLS, unsized-images) ; le vrai rapport prend le relais.
                             width={1080}
                             height={1620}
                             alt={t("pageAlt", { title, number: item.number })}
-                            // Trois planches de part et d'autre chargées d'avance :
-                            // avec une seule, tourner la page laissait un rectangle
-                            // vide le temps du téléchargement d'un scan de 1 à 2 Mo.
-                            loading={Math.abs(vi.index - current) <= 3 ? "eager" : "lazy"}
+                            // Priorise la planche courante et ses deux voisines immédiates afin
+                            // d'éviter que 7 scans haute définition (jusqu'à 20 Mo chacun) ne se
+                            // disputent la bande passante en parallèle.
+                            loading={Math.abs(vi.index - current) <= 1 ? "eager" : "lazy"}
                             // `high` sur la planche courante : le navigateur la sert
                             // avant les voisines préchargées.
                             fetchPriority={vi.index === current ? "high" : "auto"}
                             decoding="async"
                             draggable={false}
+                            onLoad={(e) => {
+                              const row = e.currentTarget.closest<HTMLElement>("[data-index]");
+                              if (row) virtualizer.measureElement(row);
+                            }}
+                            onError={() => {
+                              const failed = item.imageUrl;
+                              if (failed && !retriedUrls[failed]) {
+                                setRetriedUrls((prev) => ({ ...prev, [failed]: true }));
+                              }
+                            }}
                             className="h-auto w-full rounded-sm border border-[var(--reader-outline)] bg-[var(--reader-surface)] object-contain"
                           />
                           {/* Appel au plein écran : au survol, au focus, et toujours au doigt. */}
