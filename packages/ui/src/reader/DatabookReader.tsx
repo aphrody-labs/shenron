@@ -244,6 +244,7 @@ export function DatabookReader({
   const containerRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const contactSheetRef = useRef<HTMLDivElement>(null);
+  const thumbStripRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
 
   const items = useMemo(() => resolvePages(pages, resolveAssetUrl), [pages, resolveAssetUrl]);
@@ -467,11 +468,28 @@ export function DatabookReader({
       } else if (key === "d" && isLarge && mode === "paged") {
         e.preventDefault();
         setSpread((s) => !s);
+      } else if (key === "g" && total > 1) {
+        e.preventDefault();
+        setContactSheetOpen((o) => !o);
+      } else if (key === "w" && mode === "vertical") {
+        e.preventDefault();
+        setWideMode((w) => !w);
+      } else if (key === "h" && onToggleHdMode) {
+        e.preventDefault();
+        onToggleHdMode();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreenDispo, isFullscreen, isLarge, mode, toggleFullscreen]);
+  }, [fullscreenDispo, isFullscreen, isLarge, mode, toggleFullscreen, total, onToggleHdMode]);
+
+  // Garde la vignette active centrée dans la bande inférieure (mobile et PC).
+  useEffect(() => {
+    const strip = thumbStripRef.current;
+    if (!strip) return;
+    const activeThumb = strip.querySelector<HTMLElement>('[aria-current="true"]');
+    activeThumb?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [current]);
 
   const goPrevPage = useCallback(() => {
     goTo(current - step);
@@ -575,10 +593,12 @@ export function DatabookReader({
     </div>
   );
 
+  const progressPct = total > 0 ? Math.min(100, Math.round(((current + 1) / total) * 100)) : 0;
+
   return (
     <div
       ref={containerRef}
-      className="m3-reader m3-reader-container m3-reader-scroll flex h-[84svh] min-h-[460px] w-full min-w-0 flex-col overflow-hidden rounded-xl bg-[var(--reader-surface)] [contain:inline-size] [&:fullscreen]:h-screen [&:fullscreen]:min-h-screen [&:fullscreen]:rounded-none"
+      className="m3-reader m3-reader-container m3-reader-scroll flex h-[84svh] min-h-[460px] w-full min-w-0 flex-col overflow-hidden rounded-lg bg-[var(--reader-surface)] [contain:inline-size] sm:rounded-xl [&:fullscreen]:h-screen [&:fullscreen]:min-h-screen [&:fullscreen]:rounded-none"
       data-spread={useSpread ? "" : undefined}
       data-databook-reader
       data-m3-component="DatabookReader"
@@ -586,22 +606,22 @@ export function DatabookReader({
       role="region"
       aria-label={title}
     >
-      {/* Barre de contrôles Toriyama HUD */}
-      <div className="m3-reader-hud z-10 flex flex-nowrap items-center gap-2 px-3 py-2.5 sm:flex-wrap">
-        <span className="mr-1 hidden min-w-0 max-w-[40ch] truncate text-[18px] font-semibold text-[var(--reader-on-surface)] sm:block">
+      {/* Barre de contrôles adaptative PC / Téléphone */}
+      <div className="m3-reader-hud relative z-10 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-3 sm:py-2 [&::-webkit-scrollbar]:hidden">
+        <span className="mr-1 hidden min-w-0 max-w-[36ch] truncate text-[15px] font-semibold text-[var(--reader-on-surface)] lg:block">
           {title}
         </span>
-        <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-3 py-0.5 text-[18px] font-bold tabular-nums sm:ml-auto">
+        <span className="m3-reader-badge shrink-0 bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-2.5 py-0.5 text-[13px] font-bold tabular-nums sm:text-[14px] lg:ml-auto">
           <span>{t("numberBadge", { number: currentNum })}</span>
         </span>
         <span
-          className="text-[18px] tabular-nums text-[var(--reader-on-surface)]/70"
+          className="shrink-0 text-[13px] tabular-nums text-[var(--reader-on-surface)]/70 sm:text-[14px]"
           aria-label={t("positionLabel", { position: Math.min(current + 1, total), total })}
         >
           {position}
         </span>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 lg:ml-0">
           <button
             type="button"
             className={mode === "vertical" ? "m3-reader-btn-active" : "m3-reader-btn"}
@@ -611,7 +631,7 @@ export function DatabookReader({
             title={t("verticalMode")}
           >
             <ScrollText size={14} aria-hidden />
-            <span className="hidden sm:inline">{t("scroll")}</span>
+            <span className="hidden md:inline">{t("scroll")}</span>
           </button>
           <button
             type="button"
@@ -622,9 +642,9 @@ export function DatabookReader({
             title={t("pagedMode")}
           >
             <BookOpen size={14} aria-hidden />
-            <span className="hidden sm:inline">{t("paged")}</span>
+            <span className="hidden md:inline">{t("paged")}</span>
           </button>
-          {mode === "vertical" && (
+          {mode === "vertical" && isLarge && (
             <button
               type="button"
               className={wideMode ? "m3-reader-btn-active" : "m3-reader-btn"}
@@ -676,7 +696,7 @@ export function DatabookReader({
               href={currentImage}
               target="_blank"
               rel="noopener noreferrer"
-              className="m3-reader-btn"
+              className="m3-reader-btn hidden sm:inline-flex"
               aria-label={t("openOriginalScan")}
               title={t("openOriginalScan")}
             >
@@ -726,16 +746,26 @@ export function DatabookReader({
             </button>
           )}
         </div>
+        {/* Barre de progression fine de lecture */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[var(--reader-outline)]/40"
+        >
+          <div
+            className="h-full bg-[var(--reader-accent)] transition-[width] duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
       {/* Zone de lecture */}
       <div className="m3-reader-viewport relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--reader-surface)]">
         {mode === "paged" ? (
           /* Layout côte à côte ≥ lg : planche fixe à gauche, texte scrollable
-					   à droite — les légendes longues ne réduisent plus l'image. */
+					   à droite ; sur téléphone, la planche occupe au moins 62 % de l'écran. */
           <div className="flex h-full min-h-0 flex-col lg:flex-row">
             {/* Zone planche */}
-            <div className="relative min-h-[52%] min-w-0 flex-[1.6] lg:h-full lg:min-h-0 lg:flex-[1.15]">
+            <div className="relative min-h-[62%] min-w-0 flex-[2.2] lg:h-full lg:min-h-0 lg:flex-[1.25]">
               <Swiper
                 // Remonté au changement de double page : on repart de la planche courante.
                 key={useSpread ? "databook-ltr-spread" : "databook-ltr"}
@@ -862,14 +892,14 @@ export function DatabookReader({
                     data-index={vi.index}
                     ref={virtualizer.measureElement}
                     style={virtualRowStyle(vi.start)}
-                    className="snap-start snap-always border-b border-white/5 px-2 py-4 sm:px-4 sm:py-6"
+                    className="snap-start snap-always border-b border-white/5 px-0 py-2 sm:px-4 sm:py-5"
                   >
                     <div
-                      className={`group/planche mx-auto flex w-full flex-col gap-3 transition-[max-width] duration-200 ${
+                      className={`group/planche mx-auto flex w-full flex-col gap-2 transition-[max-width] duration-200 sm:gap-3 ${
                         wideMode || landscapeRows[vi.index] ? "max-w-5xl" : "max-w-3xl"
                       }`}
                     >
-                      <span className="text-[18px] font-semibold tabular-nums text-[var(--reader-on-surface)]/70">
+                      <span className="px-2 text-[13px] font-semibold tabular-nums text-[var(--reader-on-surface)]/70 sm:px-0 sm:text-[15px]">
                         {t("page", { number: item.number })}
                       </span>
                       {item.imageUrl ? (
@@ -961,16 +991,19 @@ export function DatabookReader({
         )}
       </div>
 
-      {/* Bande de vignettes (databooks courts — disponible en vertical et en paginé). */}
+      {/* Bande de vignettes (databooks courts — compacte sur téléphone, centrée automatiquement). */}
       {total > 1 && total <= SHOW_STRIP_MAX && (
-        <div className="z-10 flex items-center gap-4 overflow-x-auto border-t border-[var(--reader-outline)] bg-[var(--reader-surface)]/90 px-4 py-2.5 scrollbar-thin">
-          <div className="mx-auto flex gap-2">
+        <div
+          ref={thumbStripRef}
+          className="z-10 flex items-center gap-3 overflow-x-auto border-t border-[var(--reader-outline)] bg-[var(--reader-surface)]/95 px-2 py-1.5 [scrollbar-width:none] sm:px-4 sm:py-2 [&::-webkit-scrollbar]:hidden"
+        >
+          <div className="mx-auto flex gap-1.5 sm:gap-2">
             {items.map((item, idx) => (
               <button
                 key={`thumb-${item.number}-${idx}`}
                 type="button"
                 onClick={() => goTo(idx)}
-                className={`relative h-14 w-11 flex-shrink-0 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] ${
+                className={`relative h-11 w-8 flex-shrink-0 overflow-hidden rounded border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] sm:h-14 sm:w-11 sm:rounded-md ${
                   current === idx
                     ? "border-[var(--reader-focus,#fcf03a)]"
                     : "border-[var(--reader-outline)] hover:border-[var(--reader-on-surface)]/40"
@@ -981,18 +1014,18 @@ export function DatabookReader({
               >
                 {item.imageUrl ? (
                   <img
-                    // Vignette compacte servie en variante WebP 160 px.
+                    // Vignette compacte servie en variante AVIF/WebP 160 px.
                     src={imageSrc(item.imageUrl, 96)}
                     alt=""
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-[var(--reader-surface)] text-[14px] text-[var(--reader-on-surface)]/50">
+                  <span className="flex h-full w-full items-center justify-center bg-[var(--reader-surface)] text-[11px] text-[var(--reader-on-surface)]/50 sm:text-[14px]">
                     {t("textThumb")}
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)]/90 text-center text-[12px] font-semibold tabular-nums text-[var(--reader-on-surface)]">
+                <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)]/90 text-center text-[10px] font-semibold tabular-nums text-[var(--reader-on-surface)] sm:text-[12px]">
                   {item.number}
                 </span>
               </button>

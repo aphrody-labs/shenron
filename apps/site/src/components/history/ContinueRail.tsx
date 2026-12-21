@@ -194,33 +194,33 @@ export function ContinueRail({
   return (
     <section className={`${flush ? "" : "mb-9 lg:mb-12"} ${className}`} aria-label={titre}>
       {collapsible ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-dbz-card/80 px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-dbz-card/80 px-2.5 py-1.5">
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
-            className="inline-flex min-h-8 items-center gap-2 font-display text-sm font-bold text-white transition-colors hover:text-dbz-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange sm:text-base"
+            className="inline-flex min-h-7 shrink-0 whitespace-nowrap items-center gap-2 font-display text-xs font-bold text-white transition-colors hover:text-dbz-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange sm:text-sm"
           >
             <span className="inline-block h-3.5 w-1 rounded-full bg-dbz-orange" aria-hidden />
             <span>{titre}</span>
-            <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white/70">
+            <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white/70">
               {items.length}
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-dbz-orange transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+              className={`h-3.5 w-3.5 text-dbz-orange transition-transform duration-200 ${open ? "rotate-180" : ""}`}
               aria-hidden
             />
           </button>
           {!open && (
             <HistoryLink
               entry={latest}
-              className="group inline-flex max-w-full min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1 text-xs transition-colors hover:border-dbz-orange/60 sm:max-w-[380px]"
+              className="group inline-flex max-w-full min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1 text-[11px] transition-colors hover:border-dbz-orange/60 sm:max-w-[420px]"
             >
               <span className="truncate font-semibold text-white group-hover:text-dbz-orange">
                 {latest.title}
               </span>
               {latest.caption && (
-                <span className="shrink-0 text-[11px] text-white/55">{latest.caption}</span>
+                <span className="shrink-0 text-[10px] text-white/55">{latest.caption}</span>
               )}
             </HistoryLink>
           )}

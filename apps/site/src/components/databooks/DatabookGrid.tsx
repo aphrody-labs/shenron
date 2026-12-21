@@ -285,7 +285,7 @@ function CollectionThumb({ covers, alt }: { covers: readonly string[]; alt: stri
 }
 
 const pillBase =
-  "inline-flex min-h-9 shrink-0 snap-start whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors";
+  "inline-flex min-h-8 shrink-0 snap-start whitespace-nowrap items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors";
 const pillActive = "border-dbz-orange bg-dbz-orange/15 text-white";
 const pillIdle =
   "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25 hover:bg-white/[0.06] hover:text-white";
@@ -466,7 +466,7 @@ export function DatabookGrid({
       });
   }, [items, activeTab, activeCollectionSpec, contentFilter, q, order, fromBound, toBound]);
 
-  const PAR_PAGE = 28;
+  const PAR_PAGE = 35;
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [filter, contentFilter, q, order, yearFrom, yearTo]);
   useEffect(() => setPage(1), [collection]);
@@ -508,51 +508,46 @@ export function DatabookGrid({
   const activeQuery = searchMode === "catalog" ? q : plateQuery;
 
   return (
-    <div className="space-y-5">
-      {/* En-tête éditorial Dragon Ball FR (aura chaude + recherche unifiée, couvertures dès le 1er écran) */}
+    <div className="space-y-3">
+      {/* En-tête éditorial Dragon Ball FR condensé (garde 2 rangées de couvertures dès le 1er écran) */}
       <section
         aria-label={t("searchSectionLabel")}
-        className="relative overflow-hidden rounded-2xl border border-dbz-orange/30 bg-gradient-to-br from-[#251506]/90 via-dbz-card/95 to-[#160f1a]/95 p-3.5 shadow-lg shadow-black/30 sm:p-5"
+        className="relative overflow-hidden rounded-2xl border border-dbz-orange/30 bg-gradient-to-br from-[#251506]/90 via-dbz-card/95 to-[#160f1a]/95 p-2.5 shadow-lg shadow-black/30 sm:p-3.5"
       >
         <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.07]" />
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-16 -right-12 h-44 w-44 rounded-full bg-dbz-orange/15 blur-3xl"
+          className="pointer-events-none absolute -top-16 -right-12 h-36 w-36 rounded-full bg-dbz-orange/15 blur-3xl"
         />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-dbz-orange via-dbz-yellow/70 to-transparent"
         />
 
-        <div className="relative z-10 space-y-3">
+        <div className="relative z-10 space-y-2">
           {/* Ligne 1 : Emblème Dragon Ball + Titre + statistiques compactes + lien Interviews */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <div className="flex items-center gap-2">
-                <DragonBall etoiles={4} taille={22} decorative />
-                <span className="hidden rounded-full border border-dbz-orange/35 bg-dbz-orange/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange sm:inline-flex">
-                  {t("eyebrow")}
-                </span>
-              </div>
-              <h1 className="font-title text-2xl tracking-tight text-white sm:text-3xl">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <DragonBall etoiles={4} taille={18} decorative />
+              <h1 className="font-title text-lg tracking-tight text-white sm:text-xl">
                 {t("title")}
               </h1>
-              <span className="text-xs font-medium text-white/60 tabular-nums">
+              <span className="text-[11px] font-medium text-white/60 tabular-nums">
                 {t("worksCount", { count: stats ? stats.works : items.length })}
                 {stats ? ` · ${t("platesCount", { count: stats.plates })}` : ""}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {stats && (
-                <span className="hidden rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5 font-semibold tabular-nums text-emerald-300 sm:inline-flex">
+                <span className="hidden rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 font-semibold tabular-nums text-emerald-300 sm:inline-flex">
                   {t("translatedPct", { percent: stats.translatedPct })}
                 </span>
               )}
               <ClientGatedWrap
                 access={access}
                 href="/wiki/interviews"
-                className="inline-flex min-h-8 items-center rounded-full border border-dbz-orange/40 bg-dbz-orange/10 px-3 py-0.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
+                className="inline-flex min-h-7 items-center rounded-full border border-dbz-orange/40 bg-dbz-orange/10 px-2.5 py-0.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
               >
                 {t("interviewsLink")}
               </ClientGatedWrap>
@@ -886,17 +881,10 @@ export function DatabookGrid({
         </div>
       </section>
 
-      {/* Rail « Collections de référence » (masqué pendant une recherche texte active) */}
+      {/* Rail compact « Collections de référence » (1 ligne fine pour maximiser les couvertures) */}
       {!showPlateResults && !q.trim() && collectionShelves.length > 0 && (
-        <section aria-label={t("collectionsTitle")} className="space-y-2.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-white sm:text-lg">
-              <span className="inline-block h-4 w-1 rounded-full bg-dbz-orange" aria-hidden />
-              {t("collectionsTitle")}
-            </h2>
-            <span className="hidden text-xs text-white/55 sm:inline">{t("collectionsHint")}</span>
-          </div>
-          <div className="mobile-scroll-x -mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
+        <section aria-label={t("collectionsTitle")}>
+          <div className="mobile-scroll-x -mx-1 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-1 pb-0.5 lg:grid lg:grid-cols-6 lg:overflow-visible">
             {collectionShelves.map(({ spec, count, previews }) => {
               const isSelected = collection === spec.key;
               return (
@@ -908,20 +896,20 @@ export function DatabookGrid({
                     setCollection((prev) => (prev === spec.key ? null : spec.key));
                   }}
                   aria-pressed={isSelected}
-                  className={`group flex min-w-[168px] shrink-0 snap-start items-center gap-3 rounded-xl border bg-dbz-card/80 p-2 text-left transition-all lg:min-w-0 ${
+                  className={`group flex min-w-[152px] shrink-0 snap-start items-center gap-2 rounded-xl border bg-dbz-card/80 px-2 py-1.5 text-left transition-all lg:min-w-0 ${
                     isSelected
                       ? "border-dbz-orange bg-dbz-orange/15 ring-1 ring-dbz-orange/60"
                       : spec.accentClass
                   }`}
                 >
-                  <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-black/50 ring-1 ring-white/15">
+                  <div className="relative h-9 w-7 shrink-0 overflow-hidden rounded bg-black/50 ring-1 ring-white/15">
                     <CollectionThumb covers={previews} alt={t(spec.labelKey)} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-white group-hover:text-dbz-orange">
+                    <p className="truncate text-[11px] font-bold leading-tight text-white group-hover:text-dbz-orange">
                       {t(spec.labelKey)}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-white/55 tabular-nums">
+                    <p className="text-[10px] text-white/55 tabular-nums">
                       {t("collectionWorksCount", { count })}
                     </p>
                   </div>

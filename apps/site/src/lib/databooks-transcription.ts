@@ -402,7 +402,12 @@ export async function progressionTranscription(): Promise<ProgressionGlobale> {
 			d.cover,
 			coalesce(d.visible, true) AS visible,
 			coalesce(jsonb_array_length(
-				CASE WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages ELSE '[]'::jsonb END
+				CASE
+					WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages
+					WHEN jsonb_typeof(d.pages) = 'string' AND left(btrim(d.pages #>> '{}'), 1) = '['
+						THEN (d.pages #>> '{}')::jsonb
+					ELSE '[]'::jsonb
+				END
 			), 0)::int AS planches,
 			count(p) FILTER (WHERE nullif(btrim(p ->> 'text'), '') IS NOT NULL)::int  AS transcrites,
 			count(p) FILTER (WHERE nullif(btrim(p ->> 'text_fr'), '') IS NOT NULL)::int AS traduites,
@@ -417,7 +422,12 @@ export async function progressionTranscription(): Promise<ProgressionGlobale> {
 			r.derniere_edition
 		FROM bot.db_databooks d
 		LEFT JOIN LATERAL jsonb_array_elements(
-			CASE WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages ELSE '[]'::jsonb END
+			CASE
+				WHEN jsonb_typeof(d.pages) = 'array' THEN d.pages
+				WHEN jsonb_typeof(d.pages) = 'string' AND left(btrim(d.pages #>> '{}'), 1) = '['
+					THEN (d.pages #>> '{}')::jsonb
+				ELSE '[]'::jsonb
+			END
 		) AS p ON true
 		LEFT JOIN LATERAL (
 			SELECT max(w."createdAt") AS derniere_edition

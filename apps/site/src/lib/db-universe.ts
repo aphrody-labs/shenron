@@ -1933,10 +1933,19 @@ export const dbUniverse = {
     safe(async () => {
       const conds = [eq(botDatabooks.visible, true)];
       if (opts.kind) conds.push(eq(botDatabooks.kind, opts.kind));
-      const pageCountExpr = sql<number>`CASE WHEN jsonb_typeof(${botDatabooks.pages}) = 'array' THEN (
-        SELECT count(*)::int FROM jsonb_array_elements(${botDatabooks.pages}) AS p
+      // Unwrap both native JSONB arrays and legacy double-encoded JSONB strings (`sql.json` quirk)
+      // strictly in read-only SQL so every databook (including Daizenshuu 1-7) reports its true page count.
+      const normalizedPagesExpr = sql`CASE
+        WHEN jsonb_typeof(${botDatabooks.pages}) = 'array' THEN ${botDatabooks.pages}
+        WHEN jsonb_typeof(${botDatabooks.pages}) = 'string'
+             AND left(btrim(${botDatabooks.pages} #>> '{}'), 1) = '['
+          THEN (${botDatabooks.pages} #>> '{}')::jsonb
+        ELSE '[]'::jsonb
+      END`;
+      const pageCountExpr = sql<number>`(
+        SELECT count(*)::int FROM jsonb_array_elements(${normalizedPagesExpr}) AS p
         WHERE coalesce(btrim(p->>'image'), '') <> '' OR coalesce(btrim(p->>'text'), '') <> ''
-      ) ELSE 0 END`;
+      )`;
       const rows = await db
         .select({
           id: botDatabooks.id,

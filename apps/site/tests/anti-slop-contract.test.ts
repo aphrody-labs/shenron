@@ -1446,6 +1446,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(siteReaderWrapper).toContain("onToggleHdMode");
     expect(uiDatabookReader).toContain("contactSheetOpen");
     expect(uiDatabookReader).toContain("wideMode");
+    expect(uiDatabookReader).toContain("progressPct");
+
+    // Double-encoded legacy JSONB string `pages` must be unwrapped in read-only SQL
+    // so Daizenshuu 1-7 and all legacy databooks never report `pageCount: 0`.
+    const dbUniverseSrc = readFileSync(join(SITE_SRC, "lib", "db-universe.ts"), "utf8");
+    expect(dbUniverseSrc).toContain("jsonb_typeof(${botDatabooks.pages}) = 'string'");
+    const databooksTranscriptionSrc = readFileSync(
+      join(SITE_SRC, "lib", "databooks-transcription.ts"),
+      "utf8",
+    );
+    expect(databooksTranscriptionSrc).toContain("jsonb_typeof(d.pages) = 'string'");
 
     // Card catalog guards:
     // (1) horizontal Bandai Carddass cards render upright by default (no forced 90-degree auto-rotation);

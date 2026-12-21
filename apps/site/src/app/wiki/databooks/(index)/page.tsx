@@ -90,7 +90,7 @@ export default async function DatabooksIndexPage() {
           { href: "/workshop/translation", label: "Traduction & campagnes" },
         ]}
       />
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <Breadcrumbs
           items={[{ label: "Databooks", display: <T k="wiki.databooks.breadcrumb" /> }]}
         />
@@ -102,7 +102,7 @@ export default async function DatabooksIndexPage() {
         titleKey="history.resumeBook"
         flush
         collapsible
-        className="mb-4"
+        className="mb-2.5"
       />
       <DatabookGrid items={items} access={access} stats={stats} />
       <ContributeRail className="mt-12" quoiKey="kit.contribute.what.databookPlate" />
