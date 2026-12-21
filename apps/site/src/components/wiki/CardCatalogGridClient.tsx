@@ -314,6 +314,7 @@ function CardCatalogTile({
       >
         <Link
           href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+          prefetch={false}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
           aria-label={`${item.displayName} (${item.cardNumber})`}
         >
@@ -644,6 +645,7 @@ function CardQuickViewModal({
             </div>
             <Link
               href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+              prefetch={false}
               className="rounded-lg bg-gradient-to-r from-orange-500 to-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110"
             >
               {labels.openFullSheet} →
@@ -953,6 +955,7 @@ function CardBoosterModal({
                 {isOpen && (
                   <Link
                     href={`/wiki/cards/${encodeURIComponent(card.slug)}`}
+                    prefetch={false}
                     className="max-w-[210px] truncate text-xs font-bold text-white hover:text-amber-300"
                   >
                     #{card.cardNumber} · {card.displayName}
@@ -1639,6 +1642,7 @@ export function CardCatalogGridClient({
                   <Link
                     key={chapter.id}
                     href={`/wiki/cards?${params.toString()}`}
+                    prefetch={false}
                     className={`shrink-0 rounded-t-lg border border-b-0 px-2.5 py-1 text-[11px] font-bold transition-colors ${
                       active
                         ? "border-amber-300 bg-amber-400 text-slate-950"
@@ -1902,6 +1906,7 @@ export function CardCatalogGridClient({
                     <td className="px-3 py-2">
                       <Link
                         href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+                        prefetch={false}
                         className="flex items-center gap-2.5 font-bold text-foreground hover:text-amber-300"
                       >
                         <div className="relative h-11 w-8 shrink-0 overflow-hidden rounded border border-white/15 bg-slate-950">

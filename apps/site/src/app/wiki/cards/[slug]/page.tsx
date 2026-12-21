@@ -125,6 +125,7 @@ export default async function OfficialCardDetailPage({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/wiki/cards?series=${encodeURIComponent(series.id)}&set=${encodeURIComponent(set.id)}`}
+            prefetch={false}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/35 bg-card px-3.5 text-sm font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
           >
             ← {t("backToCatalog")}
@@ -135,6 +136,7 @@ export default async function OfficialCardDetailPage({
           {previousCard && (
             <Link
               href={`/wiki/cards/${encodeURIComponent(previousCard.slug)}`}
+              prefetch={false}
               className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold transition-colors hover:border-amber-400/60"
             >
               ← #{previousCard.cardNumber}
@@ -146,6 +148,7 @@ export default async function OfficialCardDetailPage({
           {nextCard && (
             <Link
               href={`/wiki/cards/${encodeURIComponent(nextCard.slug)}`}
+              prefetch={false}
               className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold transition-colors hover:border-amber-400/60"
             >
               #{nextCard.cardNumber} →
@@ -458,6 +461,7 @@ export default async function OfficialCardDetailPage({
                 <Link
                   key={other.id}
                   href={`/wiki/cards/${encodeURIComponent(other.slug)}`}
+                  prefetch={false}
                   className={`group relative block aspect-[59/86] overflow-hidden rounded-xl border bg-slate-950 transition-transform duration-200 hover:-translate-y-1 ${oTheme.border}`}
                 >
                   {other.frontImageUrl ? (
@@ -465,7 +469,7 @@ export default async function OfficialCardDetailPage({
                       src={assetUrl(other.frontImageUrl)}
                       alt={oName}
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center bg-slate-900 font-mono text-xs font-bold text-amber-200">
@@ -494,6 +498,7 @@ export default async function OfficialCardDetailPage({
             <h2 className="text-base font-bold text-foreground">{t("sameSetCards")}</h2>
             <Link
               href={`/wiki/cards?series=${encodeURIComponent(series.id)}&set=${encodeURIComponent(set.id)}`}
+              prefetch={false}
               className="text-xs font-semibold text-amber-300 hover:underline"
             >
               {t("viewWholeSet")} →
@@ -511,6 +516,7 @@ export default async function OfficialCardDetailPage({
                 <Link
                   key={neighbor.id}
                   href={`/wiki/cards/${encodeURIComponent(neighbor.slug)}`}
+                  prefetch={false}
                   className={`group relative block aspect-[59/86] overflow-hidden rounded-xl border bg-slate-950 transition-transform duration-200 hover:-translate-y-1 ${
                     isCurrent ? "border-amber-400 ring-2 ring-amber-400/60" : nTheme.border
                   }`}
@@ -520,7 +526,7 @@ export default async function OfficialCardDetailPage({
                       src={assetUrl(neighbor.frontImageUrl)}
                       alt={nName}
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center bg-slate-900 font-mono text-xs font-bold text-amber-200">

@@ -79,6 +79,7 @@ export async function GET(request: Request) {
       hasBack: sp.get("backs") === "1",
       hasPrice: sp.get("priced") === "1",
       sort,
+      skipFacets: true,
     });
 
     const items: CardGridItem[] = data.rows.map(({ card, set, series }) => {

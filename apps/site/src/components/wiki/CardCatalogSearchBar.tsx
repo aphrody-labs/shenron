@@ -266,6 +266,7 @@ export function CardCatalogSearchBar({
       <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
         <Link
           href={buildUrl(current, { series: "", set: "" })}
+          prefetch={false}
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
             !current.series
               ? "border-amber-400 bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.7)]"
@@ -287,6 +288,7 @@ export function CardCatalogSearchBar({
             <Link
               key={item.id}
               href={buildUrl(current, { series: item.id, set: "" })}
+              prefetch={false}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
                 active
                   ? "border-amber-400 bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.7)]"
@@ -356,6 +358,7 @@ export function CardCatalogSearchBar({
               <Link
                 key={line.id}
                 href={buildUrl(current, { series: matchedSeries.id, set: "" })}
+                prefetch={false}
                 onClick={() => setShowOfficialLines(false)}
                 className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-2.5 transition-colors hover:border-amber-300 hover:bg-amber-500/20"
               >
@@ -430,6 +433,7 @@ export function CardCatalogSearchBar({
                         <li key={item.id}>
                           <Link
                             href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+                            prefetch={false}
                             onClick={() => setOpen(false)}
                             className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-amber-500/15"
                           >
@@ -781,6 +785,7 @@ export function CardCatalogSearchBar({
             ))}
             <Link
               href="/wiki/cards"
+              prefetch={false}
               className="ml-auto text-[11px] font-semibold text-muted-foreground hover:text-amber-300"
             >
               {labels.reset}

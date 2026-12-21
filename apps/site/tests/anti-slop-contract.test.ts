@@ -1471,6 +1471,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const cardCatalogSrc = readFileSync(join(SITE_SRC, "lib", "card-catalog.ts"), "utf8");
     expect(cardCatalogSrc).toContain("compareCardSetsChronologically");
     expect(cardCatalogSrc).toContain("setEraRank");
+    // Hyperdrive + Workers stability: never run Promise.all of concurrent SQL queries in card-catalog.ts,
+    // cache static facets, and disable RSC prefetch storms on catalog <Link> lists.
+    expect(cardCatalogSrc).not.toContain("Promise.all(");
+    expect(cardCatalogSrc).toContain("getCardCatalogFacets");
+    expect(cardCatalogSrc).toContain("skipFacets");
+    const cardSearchBarSrc = readFileSync(
+      join(SITE_SRC, "components", "wiki", "CardCatalogSearchBar.tsx"),
+      "utf8",
+    );
+    const cardPageSrc = readFileSync(join(SITE_SRC, "app", "wiki", "cards", "page.tsx"), "utf8");
+    expect(cardSearchBarSrc).toContain("prefetch={false}");
+    expect(cardPageSrc).toContain("prefetch={false}");
     const cardGridSrc = readFileSync(
       join(SITE_SRC, "components", "wiki", "CardCatalogGridClient.tsx"),
       "utf8",

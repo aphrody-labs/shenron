@@ -513,6 +513,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                 <Link
                   rel="prev"
                   href={pageHref(params, data.page - 1)}
+                  prefetch={false}
                   className="inline-flex h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3 text-xs font-bold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
                 >
                   ← {t("pagePrevious")}
@@ -536,6 +537,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                   <Link
                     key={entry}
                     href={pageHref(params, entry)}
+                    prefetch={false}
                     className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-amber-400/60 hover:text-amber-300"
                   >
                     {entry}
@@ -547,6 +549,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                 <Link
                   rel="next"
                   href={pageHref(params, data.page + 1)}
+                  prefetch={false}
                   className="inline-flex h-10 items-center rounded-lg border border-amber-400/40 bg-card px-3 text-xs font-bold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
                 >
                   {t("pageNext")} →
