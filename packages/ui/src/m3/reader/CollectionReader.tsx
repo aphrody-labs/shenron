@@ -107,7 +107,7 @@ export function CollectionReader({
               aria-pressed={item.id === edition.id}
               onClick={() => {
                 setEditionId(item.id);
-                setChapterIndex(0);
+                setChapterIndex((prev) => Math.min(prev, Math.max(0, item.chapters.length - 1)));
                 setContentsOpen(false);
               }}
             >

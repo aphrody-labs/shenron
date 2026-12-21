@@ -10,7 +10,6 @@ import { pageHero } from "@/lib/banner-config";
 import { MangaVolumeGrid } from "@/components/manga/MangaVolumeGrid";
 import { MangaInfoSection } from "@/components/manga/MangaInfoSection";
 import { SERIE_COULEUR } from "@/lib/manga-editions";
-import { MangaDialogueSearch } from "@/components/manga/MangaDialogueSearch";
 import { ogMeta } from "@/lib/og";
 import { LibraryNav } from "@/components/library/LibraryNav";
 import { ContributeRail } from "@/components/kit";
@@ -197,7 +196,7 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
       contributeKey="kit.contribute.what.volume"
     >
       <LibraryNav />
-      <ContinueRail kinds={["chapter"]} titleKey="history.resumeReading" />
+      <ContinueRail kinds={["chapter"]} titleKey="history.resumeReading" collapsible flush className="mb-4" />
       <MangaVolumeGrid
         initialSearch={initialParams.toString()}
         dbVolumes={dbVolumes}
@@ -215,14 +214,6 @@ async function MangaIndexContent({ searchParams }: { searchParams: Promise<Manga
         colorVolumeIds={colorVolumeIds}
         colorChapterCount={colorChapters.length}
       />
-      <details className="mt-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border/80">
-        <summary className="flex min-h-11 cursor-pointer select-none items-center font-semibold text-foreground transition-colors hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg">
-          <T k="mangaUi.dialogue" />
-        </summary>
-        <div className="pt-2">
-          <MangaDialogueSearch />
-        </div>
-      </details>
       <details className="mt-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border/80">
         <summary className="flex min-h-11 cursor-pointer select-none items-center font-semibold text-foreground transition-colors hover:text-dbz-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg">
           <T k="mangaUi.details" />

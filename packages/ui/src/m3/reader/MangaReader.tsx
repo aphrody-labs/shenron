@@ -228,12 +228,37 @@ export function MangaReader({
       });
   }, [mode, current, total, swiperRef, virtualizer]);
 
+  // Keyboard shortcuts: F = fullscreen, D = double-page spread (desktop), M = paged/vertical mode.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "f") {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (key === "d" && isLarge && mode === "paged") {
+        e.preventDefault();
+        setSpread((s) => !s);
+      } else if (key === "m") {
+        e.preventDefault();
+        setMode((prev) => (prev === "paged" ? "vertical" : "paged"));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleFullscreen, isLarge, mode]);
+
   const counter = total ? `${Math.min(current + 1, total)} / ${total}` : "0 / 0";
+  const progressPct = total > 0 ? Math.min(100, Math.round(((current + 1) / total) * 100)) : 0;
 
   return (
     <div
       ref={containerRef}
-      className="m3-reader m3-reader-container m3-reader-scroll flex h-[85vh] min-h-[460px] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl bg-[var(--reader-surface)] [&:fullscreen]:h-screen [&:fullscreen]:min-h-screen [&:fullscreen]:rounded-none"
+      className="m3-reader m3-reader-container m3-reader-scroll flex h-[82dvh] sm:h-[86vh] min-h-[440px] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl bg-[var(--reader-surface)] [&:fullscreen]:h-screen [&:fullscreen]:min-h-screen [&:fullscreen]:rounded-none"
       data-manga-reader
       data-m3-component="MangaReader"
       data-testid="manga-reader"
@@ -242,12 +267,12 @@ export function MangaReader({
       aria-label={title}
     >
       {/* Barre de contrôles (HUD) */}
-      <div className="m3-reader-hud z-10 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="min-w-0 max-w-[32ch] md:max-w-[45ch] truncate font-sans text-[18px] font-extrabold uppercase tracking-wide text-[var(--reader-on-surface)] drop-shadow-[1px_1px_0px_#000]">
+      <div className="m3-reader-hud z-10 flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-3.5 sm:py-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="min-w-0 max-w-[20ch] sm:max-w-[34ch] md:max-w-[45ch] truncate font-sans text-xs sm:text-sm font-extrabold uppercase tracking-wide text-[var(--reader-on-surface)] drop-shadow-[1px_1px_0px_#000]">
             {title}
           </span>
-          <span className="m3-reader-badge bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-2 py-0.5 text-[18px] font-black">
+          <span className="m3-reader-badge shrink-0 bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-2 py-0.5 text-xs sm:text-sm font-black tabular-nums">
             <span>{counter}</span>
           </span>
           {/* L'adresse de LA planche affichée, en un clic : la même que celle
@@ -256,7 +281,7 @@ export function MangaReader({
           {apiPlanche && (
             <a
               href={apiPlanche}
-              className="hidden shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[18px] font-bold uppercase tracking-wider text-[var(--reader-on-surface)]/50 transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] sm:inline-block"
+              className="hidden shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--reader-on-surface)]/60 transition-colors hover:border-[var(--reader-accent)] hover:text-[var(--reader-accent)] sm:inline-block"
               title={t("plateJson")}
             >
               API
@@ -385,6 +410,16 @@ export function MangaReader({
           )}
         </div>
       </div>
+
+      {/* Thin chapter progress bar */}
+      {total > 0 && (
+        <div aria-hidden className="h-[3px] w-full shrink-0 bg-[var(--reader-outline)]/30">
+          <div
+            className="h-full bg-[var(--reader-accent)] transition-[width] duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      )}
 
       {/* Zone de lecture */}
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--reader-surface)]">
@@ -518,7 +553,7 @@ export function MangaReader({
                   className="w-full h-full object-cover select-none pointer-events-none"
                   loading="lazy"
                 />
-                <span className="absolute bottom-0 inset-x-0 bg-[var(--reader-surface)]/85 text-[18px] font-extrabold text-[var(--reader-on-surface)] text-center font-mono py-0.5 border-t border-[var(--reader-outline)]/60">
+                <span className="absolute bottom-0 inset-x-0 bg-[var(--reader-surface)]/85 text-[10px] font-extrabold text-[var(--reader-on-surface)] text-center font-mono py-0.5 border-t border-[var(--reader-outline)]/60">
                   {idx + 1}
                 </span>
               </button>

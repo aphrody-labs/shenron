@@ -44,12 +44,14 @@ export function MangaReader({ chapterId, sourceKind, readerExtent, ...props }: M
     const query = new URLSearchParams(window.location.search);
     const requested = Number(query.get("page") ?? query.get("planche"));
     if (Number.isFinite(requested) && requested >= 1) {
-      setInitialPage(Math.trunc(requested));
+      const clamped =
+        props.pages.length > 0 ? Math.min(Math.trunc(requested), props.pages.length) : Math.trunc(requested);
+      setInitialPage(clamped);
     } else {
       setInitialPage(1);
     }
     setReady(true);
-  }, [chapterId]);
+  }, [chapterId, props.pages.length]);
   useEffect(() => {
     if (!chapterId || readerExtent?.kind === "preview") return;
     try {
@@ -86,7 +88,7 @@ export function MangaReader({ chapterId, sourceKind, readerExtent, ...props }: M
     [sourceKind],
   );
   return (
-    <div className="m3-reader--dragon-ball" data-koharu-canvas={canvasWarmup}>
+    <div className="m3-reader--dragon-ball relative" data-koharu-canvas={canvasWarmup}>
       <MangaPreviewNotice extent={readerExtent} count={props.pages.length} />
       {chapterId && <StudioSourceLink kind="chapter" id={chapterId} page={currentPage} />}
       <BaseMangaReader
@@ -131,31 +133,36 @@ function TraductionFr({ chapterId, page }: { chapterId: number; page: number }) 
   }, [active, chapterId, page, key, state?.key]);
   const texts = state?.key === key ? state.texts : null;
   return (
-    <section className="m3-reader__translation" aria-label={t("region")}>
+    <section
+      className="m3-reader__translation mt-2 flex flex-col items-end sm:mt-0 sm:pointer-events-none sm:absolute sm:right-3 sm:bottom-3 sm:z-20 sm:max-w-md"
+      aria-label={t("region")}
+    >
       <button
         type="button"
         aria-pressed={active}
         onClick={() => setActive((v) => !v)}
-        className="m3-reader__translation-toggle"
+        className="m3-reader__translation-toggle pointer-events-auto rounded-lg border border-white/20 bg-black/85 px-3 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-colors hover:border-dbz-orange hover:text-dbz-yellow"
       >
         {t("toggle")}
       </button>
       {active ? (
-        texts === null ? (
-          <p className="m3-reader__translation-status">
-            <LoadingText />
-          </p>
-        ) : texts.length === 0 ? (
-          <p className="m3-reader__translation-status">{t("empty")}</p>
-        ) : (
-          <ol className="m3-reader__translation-list">
-            {texts.map((text) => (
-              <li key={String(text.id)} lang="fr">
-                {text.translatedText}
-              </li>
-            ))}
-          </ol>
-        )
+        <div className="pointer-events-auto mt-2 max-h-60 w-full overflow-y-auto rounded-xl border border-dbz-orange/45 bg-zinc-950/95 p-3 text-xs text-white shadow-2xl backdrop-blur-md">
+          {texts === null ? (
+            <p className="m3-reader__translation-status">
+              <LoadingText />
+            </p>
+          ) : texts.length === 0 ? (
+            <p className="m3-reader__translation-status text-white/65">{t("empty")}</p>
+          ) : (
+            <ol className="m3-reader__translation-list space-y-1.5 list-decimal pl-4">
+              {texts.map((text) => (
+                <li key={String(text.id)} lang="fr" className="leading-relaxed text-white/90">
+                  {text.translatedText}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       ) : null}
     </section>
   );

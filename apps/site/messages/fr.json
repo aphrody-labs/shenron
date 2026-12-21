@@ -440,7 +440,33 @@
           "subtitle": "Arcs du manga promotionnel"
         }
       },
-      "colorBadge": "C"
+      "colorBadge": "C",
+      "quotesTab": "Répliques",
+      "readableOnly": "Lisibles",
+      "allSagas": "Tous les arcs",
+      "sagaStripTitle": "Frise des tomes par saga",
+      "sagaStripHint": "Clique un tome pour l'ouvrir directement",
+      "editionProgress": "{read} / {total} tomes lus",
+      "readBadge": "Lu",
+      "switchToColor": "Passer en Couleur",
+      "switchToNb": "Passer en N&B",
+      "volumeShort": "T.{number}",
+      "sagas": {
+        "pilaf": "Pilaf & Entraînement",
+        "redRibbon": "Ruban Rouge & Tournoi",
+        "piccolo": "Piccolo Daimaō",
+        "saiyan": "Saiyans",
+        "namek": "Namek & Freezer",
+        "cell": "Cyborgs & Cell",
+        "buu": "Majin Boo",
+        "childhood": "Enfance & Ruban Rouge",
+        "gods": "Dieux & Univers 6",
+        "gokuBlack": "Goku Black",
+        "top": "Tournoi du Pouvoir",
+        "moro": "Moro",
+        "granolah": "Granolah",
+        "superHero": "Super Hero"
+      }
     },
     "volumeChapters": {
       "editionChoice": "Choisir l'édition à lire",

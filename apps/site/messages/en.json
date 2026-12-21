@@ -440,7 +440,33 @@
           "subtitle": "Arcs of the promotional manga"
         }
       },
-      "colorBadge": "C"
+      "colorBadge": "C",
+      "quotesTab": "Quotes",
+      "readableOnly": "Readable",
+      "allSagas": "All arcs",
+      "sagaStripTitle": "Volume frieze by saga",
+      "sagaStripHint": "Click any volume to jump straight in",
+      "editionProgress": "{read} / {total} volumes read",
+      "readBadge": "Read",
+      "switchToColor": "Switch to Color",
+      "switchToNb": "Switch to B&W",
+      "volumeShort": "Vol.{number}",
+      "sagas": {
+        "pilaf": "Pilaf & Training",
+        "redRibbon": "Red Ribbon & Tournament",
+        "piccolo": "King Piccolo",
+        "saiyan": "Saiyans",
+        "namek": "Namek & Frieza",
+        "cell": "Androids & Cell",
+        "buu": "Majin Buu",
+        "childhood": "Childhood & Red Ribbon",
+        "gods": "Gods & Universe 6",
+        "gokuBlack": "Goku Black",
+        "top": "Tournament of Power",
+        "moro": "Moro",
+        "granolah": "Granolah",
+        "superHero": "Super Hero"
+      }
     },
     "volumeChapters": {
       "editionChoice": "Choose the edition to read",

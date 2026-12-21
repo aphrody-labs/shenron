@@ -440,7 +440,33 @@
           "subtitle": "プロモーション漫画の各編"
         }
       },
-      "colorBadge": "カラー"
+      "colorBadge": "カラー",
+      "quotesTab": "セリフ検索",
+      "readableOnly": "閲覧可のみ",
+      "allSagas": "すべての編",
+      "sagaStripTitle": "編ごとの単行本フリーズ",
+      "sagaStripHint": "巻をクリックしてすぐ読む",
+      "editionProgress": "{total}巻中{read}巻読了",
+      "readBadge": "読了",
+      "switchToColor": "カラー版へ切替",
+      "switchToNb": "白黒版へ切替",
+      "volumeShort": "{number}巻",
+      "sagas": {
+        "pilaf": "ピラフ・修行編",
+        "redRibbon": "レッドリボン軍編",
+        "piccolo": "ピッコロ大魔王編",
+        "saiyan": "サイヤ人編",
+        "namek": "ナメック星・フリーザ編",
+        "cell": "人造人間・セル編",
+        "buu": "魔人ブウ編",
+        "childhood": "少年編・レッドリボン軍",
+        "gods": "破壊神・第6宇宙編",
+        "gokuBlack": "ゴクウブラック編",
+        "top": "力の大会編",
+        "moro": "モロ編",
+        "granolah": "グラノラ編",
+        "superHero": "スーパーヒーロー編"
+      }
     },
     "volumeChapters": {
       "editionChoice": "読む版を選択",
