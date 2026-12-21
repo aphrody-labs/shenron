@@ -360,7 +360,7 @@ export function CardCatalogSearchBar({
       <div className="sticky top-14 z-30 rounded-2xl border border-amber-500/30 bg-card/92 p-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2">
           {/* Smart Instant Search Input */}
-          <div ref={boxRef} className="relative min-w-[240px] flex-1">
+          <div ref={boxRef} className="relative min-w-[280px] flex-[1_1_360px]">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -392,7 +392,7 @@ export function CardCatalogSearchBar({
               </div>
               <button
                 type="submit"
-                className="h-10 shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 px-4 text-xs font-extrabold text-black shadow-xs transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
+                className="h-10 shrink-0 whitespace-nowrap rounded-xl bg-amber-400 bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 px-4 text-xs font-extrabold text-black shadow-xs transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
               >
                 {labels.searchAction}
               </button>

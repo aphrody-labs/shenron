@@ -388,7 +388,13 @@ export async function getPublicCardCatalog(
   for (const valuation of valuationRows) {
     if (!latest.has(valuation.cardId)) latest.set(valuation.cardId, valuation);
   }
-  const sortedSets = [...sets].toSorted(compareCardSetsChronologically);
+  const seriesOrderById = new Map(series.map((item, idx) => [item.id, idx]));
+  const sortedSets = [...sets].toSorted((a, b) => {
+    const sa = seriesOrderById.get(a.seriesId) ?? 999;
+    const sb = seriesOrderById.get(b.seriesId) ?? 999;
+    if (sa !== sb) return sa - sb;
+    return compareCardSetsChronologically(a, b);
+  });
   const years = yearRows
     .map((row) => row.value)
     .filter((value): value is string => Boolean(value && /^\d{4}$/.test(value)))

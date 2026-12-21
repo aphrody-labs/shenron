@@ -187,27 +187,29 @@ function CardThumbnailArtwork({
           className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-md"
         />
       )}
-      <img
-        ref={imgRef}
-        src={normalizedSrc}
-        alt={`${item.displayName} — ${frontLabel}`}
-        width={item.frontImageWidth ?? undefined}
-        height={item.frontImageHeight ?? undefined}
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        onLoad={(event) => {
-          const el = event.currentTarget;
-          if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-            setStatus("loaded");
-          } else {
-            setStatus("error");
-          }
-        }}
-        onError={() => setStatus("error")}
-        className={`absolute inset-0 z-[1] h-full w-full object-contain object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
-          status === "loaded" ? "opacity-100" : "opacity-0"
-        }`}
-      />
+      <div className="absolute inset-0 z-[1] flex items-center justify-center p-0.5">
+        <img
+          ref={imgRef}
+          src={normalizedSrc}
+          alt={`${item.displayName} — ${frontLabel}`}
+          width={item.frontImageWidth ?? undefined}
+          height={item.frontImageHeight ?? undefined}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          onLoad={(event) => {
+            const el = event.currentTarget;
+            if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+              setStatus("loaded");
+            } else {
+              setStatus("error");
+            }
+          }}
+          onError={() => setStatus("error")}
+          className={`max-h-full max-w-full h-auto w-auto object-contain transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
+            status === "loaded" ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      </div>
     </>
   );
 }
