@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   cleanCardDisplayName,
   compareCardSetsChronologically,
+  computeSequentialSetGaps,
   cycleCollectionStatus,
   extractReleaseYear,
   formatCardSetLabel,
@@ -85,9 +86,17 @@ test("extractReleaseYear and official card lines directory cover all eras with n
   expect(ids).toContain("visual-adventure");
   expect(ids).toContain("pp-cards");
   expect(ids).toContain("db-heroes");
+  expect(ids).toContain("sdbh");
   expect(ids).toContain("dbs-masters");
   expect(ids).toContain("dbs-fusion-world");
   expect(ids).toContain("super-divers");
+  expect(ids).toContain("hero-collection");
+  expect(ids).toContain("trading-collection");
+  expect(ids).toContain("dbz-cardgame-jcc");
+  expect(ids).toContain("morinaga-wafer");
+  expect(ids).toContain("meiji-promo");
+  expect(ids).toContain("gumica");
+  expect(OFFICIAL_DRAGON_BALL_CARD_LINES.length).toBeGreaterThanOrEqual(25);
 
   const detailSource = await Bun.file(
     new URL("../src/app/wiki/cards/[slug]/page.tsx", import.meta.url),
@@ -135,4 +144,34 @@ test("compareCardSetsChronologically orders Carddass Parts 1..4 before Part 5+, 
   expect(cleanCardDisplayName("Carddass FR #1 (Partie 1 (Le Grand Combat))")).toBe(
     "Carddass FR #1",
   );
+
+  const modern = [
+    { name: "Super Dragon Ball Heroes Meteor Mission 2" },
+    { name: "Super Dragon Ball Heroes Ultra God Mission 1" },
+    { name: "Super Dragon Ball Heroes Big Bang Mission 1" },
+    { name: "Super Dragon Ball Heroes Universe Mission 1" },
+  ].toSorted(compareCardSetsChronologically);
+  expect(modern.map((s) => s.name)).toEqual([
+    "Super Dragon Ball Heroes Universe Mission 1",
+    "Super Dragon Ball Heroes Big Bang Mission 1",
+    "Super Dragon Ball Heroes Ultra God Mission 1",
+    "Super Dragon Ball Heroes Meteor Mission 2",
+  ]);
+});
+
+test("computeSequentialSetGaps detects missing numbered slots without flagging Bandai Part 6 #216 quirk", () => {
+  const frPart6 = Array.from({ length: 42 }, (_, idx) => String(211 + idx)).filter(
+    (n) => n !== "248",
+  );
+  const gap = computeSequentialSetGaps(frPart6, "Partie 6 (Le Grand Combat)");
+  expect(gap).not.toBeNull();
+  expect(gap?.missingNumbers).toEqual(["248"]);
+  expect(gap?.archivedCount).toBe(41);
+  expect(gap?.expectedCount).toBe(42);
+
+  const hondanPart6 = Array.from({ length: 42 }, (_, idx) => String(211 + idx)).filter(
+    (n) => n !== "216",
+  );
+  const noFalseGap = computeSequentialSetGaps(hondanPart6, "Hondan Part 6");
+  expect(noFalseGap?.missingNumbers).toEqual([]);
 });

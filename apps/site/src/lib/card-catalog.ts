@@ -182,15 +182,31 @@ export async function getPublicCardCatalog(
   const hasArtworkRank = sql`CASE WHEN nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null THEN 0 ELSE 1 END`;
   const numberPrefix = sql`regexp_replace(${schema.cardCatalogCards.cardNumber}, '[0-9]+.*$', '')`;
   const numberNumeric = sql`COALESCE(substring(${schema.cardCatalogCards.cardNumber} from '([0-9]+)')::integer, 999999)`;
-  // Chronological era rank matching `getCardSetChronoKey` so Hondan Parts 1..4 precede Part 5..30,
-  // Carddass FR Serie 0 precedes Partie 1..10, and DBH flows H1..H8 -> GM -> JM -> GDM -> Promos.
+  // Chronological era rank matching `getCardSetChronoKey` across all official eras.
   const setEraRank = sql`CASE
     WHEN ${schema.cardCatalogSets.name} ~* '^serie\\s*0\\b' THEN 0
     WHEN ${schema.cardCatalogSets.name} ~* '^partie\\s*[0-9]+' THEN 1
-    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards' THEN 50
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards.*\\((pre-gm|gm|jm|gdm)\\)' THEN 50
     WHEN ${schema.cardCatalogSets.name} ~* '\\mGDM[0-9]+' THEN 40
     WHEN ${schema.cardCatalogSets.name} ~* '\\mJM[0-9]+' THEN 30
     WHEN ${schema.cardCatalogSets.name} ~* '\\mGM[0-9]+' THEN 20
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mSH[0-9]+' THEN 52
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mUM[0-9]+|universe\\s+mission' THEN 54
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mBM[0-9]+|big\\s+bang\\s+mission' THEN 56
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mUGM[0-9]+|ultra\\s+god\\s+mission' THEN 58
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mMM[0-9]+|meteor\\s+mission' THEN 60
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mFS[0-9]+' THEN 62
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mFB[0-9]+' THEN 64
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mSB[0-9]+' THEN 65
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mST[0-9]+' THEN 66
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mSDV[0-9]+' THEN 68
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mSD[0-9]+' THEN 70
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mBT[0-9]+' THEN 72
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mTB[0-9]+' THEN 73
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mEX[0-9]+' THEN 74
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mDB[0-9]+' THEN 75
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mUB[0-9]+' THEN 76
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards|promo' THEN 85
     WHEN ${schema.cardCatalogSets.name} ~ '^第[0-9]+弾' OR ${schema.cardCatalogSets.name} ~* '\\mPart\\s*[0-9]+' THEN 10
     ELSE 90
   END`;
@@ -275,103 +291,118 @@ export async function getPublicCardCatalog(
     ? and(publishedCatalogWhere, eq(schema.cardCatalogSeries.id, filters.seriesId))
     : publishedCatalogWhere;
 
-  const [series, sets, rarities, languages, regions, yearRows] = await Promise.all([
-    db
-      .select({
-        id: schema.cardCatalogSeries.id,
-        name: schema.cardCatalogSeries.name,
-        count: count(),
-      })
-      .from(schema.cardCatalogCards)
-      .innerJoin(
-        schema.cardCatalogSets,
-        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
-      )
-      .innerJoin(
-        schema.cardCatalogSeries,
-        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
-      )
-      .where(publishedCatalogWhere)
-      .groupBy(schema.cardCatalogSeries.id, schema.cardCatalogSeries.name)
-      .orderBy(asc(schema.cardCatalogSeries.name)),
-    db
-      .selectDistinct({
-        id: schema.cardCatalogSets.id,
-        name: schema.cardCatalogSets.name,
-        seriesId: schema.cardCatalogSets.seriesId,
-      })
-      .from(schema.cardCatalogCards)
-      .innerJoin(
-        schema.cardCatalogSets,
-        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
-      )
-      .innerJoin(
-        schema.cardCatalogSeries,
-        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
-      )
-      .where(setFacetWhere)
-      .orderBy(asc(schema.cardCatalogSets.name)),
-    db
-      .selectDistinct({ value: schema.cardCatalogCards.rarity })
-      .from(schema.cardCatalogCards)
-      .innerJoin(
-        schema.cardCatalogSets,
-        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
-      )
-      .innerJoin(
-        schema.cardCatalogSeries,
-        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
-      )
-      .where(
-        and(
-          publishedCatalogWhere,
-          sql`nullif(btrim(${schema.cardCatalogCards.rarity}), '') is not null`,
-        ),
-      )
-      .orderBy(asc(schema.cardCatalogCards.rarity)),
-    db
-      .selectDistinct({ value: schema.cardCatalogCards.language })
-      .from(schema.cardCatalogCards)
-      .innerJoin(
-        schema.cardCatalogSets,
-        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
-      )
-      .innerJoin(
-        schema.cardCatalogSeries,
-        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
-      )
-      .where(publishedCatalogWhere)
-      .orderBy(asc(schema.cardCatalogCards.language)),
-    db
-      .selectDistinct({ value: schema.cardCatalogCards.region })
-      .from(schema.cardCatalogCards)
-      .innerJoin(
-        schema.cardCatalogSets,
-        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
-      )
-      .innerJoin(
-        schema.cardCatalogSeries,
-        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
-      )
-      .where(publishedCatalogWhere)
-      .orderBy(asc(schema.cardCatalogCards.region)),
-    db
-      .selectDistinct({
-        value: sql<
-          string | null
-        >`to_char(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}), 'YYYY')`,
-      })
-      .from(schema.cardCatalogCards)
-      .innerJoin(
-        schema.cardCatalogSets,
-        eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
-      )
-      .innerJoin(
-        schema.cardCatalogSeries,
-        eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
-      )
-      .where(publishedCatalogWhere),
-  ]);
+  const [series, sets, rarities, languages, regions, yearRows, activeSetNumbers] =
+    await Promise.all([
+      db
+        .select({
+          id: schema.cardCatalogSeries.id,
+          name: schema.cardCatalogSeries.name,
+          count: count(),
+        })
+        .from(schema.cardCatalogCards)
+        .innerJoin(
+          schema.cardCatalogSets,
+          eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+        )
+        .innerJoin(
+          schema.cardCatalogSeries,
+          eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+        )
+        .where(publishedCatalogWhere)
+        .groupBy(schema.cardCatalogSeries.id, schema.cardCatalogSeries.name)
+        .orderBy(asc(schema.cardCatalogSeries.name)),
+      db
+        .selectDistinct({
+          id: schema.cardCatalogSets.id,
+          name: schema.cardCatalogSets.name,
+          seriesId: schema.cardCatalogSets.seriesId,
+        })
+        .from(schema.cardCatalogCards)
+        .innerJoin(
+          schema.cardCatalogSets,
+          eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+        )
+        .innerJoin(
+          schema.cardCatalogSeries,
+          eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+        )
+        .where(setFacetWhere)
+        .orderBy(asc(schema.cardCatalogSets.name)),
+      db
+        .selectDistinct({ value: schema.cardCatalogCards.rarity })
+        .from(schema.cardCatalogCards)
+        .innerJoin(
+          schema.cardCatalogSets,
+          eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+        )
+        .innerJoin(
+          schema.cardCatalogSeries,
+          eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+        )
+        .where(
+          and(
+            publishedCatalogWhere,
+            sql`nullif(btrim(${schema.cardCatalogCards.rarity}), '') is not null`,
+          ),
+        )
+        .orderBy(asc(schema.cardCatalogCards.rarity)),
+      db
+        .selectDistinct({ value: schema.cardCatalogCards.language })
+        .from(schema.cardCatalogCards)
+        .innerJoin(
+          schema.cardCatalogSets,
+          eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+        )
+        .innerJoin(
+          schema.cardCatalogSeries,
+          eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+        )
+        .where(publishedCatalogWhere)
+        .orderBy(asc(schema.cardCatalogCards.language)),
+      db
+        .selectDistinct({ value: schema.cardCatalogCards.region })
+        .from(schema.cardCatalogCards)
+        .innerJoin(
+          schema.cardCatalogSets,
+          eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+        )
+        .innerJoin(
+          schema.cardCatalogSeries,
+          eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+        )
+        .where(publishedCatalogWhere)
+        .orderBy(asc(schema.cardCatalogCards.region)),
+      db
+        .selectDistinct({
+          value: sql<
+            string | null
+          >`to_char(COALESCE(${schema.cardCatalogCards.releaseDate}, ${schema.cardCatalogSets.releaseDate}), 'YYYY')`,
+        })
+        .from(schema.cardCatalogCards)
+        .innerJoin(
+          schema.cardCatalogSets,
+          eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+        )
+        .innerJoin(
+          schema.cardCatalogSeries,
+          eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+        )
+        .where(publishedCatalogWhere),
+      filters.setId
+        ? db
+            .select({ cardNumber: schema.cardCatalogCards.cardNumber })
+            .from(schema.cardCatalogCards)
+            .innerJoin(
+              schema.cardCatalogSets,
+              eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+            )
+            .innerJoin(
+              schema.cardCatalogSeries,
+              eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+            )
+            .where(and(publishedCatalogWhere, eq(schema.cardCatalogSets.id, filters.setId)))
+        : Promise.resolve([]),
+    ]);
 
   const cardIds = visibleRows.map(({ card }) => card.id);
   const valuationRows = cardIds.length
@@ -398,7 +429,7 @@ export async function getPublicCardCatalog(
   const years = yearRows
     .map((row) => row.value)
     .filter((value): value is string => Boolean(value && /^\d{4}$/.test(value)))
-    .sort((a, b) => b.localeCompare(a));
+    .toSorted((a, b) => b.localeCompare(a));
   const seriesWithCounts = series.map((item) => ({
     id: item.id,
     name: item.name,
@@ -415,6 +446,7 @@ export async function getPublicCardCatalog(
     pageCount,
     series: seriesWithCounts,
     sets: sortedSets,
+    setCardNumbers: activeSetNumbers.map((row) => row.cardNumber),
     rarities: rarities.map((row) => row.value).filter((value): value is string => Boolean(value)),
     languages: languages.map((row) => row.value),
     regions: regions.map((row) => row.value),
@@ -502,7 +534,12 @@ export async function getPublishedCardBySlug(slug: string) {
     .limit(1);
   if (!row) return null;
 
-  const [valuations, setCards] = await Promise.all([
+  const baseSearchName = (row.card.nameFr ?? row.card.name ?? "")
+    .replace(/^Carddass FR #[A-Za-z0-9-]+\s*\(.*\)$/i, "")
+    .replace(/\s*\([^)]*\)\s*/g, " ")
+    .trim();
+
+  const [valuations, setCards, crossEditionCards] = await Promise.all([
     db
       .select()
       .from(schema.cardCatalogValuations)
@@ -543,6 +580,44 @@ export async function getPublishedCardBySlug(slug: string) {
         ),
         asc(schema.cardCatalogCards.slug),
       ),
+    baseSearchName.length >= 3
+      ? db
+          .select({
+            id: schema.cardCatalogCards.id,
+            slug: schema.cardCatalogCards.slug,
+            name: schema.cardCatalogCards.name,
+            nameFr: schema.cardCatalogCards.nameFr,
+            nameJa: schema.cardCatalogCards.nameJa,
+            cardNumber: schema.cardCatalogCards.cardNumber,
+            rarity: schema.cardCatalogCards.rarity,
+            region: schema.cardCatalogCards.region,
+            frontImageUrl: schema.cardCatalogCards.frontImageUrl,
+            seriesName: schema.cardCatalogSeries.name,
+            setName: schema.cardCatalogSets.name,
+          })
+          .from(schema.cardCatalogCards)
+          .innerJoin(
+            schema.cardCatalogSets,
+            eq(schema.cardCatalogCards.setId, schema.cardCatalogSets.id),
+          )
+          .innerJoin(
+            schema.cardCatalogSeries,
+            eq(schema.cardCatalogSets.seriesId, schema.cardCatalogSeries.id),
+          )
+          .where(
+            and(
+              publishedCatalogWhere,
+              sql`${schema.cardCatalogSeries.id} <> ${row.series.id}`,
+              sql`nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null`,
+              or(
+                ilike(schema.cardCatalogCards.nameFr, baseSearchName),
+                ilike(schema.cardCatalogCards.name, baseSearchName),
+              )!,
+            ),
+          )
+          .orderBy(asc(schema.cardCatalogSeries.name), asc(schema.cardCatalogCards.cardNumber))
+          .limit(7)
+      : Promise.resolve([]),
   ]);
 
   const currentIndex = setCards.findIndex((item) => item.id === row.card.id);
@@ -561,6 +636,7 @@ export async function getPublishedCardBySlug(slug: string) {
     previousCard,
     nextCard,
     neighbors,
+    crossEditionCards,
   };
 }
 

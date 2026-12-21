@@ -124,7 +124,13 @@
     "boosterDrawAgain": "もう一度引く",
     "boosterAddAll": "3枚をコレクションに追加",
     "boosterAdded": "コレクションに追加済み",
-    "boosterTapToReveal": "クリックで開封"
+    "boosterTapToReveal": "クリックで開封",
+    "setCompletionStatus": "番号付きカード {archived} / {expected} 枚収録（{pct}%）",
+    "setMissingSlots": "このセットの未収録番号",
+    "setCompleteBadge": "連番コンプリート",
+    "crossEditionCards": "他の公式シリーズ",
+    "collectionExport": "書き出し",
+    "collectionImport": "読み込み"
   },
   "adminCardCatalog": {
     "title": "カードカタログ",

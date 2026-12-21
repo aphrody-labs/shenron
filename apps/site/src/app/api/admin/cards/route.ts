@@ -14,9 +14,17 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   "carddass.com",
   "static.wixstatic.com",
   "www.dbs-cardgame.com",
+  "en.dbs-cardgame.com",
   "dbs-cardgame.com",
+  "www.dbsdv.com",
+  "dbsdv.com",
+  "www.bandai.co.jp",
+  "bandai.co.jp",
   "www.dbzcollection.fr",
   "dbzcollection.fr",
+  "cdn.suruga-ya.jp",
+  "80storage.com",
+  "www.80storage.com",
   "cdn.dragonballfr.com",
 ]);
 
@@ -226,12 +234,55 @@ const mirrorArtworkSchema = z.object({
     .max(20),
 });
 
+const upsertSeriesSchema = z.object({
+  action: z.literal("upsertSeries"),
+  series: z.object({
+    slug: z.string().trim().min(1).max(160),
+    name: z.string().trim().min(1).max(200),
+    publisher: z.string().trim().min(1).max(160).optional(),
+    language: z.string().trim().min(1).max(20).optional(),
+    region: z.string().trim().min(1).max(40).optional(),
+    description: z.string().trim().max(1200).optional(),
+    sourceLabel: z.string().trim().min(1).max(180),
+    sourceUrl: z.string().url().max(2048),
+    sourceAccessedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
+});
+
+const patchCardsSchema = z.object({
+  action: z.literal("patchCards"),
+  items: z
+    .array(
+      z.object({
+        cardId: z.string().min(1).max(80),
+        cardNumber: z.string().trim().min(1).max(80).optional(),
+        name: z.string().trim().min(1).max(240).optional(),
+        nameFr: z.string().trim().min(1).max(240).optional(),
+        nameJa: z.string().trim().min(1).max(240).optional(),
+        rarity: z.string().trim().max(80).optional(),
+        releaseDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        description: z.string().trim().max(1200).optional(),
+        sourceImageUrl: z.string().url().max(2048).optional(),
+        frontImageRights: z.string().trim().max(400).optional(),
+        backSourceImageUrl: z.string().url().max(2048).optional(),
+        backImageRights: z.string().trim().max(400).optional(),
+        sourceUrl: z.string().url().max(2048).optional(),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
 const upsertSetAndCardsSchema = z.object({
   action: z.literal("upsertSetAndCards"),
   seriesId: z.string().min(1).max(80),
   set: z.object({
     slug: z.string().trim().min(1).max(160),
     name: z.string().trim().min(1).max(200),
+    productCode: z.string().trim().max(80).optional(),
     language: z.string().trim().min(1).max(20),
     region: z.string().trim().min(1).max(40),
     releaseDate: z
@@ -254,19 +305,24 @@ const upsertSetAndCardsSchema = z.object({
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional(),
+        description: z.string().trim().max(1200).optional(),
         sourceImageUrl: z.string().url().max(2048).optional(),
         frontImageRights: z.string().trim().max(400).optional(),
+        backSourceImageUrl: z.string().url().max(2048).optional(),
+        backImageRights: z.string().trim().max(400).optional(),
         sourceLabel: z.string().trim().min(1).max(180),
         sourceUrl: z.string().url().max(2048),
         sourceAccessedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       }),
     )
     .min(1)
-    .max(20),
+    .max(30),
 });
 
 const payloadSchema = z.discriminatedUnion("action", [
   mirrorArtworkSchema,
+  upsertSeriesSchema,
+  patchCardsSchema,
   upsertSetAndCardsSchema,
 ]);
 
@@ -314,6 +370,101 @@ export async function POST(request: Request) {
     return json({ updated, failed });
   }
 
+  if (body.action === "upsertSeries") {
+    const [existingSeries] = await db
+      .select()
+      .from(schema.cardCatalogSeries)
+      .where(eq(schema.cardCatalogSeries.slug, body.series.slug))
+      .limit(1);
+    if (existingSeries) {
+      await db
+        .update(schema.cardCatalogSeries)
+        .set({
+          name: body.series.name,
+          publisher: body.series.publisher ?? existingSeries.publisher,
+          description: body.series.description ?? existingSeries.description,
+          sourceLabel: body.series.sourceLabel,
+          sourceUrl: body.series.sourceUrl,
+          sourceAccessedAt: body.series.sourceAccessedAt,
+          status: "published",
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.cardCatalogSeries.id, existingSeries.id));
+      revalidatePath("/wiki/cards");
+      return json({ seriesId: existingSeries.id, created: false });
+    }
+    const seriesId = createId();
+    await db.insert(schema.cardCatalogSeries).values({
+      id: seriesId,
+      slug: body.series.slug,
+      name: body.series.name,
+      publisher: body.series.publisher ?? "Bandai",
+      description: body.series.description ?? null,
+      sourceLabel: body.series.sourceLabel,
+      sourceUrl: body.series.sourceUrl,
+      sourceAccessedAt: body.series.sourceAccessedAt,
+      status: "published",
+      updatedAt: new Date(),
+    });
+    revalidatePath("/wiki/cards");
+    return json({ seriesId, created: true });
+  }
+
+  if (body.action === "patchCards") {
+    let updated = 0;
+    const failed: Array<{ cardId: string; error: string }> = [];
+    for (const item of body.items) {
+      const patch: Record<string, unknown> = { updatedAt: new Date() };
+      if (item.cardNumber !== undefined) patch.cardNumber = item.cardNumber;
+      if (item.name !== undefined) patch.name = item.name;
+      if (item.nameFr !== undefined) patch.nameFr = item.nameFr;
+      if (item.nameJa !== undefined) patch.nameJa = item.nameJa;
+      if (item.rarity !== undefined) patch.rarity = item.rarity;
+      if (item.releaseDate !== undefined) patch.releaseDate = item.releaseDate;
+      if (item.description !== undefined) patch.description = item.description;
+      if (item.sourceUrl !== undefined) patch.sourceUrl = item.sourceUrl;
+
+      if (item.sourceImageUrl) {
+        const mirrored = await mirrorImageToR2(cdn, item.sourceImageUrl);
+        if ("error" in mirrored) {
+          failed.push({ cardId: item.cardId, error: mirrored.error });
+          continue;
+        }
+        patch.frontImageUrl = mirrored.url;
+        patch.frontImageWidth = mirrored.width;
+        patch.frontImageHeight = mirrored.height;
+        patch.frontImageSourceUrl = item.sourceImageUrl;
+        if (item.frontImageRights) patch.frontImageRights = item.frontImageRights;
+      }
+
+      if (item.backSourceImageUrl) {
+        const mirroredBack = await mirrorImageToR2(cdn, item.backSourceImageUrl);
+        if ("error" in mirroredBack) {
+          failed.push({ cardId: item.cardId, error: `back_${mirroredBack.error}` });
+          continue;
+        }
+        patch.backImageUrl = mirroredBack.url;
+        patch.backImageSourceUrl = item.backSourceImageUrl;
+        if (item.backImageRights) patch.backImageRights = item.backImageRights;
+      }
+
+      try {
+        await db
+          .update(schema.cardCatalogCards)
+          .set(patch)
+          .where(eq(schema.cardCatalogCards.id, item.cardId));
+        updated++;
+      } catch (err) {
+        failed.push({
+          cardId: item.cardId,
+          error: err instanceof Error ? err.message.slice(0, 120) : "db_update_failed",
+        });
+      }
+    }
+    if (updated > 0) revalidatePath("/wiki/cards");
+    return json({ updated, failed });
+  }
+
   // action === "upsertSetAndCards"
   const [existingSet] = await db
     .select()
@@ -328,6 +479,7 @@ export async function POST(request: Request) {
       seriesId: body.seriesId,
       slug: body.set.slug,
       name: body.set.name,
+      productCode: body.set.productCode ?? null,
       language: body.set.language,
       region: body.set.region,
       releaseDate: body.set.releaseDate ?? null,
@@ -353,6 +505,13 @@ export async function POST(request: Request) {
       }
       mirrored = res;
     }
+    let mirroredBack: { url: string; width: number; height: number } | null = null;
+    if (row.backSourceImageUrl) {
+      const resBack = await mirrorImageToR2(cdn, row.backSourceImageUrl);
+      if (!("error" in resBack)) {
+        mirroredBack = resBack;
+      }
+    }
 
     const [existing] = await db
       .select()
@@ -376,6 +535,7 @@ export async function POST(request: Request) {
           nameJa: row.nameJa ?? existing.nameJa,
           rarity: row.rarity ?? existing.rarity,
           releaseDate: row.releaseDate ?? existing.releaseDate,
+          description: row.description ?? existing.description,
           ...(mirrored
             ? {
                 frontImageUrl: mirrored.url,
@@ -383,6 +543,13 @@ export async function POST(request: Request) {
                 frontImageHeight: mirrored.height,
                 frontImageSourceUrl: row.sourceImageUrl ?? existing.frontImageSourceUrl,
                 frontImageRights: row.frontImageRights ?? existing.frontImageRights,
+              }
+            : {}),
+          ...(mirroredBack
+            ? {
+                backImageUrl: mirroredBack.url,
+                backImageSourceUrl: row.backSourceImageUrl ?? existing.backImageSourceUrl,
+                backImageRights: row.backImageRights ?? existing.backImageRights,
               }
             : {}),
           updatedAt: new Date(),
@@ -403,11 +570,15 @@ export async function POST(request: Request) {
         region: body.set.region,
         rarity: row.rarity ?? null,
         releaseDate: row.releaseDate ?? body.set.releaseDate ?? null,
+        description: row.description ?? null,
         frontImageUrl: mirrored?.url ?? null,
         frontImageWidth: mirrored?.width ?? null,
         frontImageHeight: mirrored?.height ?? null,
         frontImageSourceUrl: mirrored ? (row.sourceImageUrl ?? null) : null,
         frontImageRights: mirrored ? (row.frontImageRights ?? null) : null,
+        backImageUrl: mirroredBack?.url ?? null,
+        backImageSourceUrl: mirroredBack ? (row.backSourceImageUrl ?? null) : null,
+        backImageRights: mirroredBack ? (row.backImageRights ?? null) : null,
         sourceLabel: row.sourceLabel,
         sourceUrl: row.sourceUrl,
         sourceAccessedAt: row.sourceAccessedAt,

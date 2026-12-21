@@ -124,7 +124,13 @@
     "boosterDrawAgain": "Nouveau tirage",
     "boosterAddAll": "Ajouter les 3 à ma collection",
     "boosterAdded": "Ajoutées à votre collection",
-    "boosterTapToReveal": "Cliquer pour révéler"
+    "boosterTapToReveal": "Cliquer pour révéler",
+    "setCompletionStatus": "{archived} / {expected} cartes numérotées archivées ({pct} %)",
+    "setMissingSlots": "Manquantes dans ce set",
+    "setCompleteBadge": "Set numéroté complet",
+    "crossEditionCards": "Autres éditions officielles",
+    "collectionExport": "Exporter",
+    "collectionImport": "Importer"
   },
   "adminCardCatalog": {
     "title": "Catalogue de cartes",

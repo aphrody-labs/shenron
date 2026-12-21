@@ -5,6 +5,7 @@ import { CardCatalogGridClient, type CardGridItem } from "@/components/wiki/Card
 import { CardCatalogSearchBar } from "@/components/wiki/CardCatalogSearchBar";
 import {
   cleanCardDisplayName,
+  computeSequentialSetGaps,
   extractReleaseYear,
   formatCardSetLabel,
 } from "@/components/wiki/card-catalog-theme";
@@ -268,6 +269,11 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
       name: formatCardSetLabel(s.name, seriesNameById.get(s.seriesId)),
     })) ?? [];
   const chapterSets = formattedSets.map((s) => ({ id: s.id, name: s.name }));
+  const activeSetObj = params.set ? formattedSets.find((s) => s.id === params.set) : null;
+  const setCompletion =
+    activeSetObj && data?.setCardNumbers
+      ? computeSequentialSetGaps(data.setCardNumbers, activeSetObj.name)
+      : null;
 
   return (
     <WikiIndexPage
@@ -353,6 +359,47 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
         </p>
       ) : (
         <>
+          {setCompletion && activeSetObj && (
+            <section className="mb-4 rounded-2xl border border-amber-500/25 bg-card/85 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-foreground">{activeSetObj.name}</span>
+                  <span className="text-muted-foreground">
+                    {t("setCompletionStatus", {
+                      archived: setCompletion.archivedCount,
+                      expected: setCompletion.expectedCount,
+                      pct: setCompletion.completionPct,
+                    })}
+                  </span>
+                </div>
+                {setCompletion.missingNumbers.length === 0 ? (
+                  <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                    {t("setCompleteBadge")}
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-amber-300">
+                      {t("setMissingSlots")} :
+                    </span>
+                    {setCompletion.missingNumbers.map((num) => (
+                      <span
+                        key={num}
+                        className="rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200"
+                      >
+                        #{num}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400"
+                  style={{ width: `${setCompletion.completionPct}%` }}
+                />
+              </div>
+            </section>
+          )}
           <CardCatalogGridClient
             items={gridItems}
             bookTheme={bookTheme}
@@ -370,6 +417,8 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               collectionProgress: t("collectionProgress"),
               collectionToggleAria: t("collectionToggleAria"),
               collectionEmptyFilter: t("collectionEmptyFilter"),
+              collectionExport: t("collectionExport"),
+              collectionImport: t("collectionImport"),
               front: t("front"),
               rotatedBadge: t("rotatedBadge"),
               binderPage: t("binderPage"),

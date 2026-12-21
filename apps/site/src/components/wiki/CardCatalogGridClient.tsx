@@ -46,6 +46,8 @@ export type CardGridLabels = {
   collectionProgress: string;
   collectionToggleAria: string;
   collectionEmptyFilter: string;
+  collectionExport: string;
+  collectionImport: string;
   front: string;
   rotatedBadge: string;
   binderPage: string;
@@ -933,6 +935,44 @@ export function CardCatalogGridClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [viewMode, quickViewIndex, spreadIndex, spreads.length, goSpread]);
 
+  const handleExportCollection = useCallback(() => {
+    const payload = JSON.stringify(collection, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "dbfr-card-collection.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [collection]);
+
+  const handleImportCollection = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    file
+      .text()
+      .then((text) => {
+        const parsed = JSON.parse(text) as unknown;
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+        setCollection((prev) => {
+          const merged: CardCollectionMap = { ...prev };
+          for (const [key, value] of Object.entries(parsed)) {
+            if (value === "owned" || value === "duplicate" || value === "wishlist") {
+              merged[key] = value;
+            }
+          }
+          writeCardCollection(merged);
+          return merged;
+        });
+      })
+      .catch(() => {
+        // Ignore invalid JSON imports.
+      })
+      .finally(() => {
+        event.target.value = "";
+      });
+  }, []);
+
   const currentSpread = spreads[spreadIndex] ?? spreads[0];
 
   return (
@@ -999,6 +1039,22 @@ export function CardCatalogGridClient({
                 style={{ width: `${progressPct}%` }}
               />
             </div>
+            <button
+              type="button"
+              onClick={handleExportCollection}
+              className="rounded-md border border-border/70 bg-background/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-amber-400/50 hover:text-foreground"
+            >
+              {labels.collectionExport}
+            </button>
+            <label className="cursor-pointer rounded-md border border-border/70 bg-background/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-amber-400/50 hover:text-foreground">
+              <span>{labels.collectionImport}</span>
+              <input
+                type="file"
+                accept="application/json"
+                onChange={handleImportCollection}
+                className="sr-only"
+              />
+            </label>
           </div>
 
           <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5">

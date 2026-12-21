@@ -124,7 +124,13 @@
     "boosterDrawAgain": "Draw again",
     "boosterAddAll": "Add all 3 to collection",
     "boosterAdded": "Added to collection",
-    "boosterTapToReveal": "Tap to reveal"
+    "boosterTapToReveal": "Tap to reveal",
+    "setCompletionStatus": "{archived} / {expected} numbered cards archived ({pct}%)",
+    "setMissingSlots": "Missing in this set",
+    "setCompleteBadge": "Numbered set complete",
+    "crossEditionCards": "Other official editions",
+    "collectionExport": "Export",
+    "collectionImport": "Import"
   },
   "adminCardCatalog": {
     "title": "Card catalog",

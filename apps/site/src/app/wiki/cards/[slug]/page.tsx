@@ -2,8 +2,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ReportButton } from "@/components/ReportButton";
 import { CardDetailShowcase } from "@/components/wiki/CardDetailShowcase";
-import { extractReleaseYear, getRarityTheme } from "@/components/wiki/card-catalog-theme";
+import {
+  cleanCardDisplayName,
+  extractReleaseYear,
+  formatCardSetLabel,
+  getRarityTheme,
+} from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
 import { getPublishedCardBySlug } from "@/lib/card-catalog";
@@ -76,13 +82,25 @@ export default async function OfficialCardDetailPage({
   ]);
   if (!entry) notFound();
 
-  const { card, set, series, valuations, previousCard, nextCard, neighbors, setTotal } = entry;
+  const {
+    card,
+    set,
+    series,
+    valuations,
+    previousCard,
+    nextCard,
+    neighbors,
+    setTotal,
+    crossEditionCards,
+  } = entry;
+  const formattedSetName = formatCardSetLabel(set.name, series.name);
   const frenchName = card.nameFr ?? (card.language === "fr" ? card.name : null);
   const japaneseName = card.nameJa ?? (card.language === "ja" ? card.name : null);
-  const displayName =
+  const rawDisplayName =
     locale === "ja"
       ? (japaneseName ?? frenchName ?? card.name)
       : (frenchName ?? japaneseName ?? card.name);
+  const displayName = cleanCardDisplayName(rawDisplayName);
   const editionLabel =
     card.language === "ja" && card.region === "JP"
       ? t("japaneseEdition")
@@ -97,19 +115,22 @@ export default async function OfficialCardDetailPage({
 
   return (
     <WikiIndexPage
-      eyebrow={`${series.name} · ${set.name}`}
+      eyebrow={`${series.name} · ${formattedSetName}`}
       title={displayName}
       lead={`#${card.cardNumber}${card.rarity ? ` · ${card.rarity}` : ""} · ${editionLabel}`}
       crumbs={[{ label: t("title"), href: "/wiki/cards" }, { label: displayName }]}
       width="wide"
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/wiki/cards?series=${encodeURIComponent(series.id)}&set=${encodeURIComponent(set.id)}`}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/35 bg-card px-3.5 text-sm font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
-        >
-          ← {t("backToCatalog")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/wiki/cards?series=${encodeURIComponent(series.id)}&set=${encodeURIComponent(set.id)}`}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/35 bg-card px-3.5 text-sm font-semibold transition-colors hover:border-amber-400 hover:bg-amber-500/10"
+          >
+            ← {t("backToCatalog")}
+          </Link>
+          <ReportButton inline />
+        </div>
         <div className="flex items-center gap-2">
           {previousCard && (
             <Link
@@ -120,7 +141,7 @@ export default async function OfficialCardDetailPage({
             </Link>
           )}
           <span className="rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 text-xs font-mono text-muted-foreground">
-            {set.name} ({setTotal})
+            {formattedSetName} ({setTotal})
           </span>
           {nextCard && (
             <Link
@@ -418,6 +439,53 @@ export default async function OfficialCardDetailPage({
           </section>
         </div>
       </div>
+
+      {/* Cross-Edition Counterpart Cards Strip */}
+      {crossEditionCards.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-bold text-foreground">{t("crossEditionCards")}</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+            {crossEditionCards.map((other) => {
+              const oName = cleanCardDisplayName(
+                locale === "ja"
+                  ? (other.nameJa ?? other.nameFr ?? other.name)
+                  : (other.nameFr ?? other.nameJa ?? other.name),
+              );
+              const oTheme = getRarityTheme(other.rarity);
+              return (
+                <Link
+                  key={other.id}
+                  href={`/wiki/cards/${encodeURIComponent(other.slug)}`}
+                  className={`group relative block aspect-[59/86] overflow-hidden rounded-xl border bg-slate-950 transition-transform duration-200 hover:-translate-y-1 ${oTheme.border}`}
+                >
+                  {other.frontImageUrl ? (
+                    <img
+                      src={assetUrl(other.frontImageUrl)}
+                      alt={oName}
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center bg-slate-900 font-mono text-xs font-bold text-amber-200">
+                      #{other.cardNumber}
+                    </div>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2 pt-6 pb-1.5">
+                    <p className="truncate font-mono text-[9px] font-bold text-sky-300">
+                      {other.seriesName}
+                    </p>
+                    <p className="line-clamp-1 text-[11px] font-bold text-white">
+                      #{other.cardNumber} {oName}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Same Set Neighbors Strip (7-column aligned) */}
       {neighbors.length > 1 && (
