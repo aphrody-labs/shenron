@@ -389,12 +389,12 @@ export function DaizenshuuDragonFresco({
   }, [layout.vols, mainVolumes, studioOpen]);
 
   const canvasAspect = (bounds.cols * BOOK_ASPECT) / bounds.rows;
-  // Cap displayed height in view mode so 3-row arrangements stay compact above the fold.
+  // Generous display size so the 7 Daizenshuu covers & golden Shenron artwork stand out clearly.
   const viewMaxWidthPx = studioOpen
-    ? 820
+    ? 920
     : layout.preset === "panorama"
       ? undefined
-      : Math.round(430 * canvasAspect);
+      : Math.round(640 * canvasAspect);
 
   const applyPreset = (preset: "dragon3" | "dragon2" | "panorama") => {
     const vols =
@@ -683,11 +683,20 @@ export function DaizenshuuDragonFresco({
   return (
     <section
       aria-label={t("daizenshuuFrescoTitle")}
-      className="relative overflow-hidden rounded-2xl border border-dbz-orange/40 bg-gradient-to-br from-[#231506]/95 via-dbz-card/95 to-[#120d18]/95 p-3 shadow-xl shadow-black/40 sm:p-4"
+      className="relative overflow-hidden rounded-2xl border border-dbz-orange/25 bg-transparent px-2 py-3 sm:px-4 sm:py-4"
     >
+      {/* Subtle golden Shenron radial aura on transparent backdrop */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-dbz-orange via-dbz-yellow to-transparent"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 60% 55% at 38% 52%, rgba(249, 115, 22, 0.12) 0%, rgba(250, 204, 21, 0.04) 45%, transparent 75%)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-dbz-orange/60 to-transparent"
       />
 
       {/* Header bar + Arrange dragon Studio toggle */}
@@ -939,24 +948,31 @@ export function DaizenshuuDragonFresco({
         </div>
       )}
 
-      {/* Main Stage: 2D Shenron Canvas (left) + Bonus Volumes (right) */}
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
+      {/* Main Stage: 2D Shenron Canvas on transparent backdrop (left) + Bonus Volumes (right) */}
+      <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-center">
         {/* 1. The 7 main Daizenshuu assembled in 2D */}
         <div className="min-w-0 xl:flex-[7]">
-          <div className="flex justify-center rounded-xl border border-dbz-orange/35 bg-white p-1.5 shadow-inner sm:p-2">
+          <div
+            className={`flex justify-center rounded-xl transition-colors ${
+              studioOpen
+                ? "border border-dashed border-dbz-orange/45 bg-black/30 p-2 sm:p-3"
+                : "bg-transparent p-1 sm:p-2"
+            }`}
+          >
             <div
               ref={canvasRef}
               aria-label={t("daizenshuuCanvasAria")}
-              className={`relative w-full select-none ${
-                studioOpen ? "rounded-lg ring-1 ring-dbz-orange/40" : ""
-              }`}
+              className="relative w-full select-none"
               style={{
                 aspectRatio: String(canvasAspect),
                 maxWidth: viewMaxWidthPx ? `${viewMaxWidthPx}px` : undefined,
+                filter: studioOpen
+                  ? undefined
+                  : "drop-shadow(0 18px 34px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 26px rgba(249, 115, 22, 0.16))",
                 backgroundImage: studioOpen
-                  ? "radial-gradient(rgba(234, 88, 12, 0.22) 1px, transparent 1px)"
+                  ? "radial-gradient(rgba(250, 204, 21, 0.24) 1px, transparent 1px)"
                   : undefined,
-                backgroundSize: studioOpen ? "18px 18px" : undefined,
+                backgroundSize: studioOpen ? "20px 20px" : undefined,
               }}
             >
               {/* Magnetic snap guide lines while dragging */}
@@ -1086,53 +1102,71 @@ export function DaizenshuuDragonFresco({
 
         {/* 2. Bonus volumes on the right: Carddass 1 & 2 (their own dragon) + Supplemental */}
         {(carddassPair.length > 0 || supplemental.length > 0 || otherBonus.length > 0) && (
-          <div className="min-w-0 xl:flex-[3] xl:border-l xl:border-white/10 xl:pl-4">
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-dbz-yellow">
+          <div className="min-w-0 xl:flex-[3] xl:border-l xl:border-white/10 xl:pl-6">
+            <div className="mb-2.5 flex items-center justify-between gap-2 text-xs font-bold text-dbz-yellow">
               <span>{t("daizenshuuBonusTitle")}</span>
-              <span className="text-white/50">
+              <span className="text-[11px] font-medium text-white/50">
                 {t("daizenshuuBonusCarddass")} · {t("daizenshuuBonusSup")}
               </span>
             </div>
-            <div className="flex flex-wrap items-end gap-2.5 xl:grid xl:grid-cols-3">
+            <div className="flex flex-wrap items-end gap-4 xl:flex-col xl:items-center">
               {carddassPair.length > 0 && (
-                <div className="flex overflow-hidden rounded-xl border border-dbz-yellow/45 bg-white shadow-inner xl:col-span-2 xl:grid xl:grid-cols-2">
-                  {carddassPair.map((item, idx) =>
-                    renderBonusTile(item, {
-                      badge: t("daizenshuuBonusCarddass"),
-                      trimBorder: idx === 1,
-                      tileWidthClass: "w-[116px] shrink-0 sm:w-[128px] xl:w-full xl:shrink",
-                    }),
-                  )}
+                <div className="w-full max-w-[330px]">
+                  <div
+                    className="grid grid-cols-2 overflow-hidden rounded-lg"
+                    style={{
+                      filter:
+                        "drop-shadow(0 14px 26px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 18px rgba(250, 204, 21, 0.14))",
+                    }}
+                  >
+                    {carddassPair.map((item, idx) =>
+                      renderBonusTile(item, {
+                        badge: t("daizenshuuBonusCarddass"),
+                        trimBorder: idx === 1,
+                        tileWidthClass: "w-full",
+                      }),
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-center text-[11px] font-semibold text-white/60">
+                    {t("daizenshuuBonusCarddass")}
+                  </p>
                 </div>
               )}
 
               {supplemental.map((item) => (
-                <div
-                  key={item.id}
-                  className="overflow-hidden rounded-xl border border-dbz-orange/45 bg-white shadow-inner xl:col-span-1"
-                >
-                  {renderBonusTile(item, {
-                    badge: t("daizenshuuBonusSup"),
-                    tileWidthClass: "w-[116px] shrink-0 sm:w-[128px] xl:w-full xl:shrink",
-                  })}
+                <div key={item.id} className="w-[155px] sm:w-[168px]">
+                  <div
+                    className="overflow-hidden rounded-lg"
+                    style={{
+                      filter: "drop-shadow(0 14px 26px rgba(0, 0, 0, 0.65))",
+                    }}
+                  >
+                    {renderBonusTile(item, {
+                      badge: t("daizenshuuBonusSup"),
+                      tileWidthClass: "w-full",
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-center text-[11px] font-semibold text-white/60">
+                    {t("daizenshuuBonusSup")}
+                  </p>
                 </div>
               ))}
 
               {otherBonus.map((item) => (
-                <div
-                  key={item.id}
-                  className="overflow-hidden rounded-xl border border-white/20 bg-white shadow-inner xl:col-span-1"
-                >
-                  {renderBonusTile(item, {
-                    badge: t("daizenshuuBonusTitle"),
-                    tileWidthClass: "w-[116px] shrink-0 sm:w-[128px] xl:w-full xl:shrink",
-                  })}
+                <div key={item.id} className="w-[155px] sm:w-[168px]">
+                  <div
+                    className="overflow-hidden rounded-lg"
+                    style={{
+                      filter: "drop-shadow(0 14px 26px rgba(0, 0, 0, 0.65))",
+                    }}
+                  >
+                    {renderBonusTile(item, {
+                      badge: t("daizenshuuBonusTitle"),
+                      tileWidthClass: "w-full",
+                    })}
+                  </div>
                 </div>
               ))}
-            </div>
-            <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] font-semibold text-white/55">
-              <span>{t("daizenshuuBonusCarddass")}</span>
-              <span>{t("daizenshuuBonusSup")}</span>
             </div>
           </div>
         )}
