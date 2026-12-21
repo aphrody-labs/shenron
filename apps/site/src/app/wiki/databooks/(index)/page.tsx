@@ -1,6 +1,5 @@
 // Keep the index loader scoped to the catalogue, not streamed detail routes.
 import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
-import { EditorialTabs } from "@/components/databooks/EditorialTabs";
 import { T } from "@/components/T";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import type { Metadata } from "next";
@@ -14,7 +13,7 @@ import { getLocale } from "next-intl/server";
 
 import { ogMeta } from "@/lib/og";
 import { LibraryNav } from "@/components/library/LibraryNav";
-import { publicDatabookImage } from "@/lib/databook-media";
+import { databookVariantUrl } from "@/lib/databook-media";
 import { isToriyamaInterviewBook } from "@/lib/toriyama-words";
 
 /** Part arrondie à l'entier, « — » quand le dénominateur est nul. */
@@ -65,10 +64,11 @@ export default async function DatabooksIndexPage() {
       titleJa: d.title_ja,
       author: d.author,
       publishedAt: d.published_at,
-      cover: publicDatabookImage(d.cover),
+      // Serve edge-resized 360px WebP thumbnails directly without 307 double-hop or 5 MB scans.
+      cover: databookVariantUrl(d.cover, 360),
       pageCount: d.page_count,
       hasDescription: Boolean(d.description?.trim()),
-      description: d.description?.trim() ? d.description.trim().slice(0, 280) : null,
+      description: d.description?.trim() ? d.description.trim().slice(0, 140) : null,
     }));
 
   const number = new Intl.NumberFormat(locale);
@@ -85,19 +85,17 @@ export default async function DatabooksIndexPage() {
     <PageShell rhythm="tight">
       <DomainBar
         domain="databooks"
-        className="mb-3"
+        className="mb-2"
         actions={[
           { href: "/workshop/transcription", label: "Transcription & arbitrage" },
           { href: "/workshop/translation", label: "Traduction & campagnes" },
         ]}
       />
-      <Breadcrumbs
-        className="mb-2"
-        items={[{ label: "Databooks", display: <T k="wiki.databooks.breadcrumb" /> }]}
-      />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <LibraryNav />
-        <EditorialTabs active="/wiki/databooks" />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Breadcrumbs
+          items={[{ label: "Databooks", display: <T k="wiki.databooks.breadcrumb" /> }]}
+        />
+        <LibraryNav className="mb-0" />
       </div>
 
       <DatabookGrid items={items} access={access} stats={stats} />

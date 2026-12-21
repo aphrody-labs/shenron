@@ -1535,13 +1535,29 @@
         "langFr": "仏訳",
         "langJa": "原文",
         "resetFilters": "フィルターをリセット",
-        "cardLabel": "{category}：{title}"
+        "cardLabel": "{category}：{title}",
+        "modeCatalog": "書籍",
+        "modePlates": "誌面引用",
+        "filtersToggle": "絞り込み",
+        "activeFiltersCount": "{count}件適用中",
+        "collectionsTitle": "主要コレクション",
+        "collectionsHint": "アーカイブの定番シリーズ",
+        "collectionDaizenshuu": "大全集",
+        "collectionChozenshu": "超全集",
+        "collectionExciting": "超エキサイティングガイド",
+        "collectionArtbooks": "画集",
+        "collectionVJump": "Vジャンプ",
+        "collectionPamphlets": "映画パンフレット",
+        "collectionWorksCount": "{count}冊",
+        "allCollections": "すべての書籍"
       },
       "detail": {
         "kindInterview": "インタビュー",
         "kindDatabook": "データブック",
         "pagesTitle": "ページ",
-        "pagesHint": "誌面＋解説"
+        "pagesHint": "誌面＋解説",
+        "readPlatesCta": "{count}ページを読む",
+        "backToLibrary": "データブック一覧へ"
       }
     },
     "sagas": {
@@ -12923,6 +12939,9 @@
     "jumpToPlateNumber": "ページ番号へ移動",
     "jumpToNumber": "番号へ移動",
     "jumpToPlate": "ページへ移動",
+    "hdOriginal": "HD",
+    "hdOptimized": "高速",
+    "hdToggleLabel": "高速表示（WebP）と原画HDを切り替え",
     "go": "移動",
     "submitJump": "移動",
     "enlargedPage": "{title} — {number}ページ（拡大）",

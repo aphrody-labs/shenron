@@ -3,6 +3,7 @@ import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { DomainBar } from "@/components/kit";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { LienExterne, Livre, Micro } from "@aphrody/shenron-ui/icones";
 import { DatabookReader } from "@/components/databooks/DatabookReader";
@@ -20,7 +21,7 @@ import { TrackHistory } from "@/components/history/TrackHistory";
 import { EntityAssetActionBar } from "@/components/media/EntityAssetActionBar";
 import { MediaPager } from "@/components/media/MediaPager";
 import { AccesApi } from "@/components/manga/AccesApi";
-import { publicDatabookImage } from "@/lib/databook-media";
+import { databookVariantUrl, publicDatabookImage } from "@/lib/databook-media";
 import { T, TDate } from "@/components/T";
 
 export const revalidate = 3600;
@@ -144,7 +145,7 @@ export async function generateMetadata({
   if (!book) notFound();
   const description = book.description ? plainText(book.description) : descriptionDeRepli(book);
   const coverRaw = publicDatabookImage(book.cover);
-  const cover = coverRaw ? assetUrl(coverRaw) : undefined;
+  const cover = coverRaw ? (databookVariantUrl(coverRaw, null) ?? assetUrl(coverRaw)) : undefined;
   return {
     title: `${book.title} — Databooks`,
     description,
@@ -169,20 +170,19 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
   // Sequential Hyperdrive reads: avoid concurrent pg.Client contention on Cloudflare Workers.
   const book = n === null ? null : await dbUniverse.databook(n);
   if (!book) notFound();
-  const allSummaries = await dbUniverse.databookSummaries({ order: "desc" }).catch(() => null);
+  const neighbors = await dbUniverse
+    .databookNeighbors(book.id)
+    .catch(() => ({ prev: null, next: null }));
 
-  const siblingList = allSummaries?.items ?? [];
-  const currentIdx = siblingList.findIndex((item) => item.id === book.id);
-  const prevBook = currentIdx > 0 ? (siblingList[currentIdx - 1] ?? null) : null;
-  const nextBook =
-    currentIdx >= 0 && currentIdx + 1 < siblingList.length
-      ? (siblingList[currentIdx + 1] ?? null)
-      : null;
+  const prevBook = neighbors.prev;
+  const nextBook = neighbors.next;
 
   const category = resolveDatabookCategory(book.category);
   const isInterview = book.kind === "interview" || category === "Interview";
   const coverRaw = publicDatabookImage(book.cover);
-  const cover = coverRaw ? assetUrl(coverRaw) : null;
+  const coverOriginal = coverRaw ? (databookVariantUrl(coverRaw, null) ?? assetUrl(coverRaw)) : null;
+  const coverDisplay = coverRaw ? (databookVariantUrl(coverRaw, 720) ?? coverOriginal) : null;
+  const coverAmbient = coverRaw ? (databookVariantUrl(coverRaw, 160) ?? coverDisplay) : null;
   // Les scans publics DragonballCN sont des pages consultables et comptent
   // comme contenu, au même titre qu'une planche locale ou transcrite.
   const filledPages = book.pages.filter(
@@ -222,7 +222,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
     headline: book.title,
     alternateName: book.title_ja ?? undefined,
     inLanguage: "fr",
-    image: cover || undefined,
+    image: coverOriginal || undefined,
     description: book.description ? plainText(book.description, 300) : undefined,
     author: book.author ? { "@type": "Person", name: book.author } : undefined,
     datePublished: book.published_at
@@ -266,7 +266,14 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
         ]}
       />
 
-      <div className="mb-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/wiki/databooks"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dbz-border/60 bg-dbz-surface/50 px-3 py-1.5 text-xs font-medium text-dbz-muted transition-colors hover:border-dbz-orange/50 hover:text-dbz-text"
+        >
+          <Livre className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />
+          <T k="wiki.databooks.detail.backToLibrary" />
+        </Link>
         <WikiEditBar
           table="db_databooks"
           id={book.id}
@@ -275,122 +282,99 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
         />
       </div>
 
-      <div className="flex flex-col gap-8 sm:gap-12 lg:flex-row lg:gap-20">
-        {/* Couverture : plein cadre sur mobile mais bornée en hauteur, sinon un
-				    scan portrait pousse le titre et la description sous la ligne de
-				    flottaison — deux écrans de défilement avant le moindre texte. */}
-        <div className="w-full shrink-0 lg:w-1/3 xl:w-1/4">
-          <div className="dbz-panel group relative overflow-hidden border-2 border-dbz-orange/30 bg-dbz-card p-4">
-            <div className="absolute inset-0 halftone opacity-20" />
-            {cover ? (
-              // Morph partagé avec la carte de la grille (view transition).
-              <ViewTransition name={`databook-img-${book.id}`} share="morph">
-                <img
-                  src={cover}
-                  width={400}
-                  height={600}
-                  decoding="async"
-                  alt={book.title}
-                  className="relative z-10 mx-auto h-auto max-h-[48vh] w-full object-contain drop-shadow-[0_0_15px_rgba(255,178,0,0.3)] lg:max-h-none"
-                />
-              </ViewTransition>
-            ) : (
-              <div className="relative z-10 flex aspect-[2/3] items-center justify-center bg-zinc-900">
-                {isInterview ? (
-                  <Micro className="h-16 w-16 text-white/20" />
-                ) : (
-                  <Livre className="h-16 w-16 text-white/20" />
-                )}
-              </div>
-            )}
-          </div>
+      {/* Hero éditorial : couverture en vedette + métadonnées structurées + accès direct aux planches */}
+      <section className="relative overflow-hidden rounded-2xl border border-dbz-border/70 bg-dbz-card/85 p-5 sm:p-8">
+        {coverAmbient && (
+          <img
+            src={coverAmbient}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-[0.12] blur-3xl saturate-125"
+          />
+        )}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-dbz-bg/60 via-dbz-card/85 to-dbz-bg/95"
+        />
 
-          <div className="mt-8 space-y-4 border-t border-white/10 pt-6 text-xs font-display">
-            <div className="flex justify-between gap-4">
-              <span className="min-w-0 text-white/50">
-                <T k="catalog.fields.category" />
-              </span>
-              <span className="min-w-0 break-words text-right font-bold tracking-wide text-dbz-orange">
-                {category}
-              </span>
-            </div>
-            {book.published_at && (
-              <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">
-                  <T k="catalog.fields.publishedAt" />
-                </span>
-                <span className="min-w-0 text-right font-bold text-white">
-                  <TDate value={toMillis(book.published_at)} format="long" />
-                </span>
-              </div>
-            )}
-            {book.author && (
-              <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">
-                  <T k="catalog.fields.author" />
-                </span>
-                <span className="min-w-0 break-words text-right font-bold text-white">
-                  {book.author}
-                </span>
-              </div>
-            )}
-            {book.isbn && (
-              <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">
-                  <T k="mangaCatalog.isbn" />
-                </span>
-                <span className="min-w-0 break-all text-right font-bold text-white">
-                  {book.isbn}
-                </span>
-              </div>
-            )}
-            {hasPages && (
-              <div className="flex justify-between gap-4">
-                <span className="min-w-0 text-white/50">
-                  <T k="catalog.fields.pageCount" />
-                </span>
-                <span className="min-w-0 text-right font-bold text-white">
-                  {filledPages.length}
-                </span>
-              </div>
-            )}
-            {book.source_url && (
-              <a
-                href={book.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dbz-orange/40 bg-dbz-orange/10 px-4 py-2.5 text-sm font-bold uppercase tracking-widest text-dbz-orange transition-colors hover:bg-dbz-orange/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
-              >
-                <LienExterne className="h-3.5 w-3.5" />
-                <T k="episodePage.officialSource" />
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-8">
-          <div>
-            <span className="mb-3 inline-block rounded bg-dbz-orange/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-dbz-orange">
-              <T
-                k={
-                  isInterview
-                    ? "wiki.databooks.detail.kindInterview"
-                    : "wiki.databooks.detail.kindDatabook"
-                }
+        <div className="relative z-10 flex flex-col gap-6 sm:gap-8 lg:flex-row lg:items-start lg:gap-10">
+          {/* Couverture (format livre avec tranche discrète) */}
+          <div className="mx-auto w-full max-w-[260px] shrink-0 sm:max-w-[280px] lg:mx-0 lg:w-[270px]">
+            <div className="relative overflow-hidden rounded-xl border border-white/15 bg-zinc-950 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)]">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[4px] bg-gradient-to-r from-black/50 via-white/20 to-transparent"
               />
-            </span>
-            <h1 className="font-saiyan text-[clamp(1.75rem,7vw,2.25rem)] uppercase leading-tight tracking-wider text-white [overflow-wrap:anywhere] sm:text-5xl md:text-6xl">
-              {book.title}
-            </h1>
-            {book.title_ja && (
-              <p
-                lang="ja"
-                className="mt-3 font-jp text-lg font-bold tracking-widest text-dbz-yellow/90 [overflow-wrap:anywhere] sm:text-xl"
-              >
-                {book.title_ja}
-              </p>
-            )}
-            <div className="mt-5">
+              {coverDisplay ? (
+                <ViewTransition name={`databook-img-${book.id}`} share="morph">
+                  <img
+                    src={coverDisplay}
+                    width={400}
+                    height={600}
+                    fetchPriority="high"
+                    decoding="async"
+                    alt={book.title}
+                    className="relative z-10 mx-auto h-auto max-h-[44vh] w-full object-contain lg:max-h-none"
+                  />
+                </ViewTransition>
+              ) : (
+                <div className="relative z-10 flex aspect-[2/3] items-center justify-center bg-zinc-900">
+                  {isInterview ? (
+                    <Micro className="h-16 w-16 text-white/20" />
+                  ) : (
+                    <Livre className="h-16 w-16 text-white/20" />
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Identité + actions + fiche technique */}
+          <div className="min-w-0 flex-1 space-y-5">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-md border border-dbz-orange/35 bg-dbz-orange/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
+                  <T
+                    k={
+                      isInterview
+                        ? "wiki.databooks.detail.kindInterview"
+                        : "wiki.databooks.detail.kindDatabook"
+                    }
+                  />
+                </span>
+                <span className="inline-flex items-center rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-white/75">
+                  {category}
+                </span>
+              </div>
+
+              <h1 className="font-saiyan text-[clamp(1.75rem,5.5vw,2.75rem)] uppercase leading-[1.08] tracking-wide text-white [overflow-wrap:anywhere]">
+                {book.title}
+              </h1>
+
+              {book.title_ja && (
+                <p
+                  lang="ja"
+                  className="font-jp text-base font-bold tracking-wider text-dbz-yellow/90 [overflow-wrap:anywhere] sm:text-lg"
+                >
+                  {book.title_ja}
+                </p>
+              )}
+            </div>
+
+            {/* Actions principales */}
+            <div className="flex flex-wrap items-center gap-3">
+              {hasPages && (
+                <a
+                  href="#databook-page-reader-heading"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-dbz-orange px-5 py-2.5 text-sm font-bold text-black transition-colors hover:bg-dbz-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow"
+                >
+                  <Livre className="h-4 w-4" aria-hidden />
+                  <T
+                    k="wiki.databooks.detail.readPlatesCta"
+                    values={{ count: filledPages.length }}
+                  />
+                </a>
+              )}
               <FavoriteButton
                 kind="databook"
                 id={book.id}
@@ -399,14 +383,74 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
                 image={coverRaw}
                 caption={category}
               />
+              {book.source_url && (
+                <a
+                  href={book.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/85 transition-colors hover:border-dbz-orange/50 hover:text-dbz-orange focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange"
+                >
+                  <LienExterne className="h-3.5 w-3.5" aria-hidden />
+                  <T k="episodePage.officialSource" />
+                </a>
+              )}
+            </div>
+
+            {/* Grille de métadonnées compacte */}
+            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-black/25 p-3.5 text-xs sm:grid-cols-4">
+              <div>
+                <dt className="text-[11px] text-white/50">
+                  <T k="catalog.fields.category" />
+                </dt>
+                <dd className="mt-0.5 font-semibold text-dbz-orange">{category}</dd>
+              </div>
+              {book.published_at && (
+                <div>
+                  <dt className="text-[11px] text-white/50">
+                    <T k="catalog.fields.publishedAt" />
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-white">
+                    <TDate value={toMillis(book.published_at)} format="long" />
+                  </dd>
+                </div>
+              )}
+              {book.author && (
+                <div>
+                  <dt className="text-[11px] text-white/50">
+                    <T k="catalog.fields.author" />
+                  </dt>
+                  <dd className="mt-0.5 break-words font-semibold text-white">{book.author}</dd>
+                </div>
+              )}
+              {hasPages && (
+                <div>
+                  <dt className="text-[11px] text-white/50">
+                    <T k="catalog.fields.pageCount" />
+                  </dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-white">
+                    {filledPages.length}
+                  </dd>
+                </div>
+              )}
+              {book.isbn && (
+                <div className="col-span-2 sm:col-span-2">
+                  <dt className="text-[11px] text-white/50">
+                    <T k="mangaCatalog.isbn" />
+                  </dt>
+                  <dd className="mt-0.5 break-all font-semibold tabular-nums text-white/90">
+                    {book.isbn}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {/* Résumé éditorial */}
+            <div className="prose prose-invert wiki-content max-w-none rounded-xl border border-white/10 bg-dbz-surface/40 p-4 text-sm sm:p-5">
+              <WikiMarkdown body={displayDescription} />
             </div>
           </div>
-
-          <div className="dbz-panel prose prose-invert wiki-content max-w-none p-4 sm:p-8">
-            <WikiMarkdown body={displayDescription} />
-          </div>
         </div>
-      </div>
+      </section>
 
       {/* Lecteur planche par planche (image + texte sous chaque page).
 			    Hors du layout 2 colonnes pour maximiser la largeur utile et
@@ -419,7 +463,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
           <div className="flex items-end justify-between gap-4 border-b border-dbz-border/50 pb-3">
             <h2
               id="databook-page-reader-heading"
-              className="font-saiyan text-2xl uppercase tracking-wider text-dbz-yellow sm:text-3xl"
+              className="scroll-mt-36 font-saiyan text-2xl uppercase tracking-wider text-dbz-yellow sm:text-3xl"
             >
               <T k="wiki.databooks.detail.pagesTitle" />
             </h2>
@@ -440,7 +484,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
           entityType="databook"
           entityId={String(book.id)}
           title={book.title}
-          coverUrl={cover}
+          coverUrl={coverOriginal}
         />
 
         <AccesApi
@@ -468,9 +512,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
                     href: `/wiki/databooks/${prevBook.id}`,
                     label: "Databook précédent",
                     title: prevBook.title,
-                    image: publicDatabookImage(prevBook.cover)
-                      ? assetUrl(publicDatabookImage(prevBook.cover)!)
-                      : null,
+                    image: databookVariantUrl(prevBook.cover, 160),
                   }
                 : null
             }
@@ -480,9 +522,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
                     href: `/wiki/databooks/${nextBook.id}`,
                     label: "Databook suivant",
                     title: nextBook.title,
-                    image: publicDatabookImage(nextBook.cover)
-                      ? assetUrl(publicDatabookImage(nextBook.cover)!)
-                      : null,
+                    image: databookVariantUrl(nextBook.cover, 160),
                   }
                 : null
             }

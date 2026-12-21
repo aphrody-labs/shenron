@@ -102,6 +102,9 @@ export type DatabookReaderProps = {
   initialPage?: number;
   /** Canonical printed page number, unlike the manga reader's one-based ordinal. */
   onPageChange?: (number: number) => void;
+  /** Optional HD original scan toggle controlled by the host. */
+  hdMode?: boolean;
+  onToggleHdMode?: () => void;
 };
 
 type ResolvedPage = {
@@ -228,6 +231,8 @@ export function DatabookReader({
   preloadCount = 4,
   initialPage,
   onPageChange,
+  hdMode = false,
+  onToggleHdMode,
 }: DatabookReaderProps): ReactElement {
   const t = useTranslations("reader");
   const tCommon = useTranslations("common");
@@ -279,15 +284,15 @@ export function DatabookReader({
     if (total === 0) setCurrent(0);
   }, [total, current]);
 
-  // Précharge uniquement la planche suivante pour ne pas saturer la bande passante
-  // sur des scans haute résolution (5 à 20 Mo par planche).
+  // Précharge uniquement la planche suivante via la variante active (WebP rapide par défaut)
+  // pour ne pas saturer la bande passante sur des scans haute résolution (5 à 20 Mo).
   useEffect(() => {
     if (total === 0) return;
     const url = items[current + 1]?.imageUrl;
     if (!url) return;
     const img = new Image();
-    img.src = url;
-  }, [current, items, total]);
+    img.src = imageSrc(url, 1080);
+  }, [current, items, total, imageSrc]);
 
   // Détection côté client uniquement (`document` absent au rendu serveur).
   const [fullscreenDispo, setFullscreenDispo] = useState(false);
@@ -618,6 +623,18 @@ export function DatabookReader({
               <span className="hidden xl:inline">{t("double")}</span>
             </button>
           )}
+          {onToggleHdMode && (
+            <button
+              type="button"
+              className={hdMode ? "m3-reader-btn-active" : "m3-reader-btn"}
+              onClick={onToggleHdMode}
+              aria-pressed={hdMode}
+              aria-label={t("hdToggleLabel")}
+              title={t("hdToggleLabel")}
+            >
+              <span>{hdMode ? t("hdOriginal") : t("hdOptimized")}</span>
+            </button>
+          )}
           {fullscreenDispo && (
             <button
               type="button"
@@ -851,16 +868,16 @@ export function DatabookReader({
         )}
       </div>
 
-      {/* Bande de vignettes (databooks courts). */}
-      {mode === "paged" && total > 0 && total <= SHOW_STRIP_MAX && (
-        <div className="z-10 flex items-center gap-4 overflow-x-auto border-t border-[var(--reader-outline)] bg-[var(--reader-surface)]/90 px-4 py-3 scrollbar-thin">
+      {/* Bande de vignettes (databooks courts — disponible en vertical et en paginé). */}
+      {total > 1 && total <= SHOW_STRIP_MAX && (
+        <div className="z-10 flex items-center gap-4 overflow-x-auto border-t border-[var(--reader-outline)] bg-[var(--reader-surface)]/90 px-4 py-2.5 scrollbar-thin">
           <div className="mx-auto flex gap-2">
             {items.map((item, idx) => (
               <button
                 key={`thumb-${item.number}-${idx}`}
                 type="button"
                 onClick={() => goTo(idx)}
-                className={`relative h-16 w-12 flex-shrink-0 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] ${
+                className={`relative h-14 w-11 flex-shrink-0 overflow-hidden rounded-md border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] ${
                   current === idx
                     ? "border-[var(--reader-focus,#fcf03a)]"
                     : "border-[var(--reader-outline)] hover:border-[var(--reader-on-surface)]/40"
@@ -871,19 +888,18 @@ export function DatabookReader({
               >
                 {item.imageUrl ? (
                   <img
-                    // Vignette de 48×64 px : elle chargeait le scan source (jusqu'à
-                    // 5 Mio) pour un timbre-poste, jusqu'à 40 fois par fiche.
+                    // Vignette compacte servie en variante WebP 160 px.
                     src={imageSrc(item.imageUrl, 96)}
                     alt=""
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-[var(--reader-surface)] text-[18px] text-[var(--reader-on-surface)]/50">
+                  <span className="flex h-full w-full items-center justify-center bg-[var(--reader-surface)] text-[14px] text-[var(--reader-on-surface)]/50">
                     {t("textThumb")}
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)] text-center text-[18px] font-semibold tabular-nums text-[var(--reader-on-surface)]">
+                <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)]/90 text-center text-[12px] font-semibold tabular-nums text-[var(--reader-on-surface)]">
                   {item.number}
                 </span>
               </button>
@@ -893,7 +909,7 @@ export function DatabookReader({
       )}
 
       {/* Saut direct pour les longs databooks. */}
-      {mode === "paged" && total > SHOW_STRIP_MAX && (
+      {total > SHOW_STRIP_MAX && (
         <form
           className="z-10 flex items-center justify-center gap-3 border-t border-[var(--reader-outline)] bg-[var(--reader-surface)] px-4 py-3"
           onSubmit={(e) => {

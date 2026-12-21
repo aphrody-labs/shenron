@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { isPublicDatabookImage, publicDatabookImage } from "../src/lib/databook-media";
+import {
+  databookVariantUrl,
+  isPublicDatabookImage,
+  publicDatabookImage,
+} from "../src/lib/databook-media";
 
 describe("public databook media", () => {
   test("accepts public dragonballcn reader references", () => {
@@ -38,5 +42,36 @@ describe("public databook media", () => {
     expect(publicDatabookImage("https://")).toBeNull();
     expect(publicDatabookImage("javascript:alert(1)")).toBeNull();
     expect(publicDatabookImage("//comic.dragonballcn.com/list/book/001.jpg")).toBeNull();
+  });
+});
+
+describe("databookVariantUrl", () => {
+  test("maps wiki-asset paths and CDN URLs to edge-resized WebP variants", () => {
+    expect(databookVariantUrl("/api/wiki-assets/databooks/cover.jpg", 360)).toBe(
+      "/api/wiki-assets/databooks/cover.jpg?w=360",
+    );
+    expect(databookVariantUrl("./assets/wiki/databooks/page-1.png", 1400)).toBe(
+      "/api/wiki-assets/databooks/page-1.png?w=1400",
+    );
+    expect(
+      databookVariantUrl("https://cdn.dragonballfr.com/assets/wiki/databooks/scan.jpeg", 160),
+    ).toBe("/api/wiki-assets/databooks/scan.jpeg?w=160");
+  });
+
+  test("returns direct untouched CDN HD URL when width is null", () => {
+    expect(databookVariantUrl("/api/wiki-assets/databooks/cover.jpg", null)).toBe(
+      "https://cdn.dragonballfr.com/assets/wiki/databooks/cover.jpg",
+    );
+    expect(databookVariantUrl("assets/wiki/databooks/page.jpg", null)).toBe(
+      "https://cdn.dragonballfr.com/assets/wiki/databooks/page.jpg",
+    );
+  });
+
+  test("leaves external URLs untouched and rejects invalid inputs", () => {
+    const ext = "https://comic.dragonballcn.com/list/book/001.jpg";
+    expect(databookVariantUrl(ext, 720)).toBe(ext);
+    expect(databookVariantUrl(ext, null)).toBe(ext);
+    expect(databookVariantUrl(null, 360)).toBeNull();
+    expect(databookVariantUrl("javascript:alert(1)", 360)).toBeNull();
   });
 });

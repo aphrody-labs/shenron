@@ -26,3 +26,28 @@ export function publicDatabookImage(raw: string | null | undefined): string | nu
   const source = raw!.trim();
   return reviewedSourceMediaUrl(source) ?? source;
 }
+
+const WIKI_ASSET_PATH_RE =
+  /^(?:https?:\/\/(?:(?:www|cdn)\.)?dragonballfr\.com)?(?:\/api\/wiki-assets\/|(?:\.\/|\/)?assets\/wiki\/)([a-z0-9-]{1,32}\/[^?#]+\.(?:png|jpe?g|webp|avif))(?:\?.*)?$/i;
+
+export type DatabookImageWidth = 160 | 360 | 720 | 1400;
+
+/**
+ * Resolve a databook image to an edge-resized WebP variant (`/api/wiki-assets/<rel>?w=...`)
+ * so 5–19 MB archive scans load in ~25–300 KB without touching the underlying DB paths.
+ * Pass `null` for `width` to get the untouched full-resolution scan directly on the CDN.
+ */
+export function databookVariantUrl(
+  raw: string | null | undefined,
+  width: DatabookImageWidth | null,
+): string | null {
+  const normalized = publicDatabookImage(raw);
+  if (!normalized) return null;
+  const match = WIKI_ASSET_PATH_RE.exec(normalized);
+  if (!match) return normalized;
+  const rel = match[1]!;
+  if (width === null) {
+    return `https://cdn.dragonballfr.com/assets/wiki/${rel}`;
+  }
+  return `/api/wiki-assets/${rel}?w=${width}`;
+}

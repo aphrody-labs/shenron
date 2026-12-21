@@ -2,20 +2,29 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, react/exhaustive-effect-dependencies, react/set-state-in-effect -- reviewed: legacy patterns, behavior preserved */
 
 /**
- * Grille & centre de recherche des databooks.
+ * Bibliothèque éditoriale & centre de recherche des databooks Dragon Ball.
  *
- * - Recherche instantanée dans le catalogue (titre, titre japonais, auteur, description)
- * - Recherche plein texte dans les planches (citations / sujets en français et japonais)
- * - Filtrage par date / tranche d'années + époques Dragon Ball
- * - Filtrage par catégorie unifiée, état du contenu et tri
+ * - Mise en page librairie : les collections de référence et les couvertures apparaissent
+ *   dès le premier écran (bandeau compact, filtres avancés repliables).
+ * - Recherche unifiée à double mode : catalogue (titres/auteurs) ou plein texte dans les planches.
+ * - Cartes « couverture pure » : illustration dégagée avec tranche de livre, métadonnées dessous.
+ * - Miniatures edge WebP (`?w=360`) + pagination à 24 ouvrages avec priorité sur la 1re rangée.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Calendar, Quote, RotateCcw, Search, Sparkles, X } from "lucide-react";
+import {
+  Calendar,
+  ChevronDown,
+  Quote,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { Pagination } from "@/components/kit/Pagination";
 import {
   Bibliotheque,
-  DragonRadar,
   Livre,
   Micro,
   Palette,
@@ -55,7 +64,7 @@ export interface DatabookItem {
   titleJa: string | null;
   author: string | null;
   publishedAt: number | null;
-  /** Chemin d'asset brut (résolu via WikiImg / assetUrl), pas une URL absolue. */
+  /** Chemin d'asset ou variante edge WebP, résolu via WikiImg / assetUrl. */
   cover: string | null;
   /** Nombre de pages réellement renseignées (image ou transcription). */
   pageCount: number;
@@ -87,6 +96,7 @@ interface PlateSearchState {
 
 type ContentFilter = AvailabilityFilter;
 type SortOrder = "desc" | "asc" | "pages" | "title";
+type SearchMode = "catalog" | "plates";
 
 type FilterTab =
   | { key: "all"; label: string; mode: "all"; icon: null }
@@ -115,7 +125,6 @@ const FILTER_TABS: FilterTab[] = [
   })),
 ];
 
-/** Year ranges are their own label; the open range ("all") is labelled through the catalogue. */
 const ERA_PRESETS: Array<{ key: string; label?: string; sub: string; from: string; to: string }> = [
   { key: "all", sub: "1985–2026", from: "", to: "" },
   { key: "classic", label: "1985–1995", sub: "Manga & DBZ", from: "1985", to: "1995" },
@@ -125,6 +134,66 @@ const ERA_PRESETS: Array<{ key: string; label?: string; sub: string; from: strin
 ];
 
 const QUOTE_SUGGESTIONS = ["Super Saiyan", "Ultra Instinct", "Namek", "Kamehameha", "鳥山明"];
+
+type CollectionKey =
+  | "daizenshuu"
+  | "chozenshu"
+  | "exciting"
+  | "artbooks"
+  | "vjump"
+  | "pamphlets";
+
+interface EditorialCollectionSpec {
+  key: CollectionKey;
+  labelKey:
+    | "collectionDaizenshuu"
+    | "collectionChozenshu"
+    | "collectionExciting"
+    | "collectionArtbooks"
+    | "collectionVJump"
+    | "collectionPamphlets";
+  accentClass: string;
+  match: (d: DatabookItem) => boolean;
+}
+
+const EDITORIAL_COLLECTIONS: readonly EditorialCollectionSpec[] = [
+  {
+    key: "daizenshuu",
+    labelKey: "collectionDaizenshuu",
+    accentClass: "border-dbz-orange/35 hover:border-dbz-orange/75",
+    match: (d) => /\bdaizenshuu\b|大全集/i.test(`${d.title} ${d.titleJa ?? ""}`),
+  },
+  {
+    key: "chozenshu",
+    labelKey: "collectionChozenshu",
+    accentClass: "border-dbz-yellow/35 hover:border-dbz-yellow/75",
+    match: (d) => /\bch[oō]zensh[uū]\b|超全集/i.test(`${d.title} ${d.titleJa ?? ""}`),
+  },
+  {
+    key: "exciting",
+    labelKey: "collectionExciting",
+    accentClass: "border-dbz-ki/35 hover:border-dbz-ki/75",
+    match: (d) => /exciting\s+guide|超エキサイティング/i.test(`${d.title} ${d.titleJa ?? ""}`),
+  },
+  {
+    key: "artbooks",
+    labelKey: "collectionArtbooks",
+    accentClass: "border-dbz-purple/35 hover:border-dbz-purple/75",
+    match: (d) => matchesCategory(d, "Art Book"),
+  },
+  {
+    key: "vjump",
+    labelKey: "collectionVJump",
+    accentClass: "border-dbz-red/35 hover:border-dbz-red/75",
+    match: (d) => matchesCategory(d, "V-Jump"),
+  },
+  {
+    key: "pamphlets",
+    labelKey: "collectionPamphlets",
+    accentClass: "border-dbz-green/35 hover:border-dbz-green/75",
+    match: (d) => matchesCategory(d, "Pamphlet & Fair"),
+  },
+];
 
 function matchesCategory(d: DatabookItem, cat: DatabookCategory): boolean {
   const resolved = resolveDatabookCategory(d.category);
@@ -174,11 +243,10 @@ function pickBestExcerptText(
 }
 
 const pillBase =
-  "inline-flex min-h-10 shrink-0 snap-start items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-200";
-const pillActive =
-  "border-dbz-orange/80 bg-dbz-orange/15 text-white shadow-[0_0_16px_-4px_rgba(255,140,0,0.45)]";
+  "inline-flex min-h-9 shrink-0 snap-start whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors";
+const pillActive = "border-dbz-orange bg-dbz-orange/15 text-white";
 const pillIdle =
-  "border-white/10 bg-white/[0.03] text-white/65 hover:border-dbz-orange/40 hover:bg-white/[0.06] hover:text-white";
+  "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25 hover:bg-white/[0.06] hover:text-white";
 
 export function DatabookGrid({
   items,
@@ -188,18 +256,21 @@ export function DatabookGrid({
   items: DatabookItem[];
   /** Instantané de la configuration de lancement, résolu côté serveur. */
   access?: AccessSnapshot | null;
-  /** Compteurs compacts du corpus fusionnés dans l'en-tête de recherche. */
+  /** Compteurs compacts du corpus fusionnés dans l'en-tête. */
   stats?: DatabookArchiveStats | null;
 }) {
   const text = useTranslations("wikiMediaCatalogue");
   const t = useTranslations("wiki.databooks.grid");
   const [filter, setFilter] = useState<string>("all");
+  const [collection, setCollection] = useState<CollectionKey | null>(null);
+  const [searchMode, setSearchMode] = useState<SearchMode>("catalog");
   const [q, setQ] = useState("");
   const [plateQuery, setPlateQuery] = useState("");
   const [yearFrom, setYearFrom] = useState("");
   const [yearTo, setYearTo] = useState("");
   const [order, setOrder] = useState<SortOrder>("desc");
   const [contentFilter, setContentFilter] = useState<ContentFilter>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [plateState, setPlateState] = useState<PlateSearchState>({
     loading: false,
     error: false,
@@ -282,8 +353,10 @@ export function DatabookGrid({
   }, [plateQuery, fromBound, toBound, filter]);
 
   const activeTab = FILTER_TABS.find((tab) => tab.key === filter) ?? FILTER_TABS[0]!;
+  const activeCollectionSpec = collection
+    ? EDITORIAL_COLLECTIONS.find((c) => c.key === collection) ?? null
+    : null;
 
-  // Compteurs par catégorie (sur l'ensemble du catalogue)
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: items.length };
     for (const tab of FILTER_TABS) {
@@ -294,6 +367,17 @@ export function DatabookGrid({
     return counts;
   }, [items]);
 
+  const collectionShelves = useMemo(() => {
+    return EDITORIAL_COLLECTIONS.map((spec) => {
+      const matched = items.filter(spec.match);
+      const preview =
+        matched.find((d) => d.cover && d.pageCount > 0)?.cover ??
+        matched.find((d) => d.cover)?.cover ??
+        null;
+      return { spec, count: matched.length, preview };
+    }).filter((entry) => entry.count > 0);
+  }, [items]);
+
   const filtered = useMemo(() => {
     const needle = norm(q);
     return items
@@ -301,6 +385,7 @@ export function DatabookGrid({
         const hasContent = d.pageCount > 0 || d.hasDescription;
         if (contentFilter === "available" && !hasContent) return false;
         if (contentFilter === "incomplete" && hasContent) return false;
+        if (activeCollectionSpec && !activeCollectionSpec.match(d)) return false;
         if (activeTab.mode !== "all" && !matchesCategory(d, activeTab.key as DatabookCategory)) {
           return false;
         }
@@ -331,11 +416,12 @@ export function DatabookGrid({
         const bv = b.publishedAt ?? 0;
         return order === "desc" ? bv - av : av - bv;
       });
-  }, [items, activeTab, contentFilter, q, order, fromBound, toBound]);
+  }, [items, activeTab, activeCollectionSpec, contentFilter, q, order, fromBound, toBound]);
 
-  const PAR_PAGE = 40;
+  const PAR_PAGE = 24;
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [filter, contentFilter, q, order, yearFrom, yearTo]);
+  useEffect(() => setPage(1), [collection]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAR_PAGE));
   const pageSure = Math.min(page, pages);
   const visibles = useMemo(
@@ -343,8 +429,13 @@ export function DatabookGrid({
     [filtered, pageSure],
   );
 
+  const advancedFilterCount =
+    (contentFilter !== "all" ? 1 : 0) +
+    (yearFrom.trim() || yearTo.trim() ? 1 : 0);
+
   const hasActiveFilters =
     filter !== "all" ||
+    collection !== null ||
     contentFilter !== "all" ||
     q.trim().length > 0 ||
     plateQuery.trim().length > 0 ||
@@ -353,6 +444,7 @@ export function DatabookGrid({
 
   const resetAll = () => {
     setFilter("all");
+    setCollection(null);
     setQ("");
     setPlateQuery("");
     setYearFrom("");
@@ -365,278 +457,129 @@ export function DatabookGrid({
     ERA_PRESETS.find((e) => e.from === yearFrom.trim() && e.to === yearTo.trim())?.key ?? "custom";
 
   const showPlateResults = plateQuery.trim().length >= 2;
+  const activeQuery = searchMode === "catalog" ? q : plateQuery;
 
   return (
-    <div className="space-y-8">
-      {/* Centre de recherche des archives */}
+    <div className="space-y-5">
+      {/* En-tête éditorial compact + recherche unifiée (garde les couvertures dès le 1er écran) */}
       <section
         aria-label={t("searchSectionLabel")}
-        className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-dbz-card/85 to-zinc-950/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-md sm:p-6"
+        className="relative overflow-hidden rounded-2xl border border-white/10 bg-dbz-card/85 p-3.5 sm:p-5"
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-dbz-orange/60 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-dbz-orange/80 via-dbz-yellow/50 to-transparent"
         />
 
-        <div className="space-y-4">
-          {/* En-tête compact fusionné dans le centre de recherche */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+        <div className="space-y-3">
+          {/* Ligne 1 : Titre + statistiques compactes + lien Interviews */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="font-saiyan text-2xl uppercase tracking-wide text-white sm:text-3xl">
+              <h1 className="font-title text-2xl tracking-tight text-white sm:text-3xl">
                 {t("title")}
               </h1>
-              <span className="text-xs font-medium text-white/55">
-                {t("worksCount", { count: stats ? stats.works : items.length })} · 1985–2026
+              <span className="text-xs font-medium text-white/60 tabular-nums">
+                {t("worksCount", { count: stats ? stats.works : items.length })}
+                {stats ? ` · ${t("platesCount", { count: stats.plates })}` : ""}
               </span>
             </div>
+
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               {stats && (
-                <div className="flex flex-wrap items-center gap-1.5 text-white/60">
-                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 tabular-nums">
-                    {t("platesCount", { count: stats.plates })}
-                  </span>
-                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 tabular-nums">
-                    {t("transcribedPct", { percent: stats.transcribedPct })}
-                  </span>
-                  <span className="rounded-md border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 tabular-nums text-emerald-300">
-                    {t("translatedPct", { percent: stats.translatedPct })}
-                  </span>
-                </div>
+                <span className="hidden rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5 font-semibold tabular-nums text-emerald-300 sm:inline-flex">
+                  {t("translatedPct", { percent: stats.translatedPct })}
+                </span>
               )}
               <ClientGatedWrap
                 access={access}
                 href="/wiki/interviews"
-                className="inline-flex items-center gap-1 rounded-md border border-dbz-orange/35 bg-dbz-orange/10 px-2.5 py-0.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
+                className="inline-flex min-h-8 items-center rounded-full border border-dbz-orange/40 bg-dbz-orange/10 px-3 py-0.5 font-semibold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
               >
                 {t("interviewsLink")}
               </ClientGatedWrap>
             </div>
           </div>
 
-          {/* Double barre de recherche : Catalogue vs Citation dans les planches */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {/* Champ 1 : Catalogue / métadonnées */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="databook-catalog-search"
-                className="flex items-center gap-2 font-scouter text-[11px] uppercase tracking-wider text-white/70"
+          {/* Ligne 2 : Barre de recherche unique (toggle Ouvrages / Citations) + Tri + Filtres */}
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+              <div
+                className="inline-flex shrink-0 rounded-xl border border-white/10 bg-black/45 p-0.5"
+                role="group"
+                aria-label={t("searchSectionLabel")}
               >
-                <DragonRadar className="h-3.5 w-3.5 text-dbz-orange" />
-                {t("catalogSearchLabel")}
-              </label>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
-                <input
-                  id="databook-catalog-search"
-                  type="search"
-                  enterKeyHint="search"
-                  className="min-h-11 w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-10 pr-9 text-sm text-white placeholder:text-white/35 transition-colors focus:border-dbz-orange focus:bg-black/70 focus:outline-none"
-                  placeholder={text("searchBooks")}
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                />
-                {q && (
-                  <button
-                    type="button"
-                    onClick={() => setQ("")}
-                    aria-label={t("clearBookSearch")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Champ 2 : Citation précise ou passage dans les planches */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="databook-plate-search"
-                className="flex items-center gap-2 font-scouter text-[11px] uppercase tracking-wider text-dbz-yellow/90"
-              >
-                <Quote className="h-3.5 w-3.5 text-dbz-yellow" />
-                {t("plateSearchLabel")}
-              </label>
-              <div className="relative">
-                <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dbz-yellow/60" />
-                <input
-                  id="databook-plate-search"
-                  type="search"
-                  enterKeyHint="search"
-                  className="min-h-11 w-full rounded-xl border border-dbz-yellow/25 bg-black/50 py-2.5 pl-10 pr-9 text-sm text-white placeholder:text-white/35 transition-colors focus:border-dbz-yellow focus:bg-black/70 focus:outline-none"
-                  placeholder={t("plateSearchPlaceholder")}
-                  value={plateQuery}
-                  onChange={(e) => setPlateQuery(e.target.value)}
-                />
-                {plateQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setPlateQuery("")}
-                    aria-label={t("clearPlateSearch")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 hover:bg-white/10 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[10px] uppercase tracking-wider text-white/40">
-                  {t("examples")}
-                </span>
-                {QUOTE_SUGGESTIONS.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => setPlateQuery(term)}
-                    className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] text-white/65 transition-colors hover:border-dbz-yellow/50 hover:bg-dbz-yellow/10 hover:text-dbz-yellow"
-                  >
-                    {term}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Barre Date & Tranche de dates */}
-          <div className="flex flex-col gap-3 rounded-xl border border-white/[0.07] bg-black/30 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1.5 font-scouter text-[10px] uppercase tracking-wider text-white/50">
-                <Calendar className="h-3.5 w-3.5 text-dbz-orange" />
-                {t("era")}
-              </span>
-              {ERA_PRESETS.map((era) => {
-                const active = activeEraKey === era.key;
-                return (
-                  <button
-                    key={era.key}
-                    type="button"
-                    onClick={() => {
-                      setYearFrom(era.from);
-                      setYearTo(era.to);
-                    }}
-                    aria-pressed={active}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left transition-all ${
-                      active
-                        ? "border-dbz-orange/75 bg-dbz-orange/15 text-white"
-                        : "border-white/10 bg-white/[0.02] text-white/60 hover:border-white/25 hover:text-white"
-                    }`}
-                  >
-                    <span className="block text-xs font-semibold leading-tight">
-                      {era.label ?? t("allEras")}
-                    </span>
-                    <span className="block text-[10px] text-white/45">{era.sub}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-2.5 sm:border-t-0 sm:pt-0">
-              <span className="font-scouter text-[10px] uppercase tracking-wider text-white/50">
-                {t("range")}
-              </span>
-              <label className="sr-only" htmlFor="databook-year-from">
-                {t("yearFrom")}
-              </label>
-              <input
-                id="databook-year-from"
-                type="number"
-                inputMode="numeric"
-                min={1985}
-                max={2026}
-                placeholder="1985"
-                value={yearFrom}
-                onChange={(e) => setYearFrom(e.target.value)}
-                className="min-h-9 w-24 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1 text-center text-xs tabular-nums text-white placeholder:text-white/30 focus:border-dbz-orange focus:outline-none"
-              />
-              <span className="text-xs text-white/40">→</span>
-              <label className="sr-only" htmlFor="databook-year-to">
-                {t("yearTo")}
-              </label>
-              <input
-                id="databook-year-to"
-                type="number"
-                inputMode="numeric"
-                min={1985}
-                max={2026}
-                placeholder="2026"
-                value={yearTo}
-                onChange={(e) => setYearTo(e.target.value)}
-                className="min-h-9 w-24 rounded-lg border border-white/15 bg-black/50 px-2.5 py-1 text-center text-xs tabular-nums text-white placeholder:text-white/30 focus:border-dbz-orange focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Catégories avec compteurs */}
-          <div
-            className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 scrollbar-thin sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
-            role="group"
-            aria-label={t("filterByCategory")}
-          >
-            {FILTER_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = filter === tab.key;
-              const count = categoryCounts[tab.key] ?? 0;
-              return (
                 <button
-                  key={tab.key}
                   type="button"
-                  onClick={() => setFilter(tab.key)}
-                  aria-pressed={active}
-                  className={`${pillBase} ${active ? pillActive : pillIdle}`}
-                >
-                  {Icon && <Icon className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />}
-                  <span>
-                    {tab.key === "all"
-                      ? text("allBooks")
-                      : tab.key === "Autre"
-                        ? text("otherCategory")
-                        : tab.label}
-                  </span>
-                  <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
-                      active ? "bg-dbz-orange/25 text-dbz-yellow" : "bg-white/[0.06] text-white/45"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* État du contenu, tri, compteur & réinitialisation */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label={t("filterByContent")}
-            >
-              <span className="mr-1 font-scouter text-[10px] uppercase tracking-wider text-white/45">
-                {t("content")}
-              </span>
-              {(
-                [
-                  ["all", text("allBooks")],
-                  ["available", text("contentAvailable")],
-                  ["incomplete", text("contentMissing")],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => changeContentFilter(value)}
-                  aria-pressed={contentFilter === value}
-                  className={`min-h-9 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    contentFilter === value ? pillActive : pillIdle
+                  onClick={() => setSearchMode("catalog")}
+                  aria-pressed={searchMode === "catalog"}
+                  className={`inline-flex min-h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                    searchMode === "catalog"
+                      ? "bg-dbz-orange text-black"
+                      : "text-white/70 hover:text-white"
                   }`}
                 >
-                  {label}
+                  <Search className="h-3.5 w-3.5" aria-hidden />
+                  {t("modeCatalog")}
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setSearchMode("plates")}
+                  aria-pressed={searchMode === "plates"}
+                  className={`inline-flex min-h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                    searchMode === "plates"
+                      ? "bg-dbz-yellow text-black"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  <Quote className="h-3.5 w-3.5" aria-hidden />
+                  {t("modePlates")}
+                </button>
+              </div>
+
+              <div className="relative flex-1">
+                {searchMode === "catalog" ? (
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+                ) : (
+                  <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-dbz-yellow/80" />
+                )}
+                <label className="sr-only" htmlFor="databook-unified-search">
+                  {searchMode === "catalog" ? t("catalogSearchLabel") : t("plateSearchLabel")}
+                </label>
+                <input
+                  id="databook-unified-search"
+                  type="search"
+                  enterKeyHint="search"
+                  className={`min-h-10 w-full rounded-xl border bg-black/50 py-2 pl-10 pr-9 text-sm text-white placeholder:text-white/40 transition-colors focus:bg-black/70 focus:outline-none ${
+                    searchMode === "plates"
+                      ? "border-dbz-yellow/35 focus:border-dbz-yellow"
+                      : "border-white/15 focus:border-dbz-orange"
+                  }`}
+                  placeholder={
+                    searchMode === "catalog" ? text("searchBooks") : t("plateSearchPlaceholder")
+                  }
+                  value={activeQuery}
+                  onChange={(e) => {
+                    if (searchMode === "catalog") setQ(e.target.value);
+                    else setPlateQuery(e.target.value);
+                  }}
+                />
+                {activeQuery && (
+                  <button
+                    type="button"
+                    onClick={() => (searchMode === "catalog" ? setQ("") : setPlateQuery(""))}
+                    aria-label={
+                      searchMode === "catalog" ? t("clearBookSearch") : t("clearPlateSearch")
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/45 hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1">
+              <div className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/12 bg-black/45 px-3">
                 <Tendance size={14} className="shrink-0 text-dbz-orange" />
                 <label className="sr-only" htmlFor="databook-sort">
                   {t("sortLabel")}
@@ -650,11 +593,11 @@ export function DatabookGrid({
                   <option value="desc" className="bg-zinc-900">
                     {t("sortNewest")}
                   </option>
-                  <option value="asc" className="bg-zinc-900">
-                    {t("sortOldest")}
-                  </option>
                   <option value="pages" className="bg-zinc-900">
                     {t("sortPlates")}
+                  </option>
+                  <option value="asc" className="bg-zinc-900">
+                    {t("sortOldest")}
                   </option>
                   <option value="title" className="bg-zinc-900">
                     {t("sortTitle")}
@@ -662,39 +605,277 @@ export function DatabookGrid({
                 </select>
               </div>
 
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                  filtersOpen || advancedFilterCount > 0
+                    ? "border-dbz-orange/70 bg-dbz-orange/15 text-white"
+                    : "border-white/12 bg-black/45 text-white/75 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />
+                <span>{t("filtersToggle")}</span>
+                {advancedFilterCount > 0 && (
+                  <span className="rounded-full bg-dbz-orange px-1.5 py-0.5 text-[10px] font-bold text-black tabular-nums">
+                    {advancedFilterCount}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? "rotate-180" : ""}`}
+                  aria-hidden
+                />
+              </button>
+
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 text-xs font-semibold text-white/75 transition-colors hover:border-dbz-orange/50 hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  {t("reset")}
+                  <span className="hidden sm:inline">{t("reset")}</span>
                 </button>
               )}
 
               <p
                 aria-live="polite"
-                className="rounded-lg border border-dbz-orange/25 bg-dbz-orange/10 px-2.5 py-1 text-[11px] font-bold tabular-nums uppercase tracking-wider text-dbz-orange"
+                className="ml-auto rounded-xl border border-dbz-orange/25 bg-dbz-orange/10 px-2.5 py-2 text-[11px] font-bold tabular-nums text-dbz-orange lg:ml-0"
               >
                 {filtered.length} / {items.length}
               </p>
             </div>
           </div>
+
+          {/* Suggestions rapides uniquement en mode Citations */}
+          {searchMode === "plates" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-white/50">{t("examples")}</span>
+              {QUOTE_SUGGESTIONS.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => setPlateQuery(term)}
+                  className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-white/75 transition-colors hover:border-dbz-yellow/55 hover:bg-dbz-yellow/10 hover:text-dbz-yellow"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Tiroir de filtres avancés (replié par défaut) */}
+          {filtersOpen && (
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/35 p-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/55">
+                    <Calendar className="h-3.5 w-3.5 text-dbz-orange" />
+                    {t("era")}
+                  </span>
+                  {ERA_PRESETS.map((era) => {
+                    const active = activeEraKey === era.key;
+                    return (
+                      <button
+                        key={era.key}
+                        type="button"
+                        onClick={() => {
+                          setYearFrom(era.from);
+                          setYearTo(era.to);
+                        }}
+                        aria-pressed={active}
+                        className={`rounded-lg border px-2.5 py-1 text-left transition-colors ${
+                          active
+                            ? "border-dbz-orange bg-dbz-orange/15 text-white"
+                            : "border-white/10 bg-white/[0.02] text-white/65 hover:border-white/25 hover:text-white"
+                        }`}
+                      >
+                        <span className="block text-xs font-semibold leading-tight">
+                          {era.label ?? t("allEras")}
+                        </span>
+                        <span className="block text-[10px] text-white/45">{era.sub}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-white/55">{t("range")}</span>
+                  <label className="sr-only" htmlFor="databook-year-from">
+                    {t("yearFrom")}
+                  </label>
+                  <input
+                    id="databook-year-from"
+                    type="number"
+                    inputMode="numeric"
+                    min={1985}
+                    max={2026}
+                    placeholder="1985"
+                    value={yearFrom}
+                    onChange={(e) => setYearFrom(e.target.value)}
+                    className="min-h-9 w-20 rounded-lg border border-white/15 bg-black/50 px-2 py-1 text-center text-xs tabular-nums text-white placeholder:text-white/30 focus:border-dbz-orange focus:outline-none"
+                  />
+                  <span className="text-xs text-white/40">→</span>
+                  <label className="sr-only" htmlFor="databook-year-to">
+                    {t("yearTo")}
+                  </label>
+                  <input
+                    id="databook-year-to"
+                    type="number"
+                    inputMode="numeric"
+                    min={1985}
+                    max={2026}
+                    placeholder="2026"
+                    value={yearTo}
+                    onChange={(e) => setYearTo(e.target.value)}
+                    className="min-h-9 w-20 rounded-lg border border-white/15 bg-black/50 px-2 py-1 text-center text-xs tabular-nums text-white placeholder:text-white/30 focus:border-dbz-orange focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div
+                className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-2.5"
+                role="group"
+                aria-label={t("filterByContent")}
+              >
+                <span className="mr-1 text-[11px] font-semibold text-white/55">
+                  {t("content")}
+                </span>
+                {(
+                  [
+                    ["all", text("allBooks")],
+                    ["available", text("contentAvailable")],
+                    ["incomplete", text("contentMissing")],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => changeContentFilter(value)}
+                    aria-pressed={contentFilter === value}
+                    className={`min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      contentFilter === value ? pillActive : pillIdle
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Catégories sur une seule ligne défilable */}
+          <div
+            className="mobile-scroll-x -mx-1 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-1 pb-0.5"
+            role="group"
+            aria-label={t("filterByCategory")}
+          >
+            {FILTER_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = filter === tab.key && collection === null;
+              const count = categoryCounts[tab.key] ?? 0;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setCollection(null);
+                    setFilter(tab.key);
+                  }}
+                  aria-pressed={active}
+                  className={`${pillBase} ${active ? pillActive : pillIdle}`}
+                >
+                  {Icon && <Icon className="h-3.5 w-3.5 text-dbz-orange" aria-hidden />}
+                  <span>
+                    {tab.key === "all"
+                      ? text("allBooks")
+                      : tab.key === "Autre"
+                        ? text("otherCategory")
+                        : tab.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums ${
+                      active ? "bg-dbz-orange/25 text-dbz-yellow" : "bg-white/[0.06] text-white/50"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
+
+      {/* Rail « Collections de référence » (masqué pendant une recherche texte active) */}
+      {!showPlateResults && !q.trim() && collectionShelves.length > 0 && (
+        <section aria-label={t("collectionsTitle")} className="space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-title text-sm font-bold text-white/90 sm:text-base">
+              {t("collectionsTitle")}
+            </h2>
+            <span className="hidden text-xs text-white/50 sm:inline">{t("collectionsHint")}</span>
+          </div>
+          <div className="mobile-scroll-x -mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
+            {collectionShelves.map(({ spec, count, preview }) => {
+              const isSelected = collection === spec.key;
+              return (
+                <button
+                  key={spec.key}
+                  type="button"
+                  onClick={() => {
+                    setFilter("all");
+                    setCollection((prev) => (prev === spec.key ? null : spec.key));
+                  }}
+                  aria-pressed={isSelected}
+                  className={`group flex min-w-[168px] shrink-0 snap-start items-center gap-3 rounded-xl border bg-dbz-card/80 p-2 text-left transition-all lg:min-w-0 ${
+                    isSelected
+                      ? "border-dbz-orange bg-dbz-orange/15 ring-1 ring-dbz-orange/60"
+                      : spec.accentClass
+                  }`}
+                >
+                  <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-black/50 ring-1 ring-white/15">
+                    {preview ? (
+                      <WikiImg
+                        src={preview}
+                        alt={t(spec.labelKey)}
+                        sizes="48px"
+                        loading="eager"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-white/25">
+                        <Livre className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-white group-hover:text-dbz-orange">
+                      {t(spec.labelKey)}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-white/55 tabular-nums">
+                      {t("collectionWorksCount", { count })}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Résultats de recherche plein texte dans les planches */}
       {showPlateResults && (
         <section
           aria-live="polite"
           aria-label={t("plateResultsLabel")}
-          className="rounded-2xl border border-dbz-yellow/25 bg-gradient-to-b from-dbz-yellow/[0.06] to-zinc-950/90 p-4 sm:p-6"
+          className="rounded-2xl border border-dbz-yellow/25 bg-dbz-card/85 p-4 sm:p-5"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Quote className="h-4 w-4 text-dbz-yellow" />
-              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white sm:text-base">
+              <h2 className="font-title text-sm font-bold text-white sm:text-base">
                 {t("plateResultsTitle", { query: plateQuery.trim() })}
               </h2>
             </div>
@@ -710,9 +891,9 @@ export function DatabookGrid({
 
           {plateState.loading ? (
             <div className="grid gap-3 md:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, i) => (
+              {["sk-1", "sk-2", "sk-3", "sk-4"].map((sk) => (
                 <div
-                  key={i}
+                  key={sk}
                   className="h-28 animate-pulse rounded-xl border border-white/10 bg-white/[0.04]"
                 />
               ))}
@@ -728,15 +909,23 @@ export function DatabookGrid({
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {plateState.items.map((hit) => {
-                const { text, lang } = pickBestExcerptText(hit, plateQuery);
-                const segments = extraireSegments(text, plateQuery, { contexte: 85, max: 2 });
+                const { text: excerptText, lang } = pickBestExcerptText(hit, plateQuery);
+                let cursor = 0;
+                const segments = extraireSegments(excerptText, plateQuery, {
+                  contexte: 85,
+                  max: 2,
+                }).map((seg) => {
+                  const key = `${hit.databookId}-${hit.number}-${cursor}-${seg.correspond ? "m" : "t"}`;
+                  cursor += seg.texte.length + 1;
+                  return { texte: seg.texte, correspond: seg.correspond, key };
+                });
                 const year = yearOfTimestamp(hit.publishedAt);
                 return (
                   <ClientGatedWrap
                     access={access}
                     key={`${hit.databookId}-${hit.number}`}
                     href={`/wiki/databooks/${hit.databookId}?page=${hit.number}`}
-                    className="group flex gap-3.5 rounded-xl border border-white/10 bg-black/45 p-3.5 transition-all hover:border-dbz-yellow/60 hover:bg-black/65"
+                    className="group flex gap-3.5 rounded-xl border border-white/10 bg-black/45 p-3.5 transition-colors hover:border-dbz-yellow/60 hover:bg-black/65"
                   >
                     <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-dbz-card ring-1 ring-white/10">
                       {hit.cover ? (
@@ -755,7 +944,7 @@ export function DatabookGrid({
                     </div>
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-dbz-orange/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange">
+                        <span className="rounded bg-dbz-orange/15 px-1.5 py-0.5 text-[10px] font-bold text-dbz-orange">
                           {t("plateNumber", { number: hit.number })}
                         </span>
                         {hit.category && (
@@ -766,7 +955,7 @@ export function DatabookGrid({
                         {year && (
                           <span className="font-scouter text-[10px] text-white/50">{year}</span>
                         )}
-                        <span className="ml-auto text-[10px] uppercase tracking-wider text-white/40">
+                        <span className="ml-auto text-[10px] text-white/45">
                           {lang === "fr" ? t("langFr") : t("langJa")}
                         </span>
                       </div>
@@ -774,16 +963,16 @@ export function DatabookGrid({
                         {hit.title}
                       </p>
                       <p className="line-clamp-2 text-xs leading-relaxed text-white/70">
-                        {segments.map((seg, idx) =>
+                        {segments.map((seg) =>
                           seg.correspond ? (
                             <mark
-                              key={idx}
+                              key={seg.key}
                               className="rounded bg-dbz-yellow/25 px-0.5 font-semibold text-dbz-yellow"
                             >
                               {seg.texte}
                             </mark>
                           ) : (
-                            <span key={idx}>{seg.texte}</span>
+                            <span key={seg.key}>{seg.texte}</span>
                           ),
                         )}
                       </p>
@@ -796,7 +985,7 @@ export function DatabookGrid({
         </section>
       )}
 
-      {/* Grille des ouvrages */}
+      {/* Grille « Couverture pure » — style librairie / collection */}
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-14 text-center">
           <p className="text-sm text-white/60">{text("emptyBooks")}</p>
@@ -804,7 +993,7 @@ export function DatabookGrid({
             <button
               type="button"
               onClick={resetAll}
-              className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-dbz-orange/50 bg-dbz-orange/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-dbz-orange transition-colors hover:bg-dbz-orange/20"
+              className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-dbz-orange/50 bg-dbz-orange/10 px-4 py-2 text-xs font-bold text-dbz-orange transition-colors hover:bg-dbz-orange/20"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {t("resetFilters")}
@@ -812,11 +1001,12 @@ export function DatabookGrid({
           )}
         </div>
       ) : (
-        <div className="reveal-grid grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:grid-cols-5">
-          {visibles.map((d) => {
+        <div className="reveal-grid grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-6">
+          {visibles.map((d, index) => {
             const cat = resolveDatabookCategory(d.category);
             const Icon = CATEGORY_ICONS[cat] ?? Livre;
             const year = yearOfTimestamp(d.publishedAt);
+            const isAboveFold = pageSure === 1 && index < 6;
             return (
               <ClientGatedWrap
                 access={access}
@@ -826,82 +1016,72 @@ export function DatabookGrid({
                 aria-label={t("cardLabel", { category: cat, title: d.title })}
                 className="group block min-w-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
               >
-                <div className="ki-card relative aspect-[2/3] overflow-hidden rounded-xl bg-dbz-card shadow-lg ring-1 ring-white/10 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:ring-dbz-orange/70 group-hover:shadow-[0_14px_30px_-10px_rgba(255,140,0,0.35)]">
+                {/* Couverture dégagée avec tranche de livre discrète à gauche */}
+                <div className="relative aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-[4px] border border-white/12 border-l-2 border-l-white/25 bg-dbz-card shadow-md shadow-black/40 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-dbz-orange/80 group-hover:shadow-xl group-hover:shadow-dbz-orange/15">
                   {d.cover ? (
                     <ViewTransition name={`databook-img-${d.id}`} share="morph">
                       <WikiImg
                         src={d.cover}
                         alt={d.title}
-                        sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 45vw"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
+                        sizes="(min-width: 1280px) 190px, (min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        loading={isAboveFold ? "eager" : "lazy"}
+                        fetchPriority={isAboveFold ? "high" : "auto"}
                       />
                     </ViewTransition>
                   ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-dbz-card to-black text-white/35">
+                    <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-zinc-900 via-dbz-card to-black p-3.5">
                       <div aria-hidden className="absolute inset-0 halftone opacity-[0.08]" />
-                      <Icon className="relative h-9 w-9" />
-                      <span className="relative px-2 text-center text-[10px] font-bold uppercase tracking-widest">
+                      <div className="relative flex items-center justify-between gap-2 text-white/45">
+                        <span className="truncate rounded border border-dbz-orange/30 bg-dbz-orange/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange">
+                          {cat === "Autre" ? text("otherCategory") : cat}
+                        </span>
+                        <Icon className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
+                      </div>
+                      <p className="relative line-clamp-4 font-title text-sm font-bold leading-snug text-white/85">
+                        {d.title}
+                      </p>
+                      <span className="relative text-[10px] font-medium text-white/40">
                         {text("missingBookCover")}
                       </span>
                     </div>
                   )}
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/65 to-transparent"
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 to-transparent"
-                  />
-                  <span aria-hidden className="ki-card__glow" />
 
-                  <span className="absolute left-2 top-2 z-30 max-w-[68%] truncate rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange backdrop-blur-sm">
-                    {cat === "Autre" ? text("otherCategory") : cat}
-                  </span>
-                  {year && (
-                    <span className="absolute right-2 top-2 z-30 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 font-scouter text-[10px] font-bold tabular-nums text-white/85 backdrop-blur-sm">
-                      {year}
+                  {/* Reflet de reliure sur la tranche gauche */}
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/40 via-white/10 to-transparent"
+                  />
+
+                  {/* Un seul repère discret en bas à droite pour les ouvrages consultables */}
+                  {d.pageCount > 0 && (
+                    <span className="absolute right-2 bottom-2 z-20 rounded-md border border-white/15 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-dbz-yellow">
+                      {text("bookPages", { count: d.pageCount })}
                     </span>
                   )}
-
-                  <span
-                    className={`absolute bottom-2 left-2 z-30 rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider backdrop-blur-sm ${
-                      d.pageCount > 0
-                        ? "bg-emerald-400/90 text-black"
-                        : d.hasDescription
-                          ? "bg-dbz-orange/90 text-black"
-                          : "border border-white/15 bg-black/80 text-white/75"
-                    }`}
-                  >
-                    {d.pageCount > 0
-                      ? text("bookPages", { count: d.pageCount })
-                      : d.hasDescription
-                        ? text("bookProfile")
-                        : text("contentMissing")}
-                  </span>
                 </div>
 
-                <div className="mt-2.5 px-0.5">
+                {/* Métadonnées propres sous la couverture */}
+                <div className="mt-2.5 space-y-0.5 px-0.5">
+                  <div className="flex items-center justify-between gap-1.5 text-[10px] font-semibold">
+                    <span className="truncate text-dbz-orange">
+                      {cat === "Autre" ? text("otherCategory") : cat}
+                    </span>
+                    {year && <span className="shrink-0 tabular-nums text-white/50">{year}</span>}
+                  </div>
                   <p className="line-clamp-2 font-display text-[13px] font-semibold leading-snug text-white/95 transition-colors group-hover:text-dbz-orange">
                     {d.title}
                   </p>
                   {d.titleJa && (
-                    <p
-                      lang="ja"
-                      className="mt-0.5 truncate font-jp text-[11px] tracking-wider text-dbz-yellow/75"
-                    >
+                    <p lang="ja" className="truncate font-jp text-[11px] text-white/50">
                       {d.titleJa}
                     </p>
                   )}
-                  <p className="mt-0.5 truncate text-[11px] text-white/55">
-                    {d.publishedAt ? (
+                  {!year && d.publishedAt && (
+                    <p className="truncate text-[11px] text-white/45">
                       <TDate value={toMillis(d.publishedAt)} format="monthYear" />
-                    ) : (
-                      "—"
-                    )}
-                    {d.author ? ` · ${d.author}` : ""}
-                  </p>
+                    </p>
+                  )}
                 </div>
               </ClientGatedWrap>
             );

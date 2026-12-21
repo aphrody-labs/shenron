@@ -1977,6 +1977,31 @@ export const dbUniverse = {
       };
     }),
 
+  /**
+   * Lightweight read-only neighbor lookup (prev/next book by publication date)
+   * without scanning the JSONB `pages` column across all 470 databooks.
+   */
+  databookNeighbors: (currentId: number) =>
+    safe(async () => {
+      const rows = await db
+        .select({
+          id: botDatabooks.id,
+          title: botDatabooks.title,
+          cover: botDatabooks.cover,
+          publishedAt: botDatabooks.publishedAt,
+        })
+        .from(botDatabooks)
+        .where(eq(botDatabooks.visible, true))
+        .orderBy(desc(botDatabooks.publishedAt), desc(botDatabooks.id));
+      const idx = rows.findIndex((r) => r.id === currentId);
+      const prev = idx > 0 ? rows[idx - 1] : null;
+      const next = idx >= 0 && idx + 1 < rows.length ? rows[idx + 1] : null;
+      return {
+        prev: prev ? { id: prev.id, title: prev.title, cover: prev.cover } : null,
+        next: next ? { id: next.id, title: next.title, cover: next.cover } : null,
+      };
+    }),
+
   /** Databooks & interviews visibles, triés par date (défaut : plus récent). */
   databooks: (opts: { kind?: string; order?: "asc" | "desc" } = {}) =>
     safe(async () => {

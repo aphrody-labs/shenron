@@ -1535,13 +1535,29 @@
         "langFr": "FR",
         "langJa": "JP",
         "resetFilters": "Reset filters",
-        "cardLabel": "{category}: {title}"
+        "cardLabel": "{category}: {title}",
+        "modeCatalog": "Books",
+        "modePlates": "Quotes (plates)",
+        "filtersToggle": "Filters",
+        "activeFiltersCount": "{count} active",
+        "collectionsTitle": "Essential Collections",
+        "collectionsHint": "Key reference series in the archive",
+        "collectionDaizenshuu": "Daizenshuu",
+        "collectionChozenshu": "Chōzenshū",
+        "collectionExciting": "Super Exciting Guide",
+        "collectionArtbooks": "Art Books",
+        "collectionVJump": "V-Jump",
+        "collectionPamphlets": "Movie Pamphlets",
+        "collectionWorksCount": "{count, plural, one {# book} other {# books}}",
+        "allCollections": "Full catalogue"
       },
       "detail": {
         "kindInterview": "Interview",
         "kindDatabook": "Databook",
         "pagesTitle": "Pages",
-        "pagesHint": "Plate + description"
+        "pagesHint": "Plate + description",
+        "readPlatesCta": "Read {count} plates",
+        "backToLibrary": "Back to databooks"
       }
     },
     "sagas": {
@@ -12923,6 +12939,9 @@
     "jumpToPlateNumber": "Go to page no.",
     "jumpToNumber": "Go to no.",
     "jumpToPlate": "Go to page",
+    "hdOriginal": "HD",
+    "hdOptimized": "Fast",
+    "hdToggleLabel": "Toggle between fast view (WebP) and original HD scan",
     "go": "Go",
     "submitJump": "OK",
     "enlargedPage": "{title} — page {number} enlarged",

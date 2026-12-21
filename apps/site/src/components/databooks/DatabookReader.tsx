@@ -15,6 +15,7 @@ import { readerAssetUrl } from "@/lib/reader-assets";
 import { API_ORIGIN, CDN_ORIGIN, SITE_URL } from "@/lib/config";
 import { useReglages } from "@/lib/use-capacites";
 import { optimizedSrc, optimizedSrcSet } from "@/lib/images";
+import { databookVariantUrl } from "@/lib/databook-media";
 
 export type { DatabookReaderPage };
 export type DatabookReaderProps = {
@@ -29,6 +30,8 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
   const [initialPage, setInitialPage] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(Number(pages[0]?.number) || 1);
   const [ready, setReady] = useState(false);
+  const [hdMode, setHdMode] = useState(false);
+  const toggleHdMode = useCallback(() => setHdMode((prev) => !prev), []);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -57,8 +60,38 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
   );
 
   const resolveAssetUrl = useCallback(
-    (url: string) => readerAssetUrl(url, [CDN_ORIGIN, API_ORIGIN, SITE_URL]),
+    (url: string) =>
+      databookVariantUrl(url, null) ?? readerAssetUrl(url, [CDN_ORIGIN, API_ORIGIN, SITE_URL]),
     [],
+  );
+
+  const readerImageSrc = useCallback(
+    (url: string, width: number) => {
+      if (width <= 160) {
+        return databookVariantUrl(url, 160) ?? optimizedSrc(url, width);
+      }
+      if (hdMode) {
+        return databookVariantUrl(url, null) ?? url;
+      }
+      if (width <= 720) {
+        return databookVariantUrl(url, 720) ?? optimizedSrc(url, width);
+      }
+      return databookVariantUrl(url, 1400) ?? optimizedSrc(url, width);
+    },
+    [hdMode],
+  );
+
+  const readerImageSrcSet = useCallback(
+    (url: string, widths: number[]) => {
+      if (hdMode) return null;
+      const w720 = databookVariantUrl(url, 720);
+      const w1400 = databookVariantUrl(url, 1400);
+      if (w720?.startsWith("/api/wiki-assets/") && w1400?.startsWith("/api/wiki-assets/")) {
+        return `${w720} 720w, ${w1400} 1400w`;
+      }
+      return optimizedSrcSet(url, widths) || null;
+    },
+    [hdMode],
   );
   const loadTranscriptions = useCallback(
     async (numbers: number[], signal: AbortSignal): Promise<Record<string, string>> => {
@@ -88,12 +121,14 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
         title={title}
         initialPage={initialPage}
         resolveAssetUrl={resolveAssetUrl}
-        imageSrc={optimizedSrc}
-        imageSrcSet={optimizedSrcSet}
+        imageSrc={readerImageSrc}
+        imageSrcSet={readerImageSrcSet}
         loadTranscriptions={bookId == null ? undefined : loadTranscriptions}
         renderTranscription={renderTranscription}
         preloadCount={prechargement}
         onPageChange={onPageChange}
+        hdMode={hdMode}
+        onToggleHdMode={toggleHdMode}
       />
     </div>
   );
