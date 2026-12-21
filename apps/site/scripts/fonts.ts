@@ -82,7 +82,7 @@ const FAMILIES: readonly Family[] = [
 
 /** Variables lues par `@aphrody/shenron-ui/styles.css` (`--font-sans`, `--font-serif`…). */
 const VARIABLES = `:root {
-  --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", system-ui, arial, sans-serif;
+  --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", "Noto Sans JP", system-ui, arial, sans-serif;
   --font-serif-src: "Newsreader", "Newsreader Fallback";
   --font-editorial: "Newsreader", "Newsreader Fallback", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono-src: "JetBrains Mono", "JetBrains Mono Fallback";

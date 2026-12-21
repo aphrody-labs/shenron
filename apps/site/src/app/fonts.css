@@ -1,7 +1,7 @@
 /* Généré par apps/site/scripts/fonts.ts : ne pas éditer. Polices servies par le CDN. */
 
 :root {
-  --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", system-ui, arial, sans-serif;
+  --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", "Noto Sans JP", system-ui, arial, sans-serif;
   --font-serif-src: "Newsreader", "Newsreader Fallback";
   --font-editorial: "Newsreader", "Newsreader Fallback", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono-src: "JetBrains Mono", "JetBrains Mono Fallback";

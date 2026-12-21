@@ -1232,7 +1232,7 @@ main:focus {
     pointer-events: none;
     opacity: 0.06;
     mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNjAnIGhlaWdodD0nMTYwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nMC44NScgbnVtT2N0YXZlcz0nMicgc3RpdGNoVGlsZXM9J3N0aXRjaCcvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPScxMDAlJyBoZWlnaHQ9JzEwMCUnIGZpbHRlcj0ndXJsKCNuKScvPjwvc3ZnPg==");
     animation: grain-shift 8s steps(6) infinite;
   }
 
@@ -4509,8 +4509,10 @@ html[data-consent-open] .fab-secondary:not([data-inline]) {
 }
 @media (min-width: 768px) {
   /* Au-delà de 768 px le bandeau est ancré à droite (`md:right-6`) : les
-	   boutons de gauche ne sont plus masqués. */
-  html[data-consent-open] .fab-secondary:not([data-inline]) {
+	   boutons de gauche ne sont plus masqués, mais les pastilles de droite
+	   (`[data-fab-right]`, ex. radar Dragon Ball) restent effacées pour ne pas
+	   chevaucher le bandeau. */
+  html[data-consent-open] .fab-secondary:not([data-inline]):not([data-fab-right]) {
     opacity: 1;
     pointer-events: auto;
     visibility: visible;
@@ -4859,8 +4861,8 @@ html[data-consent-open] body {
   }
 }
 
-/* Below 76rem (1216px), six menus and the account wrap onto a centered second row under the brand. */
-@media (min-width: 64rem) and (max-width: 75.999rem) {
+/* Below 90rem (1440px), six menus plus brand and toolbar wrap cleanly onto a centered second row so labels never truncate to "J ...". */
+@media (min-width: 64rem) and (max-width: 89.999rem) {
   [data-shell-variant="site"] [data-shell-header="site"] [data-shell-navigation="horizontal"] {
     order: 8;
     flex: 0 0 100%;
@@ -4907,6 +4909,7 @@ html[data-consent-open] body {
   font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 [data-shell-variant="site"]

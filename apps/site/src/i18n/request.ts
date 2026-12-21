@@ -9,17 +9,18 @@
  * hooks (`useTranslations`, `useLangue`) ; dynamic routes (admin, canon,
  * dashboard) may use the server helpers.
  */
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { COOKIE_LOCALE_NAME, getDictionary, negotiateLocale, normalizeLocale } from "@/lib/i18n";
+import { COOKIE_LOCALE_NAME, DEFAULT_LOCALE, getDictionary, normalizeLocale } from "@/lib/i18n";
 import { formats } from "./formats";
 
 export default getRequestConfig(async () => {
   const jar = await cookies();
   const fromCookie = jar.get(COOKIE_LOCALE_NAME)?.value;
-  const locale = fromCookie
-    ? normalizeLocale(fromCookie)
-    : negotiateLocale((await headers()).get("accept-language"));
+  // Match `LocaleProvider` (`src/lib/i18n/client.tsx`): without an explicit `NEXT_LOCALE`
+  // cookie, SSR stays in French (`<html lang="fr">`) instead of negotiating `Accept-Language`
+  // into English while client components render French (prevents hybrid FR/EN pages).
+  const locale = fromCookie ? normalizeLocale(fromCookie) : DEFAULT_LOCALE;
   return {
     locale,
     messages: getDictionary(locale),

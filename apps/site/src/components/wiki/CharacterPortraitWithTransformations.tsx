@@ -331,12 +331,12 @@ export function CharacterPortraitWithTransformations({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               aria-pressed={selected === null}
               onClick={() => setSelectedId(null)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${
+              className={`inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${
                 selected === null
                   ? "border-dbz-orange bg-dbz-orange/15 text-white"
                   : "border-white/15 bg-black/45 text-white/75 hover:border-white/40 hover:text-white"
@@ -353,14 +353,14 @@ export function CharacterPortraitWithTransformations({
                   placeholderClassName="absolute inset-0 bg-dbz-card"
                 />
               </span>
-              <span className="max-w-[9rem] truncate">{tScouter("baseForm")}</span>
+              <span className="min-w-0 truncate">{tScouter("baseForm")}</span>
             </button>
 
             {liveAppearances.map((appearance) => {
               const isSelected = selected?.id === appearance.id;
               const pillAura = resolveFormAura(appearance.label);
               return (
-                <div key={appearance.id} className="relative shrink-0">
+                <div key={appearance.id} className="relative max-w-full min-w-0">
                   <button
                     type="button"
                     aria-label={appearance.label}
@@ -368,7 +368,7 @@ export function CharacterPortraitWithTransformations({
                     onClick={() =>
                       setSelectedId((current) => (current === appearance.id ? null : appearance.id))
                     }
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${
+                    className={`inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-yellow ${
                       isSelected
                         ? `${pillAura.border} bg-white/10 text-white`
                         : "border-white/15 bg-black/45 text-white/75 hover:border-white/40 hover:text-white"
@@ -388,7 +388,7 @@ export function CharacterPortraitWithTransformations({
                       aria-hidden
                       className={`size-1.5 shrink-0 rounded-full ${pillAura.dot}`}
                     />
-                    <span className="max-w-[10rem] truncate">{appearance.label}</span>
+                    <span className="min-w-0 truncate">{appearance.label}</span>
                   </button>
                   {canEditForms && (
                     <button

@@ -36,6 +36,7 @@ mock.module("@/components/T", () => ({
       .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], dictionary),
   T: ({ k, values }: { k: string; values?: Record<string, string | number> }) =>
     translate(k, values),
+  TNumber: ({ value }: { value: number }) => String(value),
 }));
 mock.module("next/link", () => ({
   default: ({

@@ -25,6 +25,12 @@ mock.module("next/navigation", () => ({
 }));
 mock.module("next-intl", () => ({
   useTranslations: () => Object.assign((key: string) => key, { has: () => false }),
+  useFormatter: () => ({
+    number: (value: number) => String(value),
+    dateTime: (value: Date | number) => String(value),
+    relativeTime: (value: Date | number) => String(value),
+  }),
+  useLocale: () => "fr",
 }));
 mock.module("@/components/admin/SmartField", () => ({ SmartField: () => null }));
 const { default: TablePage } = await import("../src/app/admin/database/[table]/page");

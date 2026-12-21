@@ -12,7 +12,7 @@ import "../legends/legends-dokkan.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dokkan Battle — Team Builder 200 %, Rotations & Box IA | DBFR",
+  title: "Dokkan Battle — Team Builder 200 %, Rotations & Box IA",
   description:
     "Enregistre ta Box Dokkan Battle (55 % à 100 % ★, ZLR/SEZA, Liens), construis tes équipes 200 % Leader Skill et laisse l'IA planifier tes meilleures rotations.",
   ...ogMeta({

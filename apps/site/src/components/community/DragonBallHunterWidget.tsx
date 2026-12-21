@@ -74,7 +74,10 @@ export function DragonBallHunterWidget() {
   };
 
   return (
-    <div className="fab-secondary fixed bottom-20 right-4 z-[65] max-w-[calc(100vw-2rem)] sm:max-w-xs rounded-2xl border border-amber-400/50 bg-zinc-950/95 p-3 shadow-xl backdrop-blur">
+    <div
+      data-fab-right
+      className="fab-secondary fixed bottom-20 right-4 z-[65] max-w-[calc(100vw-2rem)] sm:max-w-xs rounded-2xl border border-amber-400/50 bg-zinc-950/95 p-3 shadow-xl backdrop-blur"
+    >
       {message ? (
         <div className="space-y-1.5 text-xs">
           <p className="font-bold text-amber-200">{message}</p>

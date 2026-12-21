@@ -10,7 +10,7 @@ import { TvMoviesView } from "@/components/tv/TvMoviesView";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Films & OAV — DBFR TV",
+  title: { absolute: "Films & OAV — DBFR TV" },
   description:
     "Tous les films, téléfilms et OAV Dragon Ball, Z, GT, Super et Daima en streaming sur DBFR TV.",
   ...ogMeta({

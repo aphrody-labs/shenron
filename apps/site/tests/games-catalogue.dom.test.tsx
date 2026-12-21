@@ -5,6 +5,7 @@ import "./dom-preload";
 import { expect, test } from "bun:test";
 import { act } from "react";
 import type { Game } from "../src/lib/db-universe";
+import { API_URL } from "../src/lib/config";
 import siteFr from "../messages/fr.json";
 import type { ReactNode } from "react";
 
@@ -226,7 +227,7 @@ test("retries canonical CDN catalogue covers on their legacy mirror before showi
         const image = article.querySelector("img")!;
         expect(new URL(image.src).hostname).toBe("cdn.dragonballfr.com");
         await act(async () => image.dispatchEvent(new Event("error")));
-        expect(new URL(article.querySelector("img")!.src).hostname).toBe("bot.dragonballfr.com");
+        expect(new URL(article.querySelector("img")!.src).hostname).toBe(new URL(API_URL).hostname);
         await act(async () => article.querySelector("img")!.dispatchEvent(new Event("error")));
         expect(article.querySelector("img")).toBeNull();
         expect(article.querySelector("svg")).not.toBeNull();

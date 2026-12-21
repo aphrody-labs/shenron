@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { Film, History, Image as ImageIcon, Tv } from "lucide-react";
 import { isTvHostname, resolveTvHref, type TvSection } from "@/lib/tv";
+import { useMe } from "@/lib/use-me";
 import {
   TV_THEME_CONFIG,
   readStoredTvTheme,
@@ -33,6 +34,7 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
   const t = useTranslations("tv");
   const tCategories = useTranslations("categories");
   const isTvHost = useTvHost();
+  const me = useMe();
   const themeMode = useSyncExternalStore(subscribeTvTheme, readStoredTvTheme, serverTvTheme);
   const activeTheme = TV_THEME_CONFIG[themeMode];
 
@@ -55,12 +57,16 @@ export function TvSubNav({ active, bare = false }: TvSubNavProps) {
       label: tCategories("chronologie.label"),
       Icon: History,
     },
-    {
-      id: "gallery" as const,
-      href: resolveTvHref(isTvHost, "/gallery"),
-      label: t("gallery"),
-      Icon: ImageIcon,
-    },
+    ...(me?.isAdmin
+      ? [
+          {
+            id: "gallery" as const,
+            href: resolveTvHref(isTvHost, "/gallery"),
+            label: t("gallery"),
+            Icon: ImageIcon,
+          },
+        ]
+      : []),
   ];
 
   return (

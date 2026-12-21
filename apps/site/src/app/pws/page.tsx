@@ -16,7 +16,7 @@ import "../faq/faq.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Classement de Puissance PWS par Saga — Dragon Ball FR",
+  title: "Classement de Puissance PWS par Saga",
   description:
     "Classement de puissance général sourcé regroupant tous les personnages et leurs versions par Saga, paliers T0–T6, chaînes de scaling et comparateur 1v1.",
 };

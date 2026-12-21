@@ -243,7 +243,11 @@ export function ConsentGate() {
           <span className="hidden md:inline">{t("long")}</span>
         </p>
         <div className="flex gap-3">
-          <button type="button" onClick={accept} className="dbz-button !py-2 !px-4 !text-xs flex-1">
+          <button
+            type="button"
+            onClick={accept}
+            className="dbz-button !py-2 !px-4 !text-xs !shadow-none flex-1"
+          >
             {t("accept")}
           </button>
           <button

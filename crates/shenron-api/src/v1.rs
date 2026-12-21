@@ -1395,7 +1395,9 @@ pub async fn handle_rag_chat(
             return Some(s.to_owned());
         }
         for key in keys {
-            if let Some(s) = body_json.get(*key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+            if let Some(s) =
+                body_json.get(*key).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
+            {
                 return Some(s.to_owned());
             }
         }
@@ -1423,7 +1425,15 @@ pub async fn handle_rag_chat(
 
     match rag_pg::rag_chat(
         &state,
-        &rag_pg::RagChatRequest { q: question, persona, page_context, lang, entity, source_id, kind },
+        &rag_pg::RagChatRequest {
+            q: question,
+            persona,
+            page_context,
+            lang,
+            entity,
+            source_id,
+            kind,
+        },
     )
     .await
     {
@@ -1437,18 +1447,20 @@ pub async fn handle_rag_chat(
             }),
             "no-store",
         ),
-        rag_pg::RagChatOutcome::Ok { answer, citations, refusal, lang, hits, mode, model } => cached_json(
-            json!({
-                "answer": answer,
-                "citations": citations,
-                "refusal": refusal,
-                "lang": lang,
-                "hits": hits,
-                "mode": mode,
-                "model": model,
-            }),
-            "no-store",
-        ),
+        rag_pg::RagChatOutcome::Ok { answer, citations, refusal, lang, hits, mode, model } => {
+            cached_json(
+                json!({
+                    "answer": answer,
+                    "citations": citations,
+                    "refusal": refusal,
+                    "lang": lang,
+                    "hits": hits,
+                    "mode": mode,
+                    "model": model,
+                }),
+                "no-store",
+            )
+        },
         rag_pg::RagChatOutcome::LlmUnavailable { answer, hits, mode } => (
             StatusCode::SERVICE_UNAVAILABLE,
             [
@@ -1632,7 +1644,11 @@ pub async fn handle_shenron_rag_sync_finish(
     let sync_gen = body.get("syncGeneration").and_then(Value::as_str).unwrap_or("").trim();
     let expected = body.get("expectedCount").and_then(Value::as_i64).unwrap_or(0);
     if origin.is_empty() || sync_gen.is_empty() {
-        return bad_request_json("Missing sync params", "invalid_sync_finish", "originSourceId and syncGeneration are required.");
+        return bad_request_json(
+            "Missing sync params",
+            "invalid_sync_finish",
+            "originSourceId and syncGeneration are required.",
+        );
     }
     match rag_pg::finish_sync_generation(&state.store, origin, sync_gen, expected).await {
         Ok(res) => cached_json(res, "no-store"),
@@ -1661,7 +1677,9 @@ pub async fn handle_shenron_embed(
         .unwrap_or_default();
     let is_query = body.get("kind").and_then(Value::as_str) == Some("query");
     match rag_pg::embed_texts(&texts, is_query).await {
-        Ok((model, vectors)) => cached_json(json!({ "model": model, "vectors": vectors }), "no-store"),
+        Ok((model, vectors)) => {
+            cached_json(json!({ "model": model, "vectors": vectors }), "no-store")
+        },
         Err(err) => (
             StatusCode::SERVICE_UNAVAILABLE,
             [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
@@ -1694,7 +1712,11 @@ pub async fn handle_shenron_llm_chat(
         })
         .unwrap_or_default();
     if messages.is_empty() {
-        return bad_request_json("Missing messages", "missing_messages", "Provide non-empty messages[].");
+        return bad_request_json(
+            "Missing messages",
+            "missing_messages",
+            "Provide non-empty messages[].",
+        );
     }
     let max_tokens = body
         .get("maxOutputTokens")
@@ -2356,6 +2378,448 @@ pub async fn handle_favorites_list(State(state): State<AppState>, headers: Heade
     )
 }
 
+/// Resolve an authenticated reader user ID from Better Auth session cookies, Bearer session token,
+/// or signed `x-acting-user` headers. Returns `None` for anonymous visitors.
+async fn resolve_reader_user_id(state: &AppState, headers: &HeaderMap) -> Option<String> {
+    if let Some(secret) = state.env.acting_user_secret.as_ref()
+        && let Some(acting) =
+            auth::verify_acting_user(headers, &secret.value, auth::now_ms() as i64)
+    {
+        return Some(acting);
+    }
+
+    let raw_token = auth::read_cookie(headers, "__Secure-better-auth.session_token")
+        .or_else(|| auth::read_cookie(headers, "better-auth.session_token"))
+        .or_else(|| auth::extract_token(headers).map(str::to_owned))?;
+
+    let token_core = raw_token.split('.').next().unwrap_or(raw_token.as_str()).trim();
+    if token_core.is_empty() {
+        return None;
+    }
+
+    let client = state.store.pg_client().await.ok()?;
+    let row = client
+        .query_opt(
+            "SELECT \"userId\" FROM public.ba_session \
+             WHERE (token = $1 OR token = $2) AND \"expiresAt\" > NOW() LIMIT 1",
+            &[&token_core, &raw_token],
+        )
+        .await
+        .ok()??;
+    row.try_get::<_, String>(0).ok().filter(|id| !id.trim().is_empty())
+}
+
+fn sanitize_internal_href(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty()
+        || trimmed.len() > 300
+        || !trimmed.starts_with('/')
+        || trimmed.starts_with("//")
+        || trimmed.contains('\\')
+    {
+        return None;
+    }
+    Some(trimmed.to_owned())
+}
+
+/// `GET /api/v1/account/favorites`
+pub async fn handle_account_favorites_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(user_id) = resolve_reader_user_id(&state, &headers).await else {
+        return cached_json(json!({ "favorites": [] }), "private, no-store");
+    };
+    let pref_key = format!("u:{user_id}");
+    let favorites: Vec<Value> = state
+        .store
+        .query_json_rows(
+            "SELECT coalesce(prefs->'favorites', '[]'::jsonb) FROM public.user_preferences \
+             WHERE identity = $1 LIMIT 1",
+            &[&pref_key],
+        )
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .next()
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    cached_json(json!({ "favorites": favorites }), "private, no-store")
+}
+
+/// `POST /api/v1/account/favorites`
+pub async fn handle_account_favorites_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let Some(user_id) = resolve_reader_user_id(&state, &headers).await else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Unauthorized" })),
+        )
+            .into_response();
+    };
+    let Some(raw_list) = body.get("favorites").and_then(Value::as_array) else {
+        return bad_request_json(
+            "Invalid favorites payload",
+            "invalid_favorites",
+            "favorites array required",
+        );
+    };
+    const ALLOWED_KINDS: &[&str] = &[
+        "character",
+        "technique",
+        "transformation",
+        "saga",
+        "episode",
+        "movie",
+        "manga",
+        "databook",
+        "game",
+        "item",
+        "location",
+        "race",
+        "interview",
+        "card",
+        "news",
+    ];
+    let now_ms = auth::now_ms() as f64;
+    let mut sanitized: Vec<Value> = Vec::with_capacity(raw_list.len().min(200));
+    let mut seen = std::collections::HashSet::<String>::new();
+    for item in raw_list.iter().take(400) {
+        let Some(obj) = item.as_object() else { continue };
+        let Some(kind) = obj.get("kind").and_then(Value::as_str).map(str::trim) else { continue };
+        if !ALLOWED_KINDS.contains(&kind) {
+            continue;
+        }
+        let Some(id) = obj
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 64)
+        else {
+            continue;
+        };
+        let Some(title) = obj
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 200)
+        else {
+            continue;
+        };
+        let Some(href) = obj.get("href").and_then(Value::as_str).and_then(sanitize_internal_href)
+        else {
+            continue;
+        };
+        let key = format!("{kind}:{id}");
+        if !seen.insert(key) {
+            continue;
+        }
+        let at = obj.get("at").and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(now_ms);
+        let image = obj
+            .get("image")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().chars().take(500).collect::<String>());
+        let caption = obj
+            .get("caption")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().chars().take(200).collect::<String>());
+        sanitized.push(json!({
+            "kind": kind,
+            "id": id,
+            "title": title,
+            "href": href,
+            "image": image,
+            "caption": caption,
+            "at": at,
+        }));
+        if sanitized.len() >= 200 {
+            break;
+        }
+    }
+
+    let Ok(client) = state.store.pg_client().await else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Database unavailable" })),
+        )
+            .into_response();
+    };
+    let identity = format!("u:{user_id}");
+    let row_id = format!("up_{}", &auth::sha256_hex(identity.as_bytes())[..24]);
+    let patch_json = json!({ "favorites": sanitized }).to_string();
+    if let Err(err) = client
+        .execute(
+            "INSERT INTO public.user_preferences (id, identity, \"userId\", prefs, \"eventCount\", \"updatedAt\") \
+             VALUES ($1, $2, $3, $4::text::jsonb, 0, NOW()) \
+             ON CONFLICT (identity) DO UPDATE SET \
+               prefs = coalesce(public.user_preferences.prefs, '{}'::jsonb) || EXCLUDED.prefs, \
+               \"userId\" = EXCLUDED.\"userId\", \
+               \"updatedAt\" = NOW()",
+            &[&row_id, &identity, &user_id, &patch_json],
+        )
+        .await
+    {
+        tracing::warn!(%err, "failed to save account favorites");
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Failed to save favorites" })),
+        )
+            .into_response();
+    }
+    cached_json(json!({ "ok": true, "count": sanitized.len() }), "private, no-store")
+}
+
+/// `GET /api/v1/account/watch-progress`
+pub async fn handle_account_watch_progress_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(user_id) = resolve_reader_user_id(&state, &headers).await else {
+        return cached_json(json!({ "entries": [] }), "private, no-store");
+    };
+    let Ok(client) = state.store.pg_client().await else {
+        return cached_json(json!({ "entries": [] }), "private, no-store");
+    };
+    let rows = client
+        .query(
+            "SELECT kind, \"itemId\", seconds, duration, completed, language, title, href, image, caption, \"updatedAtMs\" \
+             FROM public.site_watch_progress \
+             WHERE \"userId\" = $1 \
+             ORDER BY \"updatedAtMs\" DESC \
+             LIMIT 200",
+            &[&user_id],
+        )
+        .await
+        .unwrap_or_default();
+    let entries: Vec<Value> = rows
+        .into_iter()
+        .map(|r| {
+            json!({
+                "kind": r.get::<_, String>(0),
+                "id": r.get::<_, String>(1),
+                "seconds": r.get::<_, i32>(2),
+                "duration": r.get::<_, i32>(3),
+                "completed": r.get::<_, bool>(4),
+                "language": r.get::<_, Option<String>>(5),
+                "title": r.get::<_, String>(6),
+                "href": r.get::<_, String>(7),
+                "image": r.get::<_, Option<String>>(8),
+                "caption": r.get::<_, Option<String>>(9),
+                "at": r.get::<_, i64>(10),
+            })
+        })
+        .collect();
+    cached_json(json!({ "entries": entries }), "private, no-store")
+}
+
+/// `POST /api/v1/account/watch-progress`
+pub async fn handle_account_watch_progress_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let Some(user_id) = resolve_reader_user_id(&state, &headers).await else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Unauthorized" })),
+        )
+            .into_response();
+    };
+    let Some(raw_entries) = body.get("entries").and_then(Value::as_array) else {
+        return bad_request_json(
+            "Invalid watch progress payload",
+            "invalid_progress",
+            "entries array required",
+        );
+    };
+    let Ok(client) = state.store.pg_client().await else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Database unavailable" })),
+        )
+            .into_response();
+    };
+    let now_ms = auth::now_ms() as i64;
+    for raw in raw_entries.iter().take(200) {
+        let Some(obj) = raw.as_object() else { continue };
+        let Some(kind) =
+            obj.get("kind").and_then(Value::as_str).filter(|k| *k == "episode" || *k == "movie")
+        else {
+            continue;
+        };
+        let Some(id) = obj
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 64)
+        else {
+            continue;
+        };
+        let Some(title) = obj
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 200)
+        else {
+            continue;
+        };
+        let Some(href) = obj.get("href").and_then(Value::as_str).and_then(sanitize_internal_href)
+        else {
+            continue;
+        };
+        let Some(duration_f) =
+            obj.get("duration").and_then(Value::as_f64).filter(|v| v.is_finite() && *v >= 1.0)
+        else {
+            continue;
+        };
+        let Some(seconds_f) =
+            obj.get("seconds").and_then(Value::as_f64).filter(|v| v.is_finite() && *v >= 0.0)
+        else {
+            continue;
+        };
+        let duration = (duration_f.floor() as i64).clamp(1, i32::MAX as i64) as i32;
+        let ended = obj.get("completed").and_then(Value::as_bool).unwrap_or(false);
+        let seconds = if ended {
+            duration
+        } else {
+            (seconds_f.floor() as i64).clamp(0, duration as i64) as i32
+        };
+        let completed = ended || (f64::from(seconds) / f64::from(duration)) >= 0.95;
+        let language = obj
+            .get("language")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(16).collect::<String>());
+        let image = obj
+            .get("image")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(500).collect::<String>());
+        let caption = obj
+            .get("caption")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(200).collect::<String>());
+        let at_raw = obj
+            .get("at")
+            .and_then(Value::as_f64)
+            .filter(|v| v.is_finite())
+            .map(|v| v.floor() as i64)
+            .unwrap_or(now_ms);
+        let updated_at_ms = at_raw.min(now_ms + 60_000);
+        let _ = client
+            .execute(
+                "INSERT INTO public.site_watch_progress \
+                 (\"userId\", kind, \"itemId\", seconds, duration, completed, language, title, href, image, caption, \"updatedAtMs\") \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) \
+                 ON CONFLICT (\"userId\", kind, \"itemId\") DO UPDATE SET \
+                   seconds = EXCLUDED.seconds, \
+                   duration = EXCLUDED.duration, \
+                   completed = EXCLUDED.completed, \
+                   language = EXCLUDED.language, \
+                   title = EXCLUDED.title, \
+                   href = EXCLUDED.href, \
+                   image = EXCLUDED.image, \
+                   caption = EXCLUDED.caption, \
+                   \"updatedAtMs\" = EXCLUDED.\"updatedAtMs\" \
+                 WHERE EXCLUDED.\"updatedAtMs\" > public.site_watch_progress.\"updatedAtMs\"",
+                &[
+                    &user_id,
+                    &kind,
+                    &id,
+                    &seconds,
+                    &duration,
+                    &completed,
+                    &language,
+                    &title,
+                    &href,
+                    &image,
+                    &caption,
+                    &updated_at_ms,
+                ],
+            )
+            .await;
+    }
+    let count: i64 = client
+        .query_one(
+            "SELECT count(*)::bigint FROM public.site_watch_progress WHERE \"userId\" = $1",
+            &[&user_id],
+        )
+        .await
+        .map(|r| r.get::<_, i64>(0))
+        .unwrap_or(0);
+    cached_json(json!({ "ok": true, "count": count }), "private, no-store")
+}
+
+/// `POST /api/v1/account/watch-progress/remove`
+pub async fn handle_account_watch_progress_remove(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let Some(user_id) = resolve_reader_user_id(&state, &headers).await else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Unauthorized" })),
+        )
+            .into_response();
+    };
+    let Some(items) = body.get("items").and_then(Value::as_array) else {
+        return bad_request_json(
+            "Invalid watch progress removal payload",
+            "invalid_remove",
+            "items array required",
+        );
+    };
+    let Ok(client) = state.store.pg_client().await else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"))],
+            Json(json!({ "error": "Database unavailable" })),
+        )
+            .into_response();
+    };
+    let mut removed: u64 = 0;
+    for raw in items.iter().take(200) {
+        let Some(obj) = raw.as_object() else { continue };
+        let Some(kind) =
+            obj.get("kind").and_then(Value::as_str).filter(|k| *k == "episode" || *k == "movie")
+        else {
+            continue;
+        };
+        let Some(id) = obj
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 64)
+        else {
+            continue;
+        };
+        if let Ok(n) = client
+            .execute(
+                "DELETE FROM public.site_watch_progress WHERE \"userId\" = $1 AND kind = $2 AND \"itemId\" = $3",
+                &[&user_id, &kind, &id],
+            )
+            .await
+        {
+            removed += n;
+        }
+    }
+    cached_json(json!({ "ok": true, "removed": removed }), "private, no-store")
+}
+
 /// `GET /api/v1/tv/enrichment/{slugOrId}`
 pub async fn handle_tv_enrichment(
     State(state): State<AppState>,
@@ -2441,11 +2905,7 @@ pub async fn handle_chat_completions(
         );
     }
 
-    let persona = body
-        .get("persona")
-        .and_then(Value::as_str)
-        .unwrap_or("shenron")
-        .to_owned();
+    let persona = body.get("persona").and_then(Value::as_str).unwrap_or("shenron").to_owned();
     let outcome = rag_pg::rag_chat(
         &state,
         &rag_pg::RagChatRequest {
@@ -2469,7 +2929,8 @@ pub async fn handle_chat_completions(
         _ => {
             let corpus = shenron_rag::LocalCorpus::load_with(&shenron_rag::dragonball::process_env);
             let answer_json = corpus.ask_json(&prompt, &shenron_rag::dragonball::process_env).await;
-            let content = answer_json.get("answer").and_then(Value::as_str).unwrap_or("").to_owned();
+            let content =
+                answer_json.get("answer").and_then(Value::as_str).unwrap_or("").to_owned();
             let model = answer_json
                 .get("model")
                 .and_then(Value::as_str)

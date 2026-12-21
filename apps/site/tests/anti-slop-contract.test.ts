@@ -1281,8 +1281,12 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     // (2) `infra/cloudflare.json` must declare the CDN hostname and all wiki/manga/dragonballcn asset routes;
     // (3) `/api/manga/chapter/[id]/pages/[n]` must never mutate `Response.redirect()` immutable headers.
     const proxySrc = readFileSync(join(SITE_SRC, "proxy.ts"), "utf8");
-    expect(proxySrc).toContain('if (clean.startsWith("/assets/") && /\\.[a-z0-9]{2,5}$/i.test(clean)) return false;');
-    const cfManifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
+    expect(proxySrc).toContain(
+      'if (clean.startsWith("/assets/") && /\\.[a-z0-9]{2,5}$/i.test(clean)) return false;',
+    );
+    const cfManifest = JSON.parse(
+      readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"),
+    );
     const cdnRoutes: string[] = cfManifest.cloudflare?.workers?.cdn?.routes ?? [];
     for (const requiredRoute of [
       "cdn.dragonballfr.com/*",
@@ -1297,5 +1301,50 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       "utf8",
     );
     expect(mangaPageApiSrc).not.toContain("Response.redirect(");
+
+    // Site audit guards (title hijack, CSS %23n 404, 1280px nav wrap, right-FAB consent overlap,
+    // FR/EN SSR locale drift, GIF R2 direct lookup, admin-only TV gallery tab, Rust account routes).
+    const siteFooterSrc = readFileSync(join(SITE_SRC, "components", "SiteFooter.tsx"), "utf8");
+    expect(siteFooterSrc).toMatch(/<DragonBall\b[^>]*decorative/);
+
+    const uiSiteCss = readFileSync(join(REPO_ROOT, "packages", "ui", "src", "site.css"), "utf8");
+    expect(uiSiteCss).not.toContain("filter='url(%23n)'");
+    expect(uiSiteCss).toContain("not([data-fab-right])");
+    expect(uiSiteCss).toContain("@media (min-width: 64rem) and (max-width: 89.999rem)");
+
+    const i18nRequestSrc = readFileSync(join(SITE_SRC, "i18n", "request.ts"), "utf8");
+    expect(i18nRequestSrc).not.toContain("accept-language");
+    const wikiCatNavSrc = readFileSync(
+      join(SITE_SRC, "components", "wiki", "WikiCategoryNav.tsx"),
+      "utf8",
+    );
+    expect(wikiCatNavSrc).not.toContain("getTranslations");
+
+    const gifCatalogSrc = readFileSync(join(SITE_SRC, "lib", "gif-catalog.ts"), "utf8");
+    expect(gifCatalogSrc).toContain("cloudflare:workers");
+
+    const tvSubNavSrc = readFileSync(join(SITE_SRC, "components", "tv", "TvSubNav.tsx"), "utf8");
+    expect(tvSubNavSrc).toContain("me?.isAdmin");
+
+    const rustApiLibSrc = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-api", "src", "lib.rs"),
+      "utf8",
+    );
+    expect(rustApiLibSrc).toContain('"/api/v1/account/favorites"');
+    expect(rustApiLibSrc).toContain('"/api/v1/account/watch-progress"');
+    expect(rustApiLibSrc).toContain('"/api/v1/account/watch-progress/remove"');
+
+    for (const rel of [
+      "app/quiz/page.tsx",
+      "app/legends/page.tsx",
+      "app/dokkan/page.tsx",
+      "app/community/page.tsx",
+      "app/pws/page.tsx",
+    ]) {
+      const pageSrc = readFileSync(join(SITE_SRC, rel), "utf8");
+      expect(pageSrc).not.toMatch(
+        /title:\s*"[^"]*(?:\|\s*DBFR|\|\s*Dragon Ball FR|—\s*Dragon Ball FR)"/,
+      );
+    }
   });
 });

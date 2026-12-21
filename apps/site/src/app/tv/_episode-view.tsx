@@ -107,7 +107,7 @@ export async function buildTvMetadata(options: {
   const { episode: ep } = await resolveTvEpisode(options);
   if (!ep) {
     return {
-      title: DEFAULT_TV_TITLE,
+      title: { absolute: DEFAULT_TV_TITLE },
       description: DEFAULT_TV_DESCRIPTION,
       robots: { index: true, follow: true },
       ...ogMeta({
@@ -139,7 +139,7 @@ export async function buildTvMetadata(options: {
   const canonical = tvCanonicalUrl(canonicalSubpath || "/");
 
   return {
-    title,
+    title: { absolute: title },
     description,
     robots: { index: true, follow: true },
     ...ogMeta({

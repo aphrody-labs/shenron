@@ -538,7 +538,7 @@ export function MangaVolumeGrid({
             value={query}
             placeholder={tLib("searchPlaceholder")}
             onChange={(event) => update({ query: event.target.value })}
-            className={`${CONTROL} w-full`}
+            className={`${CONTROL} w-full min-w-0 overflow-hidden text-ellipsis`}
           />
         </label>
 
@@ -552,7 +552,7 @@ export function MangaVolumeGrid({
             aria-label={tLib("colorFilterLabel")}
             value={colorFilter}
             onChange={(e) => setColorFilter(e.target.value as "all" | "color" | "nb")}
-            className={`${CONTROL} w-full`}
+            className={`${CONTROL} w-full min-w-0 overflow-hidden text-ellipsis`}
           >
             <option value="all">{tLib("colorAll")}</option>
             <option value="color">{tLib("colorOnly")}</option>
@@ -570,7 +570,7 @@ export function MangaVolumeGrid({
             aria-label={tLib("languageFilterLabel")}
             value={langFilter}
             onChange={(e) => setLangFilter(e.target.value as "all" | "fr" | "ja")}
-            className={`${CONTROL} w-full`}
+            className={`${CONTROL} w-full min-w-0 overflow-hidden text-ellipsis`}
           >
             <option value="all">{tLib("languageAll")}</option>
             <option value="fr">{tLib("languageFr")}</option>
@@ -589,7 +589,7 @@ export function MangaVolumeGrid({
                 type="button"
                 aria-pressed={view === value}
                 onClick={() => update({ view: value })}
-                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${
+                className={`flex min-h-10 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors ${
                   view === value
                     ? "border-dbz-orange bg-dbz-orange/20 text-white"
                     : "border-border bg-card text-white/75 hover:border-white/30"
@@ -651,7 +651,7 @@ export function MangaVolumeGrid({
                             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         ) : (
-                          <div className="grid h-full place-items-center p-3 text-center text-xs font-bold text-white/60">
+                          <div className="grid h-full place-items-center px-3 pt-8 pb-9 text-center text-xs font-bold leading-snug text-white/65">
                             {label}
                           </div>
                         )}

@@ -68,6 +68,11 @@ pub const ALL_BACKEND_ROUTES: &[(&str, &str)] = &[
     ("get", "/api/v1/env/diagnostics"),
     ("get", "/api/v1/canon"),
     ("get", "/api/v1/favorites"),
+    ("get", "/api/v1/account/favorites"),
+    ("post", "/api/v1/account/favorites"),
+    ("get", "/api/v1/account/watch-progress"),
+    ("post", "/api/v1/account/watch-progress"),
+    ("post", "/api/v1/account/watch-progress/remove"),
     ("get", "/api/openapi.json"),
     ("get", "/api/public/openapi.json"),
     ("get", "/api/v1/csrf"),
@@ -289,6 +294,18 @@ pub fn router_with_state(ports: Ports, state: AppState) -> Router {
         .route("/api/v1/env/diagnostics", get(v1::handle_env_diagnostics))
         .route("/api/v1/canon", get(v1::handle_canon_config))
         .route("/api/v1/favorites", get(v1::handle_favorites_list))
+        .route(
+            "/api/v1/account/favorites",
+            get(v1::handle_account_favorites_get).post(v1::handle_account_favorites_save),
+        )
+        .route(
+            "/api/v1/account/watch-progress",
+            get(v1::handle_account_watch_progress_get).post(v1::handle_account_watch_progress_save),
+        )
+        .route(
+            "/api/v1/account/watch-progress/remove",
+            post(v1::handle_account_watch_progress_remove),
+        )
         .route("/api/openapi.json", get(v1::handle_openapi))
         .route("/api/public/openapi.json", get(v1::handle_openapi))
         .route("/api/v1/csrf", get(v1::handle_csrf))
@@ -497,10 +514,9 @@ mod tests {
         assert!(spec["paths"]["/api/internal/bot/rpc"].is_object());
 
         // 3. /api/public/rag/search and /api/v1/rag/search execute Rust RAG search
-        for path in [
-            "/api/public/rag/search?q=Goku+Super+Saiyan",
-            "/api/v1/rag/search?q=Goku+Super+Saiyan",
-        ] {
+        for path in
+            ["/api/public/rag/search?q=Goku+Super+Saiyan", "/api/v1/rag/search?q=Goku+Super+Saiyan"]
+        {
             let res = app
                 .clone()
                 .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
@@ -513,11 +529,7 @@ mod tests {
         }
 
         // 3b. /api/v1/rag/context, /api/public/data/coverage, /api/v1/vfs, and /api/public/rag/chat respond cleanly
-        for path in [
-            "/api/v1/rag/context?q=Goku",
-            "/api/public/data/coverage",
-            "/api/v1/vfs",
-        ] {
+        for path in ["/api/v1/rag/context?q=Goku", "/api/public/data/coverage", "/api/v1/vfs"] {
             let res = app
                 .clone()
                 .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
@@ -527,7 +539,9 @@ mod tests {
         }
         let chat_empty = app
             .clone()
-            .oneshot(Request::builder().uri("/api/public/rag/chat?q=a").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder().uri("/api/public/rag/chat?q=a").body(Body::empty()).unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(chat_empty.status(), StatusCode::OK);

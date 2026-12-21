@@ -12,7 +12,7 @@ import "./legends-dokkan.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dragon Ball Legends — Team Builder, Box & IA | DBFR",
+  title: "Dragon Ball Legends — Team Builder, Box & IA",
   description:
     "Enregistre ta Box Dragon Ball Legends (1★ à 14★, Zenkai), compose tes équipes PvP avec la règle du Leader Slot et laisse l'IA générer ta meilleure équipe.",
   ...ogMeta({

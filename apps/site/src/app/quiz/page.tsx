@@ -20,7 +20,7 @@ import "./quiz.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10 | DBFR",
+  title: "Examen Dragon Ball — Épreuve Générale & Bulletin /10",
   description:
     "900 questions triées et sourcées (100 par matière : DB, DBZ, DBS, DBGT, Daima, Dr. Slump, Jaco, Neko Majin, Jeux & SDBH, interviews, databooks), bulletin /10 et classements.",
   ...ogMeta({

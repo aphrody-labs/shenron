@@ -10,7 +10,7 @@ import "./community-sanctuary.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Communauté — Sanctuaire des Guerriers | Dragon Ball FR",
+  title: "Communauté — Sanctuaire des Guerriers",
   description:
     "Hub communautaire Dragon Ball France : quêtes quotidiennes Site & Discord, chasse aux 7 Dragon Balls, Guerre des Races (Saiyans, Démons du Froid, Nameks, Terriens, Cyborgs, Majins), galerie des cartes officielles et Mur des Fusions.",
   ...ogMeta({

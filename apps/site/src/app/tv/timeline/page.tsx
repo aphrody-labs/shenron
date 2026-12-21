@@ -17,7 +17,7 @@ import type { ItemList, WithContext } from "schema-dts";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Chronologie universelle — DBFR TV",
+  title: { absolute: "Chronologie universelle — DBFR TV" },
   description:
     "La chronologie complète de Dragon Ball : épisodes, films, OAV et manga (DB, DBZ, GT, Super, Daima) réunis sur une seule frise sur DBFR TV.",
   ...ogMeta({

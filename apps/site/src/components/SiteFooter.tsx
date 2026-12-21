@@ -91,7 +91,7 @@ export async function SiteFooter() {
                 aria-hidden
                 className="ml-2 inline-flex h-[28px] w-[20px] shrink-0 items-center justify-center self-center"
               >
-                <DragonBall stars={4} size={20} />
+                <DragonBall stars={4} size={20} decorative />
               </span>
             </Link>
             <p className="text-[14px] text-os/65 leading-relaxed max-w-sm">
