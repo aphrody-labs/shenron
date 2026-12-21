@@ -133,7 +133,17 @@
     "collectionImport": "Import",
     "loadingMoreCards": "Loading more cards…",
     "loadMoreButton": "Load more ({remaining} remaining)",
-    "allCardsLoaded": "All cards in this selection are loaded ({total})"
+    "allCardsLoaded": "All cards in this selection are loaded ({total})",
+    "filtersToggle": "Filters",
+    "onlyWithBack": "With back",
+    "bookFlipAllBack": "Flip all (Back)",
+    "bookFlipAllFront": "Flip all (Front)",
+    "bookJumpLabel": "Jump to spread",
+    "collectionDashboard": "My collection",
+    "collectionCopyDiscord": "Copy for Discord",
+    "collectionCopied": "Summary copied",
+    "collectionGlobalSummary": "{owned} owned · {duplicates} duplicates · {wishlist} wishlist out of {total} catalog cards",
+    "boosterPackCount": "Pack #{count}"
   },
   "adminCardCatalog": {
     "title": "Card catalog",

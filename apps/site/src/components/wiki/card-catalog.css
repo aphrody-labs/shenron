@@ -55,7 +55,7 @@
   transform: translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.025);
 }
 
-/* Rotate landscape scans 90deg inside the exact 59:86 frame without stretching or cropping. */
+/* Rotate landscape scans 90deg inside the exact 59:86 frame, filling edge-to-edge without stretching. */
 .dbfr-card-img-rotated {
   position: absolute;
   top: 50%;
@@ -63,7 +63,8 @@
   width: 145.76%;
   height: 68.61%;
   max-width: none;
-  object-fit: contain;
+  max-height: none;
+  object-fit: cover;
   object-position: center;
   transform: translate(-50%, -50%) rotate(90deg);
   transition:
@@ -209,6 +210,13 @@
     radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.24), transparent 45%),
     radial-gradient(circle at 88% 100%, rgba(168, 85, 247, 0.2), transparent 45%),
     linear-gradient(160deg, #0b1324 0%, #090e1c 50%, #130f26 100%);
+}
+
+.dbfr-album-cover[data-theme="seal-wafer"] {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.22), transparent 45%),
+    radial-gradient(circle at 88% 100%, rgba(250, 204, 21, 0.18), transparent 45%),
+    linear-gradient(160deg, #0b1915 0%, #0a1014 50%, #15140d 100%);
 }
 
 .dbfr-album-spread-next {

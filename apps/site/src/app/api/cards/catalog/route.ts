@@ -76,6 +76,7 @@ export async function GET(request: Request) {
       year: sp.get("year")?.trim() || undefined,
       era,
       hasImage: sp.get("images") === "1",
+      hasBack: sp.get("backs") === "1",
       hasPrice: sp.get("priced") === "1",
       sort,
     });

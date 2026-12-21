@@ -194,6 +194,8 @@ export async function GET(request: Request) {
         slug: schema.cardCatalogCards.slug,
         cardNumber: schema.cardCatalogCards.cardNumber,
         name: schema.cardCatalogCards.name,
+        nameFr: schema.cardCatalogCards.nameFr,
+        nameJa: schema.cardCatalogCards.nameJa,
         setId: schema.cardCatalogCards.setId,
         setName: schema.cardCatalogSets.name,
         seriesName: schema.cardCatalogSeries.name,

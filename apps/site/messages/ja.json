@@ -133,7 +133,17 @@
     "collectionImport": "読み込み",
     "loadingMoreCards": "次のカードを読み込み中…",
     "loadMoreButton": "さらに読み込む（残り {remaining} 枚）",
-    "allCardsLoaded": "この条件のカードをすべて表示しました（{total} 枚）"
+    "allCardsLoaded": "この条件のカードをすべて表示しました（{total} 枚）",
+    "filtersToggle": "絞り込み",
+    "onlyWithBack": "裏面あり",
+    "bookFlipAllBack": "すべて裏面へ",
+    "bookFlipAllFront": "すべて表面へ",
+    "bookJumpLabel": "見開きページへ移動",
+    "collectionDashboard": "マイコレクション",
+    "collectionCopyDiscord": "Discord用にコピー",
+    "collectionCopied": "コピーしました",
+    "collectionGlobalSummary": "所持 {owned} · ダブり {duplicates} · 欲しい {wishlist}（全 {total} 枚中）",
+    "boosterPackCount": "パック #{count}"
   },
   "adminCardCatalog": {
     "title": "カードカタログ",

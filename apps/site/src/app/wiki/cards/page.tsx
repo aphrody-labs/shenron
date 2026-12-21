@@ -33,6 +33,7 @@ type Params = Promise<{
   year?: string;
   era?: string;
   images?: string;
+  backs?: string;
   priced?: string;
   sort?: string;
 }>;
@@ -81,6 +82,7 @@ function pageHref(params: Awaited<Params>, page: number): string {
     "year",
     "era",
     "images",
+    "backs",
     "priced",
     "sort",
   ] as const) {
@@ -125,6 +127,7 @@ export async function generateMetadata({
     params.year ||
     params.era ||
     params.images === "1" ||
+    params.backs === "1" ||
     params.priced === "1" ||
     (params.sort && params.sort !== "default"),
   );
@@ -172,6 +175,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
   const era = parseEra(params.era);
   const rarityGroup = parseRarityGroup(params.rarityGroup);
   const hasImage = params.images === "1";
+  const hasBack = params.backs === "1";
   const hasPrice = params.priced === "1";
   const data = await getPublicCardCatalog({
     page: pageNumber(params.page),
@@ -185,6 +189,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     year: params.year,
     era,
     hasImage,
+    hasBack,
     hasPrice,
     sort,
   }).catch((error) => {
@@ -202,6 +207,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     params.year ||
     era ||
     hasImage ||
+    hasBack ||
     hasPrice ||
     sort !== "default",
   );
@@ -258,11 +264,15 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
   const pageNumbers = data ? visiblePageNumbers(data.page, data.pageCount) : [];
   const activeSeriesObj = data?.series.find((s) => s.id === params.series);
   const seriesLower = activeSeriesObj?.name.toLowerCase() ?? "";
-  const bookTheme: "classic" | "carddass-fr" | "heroes" = seriesLower.includes("heroes")
-    ? "heroes"
-    : seriesLower.includes("francais") || seriesLower.includes("français")
-      ? "carddass-fr"
-      : "classic";
+  const bookTheme: "classic" | "carddass-fr" | "heroes" | "seal-wafer" = seriesLower.includes(
+    "wafer",
+  )
+    ? "seal-wafer"
+    : seriesLower.includes("heroes")
+      ? "heroes"
+      : seriesLower.includes("francais") || seriesLower.includes("français")
+        ? "carddass-fr"
+        : "classic";
   const seriesNameById = new Map(data?.series.map((s) => [s.id, s.name]) ?? []);
   const formattedSets =
     data?.sets.map((s) => ({
@@ -313,7 +323,9 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             sortNumber: t("sortNumber"),
             sortName: t("sortName"),
             onlyWithImages: t("onlyWithImages"),
+            onlyWithBack: t("onlyWithBack"),
             onlyWithPrice: t("onlyWithPrice"),
+            filtersToggle: t("filtersToggle"),
             reset: t("reset"),
             quickSearchLoading: t("quickSearchLoading"),
             quickSearchEmpty: t("quickSearchEmpty"),
@@ -407,9 +419,11 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             chapterSets={chapterSets}
             activeSetId={params.set}
             activeSeriesId={params.series}
+            activeSeriesName={activeSeriesObj?.name}
             initialPage={data.page}
             pageCount={data.pageCount}
             totalMatches={data.total}
+            catalogTotal={data.catalogTotal}
             catalogQuery={{
               locale,
               search: params.search,
@@ -422,6 +436,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               year: params.year,
               era,
               images: params.images,
+              backs: params.backs,
               priced: params.priced,
               sort,
             }}
@@ -438,6 +453,10 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               collectionEmptyFilter: t("collectionEmptyFilter"),
               collectionExport: t("collectionExport"),
               collectionImport: t("collectionImport"),
+              collectionDashboard: t("collectionDashboard"),
+              collectionCopyDiscord: t("collectionCopyDiscord"),
+              collectionCopied: t("collectionCopied"),
+              collectionGlobalSummary: t("collectionGlobalSummary"),
               loadingMoreCards: t("loadingMoreCards"),
               loadMoreButton: t("loadMoreButton"),
               allCardsLoaded: t("allCardsLoaded"),
@@ -451,6 +470,9 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               bookTurnNext: t("bookTurnNext"),
               bookEmptySlot: t("bookEmptySlot"),
               bookChaptersLabel: t("bookChaptersLabel"),
+              bookFlipAllBack: t("bookFlipAllBack"),
+              bookFlipAllFront: t("bookFlipAllFront"),
+              bookJumpLabel: t("bookJumpLabel"),
               boosterOpenButton: t("boosterOpenButton"),
               boosterTitle: t("boosterTitle"),
               boosterSubtitle: t("boosterSubtitle"),
@@ -459,6 +481,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               boosterAddAll: t("boosterAddAll"),
               boosterAdded: t("boosterAdded"),
               boosterTapToReveal: t("boosterTapToReveal"),
+              boosterPackCount: t("boosterPackCount"),
               quickView: t("quickView"),
               openFullSheet: t("openFullSheet"),
               closeQuickView: t("closeQuickView"),
@@ -543,6 +566,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
                     "year",
                     "era",
                     "images",
+                    "backs",
                     "priced",
                     "sort",
                   ] as const

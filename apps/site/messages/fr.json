@@ -133,7 +133,17 @@
     "collectionImport": "Importer",
     "loadingMoreCards": "Chargement des cartes suivantes…",
     "loadMoreButton": "Charger la suite ({remaining} restantes)",
-    "allCardsLoaded": "Toutes les cartes de cette sélection sont affichées ({total})"
+    "allCardsLoaded": "Toutes les cartes de cette sélection sont affichées ({total})",
+    "filtersToggle": "Filtres",
+    "onlyWithBack": "Avec verso",
+    "bookFlipAllBack": "Tout retourner (Verso)",
+    "bookFlipAllFront": "Tout remettre (Recto)",
+    "bookJumpLabel": "Aller à la double-page",
+    "collectionDashboard": "Ma collection",
+    "collectionCopyDiscord": "Copier pour Discord",
+    "collectionCopied": "Résumé copié",
+    "collectionGlobalSummary": "{owned} possédées · {duplicates} doubles · {wishlist} wishlist sur {total} cartes du catalogue",
+    "boosterPackCount": "Tirage #{count}"
   },
   "adminCardCatalog": {
     "title": "Catalogue de cartes",

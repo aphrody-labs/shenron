@@ -66,7 +66,8 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(pageSource).toContain('width="wide"');
   expect(gridSource).toContain("xl:grid-cols-7");
   expect(gridSource).toContain("aspect-[59/86]");
-  expect(gridSource).toContain("object-contain");
+  expect(gridSource).toContain("object-cover");
+  expect(gridSource).toContain("isLandscapeDimensions(");
   expect(gridSource).not.toContain("object-fill");
   expect(gridSource).toContain("dbfr-album-cover");
   expect(gridSource).toContain("dbfr-album-spine");
@@ -74,6 +75,8 @@ test("wiki cards catalog configures 7-column desktop grid, uniform 59/86 thumbna
   expect(gridSource).toContain("/api/cards/catalog");
   expect(gridSource).toContain("turnNextSpread");
   expect(gridSource).toContain("IntersectionObserver");
+  expect(gridSource).toContain("spreadFlipped");
+  expect(gridSource).toContain("pickWeightedBooster");
   expect(catalogSource).toContain("CARD_CATALOG_PAGE_SIZE = 49");
   // Postgres rejects SELECT DISTINCT when ORDER BY uses expressions outside the select list.
   expect(catalogSource).not.toMatch(/selectDistinct\([\s\S]*?orderBy\([\s\S]*?substring\(/);

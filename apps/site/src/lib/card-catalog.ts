@@ -71,6 +71,7 @@ export async function getPublicCardCatalog(
     year?: string;
     era?: CardCatalogEra;
     hasImage?: boolean;
+    hasBack?: boolean;
     hasPrice?: boolean;
     sort?: CardCatalogSort;
   } = {},
@@ -121,6 +122,9 @@ export async function getPublicCardCatalog(
   }
   if (filters.hasImage) {
     conditions.push(sql`nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null`);
+  }
+  if (filters.hasBack) {
+    conditions.push(sql`nullif(btrim(${schema.cardCatalogCards.backImageUrl}), '') is not null`);
   }
   if (filters.hasPrice) {
     conditions.push(

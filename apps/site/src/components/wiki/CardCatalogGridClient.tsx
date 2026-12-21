@@ -9,6 +9,7 @@ import {
   type CardCollectionStatus,
   cycleCollectionStatus,
   getRarityTheme,
+  isLandscapeDimensions,
   isSquareDimensions,
   normalizeCardImageSrc,
   readCardCollection,
@@ -50,6 +51,10 @@ export type CardGridLabels = {
   collectionEmptyFilter: string;
   collectionExport: string;
   collectionImport: string;
+  collectionDashboard: string;
+  collectionCopyDiscord: string;
+  collectionCopied: string;
+  collectionGlobalSummary: string;
   loadingMoreCards: string;
   loadMoreButton: string;
   allCardsLoaded: string;
@@ -63,6 +68,9 @@ export type CardGridLabels = {
   bookTurnNext: string;
   bookEmptySlot: string;
   bookChaptersLabel: string;
+  bookFlipAllBack: string;
+  bookFlipAllFront: string;
+  bookJumpLabel: string;
   boosterOpenButton: string;
   boosterTitle: string;
   boosterSubtitle: string;
@@ -71,6 +79,7 @@ export type CardGridLabels = {
   boosterAddAll: string;
   boosterAdded: string;
   boosterTapToReveal: string;
+  boosterPackCount: string;
   quickView: string;
   openFullSheet: string;
   closeQuickView: string;
@@ -110,20 +119,28 @@ function CardThumbnailArtwork({
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     normalizedSrc ? "loading" : "error",
   );
+  const [naturalDims, setNaturalDims] = useState<{ w: number | null; h: number | null }>({
+    w: item.frontImageWidth,
+    h: item.frontImageHeight,
+  });
   const theme = getRarityTheme(item.rarity);
 
   useEffect(() => {
+    setNaturalDims({ w: item.frontImageWidth, h: item.frontImageHeight });
     if (!normalizedSrc) {
       setStatus("error");
       return;
     }
     const img = imgRef.current;
     if (img?.complete && img.naturalWidth > 0) {
+      setNaturalDims({ w: img.naturalWidth, h: img.naturalHeight });
       setStatus("loaded");
       return;
     }
     setStatus("loading");
-  }, [normalizedSrc]);
+  }, [normalizedSrc, item.frontImageWidth, item.frontImageHeight]);
+
+  const isLandscape = isLandscapeDimensions(naturalDims.w, naturalDims.h);
 
   if (!normalizedSrc || status === "error") {
     return (
@@ -192,38 +209,32 @@ function CardThumbnailArtwork({
           className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800"
         />
       )}
-      {status === "loaded" && (
-        <img
-          src={normalizedSrc}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-md"
-        />
-      )}
-      <div className="absolute inset-0 z-[1] flex items-center justify-center p-0.5">
-        <img
-          ref={imgRef}
-          src={normalizedSrc}
-          alt={`${item.displayName} — ${showBack && backLabel ? backLabel : frontLabel}`}
-          width={item.frontImageWidth ?? undefined}
-          height={item.frontImageHeight ?? undefined}
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          onLoad={(event) => {
-            const el = event.currentTarget;
-            if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-              setStatus("loaded");
-            } else {
-              setStatus("error");
-            }
-          }}
-          onError={() => setStatus("error")}
-          className={`max-h-full max-w-full h-auto w-auto object-contain transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
-            status === "loaded" ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      </div>
+      <img
+        ref={imgRef}
+        src={normalizedSrc}
+        alt={`${item.displayName} — ${showBack && backLabel ? backLabel : frontLabel}`}
+        width={item.frontImageWidth ?? undefined}
+        height={item.frontImageHeight ?? undefined}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        onLoad={(event) => {
+          const el = event.currentTarget;
+          if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+            setNaturalDims({ w: el.naturalWidth, h: el.naturalHeight });
+            setStatus("loaded");
+          } else {
+            setStatus("error");
+          }
+        }}
+        onError={() => setStatus("error")}
+        className={
+          isLandscape
+            ? `dbfr-card-img-rotated z-[1] ${status === "loaded" ? "opacity-100" : "opacity-0"}`
+            : `absolute inset-0 z-[1] h-full w-full object-cover object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
+                status === "loaded" ? "opacity-100" : "opacity-0"
+              }`
+        }
+      />
     </>
   );
 }
@@ -232,6 +243,7 @@ function CardCatalogTile({
   item,
   index,
   status,
+  forceShowBack,
   onCycleStatus,
   onOpenQuickView,
   labels,
@@ -239,6 +251,7 @@ function CardCatalogTile({
   item: CardGridItem;
   index: number;
   status: CardCollectionStatus | undefined;
+  forceShowBack?: boolean;
   onCycleStatus: (id: string) => void;
   onOpenQuickView: (index: number) => void;
   labels: CardGridLabels;
@@ -248,6 +261,12 @@ function CardCatalogTile({
   const [showBack, setShowBack] = useState(false);
   const isSquare = isSquareDimensions(item.frontImageWidth, item.frontImageHeight);
   const hasBack = Boolean(item.backImageUrl);
+
+  useEffect(() => {
+    if (forceShowBack !== undefined) {
+      setShowBack(forceShowBack && hasBack);
+    }
+  }, [forceShowBack, hasBack]);
 
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
     const el = articleRef.current;
@@ -434,12 +453,14 @@ function CardQuickViewModal({
   labels: CardGridLabels;
 }) {
   const item = items[activeIndex];
-  const [rotated, setRotated] = useState(false);
+  const [rotated, setRotated] = useState(() =>
+    item ? isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight) : false,
+  );
   const [showBack, setShowBack] = useState(false);
 
   useEffect(() => {
     if (!item) return;
-    setRotated(false);
+    setRotated(isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight));
     setShowBack(false);
   }, [item]);
 
@@ -482,10 +503,18 @@ function CardQuickViewModal({
               <img
                 src={activeImg}
                 alt={`${item.displayName} — ${showBack ? labels.back : labels.front}`}
+                onLoad={(event) => {
+                  if (item.frontImageWidth == null && item.frontImageHeight == null) {
+                    const el = event.currentTarget;
+                    if (isLandscapeDimensions(el.naturalWidth, el.naturalHeight)) {
+                      setRotated(true);
+                    }
+                  }
+                }}
                 className={
                   rotated
                     ? "dbfr-card-img-rotated"
-                    : "absolute inset-0 h-full w-full object-contain object-center"
+                    : "absolute inset-0 h-full w-full object-cover object-center"
                 }
               />
             ) : (
@@ -632,6 +661,7 @@ function AlbumLeaf({
   startGlobalIndex,
   side,
   collection,
+  forceShowBack,
   onCycleStatus,
   onOpenQuickView,
   labels,
@@ -641,6 +671,7 @@ function AlbumLeaf({
   startGlobalIndex: number;
   side: "left" | "right";
   collection: CardCollectionMap;
+  forceShowBack?: boolean;
   onCycleStatus: (id: string) => void;
   onOpenQuickView: (index: number) => void;
   labels: CardGridLabels;
@@ -673,6 +704,7 @@ function AlbumLeaf({
             item={item}
             index={startGlobalIndex + idx}
             status={collection[item.id]}
+            forceShowBack={forceShowBack}
             onCycleStatus={onCycleStatus}
             onOpenQuickView={onOpenQuickView}
             labels={labels}
@@ -704,39 +736,117 @@ function AlbumLeaf({
   );
 }
 
+function pickWeightedBooster(candidates: CardGridItem[]): CardGridItem[] {
+  const illustrated = candidates.filter((item) => Boolean(item.frontImageUrl));
+  const pool = illustrated.length >= 3 ? illustrated : candidates;
+  const shuffle = <T,>(arr: T[]): T[] => {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+    }
+    return copy;
+  };
+  const chase = shuffle(
+    pool.filter((card) => {
+      const theme = getRarityTheme(card.rarity);
+      return theme.isPrism || theme.tier !== "classic";
+    }),
+  );
+  const standard = shuffle(
+    pool.filter((card) => {
+      const theme = getRarityTheme(card.rarity);
+      return !theme.isPrism && theme.tier === "classic";
+    }),
+  );
+  const picked: CardGridItem[] = [];
+  const seen = new Set<string>();
+  const takeFrom = (list: CardGridItem[], count: number) => {
+    for (const card of list) {
+      if (picked.length >= 3 || count <= 0) break;
+      if (seen.has(card.id)) continue;
+      seen.add(card.id);
+      picked.push(card);
+      count--;
+    }
+  };
+  takeFrom(standard, 2);
+  takeFrom(chase, 1);
+  takeFrom(standard, 3 - picked.length);
+  takeFrom(chase, 3 - picked.length);
+  return picked.slice(0, Math.min(3, pool.length));
+}
+
 function CardBoosterModal({
   items,
+  catalogQuery,
+  pageCount,
+  activeSeriesName,
   onAddOwned,
   onClose,
   labels,
 }: {
   items: CardGridItem[];
+  catalogQuery?: CardCatalogQueryContext;
+  pageCount: number;
+  activeSeriesName?: string;
   onAddOwned: (ids: string[]) => void;
   onClose: () => void;
   labels: CardGridLabels;
 }) {
-  const pool = useMemo(() => {
-    const illustrated = items.filter((item) => Boolean(item.frontImageUrl));
-    return illustrated.length >= 3 ? illustrated : items;
-  }, [items]);
-
-  const drawThree = useCallback(() => {
-    const copy = [...pool];
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j]!, copy[i]!];
-    }
-    return copy.slice(0, Math.min(3, copy.length));
-  }, [pool]);
-
-  const [pack, setPack] = useState<CardGridItem[]>(() => drawThree());
+  const [pack, setPack] = useState<CardGridItem[]>(() => pickWeightedBooster(items));
   const [revealed, setRevealed] = useState<boolean[]>([false, false, false]);
   const [added, setAdded] = useState(false);
+  const [packNumber, setPackNumber] = useState(1);
+  const [drawing, setDrawing] = useState(false);
+  const revealedRef = useRef(false);
+  revealedRef.current = revealed.some(Boolean);
+
+  const fetchSeriesBooster = useCallback(
+    async (onlyIfUnrevealed: boolean) => {
+      if (!catalogQuery || pageCount <= 1) {
+        if (!onlyIfUnrevealed) setPack(pickWeightedBooster(items));
+        return;
+      }
+      setDrawing(true);
+      try {
+        const randomPage = 1 + Math.floor(Math.random() * pageCount);
+        const sp = new URLSearchParams();
+        sp.set("page", String(randomPage));
+        sp.set("locale", catalogQuery.locale || "fr");
+        for (const [k, v] of Object.entries(catalogQuery)) {
+          if (k === "locale" || !v) continue;
+          sp.set(k, v);
+        }
+        const res = await fetch(`/api/cards/catalog?${sp.toString()}`);
+        if (!res.ok) {
+          if (!onlyIfUnrevealed) setPack(pickWeightedBooster(items));
+          return;
+        }
+        const data = (await res.json()) as { items?: CardGridItem[] };
+        const fetched = data.items ?? [];
+        if (onlyIfUnrevealed && revealedRef.current) return;
+        setPack(pickWeightedBooster(fetched.length >= 3 ? fetched : items));
+      } catch {
+        if (!onlyIfUnrevealed) setPack(pickWeightedBooster(items));
+      } finally {
+        setDrawing(false);
+      }
+    },
+    [catalogQuery, pageCount, items],
+  );
+
+  useEffect(() => {
+    if (catalogQuery && pageCount > 1) {
+      void fetchSeriesBooster(true);
+    }
+  }, [catalogQuery, pageCount, fetchSeriesBooster]);
 
   const handleRedraw = () => {
-    setPack(drawThree());
+    setPackNumber((n) => n + 1);
     setRevealed([false, false, false]);
     setAdded(false);
+    void fetchSeriesBooster(false);
   };
 
   const allRevealed = pack.every((_, idx) => revealed[idx]);
@@ -755,7 +865,16 @@ function CardBoosterModal({
       >
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-extrabold text-amber-300">{labels.boosterTitle}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-extrabold text-amber-300">
+                {activeSeriesName
+                  ? `${labels.boosterTitle} · ${activeSeriesName}`
+                  : labels.boosterTitle}
+              </h3>
+              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-200">
+                {labels.boosterPackCount.replace("{count}", String(packNumber))}
+              </span>
+            </div>
             <p className="mt-0.5 text-xs text-white/70">{labels.boosterSubtitle}</p>
           </div>
           <button
@@ -772,14 +891,22 @@ function CardBoosterModal({
           {pack.map((card, idx) => {
             const isOpen = Boolean(revealed[idx]);
             const theme = getRarityTheme(card.rarity);
+            const isSquare = isSquareDimensions(card.frontImageWidth, card.frontImageHeight);
+            const isLandscape = isLandscapeDimensions(card.frontImageWidth, card.frontImageHeight);
             return (
-              <div key={`${card.id}-${idx}`} className="flex flex-col items-center gap-2">
+              <div
+                key={`${card.id}-${idx}-${packNumber}`}
+                className="flex flex-col items-center gap-2"
+              >
                 <button
                   type="button"
+                  disabled={drawing}
                   onClick={() =>
                     setRevealed((prev) => prev.map((val, i) => (i === idx ? true : val)))
                   }
-                  className={`dbfr-card-stage relative aspect-[59/86] w-full max-w-[210px] rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400`}
+                  className={`dbfr-card-stage relative w-full max-w-[210px] rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                    isSquare ? "aspect-square" : "aspect-[59/86]"
+                  }`}
                 >
                   <div
                     data-flipped={isOpen ? "true" : "false"}
@@ -802,19 +929,15 @@ function CardBoosterModal({
                       className={`dbfr-card-face dbfr-card-face-back overflow-hidden rounded-xl border-2 bg-slate-950 ${theme.border}`}
                     >
                       {card.frontImageUrl ? (
-                        <>
-                          <img
-                            src={card.frontImageUrl}
-                            alt=""
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-md"
-                          />
-                          <img
-                            src={card.frontImageUrl}
-                            alt={card.displayName}
-                            className="absolute inset-0 z-[1] h-full w-full object-contain object-center"
-                          />
-                        </>
+                        <img
+                          src={card.frontImageUrl}
+                          alt={card.displayName}
+                          className={
+                            isLandscape
+                              ? "dbfr-card-img-rotated z-[1]"
+                              : "absolute inset-0 z-[1] h-full w-full object-cover object-center"
+                          }
+                        />
                       ) : (
                         <div className="grid h-full w-full place-items-center font-mono text-lg font-black text-amber-300">
                           #{card.cardNumber}
@@ -845,16 +968,18 @@ function CardBoosterModal({
             {!allRevealed && (
               <button
                 type="button"
+                disabled={drawing}
                 onClick={() => setRevealed(pack.map(() => true))}
-                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25 disabled:opacity-45"
               >
                 {labels.boosterRevealAll}
               </button>
             )}
             <button
               type="button"
+              disabled={drawing}
               onClick={handleRedraw}
-              className="rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+              className="rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25 disabled:opacity-45"
             >
               ↻ {labels.boosterDrawAgain}
             </button>
@@ -888,6 +1013,7 @@ export type CardCatalogQueryContext = {
   year?: string;
   era?: string;
   images?: string;
+  backs?: string;
   priced?: string;
   sort?: string;
 };
@@ -900,29 +1026,38 @@ export function CardCatalogGridClient({
   chapterSets = [],
   activeSetId,
   activeSeriesId,
+  activeSeriesName,
   initialPage = 1,
   pageCount = 1,
   totalMatches,
+  catalogTotal,
   catalogQuery,
   labels,
 }: {
   items: CardGridItem[];
-  bookTheme?: "classic" | "carddass-fr" | "heroes";
+  bookTheme?: "classic" | "carddass-fr" | "heroes" | "seal-wafer";
   chapterSets?: Array<{ id: string; name: string }>;
   activeSetId?: string;
   activeSeriesId?: string;
+  activeSeriesName?: string;
   initialPage?: number;
   pageCount?: number;
   totalMatches?: number;
+  catalogTotal?: number;
   catalogQuery?: CardCatalogQueryContext;
   labels: CardGridLabels;
 }) {
   const [viewMode, setViewMode] = useState<"book" | "grid" | "table">("book");
   const [collectionFilter, setCollectionFilter] = useState<"all" | CardCollectionStatus>("all");
   const [collection, setCollection] = useState<CardCollectionMap>({});
+  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [copiedDiscord, setCopiedDiscord] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState<number | null>(null);
   const [boosterOpen, setBoosterOpen] = useState(false);
   const [spreadIndex, setSpreadIndex] = useState(0);
+  const [spreadFlipped, setSpreadFlipped] = useState(false);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [jumpValue, setJumpValue] = useState("");
   const [turnDirection, setTurnDirection] = useState<"next" | "prev">("next");
   const [loadedItems, setLoadedItems] = useState<CardGridItem[]>(items);
   const [loadedMaxPage, setLoadedMaxPage] = useState<number>(initialPage);
@@ -1046,6 +1181,22 @@ export function CardCatalogGridClient({
     return { owned, duplicate, wishlist, collected: owned + duplicate };
   }, [loadedItems, collection]);
 
+  const globalCounts = useMemo(() => {
+    let owned = 0;
+    let duplicate = 0;
+    let wishlist = 0;
+    for (const st of Object.values(collection)) {
+      if (st === "owned") owned++;
+      else if (st === "duplicate") duplicate++;
+      else if (st === "wishlist") wishlist++;
+    }
+    return { owned, duplicate, wishlist, collected: owned + duplicate };
+  }, [collection]);
+
+  const globalTotal = catalogTotal ?? effectiveTotalMatches;
+  const globalPct =
+    globalTotal > 0 ? Math.min(100, Math.round((globalCounts.collected / globalTotal) * 100)) : 0;
+
   const visibleItems = useMemo(() => {
     if (collectionFilter === "all") return loadedItems;
     return loadedItems.filter((item) => collection[item.id] === collectionFilter);
@@ -1074,6 +1225,8 @@ export function CardCatalogGridClient({
 
   useEffect(() => {
     if (spreads.length > 0 && spreadIndex >= spreads.length) setSpreadIndex(0);
+    setSpreadFlipped(false);
+    setJumpOpen(false);
   }, [spreads.length, spreadIndex]);
 
   // Proactive background pre-fetch when approaching the last loaded spread in Book mode
@@ -1212,7 +1365,70 @@ export function CardCatalogGridClient({
       });
   }, []);
 
+  const handleCopyDiscordSummary = useCallback(() => {
+    const summary = labels.collectionGlobalSummary
+      .replace("{owned}", String(globalCounts.owned))
+      .replace("{duplicates}", String(globalCounts.duplicate))
+      .replace("{wishlist}", String(globalCounts.wishlist))
+      .replace("{total}", String(globalTotal));
+    const text = `**${labels.collectionDashboard} — dragonballfr.com/wiki/cards**\n${summary} (${globalPct} %)`;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(text).then(() => {
+        setCopiedDiscord(true);
+        setTimeout(() => setCopiedDiscord(false), 2400);
+      });
+    }
+  }, [
+    labels.collectionDashboard,
+    labels.collectionGlobalSummary,
+    globalCounts,
+    globalTotal,
+    globalPct,
+  ]);
+
+  const handleJumpSpread = useCallback(
+    (event: React.FormEvent) => {
+      event.preventDefault();
+      const targetOneBased = Number.parseInt(jumpValue, 10);
+      if (!Number.isFinite(targetOneBased) || targetOneBased < 1) return;
+      const clamped = Math.min(estimatedTotalSpreads, targetOneBased);
+      const targetIdx = clamped - 1;
+      setJumpOpen(false);
+      setJumpValue("");
+      if (targetIdx < spreads.length) {
+        goSpread(targetIdx);
+        return;
+      }
+      if (catalogQuery) {
+        const targetPage = Math.max(
+          1,
+          Math.min(pageCount, Math.ceil(((initialPage - 1) * 49 + targetIdx * 18 + 1) / 49)),
+        );
+        const sp = new URLSearchParams();
+        for (const [k, v] of Object.entries(catalogQuery)) {
+          if (k === "locale" || !v) continue;
+          sp.set(k, v);
+        }
+        if (targetPage > 1) sp.set("page", String(targetPage));
+        window.location.href = sp.toString() ? `/wiki/cards?${sp.toString()}` : "/wiki/cards";
+      }
+    },
+    [
+      jumpValue,
+      estimatedTotalSpreads,
+      spreads.length,
+      goSpread,
+      catalogQuery,
+      pageCount,
+      initialPage,
+    ],
+  );
+
   const currentSpread = spreads[spreadIndex] ?? spreads[0];
+  const spreadHasBacks = Boolean(
+    currentSpread &&
+    [...currentSpread.left, ...currentSpread.right].some((c) => Boolean(c.backImageUrl)),
+  );
 
   return (
     <div className="space-y-4">
@@ -1267,33 +1483,32 @@ export function CardCatalogGridClient({
             </button>
           )}
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-medium text-muted-foreground">
+            <button
+              type="button"
+              aria-expanded={dashboardOpen}
+              onClick={() => setDashboardOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                dashboardOpen
+                  ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                  : "border-border/70 bg-background/60 text-muted-foreground hover:border-amber-400/50 hover:text-foreground"
+              }`}
+            >
+              <span>{labels.collectionDashboard}</span>
+              <span className="rounded-full bg-amber-400/20 px-1.5 py-0.2 font-mono text-[10px] font-extrabold text-amber-300">
+                {globalCounts.collected}
+              </span>
+            </button>
+            <span className="hidden font-medium text-muted-foreground md:inline">
               {labels.collectionProgress
                 .replace("{owned}", String(counts.collected))
                 .replace("{total}", String(loadedItems.length))}
             </span>
-            <div className="h-2 w-24 overflow-hidden rounded-full bg-muted/70">
+            <div className="hidden h-2 w-20 overflow-hidden rounded-full bg-muted/70 md:block">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-300 transition-[width] duration-500"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <button
-              type="button"
-              onClick={handleExportCollection}
-              className="rounded-md border border-border/70 bg-background/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-amber-400/50 hover:text-foreground"
-            >
-              {labels.collectionExport}
-            </button>
-            <label className="cursor-pointer rounded-md border border-border/70 bg-background/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-amber-400/50 hover:text-foreground">
-              <span>{labels.collectionImport}</span>
-              <input
-                type="file"
-                accept="application/json"
-                onChange={handleImportCollection}
-                className="sr-only"
-              />
-            </label>
           </div>
 
           <div className="inline-flex rounded-lg border border-border/80 bg-background/70 p-0.5">
@@ -1329,6 +1544,57 @@ export function CardCatalogGridClient({
           </div>
         </div>
       </div>
+
+      {/* Collapsible Global Collection Dashboard */}
+      {dashboardOpen && (
+        <section className="rounded-2xl border border-amber-400/35 bg-slate-950/90 px-4 py-3 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-amber-200">
+                {labels.collectionGlobalSummary
+                  .replace("{owned}", String(globalCounts.owned))
+                  .replace("{duplicates}", String(globalCounts.duplicate))
+                  .replace("{wishlist}", String(globalCounts.wishlist))
+                  .replace("{total}", String(globalTotal))}
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-48 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400 transition-[width] duration-500"
+                    style={{ width: `${globalPct}%` }}
+                  />
+                </div>
+                <span className="font-mono text-[11px] font-bold text-amber-300">{globalPct}%</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyDiscordSummary}
+                className="rounded-lg border border-indigo-400/50 bg-indigo-500/20 px-3 py-1.5 text-xs font-bold text-indigo-200 transition-colors hover:bg-indigo-500/30"
+              >
+                {copiedDiscord ? `✓ ${labels.collectionCopied}` : labels.collectionCopyDiscord}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCollection}
+                className="rounded-lg border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-amber-400/50 hover:text-foreground"
+              >
+                {labels.collectionExport}
+              </button>
+              <label className="cursor-pointer rounded-lg border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-amber-400/50 hover:text-foreground">
+                <span>{labels.collectionImport}</span>
+                <input
+                  type="file"
+                  accept="application/json"
+                  onChange={handleImportCollection}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+          </div>
+        </section>
+      )}
 
       {visibleItems.length === 0 ? (
         <p className="rounded-xl border border-border bg-card/60 p-6 text-center text-sm text-muted-foreground">
@@ -1396,19 +1662,71 @@ export function CardCatalogGridClient({
               ← {labels.bookTurnPrev}
             </button>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-amber-200/90">
-                {labels.bookSpreadStatus
-                  .replace("{current}", String(spreadIndex + 1))
-                  .replace("{total}", String(estimatedTotalSpreads))}
-              </span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {jumpOpen ? (
+                <form onSubmit={handleJumpSpread} className="inline-flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={1}
+                    max={estimatedTotalSpreads}
+                    value={jumpValue}
+                    onChange={(event) => setJumpValue(event.target.value)}
+                    placeholder={String(spreadIndex + 1)}
+                    aria-label={labels.bookJumpLabel}
+                    className="h-8 w-16 rounded-lg border border-amber-400/60 bg-black/70 px-2 text-center font-mono text-xs font-bold text-amber-200 outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={labels.bookJumpLabel}
+                    className="h-8 rounded-lg border border-amber-400/60 bg-amber-400/20 px-2 text-xs font-bold text-amber-200 hover:bg-amber-400/30"
+                  >
+                    →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setJumpOpen(false)}
+                    aria-label={labels.closeQuickView}
+                    className="h-8 rounded-lg border border-white/15 bg-black/50 px-2 text-xs font-bold text-white/70 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJumpValue(String(spreadIndex + 1));
+                    setJumpOpen(true);
+                  }}
+                  title={labels.bookJumpLabel}
+                  className="rounded-lg border border-amber-400/25 bg-black/40 px-2.5 py-1 text-xs font-bold text-amber-200/95 transition-colors hover:border-amber-300 hover:bg-amber-500/15"
+                >
+                  {labels.bookSpreadStatus
+                    .replace("{current}", String(spreadIndex + 1))
+                    .replace("{total}", String(estimatedTotalSpreads))}
+                </button>
+              )}
+              {spreadHasBacks && (
+                <button
+                  type="button"
+                  aria-pressed={spreadFlipped}
+                  onClick={() => setSpreadFlipped((v) => !v)}
+                  className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                    spreadFlipped
+                      ? "border-emerald-300 bg-emerald-500/90 text-slate-950"
+                      : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                  }`}
+                >
+                  ↻ {spreadFlipped ? labels.bookFlipAllFront : labels.bookFlipAllBack}
+                </button>
+              )}
               {loadingMore && (
-                <span className="ml-1.5 text-[11px] font-medium text-amber-300/80">
+                <span className="text-[11px] font-medium text-amber-300/80">
                   {labels.loadingMoreCards}
                 </span>
               )}
               {spreads.length > 1 && (
-                <div className="ml-2 hidden items-center gap-1 sm:flex">
+                <div className="hidden items-center gap-1 sm:flex">
                   {spreads
                     .map((_, i) => i)
                     .slice(
@@ -1445,47 +1763,75 @@ export function CardCatalogGridClient({
             </button>
           </div>
 
-          {/* Open Book Double-Page Spread + Center Metal Rings Spine */}
-          <div
-            key={`${spreadIndex}-${turnDirection}`}
-            className={`grid gap-3 lg:grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] lg:gap-0 ${
-              turnDirection === "next" ? "dbfr-album-spread-next" : "dbfr-album-spread-prev"
-            }`}
-          >
-            <AlbumLeaf
-              pageItems={currentSpread.left}
-              pageNumber={spreadIndex * 2 + 1}
-              startGlobalIndex={currentSpread.startIdx}
-              side="left"
-              collection={collection}
-              onCycleStatus={handleCycleStatus}
-              onOpenQuickView={setQuickViewIndex}
-              labels={labels}
-            />
+          {/* Open Book Double-Page Spread + Center Metal Rings Spine + Floating Edge Turn Arrows */}
+          <div className="relative">
+            {spreadIndex > 0 && (
+              <button
+                type="button"
+                onClick={() => goSpread(spreadIndex - 1)}
+                aria-label={labels.bookTurnPrev}
+                title={labels.bookTurnPrev}
+                className="absolute top-1/2 -left-4 z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-amber-400/50 bg-slate-950/90 text-base font-black text-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.75)] backdrop-blur-sm transition-all hover:scale-110 hover:border-amber-300 hover:bg-amber-400 hover:text-slate-950 xl:grid"
+              >
+                ←
+              </button>
+            )}
+            {(spreadIndex < spreads.length - 1 || (hasMorePages && collectionFilter === "all")) && (
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void turnNextSpread()}
+                aria-label={labels.bookTurnNext}
+                title={labels.bookTurnNext}
+                className="absolute top-1/2 -right-4 z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-amber-400/50 bg-slate-950/90 text-base font-black text-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.75)] backdrop-blur-sm transition-all hover:scale-110 hover:border-amber-300 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-40 xl:grid"
+              >
+                →
+              </button>
+            )}
 
-            {/* Center Binder Spine with 4 Metallic Gold Rings */}
             <div
-              aria-hidden="true"
-              className="dbfr-album-spine hidden flex-col items-center justify-around rounded-sm py-12 lg:flex"
+              key={`${spreadIndex}-${turnDirection}`}
+              className={`grid gap-3 lg:grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] lg:gap-0 ${
+                turnDirection === "next" ? "dbfr-album-spread-next" : "dbfr-album-spread-prev"
+              }`}
             >
-              {[0, 1, 2, 3].map((ring) => (
-                <span
-                  key={ring}
-                  className="dbfr-album-ring h-3.5 w-7 rounded-full border border-amber-950/60"
-                />
-              ))}
-            </div>
+              <AlbumLeaf
+                pageItems={currentSpread.left}
+                pageNumber={spreadIndex * 2 + 1}
+                startGlobalIndex={currentSpread.startIdx}
+                side="left"
+                collection={collection}
+                forceShowBack={spreadFlipped}
+                onCycleStatus={handleCycleStatus}
+                onOpenQuickView={setQuickViewIndex}
+                labels={labels}
+              />
 
-            <AlbumLeaf
-              pageItems={currentSpread.right}
-              pageNumber={spreadIndex * 2 + 2}
-              startGlobalIndex={currentSpread.startIdx + 9}
-              side="right"
-              collection={collection}
-              onCycleStatus={handleCycleStatus}
-              onOpenQuickView={setQuickViewIndex}
-              labels={labels}
-            />
+              {/* Center Binder Spine with 4 Metallic Gold Rings */}
+              <div
+                aria-hidden="true"
+                className="dbfr-album-spine hidden flex-col items-center justify-around rounded-sm py-12 lg:flex"
+              >
+                {[0, 1, 2, 3].map((ring) => (
+                  <span
+                    key={ring}
+                    className="dbfr-album-ring h-3.5 w-7 rounded-full border border-amber-950/60"
+                  />
+                ))}
+              </div>
+
+              <AlbumLeaf
+                pageItems={currentSpread.right}
+                pageNumber={spreadIndex * 2 + 2}
+                startGlobalIndex={currentSpread.startIdx + 9}
+                side="right"
+                collection={collection}
+                forceShowBack={spreadFlipped}
+                onCycleStatus={handleCycleStatus}
+                onOpenQuickView={setQuickViewIndex}
+                labels={labels}
+              />
+            </div>
           </div>
 
           {/* Book bottom navigation bar so readers can turn pages without scrolling back up */}
@@ -1564,7 +1910,11 @@ export function CardCatalogGridClient({
                               src={item.frontImageUrl}
                               alt={item.displayName}
                               loading="lazy"
-                              className="h-full w-full object-contain object-center"
+                              className={
+                                isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight)
+                                  ? "dbfr-card-img-rotated"
+                                  : "h-full w-full object-cover object-center"
+                              }
                             />
                           ) : (
                             <span className="grid h-full w-full place-items-center font-mono text-[8px] text-amber-300">
@@ -1691,6 +2041,9 @@ export function CardCatalogGridClient({
       {boosterOpen && (
         <CardBoosterModal
           items={loadedItems}
+          catalogQuery={catalogQuery}
+          pageCount={pageCount}
+          activeSeriesName={activeSeriesName}
           onAddOwned={handleAddOwnedBatch}
           onClose={() => setBoosterOpen(false)}
           labels={labels}

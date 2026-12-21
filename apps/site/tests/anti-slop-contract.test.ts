@@ -1465,7 +1465,8 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(databookGridSrc).toContain("extractChozenshuVolumeNumber");
 
     // Card catalog guards:
-    // (1) horizontal Bandai Carddass cards render upright by default (no forced 90-degree auto-rotation);
+    // (1) horizontal card scans auto-rotate 90deg into portrait frames (`isLandscapeDimensions`)
+    //     and fill their slot edge-to-edge (`object-cover`, never `object-fill`);
     // (2) sets sort chronologically via `compareCardSetsChronologically` and `setEraRank`.
     const cardCatalogSrc = readFileSync(join(SITE_SRC, "lib", "card-catalog.ts"), "utf8");
     expect(cardCatalogSrc).toContain("compareCardSetsChronologically");
@@ -1474,7 +1475,21 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       join(SITE_SRC, "components", "wiki", "CardCatalogGridClient.tsx"),
       "utf8",
     );
-    expect(cardGridSrc).not.toContain("isLandscapeDimensions(");
+    const cardDetailSrc = readFileSync(
+      join(SITE_SRC, "components", "wiki", "CardDetailShowcase.tsx"),
+      "utf8",
+    );
+    const cardCssSrc = readFileSync(
+      join(SITE_SRC, "components", "wiki", "card-catalog.css"),
+      "utf8",
+    );
+    expect(cardGridSrc).toContain("isLandscapeDimensions(");
+    expect(cardGridSrc).toContain("object-cover");
+    expect(cardGridSrc).not.toContain("object-fill");
+    expect(cardDetailSrc).toContain("isLandscapeDimensions(");
+    expect(cardDetailSrc).toContain("object-cover");
+    expect(cardDetailSrc).not.toContain("object-fill");
+    expect(cardCssSrc).toContain("object-fit: cover");
     expect(cardGridSrc).not.toContain("chapterSets.slice(0, 14)");
     // (3) /api/admin/cards R2 mirror must never advertise `image/avif` in Accept, since
     // sniffAdminImage() validates PNG/JPEG/GIF/WebP only and CDNs like Akamai auto-transcode to AVIF.

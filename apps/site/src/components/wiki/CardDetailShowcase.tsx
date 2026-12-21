@@ -6,6 +6,7 @@ import "./card-catalog.css";
 import {
   type CardCollectionStatus,
   getRarityTheme,
+  isLandscapeDimensions,
   isSquareDimensions,
   normalizeCardImageSrc,
   readCardCollection,
@@ -54,7 +55,9 @@ export function CardDetailShowcase({
   const frontSrc = normalizeCardImageSrc(frontImageUrl);
   const backSrc = normalizeCardImageSrc(backImageUrl);
   const [flipped, setFlipped] = useState(false);
-  const [rotated, setRotated] = useState(false);
+  const [rotated, setRotated] = useState(() =>
+    isLandscapeDimensions(frontImageWidth, frontImageHeight),
+  );
   const [zoomed, setZoomed] = useState(false);
   const [frontError, setFrontError] = useState(false);
   const [backError, setBackError] = useState(false);
@@ -66,7 +69,9 @@ export function CardDetailShowcase({
   useEffect(() => {
     const map = readCardCollection();
     setCollectionStatus(map[cardId]);
-  }, [cardId]);
+    setRotated(isLandscapeDimensions(frontImageWidth, frontImageHeight));
+    setFlipped(false);
+  }, [cardId, frontImageWidth, frontImageHeight]);
 
   const setStatus = useCallback(
     (nextStatus: CardCollectionStatus) => {
@@ -139,7 +144,7 @@ export function CardDetailShowcase({
                 className={
                   rotated
                     ? "dbfr-card-img-rotated"
-                    : "absolute inset-0 h-full w-full object-contain object-center"
+                    : "absolute inset-0 h-full w-full object-cover object-center"
                 }
               />
             ) : (
@@ -169,7 +174,11 @@ export function CardDetailShowcase({
                 src={backSrc}
                 alt={`${displayName} — ${labels.back}`}
                 onError={() => setBackError(true)}
-                className="absolute inset-0 h-full w-full object-contain object-center"
+                className={
+                  rotated
+                    ? "dbfr-card-img-rotated"
+                    : "absolute inset-0 h-full w-full object-cover object-center"
+                }
               />
             ) : (
               <div className="relative flex h-full w-full flex-col items-center justify-between bg-gradient-to-br from-slate-950 via-orange-950/50 to-slate-950 p-6 text-center">
