@@ -280,6 +280,9 @@ const ADMIN_ONLY_HIDDEN_PREFIXES: readonly string[] = [
 
 function isAdminOnlyHiddenPath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, "") || "/";
+  // Media files under `/assets/*.*` (manga scans, dragonballcn, wiki assets) are public even
+  // though the `/assets` catalog explorer page itself is restricted to administrators.
+  if (clean.startsWith("/assets/") && /\.[a-z0-9]{2,5}$/i.test(clean)) return false;
   return ADMIN_ONLY_HIDDEN_PREFIXES.some(
     (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
   );

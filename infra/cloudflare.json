@@ -55,7 +55,9 @@
           "www.dragonballfr.com/assets/wiki/*",
           "wiki.dragonballfr.com/assets/wiki/*",
           "tv.dragonballfr.com/assets/wiki/*",
-          "games.dragonballfr.com/assets/wiki/*"
+          "games.dragonballfr.com/assets/wiki/*",
+          "dragonballfr.com/assets/dragonballcn/*",
+          "dragonballfr.com/assets/manga/*"
         ]
       }
     },

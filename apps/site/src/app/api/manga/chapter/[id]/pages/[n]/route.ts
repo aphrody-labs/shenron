@@ -40,13 +40,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; n: 
 
   // Redirection plutôt que proxy : l'image est déjà servie (et mise en cache par
   // le CDN) à son adresse d'origine ; la relayer doublerait la bande passante
-  // pour un octet identique.
+  // pour un octet identique. Use `new Response` instead of `Response.redirect`
+  // because `Response.redirect` returns immutable headers on Cloudflare Workers.
   if (format === "image") {
-    const redirectResponse = Response.redirect(planche.image, 302);
-    for (const [headerKey, headerVal] of Object.entries(cache)) {
-      redirectResponse.headers.set(headerKey, headerVal);
-    }
-    return redirectResponse;
+    return new Response(null, {
+      status: 302,
+      headers: { ...cache, Location: planche.image },
+    });
   }
 
   if (format === "text") {

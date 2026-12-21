@@ -1275,5 +1275,27 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(quizRouteSrc).not.toContain("Promise.all(");
     const quizPageSrc = readFileSync(join(SITE_SRC, "app", "quiz", "page.tsx"), "utf8");
     expect(quizPageSrc).not.toContain("Promise.all(");
+
+    // CDN media & manga/databook asset delivery guards:
+    // (1) `proxy.ts` must never trap static media files under `/assets/*.*` behind admin-only `/assets`;
+    // (2) `infra/cloudflare.json` must declare the CDN hostname and all wiki/manga/dragonballcn asset routes;
+    // (3) `/api/manga/chapter/[id]/pages/[n]` must never mutate `Response.redirect()` immutable headers.
+    const proxySrc = readFileSync(join(SITE_SRC, "proxy.ts"), "utf8");
+    expect(proxySrc).toContain('if (clean.startsWith("/assets/") && /\\.[a-z0-9]{2,5}$/i.test(clean)) return false;');
+    const cfManifest = JSON.parse(readFileSync(join(REPO_ROOT, "infra", "cloudflare.json"), "utf8"));
+    const cdnRoutes: string[] = cfManifest.cloudflare?.workers?.cdn?.routes ?? [];
+    for (const requiredRoute of [
+      "cdn.dragonballfr.com/*",
+      "dragonballfr.com/assets/wiki/*",
+      "dragonballfr.com/assets/dragonballcn/*",
+      "dragonballfr.com/assets/manga/*",
+    ]) {
+      expect(cdnRoutes).toContain(requiredRoute);
+    }
+    const mangaPageApiSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "manga", "chapter", "[id]", "pages", "[n]", "route.ts"),
+      "utf8",
+    );
+    expect(mangaPageApiSrc).not.toContain("Response.redirect(");
   });
 });
