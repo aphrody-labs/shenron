@@ -1047,69 +1047,78 @@ export function RankingsHubClient({
                       )}
 
                       {communityListEntries.length > 0 && (
-                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                        <ol className="flex flex-col gap-2.5">
                           {communityListEntries.map((entry) => {
                             const pct = Math.min(100, Math.round((entry.average / 10) * 100));
                             return (
-                              <Link
-                                key={`${entry.subtitle.kind}:${entry.id}`}
-                                href={entry.href}
-                                className="group flex items-center gap-3.5 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-zinc-950/90 via-orange-950/15 to-zinc-900/70 p-3 hover:border-orange-400/60 hover:bg-zinc-900/90 transition-all"
-                              >
-                                <span className="flex h-10 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border border-orange-400/40 bg-orange-500/15 font-mono text-xs font-black text-orange-200 tabular-nums">
-                                  #{entry.rank}
-                                </span>
-                                <div className="relative h-14 w-24 sm:h-16 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-orange-400/20 bg-zinc-900">
-                                  {entry.image ? (
-                                    <img
-                                      src={assetUrl(entry.image)}
-                                      alt=""
-                                      loading="lazy"
-                                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                    />
-                                  ) : (
-                                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-orange-500/25 via-zinc-900 to-zinc-950 px-1.5 text-center font-mono">
-                                      <span className="text-[11px] font-black tracking-wider text-orange-300">
-                                        {entry.subtitle.kind === "arc" &&
-                                        entry.subtitle.order != null
-                                          ? `#${String(entry.subtitle.order).padStart(2, "0")}`
-                                          : `#${entry.rank}`}
+                              <li key={`${entry.subtitle.kind}:${entry.id}`}>
+                                <Link
+                                  href={entry.href}
+                                  className="group flex items-center gap-3.5 sm:gap-5 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-zinc-950/95 via-orange-950/15 to-zinc-900/75 px-3.5 py-3 sm:px-5 sm:py-3.5 hover:border-orange-400/65 hover:from-zinc-900/95 hover:via-orange-950/25 hover:to-zinc-900/90 hover:shadow-[0_10px_28px_rgba(249,115,22,0.12)] transition-all"
+                                >
+                                  <span className="flex h-11 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border border-orange-400/40 bg-orange-500/15 font-mono text-sm font-black text-orange-200 tabular-nums">
+                                    #{entry.rank}
+                                  </span>
+                                  <div className="relative h-14 w-24 sm:h-[4.5rem] sm:w-32 shrink-0 overflow-hidden rounded-xl border border-orange-400/25 bg-zinc-900 shadow-md">
+                                    {entry.image ? (
+                                      <img
+                                        src={assetUrl(entry.image)}
+                                        alt=""
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-orange-500/25 via-zinc-900 to-zinc-950 px-2 text-center font-mono">
+                                        <span className="text-xs font-black tracking-wider text-orange-300">
+                                          {entry.subtitle.kind === "arc" &&
+                                          entry.subtitle.order != null
+                                            ? `#${String(entry.subtitle.order).padStart(2, "0")}`
+                                            : `#${entry.rank}`}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="min-w-0 flex-1 space-y-1.5">
+                                    <div className="line-clamp-2 sm:line-clamp-1 text-sm sm:text-base font-extrabold text-white group-hover:text-orange-300 transition-colors">
+                                      {entry.title || entrySubtitleText(entry)}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                                      <span className="rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[10px] font-black text-orange-300">
+                                        {tc("communityBadge")}
+                                      </span>
+                                      <span className="truncate font-medium">
+                                        {entrySubtitleText(entry)}
                                       </span>
                                     </div>
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1 space-y-1.5">
-                                  <div className="truncate text-sm font-extrabold text-white group-hover:text-orange-300 transition-colors">
-                                    {entry.title || entrySubtitleText(entry)}
+                                    <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/10">
+                                      <div
+                                        className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+                                        style={{ width: `${pct}%` }}
+                                      />
+                                    </div>
                                   </div>
-                                  <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                                    <span className="rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[9px] font-black text-orange-300">
-                                      {tc("communityBadge")}
+                                  <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+                                    <div className="flex min-w-[6.5rem] flex-col items-end gap-1 text-right tabular-nums">
+                                      <span className="rounded-lg border border-orange-400/50 bg-orange-500/20 px-3 py-1 font-mono text-xs sm:text-sm font-black text-orange-200">
+                                        ★ {entry.average.toFixed(1)}/10
+                                      </span>
+                                      <span className="font-mono text-[11px] font-semibold text-orange-200/80">
+                                        {entry.count} {tUi("vote_1embaz2")}
+                                        {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                                      </span>
+                                    </div>
+                                    <span
+                                      aria-hidden
+                                      className="hidden sm:inline-block text-lg font-bold text-orange-400/50 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-300"
+                                    >
+                                      ›
                                     </span>
-                                    <span className="truncate font-medium">
-                                      {entrySubtitleText(entry)}
-                                    </span>
                                   </div>
-                                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                                    <div
-                                      className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
-                                      style={{ width: `${pct}%` }}
-                                    />
-                                  </div>
-                                </div>
-                                <div className="flex min-w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
-                                  <span className="rounded-lg border border-orange-400/45 bg-orange-500/20 px-2.5 py-0.5 font-mono text-xs font-black text-orange-200">
-                                    ★ {entry.average.toFixed(1)}/10
-                                  </span>
-                                  <span className="font-mono text-[10px] font-semibold text-orange-200/80">
-                                    {entry.count} {tUi("vote_1embaz2")}
-                                    {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
-                                  </span>
-                                </div>
-                              </Link>
+                                </Link>
+                              </li>
                             );
                           })}
-                        </div>
+                        </ol>
                       )}
 
                       {filteredCommunityEntries.length > 3 && (
@@ -1193,70 +1202,85 @@ export function RankingsHubClient({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  <ol className="flex flex-col gap-2.5">
                     {visibleImdbEntries.map((entry) => {
                       const score10 = entry.reference?.score10 ?? entry.average;
                       const imdbVotes = entry.reference?.votes ?? 0;
                       const pct = Math.min(100, Math.round((score10 / 10) * 100));
+                      const imdbRankTone =
+                        entry.rank <= 3
+                          ? "border-[#f5c518]/60 bg-[#f5c518]/15 text-[#f5c518]"
+                          : "border-slate-700/80 bg-slate-900 text-slate-300";
                       return (
-                        <Link
-                          key={`imdb:${entry.subtitle.kind}:${entry.id}`}
-                          href={entry.href}
-                          className="group flex items-center gap-3.5 rounded-2xl border border-slate-800/90 bg-slate-950/85 p-3 hover:border-[#f5c518]/55 hover:bg-slate-900/90 transition-all"
-                        >
-                          <span className="flex h-10 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900 font-mono text-xs font-black text-slate-300 tabular-nums">
-                            #{entry.rank}
-                          </span>
-                          <div className="relative h-14 w-24 sm:h-16 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900">
-                            {entry.image ? (
-                              <img
-                                src={assetUrl(entry.image)}
-                                alt=""
-                                loading="lazy"
-                                className="h-full w-full object-cover opacity-90 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 px-1.5 text-center font-mono">
-                                <span className="text-[11px] font-black tracking-wider text-slate-300">
-                                  {entry.subtitle.kind === "arc" && entry.subtitle.order != null
-                                    ? `#${String(entry.subtitle.order).padStart(2, "0")}`
-                                    : `#${entry.rank}`}
+                        <li key={`imdb:${entry.subtitle.kind}:${entry.id}`}>
+                          <Link
+                            href={entry.href}
+                            className="group flex items-center gap-3.5 sm:gap-5 rounded-2xl border border-slate-800/90 bg-gradient-to-r from-slate-950/95 via-slate-900/55 to-slate-950/90 px-3.5 py-3 sm:px-5 sm:py-3.5 hover:border-[#f5c518]/55 hover:from-slate-900/95 hover:to-slate-900/80 hover:shadow-[0_10px_28px_rgba(245,197,24,0.08)] transition-all"
+                          >
+                            <span
+                              className={`flex h-11 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border font-mono text-sm font-black tabular-nums ${imdbRankTone}`}
+                            >
+                              #{entry.rank}
+                            </span>
+                            <div className="relative h-14 w-24 sm:h-[4.5rem] sm:w-32 shrink-0 overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900 shadow-md">
+                              {entry.image ? (
+                                <img
+                                  src={assetUrl(entry.image)}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-full w-full object-cover opacity-90 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 px-2 text-center font-mono">
+                                  <span className="text-xs font-black tracking-wider text-slate-300">
+                                    {entry.subtitle.kind === "arc" && entry.subtitle.order != null
+                                      ? `#${String(entry.subtitle.order).padStart(2, "0")}`
+                                      : `#${entry.rank}`}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="line-clamp-2 sm:line-clamp-1 text-sm sm:text-base font-bold text-slate-100 group-hover:text-[#f5c518] transition-colors">
+                                {entry.title || entrySubtitleText(entry)}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                                <span className="truncate font-medium">
+                                  {entrySubtitleText(entry)}
+                                </span>
+                                <span>·</span>
+                                <span className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                                  {tc("imdbUnratedTag")}
                                 </span>
                               </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="truncate text-sm font-bold text-slate-100 group-hover:text-[#f5c518] transition-colors">
-                              {entry.title || entrySubtitleText(entry)}
+                              <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-slate-800">
+                                <div
+                                  className="h-full rounded-full bg-[#f5c518]/85"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
-                              <span className="truncate font-medium">
-                                {entrySubtitleText(entry)}
+                            <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+                              <div className="flex min-w-[7.25rem] flex-col items-end gap-1 text-right tabular-nums">
+                                <span className="inline-flex items-center rounded-md bg-[#f5c518] px-2.5 py-1 font-mono text-xs sm:text-sm font-black text-black shadow-sm">
+                                  {tc("imdbBadge", { score: score10.toFixed(1) })}
+                                </span>
+                                <span className="font-mono text-[11px] font-semibold text-slate-400">
+                                  {tc("imdbVotes", { count: imdbVotes.toLocaleString() })}
+                                </span>
+                              </div>
+                              <span
+                                aria-hidden
+                                className="hidden sm:inline-block text-lg font-bold text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-[#f5c518]"
+                              >
+                                ›
                               </span>
-                              <span>·</span>
-                              <span className="shrink-0 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.2 text-[9px] font-semibold text-slate-400">
-                                {tc("imdbUnratedTag")}
-                              </span>
                             </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                              <div
-                                className="h-full rounded-full bg-[#f5c518]/80"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                          </div>
-                          <div className="flex min-w-[7rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black text-black">
-                              {tc("imdbBadge", { score: score10.toFixed(1) })}
-                            </span>
-                            <span className="font-mono text-[10px] font-semibold text-slate-400">
-                              {tc("imdbVotes", { count: imdbVotes.toLocaleString() })}
-                            </span>
-                          </div>
-                        </Link>
+                          </Link>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ol>
 
                   {filteredImdbEntries.length > 0 && (
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3.5">
