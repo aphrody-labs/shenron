@@ -1490,6 +1490,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cardDetailSrc).toContain("object-cover");
     expect(cardDetailSrc).not.toContain("object-fill");
     expect(cardCssSrc).toContain("object-fit: cover");
+    expect(cardCssSrc).toContain("#contenu img.dbfr-card-img-rotated");
     expect(cardGridSrc).not.toContain("chapterSets.slice(0, 14)");
     // (3) /api/admin/cards R2 mirror must never advertise `image/avif` in Accept, since
     // sniffAdminImage() validates PNG/JPEG/GIF/WebP only and CDNs like Akamai auto-transcode to AVIF.

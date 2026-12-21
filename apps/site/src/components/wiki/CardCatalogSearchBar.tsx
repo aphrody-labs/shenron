@@ -499,7 +499,7 @@ export function CardCatalogSearchBar({
             type="button"
             aria-pressed={current.backs === "1"}
             onClick={() => navigateWith({ backs: current.backs === "1" ? "" : "1" })}
-            className={`h-10 shrink-0 rounded-xl border px-3 text-xs font-bold transition-colors ${
+            className={`h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition-colors ${
               current.backs === "1"
                 ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
                 : "border-border bg-background/80 text-muted-foreground hover:border-emerald-400/50 hover:text-foreground"
@@ -512,7 +512,7 @@ export function CardCatalogSearchBar({
             type="button"
             aria-expanded={showFilters}
             onClick={() => setShowFilters((v) => !v)}
-            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+            className={`inline-flex h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
               showFilters || secondaryFilterCount > 0
                 ? "border-amber-400 bg-amber-400/15 text-amber-200"
                 : "border-border bg-background/80 text-muted-foreground hover:border-amber-400/50 hover:text-foreground"

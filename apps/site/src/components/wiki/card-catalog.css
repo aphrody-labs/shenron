@@ -55,16 +55,19 @@
   transform: translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.025);
 }
 
-/* Rotate landscape scans 90deg inside the exact 59:86 frame, filling edge-to-edge without stretching. */
+/* Rotate landscape scans 90deg inside the exact 59:86 frame, filling edge-to-edge without stretching.
+   Include #contenu specificity so global `#contenu img { max-width: 100%; }` never clamps width: 145.76%. */
+#contenu img.dbfr-card-img-rotated,
+img.dbfr-card-img-rotated,
 .dbfr-card-img-rotated {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 145.76%;
-  height: 68.61%;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
+  width: 145.76% !important;
+  height: 68.61% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
   object-position: center;
   transform: translate(-50%, -50%) rotate(90deg);
   transition:

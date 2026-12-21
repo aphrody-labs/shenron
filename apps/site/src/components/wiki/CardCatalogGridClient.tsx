@@ -1657,7 +1657,7 @@ export function CardCatalogGridClient({
               type="button"
               disabled={spreadIndex <= 0}
               onClick={() => goSpread(spreadIndex - 1)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+              className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
             >
               ← {labels.bookTurnPrev}
             </button>
@@ -1699,7 +1699,7 @@ export function CardCatalogGridClient({
                     setJumpOpen(true);
                   }}
                   title={labels.bookJumpLabel}
-                  className="rounded-lg border border-amber-400/25 bg-black/40 px-2.5 py-1 text-xs font-bold text-amber-200/95 transition-colors hover:border-amber-300 hover:bg-amber-500/15"
+                  className="whitespace-nowrap rounded-lg border border-amber-400/25 bg-black/40 px-2.5 py-1 text-xs font-bold text-amber-200/95 transition-colors hover:border-amber-300 hover:bg-amber-500/15"
                 >
                   {labels.bookSpreadStatus
                     .replace("{current}", String(spreadIndex + 1))
@@ -1711,7 +1711,7 @@ export function CardCatalogGridClient({
                   type="button"
                   aria-pressed={spreadFlipped}
                   onClick={() => setSpreadFlipped((v) => !v)}
-                  className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                  className={`inline-flex h-8 shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
                     spreadFlipped
                       ? "border-emerald-300 bg-emerald-500/90 text-slate-950"
                       : "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
@@ -1757,7 +1757,7 @@ export function CardCatalogGridClient({
                 (spreadIndex >= spreads.length - 1 && !(hasMorePages && collectionFilter === "all"))
               }
               onClick={() => void turnNextSpread()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+              className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
             >
               {loadingMore ? labels.loadingMoreCards : `${labels.bookTurnNext} →`}
             </button>
@@ -1840,7 +1840,7 @@ export function CardCatalogGridClient({
               type="button"
               disabled={spreadIndex <= 0}
               onClick={() => goSpread(spreadIndex - 1)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+              className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
             >
               ← {labels.bookTurnPrev}
             </button>
@@ -1856,7 +1856,7 @@ export function CardCatalogGridClient({
                 (spreadIndex >= spreads.length - 1 && !(hasMorePages && collectionFilter === "all"))
               }
               onClick={() => void turnNextSpread()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+              className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
             >
               {loadingMore ? labels.loadingMoreCards : `${labels.bookTurnNext} →`}
             </button>
