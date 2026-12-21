@@ -50,6 +50,9 @@ export type CardGridLabels = {
   collectionEmptyFilter: string;
   collectionExport: string;
   collectionImport: string;
+  loadingMoreCards: string;
+  loadMoreButton: string;
+  allCardsLoaded: string;
   front: string;
   back: string;
   flipCard: string;
@@ -873,12 +876,34 @@ function CardBoosterModal({
   );
 }
 
+export type CardCatalogQueryContext = {
+  locale: string;
+  search?: string;
+  series?: string;
+  set?: string;
+  rarity?: string;
+  rarityGroup?: string;
+  language?: string;
+  region?: string;
+  year?: string;
+  era?: string;
+  images?: string;
+  priced?: string;
+  sort?: string;
+};
+
+const VIEW_MODE_STORAGE_KEY = "dbfr-card-view-mode-v1";
+
 export function CardCatalogGridClient({
   items,
   bookTheme = "classic",
   chapterSets = [],
   activeSetId,
   activeSeriesId,
+  initialPage = 1,
+  pageCount = 1,
+  totalMatches,
+  catalogQuery,
   labels,
 }: {
   items: CardGridItem[];
@@ -886,6 +911,10 @@ export function CardCatalogGridClient({
   chapterSets?: Array<{ id: string; name: string }>;
   activeSetId?: string;
   activeSeriesId?: string;
+  initialPage?: number;
+  pageCount?: number;
+  totalMatches?: number;
+  catalogQuery?: CardCatalogQueryContext;
   labels: CardGridLabels;
 }) {
   const [viewMode, setViewMode] = useState<"book" | "grid" | "table">("book");
@@ -895,11 +924,89 @@ export function CardCatalogGridClient({
   const [boosterOpen, setBoosterOpen] = useState(false);
   const [spreadIndex, setSpreadIndex] = useState(0);
   const [turnDirection, setTurnDirection] = useState<"next" | "prev">("next");
+  const [loadedItems, setLoadedItems] = useState<CardGridItem[]>(items);
+  const [loadedMaxPage, setLoadedMaxPage] = useState<number>(initialPage);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const fetchInFlightRef = useRef(false);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const touchStartX = useRef<number | null>(null);
+
+  // Sync loadedItems when server props change (new filter/series/set/page navigation).
+  const querySignature = useMemo(
+    () => JSON.stringify([initialPage, catalogQuery, items[0]?.id ?? "", items.length]),
+    [initialPage, catalogQuery, items],
+  );
+  useEffect(() => {
+    setLoadedItems(items);
+    setLoadedMaxPage(initialPage);
+    setSpreadIndex(0);
+    setLoadingMore(false);
+    fetchInFlightRef.current = false;
+  }, [querySignature, items, initialPage]);
 
   useEffect(() => {
     setCollection(readCardCollection());
+    try {
+      const savedMode = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (savedMode === "book" || savedMode === "grid" || savedMode === "table") {
+        setViewMode(savedMode);
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
   }, []);
+
+  const handleSetViewMode = useCallback((nextMode: "book" | "grid" | "table") => {
+    setViewMode(nextMode);
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, []);
+
+  const hasMorePages = Boolean(catalogQuery) && loadedMaxPage < pageCount;
+  const effectiveTotalMatches = totalMatches ?? loadedItems.length;
+
+  const loadNextPage = useCallback(async (): Promise<number> => {
+    if (!catalogQuery || loadedMaxPage >= pageCount || fetchInFlightRef.current) return 0;
+    fetchInFlightRef.current = true;
+    setLoadingMore(true);
+    const nextPage = loadedMaxPage + 1;
+    try {
+      const sp = new URLSearchParams();
+      sp.set("page", String(nextPage));
+      sp.set("locale", catalogQuery.locale || "fr");
+      for (const [k, v] of Object.entries(catalogQuery)) {
+        if (k === "locale" || !v) continue;
+        sp.set(k, v);
+      }
+      const res = await fetch(`/api/cards/catalog?${sp.toString()}`);
+      if (!res.ok) return 0;
+      const data = (await res.json()) as { items?: CardGridItem[]; page?: number };
+      const incoming = data.items ?? [];
+      if (incoming.length > 0) {
+        setLoadedItems((prev) => {
+          const seen = new Set(prev.map((c) => c.id));
+          const merged = [...prev];
+          for (const card of incoming) {
+            if (!seen.has(card.id)) {
+              seen.add(card.id);
+              merged.push(card);
+            }
+          }
+          return merged;
+        });
+      }
+      setLoadedMaxPage(data.page ?? nextPage);
+      return incoming.length;
+    } catch {
+      return 0;
+    } finally {
+      fetchInFlightRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [catalogQuery, loadedMaxPage, pageCount]);
 
   const handleCycleStatus = useCallback((cardId: string) => {
     setCollection((previous) => {
@@ -930,21 +1037,22 @@ export function CardCatalogGridClient({
     let owned = 0;
     let duplicate = 0;
     let wishlist = 0;
-    for (const item of items) {
+    for (const item of loadedItems) {
       const st = collection[item.id];
       if (st === "owned") owned++;
       else if (st === "duplicate") duplicate++;
       else if (st === "wishlist") wishlist++;
     }
     return { owned, duplicate, wishlist, collected: owned + duplicate };
-  }, [items, collection]);
+  }, [loadedItems, collection]);
 
   const visibleItems = useMemo(() => {
-    if (collectionFilter === "all") return items;
-    return items.filter((item) => collection[item.id] === collectionFilter);
-  }, [items, collection, collectionFilter]);
+    if (collectionFilter === "all") return loadedItems;
+    return loadedItems.filter((item) => collection[item.id] === collectionFilter);
+  }, [loadedItems, collection, collectionFilter]);
 
-  const progressPct = items.length > 0 ? Math.round((counts.collected / items.length) * 100) : 0;
+  const progressPct =
+    loadedItems.length > 0 ? Math.round((counts.collected / loadedItems.length) * 100) : 0;
 
   // Group into 18-card double-page spreads (9 left + 9 right).
   const spreads = useMemo(() => {
@@ -959,9 +1067,53 @@ export function CardCatalogGridClient({
     return chunks;
   }, [visibleItems]);
 
+  const estimatedTotalSpreads =
+    collectionFilter === "all" && hasMorePages
+      ? Math.max(spreads.length, Math.ceil((effectiveTotalMatches - (initialPage - 1) * 49) / 18))
+      : spreads.length;
+
   useEffect(() => {
-    if (spreadIndex >= spreads.length) setSpreadIndex(0);
+    if (spreads.length > 0 && spreadIndex >= spreads.length) setSpreadIndex(0);
   }, [spreads.length, spreadIndex]);
+
+  // Proactive background pre-fetch when approaching the last loaded spread in Book mode
+  // so clicking "Tourner la page" feels instantaneous and avoids artificial 13-card half-spreads.
+  useEffect(() => {
+    if (
+      viewMode === "book" &&
+      collectionFilter === "all" &&
+      hasMorePages &&
+      !loadingMore &&
+      spreadIndex >= Math.max(0, spreads.length - 2)
+    ) {
+      void loadNextPage();
+    }
+  }, [
+    viewMode,
+    collectionFilter,
+    hasMorePages,
+    loadingMore,
+    spreadIndex,
+    spreads.length,
+    loadNextPage,
+  ]);
+
+  // Seamless infinite scroll in Grid and Table modes via IntersectionObserver.
+  useEffect(() => {
+    if (viewMode === "book" || collectionFilter !== "all" || !hasMorePages) return;
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          void loadNextPage();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [viewMode, collectionFilter, hasMorePages, loadNextPage]);
 
   const goSpread = useCallback(
     (next: number) => {
@@ -972,9 +1124,24 @@ export function CardCatalogGridClient({
     [spreadIndex, spreads.length],
   );
 
-  // Keyboard left/right turns album pages when Book mode is open and Quick View is closed.
+  const turnNextSpread = useCallback(async () => {
+    if (spreadIndex + 1 < spreads.length) {
+      setTurnDirection("next");
+      setSpreadIndex((prev) => prev + 1);
+      return;
+    }
+    if (hasMorePages && collectionFilter === "all") {
+      const added = await loadNextPage();
+      if (added > 0) {
+        setTurnDirection("next");
+        setSpreadIndex((prev) => prev + 1);
+      }
+    }
+  }, [spreadIndex, spreads.length, hasMorePages, collectionFilter, loadNextPage]);
+
+  // Keyboard left/right turns album pages continuously when Book mode is open and Quick View is closed.
   useEffect(() => {
-    if (viewMode !== "book" || quickViewIndex !== null || spreads.length <= 1) return;
+    if (viewMode !== "book" || quickViewIndex !== null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (
@@ -987,12 +1154,25 @@ export function CardCatalogGridClient({
         return;
       }
       if (event.key === "ArrowLeft" && spreadIndex > 0) goSpread(spreadIndex - 1);
-      else if (event.key === "ArrowRight" && spreadIndex < spreads.length - 1)
-        goSpread(spreadIndex + 1);
+      else if (
+        event.key === "ArrowRight" &&
+        (spreadIndex < spreads.length - 1 || (hasMorePages && collectionFilter === "all"))
+      ) {
+        void turnNextSpread();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [viewMode, quickViewIndex, spreadIndex, spreads.length, goSpread]);
+  }, [
+    viewMode,
+    quickViewIndex,
+    spreadIndex,
+    spreads.length,
+    hasMorePages,
+    collectionFilter,
+    goSpread,
+    turnNextSpread,
+  ]);
 
   const handleExportCollection = useCallback(() => {
     const payload = JSON.stringify(collection, null, 2);
@@ -1041,7 +1221,7 @@ export function CardCatalogGridClient({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { key: "all", label: labels.collectionAll, count: items.length },
+              { key: "all", label: labels.collectionAll, count: loadedItems.length },
               { key: "owned", label: `✓ ${labels.collectionOwned}`, count: counts.owned },
               {
                 key: "duplicate",
@@ -1077,7 +1257,7 @@ export function CardCatalogGridClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {items.length >= 3 && (
+          {loadedItems.length >= 3 && (
             <button
               type="button"
               onClick={() => setBoosterOpen(true)}
@@ -1090,7 +1270,7 @@ export function CardCatalogGridClient({
             <span className="font-medium text-muted-foreground">
               {labels.collectionProgress
                 .replace("{owned}", String(counts.collected))
-                .replace("{total}", String(items.length))}
+                .replace("{total}", String(loadedItems.length))}
             </span>
             <div className="h-2 w-24 overflow-hidden rounded-full bg-muted/70">
               <div
@@ -1135,7 +1315,7 @@ export function CardCatalogGridClient({
               <button
                 key={mode.key}
                 type="button"
-                onClick={() => setViewMode(mode.key)}
+                onClick={() => handleSetViewMode(mode.key)}
                 aria-pressed={viewMode === mode.key}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                   viewMode === mode.key
@@ -1166,8 +1346,14 @@ export function CardCatalogGridClient({
             const endX = event.changedTouches[0]?.clientX ?? touchStartX.current;
             const delta = endX - touchStartX.current;
             touchStartX.current = null;
-            if (delta < -50 && spreadIndex < spreads.length - 1) goSpread(spreadIndex + 1);
-            else if (delta > 50 && spreadIndex > 0) goSpread(spreadIndex - 1);
+            if (
+              delta < -50 &&
+              (spreadIndex < spreads.length - 1 || (hasMorePages && collectionFilter === "all"))
+            ) {
+              void turnNextSpread();
+            } else if (delta > 50 && spreadIndex > 0) {
+              goSpread(spreadIndex - 1);
+            }
           }}
           className="dbfr-album-cover rounded-3xl border border-amber-400/35 p-3 sm:p-5"
         >
@@ -1214,34 +1400,48 @@ export function CardCatalogGridClient({
               <span className="text-xs font-bold text-amber-200/90">
                 {labels.bookSpreadStatus
                   .replace("{current}", String(spreadIndex + 1))
-                  .replace("{total}", String(spreads.length))}
+                  .replace("{total}", String(estimatedTotalSpreads))}
               </span>
+              {loadingMore && (
+                <span className="ml-1.5 text-[11px] font-medium text-amber-300/80">
+                  {labels.loadingMoreCards}
+                </span>
+              )}
               {spreads.length > 1 && (
                 <div className="ml-2 hidden items-center gap-1 sm:flex">
-                  {spreads.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => goSpread(i)}
-                      aria-label={`${i + 1}`}
-                      className={`h-2.5 rounded-full transition-all ${
-                        i === spreadIndex
-                          ? "w-6 bg-amber-400"
-                          : "w-2.5 bg-white/20 hover:bg-amber-300/60"
-                      }`}
-                    />
-                  ))}
+                  {spreads
+                    .map((_, i) => i)
+                    .slice(
+                      Math.max(0, Math.min(spreadIndex - 3, spreads.length - 7)),
+                      Math.max(7, Math.min(spreadIndex + 4, spreads.length)),
+                    )
+                    .map((i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => goSpread(i)}
+                        aria-label={`${i + 1}`}
+                        className={`h-2.5 rounded-full transition-all ${
+                          i === spreadIndex
+                            ? "w-6 bg-amber-400"
+                            : "w-2.5 bg-white/20 hover:bg-amber-300/60"
+                        }`}
+                      />
+                    ))}
                 </div>
               )}
             </div>
 
             <button
               type="button"
-              disabled={spreadIndex >= spreads.length - 1}
-              onClick={() => goSpread(spreadIndex + 1)}
+              disabled={
+                loadingMore ||
+                (spreadIndex >= spreads.length - 1 && !(hasMorePages && collectionFilter === "all"))
+              }
+              onClick={() => void turnNextSpread()}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
             >
-              {labels.bookTurnNext} →
+              {loadingMore ? labels.loadingMoreCards : `${labels.bookTurnNext} →`}
             </button>
           </div>
 
@@ -1286,6 +1486,34 @@ export function CardCatalogGridClient({
               onOpenQuickView={setQuickViewIndex}
               labels={labels}
             />
+          </div>
+
+          {/* Book bottom navigation bar so readers can turn pages without scrolling back up */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1">
+            <button
+              type="button"
+              disabled={spreadIndex <= 0}
+              onClick={() => goSpread(spreadIndex - 1)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+            >
+              ← {labels.bookTurnPrev}
+            </button>
+            <span className="text-xs font-bold text-amber-200/85">
+              {labels.bookSpreadStatus
+                .replace("{current}", String(spreadIndex + 1))
+                .replace("{total}", String(estimatedTotalSpreads))}
+            </span>
+            <button
+              type="button"
+              disabled={
+                loadingMore ||
+                (spreadIndex >= spreads.length - 1 && !(hasMorePages && collectionFilter === "all"))
+              }
+              onClick={() => void turnNextSpread()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-400/35 bg-black/50 px-3 text-xs font-bold text-amber-200 transition-colors hover:border-amber-300 hover:bg-amber-500/15 disabled:opacity-35"
+            >
+              {loadingMore ? labels.loadingMoreCards : `${labels.bookTurnNext} →`}
+            </button>
           </div>
         </section>
       ) : viewMode === "grid" ? (
@@ -1416,13 +1644,45 @@ export function CardCatalogGridClient({
         </div>
       )}
 
+      {/* Infinite scroll sentinel & manual load-more fallback for Grid & Table views */}
+      {viewMode !== "book" && collectionFilter === "all" && (
+        <div ref={loadMoreSentinelRef} className="flex flex-col items-center gap-2 pt-3">
+          {hasMorePages ? (
+            <button
+              type="button"
+              disabled={loadingMore}
+              onClick={() => void loadNextPage()}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-5 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25 disabled:opacity-50"
+            >
+              {loadingMore
+                ? labels.loadingMoreCards
+                : labels.loadMoreButton.replace(
+                    "{remaining}",
+                    String(Math.max(0, effectiveTotalMatches - loadedItems.length)),
+                  )}
+            </button>
+          ) : (
+            loadedItems.length > items.length && (
+              <p className="text-xs font-medium text-muted-foreground">
+                {labels.allCardsLoaded.replace("{total}", String(loadedItems.length))}
+              </p>
+            )
+          )}
+        </div>
+      )}
+
       {quickViewIndex !== null && (
         <CardQuickViewModal
           items={visibleItems}
           activeIndex={quickViewIndex}
           collection={collection}
           onCycleStatus={handleCycleStatus}
-          onNavigate={setQuickViewIndex}
+          onNavigate={(nextIdx) => {
+            setQuickViewIndex(nextIdx);
+            if (hasMorePages && collectionFilter === "all" && nextIdx >= visibleItems.length - 3) {
+              void loadNextPage();
+            }
+          }}
           onClose={() => setQuickViewIndex(null)}
           labels={labels}
         />
@@ -1430,7 +1690,7 @@ export function CardCatalogGridClient({
 
       {boosterOpen && (
         <CardBoosterModal
-          items={items}
+          items={loadedItems}
           onAddOwned={handleAddOwnedBatch}
           onClose={() => setBoosterOpen(false)}
           labels={labels}

@@ -130,7 +130,10 @@
     "setCompleteBadge": "Numbered set complete",
     "crossEditionCards": "Other official editions",
     "collectionExport": "Export",
-    "collectionImport": "Import"
+    "collectionImport": "Import",
+    "loadingMoreCards": "Loading more cards…",
+    "loadMoreButton": "Load more ({remaining} remaining)",
+    "allCardsLoaded": "All cards in this selection are loaded ({total})"
   },
   "adminCardCatalog": {
     "title": "Card catalog",

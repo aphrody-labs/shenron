@@ -130,7 +130,10 @@
     "setCompleteBadge": "連番コンプリート",
     "crossEditionCards": "他の公式シリーズ",
     "collectionExport": "書き出し",
-    "collectionImport": "読み込み"
+    "collectionImport": "読み込み",
+    "loadingMoreCards": "次のカードを読み込み中…",
+    "loadMoreButton": "さらに読み込む（残り {remaining} 枚）",
+    "allCardsLoaded": "この条件のカードをすべて表示しました（{total} 枚）"
   },
   "adminCardCatalog": {
     "title": "カードカタログ",

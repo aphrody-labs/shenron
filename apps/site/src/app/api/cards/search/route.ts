@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { NextResponse } from "next/server";
+import { cleanCardDisplayName, formatCardSetLabel } from "@/components/wiki/card-catalog-theme";
 import { assetUrl } from "@/lib/assets";
 import { searchPublicCardsQuick } from "@/lib/card-catalog";
 
@@ -18,10 +19,11 @@ export async function GET(request: Request) {
   try {
     const rows = await searchPublicCardsQuick(q, { seriesId: series, limit });
     const items = rows.map(({ card, set, series: seriesRow, valuation }) => {
-      const displayName =
+      const displayName = cleanCardDisplayName(
         locale === "ja"
           ? (card.nameJa ?? card.nameFr ?? card.name)
-          : (card.nameFr ?? card.nameJa ?? card.name);
+          : (card.nameFr ?? card.nameJa ?? card.name),
+      );
       const releaseRaw = card.releaseDate ?? set.releaseDate ?? null;
       const releaseYear = releaseRaw && /^\d{4}/.test(releaseRaw) ? releaseRaw.slice(0, 4) : null;
       const priceLabel = valuation
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
         cardNumber: card.cardNumber,
         displayName,
         seriesName: seriesRow.name,
-        setName: set.name,
+        setName: formatCardSetLabel(set.name, seriesRow.name),
         rarity: card.rarity,
         releaseYear,
         editionShort:

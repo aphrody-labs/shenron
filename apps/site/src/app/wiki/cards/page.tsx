@@ -407,6 +407,24 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             chapterSets={chapterSets}
             activeSetId={params.set}
             activeSeriesId={params.series}
+            initialPage={data.page}
+            pageCount={data.pageCount}
+            totalMatches={data.total}
+            catalogQuery={{
+              locale,
+              search: params.search,
+              series: params.series,
+              set: params.set,
+              rarity: params.rarity,
+              rarityGroup: params.rarityGroup,
+              language: params.language,
+              region: params.region,
+              year: params.year,
+              era,
+              images: params.images,
+              priced: params.priced,
+              sort,
+            }}
             labels={{
               viewBook: t("viewBook"),
               viewGrid: t("viewGrid"),
@@ -420,6 +438,9 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               collectionEmptyFilter: t("collectionEmptyFilter"),
               collectionExport: t("collectionExport"),
               collectionImport: t("collectionImport"),
+              loadingMoreCards: t("loadingMoreCards"),
+              loadMoreButton: t("loadMoreButton"),
+              allCardsLoaded: t("allCardsLoaded"),
               front: t("front"),
               back: t("back"),
               flipCard: t("flipCard"),
