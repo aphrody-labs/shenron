@@ -51,8 +51,17 @@ type Mine = {
   updatedAt: string;
 } | null;
 
+type ExternalReference = {
+  source: "IMDb";
+  score10: number;
+  score5: number;
+  votes: number;
+  imdbId?: string;
+} | null;
+
 type State = {
   summary: { average: number; count: number };
+  reference: ExternalReference;
   mine: Mine;
   comments: CommentRow[];
 };
@@ -115,6 +124,7 @@ function chargerNotes(
       const data = (await res.json()) as Partial<State>;
       const frais: State = {
         summary: data.summary ?? { average: 0, count: 0 },
+        reference: data.reference ?? null,
         mine: data.mine ?? null,
         comments: data.comments ?? [],
       };
@@ -230,6 +240,15 @@ export function EntityRatingSummary({
             {t("count", { count: summary.count })}
           </span>
         </>
+      ) : state.reference ? (
+        <>
+          <span className="rounded-full border border-yellow-400/45 bg-yellow-400/12 px-2 py-0.5 font-mono text-[11px] font-bold text-yellow-200">
+            {tc("referenceUnratedHint", { score: state.reference.score10.toFixed(1) })}
+          </span>
+          <span className="text-[0.8125rem] font-semibold text-muted-foreground group-hover:text-primary">
+            {tc("rateCta")}
+          </span>
+        </>
       ) : (
         <>
           <span className="text-primary" aria-hidden>
@@ -331,6 +350,7 @@ export function EntityRating({
       const data = (await res.json()) as Partial<State>;
       setState({
         summary: data.summary ?? { average: 0, count: 0 },
+        reference: data.reference ?? null,
         mine: data.mine ?? null,
         comments: data.comments ?? [],
       });
@@ -362,6 +382,7 @@ export function EntityRating({
       if (data.summary) {
         setState({
           summary: data.summary,
+          reference: data.reference ?? null,
           mine: data.mine ?? null,
           comments: data.comments ?? [],
         });
@@ -440,7 +461,16 @@ export function EntityRating({
               <span className="sr-only" id={`${baseId}-heading`}>
                 {t("heading")}
               </span>
-              <RatingBadge average={summary.average} count={summary.count} />
+              {summary.count === 0 && state.reference ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/45 bg-yellow-400/12 px-2.5 py-1 font-mono text-[11px] font-bold text-yellow-200">
+                  <span>{tc("imdbBadge", { score: state.reference.score10.toFixed(1) })}</span>
+                  <span className="text-yellow-200/75">
+                    ({tc("imdbVotes", { count: state.reference.votes.toLocaleString() })})
+                  </span>
+                </span>
+              ) : (
+                <RatingBadge average={summary.average} count={summary.count} />
+              )}
             </>
           ) : loadErr ? (
             <span className="text-[12px] text-red-400">{loadErr}</span>

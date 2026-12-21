@@ -146,6 +146,13 @@ export type CommunityTopSubtitle =
   | { kind: "game"; platforms: string | null }
   | { kind: "arc"; order: number | null; nameJa: string | null };
 
+export type CommunityTopReference = {
+  source: "IMDb";
+  score10: number;
+  votes: number;
+  imdbId?: string;
+};
+
 export type CommunityTopEntry = {
   rank: number;
   id: string;
@@ -155,18 +162,25 @@ export type CommunityTopEntry = {
   image: string | null;
   href: string;
   average: number;
+  /** Real DBFR community votes (`0` when this entry uses an external reference fallback). */
   count: number;
   /** Score bayésien utilisé pour le tri (exposé pour debug/tests). */
   bayes: number;
+  /** Present ONLY when `count === 0` (not yet rated by DBFR members). */
+  reference?: CommunityTopReference;
 };
 
 export type CommunityTopBoard = {
   def: CommunityTopBoardDef;
   entries: CommunityTopEntry[];
-  /** Total de notes dans ce board (tous les items notés, pas seulement top 3). */
+  /** Entries rated exclusively by DBFR members (always excludes external reference fallbacks). */
+  communityEntries?: CommunityTopEntry[];
+  /** Total de notes DBFR dans ce board (tous les items notés par la communauté). */
   totalVotes: number;
-  /** Nombre d'items ayant au moins 1 note. */
+  /** Nombre d'items ayant au moins 1 note DBFR. */
   ratedCount: number;
+  /** Nombre d'items non encore notés sur DBFR couverts par une note de référence externe. */
+  referenceCount?: number;
 };
 
 export type CommunityTopsPayload = {

@@ -6,10 +6,11 @@ import Link from "next/link";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
 import { useTranslations } from "next-intl";
 import { DragonBall } from "@aphrody/shenron-ui/toriyama";
-import type {
-  CommunityTopBoard,
-  CommunityTopEntry,
-  CommunityTopsPayload,
+import {
+  COMMUNITY_TOP_LIMIT,
+  type CommunityTopBoard,
+  type CommunityTopEntry,
+  type CommunityTopsPayload,
 } from "@/lib/community-tops";
 import type { TierlistConsensusResult } from "@/lib/tierlist-consensus";
 import type { LegendsUnit } from "@/lib/legends-data";
@@ -300,9 +301,11 @@ export function RankingsHubClient({
   techniques: RankedTechniqueRow[];
 }) {
   const tUi = useTranslations("uiInline");
+  const tc = useTranslations("communaute.classements");
   const tb = useTranslations("communaute.classements.boards");
 
   const [tab, setTab] = useState<RankingsTab>("works");
+  const [worksSourceFilter, setWorksSourceFilter] = useState<"all" | "community">("all");
   const [selectedBoardId, setSelectedBoardId] = useState<string>(
     tops.boards[0]?.def.id ?? "global",
   );
@@ -387,11 +390,14 @@ export function RankingsHubClient({
   );
 
   const filteredBoardEntries = useMemo(() => {
-    const entries = activeBoard?.entries ?? [];
+    const entries =
+      worksSourceFilter === "community"
+        ? (activeBoard?.communityEntries ?? activeBoard?.entries.filter((e) => !e.reference) ?? [])
+        : (activeBoard?.entries ?? []);
     const q = search.trim();
     if (!q) return entries;
     return entries.filter((e) => scoreGameSearch(q, e.title, entrySubtitleText(e)) >= 0);
-  }, [activeBoard, search]);
+  }, [activeBoard, search, worksSourceFilter]);
 
   const characterRaces = useMemo(() => {
     const counts = new Map<string, number>();
@@ -608,6 +614,10 @@ export function RankingsHubClient({
           <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-1">
             {tops.boards.map((board) => {
               const active = board.def.id === activeBoard.def.id;
+              const boardCount =
+                worksSourceFilter === "community"
+                  ? (board.communityEntries ?? board.entries.filter((e) => !e.reference)).length
+                  : board.entries.length;
               return (
                 <button
                   key={board.def.id}
@@ -622,29 +632,72 @@ export function RankingsHubClient({
                   <span className="font-jp text-[11px] opacity-80">{board.def.kanji}</span>
                   <span>{tb(`${board.def.id}.label`)}</span>
                   <span className="rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
-                    {board.entries.length}
+                    {boardCount}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1.5">
               <h2 className="text-xl sm:text-2xl font-black text-white">
-                {tb(`${activeBoard.def.id}.title`)}
+                {tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}
               </h2>
-              <p className="text-xs text-zinc-400">
-                {activeBoard.totalVotes.toLocaleString()} {tUi("votes_2vlw6fa")}{" "}
-                {activeBoard.ratedCount} {tUi("fiches_notees_1tt9aeu")}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+                <span>
+                  {activeBoard.totalVotes.toLocaleString()} {tUi("votes_2vlw6fa")}{" "}
+                  {activeBoard.ratedCount} {tUi("fiches_notees_1tt9aeu")}
+                </span>
+                {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter === "all" && (
+                  <>
+                    <span>·</span>
+                    <span className="inline-flex items-center rounded-full border border-yellow-400/35 bg-yellow-400/10 px-2 py-0.5 text-[10px] font-bold text-yellow-200">
+                      {tc("referenceCountLabel", {
+                        count: (activeBoard.referenceCount ?? 0).toLocaleString(),
+                      })}
+                    </span>
+                  </>
+                )}
               </p>
+              {(activeBoard.referenceCount ?? 0) > 0 && (
+                <p className="max-w-2xl text-[11px] text-zinc-400/90">{tc("referenceNote")}</p>
+              )}
             </div>
-            <Link
-              href={safeBoardHref(activeBoard)}
-              className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
-            >
-              {tUi("explorer_noter_5tha9mq")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              {(activeBoard.referenceCount ?? 0) > 0 && (
+                <div className="inline-flex rounded-xl border border-white/12 bg-zinc-950/80 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setWorksSourceFilter("all")}
+                    className={`min-h-8 rounded-lg px-3 text-[11px] font-bold transition-colors cursor-pointer ${
+                      worksSourceFilter === "all"
+                        ? "bg-amber-400 text-zinc-950"
+                        : "text-zinc-300 hover:text-white"
+                    }`}
+                  >
+                    {tc("filterAll")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWorksSourceFilter("community")}
+                    className={`min-h-8 rounded-lg px-3 text-[11px] font-bold transition-colors cursor-pointer ${
+                      worksSourceFilter === "community"
+                        ? "bg-amber-400 text-zinc-950"
+                        : "text-zinc-300 hover:text-white"
+                    }`}
+                  >
+                    {tc("filterCommunityOnly")}
+                  </button>
+                </div>
+              )}
+              <Link
+                href={safeBoardHref(activeBoard)}
+                className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
+              >
+                {tUi("explorer_noter_5tha9mq")}
+              </Link>
+            </div>
           </div>
 
           {filteredBoardEntries.length === 0 ? (
@@ -703,13 +756,24 @@ export function RankingsHubClient({
                           <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/65 bg-black/80 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg">
                             ★ {entry.average.toFixed(2)}
                           </span>
+                          {entry.reference && (
+                            <span className="absolute bottom-2 left-2.5 rounded-full border border-yellow-400/60 bg-black/85 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-yellow-300 backdrop-blur-sm shadow-md">
+                              {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
+                            </span>
+                          )}
                         </div>
                         <div className="p-3.5 sm:p-4 space-y-2">
                           <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
                             <span className="truncate">{entrySubtitleText(entry)}</span>
                             <span className="shrink-0 text-zinc-400 font-mono">
-                              {entry.count} {tUi("vote_1embaz2")}
-                              {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                              {entry.reference ? (
+                                tc("imdbVotes", { count: entry.reference.votes.toLocaleString() })
+                              ) : (
+                                <>
+                                  {entry.count} {tUi("vote_1embaz2")}
+                                  {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                                </>
+                              )}
                             </span>
                           </div>
                           <h3 className="line-clamp-2 text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
@@ -761,13 +825,26 @@ export function RankingsHubClient({
                           <div className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 transition-colors">
                             {entry.title || entrySubtitleText(entry)}
                           </div>
-                          <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-zinc-400">
                             <span className="truncate">{entrySubtitleText(entry)}</span>
                             <span>·</span>
-                            <span className="shrink-0">
-                              {entry.count} {tUi("vote_1embaz2")}
-                              {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
-                            </span>
+                            {entry.reference ? (
+                              <>
+                                <span className="shrink-0 rounded-full border border-yellow-400/40 bg-yellow-400/12 px-1.5 py-0.2 font-mono font-bold text-yellow-200">
+                                  {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
+                                </span>
+                                <span className="shrink-0">
+                                  {tc("imdbVotes", {
+                                    count: entry.reference.votes.toLocaleString(),
+                                  })}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="shrink-0">
+                                {entry.count} {tUi("vote_1embaz2")}
+                                {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                              </span>
+                            )}
                           </div>
                           <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
                             <div

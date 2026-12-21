@@ -18,14 +18,21 @@ import {
   type CommunityTopBoardDef,
   type CommunityTopEntry,
   type CommunityTopKind,
+  type CommunityTopReference,
   type CommunityTopsPayload,
 } from "@/lib/community-tops";
+import {
+  externalReferenceWeight,
+  getAllExternalReferenceRatings,
+  type ExternalRatingKind,
+} from "@/lib/external-ratings";
 
 type AggRow = {
   targetId: string;
   average: number;
   count: number;
   bayes: number;
+  reference?: CommunityTopReference;
 };
 
 async function ratingAggs(
@@ -105,6 +112,7 @@ async function loadEpisodeCandidates(aggs: Map<string, AggRow>): Promise<Episode
       average: agg.average,
       count: agg.count,
       bayes: agg.bayes,
+      ...(agg.reference ? { reference: agg.reference } : {}),
     });
   }
   return candidates;
@@ -114,12 +122,16 @@ function buildBoardFromCandidates(
   def: CommunityTopBoardDef,
   candidates: Omit<CommunityTopEntry, "rank">[],
 ): CommunityTopBoard {
-  const totalVotes = candidates.reduce((n, c) => n + c.count, 0);
+  const communityOnly = candidates.filter((c) => !c.reference);
+  const referenceOnly = candidates.filter((c) => Boolean(c.reference));
+  const totalVotes = communityOnly.reduce((n, c) => n + c.count, 0);
   return {
     def,
     entries: rankEntries(candidates),
+    communityEntries: rankEntries(communityOnly),
     totalVotes,
-    ratedCount: candidates.length,
+    ratedCount: communityOnly.length,
+    referenceCount: referenceOnly.length,
   };
 }
 
@@ -153,6 +165,7 @@ async function loadMovieCandidates(
       average: agg.average,
       count: agg.count,
       bayes: agg.bayes,
+      ...(agg.reference ? { reference: agg.reference } : {}),
     });
   }
   return candidates;
@@ -188,6 +201,7 @@ async function loadGameCandidates(
       average: agg.average,
       count: agg.count,
       bayes: agg.bayes,
+      ...(agg.reference ? { reference: agg.reference } : {}),
     });
   }
   return candidates;
@@ -223,6 +237,7 @@ async function loadArcCandidates(
       average: agg.average,
       count: agg.count,
       bayes: agg.bayes,
+      ...(agg.reference ? { reference: agg.reference } : {}),
     });
   }
   return candidates;
@@ -234,23 +249,63 @@ function withMinVotes(aggs: Map<string, AggRow>, min: number): Map<string, AggRo
   return new Map([...aggs].filter(([, agg]) => agg.count >= min));
 }
 
-async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayload> {
-  try {
-    const [epAggs, movieAggs, gameAggs, arcAggs] = (
-      await Promise.all([
-        ratingAggs("episode"),
-        ratingAggs("movie"),
-        ratingAggs("game"),
-        ratingAggs("arc"),
-      ])
-    ).map((aggs) => withMinVotes(aggs, minEntryVotes));
+/**
+ * Supplement ONLY unrated entries (`!aggs.has(id)`) with verified external reference ratings
+ * (IMDb dataset). Existing community ratings in `site_ratings` are NEVER overwritten or modified.
+ */
+function mergeExternalFallbacks(
+  kind: ExternalRatingKind,
+  communityAggs: Map<string, AggRow>,
+): Map<string, AggRow> {
+  const merged = new Map(communityAggs);
+  const refs = getAllExternalReferenceRatings(kind);
+  for (const [targetId, ref] of Object.entries(refs)) {
+    if (merged.has(targetId)) continue;
+    const weight = externalReferenceWeight(ref.votes);
+    merged.set(targetId, {
+      targetId,
+      average: ref.score5,
+      count: 0,
+      bayes: bayesianScore(ref.score5, weight),
+      reference: {
+        source: ref.source,
+        score10: ref.score10,
+        votes: ref.votes,
+        ...(ref.imdbId ? { imdbId: ref.imdbId } : {}),
+      },
+    });
+  }
+  return merged;
+}
 
-    const [epCandidates, movieCandidates, gameCandidates, arcCandidates] = await Promise.all([
-      loadEpisodeCandidates(epAggs!),
-      loadMovieCandidates(movieAggs!),
-      loadGameCandidates(gameAggs!),
-      loadArcCandidates(arcAggs!),
-    ]);
+async function loadCommunityTops(
+  minEntryVotes = 0,
+  includeExternalFallback = true,
+): Promise<CommunityTopsPayload> {
+  try {
+    // Run Hyperdrive queries sequentially (never concurrent Promise.all on one pg client).
+    const rawEpAggs = withMinVotes(await ratingAggs("episode"), minEntryVotes);
+    const rawMovieAggs = withMinVotes(await ratingAggs("movie"), minEntryVotes);
+    const rawGameAggs = withMinVotes(await ratingAggs("game"), minEntryVotes);
+    const rawArcAggs = withMinVotes(await ratingAggs("arc"), minEntryVotes);
+
+    const epAggs = includeExternalFallback
+      ? mergeExternalFallbacks("episode", rawEpAggs)
+      : rawEpAggs;
+    const movieAggs = includeExternalFallback
+      ? mergeExternalFallbacks("movie", rawMovieAggs)
+      : rawMovieAggs;
+    const gameAggs = includeExternalFallback
+      ? mergeExternalFallbacks("game", rawGameAggs)
+      : rawGameAggs;
+    const arcAggs = includeExternalFallback
+      ? mergeExternalFallbacks("arc", rawArcAggs)
+      : rawArcAggs;
+
+    const epCandidates = await loadEpisodeCandidates(epAggs);
+    const movieCandidates = await loadMovieCandidates(movieAggs);
+    const gameCandidates = await loadGameCandidates(gameAggs);
+    const arcCandidates = await loadArcCandidates(arcAggs);
 
     const allGlobalCandidates: Omit<CommunityTopEntry, "rank">[] = [
       ...epCandidates.map(({ series: _series, ...rest }) => rest),
@@ -279,7 +334,7 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
       return buildBoardFromCandidates(def, arcCandidates);
     });
 
-    const globalVotes = allGlobalCandidates.reduce((n, c) => n + c.count, 0);
+    const globalVotes = allGlobalCandidates.reduce((n, c) => n + (c.reference ? 0 : c.count), 0);
     return {
       boards,
       globalVotes,
@@ -291,8 +346,10 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
       boards: COMMUNITY_TOP_BOARDS.map((def) => ({
         def,
         entries: [],
+        communityEntries: [],
         totalVotes: 0,
         ratedCount: 0,
+        referenceCount: 0,
       })),
       globalVotes: 0,
       generatedAt: new Date().toISOString(),
@@ -317,10 +374,14 @@ async function loadCommunityTops(minEntryVotes = 0): Promise<CommunityTopsPayloa
  *
  * Ne throw jamais.
  */
-export const getCommunityTops = unstable_cache(loadCommunityTops, ["community-tops-v4"], {
-  revalidate: 300,
-  tags: ["community-tops"],
-});
+export const getCommunityTops = unstable_cache(
+  () => loadCommunityTops(0, true),
+  ["community-tops-v5"],
+  {
+    revalidate: 300,
+    tags: ["community-tops"],
+  },
+);
 
 /**
  * Rang podium d'une fiche (si elle est dans le top 3 d'un board).
@@ -336,7 +397,7 @@ export async function getCommunityRankFor(
 
   for (const board of data.boards) {
     if (board.def.kind !== kind) continue;
-    const entry = board.entries.find((e) => e.id === id);
+    const entry = board.entries.find((e) => e.id === id && !e.reference);
     if (!entry || entry.rank > 3) continue;
     const info: CommunityRankInfo = {
       rank: entry.rank as 1 | 2 | 3,
@@ -356,7 +417,7 @@ export async function getCommunityRankFor(
  * `/rankings` keeps `getCommunityTops` and every vote.
  */
 export const getHomeCommunityTops = unstable_cache(
-  () => loadCommunityTops(HOME_TOPS_MIN_ENTRY_VOTES),
+  () => loadCommunityTops(HOME_TOPS_MIN_ENTRY_VOTES, false),
   ["community-tops-home-v3"],
   { revalidate: 300, tags: ["community-tops"] },
 );

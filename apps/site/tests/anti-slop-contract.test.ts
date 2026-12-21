@@ -1377,5 +1377,27 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(uiDatabookReader).toContain("initialPage?: number");
     expect(uiDatabookReader).toContain("m3-reader-viewport");
+
+    // External reference ratings (IMDb) guards:
+    // (1) community votes always take exclusive precedence over IMDb fallbacks;
+    // (2) fallback entries always keep `count: 0` (never fabricated community votes);
+    // (3) RankingsHubClient interpolates `{ limit: COMMUNITY_TOP_LIMIT }` in board titles.
+    const communityTopsDataSrc = readFileSync(
+      join(SITE_SRC, "lib", "community-tops-data.ts"),
+      "utf8",
+    );
+    expect(communityTopsDataSrc).toContain("if (merged.has(targetId)) continue;");
+    expect(communityTopsDataSrc).toContain("count: 0,");
+    const ratingsLibSrc = readFileSync(join(SITE_SRC, "lib", "ratings.ts"), "utf8");
+    expect(ratingsLibSrc).toContain(
+      "summary.count === 0 ? getExternalReferenceRating(targetType, targetId) : null",
+    );
+    const rankingsHubSrc = readFileSync(
+      join(SITE_SRC, "components", "ratings", "RankingsHubClient.tsx"),
+      "utf8",
+    );
+    expect(rankingsHubSrc).toContain(
+      "tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })",
+    );
   });
 });

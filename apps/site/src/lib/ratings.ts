@@ -21,6 +21,7 @@ import type { RatingSummaryBase as RatingSummary } from "@aphrody/shenron-api/co
 export { RATING_COMMENT_MAX, isRatingTargetType, type RatingTargetType } from "@/lib/ratings-rules";
 
 import { RATING_COMMENT_MAX, clampScore } from "@/lib/ratings-rules";
+import { getExternalReferenceRating, type ExternalReferenceRating } from "@/lib/external-ratings";
 
 export type { RatingSummary };
 
@@ -47,6 +48,8 @@ type UserRating = {
 
 export type RatingState = {
   summary: RatingSummary;
+  /** Verified external reference rating (e.g. IMDb), returned ONLY when `summary.count === 0`. */
+  reference: ExternalReferenceRating | null;
   mine: UserRating | null;
   comments: RatingComment[];
 };
@@ -212,12 +215,11 @@ export async function getRatingState(
   targetId: string,
   userId: string | null,
 ): Promise<RatingState> {
-  const [summary, mine, comments] = await Promise.all([
-    getRatingSummary(targetType, targetId),
-    userId ? getUserRating(targetType, targetId, userId) : Promise.resolve(null),
-    listRatingComments(targetType, targetId),
-  ]);
-  return { summary, mine, comments };
+  const summary = await getRatingSummary(targetType, targetId);
+  const mine = userId ? await getUserRating(targetType, targetId, userId) : null;
+  const comments = await listRatingComments(targetType, targetId);
+  const reference = summary.count === 0 ? getExternalReferenceRating(targetType, targetId) : null;
+  return { summary, reference, mine, comments };
 }
 
 /**
