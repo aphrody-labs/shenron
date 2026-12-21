@@ -1399,5 +1399,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(rankingsHubSrc).toContain(
       "tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })",
     );
+    expect(rankingsHubSrc).toContain("/api/rankings/works?board=");
+    expect(rankingsHubSrc).toContain("`${entry.subtitle.kind}:${entry.id}`");
   });
 });

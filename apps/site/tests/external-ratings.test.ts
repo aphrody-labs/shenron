@@ -89,4 +89,18 @@ describe("strict precedence contract in community-tops-data and ratings", () => 
       "const reference = summary.count === 0 ? getExternalReferenceRating(targetType, targetId) : null;",
     );
   });
+
+  test("full rankings API route and client loader expose unclipped board entries", async () => {
+    const routeSrc = await Bun.file(
+      new URL("../src/app/api/rankings/works/route.ts", import.meta.url),
+    ).text();
+    expect(routeSrc).toContain("getCommunityBoardFull");
+    expect(routeSrc).toContain("invalid_board");
+
+    const hubSrc = await Bun.file(
+      new URL("../src/components/ratings/RankingsHubClient.tsx", import.meta.url),
+    ).text();
+    expect(hubSrc).toContain("/api/rankings/works?board=");
+    expect(hubSrc).toContain("`${entry.subtitle.kind}:${entry.id}`");
+  });
 });

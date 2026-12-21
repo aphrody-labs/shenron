@@ -13,9 +13,12 @@ import {
   COMMUNITY_TOP_BOARDS,
   COMMUNITY_TOP_LIMIT,
   bayesianScore,
+  boardById,
+  type CommunityBoardFullPayload,
   type CommunityRankInfo,
   type CommunityTopBoard,
   type CommunityTopBoardDef,
+  type CommunityTopBoardId,
   type CommunityTopEntry,
   type CommunityTopKind,
   type CommunityTopReference,
@@ -63,7 +66,7 @@ async function ratingAggs(
   return map;
 }
 
-function rankEntries(candidates: Omit<CommunityTopEntry, "rank">[]): CommunityTopEntry[] {
+function rankAllEntries(candidates: Omit<CommunityTopEntry, "rank">[]): CommunityTopEntry[] {
   return candidates
     .slice()
     .toSorted((a, b) => {
@@ -72,8 +75,11 @@ function rankEntries(candidates: Omit<CommunityTopEntry, "rank">[]): CommunityTo
       if (b.average !== a.average) return b.average - a.average;
       return a.title.localeCompare(b.title, "fr");
     })
-    .slice(0, COMMUNITY_TOP_LIMIT)
     .map((e, i) => ({ ...e, rank: i + 1 }));
+}
+
+function rankEntries(candidates: Omit<CommunityTopEntry, "rank">[]): CommunityTopEntry[] {
+  return rankAllEntries(candidates).slice(0, COMMUNITY_TOP_LIMIT);
 }
 
 type EpisodeCandidate = Omit<CommunityTopEntry, "rank"> & { series: string };
@@ -421,3 +427,102 @@ export const getHomeCommunityTops = unstable_cache(
   ["community-tops-home-v3"],
   { revalidate: 300, tags: ["community-tops"] },
 );
+
+type AllRankedWorksSnapshot = {
+  episodes: EpisodeCandidate[];
+  movies: Omit<CommunityTopEntry, "rank">[];
+  games: Omit<CommunityTopEntry, "rank">[];
+  arcs: Omit<CommunityTopEntry, "rank">[];
+  generatedAt: string;
+};
+
+/**
+ * Loads all rated works (DBFR community ratings + verified IMDb fallback for unrated items)
+ * once without board duplication so `unstable_cache` stays compact (~215 KB).
+ */
+async function loadAllRankedWorks(): Promise<AllRankedWorksSnapshot> {
+  try {
+    const rawEpAggs = await ratingAggs("episode");
+    const rawMovieAggs = await ratingAggs("movie");
+    const rawGameAggs = await ratingAggs("game");
+    const rawArcAggs = await ratingAggs("arc");
+
+    const epAggs = mergeExternalFallbacks("episode", rawEpAggs);
+    const movieAggs = mergeExternalFallbacks("movie", rawMovieAggs);
+    const gameAggs = mergeExternalFallbacks("game", rawGameAggs);
+    const arcAggs = mergeExternalFallbacks("arc", rawArcAggs);
+
+    const episodes = await loadEpisodeCandidates(epAggs);
+    const movies = await loadMovieCandidates(movieAggs);
+    const games = await loadGameCandidates(gameAggs);
+    const arcs = await loadArcCandidates(arcAggs);
+
+    return {
+      episodes,
+      movies,
+      games,
+      arcs,
+      generatedAt: new Date().toISOString(),
+    };
+  } catch (e) {
+    console.error("[community-tops] full works load failed:", e);
+    return {
+      episodes: [],
+      movies: [],
+      games: [],
+      arcs: [],
+      generatedAt: new Date().toISOString(),
+    };
+  }
+}
+
+const getAllRankedWorks = unstable_cache(() => loadAllRankedWorks(), ["community-tops-all-v1"], {
+  revalidate: 300,
+  tags: ["community-tops"],
+});
+
+/**
+ * Returns the complete, unclipped ranking for a single `/rankings` works board,
+ * including both DBFR + IMDb reference entries and the strict DBFR-only slice.
+ */
+export async function getCommunityBoardFull(
+  boardId: CommunityTopBoardId,
+): Promise<CommunityBoardFullPayload> {
+  const def = boardById(boardId) ?? COMMUNITY_TOP_BOARDS[0];
+  const snap = await getAllRankedWorks();
+
+  let candidates: Omit<CommunityTopEntry, "rank">[];
+  if (def.kind === "global") {
+    candidates = [
+      ...snap.episodes.map(({ series: _series, ...rest }) => rest),
+      ...snap.movies,
+      ...snap.games,
+      ...snap.arcs,
+    ];
+  } else if (def.kind === "episode") {
+    const seriesSet = new Set(def.series);
+    candidates = snap.episodes
+      .filter((c) => seriesSet.has(c.series))
+      .map(({ series: _series, ...rest }) => rest);
+  } else if (def.kind === "movie") {
+    candidates = snap.movies;
+  } else if (def.kind === "game") {
+    candidates = snap.games;
+  } else {
+    candidates = snap.arcs;
+  }
+
+  const communityOnly = candidates.filter((c) => !c.reference);
+  const referenceOnly = candidates.filter((c) => Boolean(c.reference));
+  const totalVotes = communityOnly.reduce((n, c) => n + c.count, 0);
+
+  return {
+    boardId: def.id,
+    entries: rankAllEntries(candidates),
+    communityEntries: rankAllEntries(communityOnly),
+    totalVotes,
+    ratedCount: communityOnly.length,
+    referenceCount: referenceOnly.length,
+    generatedAt: snap.generatedAt,
+  };
+}

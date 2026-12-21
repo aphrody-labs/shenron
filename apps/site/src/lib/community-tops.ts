@@ -13,7 +13,7 @@ const COMMUNITY_TOP_PRIOR_MEAN = 3.5;
 export type CommunityTopKind = "episode" | "movie" | "game" | "arc";
 export type CommunityTopBoardKind = CommunityTopKind | "global";
 
-type CommunityTopBoardId =
+export type CommunityTopBoardId =
   | "global"
   | "episodes-db"
   | "episodes-dbz"
@@ -187,6 +187,17 @@ export type CommunityTopsPayload = {
   boards: CommunityTopBoard[];
   /** Notes totales sur le site (tous types confondus dans les boards). */
   globalVotes: number;
+  generatedAt: string;
+};
+
+/** Full unclipped ranking payload for a single board (`GET /api/rankings/works`). */
+export type CommunityBoardFullPayload = {
+  boardId: CommunityTopBoardId;
+  entries: CommunityTopEntry[];
+  communityEntries: CommunityTopEntry[];
+  totalVotes: number;
+  ratedCount: number;
+  referenceCount: number;
   generatedAt: string;
 };
 

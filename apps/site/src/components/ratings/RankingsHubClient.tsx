@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import {
   COMMUNITY_TOP_LIMIT,
+  type CommunityBoardFullPayload,
   type CommunityTopBoard,
   type CommunityTopEntry,
   type CommunityTopsPayload,
@@ -57,6 +58,19 @@ export interface RankedTechniqueRow {
 }
 
 type RankingsTab = "works" | "characters" | "techniques" | "meta" | "exam";
+type WorksSort = "rank" | "best" | "lowest" | "votes" | "chrono";
+
+const WORKS_PAGE_STEP = 50;
+
+function entryChronoOrder(entry: CommunityTopEntry): number {
+  if (entry.subtitle.kind === "episode") return entry.subtitle.number ?? Number.MAX_SAFE_INTEGER;
+  if (entry.subtitle.kind === "arc") return entry.subtitle.order ?? Number.MAX_SAFE_INTEGER;
+  return entry.rank;
+}
+
+function entryTotalVotes(entry: CommunityTopEntry): number {
+  return entry.reference ? entry.reference.votes : entry.count;
+}
 
 const TAB_THEMES: Record<
   RankingsTab,
@@ -306,6 +320,10 @@ export function RankingsHubClient({
 
   const [tab, setTab] = useState<RankingsTab>("works");
   const [worksSourceFilter, setWorksSourceFilter] = useState<"all" | "community">("all");
+  const [worksSort, setWorksSort] = useState<WorksSort>("rank");
+  const [worksVisibleLimit, setWorksVisibleLimit] = useState<number>(WORKS_PAGE_STEP);
+  const [fullBoards, setFullBoards] = useState<Record<string, CommunityBoardFullPayload>>({});
+  const [failedFullBoards, setFailedFullBoards] = useState<Record<string, boolean>>({});
   const [selectedBoardId, setSelectedBoardId] = useState<string>(
     tops.boards[0]?.def.id ?? "global",
   );
@@ -389,15 +407,82 @@ export function RankingsHubClient({
     [tops.boards, selectedBoardId],
   );
 
+  const activeBoardId = activeBoard?.def.id;
+  const activeFullBoard = activeBoardId ? fullBoards[activeBoardId] : undefined;
+  const isLoadingFullBoard =
+    tab === "works" &&
+    Boolean(activeBoardId) &&
+    !activeFullBoard &&
+    !failedFullBoards[activeBoardId ?? ""];
+
+  useEffect(() => {
+    if (tab !== "works" || !activeBoardId) return;
+    if (fullBoards[activeBoardId] || failedFullBoards[activeBoardId]) return;
+    let active = true;
+    void fetch(`/api/rankings/works?board=${encodeURIComponent(activeBoardId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: (CommunityBoardFullPayload & { ok?: boolean }) | null) => {
+        if (!active) return undefined;
+        if (data?.ok && Array.isArray(data.entries)) {
+          setFullBoards((prev) => ({ ...prev, [activeBoardId]: data }));
+        } else {
+          setFailedFullBoards((prev) => ({ ...prev, [activeBoardId]: true }));
+        }
+        return undefined;
+      })
+      .catch(() => {
+        if (!active) return undefined;
+        setFailedFullBoards((prev) => ({ ...prev, [activeBoardId]: true }));
+        return undefined;
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, activeBoardId, fullBoards, failedFullBoards]);
+
+  const supportsChronoSort = activeBoard?.def.kind === "episode" || activeBoard?.def.kind === "arc";
+  const effectiveWorksSort: WorksSort =
+    worksSort === "chrono" && !supportsChronoSort ? "rank" : worksSort;
+
   const filteredBoardEntries = useMemo(() => {
-    const entries =
+    const baseEntries =
       worksSourceFilter === "community"
-        ? (activeBoard?.communityEntries ?? activeBoard?.entries.filter((e) => !e.reference) ?? [])
-        : (activeBoard?.entries ?? []);
+        ? (activeFullBoard?.communityEntries ??
+          activeBoard?.communityEntries ??
+          activeBoard?.entries.filter((e) => !e.reference) ??
+          [])
+        : (activeFullBoard?.entries ?? activeBoard?.entries ?? []);
     const q = search.trim();
-    if (!q) return entries;
-    return entries.filter((e) => scoreGameSearch(q, e.title, entrySubtitleText(e)) >= 0);
-  }, [activeBoard, search, worksSourceFilter]);
+    const matched = q
+      ? baseEntries.filter((e) => scoreGameSearch(q, e.title, entrySubtitleText(e)) >= 0)
+      : baseEntries;
+
+    if (effectiveWorksSort === "rank") return matched;
+    return matched.toSorted((a, b) => {
+      if (effectiveWorksSort === "best") {
+        return b.average - a.average || entryTotalVotes(b) - entryTotalVotes(a) || a.rank - b.rank;
+      }
+      if (effectiveWorksSort === "lowest") {
+        return a.average - b.average || entryTotalVotes(b) - entryTotalVotes(a) || a.rank - b.rank;
+      }
+      if (effectiveWorksSort === "votes") {
+        return entryTotalVotes(b) - entryTotalVotes(a) || b.average - a.average || a.rank - b.rank;
+      }
+      return entryChronoOrder(a) - entryChronoOrder(b) || a.rank - b.rank;
+    });
+  }, [activeBoard, activeFullBoard, search, worksSourceFilter, effectiveWorksSort]);
+
+  const showWorksPodium =
+    (effectiveWorksSort === "rank" || effectiveWorksSort === "best") &&
+    filteredBoardEntries.length > 0;
+  const visibleWorksEntries = useMemo(
+    () => filteredBoardEntries.slice(0, worksVisibleLimit),
+    [filteredBoardEntries, worksVisibleLimit],
+  );
+  const worksListEntries = useMemo(
+    () => (showWorksPodium ? visibleWorksEntries.slice(3) : visibleWorksEntries),
+    [showWorksPodium, visibleWorksEntries],
+  );
 
   const characterRaces = useMemo(() => {
     const counts = new Map<string, number>();
@@ -586,8 +671,8 @@ export function RankingsHubClient({
           {(
             [
               { id: "works", label: "Œuvres & TV" },
-              { id: "characters", label: "Personnages 🔥" },
-              { id: "techniques", label: "Techniques ⚡" },
+              { id: "characters", label: "Personnages" },
+              { id: "techniques", label: "Techniques" },
               { id: "meta", label: "Méta Legends & Dokkan" },
               { id: "exam", label: "Matières Examen" },
             ] as const
@@ -596,7 +681,7 @@ export function RankingsHubClient({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`shrink-0 min-h-10 rounded-xl px-4 text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap min-h-10 rounded-xl px-4 text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer ${
                 tab === t.id
                   ? TAB_THEMES[t.id].pillActive
                   : "border border-white/15 bg-black/35 text-zinc-200 hover:border-white/35 hover:bg-white/10"
@@ -608,96 +693,123 @@ export function RankingsHubClient({
         </div>
       </section>
 
-      {/* TAB 1: ŒUVRES & TV — PODIUM 3D ÉTAGÉ 16:9 */}
+      {/* TAB 1: ŒUVRES & TV — PODIUM 3D ÉTAGÉ 16:9 + CLASSEMENT COMPLET */}
       {tab === "works" && activeBoard && (
         <section className="space-y-6">
-          <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-1">
+          {/* Category Pill Rail */}
+          <div className="flex overflow-x-auto no-scrollbar gap-2 pb-1">
             {tops.boards.map((board) => {
               const active = board.def.id === activeBoard.def.id;
               const boardCount =
                 worksSourceFilter === "community"
-                  ? (board.communityEntries ?? board.entries.filter((e) => !e.reference)).length
-                  : board.entries.length;
+                  ? board.ratedCount
+                  : board.ratedCount + (board.referenceCount ?? 0) || board.entries.length;
               return (
                 <button
                   key={board.def.id}
                   type="button"
-                  onClick={() => setSelectedBoardId(board.def.id)}
-                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                  onClick={() => {
+                    setSelectedBoardId(board.def.id);
+                    setWorksVisibleLimit(WORKS_PAGE_STEP);
+                    if (
+                      worksSort === "chrono" &&
+                      board.def.kind !== "episode" &&
+                      board.def.kind !== "arc"
+                    ) {
+                      setWorksSort("rank");
+                    }
+                  }}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
                     active
-                      ? "border-amber-400 bg-amber-400/20 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,0.35)]"
-                      : "border-white/12 bg-zinc-950/70 text-zinc-300 hover:border-white/30 hover:text-white"
+                      ? "border-amber-400/90 bg-gradient-to-r from-amber-400/20 to-orange-500/15 text-amber-50 shadow-[0_0_20px_rgba(251,191,36,0.28)]"
+                      : "border-white/10 bg-zinc-950/75 text-zinc-300 hover:border-white/25 hover:bg-zinc-900/80 hover:text-white"
                   }`}
                 >
-                  <span className="font-jp text-[11px] opacity-80">{board.def.kanji}</span>
+                  <span
+                    aria-hidden
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: board.def.accent }}
+                  />
                   <span>{tb(`${board.def.id}.label`)}</span>
-                  <span className="rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
-                    {boardCount}
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                      active ? "bg-amber-400/25 text-amber-100" : "bg-white/8 text-zinc-400"
+                    }`}
+                  >
+                    {boardCount.toLocaleString()}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1.5">
-              <h2 className="text-xl sm:text-2xl font-black text-white">
-                {tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}
-              </h2>
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
-                <span>
-                  {activeBoard.totalVotes.toLocaleString()} {tUi("votes_2vlw6fa")}{" "}
-                  {activeBoard.ratedCount} {tUi("fiches_notees_1tt9aeu")}
-                </span>
-                {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter === "all" && (
-                  <>
-                    <span>·</span>
-                    <span className="inline-flex items-center rounded-full border border-yellow-400/35 bg-yellow-400/10 px-2 py-0.5 text-[10px] font-bold text-yellow-200">
+          {/* Board Header Glass Panel */}
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-900/85 via-zinc-950/90 to-black/85 p-4 sm:p-5 shadow-[0_14px_40px_rgba(0,0,0,0.45)] space-y-3.5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-1.5">
+                <h2 className="font-display text-xl sm:text-2xl font-black tracking-tight text-white">
+                  {tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}
+                </h2>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 font-semibold text-amber-100 tabular-nums">
+                    {activeBoard.totalVotes.toLocaleString()} {tUi("votes_2vlw6fa")}{" "}
+                    {activeBoard.ratedCount} {tUi("fiches_notees_1tt9aeu")}
+                  </span>
+                  {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter === "all" && (
+                    <span className="inline-flex items-center rounded-full border border-[#f5c518]/45 bg-[#f5c518]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#f5c518] tabular-nums">
                       {tc("referenceCountLabel", {
                         count: (activeBoard.referenceCount ?? 0).toLocaleString(),
                       })}
                     </span>
-                  </>
-                )}
-              </p>
-              {(activeBoard.referenceCount ?? 0) > 0 && (
-                <p className="max-w-2xl text-[11px] text-zinc-400/90">{tc("referenceNote")}</p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {(activeBoard.referenceCount ?? 0) > 0 && (
-                <div className="inline-flex rounded-xl border border-white/12 bg-zinc-950/80 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setWorksSourceFilter("all")}
-                    className={`min-h-8 rounded-lg px-3 text-[11px] font-bold transition-colors cursor-pointer ${
-                      worksSourceFilter === "all"
-                        ? "bg-amber-400 text-zinc-950"
-                        : "text-zinc-300 hover:text-white"
-                    }`}
-                  >
-                    {tc("filterAll")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWorksSourceFilter("community")}
-                    className={`min-h-8 rounded-lg px-3 text-[11px] font-bold transition-colors cursor-pointer ${
-                      worksSourceFilter === "community"
-                        ? "bg-amber-400 text-zinc-950"
-                        : "text-zinc-300 hover:text-white"
-                    }`}
-                  >
-                    {tc("filterCommunityOnly")}
-                  </button>
+                  )}
                 </div>
-              )}
-              <Link
-                href={safeBoardHref(activeBoard)}
-                className="inline-flex min-h-10 items-center rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
-              >
-                {tUi("explorer_noter_5tha9mq")}
-              </Link>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {(activeBoard.referenceCount ?? 0) > 0 && (
+                  <div className="inline-flex rounded-xl border border-white/12 bg-black/60 p-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorksSourceFilter("all");
+                        setWorksVisibleLimit(WORKS_PAGE_STEP);
+                      }}
+                      className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-all cursor-pointer ${
+                        worksSourceFilter === "all"
+                          ? "bg-amber-400 text-zinc-950 shadow-sm"
+                          : "text-zinc-300 hover:text-white"
+                      }`}
+                    >
+                      {tc("filterAll")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorksSourceFilter("community");
+                        setWorksVisibleLimit(WORKS_PAGE_STEP);
+                      }}
+                      className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-all cursor-pointer ${
+                        worksSourceFilter === "community"
+                          ? "bg-amber-400 text-zinc-950 shadow-sm"
+                          : "text-zinc-300 hover:text-white"
+                      }`}
+                    >
+                      {tc("filterCommunityOnly")}
+                    </button>
+                  </div>
+                )}
+                <Link
+                  href={safeBoardHref(activeBoard)}
+                  className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
+                >
+                  {tUi("explorer_noter_5tha9mq")}
+                </Link>
+              </div>
             </div>
+            {(activeBoard.referenceCount ?? 0) > 0 && (
+              <p className="border-t border-white/8 pt-3 text-xs text-zinc-400 leading-relaxed">
+                {tc("referenceNote")}
+              </p>
+            )}
           </div>
 
           {filteredBoardEntries.length === 0 ? (
@@ -715,152 +827,281 @@ export function RankingsHubClient({
           ) : (
             <>
               {/* 3D STAGED OLYMPIC PODIUM */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-2">
-                {filteredBoardEntries.slice(0, 3).map((entry, idx) => {
-                  const pos = (idx + 1) as 1 | 2 | 3;
-                  const st = PODIUM_STYLES[pos];
-                  const orderClass =
-                    pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
-                  const pct = Math.min(100, Math.round((entry.average / 5) * 100));
+              {showWorksPodium && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-2">
+                  {visibleWorksEntries.slice(0, 3).map((entry, idx) => {
+                    const pos = (idx + 1) as 1 | 2 | 3;
+                    const st = PODIUM_STYLES[pos];
+                    const orderClass =
+                      pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
+                    const pct = Math.min(100, Math.round((entry.average / 5) * 100));
 
-                  return (
-                    <div key={entry.id} className={`relative flex flex-col ${orderClass}`}>
-                      {pos === 1 && (
-                        <div
-                          aria-hidden
-                          className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-amber-400/15 blur-xl"
-                        />
-                      )}
-                      <Link
-                        href={entry.href}
-                        className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b transition-all duration-200 hover:-translate-y-1 ${st.cardBg} ${st.ring}`}
+                    return (
+                      <div
+                        key={`${entry.subtitle.kind}:${entry.id}`}
+                        className={`relative flex flex-col ${orderClass}`}
                       >
-                        <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
-                          {entry.image ? (
-                            <img
-                              src={assetUrl(entry.image)}
-                              alt={entry.title || entrySubtitleText(entry)}
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        {pos === 1 && (
+                          <div
+                            aria-hidden
+                            className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-amber-400/18 blur-xl"
+                          />
+                        )}
+                        <Link
+                          href={entry.href}
+                          className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b transition-all duration-200 hover:-translate-y-1 ${st.cardBg} ${st.ring}`}
+                        >
+                          <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+                            {entry.image ? (
+                              <img
+                                src={assetUrl(entry.image)}
+                                alt={entry.title || entrySubtitleText(entry)}
+                                loading="lazy"
+                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-950 px-4 text-center">
+                                <span className="font-display text-2xl font-black text-amber-300/80">
+                                  #{entry.rank}
+                                </span>
+                                <span className="text-xs font-bold text-zinc-300 line-clamp-1">
+                                  {entrySubtitleText(entry)}
+                                </span>
+                              </div>
+                            )}
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/35 to-transparent"
                             />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-zinc-950 text-xs font-bold text-zinc-500">
+                            <span
+                              className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${st.badge}`}
+                            >
+                              {st.label}
+                            </span>
+                            <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/65 bg-black/85 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg tabular-nums">
+                              ★ {entry.average.toFixed(2)}
+                            </span>
+                            {entry.reference && (
+                              <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[10px] font-black text-zinc-950 shadow-md tabular-nums">
+                                {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-4 space-y-2.5">
+                            <h3 className="line-clamp-2 min-h-[2.5rem] text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
+                              {entry.title || entrySubtitleText(entry)}
+                            </h3>
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="truncate font-semibold text-amber-300/90">
+                                {entrySubtitleText(entry)}
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px] font-semibold text-zinc-400 tabular-nums">
+                                {entry.reference ? (
+                                  tc("imdbVotes", { count: entry.reference.votes.toLocaleString() })
+                                ) : (
+                                  <>
+                                    {entry.count} {tUi("vote_1embaz2")}
+                                    {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                              <div
+                                className={`h-full rounded-full ${st.bar}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </Link>
+                        {/* Engraved 3D Pedestal Step (desktop) */}
+                        <div
+                          className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-lg font-black tracking-widest ${st.pedestal}`}
+                        >
+                          #{pos}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* FULL RANKING CONTROLS & COMPLETE LIST */}
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-zinc-950/85 px-4 py-3 backdrop-blur-md">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="font-display text-sm sm:text-base font-black text-white">
+                      {tc("fullListHeading", {
+                        count: filteredBoardEntries.length.toLocaleString(),
+                      })}
+                    </h3>
+                    {isLoadingFullBoard && (
+                      <span className="animate-pulse rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                        {tc("loadingAllWorks")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                      {tc("sortLabel")}
+                    </span>
+                    {(
+                      [
+                        { id: "rank", label: tc("sortRank") },
+                        { id: "best", label: tc("sortBest") },
+                        { id: "lowest", label: tc("sortLowest") },
+                        { id: "votes", label: tc("sortVotes") },
+                        ...(supportsChronoSort ? [{ id: "chrono", label: tc("sortChrono") }] : []),
+                      ] as { id: WorksSort; label: string }[]
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setWorksSort(opt.id);
+                          setWorksVisibleLimit(WORKS_PAGE_STEP);
+                        }}
+                        className={`whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+                          effectiveWorksSort === opt.id
+                            ? "border-amber-400 bg-amber-400/20 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.2)]"
+                            : "border-white/10 bg-black/50 text-zinc-300 hover:border-white/25 hover:text-white"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {worksListEntries.length > 0 && (
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                    {worksListEntries.map((entry) => {
+                      const pct = Math.min(100, Math.round((entry.average / 5) * 100));
+                      const rankTone =
+                        entry.rank <= 10
+                          ? "border-amber-400/45 bg-amber-400/12 text-amber-200"
+                          : entry.rank <= 50
+                            ? "border-white/15 bg-white/6 text-zinc-200"
+                            : "border-white/10 bg-black/60 text-zinc-400";
+                      return (
+                        <Link
+                          key={`${entry.subtitle.kind}:${entry.id}`}
+                          href={entry.href}
+                          className="group flex items-center gap-3.5 rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-950/90 via-zinc-950/80 to-zinc-900/60 p-3 hover:border-amber-400/50 hover:from-zinc-900/95 hover:to-zinc-900/80 transition-all"
+                        >
+                          <span
+                            className={`flex h-10 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-black tabular-nums ${rankTone}`}
+                          >
+                            #{entry.rank}
+                          </span>
+                          <div className="relative h-14 w-24 sm:h-16 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-white/12 bg-zinc-900">
+                            {entry.image ? (
+                              <img
+                                src={assetUrl(entry.image)}
+                                alt=""
+                                loading="lazy"
+                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-950 px-1.5 text-center font-mono text-[10px] font-black text-amber-200/85">
+                                {entrySubtitleText(entry)}
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 transition-colors">
+                              {entry.title || entrySubtitleText(entry)}
+                            </div>
+                            <div className="truncate text-[11px] font-medium text-zinc-400">
                               {entrySubtitleText(entry)}
                             </div>
-                          )}
-                          <span
-                            className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${st.badge}`}
-                          >
-                            {st.label}
-                          </span>
-                          <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/65 bg-black/80 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg">
-                            ★ {entry.average.toFixed(2)}
-                          </span>
-                          {entry.reference && (
-                            <span className="absolute bottom-2 left-2.5 rounded-full border border-yellow-400/60 bg-black/85 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-yellow-300 backdrop-blur-sm shadow-md">
-                              {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
-                            </span>
-                          )}
-                        </div>
-                        <div className="p-3.5 sm:p-4 space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
-                            <span className="truncate">{entrySubtitleText(entry)}</span>
-                            <span className="shrink-0 text-zinc-400 font-mono">
-                              {entry.reference ? (
-                                tc("imdbVotes", { count: entry.reference.votes.toLocaleString() })
-                              ) : (
-                                <>
-                                  {entry.count} {tUi("vote_1embaz2")}
-                                  {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
-                                </>
-                              )}
-                            </span>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/8">
+                              <div
+                                className={`h-full rounded-full ${
+                                  entry.reference
+                                    ? "bg-gradient-to-r from-[#f5c518]/80 to-amber-300/80"
+                                    : "bg-gradient-to-r from-amber-400 to-orange-400"
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
                           </div>
-                          <h3 className="line-clamp-2 text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
-                            {entry.title || entrySubtitleText(entry)}
-                          </h3>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                            <div
-                              className={`h-full rounded-full ${st.bar}`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </Link>
-                      {/* Engraved 3D Pedestal Step (desktop) */}
-                      <div
-                        className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-xl font-black tracking-widest ${st.pedestal}`}
-                      >
-                        {pos}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {filteredBoardEntries.length > 3 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {filteredBoardEntries.slice(3).map((entry) => {
-                    const pct = Math.min(100, Math.round((entry.average / 5) * 100));
-                    return (
-                      <Link
-                        key={entry.id}
-                        href={entry.href}
-                        className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-950/85 p-2.5 hover:border-amber-400/50 hover:bg-zinc-900/90 transition-all"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-black/60 font-mono text-sm font-black text-amber-300">
-                          #{entry.rank}
-                        </span>
-                        {entry.image && (
-                          <div className="h-14 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900">
-                            <img
-                              src={assetUrl(entry.image)}
-                              alt=""
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 transition-colors">
-                            {entry.title || entrySubtitleText(entry)}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-zinc-400">
-                            <span className="truncate">{entrySubtitleText(entry)}</span>
-                            <span>·</span>
+                          <div className="flex min-w-[6.75rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
                             {entry.reference ? (
                               <>
-                                <span className="shrink-0 rounded-full border border-yellow-400/40 bg-yellow-400/12 px-1.5 py-0.2 font-mono font-bold text-yellow-200">
+                                <span className="rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black text-zinc-950">
                                   {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
                                 </span>
-                                <span className="shrink-0">
+                                <span className="font-mono text-[10px] font-semibold text-zinc-400">
                                   {tc("imdbVotes", {
                                     count: entry.reference.votes.toLocaleString(),
                                   })}
                                 </span>
                               </>
                             ) : (
-                              <span className="shrink-0">
-                                {entry.count} {tUi("vote_1embaz2")}
-                                {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
-                              </span>
+                              <>
+                                <span className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-xs font-black text-amber-200">
+                                  ★ {entry.average.toFixed(2)}
+                                </span>
+                                <span className="font-mono text-[10px] font-semibold text-amber-200/75">
+                                  {entry.count} {tUi("vote_1embaz2")}
+                                  {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                                </span>
+                              </>
                             )}
                           </div>
-                          <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                            <div
-                              className="h-full rounded-full bg-amber-400/80"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 font-mono text-xs font-black text-amber-200">
-                          ★ {entry.average.toFixed(2)}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {filteredBoardEntries.length > 3 && (
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-950/90 via-zinc-900/70 to-zinc-950/90 px-4 py-3.5">
+                    <div className="space-y-1.5 min-w-0 flex-1 max-w-sm">
+                      <span className="block text-xs font-bold text-zinc-200 tabular-nums">
+                        {tc("showingCount", {
+                          shown: visibleWorksEntries.length.toLocaleString(),
+                          total: filteredBoardEntries.length.toLocaleString(),
+                        })}
+                      </span>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, Math.round((visibleWorksEntries.length / Math.max(1, filteredBoardEntries.length)) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    {visibleWorksEntries.length < filteredBoardEntries.length && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setWorksVisibleLimit((prev) => prev + WORKS_PAGE_STEP)}
+                          className="min-h-10 whitespace-nowrap rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors cursor-pointer"
+                        >
+                          {tc("loadMoreWorks", {
+                            count: Math.min(
+                              WORKS_PAGE_STEP,
+                              filteredBoardEntries.length - visibleWorksEntries.length,
+                            ),
+                          })}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWorksVisibleLimit(filteredBoardEntries.length)}
+                          className="min-h-10 whitespace-nowrap rounded-xl bg-amber-400 px-4 text-xs font-black text-zinc-950 hover:bg-amber-300 transition-colors cursor-pointer"
+                        >
+                          {tc("showAllWorks", {
+                            total: filteredBoardEntries.length.toLocaleString(),
+                          })}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </>
           )}
         </section>
