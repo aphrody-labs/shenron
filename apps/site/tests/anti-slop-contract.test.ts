@@ -1354,6 +1354,10 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const globalsCss = readFileSync(join(SITE_SRC, "app", "globals.css"), "utf8");
     expect(globalsCss).toContain('@source "../../../../packages/ui/src/reader";');
     expect(globalsCss).toContain('@source "../../../../packages/ui/src/m3/reader";');
+    const globalsCssNoComments = globalsCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(globalsCssNoComments.lastIndexOf("@import ")).toBeLessThan(
+      globalsCssNoComments.indexOf("@source "),
+    );
     const readerStylesCss = readFileSync(
       join(REPO_ROOT, "packages", "ui", "src", "m3", "reader", "styles.css"),
       "utf8",

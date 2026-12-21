@@ -1,8 +1,6 @@
 @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
 @import "tailwindcss";
-@source "../../../../packages/ui/src/reader";
-@source "../../../../packages/ui/src/m3/reader";
 @import "@astryxdesign/core/astryx.css";
 @import "./astryx-toriyama.css";
 @import "@aphrody/shenron-ui/styles.css";
@@ -18,6 +16,10 @@
 @import "@aphrody/shenron-ui/vie.css";
 @import "./arc-themes.css";
 @import "./mobile-perf.css";
+
+/* Keep @source strictly AFTER all @import statements (CSS ignores @import after non-@layer rules). */
+@source "../../../../packages/ui/src/reader";
+@source "../../../../packages/ui/src/m3/reader";
 
 main#contenu:has(.shenron-video[data-theater="true"]) {
   z-index: 100;
