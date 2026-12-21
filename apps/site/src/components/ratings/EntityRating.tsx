@@ -242,8 +242,11 @@ export function EntityRatingSummary({
         </>
       ) : state.reference ? (
         <>
-          <span className="rounded-full border border-yellow-400/45 bg-yellow-400/12 px-2 py-0.5 font-mono text-[11px] font-bold text-yellow-200">
-            {tc("referenceUnratedHint", { score: state.reference.score10.toFixed(1) })}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600/80 bg-slate-900/90 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-100">
+            <span className="rounded bg-[#f5c518] px-1.5 py-0.2 text-[10px] font-black text-black">
+              {tc("imdbTag")}
+            </span>
+            <span>{`${state.reference.score10.toFixed(1)}/10`}</span>
           </span>
           <span className="text-[0.8125rem] font-semibold text-muted-foreground group-hover:text-primary">
             {tc("rateCta")}
@@ -462,9 +465,12 @@ export function EntityRating({
                 {t("heading")}
               </span>
               {summary.count === 0 && state.reference ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/45 bg-yellow-400/12 px-2.5 py-1 font-mono text-[11px] font-bold text-yellow-200">
-                  <span>{tc("imdbBadge", { score: state.reference.score10.toFixed(1) })}</span>
-                  <span className="text-yellow-200/75">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-600/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-100">
+                  <span className="rounded bg-[#f5c518] px-1.5 py-0.2 text-[10px] font-black text-black">
+                    {tc("imdbTag")}
+                  </span>
+                  <span>{`${state.reference.score10.toFixed(1)}/10`}</span>
+                  <span className="text-slate-400">
                     ({tc("imdbVotes", { count: state.reference.votes.toLocaleString() })})
                   </span>
                 </span>

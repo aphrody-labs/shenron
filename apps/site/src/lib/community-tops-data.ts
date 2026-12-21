@@ -136,6 +136,7 @@ function buildBoardFromCandidates(
     def,
     entries: rankEntries(candidates),
     communityEntries: rankEntries(communityOnly),
+    referenceEntries: rankEntries(referenceOnly),
     totalVotes,
     ratedCount: communityOnly.length,
     referenceCount: referenceOnly.length,
@@ -354,6 +355,7 @@ async function loadCommunityTops(
         def,
         entries: [],
         communityEntries: [],
+        referenceEntries: [],
         totalVotes: 0,
         ratedCount: 0,
         referenceCount: 0,
@@ -383,7 +385,7 @@ async function loadCommunityTops(
  */
 export const getCommunityTops = unstable_cache(
   () => loadCommunityTops(0, true),
-  ["community-tops-v6"],
+  ["community-tops-v7"],
   {
     revalidate: 300,
     tags: ["community-tops"],
@@ -477,7 +479,7 @@ async function loadAllRankedWorks(): Promise<AllRankedWorksSnapshot> {
   }
 }
 
-const getAllRankedWorks = unstable_cache(() => loadAllRankedWorks(), ["community-tops-all-v2"], {
+const getAllRankedWorks = unstable_cache(() => loadAllRankedWorks(), ["community-tops-all-v3"], {
   revalidate: 300,
   tags: ["community-tops"],
 });
@@ -521,6 +523,7 @@ export async function getCommunityBoardFull(
     boardId: def.id,
     entries: rankAllEntries(candidates),
     communityEntries: rankAllEntries(communityOnly),
+    referenceEntries: rankAllEntries(referenceOnly),
     totalVotes,
     ratedCount: communityOnly.length,
     referenceCount: referenceOnly.length,

@@ -319,9 +319,10 @@ export function RankingsHubClient({
   const tb = useTranslations("communaute.classements.boards");
 
   const [tab, setTab] = useState<RankingsTab>("works");
-  const [worksSourceFilter, setWorksSourceFilter] = useState<"all" | "community">("all");
+  const [worksSourceFilter, setWorksSourceFilter] = useState<"all" | "community" | "imdb">("all");
   const [worksSort, setWorksSort] = useState<WorksSort>("rank");
-  const [worksVisibleLimit, setWorksVisibleLimit] = useState<number>(WORKS_PAGE_STEP);
+  const [communityVisibleLimit, setCommunityVisibleLimit] = useState<number>(WORKS_PAGE_STEP);
+  const [imdbVisibleLimit, setImdbVisibleLimit] = useState<number>(WORKS_PAGE_STEP);
   const [fullBoards, setFullBoards] = useState<Record<string, CommunityBoardFullPayload>>({});
   const [failedFullBoards, setFailedFullBoards] = useState<Record<string, boolean>>({});
   const [selectedBoardId, setSelectedBoardId] = useState<string>(
@@ -444,45 +445,72 @@ export function RankingsHubClient({
   const effectiveWorksSort: WorksSort =
     worksSort === "chrono" && !supportsChronoSort ? "rank" : worksSort;
 
-  const filteredBoardEntries = useMemo(() => {
-    const baseEntries =
-      worksSourceFilter === "community"
-        ? (activeFullBoard?.communityEntries ??
-          activeBoard?.communityEntries ??
-          activeBoard?.entries.filter((e) => !e.reference) ??
-          [])
-        : (activeFullBoard?.entries ?? activeBoard?.entries ?? []);
-    const q = search.trim();
-    const matched = q
-      ? baseEntries.filter((e) => scoreGameSearch(q, e.title, entrySubtitleText(e)) >= 0)
-      : baseEntries;
+  const sortWorksList = useMemo(() => {
+    return (list: CommunityTopEntry[]): CommunityTopEntry[] => {
+      const q = search.trim();
+      const matched = q
+        ? list.filter((e) => scoreGameSearch(q, e.title, entrySubtitleText(e)) >= 0)
+        : list;
+      if (effectiveWorksSort === "rank") return matched;
+      return matched.toSorted((a, b) => {
+        if (effectiveWorksSort === "best") {
+          return (
+            b.average - a.average || entryTotalVotes(b) - entryTotalVotes(a) || a.rank - b.rank
+          );
+        }
+        if (effectiveWorksSort === "lowest") {
+          return (
+            a.average - b.average || entryTotalVotes(b) - entryTotalVotes(a) || a.rank - b.rank
+          );
+        }
+        if (effectiveWorksSort === "votes") {
+          return (
+            entryTotalVotes(b) - entryTotalVotes(a) || b.average - a.average || a.rank - b.rank
+          );
+        }
+        return entryChronoOrder(a) - entryChronoOrder(b) || a.rank - b.rank;
+      });
+    };
+  }, [search, effectiveWorksSort]);
 
-    if (effectiveWorksSort === "rank") return matched;
-    return matched.toSorted((a, b) => {
-      if (effectiveWorksSort === "best") {
-        return b.average - a.average || entryTotalVotes(b) - entryTotalVotes(a) || a.rank - b.rank;
-      }
-      if (effectiveWorksSort === "lowest") {
-        return a.average - b.average || entryTotalVotes(b) - entryTotalVotes(a) || a.rank - b.rank;
-      }
-      if (effectiveWorksSort === "votes") {
-        return entryTotalVotes(b) - entryTotalVotes(a) || b.average - a.average || a.rank - b.rank;
-      }
-      return entryChronoOrder(a) - entryChronoOrder(b) || a.rank - b.rank;
-    });
-  }, [activeBoard, activeFullBoard, search, worksSourceFilter, effectiveWorksSort]);
+  const filteredCommunityEntries = useMemo(() => {
+    const base =
+      activeFullBoard?.communityEntries ??
+      activeBoard?.communityEntries ??
+      activeBoard?.entries.filter((e) => !e.reference) ??
+      [];
+    return sortWorksList(base);
+  }, [activeBoard, activeFullBoard, sortWorksList]);
 
-  const showWorksPodium =
+  const filteredImdbEntries = useMemo(() => {
+    const base =
+      activeFullBoard?.referenceEntries ??
+      activeBoard?.referenceEntries ??
+      activeBoard?.entries.filter((e) => Boolean(e.reference)) ??
+      [];
+    return sortWorksList(base);
+  }, [activeBoard, activeFullBoard, sortWorksList]);
+
+  const showCommunitySection = worksSourceFilter !== "imdb";
+  const showImdbSection = worksSourceFilter !== "community" && filteredImdbEntries.length > 0;
+  const showCommunityPodium =
     (effectiveWorksSort === "rank" || effectiveWorksSort === "best") &&
-    filteredBoardEntries.length > 0;
-  const visibleWorksEntries = useMemo(
-    () => filteredBoardEntries.slice(0, worksVisibleLimit),
-    [filteredBoardEntries, worksVisibleLimit],
+    filteredCommunityEntries.length > 0;
+  const visibleCommunityEntries = useMemo(
+    () => filteredCommunityEntries.slice(0, communityVisibleLimit),
+    [filteredCommunityEntries, communityVisibleLimit],
   );
-  const worksListEntries = useMemo(
-    () => (showWorksPodium ? visibleWorksEntries.slice(3) : visibleWorksEntries),
-    [showWorksPodium, visibleWorksEntries],
+  const communityListEntries = useMemo(
+    () => (showCommunityPodium ? visibleCommunityEntries.slice(3) : visibleCommunityEntries),
+    [showCommunityPodium, visibleCommunityEntries],
   );
+  const visibleImdbEntries = useMemo(
+    () => filteredImdbEntries.slice(0, imdbVisibleLimit),
+    [filteredImdbEntries, imdbVisibleLimit],
+  );
+  const hasAnyWorksResult =
+    (showCommunitySection && filteredCommunityEntries.length > 0) ||
+    (showImdbSection && filteredImdbEntries.length > 0);
 
   const characterRaces = useMemo(() => {
     const counts = new Map<string, number>();
@@ -703,14 +731,17 @@ export function RankingsHubClient({
               const boardCount =
                 worksSourceFilter === "community"
                   ? board.ratedCount
-                  : board.ratedCount + (board.referenceCount ?? 0) || board.entries.length;
+                  : worksSourceFilter === "imdb"
+                    ? (board.referenceCount ?? 0)
+                    : board.ratedCount + (board.referenceCount ?? 0) || board.entries.length;
               return (
                 <button
                   key={board.def.id}
                   type="button"
                   onClick={() => {
                     setSelectedBoardId(board.def.id);
-                    setWorksVisibleLimit(WORKS_PAGE_STEP);
+                    setCommunityVisibleLimit(WORKS_PAGE_STEP);
+                    setImdbVisibleLimit(WORKS_PAGE_STEP);
                     if (
                       worksSort === "chrono" &&
                       board.def.kind !== "episode" &&
@@ -744,18 +775,18 @@ export function RankingsHubClient({
           </div>
 
           {/* Board Header Glass Panel */}
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-900/85 via-zinc-950/90 to-black/85 p-4 sm:p-5 shadow-[0_14px_40px_rgba(0,0,0,0.45)] space-y-3.5">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-900/85 via-zinc-950/90 to-black/85 p-4 sm:p-5 shadow-[0_14px_40px_rgba(0,0,0,0.45)] space-y-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1.5">
                 <h2 className="font-display text-xl sm:text-2xl font-black tracking-tight text-white">
                   {tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-block rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-semibold text-amber-100 tabular-nums">
+                  <span className="inline-block rounded-full border border-orange-400/40 bg-orange-500/15 px-3 py-1 font-semibold text-orange-100 tabular-nums">
                     {`${activeBoard.totalVotes.toLocaleString()} ${tUi("votes_2vlw6fa")} ${activeBoard.ratedCount} ${tUi("fiches_notees_1tt9aeu")}`}
                   </span>
-                  {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter === "all" && (
-                    <span className="inline-block rounded-full border border-[#f5c518]/45 bg-[#f5c518]/15 px-3 py-1 font-mono text-[11px] font-bold text-[#f5c518] tabular-nums">
+                  {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter !== "community" && (
+                    <span className="inline-block rounded-full border border-slate-600/80 bg-slate-900/90 px-3 py-1 font-mono text-[11px] font-bold text-[#f5c518] tabular-nums">
                       {tc("referenceCountLabel", {
                         count: (activeBoard.referenceCount ?? 0).toLocaleString(),
                       })}
@@ -765,16 +796,17 @@ export function RankingsHubClient({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {(activeBoard.referenceCount ?? 0) > 0 && (
-                  <div className="inline-flex rounded-xl border border-white/12 bg-black/60 p-1">
+                  <div className="inline-flex flex-wrap rounded-xl border border-white/12 bg-black/65 p-1 gap-1">
                     <button
                       type="button"
                       onClick={() => {
                         setWorksSourceFilter("all");
-                        setWorksVisibleLimit(WORKS_PAGE_STEP);
+                        setCommunityVisibleLimit(WORKS_PAGE_STEP);
+                        setImdbVisibleLimit(WORKS_PAGE_STEP);
                       }}
-                      className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-all cursor-pointer ${
+                      className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
                         worksSourceFilter === "all"
-                          ? "bg-amber-400 text-black shadow-sm"
+                          ? "bg-white text-black shadow-sm"
                           : "text-zinc-300 hover:text-white"
                       }`}
                     >
@@ -784,226 +816,408 @@ export function RankingsHubClient({
                       type="button"
                       onClick={() => {
                         setWorksSourceFilter("community");
-                        setWorksVisibleLimit(WORKS_PAGE_STEP);
+                        setCommunityVisibleLimit(WORKS_PAGE_STEP);
                       }}
-                      className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-all cursor-pointer ${
+                      className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
                         worksSourceFilter === "community"
-                          ? "bg-amber-400 text-black shadow-sm"
-                          : "text-zinc-300 hover:text-white"
+                          ? "bg-orange-500 text-black shadow-sm"
+                          : "text-orange-200/85 hover:text-orange-100"
                       }`}
                     >
                       {tc("filterCommunityOnly")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorksSourceFilter("imdb");
+                        setImdbVisibleLimit(WORKS_PAGE_STEP);
+                      }}
+                      className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
+                        worksSourceFilter === "imdb"
+                          ? "bg-[#f5c518] text-black shadow-sm"
+                          : "text-[#f5c518]/85 hover:text-[#f5c518]"
+                      }`}
+                    >
+                      {tc("filterImdbOnly")}
                     </button>
                   </div>
                 )}
                 <Link
                   href={safeBoardHref(activeBoard)}
-                  className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors"
+                  className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border border-orange-400/50 bg-orange-500/15 px-4 text-xs font-extrabold text-orange-200 hover:bg-orange-500/25 transition-colors"
                 >
                   {tUi("explorer_noter_5tha9mq")}
                 </Link>
               </div>
             </div>
-            {(activeBoard.referenceCount ?? 0) > 0 && (
-              <p className="border-t border-white/8 pt-3 text-xs text-zinc-400 leading-relaxed">
-                {tc("referenceNote")}
-              </p>
-            )}
+
+            {/* Distinct Visual Legend + Shared Sort Controls */}
+            <div className="flex flex-col gap-3 border-t border-white/8 pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="inline-flex items-center gap-2 text-zinc-200">
+                  <span className="rounded-md bg-orange-500 px-1.5 py-0.5 font-mono text-[10px] font-black text-black">
+                    {tc("communityBadge")}
+                  </span>
+                  <span>{tc("legendDbfr")}</span>
+                </span>
+                {(activeBoard.referenceCount ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-2 text-slate-300">
+                    <span className="rounded-md bg-[#f5c518] px-1.5 py-0.5 font-mono text-[10px] font-black text-black">
+                      {tc("imdbTag")}
+                    </span>
+                    <span>{tc("legendImdb")}</span>
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {tc("sortLabel")}
+                </span>
+                {(
+                  [
+                    { id: "rank", label: tc("sortRank") },
+                    { id: "best", label: tc("sortBest") },
+                    { id: "lowest", label: tc("sortLowest") },
+                    { id: "votes", label: tc("sortVotes") },
+                    ...(supportsChronoSort ? [{ id: "chrono", label: tc("sortChrono") }] : []),
+                  ] as { id: WorksSort; label: string }[]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setWorksSort(opt.id);
+                      setCommunityVisibleLimit(WORKS_PAGE_STEP);
+                      setImdbVisibleLimit(WORKS_PAGE_STEP);
+                    }}
+                    className={`whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold transition-all cursor-pointer ${
+                      effectiveWorksSort === opt.id
+                        ? "border-amber-400 bg-amber-400/20 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.2)]"
+                        : "border-white/10 bg-black/50 text-zinc-300 hover:border-white/25 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {filteredBoardEntries.length === 0 ? (
+          {!hasAnyWorksResult ? (
             <div className="rounded-2xl border border-white/10 bg-zinc-950/75 p-10 text-center space-y-3">
               <p className="text-sm font-bold text-zinc-300">
                 {tUi("aucune_uvre_classee_ne_cor_3pm8jum")}
               </p>
               <Link
                 href={safeBoardHref(activeBoard)}
-                className="inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-5 text-xs font-black text-zinc-950"
+                className="inline-flex min-h-10 items-center rounded-xl bg-amber-400 px-5 text-xs font-black text-black"
               >
                 {tUi("soyez_le_premier_a_noter_22955rm")}
               </Link>
             </div>
           ) : (
-            <>
-              {/* 3D STAGED OLYMPIC PODIUM */}
-              {showWorksPodium && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-2">
-                  {visibleWorksEntries.slice(0, 3).map((entry, idx) => {
-                    const pos = (idx + 1) as 1 | 2 | 3;
-                    const st = PODIUM_STYLES[pos];
-                    const orderClass =
-                      pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
-                    const pct = Math.min(100, Math.round((entry.average / 10) * 100));
-
-                    return (
-                      <div
-                        key={`${entry.subtitle.kind}:${entry.id}`}
-                        className={`relative flex flex-col ${orderClass}`}
-                      >
-                        {pos === 1 && (
-                          <div
-                            aria-hidden
-                            className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-amber-400/18 blur-xl"
-                          />
+            <div className="space-y-8">
+              {/* SECTION 1: NOTES DE LA COMMUNAUTÉ DBFR (ORANGE / AMBRE) */}
+              {showCommunitySection && (
+                <div className="space-y-5 rounded-3xl border border-orange-500/30 bg-gradient-to-b from-orange-500/[0.08] via-zinc-950/75 to-zinc-950/55 p-4 sm:p-6 shadow-[0_18px_50px_rgba(249,115,22,0.08)]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-orange-400/15 pb-4">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-orange-500 px-2 py-0.5 font-mono text-[11px] font-black uppercase tracking-wider text-black">
+                          {tc("communityBadge")}
+                        </span>
+                        <h3 className="font-display text-lg sm:text-xl font-black text-white">
+                          {tc("communitySectionTitle", {
+                            count: filteredCommunityEntries.length.toLocaleString(),
+                          })}
+                        </h3>
+                        {isLoadingFullBoard && (
+                          <span className="animate-pulse rounded-full border border-orange-400/30 bg-orange-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-orange-200">
+                            {tc("loadingAllWorks")}
+                          </span>
                         )}
-                        <Link
-                          href={entry.href}
-                          className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b transition-all duration-200 hover:-translate-y-1 ${st.cardBg} ${st.ring}`}
-                        >
-                          <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
-                            {entry.image ? (
-                              <img
-                                src={assetUrl(entry.image)}
-                                alt={entry.title || entrySubtitleText(entry)}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-950 px-4 text-center">
-                                <span className="font-display text-2xl font-black text-amber-300/80">
+                      </div>
+                      <p className="text-xs text-zinc-300/85">{tc("communitySectionSubtitle")}</p>
+                    </div>
+                  </div>
+
+                  {filteredCommunityEntries.length === 0 ? (
+                    <div className="rounded-2xl border border-orange-400/20 bg-black/35 p-6 text-center space-y-3">
+                      <p className="text-sm font-bold text-zinc-300">
+                        {tUi("aucune_uvre_classee_ne_cor_3pm8jum")}
+                      </p>
+                      <Link
+                        href={safeBoardHref(activeBoard)}
+                        className="inline-flex min-h-10 items-center rounded-xl bg-orange-500 px-5 text-xs font-black text-black"
+                      >
+                        {tUi("soyez_le_premier_a_noter_22955rm")}
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      {/* 3D STAGED OLYMPIC PODIUM — EXCLUSIVEMENT COMMUNAUTÉ DBFR */}
+                      {showCommunityPodium && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:items-end pt-1">
+                          {visibleCommunityEntries.slice(0, 3).map((entry, idx) => {
+                            const pos = (idx + 1) as 1 | 2 | 3;
+                            const st = PODIUM_STYLES[pos];
+                            const orderClass =
+                              pos === 1 ? "md:order-2" : pos === 2 ? "md:order-1" : "md:order-3";
+                            const pct = Math.min(100, Math.round((entry.average / 10) * 100));
+
+                            return (
+                              <div
+                                key={`${entry.subtitle.kind}:${entry.id}`}
+                                className={`relative flex flex-col ${orderClass}`}
+                              >
+                                {pos === 1 && (
+                                  <div
+                                    aria-hidden
+                                    className="db-champion-aura pointer-events-none absolute -inset-2 rounded-3xl bg-orange-500/20 blur-xl"
+                                  />
+                                )}
+                                <Link
+                                  href={entry.href}
+                                  className={`relative z-10 group overflow-hidden rounded-t-2xl md:rounded-b-none rounded-b-2xl border bg-gradient-to-b transition-all duration-200 hover:-translate-y-1 ${st.cardBg} ${st.ring}`}
+                                >
+                                  <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+                                    {entry.image ? (
+                                      <img
+                                        src={assetUrl(entry.image)}
+                                        alt={entry.title || entrySubtitleText(entry)}
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-orange-500/25 via-zinc-900 to-zinc-950 px-4 text-center">
+                                        <span className="font-display text-2xl font-black text-orange-300/90">
+                                          #{entry.rank}
+                                        </span>
+                                        <span className="text-xs font-bold text-zinc-300 line-clamp-1">
+                                          {entrySubtitleText(entry)}
+                                        </span>
+                                      </div>
+                                    )}
+                                    <div
+                                      aria-hidden
+                                      className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/35 to-transparent"
+                                    />
+                                    <span
+                                      className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${st.badge}`}
+                                    >
+                                      {st.label}
+                                    </span>
+                                    <span className="absolute right-2.5 top-2.5 rounded-full border border-orange-400/75 bg-black/85 px-2.5 py-0.5 font-mono text-xs font-black text-orange-300 backdrop-blur-sm shadow-lg tabular-nums">
+                                      ★ {entry.average.toFixed(1)}/10
+                                    </span>
+                                    <span className="absolute bottom-2.5 left-2.5 rounded-md bg-orange-500 px-2 py-0.5 font-mono text-[10px] font-black text-black shadow-md">
+                                      {tc("communityBadge")}
+                                    </span>
+                                  </div>
+                                  <div className="p-4 space-y-2.5">
+                                    <h4 className="line-clamp-2 min-h-[2.5rem] text-sm sm:text-base font-extrabold text-white group-hover:text-orange-300 transition-colors leading-snug">
+                                      {entry.title || entrySubtitleText(entry)}
+                                    </h4>
+                                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                                      <span className="truncate font-semibold text-orange-300/90">
+                                        {entrySubtitleText(entry)}
+                                      </span>
+                                      <span className="shrink-0 font-mono text-[10px] font-semibold text-orange-100/80 tabular-nums">
+                                        {entry.count} {tUi("vote_1embaz2")}
+                                        {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
+                                      </span>
+                                    </div>
+                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                                      <div
+                                        className={`h-full rounded-full ${st.bar}`}
+                                        style={{ width: `${pct}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </Link>
+                                <div
+                                  className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-lg font-black tracking-widest ${st.pedestal}`}
+                                >
+                                  #{pos}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {communityListEntries.length > 0 && (
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                          {communityListEntries.map((entry) => {
+                            const pct = Math.min(100, Math.round((entry.average / 10) * 100));
+                            return (
+                              <Link
+                                key={`${entry.subtitle.kind}:${entry.id}`}
+                                href={entry.href}
+                                className="group flex items-center gap-3.5 rounded-2xl border border-orange-400/20 bg-gradient-to-r from-zinc-950/90 via-orange-950/15 to-zinc-900/70 p-3 hover:border-orange-400/60 hover:bg-zinc-900/90 transition-all"
+                              >
+                                <span className="flex h-10 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border border-orange-400/40 bg-orange-500/15 font-mono text-xs font-black text-orange-200 tabular-nums">
                                   #{entry.rank}
                                 </span>
-                                <span className="text-xs font-bold text-zinc-300 line-clamp-1">
-                                  {entrySubtitleText(entry)}
-                                </span>
-                              </div>
-                            )}
-                            <div
-                              aria-hidden
-                              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/35 to-transparent"
-                            />
-                            <span
-                              className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg ${st.badge}`}
-                            >
-                              {st.label}
-                            </span>
-                            <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/65 bg-black/85 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300 backdrop-blur-sm shadow-lg tabular-nums">
-                              ★ {entry.average.toFixed(1)}/10
-                            </span>
-                            {entry.reference && (
-                              <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[10px] font-black text-black shadow-md tabular-nums">
-                                {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
-                              </span>
-                            )}
-                          </div>
-                          <div className="p-4 space-y-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.5rem] text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
-                              {entry.title || entrySubtitleText(entry)}
-                            </h3>
-                            <div className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="truncate font-semibold text-amber-300/90">
-                                {entrySubtitleText(entry)}
-                              </span>
-                              <span className="shrink-0 font-mono text-[10px] font-semibold text-zinc-400 tabular-nums">
-                                {entry.reference ? (
-                                  tc("imdbVotes", { count: entry.reference.votes.toLocaleString() })
-                                ) : (
-                                  <>
+                                <div className="relative h-14 w-24 sm:h-16 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-orange-400/20 bg-zinc-900">
+                                  {entry.image ? (
+                                    <img
+                                      src={assetUrl(entry.image)}
+                                      alt=""
+                                      loading="lazy"
+                                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                  ) : (
+                                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-orange-500/25 via-zinc-900 to-zinc-950 px-1.5 text-center font-mono">
+                                      <span className="text-[11px] font-black tracking-wider text-orange-300">
+                                        {entry.subtitle.kind === "arc" &&
+                                        entry.subtitle.order != null
+                                          ? `#${String(entry.subtitle.order).padStart(2, "0")}`
+                                          : `#${entry.rank}`}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  <div className="truncate text-sm font-extrabold text-white group-hover:text-orange-300 transition-colors">
+                                    {entry.title || entrySubtitleText(entry)}
+                                  </div>
+                                  <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                                    <span className="rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[9px] font-black text-orange-300">
+                                      {tc("communityBadge")}
+                                    </span>
+                                    <span className="truncate font-medium">
+                                      {entrySubtitleText(entry)}
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                                    <div
+                                      className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="flex min-w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
+                                  <span className="rounded-lg border border-orange-400/45 bg-orange-500/20 px-2.5 py-0.5 font-mono text-xs font-black text-orange-200">
+                                    ★ {entry.average.toFixed(1)}/10
+                                  </span>
+                                  <span className="font-mono text-[10px] font-semibold text-orange-200/80">
                                     {entry.count} {tUi("vote_1embaz2")}
                                     {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
-                                  </>
-                                )}
-                              </span>
-                            </div>
+                                  </span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {filteredCommunityEntries.length > 3 && (
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-orange-400/20 bg-black/45 px-4 py-3">
+                          <div className="space-y-1.5 min-w-0 flex-1 max-w-sm">
+                            <span className="block text-xs font-bold text-orange-100 tabular-nums">
+                              {tc("showingCount", {
+                                shown: visibleCommunityEntries.length.toLocaleString(),
+                                total: filteredCommunityEntries.length.toLocaleString(),
+                              })}
+                            </span>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                               <div
-                                className={`h-full rounded-full ${st.bar}`}
-                                style={{ width: `${pct}%` }}
+                                className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300"
+                                style={{
+                                  width: `${Math.min(100, Math.round((visibleCommunityEntries.length / Math.max(1, filteredCommunityEntries.length)) * 100))}%`,
+                                }}
                               />
                             </div>
                           </div>
-                        </Link>
-                        {/* Engraved 3D Pedestal Step (desktop) */}
-                        <div
-                          className={`hidden md:flex items-center justify-center rounded-b-2xl font-display text-lg font-black tracking-widest ${st.pedestal}`}
-                        >
-                          #{pos}
+                          {visibleCommunityEntries.length < filteredCommunityEntries.length && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCommunityVisibleLimit((prev) => prev + WORKS_PAGE_STEP)
+                                }
+                                className="min-h-10 whitespace-nowrap rounded-xl border border-orange-400/50 bg-orange-500/15 px-4 text-xs font-extrabold text-orange-200 hover:bg-orange-500/25 transition-colors cursor-pointer"
+                              >
+                                {tc("loadMoreWorks", {
+                                  count: Math.min(
+                                    WORKS_PAGE_STEP,
+                                    filteredCommunityEntries.length -
+                                      visibleCommunityEntries.length,
+                                  ),
+                                })}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCommunityVisibleLimit(filteredCommunityEntries.length)
+                                }
+                                className="min-h-10 whitespace-nowrap rounded-xl bg-orange-500 px-4 text-xs font-black text-black hover:bg-orange-400 transition-colors cursor-pointer"
+                              >
+                                {tc("showAllWorks", {
+                                  total: filteredCommunityEntries.length.toLocaleString(),
+                                })}
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    );
-                  })}
+                      )}
+                    </>
+                  )}
                 </div>
               )}
 
-              {/* FULL RANKING CONTROLS & COMPLETE LIST */}
-              <div className="space-y-4 pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-zinc-950/85 px-4 py-3 backdrop-blur-md">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="font-display text-sm sm:text-base font-black text-white">
-                      {tc("fullListHeading", {
-                        count: filteredBoardEntries.length.toLocaleString(),
-                      })}
-                    </h3>
-                    {isLoadingFullBoard && (
-                      <span className="animate-pulse rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
-                        {tc("loadingAllWorks")}
-                      </span>
-                    )}
+              {/* SECTION 2: RÉFÉRENCES EXTERNES IMDb — ŒUVRES NON ENCORE NOTÉES SUR DBFR (ARDOISE / OR IMDb) */}
+              {showImdbSection && (
+                <div className="space-y-5 rounded-3xl border border-dashed border-slate-600/70 bg-gradient-to-b from-slate-900/75 via-slate-950/90 to-black/85 p-4 sm:p-6 shadow-[0_14px_40px_rgba(0,0,0,0.45)]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-700/60 pb-4">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black tracking-wide text-black">
+                          {tc("imdbTag")}
+                        </span>
+                        <h3 className="font-display text-lg sm:text-xl font-black text-slate-100">
+                          {tc("imdbSectionTitle", {
+                            count: filteredImdbEntries.length.toLocaleString(),
+                          })}
+                        </h3>
+                        {isLoadingFullBoard && (
+                          <span className="animate-pulse rounded-full border border-slate-600 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-200">
+                            {tc("loadingAllWorks")}
+                          </span>
+                        )}
+                      </div>
+                      <p className="max-w-3xl text-xs text-slate-400 leading-relaxed">
+                        {tc("imdbSectionSubtitle")}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                      {tc("sortLabel")}
-                    </span>
-                    {(
-                      [
-                        { id: "rank", label: tc("sortRank") },
-                        { id: "best", label: tc("sortBest") },
-                        { id: "lowest", label: tc("sortLowest") },
-                        { id: "votes", label: tc("sortVotes") },
-                        ...(supportsChronoSort ? [{ id: "chrono", label: tc("sortChrono") }] : []),
-                      ] as { id: WorksSort; label: string }[]
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setWorksSort(opt.id);
-                          setWorksVisibleLimit(WORKS_PAGE_STEP);
-                        }}
-                        className={`whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold transition-all cursor-pointer ${
-                          effectiveWorksSort === opt.id
-                            ? "border-amber-400 bg-amber-400/20 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.2)]"
-                            : "border-white/10 bg-black/50 text-zinc-300 hover:border-white/25 hover:text-white"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
 
-                {worksListEntries.length > 0 && (
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-                    {worksListEntries.map((entry) => {
-                      const pct = Math.min(100, Math.round((entry.average / 10) * 100));
-                      const rankTone =
-                        entry.rank <= 10
-                          ? "border-amber-400/45 bg-amber-400/12 text-amber-200"
-                          : entry.rank <= 50
-                            ? "border-white/15 bg-white/6 text-zinc-200"
-                            : "border-white/10 bg-black/60 text-zinc-400";
+                    {visibleImdbEntries.map((entry) => {
+                      const score10 = entry.reference?.score10 ?? entry.average;
+                      const imdbVotes = entry.reference?.votes ?? 0;
+                      const pct = Math.min(100, Math.round((score10 / 10) * 100));
                       return (
                         <Link
-                          key={`${entry.subtitle.kind}:${entry.id}`}
+                          key={`imdb:${entry.subtitle.kind}:${entry.id}`}
                           href={entry.href}
-                          className="group flex items-center gap-3.5 rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-950/90 via-zinc-950/80 to-zinc-900/60 p-3 hover:border-amber-400/50 hover:from-zinc-900/95 hover:to-zinc-900/80 transition-all"
+                          className="group flex items-center gap-3.5 rounded-2xl border border-slate-800/90 bg-slate-950/85 p-3 hover:border-[#f5c518]/55 hover:bg-slate-900/90 transition-all"
                         >
-                          <span
-                            className={`flex h-10 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-black tabular-nums ${rankTone}`}
-                          >
+                          <span className="flex h-10 min-w-12 px-2 shrink-0 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900 font-mono text-xs font-black text-slate-300 tabular-nums">
                             #{entry.rank}
                           </span>
-                          <div className="relative h-14 w-24 sm:h-16 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-white/12 bg-zinc-900">
+                          <div className="relative h-14 w-24 sm:h-16 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900">
                             {entry.image ? (
                               <img
                                 src={assetUrl(entry.image)}
                                 alt=""
                                 loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                className="h-full w-full object-cover opacity-90 transition-all duration-300 group-hover:scale-105 group-hover:opacity-100"
                               />
                             ) : (
-                              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-950 px-1.5 text-center font-mono">
-                                <span className="text-[11px] font-black tracking-wider text-amber-300">
+                              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 px-1.5 text-center font-mono">
+                                <span className="text-[11px] font-black tracking-wider text-slate-300">
                                   {entry.subtitle.kind === "arc" && entry.subtitle.order != null
                                     ? `#${String(entry.subtitle.order).padStart(2, "0")}`
                                     : `#${entry.rank}`}
@@ -1012,100 +1226,86 @@ export function RankingsHubClient({
                             )}
                           </div>
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="truncate text-sm font-extrabold text-white group-hover:text-amber-300 transition-colors">
+                            <div className="truncate text-sm font-bold text-slate-100 group-hover:text-[#f5c518] transition-colors">
                               {entry.title || entrySubtitleText(entry)}
                             </div>
-                            <div className="truncate text-[11px] font-medium text-zinc-400">
-                              {entrySubtitleText(entry)}
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+                              <span className="truncate font-medium">
+                                {entrySubtitleText(entry)}
+                              </span>
+                              <span>·</span>
+                              <span className="shrink-0 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.2 text-[9px] font-semibold text-slate-400">
+                                {tc("imdbUnratedTag")}
+                              </span>
                             </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/8">
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                               <div
-                                className={`h-full rounded-full ${
-                                  entry.reference
-                                    ? "bg-gradient-to-r from-[#f5c518]/80 to-amber-300/80"
-                                    : "bg-gradient-to-r from-amber-400 to-orange-400"
-                                }`}
+                                className="h-full rounded-full bg-[#f5c518]/80"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
                           </div>
-                          <div className="flex min-w-[6.75rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
-                            {entry.reference ? (
-                              <>
-                                <span className="rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black text-black">
-                                  {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
-                                </span>
-                                <span className="font-mono text-[10px] font-semibold text-zinc-400">
-                                  {tc("imdbVotes", {
-                                    count: entry.reference.votes.toLocaleString(),
-                                  })}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <span className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-xs font-black text-amber-200">
-                                  ★ {entry.average.toFixed(1)}/10
-                                </span>
-                                <span className="font-mono text-[10px] font-semibold text-amber-200/75">
-                                  {entry.count} {tUi("vote_1embaz2")}
-                                  {entry.count > 1 ? tUi("s_nvxhlyt") : ""}
-                                </span>
-                              </>
-                            )}
+                          <div className="flex min-w-[7rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black text-black">
+                              {tc("imdbBadge", { score: score10.toFixed(1) })}
+                            </span>
+                            <span className="font-mono text-[10px] font-semibold text-slate-400">
+                              {tc("imdbVotes", { count: imdbVotes.toLocaleString() })}
+                            </span>
                           </div>
                         </Link>
                       );
                     })}
                   </div>
-                )}
 
-                {filteredBoardEntries.length > 3 && (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-950/90 via-zinc-900/70 to-zinc-950/90 px-4 py-3.5">
-                    <div className="space-y-1.5 min-w-0 flex-1 max-w-sm">
-                      <span className="block text-xs font-bold text-zinc-200 tabular-nums">
-                        {tc("showingCount", {
-                          shown: visibleWorksEntries.length.toLocaleString(),
-                          total: filteredBoardEntries.length.toLocaleString(),
-                        })}
-                      </span>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all duration-300"
-                          style={{
-                            width: `${Math.min(100, Math.round((visibleWorksEntries.length / Math.max(1, filteredBoardEntries.length)) * 100))}%`,
-                          }}
-                        />
+                  {filteredImdbEntries.length > 0 && (
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3.5">
+                      <div className="space-y-1.5 min-w-0 flex-1 max-w-sm">
+                        <span className="block text-xs font-bold text-slate-200 tabular-nums">
+                          {tc("showingCount", {
+                            shown: visibleImdbEntries.length.toLocaleString(),
+                            total: filteredImdbEntries.length.toLocaleString(),
+                          })}
+                        </span>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div
+                            className="h-full rounded-full bg-[#f5c518] transition-all duration-300"
+                            style={{
+                              width: `${Math.min(100, Math.round((visibleImdbEntries.length / Math.max(1, filteredImdbEntries.length)) * 100))}%`,
+                            }}
+                          />
+                        </div>
                       </div>
+                      {visibleImdbEntries.length < filteredImdbEntries.length && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setImdbVisibleLimit((prev) => prev + WORKS_PAGE_STEP)}
+                            className="min-h-10 whitespace-nowrap rounded-xl border border-[#f5c518]/50 bg-[#f5c518]/12 px-4 text-xs font-extrabold text-[#f5c518] hover:bg-[#f5c518]/22 transition-colors cursor-pointer"
+                          >
+                            {tc("loadMoreWorks", {
+                              count: Math.min(
+                                WORKS_PAGE_STEP,
+                                filteredImdbEntries.length - visibleImdbEntries.length,
+                              ),
+                            })}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setImdbVisibleLimit(filteredImdbEntries.length)}
+                            className="min-h-10 whitespace-nowrap rounded-xl bg-[#f5c518] px-4 text-xs font-black text-black hover:brightness-110 transition-all cursor-pointer"
+                          >
+                            {tc("showAllWorks", {
+                              total: filteredImdbEntries.length.toLocaleString(),
+                            })}
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {visibleWorksEntries.length < filteredBoardEntries.length && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setWorksVisibleLimit((prev) => prev + WORKS_PAGE_STEP)}
-                          className="min-h-10 whitespace-nowrap rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition-colors cursor-pointer"
-                        >
-                          {tc("loadMoreWorks", {
-                            count: Math.min(
-                              WORKS_PAGE_STEP,
-                              filteredBoardEntries.length - visibleWorksEntries.length,
-                            ),
-                          })}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setWorksVisibleLimit(filteredBoardEntries.length)}
-                          className="min-h-10 whitespace-nowrap rounded-xl bg-amber-400 px-4 text-xs font-black text-black hover:bg-amber-300 transition-colors cursor-pointer"
-                        >
-                          {tc("showAllWorks", {
-                            total: filteredBoardEntries.length.toLocaleString(),
-                          })}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </section>
       )}

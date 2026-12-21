@@ -102,5 +102,8 @@ describe("strict precedence contract in community-tops-data and ratings", () => 
     ).text();
     expect(hubSrc).toContain("/api/rankings/works?board=");
     expect(hubSrc).toContain("`${entry.subtitle.kind}:${entry.id}`");
+    expect(hubSrc).toContain("communitySectionTitle");
+    expect(hubSrc).toContain("imdbSectionTitle");
+    expect(hubSrc).toContain("referenceEntries");
   });
 });

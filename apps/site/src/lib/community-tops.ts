@@ -175,6 +175,8 @@ export type CommunityTopBoard = {
   entries: CommunityTopEntry[];
   /** Entries rated exclusively by DBFR members (always excludes external reference fallbacks). */
   communityEntries?: CommunityTopEntry[];
+  /** Unrated entries supplemented exclusively by external reference ratings (e.g. IMDb). */
+  referenceEntries?: CommunityTopEntry[];
   /** Total de notes DBFR dans ce board (tous les items notés par la communauté). */
   totalVotes: number;
   /** Nombre d'items ayant au moins 1 note DBFR. */
@@ -195,6 +197,7 @@ export type CommunityBoardFullPayload = {
   boardId: CommunityTopBoardId;
   entries: CommunityTopEntry[];
   communityEntries: CommunityTopEntry[];
+  referenceEntries: CommunityTopEntry[];
   totalVotes: number;
   ratedCount: number;
   referenceCount: number;

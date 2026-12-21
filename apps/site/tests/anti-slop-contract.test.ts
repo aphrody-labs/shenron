@@ -1401,6 +1401,8 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(rankingsHubSrc).toContain("/api/rankings/works?board=");
     expect(rankingsHubSrc).toContain("`${entry.subtitle.kind}:${entry.id}`");
+    expect(rankingsHubSrc).toContain("communitySectionTitle");
+    expect(rankingsHubSrc).toContain("imdbSectionTitle");
 
     // Unified /10 half-star rating scale + lossless legacy 1..5 normalization guards:
     const ratingsRulesSrc = readFileSync(join(SITE_SRC, "lib", "ratings-rules.ts"), "utf8");
