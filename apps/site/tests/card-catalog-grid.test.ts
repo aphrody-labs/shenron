@@ -9,6 +9,7 @@ import {
   formatCardSetLabel,
   getRarityTheme,
   isLandscapeDimensions,
+  isSquareDimensions,
   normalizeCardImageSrc,
   OFFICIAL_DRAGON_BALL_CARD_LINES,
 } from "../src/components/wiki/card-catalog-theme";
@@ -19,6 +20,10 @@ test("isLandscapeDimensions flags horizontal card scans for 90-degree rotation",
   expect(isLandscapeDimensions(600, 600)).toBe(false);
   expect(isLandscapeDimensions(null, 800)).toBe(false);
   expect(isLandscapeDimensions(800, null)).toBe(false);
+  expect(isSquareDimensions(400, 400)).toBe(true);
+  expect(isSquareDimensions(520, 500)).toBe(true);
+  expect(isSquareDimensions(590, 860)).toBe(false);
+  expect(isSquareDimensions(800, 560)).toBe(false);
 });
 
 test("normalizeCardImageSrc handles absolute, root-relative and dot-relative URLs", () => {
@@ -96,7 +101,10 @@ test("extractReleaseYear and official card lines directory cover all eras with n
   expect(ids).toContain("morinaga-wafer");
   expect(ids).toContain("meiji-promo");
   expect(ids).toContain("gumica");
-  expect(OFFICIAL_DRAGON_BALL_CARD_LINES.length).toBeGreaterThanOrEqual(25);
+  expect(ids).toContain("seal-wafer");
+  expect(ids).toContain("itajaga");
+  expect(ids).toContain("lamincards-diramix");
+  expect(OFFICIAL_DRAGON_BALL_CARD_LINES.length).toBeGreaterThanOrEqual(28);
 
   const detailSource = await Bun.file(
     new URL("../src/app/wiki/cards/[slug]/page.tsx", import.meta.url),

@@ -9,6 +9,7 @@ import {
   type CardCollectionStatus,
   cycleCollectionStatus,
   getRarityTheme,
+  isSquareDimensions,
   normalizeCardImageSrc,
   readCardCollection,
   writeCardCollection,
@@ -31,6 +32,7 @@ export type CardGridItem = {
   frontImageUrl: string | null;
   frontImageWidth: number | null;
   frontImageHeight: number | null;
+  backImageUrl: string | null;
   priceLabel: string | null;
   priceObservedAt: string | null;
 };
@@ -49,6 +51,8 @@ export type CardGridLabels = {
   collectionExport: string;
   collectionImport: string;
   front: string;
+  back: string;
+  flipCard: string;
   rotatedBadge: string;
   binderPage: string;
   bookSpreadStatus: string;
@@ -88,12 +92,17 @@ function CardThumbnailArtwork({
   item,
   priority,
   frontLabel,
+  backLabel,
+  showBack = false,
 }: {
   item: CardGridItem;
   priority: boolean;
   frontLabel: string;
+  backLabel?: string;
+  showBack?: boolean;
 }) {
-  const normalizedSrc = normalizeCardImageSrc(item.frontImageUrl);
+  const activeUrl = showBack && item.backImageUrl ? item.backImageUrl : item.frontImageUrl;
+  const normalizedSrc = normalizeCardImageSrc(activeUrl);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     normalizedSrc ? "loading" : "error",
@@ -193,7 +202,7 @@ function CardThumbnailArtwork({
         <img
           ref={imgRef}
           src={normalizedSrc}
-          alt={`${item.displayName} — ${frontLabel}`}
+          alt={`${item.displayName} — ${showBack && backLabel ? backLabel : frontLabel}`}
           width={item.frontImageWidth ?? undefined}
           height={item.frontImageHeight ?? undefined}
           loading={priority ? "eager" : "lazy"}
@@ -233,6 +242,9 @@ function CardCatalogTile({
 }) {
   const theme = getRarityTheme(item.rarity);
   const articleRef = useRef<HTMLElement | null>(null);
+  const [showBack, setShowBack] = useState(false);
+  const isSquare = isSquareDimensions(item.frontImageWidth, item.frontImageHeight);
+  const hasBack = Boolean(item.backImageUrl);
 
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
     const el = articleRef.current;
@@ -283,9 +295,19 @@ function CardCatalogTile({
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
           aria-label={`${item.displayName} (${item.cardNumber})`}
         >
-          {/* Full uncropped card artwork frame (uniform 59:86 sleeve, object-contain) */}
-          <div className="relative aspect-[59/86] w-full overflow-hidden bg-slate-950">
-            <CardThumbnailArtwork item={item} priority={index < 21} frontLabel={labels.front} />
+          {/* Full uncropped card artwork frame (adapts to 1:1 square for Seal Wafers, 59:86 otherwise) */}
+          <div
+            className={`relative w-full overflow-hidden bg-slate-950 ${
+              isSquare ? "aspect-square" : "aspect-[59/86]"
+            }`}
+          >
+            <CardThumbnailArtwork
+              item={item}
+              priority={index < 21}
+              frontLabel={labels.front}
+              backLabel={labels.back}
+              showBack={showBack}
+            />
             <div
               aria-hidden="true"
               className={`dbfr-card-holo pointer-events-none absolute inset-0 z-[2] ${
@@ -364,6 +386,28 @@ function CardCatalogTile({
         >
           +
         </button>
+
+        {/* Recto/Verso instant flip toggle when back artwork is archived */}
+        {hasBack && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setShowBack((v) => !v);
+            }}
+            aria-pressed={showBack}
+            aria-label={`${labels.flipCard} — ${item.displayName}`}
+            title={`${labels.flipCard} (${showBack ? labels.front : labels.back})`}
+            className={`absolute bottom-[52px] right-1.5 z-20 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-extrabold leading-none backdrop-blur-xs transition-all duration-200 ${
+              showBack
+                ? "border-emerald-300 bg-emerald-500/90 text-slate-950"
+                : "border-emerald-400/50 bg-black/80 text-emerald-300 hover:border-emerald-300"
+            }`}
+          >
+            ↻ {showBack ? labels.front : labels.back}
+          </button>
+        )}
       </div>
     </article>
   );
@@ -388,10 +432,12 @@ function CardQuickViewModal({
 }) {
   const item = items[activeIndex];
   const [rotated, setRotated] = useState(false);
+  const [showBack, setShowBack] = useState(false);
 
   useEffect(() => {
     if (!item) return;
     setRotated(false);
+    setShowBack(false);
   }, [item]);
 
   useEffect(() => {
@@ -408,6 +454,8 @@ function CardQuickViewModal({
   if (!item) return null;
   const theme = getRarityTheme(item.rarity);
   const status = collection[item.id];
+  const isSquare = isSquareDimensions(item.frontImageWidth, item.frontImageHeight);
+  const activeImg = showBack && item.backImageUrl ? item.backImageUrl : item.frontImageUrl;
 
   return (
     <div
@@ -423,12 +471,14 @@ function CardQuickViewModal({
       >
         <div className="space-y-2.5">
           <div
-            className={`relative mx-auto aspect-[59/86] w-full max-w-[240px] overflow-hidden rounded-xl border-2 bg-slate-950 ${theme.border}`}
+            className={`relative mx-auto w-full max-w-[240px] overflow-hidden rounded-xl border-2 bg-slate-950 ${
+              isSquare ? "aspect-square" : "aspect-[59/86]"
+            } ${theme.border}`}
           >
-            {item.frontImageUrl ? (
+            {activeImg ? (
               <img
-                src={item.frontImageUrl}
-                alt={`${item.displayName} — ${labels.front}`}
+                src={activeImg}
+                alt={`${item.displayName} — ${showBack ? labels.back : labels.front}`}
                 className={
                   rotated
                     ? "dbfr-card-img-rotated"
@@ -441,7 +491,16 @@ function CardQuickViewModal({
               </div>
             )}
           </div>
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {item.backImageUrl && (
+              <button
+                type="button"
+                onClick={() => setShowBack((v) => !v)}
+                className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25"
+              >
+                ↻ {showBack ? labels.front : labels.back}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setRotated((v) => !v)}

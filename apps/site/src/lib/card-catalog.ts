@@ -186,6 +186,13 @@ export async function getPublicCardCatalog(
   const setEraRank = sql`CASE
     WHEN ${schema.cardCatalogSets.name} ~* '^serie\\s*0\\b' THEN 0
     WHEN ${schema.cardCatalogSets.name} ~* '^partie\\s*[0-9]+' THEN 1
+    WHEN ${schema.cardCatalogSets.name} ~* '^seal\\s+wafer\\s+original' THEN 12
+    WHEN ${schema.cardCatalogSets.name} ~* 'limited\\s+metal' THEN 13
+    WHEN ${schema.cardCatalogSets.name} ~* 'seal\\s+snack' THEN 14
+    WHEN ${schema.cardCatalogSets.name} ~* 'itajaga' THEN 15
+    WHEN ${schema.cardCatalogSets.name} ~* '(\\[|【)W[0-9]+' THEN 16
+    WHEN ${schema.cardCatalogSets.name} ~ '(\\[|【)超[0-9]+' THEN 18
+    WHEN ${schema.cardCatalogSets.name} ~* '40(th|周年)' THEN 19
     WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards.*\\((pre-gm|gm|jm|gdm)\\)' THEN 50
     WHEN ${schema.cardCatalogSets.name} ~* '\\mGDM[0-9]+' THEN 40
     WHEN ${schema.cardCatalogSets.name} ~* '\\mJM[0-9]+' THEN 30

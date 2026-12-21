@@ -6,6 +6,7 @@ import "./card-catalog.css";
 import {
   type CardCollectionStatus,
   getRarityTheme,
+  isSquareDimensions,
   normalizeCardImageSrc,
   readCardCollection,
   writeCardCollection,
@@ -110,6 +111,8 @@ export function CardDetailShowcase({
   }, []);
 
   const activeZoomSrc = flipped && backSrc && !backError ? backSrc : frontSrc;
+  const isSquare = isSquareDimensions(frontImageWidth, frontImageHeight);
+  const hasRealBack = Boolean(backSrc && !backError);
 
   return (
     <div className="space-y-4">
@@ -117,7 +120,9 @@ export function CardDetailShowcase({
         ref={stageRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="dbfr-card-stage mx-auto aspect-[59/86] w-full max-w-[360px]"
+        className={`dbfr-card-stage mx-auto w-full max-w-[360px] ${
+          isSquare ? "aspect-square" : "aspect-[59/86]"
+        }`}
       >
         <div data-flipped={flipped ? "true" : "false"} className="dbfr-card-flip-inner rounded-2xl">
           {/* Front Face */}
@@ -206,7 +211,11 @@ export function CardDetailShowcase({
         <button
           type="button"
           onClick={() => setFlipped((v) => !v)}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500/25"
+          className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
+            hasRealBack
+              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+              : "border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+          }`}
         >
           <span>↻</span>
           <span>

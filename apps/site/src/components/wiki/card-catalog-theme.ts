@@ -27,6 +27,19 @@ export function isLandscapeDimensions(
 }
 
 /**
+ * Returns true when an image is natively square (1:1 aspect ratio, e.g. Bandai Candy
+ * Chousenshi Seal Wafer 52x52mm square stickers).
+ */
+export function isSquareDimensions(
+  width: number | null | undefined,
+  height: number | null | undefined,
+): boolean {
+  if (!width || !height || width <= 0 || height <= 0) return false;
+  const ratio = width / height;
+  return ratio >= 0.88 && ratio <= 1.12;
+}
+
+/**
  * Computes a deterministic chronological sort tuple `[eraRank, setNumber, name]`
  * across all official Dragon Ball card eras:
  * - Carddass Français (Serie 0 -> Partie 1..10)
@@ -101,6 +114,25 @@ export function getCardSetChronoKey(setName: string): readonly [number, number, 
   if (mDb) return [75, Number(mDb[1]), trimmed];
   const mUb = /\bUB(\d+)\b/i.exec(trimmed);
   if (mUb) return [76, Number(mUb[1]), trimmed];
+
+  // Bandai Candy Seal Wafers: Original S01/S02 -> Snack -> Z (W01..W18) -> Super (超01..超17) -> 40th
+  const waferOrig = /^Seal Wafer Original\s+(\d+)/i.exec(trimmed);
+  if (waferOrig) return [12, Number(waferOrig[1]), trimmed];
+  if (/Seal Snack/i.test(trimmed)) return [14, 1, trimmed];
+  const waferZ = /\[W(\d+)\]|【W(\d+)】/i.exec(trimmed);
+  if (waferZ) return [16, Number(waferZ[1] ?? waferZ[2]), trimmed];
+  const waferSuper = /\[超(\d+)\]|【超(\d+)】/i.exec(trimmed);
+  if (waferSuper) return [18, Number(waferSuper[1] ?? waferSuper[2]), trimmed];
+  const wafer40th = /40(?:th|周年)[^0-9]*(\d+)?/i.exec(trimmed);
+  if (wafer40th) return [19, Number(wafer40th[1] ?? 1), trimmed];
+
+  // Itajaga Dragon Ball: Vol.1..Vol.11
+  const itajaga = /Itajaga[^0-9]*Vol\.?\s*(\d+)/i.exec(trimmed);
+  if (itajaga) return [15, Number(itajaga[1]), trimmed];
+
+  // Lamincards Diramix Ultra Power: Base (1-153) before Limited Metal (154-162)
+  if (/Limited\s+Metal/i.test(trimmed)) return [13, 2, trimmed];
+  if (/Lamincard/i.test(trimmed)) return [12, 1, trimmed];
 
   // Japanese numbered wave (Carddass Hondan 第1弾..第4弾 or DBH 第1弾..第8弾)
   const jpWave = /^第(\d+)弾/.exec(trimmed);
@@ -567,12 +599,30 @@ export const OFFICIAL_DRAGON_BALL_CARD_LINES: readonly OfficialCardLine[] = [
     matchKeywords: ["super divers"],
   },
   {
-    id: "itajaga-wafer",
-    name: "Itajaga & Chousenshi Seal Wafer",
+    id: "seal-wafer",
+    name: "Chousenshi Seal Wafer (Original / Z / Super / 40th)",
     publisher: "Bandai Candy",
     years: "2016–",
     regions: "JP",
     category: "candy",
-    matchKeywords: ["itajaga", "wafer"],
+    matchKeywords: ["seal wafer", "chousenshi", "wafer"],
+  },
+  {
+    id: "itajaga",
+    name: "Itajaga Dragon Ball",
+    publisher: "Bandai Candy",
+    years: "2022–",
+    regions: "JP",
+    category: "candy",
+    matchKeywords: ["itajaga"],
+  },
+  {
+    id: "lamincards-diramix",
+    name: "Lamincards Dragon Ball / Super (Edibas & Diramix)",
+    publisher: "Edibas / Diramix",
+    years: "2005–",
+    regions: "IT · EU",
+    category: "tcg",
+    matchKeywords: ["lamincard", "diramix"],
   },
 ];

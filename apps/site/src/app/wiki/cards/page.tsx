@@ -249,6 +249,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
         frontImageUrl: card.frontImageUrl ? assetUrl(card.frontImageUrl) : null,
         frontImageWidth: card.frontImageWidth,
         frontImageHeight: card.frontImageHeight,
+        backImageUrl: card.backImageUrl ? assetUrl(card.backImageUrl) : null,
         priceLabel,
         priceObservedAt: valuation?.observedAt ?? null,
       };
@@ -420,6 +421,8 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               collectionExport: t("collectionExport"),
               collectionImport: t("collectionImport"),
               front: t("front"),
+              back: t("back"),
+              flipCard: t("flipCard"),
               rotatedBadge: t("rotatedBadge"),
               binderPage: t("binderPage"),
               bookSpreadStatus: t("bookSpreadStatus"),

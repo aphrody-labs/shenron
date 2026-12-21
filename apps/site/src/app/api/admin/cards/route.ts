@@ -25,6 +25,9 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   "cdn.suruga-ya.jp",
   "80storage.com",
   "www.80storage.com",
+  "makeshop-multi-images.akamaized.net",
+  "dragonball.center",
+  "www.dragonball.center",
   "cdn.dragonballfr.com",
 ]);
 
