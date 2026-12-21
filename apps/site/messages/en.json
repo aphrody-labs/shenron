@@ -1562,7 +1562,7 @@
         "readPlatesCta": "Read {count} plates",
         "backToLibrary": "Back to databooks",
         "sameCollectionTitle": "In the same collection",
-        "sameCollectionCount": "{count, plural, one {# book} other {# books}}"
+        "sameCollectionCount": "{count} books"
       }
     },
     "sagas": {

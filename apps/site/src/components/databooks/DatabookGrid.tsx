@@ -247,17 +247,41 @@ function pickBestExcerptText(
 function featuredScore(d: DatabookItem): number {
   let score = 0;
   if (d.cover) score += 1000;
-  if (d.pageCount > 0) score += 500 + Math.min(d.pageCount, 300);
+  if (d.pageCount > 0) score += 500 + Math.min(d.pageCount, 240);
   const full = `${d.title} ${d.titleJa ?? ""}`;
-  if (/\bdaizenshuu\b|大全集/i.test(full)) score += 420;
-  else if (/\bch[oō]zensh[uū]\b|超全集/i.test(full)) score += 400;
-  else if (/exciting\s+guide|超エキサイティング/i.test(full)) score += 380;
-  else if (matchesCategory(d, "Art Book")) score += 360;
-  else if (/\b(?:landmark|forever)\b/i.test(full)) score += 340;
-  else if (matchesCategory(d, "Pamphlet & Fair")) score += 280;
-  else if (matchesCategory(d, "Databook")) score += 240;
+  if (/\bdaizenshuu\b|大全集/i.test(full)) score += 650;
+  else if (/\bch[oō]zensh[uū]\b|超全集/i.test(full)) score += 600;
+  else if (/exciting\s+guide|超エキサイティング/i.test(full)) score += 580;
+  else if (matchesCategory(d, "Art Book")) score += 520;
+  else if (/\b(?:landmark|forever)\b/i.test(full)) score += 480;
+  else if (matchesCategory(d, "Pamphlet & Fair")) score += 320;
+  else if (matchesCategory(d, "Databook")) score += 280;
   else if (matchesCategory(d, "V-Jump")) score += 90;
   return score;
+}
+
+function CollectionThumb({ covers, alt }: { covers: readonly string[]; alt: string }) {
+  const [idx, setIdx] = useState(0);
+  const src = covers[idx] ?? null;
+  if (!src) {
+    return (
+      <div className="flex h-full w-full items-center justify-center text-white/25">
+        <Livre className="h-4 w-4" aria-hidden />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={40}
+      height={56}
+      loading="eager"
+      decoding="async"
+      onError={() => setIdx((prev) => prev + 1)}
+      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+    />
+  );
 }
 
 const pillBase =
@@ -388,11 +412,12 @@ export function DatabookGrid({
   const collectionShelves = useMemo(() => {
     return EDITORIAL_COLLECTIONS.map((spec) => {
       const matched = items.filter(spec.match);
-      const best = matched
-        .filter((d) => Boolean(d.cover))
-        .toSorted((a, b) => b.pageCount - a.pageCount || (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
-      const preview = best[0]?.cover ?? null;
-      return { spec, count: matched.length, preview };
+      const previews = matched
+        .filter((d): d is DatabookItem & { cover: string } => Boolean(d.cover))
+        .toSorted((a, b) => b.pageCount - a.pageCount || (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+        .slice(0, 6)
+        .map((d) => d.cover);
+      return { spec, count: matched.length, previews };
     }).filter((entry) => entry.count > 0);
   }, [items]);
 
@@ -872,7 +897,7 @@ export function DatabookGrid({
             <span className="hidden text-xs text-white/55 sm:inline">{t("collectionsHint")}</span>
           </div>
           <div className="mobile-scroll-x -mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
-            {collectionShelves.map(({ spec, count, preview }) => {
+            {collectionShelves.map(({ spec, count, previews }) => {
               const isSelected = collection === spec.key;
               return (
                 <button
@@ -890,19 +915,7 @@ export function DatabookGrid({
                   }`}
                 >
                   <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-black/50 ring-1 ring-white/15">
-                    {preview ? (
-                      <WikiImg
-                        src={preview}
-                        alt={t(spec.labelKey)}
-                        sizes="48px"
-                        loading="eager"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-white/25">
-                        <Livre className="h-4 w-4" />
-                      </div>
-                    )}
+                    <CollectionThumb covers={previews} alt={t(spec.labelKey)} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-white group-hover:text-dbz-orange">
