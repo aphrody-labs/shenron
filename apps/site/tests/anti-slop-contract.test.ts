@@ -1446,5 +1446,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(siteReaderWrapper).toContain("onToggleHdMode");
     expect(uiDatabookReader).toContain("contactSheetOpen");
     expect(uiDatabookReader).toContain("wideMode");
+
+    // Card catalog guards:
+    // (1) horizontal Bandai Carddass cards render upright by default (no forced 90-degree auto-rotation);
+    // (2) sets sort chronologically via `compareCardSetsChronologically` and `setEraRank`.
+    const cardCatalogSrc = readFileSync(join(SITE_SRC, "lib", "card-catalog.ts"), "utf8");
+    expect(cardCatalogSrc).toContain("compareCardSetsChronologically");
+    expect(cardCatalogSrc).toContain("setEraRank");
+    const cardGridSrc = readFileSync(
+      join(SITE_SRC, "components", "wiki", "CardCatalogGridClient.tsx"),
+      "utf8",
+    );
+    expect(cardGridSrc).not.toContain("isLandscapeDimensions(");
+    expect(cardGridSrc).not.toContain("chapterSets.slice(0, 14)");
   });
 });

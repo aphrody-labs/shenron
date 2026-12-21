@@ -6,7 +6,6 @@ import "./card-catalog.css";
 import {
   type CardCollectionStatus,
   getRarityTheme,
-  isLandscapeDimensions,
   normalizeCardImageSrc,
   readCardCollection,
   writeCardCollection,
@@ -54,9 +53,7 @@ export function CardDetailShowcase({
   const frontSrc = normalizeCardImageSrc(frontImageUrl);
   const backSrc = normalizeCardImageSrc(backImageUrl);
   const [flipped, setFlipped] = useState(false);
-  const [rotated, setRotated] = useState(() =>
-    isLandscapeDimensions(frontImageWidth, frontImageHeight),
-  );
+  const [rotated, setRotated] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [frontError, setFrontError] = useState(false);
   const [backError, setBackError] = useState(false);
@@ -133,12 +130,6 @@ export function CardDetailShowcase({
                 alt={`${displayName} — ${labels.front}`}
                 width={frontImageWidth ?? undefined}
                 height={frontImageHeight ?? undefined}
-                onLoad={(event) => {
-                  const el = event.currentTarget;
-                  if (el.naturalWidth > 0 && el.naturalHeight > 0 && !frontImageWidth) {
-                    setRotated(isLandscapeDimensions(el.naturalWidth, el.naturalHeight));
-                  }
-                }}
                 onError={() => setFrontError(true)}
                 className={
                   rotated

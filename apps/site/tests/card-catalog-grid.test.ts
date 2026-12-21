@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import {
+  cleanCardDisplayName,
+  compareCardSetsChronologically,
   cycleCollectionStatus,
   extractReleaseYear,
+  formatCardSetLabel,
   getRarityTheme,
   isLandscapeDimensions,
   normalizeCardImageSrc,
@@ -92,4 +95,44 @@ test("extractReleaseYear and official card lines directory cover all eras with n
   expect(detailSource).not.toContain("ebay.com");
   expect(detailSource).not.toContain("mercari.com");
   expect(detailSource).not.toContain("cardmarket.com");
+});
+
+test("compareCardSetsChronologically orders Carddass Parts 1..4 before Part 5+, FR Serie 0 first, and DBH H -> GM -> JM -> GDM -> Promos", () => {
+  const hondan = [
+    { name: "Dragon Ball Carddass Hondan Part 10" },
+    { name: "Dragon Ball Carddass Hondan Part 5" },
+    { name: "第2弾・天下一武道会" },
+    { name: "第1弾・格闘技大決戦" },
+  ].toSorted(compareCardSetsChronologically);
+  expect(hondan.map((s) => s.name)).toEqual([
+    "第1弾・格闘技大決戦",
+    "第2弾・天下一武道会",
+    "Dragon Ball Carddass Hondan Part 5",
+    "Dragon Ball Carddass Hondan Part 10",
+  ]);
+
+  const dbh = [
+    { name: "Dragon Ball Heroes GDM1" },
+    { name: "Dragon Ball Heroes Promotional Cards (GDM)" },
+    { name: "Dragon Ball Heroes JM1" },
+    { name: "第1弾" },
+    { name: "Dragon Ball Heroes GM1" },
+    { name: "Dragon Ball Heroes Promotional Cards (Pre-GM)" },
+  ].toSorted(compareCardSetsChronologically);
+  expect(dbh.map((s) => s.name)).toEqual([
+    "第1弾",
+    "Dragon Ball Heroes GM1",
+    "Dragon Ball Heroes JM1",
+    "Dragon Ball Heroes GDM1",
+    "Dragon Ball Heroes Promotional Cards (Pre-GM)",
+    "Dragon Ball Heroes Promotional Cards (GDM)",
+  ]);
+
+  expect(formatCardSetLabel("第1弾・格闘技大決戦", "Dragon Ball Carddass")).toBe(
+    "Hondan Part 1 · 第1弾・格闘技大決戦",
+  );
+  expect(formatCardSetLabel("第1弾", "Dragon Ball Heroes")).toBe("DBH H1 · 第1弾");
+  expect(cleanCardDisplayName("Carddass FR #1 (Partie 1 (Le Grand Combat))")).toBe(
+    "Carddass FR #1",
+  );
 });

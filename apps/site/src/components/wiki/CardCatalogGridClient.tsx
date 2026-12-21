@@ -9,7 +9,6 @@ import {
   type CardCollectionStatus,
   cycleCollectionStatus,
   getRarityTheme,
-  isLandscapeDimensions,
   normalizeCardImageSrc,
   readCardCollection,
   writeCardCollection,
@@ -87,20 +86,15 @@ function CardThumbnailArtwork({
   item,
   priority,
   frontLabel,
-  rotatedBadge,
 }: {
   item: CardGridItem;
   priority: boolean;
   frontLabel: string;
-  rotatedBadge: string;
 }) {
   const normalizedSrc = normalizeCardImageSrc(item.frontImageUrl);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     normalizedSrc ? "loading" : "error",
-  );
-  const [rotated, setRotated] = useState<boolean>(() =>
-    isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight),
   );
   const theme = getRarityTheme(item.rarity);
 
@@ -111,13 +105,11 @@ function CardThumbnailArtwork({
     }
     const img = imgRef.current;
     if (img?.complete && img.naturalWidth > 0) {
-      setRotated(isLandscapeDimensions(img.naturalWidth, img.naturalHeight));
       setStatus("loaded");
       return;
     }
-    setRotated(isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight));
     setStatus("loading");
-  }, [normalizedSrc, item.frontImageWidth, item.frontImageHeight]);
+  }, [normalizedSrc]);
 
   if (!normalizedSrc || status === "error") {
     return (
@@ -203,34 +195,19 @@ function CardThumbnailArtwork({
         height={item.frontImageHeight ?? undefined}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        data-rotated={rotated ? "true" : "false"}
         onLoad={(event) => {
           const el = event.currentTarget;
           if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-            setRotated(isLandscapeDimensions(el.naturalWidth, el.naturalHeight));
             setStatus("loaded");
           } else {
             setStatus("error");
           }
         }}
         onError={() => setStatus("error")}
-        className={
-          rotated
-            ? `dbfr-card-img-rotated z-[1] ${status === "loaded" ? "opacity-100" : "opacity-0"}`
-            : `absolute inset-0 z-[1] h-full w-full object-contain object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
-                status === "loaded" ? "opacity-100" : "opacity-0"
-              }`
-        }
+        className={`absolute inset-0 z-[1] h-full w-full object-contain object-center transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
+          status === "loaded" ? "opacity-100" : "opacity-0"
+        }`}
       />
-      {rotated && status === "loaded" && (
-        <span
-          aria-hidden="true"
-          title={rotatedBadge}
-          className="pointer-events-none absolute right-1.5 bottom-1.5 z-10 rounded bg-black/70 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-amber-200/90 backdrop-blur-xs"
-        >
-          90°
-        </span>
-      )}
     </>
   );
 }
@@ -304,12 +281,7 @@ function CardCatalogTile({
         >
           {/* Full uncropped card artwork frame (uniform 59:86 sleeve, object-contain) */}
           <div className="relative aspect-[59/86] w-full overflow-hidden bg-slate-950">
-            <CardThumbnailArtwork
-              item={item}
-              priority={index < 21}
-              frontLabel={labels.front}
-              rotatedBadge={labels.rotatedBadge}
-            />
+            <CardThumbnailArtwork item={item} priority={index < 21} frontLabel={labels.front} />
             <div
               aria-hidden="true"
               className={`dbfr-card-holo pointer-events-none absolute inset-0 z-[2] ${
@@ -384,9 +356,9 @@ function CardCatalogTile({
           }}
           aria-label={`${labels.quickView} — ${item.displayName}`}
           title={labels.quickView}
-          className="absolute top-8 right-1.5 z-20 grid h-5 w-5 place-items-center rounded-md border border-white/25 bg-black/80 text-[10px] text-white/90 opacity-0 backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:border-amber-400 hover:text-amber-300 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="absolute top-8 right-1.5 z-20 grid h-5 w-5 place-items-center rounded-md border border-white/25 bg-black/80 text-[10px] font-bold text-white/90 opacity-0 backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:border-amber-400 hover:text-amber-300 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
-          👁
+          +
         </button>
       </div>
     </article>
@@ -415,7 +387,7 @@ function CardQuickViewModal({
 
   useEffect(() => {
     if (!item) return;
-    setRotated(isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight));
+    setRotated(false);
   }, [item]);
 
   useEffect(() => {
@@ -734,7 +706,6 @@ function CardBoosterModal({
           {pack.map((card, idx) => {
             const isOpen = Boolean(revealed[idx]);
             const theme = getRarityTheme(card.rarity);
-            const rotated = isLandscapeDimensions(card.frontImageWidth, card.frontImageHeight);
             return (
               <div key={`${card.id}-${idx}`} className="flex flex-col items-center gap-2">
                 <button
@@ -775,11 +746,7 @@ function CardBoosterModal({
                           <img
                             src={card.frontImageUrl}
                             alt={card.displayName}
-                            className={
-                              rotated
-                                ? "dbfr-card-img-rotated z-[1]"
-                                : "absolute inset-0 z-[1] h-full w-full object-contain object-center"
-                            }
+                            className="absolute inset-0 z-[1] h-full w-full object-contain object-center"
                           />
                         </>
                       ) : (
@@ -1015,7 +982,6 @@ export function CardCatalogGridClient({
               onClick={() => setBoosterOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/60 bg-gradient-to-r from-orange-500/25 via-amber-400/25 to-yellow-400/20 px-2.5 py-1 text-xs font-extrabold text-amber-200 transition-all hover:border-amber-300 hover:brightness-110"
             >
-              <span>🎴</span>
               <span>{labels.boosterOpenButton}</span>
             </button>
           )}
@@ -1038,7 +1004,7 @@ export function CardCatalogGridClient({
               [
                 {
                   key: "book",
-                  label: `📖 ${labels.viewBook}`,
+                  label: labels.viewBook,
                   activeBg: "from-amber-400 to-yellow-300",
                 },
                 { key: "grid", label: labels.viewGrid, activeBg: "from-orange-500 to-amber-400" },
@@ -1094,7 +1060,7 @@ export function CardCatalogGridClient({
               <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
                 {labels.bookChaptersLabel}
               </span>
-              {chapterSets.slice(0, 14).map((chapter) => {
+              {chapterSets.map((chapter) => {
                 const active = activeSetId === chapter.id;
                 const params = new URLSearchParams();
                 if (activeSeriesId) params.set("series", activeSeriesId);
@@ -1237,7 +1203,6 @@ export function CardCatalogGridClient({
               {visibleItems.map((item, index) => {
                 const theme = getRarityTheme(item.rarity);
                 const status = collection[item.id];
-                const rotated = isLandscapeDimensions(item.frontImageWidth, item.frontImageHeight);
                 return (
                   <tr key={item.id} className="transition-colors hover:bg-amber-500/[0.06]">
                     <td className="px-3 py-2 font-mono font-bold text-amber-300">
@@ -1254,11 +1219,7 @@ export function CardCatalogGridClient({
                               src={item.frontImageUrl}
                               alt={item.displayName}
                               loading="lazy"
-                              className={
-                                rotated
-                                  ? "dbfr-card-img-rotated"
-                                  : "h-full w-full object-contain object-center"
-                              }
+                              className="h-full w-full object-contain object-center"
                             />
                           ) : (
                             <span className="grid h-full w-full place-items-center font-mono text-[8px] text-amber-300">
@@ -1313,7 +1274,7 @@ export function CardCatalogGridClient({
                           className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold hover:border-amber-400"
                           title={labels.quickView}
                         >
-                          👁
+                          {labels.quickView}
                         </button>
                         <button
                           type="button"

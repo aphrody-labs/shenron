@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, count, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 import { cache } from "react";
+import { compareCardSetsChronologically } from "@/components/wiki/card-catalog-theme";
 import { db, schema } from "@/lib/db";
 
 export const CARD_CATALOG_ADMIN_PAGE_SIZE = 50;
@@ -181,7 +182,25 @@ export async function getPublicCardCatalog(
   const hasArtworkRank = sql`CASE WHEN nullif(btrim(${schema.cardCatalogCards.frontImageUrl}), '') is not null THEN 0 ELSE 1 END`;
   const numberPrefix = sql`regexp_replace(${schema.cardCatalogCards.cardNumber}, '[0-9]+.*$', '')`;
   const numberNumeric = sql`COALESCE(substring(${schema.cardCatalogCards.cardNumber} from '([0-9]+)')::integer, 999999)`;
-  const setNumberNumeric = sql`COALESCE(substring(${schema.cardCatalogSets.name} from '([0-9]{1,6})')::integer, 999999)`;
+  // Chronological era rank matching `getCardSetChronoKey` so Hondan Parts 1..4 precede Part 5..30,
+  // Carddass FR Serie 0 precedes Partie 1..10, and DBH flows H1..H8 -> GM -> JM -> GDM -> Promos.
+  const setEraRank = sql`CASE
+    WHEN ${schema.cardCatalogSets.name} ~* '^serie\\s*0\\b' THEN 0
+    WHEN ${schema.cardCatalogSets.name} ~* '^partie\\s*[0-9]+' THEN 1
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards' THEN 50
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mGDM[0-9]+' THEN 40
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mJM[0-9]+' THEN 30
+    WHEN ${schema.cardCatalogSets.name} ~* '\\mGM[0-9]+' THEN 20
+    WHEN ${schema.cardCatalogSets.name} ~ '^第[0-9]+弾' OR ${schema.cardCatalogSets.name} ~* '\\mPart\\s*[0-9]+' THEN 10
+    ELSE 90
+  END`;
+  const setNumberNumeric = sql`CASE
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards.*\\(pre-gm\\)' THEN 1
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards.*\\(gm\\)' THEN 2
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards.*\\(jm\\)' THEN 3
+    WHEN ${schema.cardCatalogSets.name} ~* 'promotional\\s+cards.*\\(gdm\\)' THEN 4
+    ELSE COALESCE(substring(${schema.cardCatalogSets.name} from '([0-9]{1,6})')::integer, 999999)
+  END`;
   const orderByClauses =
     filters.sort === "newest"
       ? [
@@ -190,6 +209,8 @@ export async function getPublicCardCatalog(
           ),
           asc(hasArtworkRank),
           asc(schema.cardCatalogSeries.name),
+          asc(setEraRank),
+          asc(setNumberNumeric),
           asc(numberPrefix),
           asc(numberNumeric),
           asc(schema.cardCatalogCards.slug),
@@ -212,6 +233,7 @@ export async function getPublicCardCatalog(
           : filters.sort === "setOrder" || Boolean(filters.setId)
             ? [
                 asc(schema.cardCatalogSeries.name),
+                asc(setEraRank),
                 asc(setNumberNumeric),
                 asc(schema.cardCatalogSets.name),
                 asc(numberPrefix),
@@ -222,6 +244,7 @@ export async function getPublicCardCatalog(
             : [
                 asc(hasArtworkRank),
                 asc(schema.cardCatalogSeries.name),
+                asc(setEraRank),
                 asc(setNumberNumeric),
                 asc(schema.cardCatalogSets.name),
                 asc(numberPrefix),
@@ -365,9 +388,7 @@ export async function getPublicCardCatalog(
   for (const valuation of valuationRows) {
     if (!latest.has(valuation.cardId)) latest.set(valuation.cardId, valuation);
   }
-  const sortedSets = [...sets].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
-  );
+  const sortedSets = [...sets].toSorted(compareCardSetsChronologically);
   const years = yearRows
     .map((row) => row.value)
     .filter((value): value is string => Boolean(value && /^\d{4}$/.test(value)))

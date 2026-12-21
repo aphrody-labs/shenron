@@ -13,8 +13,10 @@ export function normalizeCardImageSrc(value: string | null | undefined): string 
 }
 
 /**
- * Returns true when an image is significantly wider than tall so horizontal scans
- * can be rotated 90 degrees to match the uniform vertical card grid.
+ * Returns true when an image is significantly wider than tall (landscape format).
+ * Note: Bandai Carddass (1988–1997) natively printed ~45% of its cards in horizontal
+ * landscape layout, so callers must render them upright with `object-contain` by default
+ * and only apply 90-degree rotation on explicit user action.
  */
 export function isLandscapeDimensions(
   width: number | null | undefined,
@@ -22,6 +24,81 @@ export function isLandscapeDimensions(
 ): boolean {
   if (!width || !height || width <= 0 || height <= 0) return false;
   return width > height * 1.05;
+}
+
+/**
+ * Computes a deterministic chronological sort tuple `[eraRank, setNumber, name]`
+ * across Bandai Carddass Hondan (第1弾..第4弾 -> Part 5..30), Carddass Français
+ * (Serie 0 -> Partie 1..10), and Dragon Ball Heroes (第1弾..第8弾 -> GM -> JM -> GDM -> Promos).
+ */
+export function getCardSetChronoKey(setName: string): readonly [number, number, string] {
+  const trimmed = setName.trim();
+
+  // Dragon Ball Carddass Français: Serie 0 first, then Partie 1..10
+  if (/^serie\s*0\b/i.test(trimmed)) return [0, 0, trimmed];
+  const frPartie = /^partie\s*(\d+)\b/i.exec(trimmed);
+  if (frPartie) return [1, Number(frPartie[1]), trimmed];
+
+  // Dragon Ball Heroes promotional eras (after main missions)
+  if (/promotional\s+cards/i.test(trimmed)) {
+    if (/\(pre-gm\)/i.test(trimmed)) return [50, 1, trimmed];
+    if (/\(gm\)/i.test(trimmed)) return [50, 2, trimmed];
+    if (/\(jm\)/i.test(trimmed)) return [50, 3, trimmed];
+    if (/\(gdm\)/i.test(trimmed)) return [50, 4, trimmed];
+    return [50, 99, trimmed];
+  }
+
+  // Dragon Ball Heroes missions: H1..H8 (第1弾..第8弾) -> GM -> JM -> GDM -> SDBH eras
+  const dbhGm = /\bGM(\d+)\b/i.exec(trimmed);
+  if (dbhGm) return [20, Number(dbhGm[1]), trimmed];
+  const dbhJm = /\bJM(\d+)\b/i.exec(trimmed);
+  if (dbhJm) return [30, Number(dbhJm[1]), trimmed];
+  const dbhGdm = /\bGDM(\d+)\b/i.exec(trimmed);
+  if (dbhGdm) return [40, Number(dbhGdm[1]), trimmed];
+
+  // Japanese numbered wave (Carddass Hondan 第1弾..第4弾 or DBH 第1弾..第8弾)
+  const jpWave = /^第(\d+)弾/.exec(trimmed);
+  if (jpWave) return [10, Number(jpWave[1]), trimmed];
+
+  // English Hondan Part N (Part 5..30) — same era 10 as 第1弾..第4弾
+  const hondanPart = /\bPart\s*(\d+)\b/i.exec(trimmed);
+  if (hondanPart) return [10, Number(hondanPart[1]), trimmed];
+
+  const anyNum = /(\d{1,6})/.exec(trimmed);
+  return [90, anyNum ? Number(anyNum[1]) : 999999, trimmed];
+}
+
+export function compareCardSetsChronologically(a: { name: string }, b: { name: string }): number {
+  const [eraA, numA, nameA] = getCardSetChronoKey(a.name);
+  const [eraB, numB, nameB] = getCardSetChronoKey(b.name);
+  if (eraA !== eraB) return eraA - eraB;
+  if (numA !== numB) return numA - numB;
+  return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: "base" });
+}
+
+/**
+ * Formats raw set names into clear reader-friendly labels (adds Part/H prefix to
+ * Japanese wave titles so Hondan Parts 1–4 and DBH H1–H8 read cleanly next to Part 5+ / GM1+).
+ */
+export function formatCardSetLabel(setName: string, seriesName?: string): string {
+  const trimmed = setName.trim();
+  const jpWave = /^第(\d+)弾(.*)$/.exec(trimmed);
+  if (jpWave) {
+    const n = jpWave[1];
+    const rest = jpWave[2]?.trim() ?? "";
+    const isHeroes = (seriesName ?? "").toLowerCase().includes("heroes") || rest === "";
+    if (isHeroes) return `DBH H${n} · ${trimmed}`;
+    return `Hondan Part ${n} · ${trimmed}`;
+  }
+  return trimmed
+    .replace(/^Dragon Ball Carddass Hondan\s+/i, "Hondan ")
+    .replace(/^Dragon Ball Heroes\s+/i, "DBH ");
+}
+
+/** Cleans verbose placeholder titles such as `Carddass FR #1 (Partie 1 (Le Grand Combat))`. */
+export function cleanCardDisplayName(name: string): string {
+  const m = /^(Carddass FR #[A-Za-z0-9-]+)\s*\(.+\)$/.exec(name.trim());
+  return m ? m[1]! : name;
 }
 
 export type RarityTheme = {

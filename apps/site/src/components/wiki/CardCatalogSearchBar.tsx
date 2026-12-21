@@ -5,11 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  getRarityTheme,
-  isLandscapeDimensions,
-  OFFICIAL_DRAGON_BALL_CARD_LINES,
-} from "./card-catalog-theme";
+import { getRarityTheme, OFFICIAL_DRAGON_BALL_CARD_LINES } from "./card-catalog-theme";
 
 type QuickSearchItem = {
   id: string;
@@ -364,15 +360,15 @@ export function CardCatalogSearchBar({
       <div className="sticky top-14 z-30 rounded-2xl border border-amber-500/30 bg-card/92 p-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2">
           {/* Smart Instant Search Input */}
-          <div ref={boxRef} className="relative min-w-[220px] flex-1">
+          <div ref={boxRef} className="relative min-w-[240px] flex-1">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 navigateWith({ search: queryText });
               }}
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-2"
             >
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <input
                   aria-label={labels.searchPlaceholder}
                   ref={inputRef}
@@ -396,7 +392,7 @@ export function CardCatalogSearchBar({
               </div>
               <button
                 type="submit"
-                className="h-10 rounded-xl bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 px-3.5 text-xs font-extrabold text-slate-950 shadow-xs transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
+                className="h-10 shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 px-4 text-xs font-extrabold text-black shadow-xs transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
               >
                 {labels.searchAction}
               </button>
@@ -413,10 +409,6 @@ export function CardCatalogSearchBar({
                   <ul className="divide-y divide-white/10">
                     {suggestions.map((item) => {
                       const theme = getRarityTheme(item.rarity);
-                      const rotated = isLandscapeDimensions(
-                        item.frontImageWidth,
-                        item.frontImageHeight,
-                      );
                       return (
                         <li key={item.id}>
                           <Link
@@ -429,9 +421,7 @@ export function CardCatalogSearchBar({
                                 <img
                                   src={item.frontImageUrl}
                                   alt={item.displayName}
-                                  className={
-                                    rotated ? "dbfr-card-img-rotated" : "h-full w-full object-cover"
-                                  }
+                                  className="h-full w-full object-contain"
                                 />
                               ) : (
                                 <span className="grid h-full w-full place-items-center font-mono text-[9px] font-bold text-amber-300">

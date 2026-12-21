@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardCatalogGridClient, type CardGridItem } from "@/components/wiki/CardCatalogGridClient";
 import { CardCatalogSearchBar } from "@/components/wiki/CardCatalogSearchBar";
-import { extractReleaseYear } from "@/components/wiki/card-catalog-theme";
+import {
+  cleanCardDisplayName,
+  extractReleaseYear,
+  formatCardSetLabel,
+} from "@/components/wiki/card-catalog-theme";
 import { WikiIndexPage } from "@/components/wiki/WikiIndexPage";
 import { assetUrl } from "@/lib/assets";
 import {
@@ -214,10 +218,11 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
             : `${card.language} · ${card.region}`;
       const editionShort =
         card.region?.trim().toUpperCase() || card.language?.trim().toUpperCase() || "DB";
-      const displayName =
+      const rawDisplayName =
         locale === "ja"
           ? (japaneseName ?? frenchName ?? card.name)
           : (frenchName ?? japaneseName ?? card.name);
+      const displayName = cleanCardDisplayName(rawDisplayName);
       const secondaryName =
         frenchName && japaneseName ? (locale === "ja" ? frenchName : japaneseName) : null;
       const rawDate = card.releaseDate ?? set.releaseDate;
@@ -234,7 +239,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
         secondaryName,
         japaneseName,
         seriesName: series.name,
-        setName: set.name,
+        setName: formatCardSetLabel(set.name, series.name),
         rarity: card.rarity,
         editionShort,
         editionLabel,
@@ -256,7 +261,13 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
     : seriesLower.includes("francais") || seriesLower.includes("français")
       ? "carddass-fr"
       : "classic";
-  const chapterSets = data?.sets.map((s) => ({ id: s.id, name: s.name })) ?? [];
+  const seriesNameById = new Map(data?.series.map((s) => [s.id, s.name]) ?? []);
+  const formattedSets =
+    data?.sets.map((s) => ({
+      ...s,
+      name: formatCardSetLabel(s.name, seriesNameById.get(s.seriesId)),
+    })) ?? [];
+  const chapterSets = formattedSets.map((s) => ({ id: s.id, name: s.name }));
 
   return (
     <WikiIndexPage
@@ -274,7 +285,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
           filteredTotal={data.total}
           illustratedTotal={data.illustratedTotal}
           series={data.series}
-          sets={data.sets}
+          sets={formattedSets}
           rarities={data.rarities}
           languages={data.languages}
           regions={data.regions}
