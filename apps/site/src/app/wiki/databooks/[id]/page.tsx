@@ -340,7 +340,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
           <div className="min-w-0 flex-1 space-y-5">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <DragonBall etoiles={4} taille={18} decorative />
+                <DragonBall stars={4} size={18} decorative />
                 <span className="inline-flex items-center rounded-md border border-dbz-orange/35 bg-dbz-orange/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
                   <T
                     k={

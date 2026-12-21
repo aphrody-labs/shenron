@@ -46,6 +46,20 @@ function apexToTvSubdomainPath(pathname: string): string | null {
   if (pathname.startsWith("/episodes/")) {
     return `/watch/${pathname.slice("/episodes/".length)}`;
   }
+  if (
+    pathname === "/movies" ||
+    pathname === "/movies/" ||
+    pathname === "/films" ||
+    pathname === "/films/"
+  ) {
+    return "/movies";
+  }
+  if (pathname.startsWith("/movies/")) {
+    return `/movies/${pathname.slice("/movies/".length)}`;
+  }
+  if (pathname.startsWith("/films/")) {
+    return `/movies/${pathname.slice("/films/".length)}`;
+  }
   if (pathname === "/wiki/episodes" || pathname === "/wiki/episodes/") return "/";
   if (pathname.startsWith("/wiki/episodes/series/")) {
     const rest = pathname.slice("/wiki/episodes/series/".length);

@@ -120,7 +120,9 @@ export function GamesExplorer({
   const visibleCount = Math.min(filtered.length, page * PAGE_SIZE);
   const visible = filtered.slice(0, visibleCount);
   const remainingCount = filtered.length - visibleCount;
-  const featuredGames = games.filter((game) => game.cover).slice(0, 3);
+  const featuredGames = games
+    .filter((game) => game.cover && !failedCovers.has(game.cover))
+    .slice(0, 3);
   const cdnOrigin = ASSET_ORIGIN === API_ORIGIN ? DEFAULT_PUBLIC_ORIGINS.cdn : ASSET_ORIGIN;
   const coverSource = (cover: string) => {
     const primary = assetUrl(cover);
@@ -160,6 +162,11 @@ export function GamesExplorer({
             priority
             sizes="100vw"
             className={styles.heroImage}
+            ref={(image) => {
+              if (image?.complete && image.currentSrc && image.naturalWidth === 0) {
+                setHeroFailed(true);
+              }
+            }}
             onError={() => setHeroFailed(true)}
           />
         )}
@@ -189,6 +196,11 @@ export function GamesExplorer({
                       fill
                       unoptimized={isEditableAsset(game.cover)}
                       sizes="(max-width: 640px) 28vw, 160px"
+                      ref={(image) => {
+                        if (image?.complete && image.currentSrc && image.naturalWidth === 0) {
+                          handleCoverFailure(game.cover!);
+                        }
+                      }}
                       onError={() => handleCoverFailure(game.cover!)}
                     />
                   )}

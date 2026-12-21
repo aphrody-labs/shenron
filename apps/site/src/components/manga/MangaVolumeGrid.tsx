@@ -823,7 +823,7 @@ export function MangaVolumeGrid({
               {/* Collection Header */}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <DragonBall etoiles={4} taille={24} decorative className="mt-0.5 shrink-0" />
+                  <DragonBall stars={4} size={24} decorative className="mt-0.5 shrink-0" />
                   <div>
                     <h2 className="font-display text-lg font-bold text-white sm:text-xl">
                       {collectionLabel(selected)}

@@ -543,7 +543,7 @@ export function DatabookGrid({
           {/* Ligne 1 : Emblème Dragon Ball + Titre + statistiques compactes + lien Interviews */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <DragonBall etoiles={4} taille={18} decorative />
+              <DragonBall stars={4} size={18} decorative />
               <h1 className="font-title text-lg tracking-tight text-white sm:text-xl">
                 {t("title")}
               </h1>

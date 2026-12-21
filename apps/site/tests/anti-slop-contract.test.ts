@@ -1512,5 +1512,24 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(adminCardsRouteSrc).toContain('Accept: "image/webp,image/png,image/jpeg,*/*;q=0.8"');
     expect(adminCardsRouteSrc).not.toContain('Accept: "image/avif');
+
+    // Workers rate-limit + apex /movies redirect + DragonBall component prop guards:
+    // (1) memory-rate-limit must fall back to bounded in-isolate memory when Cloudflare Workers
+    //     reports RedisClient unavailable, instead of returning 429 on every public write/telemetry route;
+    // (2) apex /movies must redirect cleanly to tv.dragonballfr.com/movies;
+    // (3) DragonBall takes `stars` and `size` (never `etoiles` / `taille`).
+    const rateLimitSrc = readFileSync(join(SITE_SRC, "lib", "memory-rate-limit.ts"), "utf8");
+    expect(rateLimitSrc).toContain("consumeInMemory");
+    expect(rateLimitSrc).toContain("isWorkersNoRedisError");
+    expect(proxySrc).toContain('pathname === "/movies"');
+    for (const rel of [
+      "app/wiki/databooks/[id]/page.tsx",
+      "components/databooks/DaizenshuuDragonFresco.tsx",
+      "components/databooks/DatabookGrid.tsx",
+      "components/manga/MangaVolumeGrid.tsx",
+    ]) {
+      const src = readFileSync(join(SITE_SRC, rel), "utf8");
+      expect(src).not.toMatch(/<DragonBall\b[^>]*\b(?:etoiles|taille)=/);
+    }
   });
 });

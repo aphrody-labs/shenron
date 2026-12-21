@@ -702,7 +702,7 @@ export function DaizenshuuDragonFresco({
       {/* Header bar + Arrange dragon Studio toggle */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <DragonBall etoiles={7} taille={20} decorative />
+          <DragonBall stars={7} size={20} decorative />
           <h2 className="font-display text-sm font-bold text-white sm:text-base">
             {t("daizenshuuFrescoTitle")}
           </h2>
