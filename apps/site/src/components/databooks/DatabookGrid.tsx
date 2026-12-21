@@ -1124,12 +1124,18 @@ export function DatabookGrid({
                     )}
                   </div>
 
-                  {/* Bandeau inférieur superposé : titre + année / titre JP */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/78 to-transparent px-2 pt-10 pb-2">
-                    <p className="line-clamp-2 font-display text-[12px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] transition-colors group-hover:text-dbz-yellow">
+                  {/* Bandeau inférieur superposé : dégradé opaque garanti même sur couvertures blanches (Daizenshuu) */}
+                  <div
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 pt-8 pb-2"
+                    style={{
+                      background:
+                        "linear-gradient(to top, rgba(4, 5, 10, 0.96) 0%, rgba(4, 5, 10, 0.86) 62%, rgba(4, 5, 10, 0) 100%)",
+                    }}
+                  >
+                    <p className="line-clamp-2 font-display text-[11px] font-bold leading-tight text-white transition-colors group-hover:text-dbz-yellow">
                       {d.title}
                     </p>
-                    <div className="mt-0.5 flex items-center justify-between gap-1.5 text-[10px] text-white/70">
+                    <div className="mt-0.5 flex items-center justify-between gap-1.5 text-[10px] text-white/75">
                       {d.titleJa ? (
                         <span lang="ja" className="min-w-0 truncate font-jp">
                           {d.titleJa}

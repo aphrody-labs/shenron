@@ -606,9 +606,9 @@ export function DatabookReader({
       role="region"
       aria-label={title}
     >
-      {/* Barre de contrôles adaptative PC / Téléphone */}
-      <div className="m3-reader-hud relative z-10 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-3 sm:py-2 [&::-webkit-scrollbar]:hidden">
-        <span className="mr-1 hidden min-w-0 max-w-[36ch] truncate text-[15px] font-semibold text-[var(--reader-on-surface)] lg:block">
+      {/* Barre de contrôles adaptative PC / Téléphone (une seule ligne compacte) */}
+      <div className="m3-reader-hud relative z-10 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] sm:gap-2 sm:px-3 sm:py-2 [&::-webkit-scrollbar]:hidden">
+        <span className="mr-1 hidden min-w-0 max-w-[22ch] truncate text-[14px] font-semibold text-[var(--reader-on-surface)] lg:block xl:max-w-[32ch]">
           {title}
         </span>
         <span className="m3-reader-badge shrink-0 bg-[var(--reader-accent)] text-[var(--reader-on-accent)] px-2.5 py-0.5 text-[13px] font-bold tabular-nums sm:text-[14px] lg:ml-auto">
