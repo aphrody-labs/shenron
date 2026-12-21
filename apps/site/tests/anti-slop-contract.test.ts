@@ -1476,5 +1476,13 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(cardGridSrc).not.toContain("isLandscapeDimensions(");
     expect(cardGridSrc).not.toContain("chapterSets.slice(0, 14)");
+    // (3) /api/admin/cards R2 mirror must never advertise `image/avif` in Accept, since
+    // sniffAdminImage() validates PNG/JPEG/GIF/WebP only and CDNs like Akamai auto-transcode to AVIF.
+    const adminCardsRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "cards", "route.ts"),
+      "utf8",
+    );
+    expect(adminCardsRouteSrc).toContain('Accept: "image/webp,image/png,image/jpeg,*/*;q=0.8"');
+    expect(adminCardsRouteSrc).not.toContain('Accept: "image/avif');
   });
 });

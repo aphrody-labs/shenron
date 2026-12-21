@@ -96,7 +96,9 @@ async function mirrorImageToR2(
       signal: AbortSignal.timeout(10_000),
       headers: {
         "User-Agent": "ShenronCardCatalog/1.0 (+https://dragonballfr.com)",
-        Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
+        // Never advertise image/avif: sniffAdminImage() accepts PNG/JPEG/GIF/WebP only,
+        // and CDNs like Akamai Image Manager auto-transcode .jpg to AVIF when asked.
+        Accept: "image/webp,image/png,image/jpeg,*/*;q=0.8",
       },
     });
   } catch {
