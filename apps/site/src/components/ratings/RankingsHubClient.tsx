@@ -751,12 +751,11 @@ export function RankingsHubClient({
                   {tb(`${activeBoard.def.id}.title`, { limit: COMMUNITY_TOP_LIMIT })}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 font-semibold text-amber-100 tabular-nums">
-                    {activeBoard.totalVotes.toLocaleString()} {tUi("votes_2vlw6fa")}{" "}
-                    {activeBoard.ratedCount} {tUi("fiches_notees_1tt9aeu")}
+                  <span className="inline-block rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-semibold text-amber-100 tabular-nums">
+                    {`${activeBoard.totalVotes.toLocaleString()} ${tUi("votes_2vlw6fa")} ${activeBoard.ratedCount} ${tUi("fiches_notees_1tt9aeu")}`}
                   </span>
                   {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter === "all" && (
-                    <span className="inline-flex items-center rounded-full border border-[#f5c518]/45 bg-[#f5c518]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#f5c518] tabular-nums">
+                    <span className="inline-block rounded-full border border-[#f5c518]/45 bg-[#f5c518]/15 px-3 py-1 font-mono text-[11px] font-bold text-[#f5c518] tabular-nums">
                       {tc("referenceCountLabel", {
                         count: (activeBoard.referenceCount ?? 0).toLocaleString(),
                       })}
@@ -775,7 +774,7 @@ export function RankingsHubClient({
                       }}
                       className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-all cursor-pointer ${
                         worksSourceFilter === "all"
-                          ? "bg-amber-400 text-zinc-950 shadow-sm"
+                          ? "bg-amber-400 text-black shadow-sm"
                           : "text-zinc-300 hover:text-white"
                       }`}
                     >
@@ -789,7 +788,7 @@ export function RankingsHubClient({
                       }}
                       className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-all cursor-pointer ${
                         worksSourceFilter === "community"
-                          ? "bg-amber-400 text-zinc-950 shadow-sm"
+                          ? "bg-amber-400 text-black shadow-sm"
                           : "text-zinc-300 hover:text-white"
                       }`}
                     >
@@ -882,7 +881,7 @@ export function RankingsHubClient({
                               ★ {entry.average.toFixed(2)}
                             </span>
                             {entry.reference && (
-                              <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[10px] font-black text-zinc-950 shadow-md tabular-nums">
+                              <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[10px] font-black text-black shadow-md tabular-nums">
                                 {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
                               </span>
                             )}
@@ -1003,8 +1002,12 @@ export function RankingsHubClient({
                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                               />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-950 px-1.5 text-center font-mono text-[10px] font-black text-amber-200/85">
-                                {entrySubtitleText(entry)}
+                              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-950 px-1.5 text-center font-mono">
+                                <span className="text-[11px] font-black tracking-wider text-amber-300">
+                                  {entry.subtitle.kind === "arc" && entry.subtitle.order != null
+                                    ? `#${String(entry.subtitle.order).padStart(2, "0")}`
+                                    : `#${entry.rank}`}
+                                </span>
                               </div>
                             )}
                           </div>
@@ -1029,7 +1032,7 @@ export function RankingsHubClient({
                           <div className="flex min-w-[6.75rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums">
                             {entry.reference ? (
                               <>
-                                <span className="rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black text-zinc-950">
+                                <span className="rounded-md bg-[#f5c518] px-2 py-0.5 font-mono text-[11px] font-black text-black">
                                   {tc("imdbBadge", { score: entry.reference.score10.toFixed(1) })}
                                 </span>
                                 <span className="font-mono text-[10px] font-semibold text-zinc-400">
@@ -1091,7 +1094,7 @@ export function RankingsHubClient({
                         <button
                           type="button"
                           onClick={() => setWorksVisibleLimit(filteredBoardEntries.length)}
-                          className="min-h-10 whitespace-nowrap rounded-xl bg-amber-400 px-4 text-xs font-black text-zinc-950 hover:bg-amber-300 transition-colors cursor-pointer"
+                          className="min-h-10 whitespace-nowrap rounded-xl bg-amber-400 px-4 text-xs font-black text-black hover:bg-amber-300 transition-colors cursor-pointer"
                         >
                           {tc("showAllWorks", {
                             total: filteredBoardEntries.length.toLocaleString(),
