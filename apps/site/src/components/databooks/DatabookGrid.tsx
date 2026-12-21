@@ -31,7 +31,9 @@ import {
   Tendance,
 } from "@aphrody/shenron-ui/icones";
 import { ViewTransition } from "@aphrody/shenron-ui/layout/ViewTransition";
+import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import { WikiImg } from "@/components/wiki/WikiImg";
+import { databookVariantUrl } from "@/lib/databook-media";
 import {
   DATABOOK_CATEGORIES,
   resolveDatabookCategory,
@@ -95,7 +97,7 @@ interface PlateSearchState {
 }
 
 type ContentFilter = AvailabilityFilter;
-type SortOrder = "desc" | "asc" | "pages" | "title";
+type SortOrder = "featured" | "desc" | "asc" | "pages" | "title";
 type SearchMode = "catalog" | "plates";
 
 type FilterTab =
@@ -242,6 +244,22 @@ function pickBestExcerptText(
   return { text: fr, lang: "fr" };
 }
 
+function featuredScore(d: DatabookItem): number {
+  let score = 0;
+  if (d.cover) score += 1000;
+  if (d.pageCount > 0) score += 500 + Math.min(d.pageCount, 300);
+  const full = `${d.title} ${d.titleJa ?? ""}`;
+  if (/\bdaizenshuu\b|大全集/i.test(full)) score += 420;
+  else if (/\bch[oō]zensh[uū]\b|超全集/i.test(full)) score += 400;
+  else if (/exciting\s+guide|超エキサイティング/i.test(full)) score += 380;
+  else if (matchesCategory(d, "Art Book")) score += 360;
+  else if (/\b(?:landmark|forever)\b/i.test(full)) score += 340;
+  else if (matchesCategory(d, "Pamphlet & Fair")) score += 280;
+  else if (matchesCategory(d, "Databook")) score += 240;
+  else if (matchesCategory(d, "V-Jump")) score += 90;
+  return score;
+}
+
 const pillBase =
   "inline-flex min-h-9 shrink-0 snap-start whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors";
 const pillActive = "border-dbz-orange bg-dbz-orange/15 text-white";
@@ -268,7 +286,7 @@ export function DatabookGrid({
   const [plateQuery, setPlateQuery] = useState("");
   const [yearFrom, setYearFrom] = useState("");
   const [yearTo, setYearTo] = useState("");
-  const [order, setOrder] = useState<SortOrder>("desc");
+  const [order, setOrder] = useState<SortOrder>("featured");
   const [contentFilter, setContentFilter] = useState<ContentFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [plateState, setPlateState] = useState<PlateSearchState>({
@@ -370,10 +388,10 @@ export function DatabookGrid({
   const collectionShelves = useMemo(() => {
     return EDITORIAL_COLLECTIONS.map((spec) => {
       const matched = items.filter(spec.match);
-      const preview =
-        matched.find((d) => d.cover && d.pageCount > 0)?.cover ??
-        matched.find((d) => d.cover)?.cover ??
-        null;
+      const best = matched
+        .filter((d) => Boolean(d.cover))
+        .toSorted((a, b) => b.pageCount - a.pageCount || (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
+      const preview = best[0]?.cover ?? null;
       return { spec, count: matched.length, preview };
     }).filter((entry) => entry.count > 0);
   }, [items]);
@@ -406,6 +424,11 @@ export function DatabookGrid({
       })
       .slice()
       .toSorted((a, b) => {
+        if (order === "featured") {
+          const diff = featuredScore(b) - featuredScore(a);
+          if (diff !== 0) return diff;
+          return (b.publishedAt ?? 0) - (a.publishedAt ?? 0);
+        }
         if (order === "pages") {
           return b.pageCount - a.pageCount || (b.publishedAt ?? 0) - (a.publishedAt ?? 0);
         }
@@ -449,7 +472,7 @@ export function DatabookGrid({
     setPlateQuery("");
     setYearFrom("");
     setYearTo("");
-    setOrder("desc");
+    setOrder("featured");
     changeContentFilter("all");
   };
 
@@ -461,20 +484,31 @@ export function DatabookGrid({
 
   return (
     <div className="space-y-5">
-      {/* En-tête éditorial compact + recherche unifiée (garde les couvertures dès le 1er écran) */}
+      {/* En-tête éditorial Dragon Ball FR (aura chaude + recherche unifiée, couvertures dès le 1er écran) */}
       <section
         aria-label={t("searchSectionLabel")}
-        className="relative overflow-hidden rounded-2xl border border-white/10 bg-dbz-card/85 p-3.5 sm:p-5"
+        className="relative overflow-hidden rounded-2xl border border-dbz-orange/30 bg-gradient-to-br from-[#251506]/90 via-dbz-card/95 to-[#160f1a]/95 p-3.5 shadow-lg shadow-black/30 sm:p-5"
       >
+        <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.07]" />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-dbz-orange/80 via-dbz-yellow/50 to-transparent"
+          className="pointer-events-none absolute -top-16 -right-12 h-44 w-44 rounded-full bg-dbz-orange/15 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-dbz-orange via-dbz-yellow/70 to-transparent"
         />
 
-        <div className="space-y-3">
-          {/* Ligne 1 : Titre + statistiques compactes + lien Interviews */}
+        <div className="relative z-10 space-y-3">
+          {/* Ligne 1 : Emblème Dragon Ball + Titre + statistiques compactes + lien Interviews */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex items-center gap-2">
+                <DragonBall etoiles={4} taille={22} decorative />
+                <span className="hidden rounded-full border border-dbz-orange/35 bg-dbz-orange/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-dbz-orange sm:inline-flex">
+                  {t("eyebrow")}
+                </span>
+              </div>
               <h1 className="font-title text-2xl tracking-tight text-white sm:text-3xl">
                 {t("title")}
               </h1>
@@ -579,6 +613,22 @@ export function DatabookGrid({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  changeContentFilter(contentFilter === "available" ? "all" : "available")
+                }
+                aria-pressed={contentFilter === "available"}
+                className={`inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                  contentFilter === "available"
+                    ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-200"
+                    : "border-white/12 bg-black/45 text-white/75 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                <Livre className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+                <span>{t("readableOnly")}</span>
+              </button>
+
               <div className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/12 bg-black/45 px-3">
                 <Tendance size={14} className="shrink-0 text-dbz-orange" />
                 <label className="sr-only" htmlFor="databook-sort">
@@ -590,6 +640,9 @@ export function DatabookGrid({
                   onChange={(e) => setOrder(e.target.value as SortOrder)}
                   className="bg-transparent text-xs font-semibold text-white focus:outline-none"
                 >
+                  <option value="featured" className="bg-zinc-900">
+                    {t("sortFeatured")}
+                  </option>
                   <option value="desc" className="bg-zinc-900">
                     {t("sortNewest")}
                   </option>
@@ -812,10 +865,11 @@ export function DatabookGrid({
       {!showPlateResults && !q.trim() && collectionShelves.length > 0 && (
         <section aria-label={t("collectionsTitle")} className="space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-title text-sm font-bold text-white/90 sm:text-base">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-white sm:text-lg">
+              <span className="inline-block h-4 w-1 rounded-full bg-dbz-orange" aria-hidden />
               {t("collectionsTitle")}
             </h2>
-            <span className="hidden text-xs text-white/50 sm:inline">{t("collectionsHint")}</span>
+            <span className="hidden text-xs text-white/55 sm:inline">{t("collectionsHint")}</span>
           </div>
           <div className="mobile-scroll-x -mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
             {collectionShelves.map(({ spec, count, preview }) => {
@@ -1007,17 +1061,30 @@ export function DatabookGrid({
             const Icon = CATEGORY_ICONS[cat] ?? Livre;
             const year = yearOfTimestamp(d.publishedAt);
             const isAboveFold = pageSure === 1 && index < 6;
+            const warmCover = () => {
+              if (!d.cover) return;
+              const hi = databookVariantUrl(d.cover, 720);
+              if (!hi) return;
+              const preload = new window.Image();
+              preload.src = hi;
+            };
             return (
               <ClientGatedWrap
                 access={access}
                 key={d.id}
                 href={`/wiki/databooks/${d.id}`}
                 transitionTypes={["nav-forward"]}
+                onMouseEnter={warmCover}
+                onTouchStart={warmCover}
                 aria-label={t("cardLabel", { category: cat, title: d.title })}
                 className="group block min-w-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
               >
-                {/* Couverture dégagée avec tranche de livre discrète à gauche */}
-                <div className="relative aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-[4px] border border-white/12 border-l-2 border-l-white/25 bg-dbz-card shadow-md shadow-black/40 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-dbz-orange/80 group-hover:shadow-xl group-hover:shadow-dbz-orange/15">
+                {/* Couverture dégagée style tome Dragon Ball FR (tranche de livre + effet holo subtil) */}
+                <div className="profile-card-holo relative aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-[4px] border border-white/15 border-l-2 border-l-white/30 bg-dbz-card shadow-md shadow-black/45 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-dbz-orange/85 group-hover:shadow-xl group-hover:shadow-dbz-orange/20">
+                  <div
+                    aria-hidden
+                    className="halftone pointer-events-none absolute inset-0 z-10 opacity-[0.07]"
+                  />
                   {d.cover ? (
                     <ViewTransition name={`databook-img-${d.id}`} share="morph">
                       <WikiImg

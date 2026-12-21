@@ -36,11 +36,16 @@ import { useTranslations } from "use-intl";
 import { useFocusTrap } from "./use-focus-trap";
 import {
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Columns2,
+  ExternalLink,
+  LayoutGrid,
+  Link2,
   Maximize2,
   Minimize2,
+  MoveHorizontal,
   RotateCcw,
   ScrollText,
   X,
@@ -238,6 +243,7 @@ export function DatabookReader({
   const tCommon = useTranslations("common");
   const containerRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
+  const contactSheetRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
 
   const items = useMemo(() => resolvePages(pages, resolveAssetUrl), [pages, resolveAssetUrl]);
@@ -255,6 +261,10 @@ export function DatabookReader({
   const [mode, setMode] = useState<ViewMode>("vertical");
   const [current, setCurrent] = useState(initialIndex);
   const [retriedUrls, setRetriedUrls] = useState<Record<string, boolean>>({});
+  const [wideMode, setWideMode] = useState(false);
+  const [landscapeRows, setLandscapeRows] = useState<Record<number, boolean>>({});
+  const [contactSheetOpen, setContactSheetOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const selectedNumber = items[current]?.number;
   useEffect(() => {
     if (selectedNumber !== undefined) onPageChange?.(selectedNumber);
@@ -277,6 +287,7 @@ export function DatabookReader({
     [textesCharges],
   );
   useFocusTrap(lightboxRef, lightbox, () => setLightbox(false));
+  useFocusTrap(contactSheetRef, contactSheetOpen, () => setContactSheetOpen(false));
 
   // Clamp l'index si le nombre de pages change (édition live / revalidation).
   useEffect(() => {
@@ -510,6 +521,20 @@ export function DatabookReader({
   const currentText = texteDe(currentItem);
   const currentImage = currentItem?.imageUrl ?? null;
 
+  const copyDirectPageLink = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("planche");
+      url.searchParams.set("page", String(currentNum));
+      void navigator.clipboard?.writeText(url.toString());
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Clipboard unavailable in restricted context.
+    }
+  }, [currentNum]);
+
   if (total === 0) {
     return (
       <div className="m3-reader-frame flex min-h-[200px] items-center justify-center rounded-xl p-8 text-[18px] text-[var(--reader-on-surface)]/50">
@@ -599,6 +624,34 @@ export function DatabookReader({
             <BookOpen size={14} aria-hidden />
             <span className="hidden sm:inline">{t("paged")}</span>
           </button>
+          {mode === "vertical" && (
+            <button
+              type="button"
+              className={wideMode ? "m3-reader-btn-active" : "m3-reader-btn"}
+              onClick={() => setWideMode((w) => !w)}
+              aria-pressed={wideMode}
+              aria-label={t("widthToggleLabel")}
+              title={t("widthToggleLabel")}
+            >
+              <MoveHorizontal size={14} aria-hidden />
+              <span className="hidden xl:inline">
+                {wideMode ? t("wideLayout") : t("comfortLayout")}
+              </span>
+            </button>
+          )}
+          {total > 1 && (
+            <button
+              type="button"
+              className={contactSheetOpen ? "m3-reader-btn-active" : "m3-reader-btn"}
+              onClick={() => setContactSheetOpen(true)}
+              aria-pressed={contactSheetOpen}
+              aria-label={t("contactSheetLabel")}
+              title={t("contactSheetLabel")}
+            >
+              <LayoutGrid size={14} aria-hidden />
+              <span className="hidden lg:inline">{t("contactSheet")}</span>
+            </button>
+          )}
           <button
             type="button"
             className="m3-reader-btn"
@@ -609,6 +662,27 @@ export function DatabookReader({
           >
             <ZoomIn size={14} aria-hidden />
           </button>
+          <button
+            type="button"
+            className={copiedLink ? "m3-reader-btn-active" : "m3-reader-btn"}
+            onClick={copyDirectPageLink}
+            aria-label={copiedLink ? t("copiedPageLink") : t("copyPageLink")}
+            title={copiedLink ? t("copiedPageLink") : t("copyPageLink")}
+          >
+            {copiedLink ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+          </button>
+          {currentImage && (
+            <a
+              href={currentImage}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="m3-reader-btn"
+              aria-label={t("openOriginalScan")}
+              title={t("openOriginalScan")}
+            >
+              <ExternalLink size={14} aria-hidden />
+            </a>
+          )}
           {isLarge && mode === "paged" && (
             <button
               type="button"
@@ -790,7 +864,11 @@ export function DatabookReader({
                     style={virtualRowStyle(vi.start)}
                     className="snap-start snap-always border-b border-white/5 px-2 py-4 sm:px-4 sm:py-6"
                   >
-                    <div className="group/planche mx-auto flex w-full max-w-3xl flex-col gap-3">
+                    <div
+                      className={`group/planche mx-auto flex w-full flex-col gap-3 transition-[max-width] duration-200 ${
+                        wideMode || landscapeRows[vi.index] ? "max-w-5xl" : "max-w-3xl"
+                      }`}
+                    >
                       <span className="text-[18px] font-semibold tabular-nums text-[var(--reader-on-surface)]/70">
                         {t("page", { number: item.number })}
                       </span>
@@ -812,7 +890,11 @@ export function DatabookReader({
                                 ? undefined
                                 : imageSrcSet(item.imageUrl, [828, 1080, 1920]) || undefined
                             }
-                            sizes="(min-width: 768px) 768px, 100vw"
+                            sizes={
+                              wideMode || landscapeRows[vi.index]
+                                ? "(min-width: 1024px) 1024px, 100vw"
+                                : "(min-width: 768px) 768px, 100vw"
+                            }
                             // Dimensions intrinsèques indicatives (planche portrait 2:3) : réservent le rapport
                             // avant le chargement (CLS, unsized-images) ; le vrai rapport prend le relais.
                             width={1080}
@@ -828,7 +910,18 @@ export function DatabookReader({
                             decoding="async"
                             draggable={false}
                             onLoad={(e) => {
-                              const row = e.currentTarget.closest<HTMLElement>("[data-index]");
+                              const img = e.currentTarget;
+                              if (
+                                img.naturalWidth > 0 &&
+                                img.naturalHeight > 0 &&
+                                img.naturalWidth > img.naturalHeight * 1.15 &&
+                                !landscapeRows[vi.index]
+                              ) {
+                                setLandscapeRows((prev) =>
+                                  prev[vi.index] ? prev : { ...prev, [vi.index]: true },
+                                );
+                              }
+                              const row = img.closest<HTMLElement>("[data-index]");
                               if (row) virtualizer.measureElement(row);
                             }}
                             onError={() => {
@@ -941,6 +1034,79 @@ export function DatabookReader({
             {t("go")}
           </button>
         </form>
+      )}
+
+      {/* Planche-contact (grille de toutes les pages pour saut visuel instantané) */}
+      {contactSheetOpen && (
+        <div
+          ref={contactSheetRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("contactSheetTitle", { count: total })}
+          className="fixed inset-0 z-[100] flex flex-col bg-[var(--reader-surface)]/95"
+          onClick={() => setContactSheetOpen(false)}
+        >
+          <div
+            className="flex items-center justify-between gap-3 border-b border-[var(--reader-outline)] bg-[var(--reader-surface)] px-4 py-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <LayoutGrid size={18} aria-hidden className="shrink-0 text-[var(--reader-accent)]" />
+              <span className="truncate text-[18px] font-semibold text-[var(--reader-on-surface)]">
+                {t("contactSheetTitle", { count: total })}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="m3-reader-btn"
+              onClick={() => setContactSheetOpen(false)}
+              aria-label={tCommon("close")}
+            >
+              <X size={16} aria-hidden />
+            </button>
+          </div>
+          <div
+            className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 m3-reader-scroll"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto grid max-w-6xl grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8">
+              {items.map((item, idx) => (
+                <button
+                  key={`sheet-${item.number}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setContactSheetOpen(false);
+                    goTo(idx);
+                  }}
+                  aria-current={current === idx ? "true" : undefined}
+                  aria-label={t("goToPage", { number: item.number })}
+                  className={`group relative flex aspect-[2/3] flex-col overflow-hidden rounded-lg border-2 bg-[var(--reader-surface)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--reader-focus,#fcf03a)] ${
+                    current === idx
+                      ? "border-[var(--reader-focus,#fcf03a)]"
+                      : "border-[var(--reader-outline)] hover:border-[var(--reader-accent)]"
+                  }`}
+                >
+                  {item.imageUrl ? (
+                    <img
+                      src={imageSrc(item.imageUrl, 160)}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-[14px] text-[var(--reader-on-surface)]/55">
+                      {t("textThumb")}
+                    </span>
+                  )}
+                  <span className="absolute inset-x-0 bottom-0 bg-[var(--reader-surface)]/90 py-0.5 text-center text-[13px] font-semibold tabular-nums text-[var(--reader-on-surface)]">
+                    {item.number}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Lightbox agrandissement planche */}

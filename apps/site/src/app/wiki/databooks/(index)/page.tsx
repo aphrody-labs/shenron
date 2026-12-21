@@ -64,11 +64,10 @@ export default async function DatabooksIndexPage() {
       titleJa: d.title_ja,
       author: d.author,
       publishedAt: d.published_at,
-      // Serve edge-resized 360px WebP thumbnails directly without 307 double-hop or 5 MB scans.
+      // Serve edge-resized 360px AVIF/WebP thumbnails directly; omit description text to keep RSC payload lean.
       cover: databookVariantUrl(d.cover, 360),
       pageCount: d.page_count,
       hasDescription: Boolean(d.description?.trim()),
-      description: d.description?.trim() ? d.description.trim().slice(0, 140) : null,
     }));
 
   const number = new Intl.NumberFormat(locale);
@@ -98,10 +97,8 @@ export default async function DatabooksIndexPage() {
         <LibraryNav className="mb-0" />
       </div>
 
+      <ContinueRail kinds={["databook"]} titleKey="history.resumeBook" flush className="mb-5" />
       <DatabookGrid items={items} access={access} stats={stats} />
-      <div className="mt-10">
-        <ContinueRail kinds={["databook"]} titleKey="history.resumeBook" />
-      </div>
       <ContributeRail className="mt-12" quoiKey="kit.contribute.what.databookPlate" />
     </PageShell>
   );

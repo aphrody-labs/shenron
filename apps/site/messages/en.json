@@ -1549,7 +1549,10 @@
         "collectionVJump": "V-Jump",
         "collectionPamphlets": "Movie Pamphlets",
         "collectionWorksCount": "{count, plural, one {# book} other {# books}}",
-        "allCollections": "Full catalogue"
+        "allCollections": "Full catalogue",
+        "sortFeatured": "Featured",
+        "eyebrow": "Dragon Ball Library",
+        "readableOnly": "Readable plates"
       },
       "detail": {
         "kindInterview": "Interview",
@@ -1557,7 +1560,9 @@
         "pagesTitle": "Pages",
         "pagesHint": "Plate + description",
         "readPlatesCta": "Read {count} plates",
-        "backToLibrary": "Back to databooks"
+        "backToLibrary": "Back to databooks",
+        "sameCollectionTitle": "In the same collection",
+        "sameCollectionCount": "{count, plural, one {# book} other {# books}}"
       }
     },
     "sagas": {
@@ -12941,7 +12946,16 @@
     "jumpToPlate": "Go to page",
     "hdOriginal": "HD",
     "hdOptimized": "Fast",
-    "hdToggleLabel": "Toggle between fast view (WebP) and original HD scan",
+    "hdToggleLabel": "Toggle between fast view (AVIF/WebP) and original HD scan",
+    "contactSheet": "Grid",
+    "contactSheetLabel": "Open page contact sheet",
+    "contactSheetTitle": "Contact sheet ({count} plates)",
+    "wideLayout": "Wide",
+    "comfortLayout": "Comfort",
+    "widthToggleLabel": "Toggle plate width (comfort / wide)",
+    "copyPageLink": "Copy direct link to this plate",
+    "copiedPageLink": "Link copied",
+    "openOriginalScan": "Open original HD scan in a new tab",
     "go": "Go",
     "submitJump": "OK",
     "enlargedPage": "{title} — page {number} enlarged",

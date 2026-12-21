@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { LienExterne, Livre, Micro } from "@aphrody/shenron-ui/icones";
+import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import { DatabookReader } from "@/components/databooks/DatabookReader";
 import { ViewTransition } from "@aphrody/shenron-ui/layout/ViewTransition";
 import { WikiEditBar } from "@/components/wiki/WikiEditBar";
@@ -172,16 +173,18 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
   if (!book) notFound();
   const neighbors = await dbUniverse
     .databookNeighbors(book.id)
-    .catch(() => ({ prev: null, next: null }));
+    .catch(() => ({ prev: null, next: null, related: [] }));
 
-  const prevBook = neighbors.prev;
-  const nextBook = neighbors.next;
+  const prevBook = neighbors?.prev ?? null;
+  const nextBook = neighbors?.next ?? null;
+  const relatedBooks = neighbors?.related ?? [];
 
   const category = resolveDatabookCategory(book.category);
   const isInterview = book.kind === "interview" || category === "Interview";
   const coverRaw = publicDatabookImage(book.cover);
   const coverOriginal = coverRaw ? (databookVariantUrl(coverRaw, null) ?? assetUrl(coverRaw)) : null;
   const coverDisplay = coverRaw ? (databookVariantUrl(coverRaw, 720) ?? coverOriginal) : null;
+  const coverThumb = coverRaw ? (databookVariantUrl(coverRaw, 360) ?? coverDisplay) : null;
   const coverAmbient = coverRaw ? (databookVariantUrl(coverRaw, 160) ?? coverDisplay) : null;
   // Les scans publics DragonballCN sont des pages consultables et comptent
   // comme contenu, au même titre qu'une planche locale ou transcrite.
@@ -251,7 +254,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
         id={book.id}
         title={book.title}
         href={`/wiki/databooks/${book.id}`}
-        image={coverRaw}
+        image={coverThumb ?? coverRaw}
         caption={`${category}${filledPages.length ? ` · ${filledPages.length} pages` : ""}`}
       />
       <DomainBar domain="wiki" />
@@ -283,7 +286,11 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
       </div>
 
       {/* Hero éditorial : couverture en vedette + métadonnées structurées + accès direct aux planches */}
-      <section className="relative overflow-hidden rounded-2xl border border-dbz-border/70 bg-dbz-card/85 p-5 sm:p-8">
+      <section className="relative overflow-hidden rounded-2xl border border-dbz-orange/30 bg-dbz-card/85 p-5 shadow-lg shadow-black/30 sm:p-8">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-dbz-orange via-dbz-yellow/70 to-transparent"
+        />
         {coverAmbient && (
           <img
             src={coverAmbient}
@@ -333,6 +340,7 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
           <div className="min-w-0 flex-1 space-y-5">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
+                <DragonBall etoiles={4} taille={18} decorative />
                 <span className="inline-flex items-center rounded-md border border-dbz-orange/35 bg-dbz-orange/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-dbz-orange">
                   <T
                     k={
@@ -475,7 +483,79 @@ export default async function DatabookDetailPage({ params }: { params: Promise<{
 					    sont filtrés dans le reader), mais la transcription n'est
 					    embarquée que pour les premières planches : le reste arrive
 					    de `/api/databooks/:id/texts` au fil de la lecture. */}
-          <DatabookReader pages={pagesDuLecteur} title={book.title} bookId={book.id} />
+          <DatabookReader
+            pages={pagesDuLecteur}
+            title={book.title}
+            bookId={book.id}
+            coverUrl={coverThumb}
+            category={category}
+          />
+        </section>
+      )}
+
+      {relatedBooks.length > 0 && (
+        <section
+          className="mt-12 space-y-4"
+          aria-labelledby="databook-same-collection-heading"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2
+              id="databook-same-collection-heading"
+              className="flex items-center gap-2 font-display text-lg font-bold text-white sm:text-xl"
+            >
+              <span className="inline-block h-4 w-1 rounded-full bg-dbz-orange" aria-hidden />
+              <T k="wiki.databooks.detail.sameCollectionTitle" />
+            </h2>
+            <span className="text-xs text-white/50 tabular-nums">
+              <T
+                k="wiki.databooks.detail.sameCollectionCount"
+                values={{ count: relatedBooks.length }}
+              />
+            </span>
+          </div>
+          <ul className="-mx-1 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {relatedBooks.map((rel) => {
+              const relCover = databookVariantUrl(rel.cover, 360);
+              const relYear = yearOf(rel.publishedAt);
+              return (
+                <li key={rel.id} className="w-[146px] shrink-0 snap-start sm:w-[162px]">
+                  <Link
+                    href={`/wiki/databooks/${rel.id}`}
+                    className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
+                  >
+                    <div className="profile-card-holo relative aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-[4px] border border-white/15 border-l-2 border-l-white/30 bg-dbz-card shadow-md shadow-black/40 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-dbz-orange/80">
+                      {relCover ? (
+                        <img
+                          src={relCover}
+                          alt={rel.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-zinc-900 p-3 text-center">
+                          <Livre className="h-7 w-7 text-white/25" aria-hidden />
+                          <span className="line-clamp-3 text-[11px] font-semibold text-white/65">
+                            {rel.title}
+                          </span>
+                        </div>
+                      )}
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/40 via-white/10 to-transparent"
+                      />
+                    </div>
+                    <p className="mt-2 line-clamp-2 font-display text-xs font-semibold leading-snug text-white/90 transition-colors group-hover:text-dbz-orange">
+                      {rel.title}
+                    </p>
+                    {relYear !== null && (
+                      <p className="mt-0.5 text-[10px] tabular-nums text-white/50">{relYear}</p>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 

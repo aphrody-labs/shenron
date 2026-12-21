@@ -1988,17 +1988,64 @@ export const dbUniverse = {
           id: botDatabooks.id,
           title: botDatabooks.title,
           cover: botDatabooks.cover,
+          category: botDatabooks.category,
+          kind: botDatabooks.kind,
           publishedAt: botDatabooks.publishedAt,
         })
         .from(botDatabooks)
         .where(eq(botDatabooks.visible, true))
         .orderBy(desc(botDatabooks.publishedAt), desc(botDatabooks.id));
       const idx = rows.findIndex((r) => r.id === currentId);
+      const current = idx >= 0 ? rows[idx]! : null;
       const prev = idx > 0 ? rows[idx - 1] : null;
       const next = idx >= 0 && idx + 1 < rows.length ? rows[idx + 1] : null;
+
+      // Pick up to 8 sibling books from the same named series or editorial category.
+      const SERIES_PATTERNS: RegExp[] = [
+        /daizenshuu/i,
+        /ch[oō]zensh[uū]/i,
+        /exciting\s+guide/i,
+        /toei\s+anime\s+fair/i,
+        /\b(?:landmark|forever)\b/i,
+        /v[\s-]?jump/i,
+        /saiky[oō]\s+jump/i,
+        /weekly\s+sh[oō]nen\s+jump/i,
+        /super\s+history|complete\s+illustrations|illustration/i,
+      ];
+      const currentSeries = current
+        ? SERIES_PATTERNS.find((re) => re.test(current.title)) ?? null
+        : null;
+      const currentCat = current?.category ?? null;
+      const scored: Array<{
+        row: (typeof rows)[number];
+        score: number;
+      }> = [];
+      for (const row of rows) {
+        if (row.id === currentId) continue;
+        if (row.kind === "interview" || row.category === "Interview") continue;
+        let score = 0;
+        if (currentSeries && currentSeries.test(row.title)) score += 100;
+        if (currentCat && row.category === currentCat) score += 30;
+        if (score === 0) continue;
+        if (row.cover?.trim()) score += 10;
+        scored.push({ row, score });
+      }
+      scored.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return (b.row.publishedAt ?? 0) - (a.row.publishedAt ?? 0);
+      });
+      const related = scored.slice(0, 8).map(({ row }) => ({
+        id: row.id,
+        title: row.title,
+        cover: row.cover,
+        category: row.category,
+        publishedAt: row.publishedAt,
+      }));
+
       return {
         prev: prev ? { id: prev.id, title: prev.title, cover: prev.cover } : null,
         next: next ? { id: next.id, title: next.title, cover: next.cover } : null,
+        related,
       };
     }),
 

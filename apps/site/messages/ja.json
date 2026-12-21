@@ -1549,7 +1549,10 @@
         "collectionVJump": "Vジャンプ",
         "collectionPamphlets": "映画パンフレット",
         "collectionWorksCount": "{count}冊",
-        "allCollections": "すべての書籍"
+        "allCollections": "すべての書籍",
+        "sortFeatured": "おすすめ",
+        "eyebrow": "ドラゴンボール公式ライブラリー",
+        "readableOnly": "閲覧可能のみ"
       },
       "detail": {
         "kindInterview": "インタビュー",
@@ -1557,7 +1560,9 @@
         "pagesTitle": "ページ",
         "pagesHint": "誌面＋解説",
         "readPlatesCta": "{count}ページを読む",
-        "backToLibrary": "データブック一覧へ"
+        "backToLibrary": "データブック一覧へ",
+        "sameCollectionTitle": "同じコレクション",
+        "sameCollectionCount": "{count}冊"
       }
     },
     "sagas": {
@@ -12941,7 +12946,16 @@
     "jumpToPlate": "ページへ移動",
     "hdOriginal": "HD",
     "hdOptimized": "高速",
-    "hdToggleLabel": "高速表示（WebP）と原画HDを切り替え",
+    "hdToggleLabel": "高速表示（AVIF/WebP）と原画HDを切り替え",
+    "contactSheet": "一覧",
+    "contactSheetLabel": "ページ一覧を表示",
+    "contactSheetTitle": "ページ一覧（{count}ページ）",
+    "wideLayout": "ワイド",
+    "comfortLayout": "標準",
+    "widthToggleLabel": "表示幅を切り替え（標準 / ワイド）",
+    "copyPageLink": "このページのリンクをコピー",
+    "copiedPageLink": "コピー済み",
+    "openOriginalScan": "オリジナルHDスキャンを新しいタブで開く",
     "go": "移動",
     "submitJump": "移動",
     "enlargedPage": "{title} — {number}ページ（拡大）",

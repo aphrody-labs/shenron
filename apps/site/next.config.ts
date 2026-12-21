@@ -388,6 +388,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Content-addressed & width-scoped wiki image variants (`/api/wiki-assets/...?w=360`)
+        // stay immutable for 1 year instead of being downgraded by the generic extension rule.
+        source: "/api/wiki-assets/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           // Découverte par les robots et agents IA, invisible au lecteur : la carte du

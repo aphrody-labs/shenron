@@ -16,15 +16,24 @@ import { API_ORIGIN, CDN_ORIGIN, SITE_URL } from "@/lib/config";
 import { useReglages } from "@/lib/use-capacites";
 import { optimizedSrc, optimizedSrcSet } from "@/lib/images";
 import { databookVariantUrl } from "@/lib/databook-media";
+import { recordHistory } from "@/lib/history";
 
 export type { DatabookReaderPage };
 export type DatabookReaderProps = {
   pages: DatabookReaderPage[];
   title: string;
   bookId?: number | string | null;
+  coverUrl?: string | null;
+  category?: string | null;
 };
 
-export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
+export function DatabookReader({
+  pages,
+  title,
+  bookId,
+  coverUrl,
+  category,
+}: DatabookReaderProps) {
   const canvasWarmup = useKoharuCanvasWarmup();
   const { prechargement } = useReglages();
   const [initialPage, setInitialPage] = useState<number | undefined>(undefined);
@@ -51,12 +60,21 @@ export function DatabookReader({ pages, title, bookId }: DatabookReaderProps) {
       setCurrentPage(page);
       if (!ready || bookId == null) return;
       const url = new URL(window.location.href);
-      if (url.searchParams.get("page") === String(page) && !url.searchParams.has("planche")) return;
-      url.searchParams.delete("planche");
-      url.searchParams.set("page", String(page));
-      window.history.replaceState(null, "", url.toString());
+      if (url.searchParams.get("page") !== String(page) || url.searchParams.has("planche")) {
+        url.searchParams.delete("planche");
+        url.searchParams.set("page", String(page));
+        window.history.replaceState(null, "", url.toString());
+      }
+      recordHistory({
+        kind: "databook",
+        id: String(bookId),
+        title,
+        href: `/wiki/databooks/${bookId}?page=${page}`,
+        image: coverUrl ?? null,
+        caption: `${category ? `${category} · ` : ""}p. ${page}`,
+      });
     },
-    [bookId, ready],
+    [bookId, ready, title, coverUrl, category],
   );
 
   const resolveAssetUrl = useCallback(

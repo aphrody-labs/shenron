@@ -1549,7 +1549,10 @@
         "collectionVJump": "V-Jump",
         "collectionPamphlets": "Programmes Cinéma",
         "collectionWorksCount": "{count, plural, one {# ouvrage} other {# ouvrages}}",
-        "allCollections": "Tout le catalogue"
+        "allCollections": "Tout le catalogue",
+        "sortFeatured": "Essentiels",
+        "eyebrow": "Bibliothèque Dragon Ball",
+        "readableOnly": "Planches consultables"
       },
       "detail": {
         "kindInterview": "Interview",
@@ -1557,7 +1560,9 @@
         "pagesTitle": "Pages",
         "pagesHint": "Planche + description",
         "readPlatesCta": "Lire les {count} planches",
-        "backToLibrary": "Retour aux databooks"
+        "backToLibrary": "Retour aux databooks",
+        "sameCollectionTitle": "Dans la même collection",
+        "sameCollectionCount": "{count, plural, one {# ouvrage} other {# ouvrages}}"
       }
     },
     "sagas": {
@@ -12941,7 +12946,16 @@
     "jumpToPlate": "Aller à la planche",
     "hdOriginal": "HD",
     "hdOptimized": "Rapide",
-    "hdToggleLabel": "Basculer entre affichage rapide (WebP) et scan HD original",
+    "hdToggleLabel": "Basculer entre affichage rapide (AVIF/WebP) et scan HD original",
+    "contactSheet": "Grille",
+    "contactSheetLabel": "Afficher la planche-contact des pages",
+    "contactSheetTitle": "Planche-contact ({count} planches)",
+    "wideLayout": "Large",
+    "comfortLayout": "Confort",
+    "widthToggleLabel": "Basculer la largeur des planches (confort / large)",
+    "copyPageLink": "Copier le lien de cette planche",
+    "copiedPageLink": "Lien copié",
+    "openOriginalScan": "Ouvrir le scan original HD dans un nouvel onglet",
     "go": "Aller",
     "submitJump": "OK",
     "enlargedPage": "{title} — page {number} agrandie",

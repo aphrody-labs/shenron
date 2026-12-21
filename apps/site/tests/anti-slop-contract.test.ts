@@ -1416,14 +1416,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(starsSrc).toContain("halfScore = n * 2 - 1");
     expect(starsSrc).toContain("scoreOutOfTen");
 
-    // Databook edge WebP resizing, lightweight neighbor query & HD reader guards:
+    // Databook edge AVIF/WebP resizing, lightweight neighbor/related query & enhanced reader guards:
     const wikiAssetsRoute = readFileSync(
       join(SITE_SRC, "app", "api", "wiki-assets", "[...path]", "route.ts"),
       "utf8",
     );
     expect(wikiAssetsRoute).toContain("ALLOWED_WIDTHS");
     expect(wikiAssetsRoute).toContain("edgeCache");
-    expect(wikiAssetsRoute).toContain('format: "image/webp"');
+    expect(wikiAssetsRoute).toContain('"image/webp"');
+    expect(wikiAssetsRoute).toContain('"image/avif"');
+    expect(wikiAssetsRoute).toContain('headers.set("Vary", "Accept")');
+    const nextConfigSrc = readFileSync(join(SITE_SRC, "..", "next.config.ts"), "utf8");
+    expect(nextConfigSrc).toContain('source: "/api/wiki-assets/:path*"');
     const databooksIndexSrc = readFileSync(
       join(SITE_SRC, "app", "wiki", "databooks", "(index)", "page.tsx"),
       "utf8",
@@ -1437,7 +1441,10 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(databookDetailSrc).toContain("databookNeighbors");
     expect(databookDetailSrc).not.toContain("databookSummaries");
     expect(databookDetailSrc).toContain("databookVariantUrl");
+    expect(databookDetailSrc).toContain("sameCollectionTitle");
     expect(siteReaderWrapper).toContain("databookVariantUrl");
     expect(siteReaderWrapper).toContain("onToggleHdMode");
+    expect(uiDatabookReader).toContain("contactSheetOpen");
+    expect(uiDatabookReader).toContain("wideMode");
   });
 });

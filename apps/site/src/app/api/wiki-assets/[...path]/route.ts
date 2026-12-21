@@ -167,10 +167,16 @@ function parseRequestedWidth(url: URL): number | null {
   return ALLOWED_WIDTHS.find((w) => w >= n) ?? ALLOWED_WIDTHS[ALLOWED_WIDTHS.length - 1]!;
 }
 
-function parseRequestedQuality(url: URL, width: number): number {
+function negotiateImageFormat(req: Request): "image/avif" | "image/webp" {
+  const accept = req.headers.get("accept") ?? "";
+  return /\bimage\/avif\b/i.test(accept) ? "image/avif" : "image/webp";
+}
+
+function parseRequestedQuality(url: URL, width: number, format: "image/avif" | "image/webp"): number {
   const raw = url.searchParams.get("q");
   const n = raw ? Number(raw) : NaN;
   if (Number.isFinite(n) && n >= 50 && n <= 92) return Math.round(n);
+  if (format === "image/avif") return width >= 1000 ? 68 : 62;
   return width >= 1000 ? 80 : 75;
 }
 
@@ -206,12 +212,15 @@ export async function GET(req: Request, context: { params: Promise<{ path: strin
   const cdnDirectUrl = `${cdnBase}/assets/wiki/${joined}`;
   const requestedWidth = TRANSFORMABLE_EXTS.has(ext) ? parseRequestedWidth(reqUrl) : null;
 
-  // Fast-path: serve resized WebP variant from Cloudflare edge cache or transform via env.IMAGES.
+  // Fast-path: serve resized AVIF/WebP variant from Cloudflare edge cache or transform via env.IMAGES.
   if (requestedWidth !== null) {
-    const quality = parseRequestedQuality(reqUrl, requestedWidth);
+    const format = negotiateImageFormat(req);
+    const fmtTag = format === "image/avif" ? "avif" : "webp";
+    const quality = parseRequestedQuality(reqUrl, requestedWidth, format);
     const cacheUrl = new URL(reqUrl.pathname, reqUrl.origin);
     cacheUrl.searchParams.set("w", String(requestedWidth));
     cacheUrl.searchParams.set("q", String(quality));
+    cacheUrl.searchParams.set("fmt", fmtTag);
     const cacheKey = new Request(cacheUrl.href, { method: "GET" });
     const edgeCache = await getEdgeCache();
 
@@ -234,11 +243,13 @@ export async function GET(req: Request, context: { params: Promise<{ path: strin
           try {
             const transformed = await cfEnv.IMAGES.input(r2Asset.body)
               .transform({ width: requestedWidth, fit: "scale-down" })
-              .output({ format: "image/webp", quality });
+              .output({ format, quality });
             const base = transformed.response();
             const headers = new Headers(base.headers);
             headers.set("Cache-Control", "public, max-age=31536000, immutable");
+            headers.set("Vary", "Accept");
             headers.set("X-Shenron-Image-Width", String(requestedWidth));
+            headers.set("X-Shenron-Image-Format", fmtTag);
             for (const [k, v] of Object.entries(ASSET_CORS_HEADERS)) {
               headers.set(k, v);
             }
