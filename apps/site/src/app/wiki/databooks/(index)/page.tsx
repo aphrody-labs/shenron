@@ -97,7 +97,13 @@ export default async function DatabooksIndexPage() {
         <LibraryNav className="mb-0" />
       </div>
 
-      <ContinueRail kinds={["databook"]} titleKey="history.resumeBook" flush className="mb-5" />
+      <ContinueRail
+        kinds={["databook"]}
+        titleKey="history.resumeBook"
+        flush
+        collapsible
+        className="mb-4"
+      />
       <DatabookGrid items={items} access={access} stats={stats} />
       <ContributeRail className="mt-12" quoiKey="kit.contribute.what.databookPlate" />
     </PageShell>

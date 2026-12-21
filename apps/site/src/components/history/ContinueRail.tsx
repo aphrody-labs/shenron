@@ -20,6 +20,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { Croix } from "@aphrody/shenron-ui/icones";
 import { WikiImg } from "@/components/wiki/WikiImg";
 import { forgetHistory, readHistory, HISTORY_EVENT, type HistoryEntry } from "@/lib/history";
@@ -119,6 +120,7 @@ export function ContinueRail({
   kinds,
   wiki = false,
   flush = false,
+  collapsible = false,
   titleKey = "history.resume",
   titleValues,
   className = "",
@@ -130,6 +132,8 @@ export function ContinueRail({
   wiki?: boolean;
   /** Sans marge basse : le parent (grille) gère l'espacement. */
   flush?: boolean;
+  /** Dépliant replié par défaut (ex. rubrique Databooks pour condenser le 1er écran). */
+  collapsible?: boolean;
   /** Clé de dictionnaire du titre du rail (`history.resume*`). */
   titleKey?: string;
   titleValues?: Record<string, string | number>;
@@ -138,6 +142,7 @@ export function ContinueRail({
   const t = useT();
   const titre = t(titleKey, titleValues);
   const [items, setItems] = useState<RailEntry[] | null>(null);
+  const [open, setOpen] = useState(!collapsible);
 
   // Les appelants passent un littéral (`kinds={["episode"]}`) : sa référence
   // change à chaque rendu du parent. On dépend donc de son CONTENU, sinon
@@ -183,66 +188,107 @@ export function ContinueRail({
 
   if (!items || items.length === 0) return null;
 
+  const latest = items[0]!;
+  const isExpanded = !collapsible || open;
+
   return (
     <section className={`${flush ? "" : "mb-9 lg:mb-12"} ${className}`} aria-label={titre}>
-      <h2 className="mb-3 flex items-baseline gap-2 font-display text-lg font-bold text-white sm:text-xl">
-        <span className="inline-block h-4 w-1 rounded-full bg-dbz-orange" aria-hidden />
-        {titre}
-        <span className="text-[13px] font-normal text-white/50">{items.length}</span>
-      </h2>
-      <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {items.map((e) => (
-          <li key={e.key} className="relative shrink-0 snap-start">
+      {collapsible ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-dbz-card/80 px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            className="inline-flex min-h-8 items-center gap-2 font-display text-sm font-bold text-white transition-colors hover:text-dbz-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange sm:text-base"
+          >
+            <span className="inline-block h-3.5 w-1 rounded-full bg-dbz-orange" aria-hidden />
+            <span>{titre}</span>
+            <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white/70">
+              {items.length}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-dbz-orange transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+              aria-hidden
+            />
+          </button>
+          {!open && (
             <HistoryLink
-              entry={e}
-              className="group block w-[200px] overflow-hidden rounded-xl border border-white/[0.08] bg-dbz-card transition-colors hover:border-dbz-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange sm:w-[232px]"
+              entry={latest}
+              className="group inline-flex max-w-full min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1 text-xs transition-colors hover:border-dbz-orange/60 sm:max-w-[380px]"
             >
-              <div className="relative aspect-video overflow-hidden bg-black/40">
-                <WikiImg
-                  src={e.image}
-                  alt=""
-                  sizes="232px"
-                  className="absolute inset-0 h-full w-full object-cover object-top opacity-90"
-                />
-                {e.progress && (
-                  <progress
-                    className="absolute inset-x-0 bottom-0 h-1 w-full accent-dbz-orange"
-                    value={e.progress.seconds}
-                    max={e.progress.duration}
-                    aria-label={e.title}
-                  />
-                )}
-              </div>
-              <div className="p-2.5">
-                <p className="truncate text-[13px] font-semibold text-white">{e.title}</p>
-                <p className="mt-0.5 truncate text-[11px] text-white/55">
-                  {e.caption ?? (e.media ? t(KIND_KEY[e.media.kind]) : "")}
-                </p>
-                {e.progress && (
-                  <p className="mt-1 text-xs tabular-nums text-white/80">
-                    {playbackTimeLabel(e.progress.seconds)} /{" "}
-                    {playbackTimeLabel(e.progress.duration)}
-                  </p>
-                )}
-              </div>
+              <span className="truncate font-semibold text-white group-hover:text-dbz-orange">
+                {latest.title}
+              </span>
+              {latest.caption && (
+                <span className="shrink-0 text-[11px] text-white/55">{latest.caption}</span>
+              )}
             </HistoryLink>
-            {e.media && (
-              <button
-                type="button"
-                onClick={() => forgetHistory(e.media!.kind, e.media!.id)}
-                aria-label={t("history.forget", { titre: e.title })}
-                // Toujours visible : sur écran tactile il n'y a pas de survol,
-                // et une action cachée au clavier n'existe pas.
-                className="absolute right-0 top-0 grid size-11 place-items-center text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-dbz-orange"
+          )}
+        </div>
+      ) : (
+        <h2 className="mb-3 flex items-baseline gap-2 font-display text-lg font-bold text-white sm:text-xl">
+          <span className="inline-block h-4 w-1 rounded-full bg-dbz-orange" aria-hidden />
+          {titre}
+          <span className="text-[13px] font-normal text-white/50">{items.length}</span>
+        </h2>
+      )}
+      {isExpanded && (
+        <ul
+          className={`${collapsible ? "mt-2.5" : ""} -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+        >
+          {items.map((e) => (
+            <li key={e.key} className="relative shrink-0 snap-start">
+              <HistoryLink
+                entry={e}
+                className="group block w-[200px] overflow-hidden rounded-xl border border-white/[0.08] bg-dbz-card transition-colors hover:border-dbz-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dbz-orange sm:w-[232px]"
               >
-                <span className="grid size-7 place-items-center rounded-full bg-black/70">
-                  <Croix className="size-3.5" aria-hidden />
-                </span>
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+                <div className="relative aspect-video overflow-hidden bg-black/40">
+                  <WikiImg
+                    src={e.image}
+                    alt=""
+                    sizes="232px"
+                    className="absolute inset-0 h-full w-full object-cover object-top opacity-90"
+                  />
+                  {e.progress && (
+                    <progress
+                      className="absolute inset-x-0 bottom-0 h-1 w-full accent-dbz-orange"
+                      value={e.progress.seconds}
+                      max={e.progress.duration}
+                      aria-label={e.title}
+                    />
+                  )}
+                </div>
+                <div className="p-2.5">
+                  <p className="truncate text-[13px] font-semibold text-white">{e.title}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-white/55">
+                    {e.caption ?? (e.media ? t(KIND_KEY[e.media.kind]) : "")}
+                  </p>
+                  {e.progress && (
+                    <p className="mt-1 text-xs tabular-nums text-white/80">
+                      {playbackTimeLabel(e.progress.seconds)} /{" "}
+                      {playbackTimeLabel(e.progress.duration)}
+                    </p>
+                  )}
+                </div>
+              </HistoryLink>
+              {e.media && (
+                <button
+                  type="button"
+                  onClick={() => forgetHistory(e.media!.kind, e.media!.id)}
+                  aria-label={t("history.forget", { titre: e.title })}
+                  // Toujours visible : sur écran tactile il n'y a pas de survol,
+                  // et une action cachée au clavier n'existe pas.
+                  className="absolute right-0 top-0 grid size-11 place-items-center text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-dbz-orange"
+                >
+                  <span className="grid size-7 place-items-center rounded-full bg-black/70">
+                    <Croix className="size-3.5" aria-hidden />
+                  </span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

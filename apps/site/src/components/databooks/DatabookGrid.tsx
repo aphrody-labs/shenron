@@ -466,7 +466,7 @@ export function DatabookGrid({
       });
   }, [items, activeTab, activeCollectionSpec, contentFilter, q, order, fromBound, toBound]);
 
-  const PAR_PAGE = 24;
+  const PAR_PAGE = 28;
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [filter, contentFilter, q, order, yearFrom, yearTo]);
   useEffect(() => setPage(1), [collection]);
@@ -1068,12 +1068,12 @@ export function DatabookGrid({
           )}
         </div>
       ) : (
-        <div className="reveal-grid grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-6">
+        <div className="reveal-grid grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
           {visibles.map((d, index) => {
             const cat = resolveDatabookCategory(d.category);
             const Icon = CATEGORY_ICONS[cat] ?? Livre;
             const year = yearOfTimestamp(d.publishedAt);
-            const isAboveFold = pageSure === 1 && index < 6;
+            const isAboveFold = pageSure === 1 && index < 7;
             const warmCover = () => {
               if (!d.cover) return;
               const hi = databookVariantUrl(d.cover, 720);
@@ -1092,7 +1092,7 @@ export function DatabookGrid({
                 aria-label={t("cardLabel", { category: cat, title: d.title })}
                 className="group block min-w-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-dbz-orange focus-visible:ring-offset-2 focus-visible:ring-offset-dbz-bg"
               >
-                {/* Couverture dégagée style tome Dragon Ball FR (tranche de livre + effet holo subtil) */}
+                {/* Carte condensée 7/ligne : toutes les infos & pages superposées sur la miniature */}
                 <div className="profile-card-holo relative aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-[4px] border border-white/15 border-l-2 border-l-white/30 bg-dbz-card shadow-md shadow-black/45 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-dbz-orange/85 group-hover:shadow-xl group-hover:shadow-dbz-orange/20">
                   <div
                     aria-hidden
@@ -1103,25 +1103,16 @@ export function DatabookGrid({
                       <WikiImg
                         src={d.cover}
                         alt={d.title}
-                        sizes="(min-width: 1280px) 190px, (min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        sizes="(min-width: 1280px) 165px, (min-width: 1024px) 190px, (min-width: 640px) 30vw, 45vw"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         loading={isAboveFold ? "eager" : "lazy"}
                         fetchPriority={isAboveFold ? "high" : "auto"}
                       />
                     </ViewTransition>
                   ) : (
-                    <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-br from-zinc-900 via-dbz-card to-black p-3.5">
-                      <div aria-hidden className="absolute inset-0 halftone opacity-[0.08]" />
-                      <div className="relative flex items-center justify-between gap-2 text-white/45">
-                        <span className="truncate rounded border border-dbz-orange/30 bg-dbz-orange/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-dbz-orange">
-                          {cat === "Autre" ? text("otherCategory") : cat}
-                        </span>
-                        <Icon className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
-                      </div>
-                      <p className="relative line-clamp-4 font-title text-sm font-bold leading-snug text-white/85">
-                        {d.title}
-                      </p>
-                      <span className="relative text-[10px] font-medium text-white/40">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-zinc-900 via-dbz-card to-black px-3 pb-10">
+                      <Icon className="h-7 w-7 text-white/30" aria-hidden />
+                      <span className="text-center text-[10px] font-medium text-white/40">
                         {text("missingBookCover")}
                       </span>
                     </div>
@@ -1130,38 +1121,45 @@ export function DatabookGrid({
                   {/* Reflet de reliure sur la tranche gauche */}
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/40 via-white/10 to-transparent"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-20 w-2 bg-gradient-to-r from-black/45 via-white/10 to-transparent"
                   />
 
-                  {/* Un seul repère discret en bas à droite pour les ouvrages consultables */}
-                  {d.pageCount > 0 && (
-                    <span className="absolute right-2 bottom-2 z-20 rounded-md border border-white/15 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-dbz-yellow">
-                      {text("bookPages", { count: d.pageCount })}
-                    </span>
-                  )}
-                </div>
-
-                {/* Métadonnées propres sous la couverture */}
-                <div className="mt-2.5 space-y-0.5 px-0.5">
-                  <div className="flex items-center justify-between gap-1.5 text-[10px] font-semibold">
-                    <span className="truncate text-dbz-orange">
+                  {/* Bandeau supérieur superposé : catégorie + nombre de pages */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-1 bg-gradient-to-b from-black/75 via-black/30 to-transparent p-1.5 pb-4">
+                    <span className="max-w-[66%] truncate rounded border border-white/15 bg-black/70 px-1.5 py-0.5 text-[9px] font-bold text-dbz-orange backdrop-blur-[2px]">
                       {cat === "Autre" ? text("otherCategory") : cat}
                     </span>
-                    {year && <span className="shrink-0 tabular-nums text-white/50">{year}</span>}
+                    {d.pageCount > 0 && (
+                      <span className="shrink-0 rounded border border-dbz-yellow/40 bg-black/80 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-dbz-yellow backdrop-blur-[2px]">
+                        {text("bookPages", { count: d.pageCount })}
+                      </span>
+                    )}
                   </div>
-                  <p className="line-clamp-2 font-display text-[13px] font-semibold leading-snug text-white/95 transition-colors group-hover:text-dbz-orange">
-                    {d.title}
-                  </p>
-                  {d.titleJa && (
-                    <p lang="ja" className="truncate font-jp text-[11px] text-white/50">
-                      {d.titleJa}
+
+                  {/* Bandeau inférieur superposé : titre + année / titre JP */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/78 to-transparent px-2 pt-10 pb-2">
+                    <p className="line-clamp-2 font-display text-[12px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] transition-colors group-hover:text-dbz-yellow">
+                      {d.title}
                     </p>
-                  )}
-                  {!year && d.publishedAt && (
-                    <p className="truncate text-[11px] text-white/45">
-                      <TDate value={toMillis(d.publishedAt)} format="monthYear" />
-                    </p>
-                  )}
+                    <div className="mt-0.5 flex items-center justify-between gap-1.5 text-[10px] text-white/70">
+                      {d.titleJa ? (
+                        <span lang="ja" className="min-w-0 truncate font-jp">
+                          {d.titleJa}
+                        </span>
+                      ) : !year && d.publishedAt ? (
+                        <span className="truncate">
+                          <TDate value={toMillis(d.publishedAt)} format="monthYear" />
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      {year && (
+                        <span className="shrink-0 font-semibold tabular-nums text-white/85">
+                          {year}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </ClientGatedWrap>
             );
