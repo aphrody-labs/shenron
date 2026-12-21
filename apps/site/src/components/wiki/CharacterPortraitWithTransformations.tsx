@@ -213,8 +213,8 @@ export function CharacterPortraitWithTransformations({
 
   return (
     <>
-      <div className="wiki-infobox-header flex items-center justify-between gap-2">
-        <span className="truncate">{selected?.label ?? officialLabel}</span>
+      <div className="wiki-infobox-header flex flex-wrap items-center justify-between gap-1.5">
+        <span className="min-w-0 leading-tight">{selected?.label ?? officialLabel}</span>
         {liveAppearances.length > 0 && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/85">
             <Sparkles className="size-3 text-dbz-gold" aria-hidden />
@@ -353,7 +353,7 @@ export function CharacterPortraitWithTransformations({
                   placeholderClassName="absolute inset-0 bg-dbz-card"
                 />
               </span>
-              <span className="min-w-0 truncate">{tScouter("baseForm")}</span>
+              <span className="min-w-0 text-left leading-tight">{tScouter("baseForm")}</span>
             </button>
 
             {liveAppearances.map((appearance) => {
@@ -388,7 +388,7 @@ export function CharacterPortraitWithTransformations({
                       aria-hidden
                       className={`size-1.5 shrink-0 rounded-full ${pillAura.dot}`}
                     />
-                    <span className="min-w-0 truncate">{appearance.label}</span>
+                    <span className="min-w-0 text-left leading-tight">{appearance.label}</span>
                   </button>
                   {canEditForms && (
                     <button

@@ -4918,6 +4918,18 @@ html[data-consent-open] body {
   > ul
   > li
   > button
+  > span:nth-child(2) {
+  flex: 0 0 auto;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+[data-shell-variant="site"]
+  [data-shell-navigation="horizontal"]
+  > nav
+  > ul
+  > li
+  > button
   > span:first-child {
   display: inline-grid;
   width: 1.125rem;
