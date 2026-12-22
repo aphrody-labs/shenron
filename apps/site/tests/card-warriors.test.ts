@@ -16,6 +16,7 @@ import {
   getOfficialProfileCardUrl,
   MAIN_DECK_SIZE,
   MAX_SP_DECK_SIZE,
+  rarityMeta,
   registerCustomCards,
   validateDeck,
 } from "../src/lib/card-warriors/catalog";
@@ -301,6 +302,7 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       instanceId: "enemy_guard",
       cardId: guardCard.id,
       owner: 1,
+      slotIndex: 0,
       attack: 2000,
       baseAttack: 2000,
       hp: 4000,
@@ -551,5 +553,219 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     // Clean up test custom card overlay
     registerCustomCards([]);
     expect(CARD_BY_ID.has(90001)).toBe(false);
+  });
+
+  it("supports v8 5★ Suprêmatique rarity, exact 5-slot card placement, mandatory on-deployment damage targeting & structured custom effects", () => {
+    // 1. 5★ Suprêmatique metadata & demanding Ki-Shard forge economy
+    const supMeta = rarityMeta(5);
+    expect(supMeta.code).toBe("SUP");
+    expect(supMeta.stars).toBe(5);
+    expect(getCraftCost(5) / getRecycleYield(5)).toBeGreaterThanOrEqual(24);
+
+    // 2. Register a 5★ Suprêmatique custom card with structured Draw + Mandatory Targeted Damage
+    registerCustomCards([
+      {
+        id: 90055,
+        set: "EX",
+        name: "Vegetto Ultra Suprêmatique",
+        subName: "Suprêmatique",
+        groups: ["Fusion", "Exclusif DBFR"],
+        rarity: 5,
+        cost: 3,
+        type: "Character",
+        icon: "Yellow",
+        attack: 14000,
+        hp: 13000,
+        abilities: ["Swift"],
+        effects: [
+          {
+            types: ["draw"],
+            trigger: "On Deployment",
+            requirements: "",
+            description: "Pioche 2 carte(s).",
+            spec: { kind: "draw", amount: 2 },
+          },
+          {
+            types: ["damage_unit"],
+            trigger: "On Deployment",
+            requirements: "",
+            description: "Inflige 3500 dégâts à un personnage adverse au choix.",
+            spec: { kind: "damage_unit", amount: 3500 },
+          },
+        ],
+        imageUrl: "/api/card-warriors/custom-art/90055",
+        isCustom: true,
+        isExclusive: true,
+      },
+      {
+        id: 90056,
+        set: "EX",
+        name: "Senzu Suprême",
+        subName: "Soutien",
+        groups: ["Exclusif DBFR"],
+        rarity: 5,
+        cost: 1,
+        type: "Event",
+        icon: "Green",
+        attack: null,
+        hp: null,
+        abilities: [],
+        effects: [
+          {
+            types: ["heal_leader"],
+            trigger: "Activate",
+            requirements: "",
+            description: "Restaure 4000 PV à ton Leader.",
+            spec: { kind: "heal_leader", amount: 4000 },
+          },
+          {
+            types: ["gain_energy"],
+            trigger: "Activate",
+            requirements: "",
+            description: "Gagne +2 Énergie pour ce tour.",
+            spec: { kind: "gain_energy", amount: 2 },
+          },
+        ],
+        isCustom: true,
+        isExclusive: true,
+      },
+    ]);
+
+    const supCard = CARD_BY_ID.get(90055)!;
+    expect(analyzeCardTactics(supCard).powerRating).toBeGreaterThanOrEqual(50);
+
+    const starter = buildStarterGrant();
+    let battle = createBattleState({
+      id: "v8-slot-target",
+      startingHp: 30000,
+      p0: {
+        userId: "u0",
+        username: "Omar",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "u1",
+        username: "AI",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0001",
+      },
+    });
+
+    battle.players[0].energy = 8;
+    battle.players[0].hp = 20000;
+    battle.players[0].hand = [90055, 90056];
+    const sampleEnemy = CARD_LIST.find((c) => c.type === "Character")!;
+    battle.players[1].field = [
+      {
+        instanceId: "enemy_left",
+        cardId: sampleEnemy.id,
+        owner: 1,
+        slotIndex: 0,
+        attack: 3000,
+        baseAttack: 3000,
+        hp: 5000,
+        maxHp: 5000,
+        cost: 2,
+        icon: "Blue",
+        abilities: [],
+        canAttack: false,
+        attacksRemaining: 1,
+        shieldActive: false,
+        cannotAttackTurns: 0,
+        cannotAttackLeaderTurns: 0,
+        summonedTurn: 1,
+      },
+      {
+        instanceId: "enemy_right",
+        cardId: sampleEnemy.id,
+        owner: 1,
+        slotIndex: 4,
+        attack: 6000,
+        baseAttack: 6000,
+        hp: 3000,
+        maxHp: 3000,
+        cost: 4,
+        icon: "Purple",
+        abilities: [],
+        canAttack: false,
+        attacksRemaining: 1,
+        shieldActive: false,
+        cannotAttackTurns: 0,
+        cannotAttackLeaderTurns: 0,
+        summonedTurn: 1,
+      },
+    ];
+
+    // 3. Exact 5-slot placement: deploy card directly into rightmost slot #4!
+    const playRight = applyBattleAction(battle, 0, {
+      type: "play_hand",
+      handIndex: 0,
+      slotIndex: 4,
+    });
+    expect(playRight.ok).toBe(true);
+    if (!playRight.ok) return;
+    battle = playRight.state;
+
+    // Must remain strictly in slotIndex 4 (NOT shifted to slot 0!)
+    expect(battle.players[0].field[0]?.slotIndex).toBe(4);
+    // Structured Draw 2 effect fired immediately (started with 2 in hand -> played 1 -> drew 2 = 3)
+    expect(battle.players[0].hand.length).toBe(3);
+
+    // 4. Mandatory on-deployment damage target selection MUST be active!
+    expect(battle.pendingTarget).not.toBeNull();
+    expect(battle.pendingTarget?.kind).toBe("damage_unit");
+    expect(battle.pendingTarget?.amount).toBe(3500);
+    expect(battle.pendingTarget?.validTargetIds).toEqual(["enemy_left", "enemy_right"]);
+
+    // Ending turn or playing another card MUST be rejected until target is chosen
+    const blockedEnd = applyBattleAction(battle, 0, { type: "end_turn" });
+    expect(blockedEnd.ok).toBe(false);
+    if (!blockedEnd.ok) expect(blockedEnd.error).toBe("pending_target_required");
+
+    // Choose `enemy_right` (3000 HP vs 3500 damage -> K.O.!)
+    const picked = applyBattleAction(battle, 0, {
+      type: "select_effect_target",
+      targetInstanceId: "enemy_right",
+    });
+    expect(picked.ok).toBe(true);
+    if (!picked.ok) return;
+    battle = picked.state;
+    expect(battle.pendingTarget).toBeNull();
+    expect(battle.players[1].field.map((u) => u.instanceId)).toEqual(["enemy_left"]);
+
+    // 5. Structured Event card heals leader (+4000) & grants +2 energy
+    const energyBefore = battle.players[0].energy;
+    const castEvent = applyBattleAction(battle, 0, { type: "play_hand", handIndex: 0 });
+    expect(castEvent.ok).toBe(true);
+    if (!castEvent.ok) return;
+    battle = castEvent.state;
+    expect(battle.players[0].hp).toBe(24000);
+    expect(battle.players[0].energy).toBe(energyBefore - 1 + 2);
+
+    // 6. AI automatically resolves mandatory pendingTarget when active for player 1
+    battle.activePlayer = 1;
+    battle.pendingTarget = {
+      player: 1,
+      sourceInstanceId: null,
+      sourceCardId: 90055,
+      kind: "damage_unit",
+      amount: 3500,
+      validTargetIds: [battle.players[0].field[0]!.instanceId],
+      summary: "AI Target Test",
+    };
+    const aiPick = chooseNextAiAction(battle, "hard");
+    expect(aiPick.type).toBe("select_effect_target");
+    const aiResolved = applyBattleAction(battle, 1, aiPick);
+    expect(aiResolved.ok).toBe(true);
+    if (aiResolved.ok) {
+      expect(aiResolved.state.pendingTarget).toBeNull();
+    }
+
+    registerCustomCards([]);
   });
 });

@@ -19,9 +19,15 @@ const ABILITY_FR: Record<AbilityType, string> = {
 
 const TRIGGER_FR: Record<string, string> = {
   "Upon Appearance": "À l'apparition",
+  "On Deployment": "À l'apparition",
   Always: "Permanent",
+  Passive: "Passif",
+  Activate: "Activation",
   "When Attacking": "À l'attaque",
+  "On Attack": "À l'attaque",
   "When Defeated": "À la défaite",
+  "On KO": "À la défaite",
+  "At Turn End": "Fin de tour",
 };
 
 const NAME_REPLACEMENTS: readonly [RegExp, string][] = [

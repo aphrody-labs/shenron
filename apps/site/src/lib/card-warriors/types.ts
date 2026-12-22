@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-export type CardRarity = 1 | 2 | 3 | 4;
+export type CardRarity = 1 | 2 | 3 | 4 | 5;
 
 export type CardType = "Character" | "Event" | "Special" | "Support";
 
@@ -16,11 +16,49 @@ export type AbilityType =
   | "Overpower"
   | "Surge";
 
+export type CustomEffectKind =
+  | "draw"
+  | "damage_unit"
+  | "damage_all_enemies"
+  | "damage_leader"
+  | "destroy_unit"
+  | "destroy_all_enemies"
+  | "bounce_unit"
+  | "freeze_unit"
+  | "heal_leader"
+  | "heal_allies"
+  | "buff_self"
+  | "buff_ally"
+  | "buff_all_allies"
+  | "debuff_enemy"
+  | "debuff_all_enemies"
+  | "gain_energy"
+  | "increase_max_energy"
+  | "bank_energy"
+  | "unlock_bank"
+  | "grant_shield"
+  | "grant_guard"
+  | "grant_swift"
+  | "discard_enemy"
+  | "recover_graveyard"
+  | "summon_sp"
+  | "custom_text";
+
+export interface CustomEffectSpec {
+  kind: CustomEffectKind;
+  /** Primary numeric parameter (cards drawn, damage, heal, ATK delta, energy, turns). */
+  amount?: number;
+  /** Secondary numeric parameter (HP delta for dual ATK/HP buffs or debuffs). */
+  hpAmount?: number;
+}
+
 export interface CardEffect {
   types: string[];
   description: string;
   trigger: string;
   requirements: string;
+  /** Optional structured executable effect specification (used by Admin Studio cards). */
+  spec?: CustomEffectSpec;
 }
 
 export interface CwCard {
@@ -311,6 +349,8 @@ export interface FieldUnit {
   instanceId: string;
   cardId: number;
   owner: 0 | 1;
+  /** Explicit battlefield slot column (0 = leftmost .. 4 = rightmost). */
+  slotIndex: 0 | 1 | 2 | 3 | 4;
   attack: number;
   baseAttack: number;
   hp: number;
@@ -392,6 +432,25 @@ export interface BattleEvent {
   summary: string;
 }
 
+export interface PendingEffectTarget {
+  player: 0 | 1;
+  sourceInstanceId: string | null;
+  sourceCardId: number;
+  kind:
+    | "damage_unit"
+    | "destroy_unit"
+    | "bounce_unit"
+    | "return_deck_unit"
+    | "freeze_unit"
+    | "freeze_leader_unit"
+    | "remove_effects_unit"
+    | "debuff_unit";
+  amount: number;
+  hpAmount?: number;
+  validTargetIds: string[];
+  summary: string;
+}
+
 export interface BattleState {
   id: string;
   turn: number;
@@ -400,14 +459,19 @@ export interface BattleState {
   winner: 0 | 1 | null;
   winReason: "hp_zero" | "deck_out" | "forfeit" | "timeout" | "ragequit" | null;
   players: [BattlePlayerState, BattlePlayerState];
+  /** Active mandatory target prompt (e.g. on-deployment single-target damage/KO/freeze). */
+  pendingTarget?: PendingEffectTarget | null;
+  /** Additional queued mandatory targets if one card triggers multiple targeted effects. */
+  pendingTargetQueue?: PendingEffectTarget[];
   events: BattleEvent[];
   nextEventSeq: number;
   nextInstanceSeq: number;
 }
 
 export type BattleAction =
-  | { type: "play_hand"; handIndex: number; targetInstanceId?: string }
-  | { type: "summon_sp"; spIndex: number }
+  | { type: "play_hand"; handIndex: number; targetInstanceId?: string; slotIndex?: number }
+  | { type: "summon_sp"; spIndex: number; slotIndex?: number }
+  | { type: "select_effect_target"; targetInstanceId: string }
   | { type: "attack_unit"; attackerInstanceId: string; targetInstanceId: string }
   | { type: "attack_leader"; attackerInstanceId: string }
   | { type: "release_bank" }

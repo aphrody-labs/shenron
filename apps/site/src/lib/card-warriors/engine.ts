@@ -6,9 +6,12 @@ import type {
   BattlePlayerState,
   BattleState,
   BattleVfxKind,
+  CardEffect,
   CardIcon,
+  CustomEffectSpec,
   CwCard,
   FieldUnit,
+  PendingEffectTarget,
   SymbolPool,
 } from "./types";
 
@@ -29,6 +32,104 @@ export const MAX_HAND_SIZE = 8;
 export const MAX_ENERGY_CAP = 10;
 export const MAX_BANK_ENERGY = 10;
 export const OPENING_HAND_SIZE = 4;
+
+const ALL_SLOTS: readonly (0 | 1 | 2 | 3 | 4)[] = [0, 1, 2, 3, 4];
+
+/**
+ * Ensures every unit on a player's field has a unique valid `slotIndex` in `0..4`.
+ * Keeps full backward compatibility with legacy serialized PvP states.
+ */
+export function normalizeFieldSlots(field: FieldUnit[]): void {
+  const taken = new Set<number>();
+  for (const unit of field) {
+    if (
+      typeof unit.slotIndex === "number" &&
+      Number.isInteger(unit.slotIndex) &&
+      unit.slotIndex >= 0 &&
+      unit.slotIndex < MAX_FIELD_SLOTS &&
+      !taken.has(unit.slotIndex)
+    ) {
+      taken.add(unit.slotIndex);
+    } else {
+      const free = ALL_SLOTS.find((s) => !taken.has(s)) ?? 0;
+      unit.slotIndex = free;
+      taken.add(free);
+    }
+  }
+}
+
+function resolveAvailableSlot(
+  field: FieldUnit[],
+  requestedSlot?: number,
+): 0 | 1 | 2 | 3 | 4 | null {
+  normalizeFieldSlots(field);
+  if (field.length >= MAX_FIELD_SLOTS) return null;
+  const taken = new Set(field.map((u) => u.slotIndex));
+  if (
+    typeof requestedSlot === "number" &&
+    Number.isInteger(requestedSlot) &&
+    requestedSlot >= 0 &&
+    requestedSlot < MAX_FIELD_SLOTS &&
+    !taken.has(requestedSlot as 0 | 1 | 2 | 3 | 4)
+  ) {
+    return requestedSlot as 0 | 1 | 2 | 3 | 4;
+  }
+  return ALL_SLOTS.find((s) => !taken.has(s)) ?? null;
+}
+
+function enqueuePendingTarget(state: BattleState, pending: PendingEffectTarget): void {
+  if (!state.pendingTarget) {
+    state.pendingTarget = pending;
+    return;
+  }
+  if (!state.pendingTargetQueue) {
+    state.pendingTargetQueue = [];
+  }
+  state.pendingTargetQueue.push(pending);
+}
+
+function advancePendingTarget(state: BattleState): void {
+  state.pendingTarget = null;
+  if (!state.pendingTargetQueue || state.pendingTargetQueue.length === 0) return;
+  while (state.pendingTargetQueue.length > 0) {
+    const next = state.pendingTargetQueue.shift()!;
+    const oppIdx: 0 | 1 = next.player === 0 ? 1 : 0;
+    const opp = state.players[oppIdx];
+    const aliveValid = next.validTargetIds.filter((id) =>
+      opp.field.some((u) => u.instanceId === id),
+    );
+    if (aliveValid.length > 0 && state.phase === "main") {
+      state.pendingTarget = { ...next, validTargetIds: aliveValid };
+      return;
+    }
+  }
+}
+
+function matchesTriggerPhase(
+  effect: CardEffect,
+  phase: "deploy" | "attack" | "ko" | "turn_end",
+): boolean {
+  const tr = (effect.trigger || "").trim().toLowerCase();
+  if (phase === "deploy") {
+    if (!tr) return true;
+    return (
+      tr.includes("deploy") ||
+      tr.includes("appear") ||
+      tr.includes("activate") ||
+      tr.includes("always")
+    );
+  }
+  if (phase === "attack") {
+    return tr.includes("attack");
+  }
+  if (phase === "ko") {
+    return tr.includes("ko") || tr.includes("defeat");
+  }
+  if (phase === "turn_end") {
+    return tr.includes("turn end") || tr.includes("end of turn");
+  }
+  return false;
+}
 
 const SYMBOL_KEYS: readonly ("Blue" | "Purple" | "Green" | "Yellow")[] = [
   "Blue",
@@ -140,6 +241,8 @@ export function createBattleState(params: {
         bonusEnergy: params.p1BonusEnergy ?? 0,
       }),
     ],
+    pendingTarget: null,
+    pendingTargetQueue: [],
     events: [],
     nextEventSeq: 1,
     nextInstanceSeq: 1,
@@ -274,9 +377,15 @@ function addSymbol(player: BattlePlayerState, icon: CardIcon): void {
   }
 }
 
-function spawnUnit(state: BattleState, playerIdx: 0 | 1, card: CwCard): FieldUnit | null {
+function spawnUnit(
+  state: BattleState,
+  playerIdx: 0 | 1,
+  card: CwCard,
+  requestedSlot?: number,
+): FieldUnit | null {
   const p = state.players[playerIdx];
-  if (p.field.length >= MAX_FIELD_SLOTS) return null;
+  const slotIndex = resolveAvailableSlot(p.field, requestedSlot);
+  if (slotIndex === null) return null;
   const abilities = [...card.abilities];
   const atk = Math.max(0, card.attack ?? 1000);
   const hp = Math.max(1000, card.hp ?? 1000);
@@ -285,6 +394,7 @@ function spawnUnit(state: BattleState, playerIdx: 0 | 1, card: CwCard): FieldUni
     instanceId: `u_${state.nextInstanceSeq++}`,
     cardId: card.id,
     owner: playerIdx,
+    slotIndex,
     attack: atk,
     baseAttack: atk,
     hp,
@@ -310,14 +420,18 @@ function destroyUnit(state: BattleState, ownerIdx: 0 | 1, instanceId: string): v
   const [removed] = owner.field.splice(idx, 1);
   if (!removed) return;
   owner.graveyard.push(removed.cardId);
+  const card = CARD_BY_ID.get(removed.cardId);
   pushEvent(state, {
     kind: "destroy",
     vfx: "destroy_ko",
     actor: ownerIdx,
     cardId: removed.cardId,
     targetInstanceId: removed.instanceId,
-    summary: `${CARD_BY_ID.get(removed.cardId)?.name ?? "Unit"} defeated`,
+    summary: `${card?.name ?? "Unit"} defeated`,
   });
+  if (card && state.phase === "main") {
+    executeCardEffects(state, ownerIdx, card, null, undefined, "ko");
+  }
 }
 
 function applyDamageToUnit(
@@ -375,18 +489,469 @@ function applyDamageToLeader(
   }
 }
 
+function resolveSingleEnemyTargetEffect(
+  state: BattleState,
+  playerIdx: 0 | 1,
+  cardId: number,
+  target: FieldUnit,
+  kind: PendingEffectTarget["kind"],
+  amount: number,
+  hpAmount = 0,
+): void {
+  const oppIdx: 0 | 1 = playerIdx === 0 ? 1 : 0;
+  const opp = state.players[oppIdx];
+  const sourceCard = CARD_BY_ID.get(cardId);
+  const targetCard = CARD_BY_ID.get(target.cardId);
+
+  switch (kind) {
+    case "damage_unit": {
+      applyDamageToUnit(state, playerIdx, oppIdx, target, Math.max(500, amount));
+      break;
+    }
+    case "destroy_unit": {
+      destroyUnit(state, oppIdx, target.instanceId);
+      break;
+    }
+    case "bounce_unit":
+    case "return_deck_unit": {
+      const idx = opp.field.findIndex((u) => u.instanceId === target.instanceId);
+      if (idx !== -1) {
+        opp.field.splice(idx, 1);
+        if (kind === "return_deck_unit") {
+          opp.deck.push(target.cardId);
+        } else if (opp.hand.length < MAX_HAND_SIZE) {
+          opp.hand.push(target.cardId);
+        } else {
+          opp.graveyard.push(target.cardId);
+        }
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "return_bounce",
+          actor: playerIdx,
+          cardId,
+          targetInstanceId: target.instanceId,
+          summary: `${targetCard?.name ?? "Unit"} returned`,
+        });
+      }
+      break;
+    }
+    case "freeze_unit": {
+      const turns = Math.max(1, Math.min(3, amount || 1));
+      target.cannotAttackTurns = Math.max(target.cannotAttackTurns, turns);
+      target.canAttack = false;
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "freeze_lock",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        summary: `${sourceCard?.name ?? "Effect"} locks ${targetCard?.name ?? "Unit"} (${turns}t)`,
+      });
+      break;
+    }
+    case "freeze_leader_unit": {
+      target.cannotAttackLeaderTurns = Math.max(target.cannotAttackLeaderTurns, 1);
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "freeze_lock",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        summary: `${targetCard?.name ?? "Unit"} cannot attack Leader`,
+      });
+      break;
+    }
+    case "remove_effects_unit": {
+      target.abilities = [];
+      target.shieldActive = false;
+      target.attack = target.baseAttack;
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "debuff_strip",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        summary: `${targetCard?.name ?? "Unit"} effects removed`,
+      });
+      break;
+    }
+    case "debuff_unit": {
+      const atkDrop = Math.max(0, amount);
+      const hpDrop = Math.max(0, hpAmount);
+      if (atkDrop > 0) target.attack = Math.max(0, target.attack - atkDrop);
+      if (hpDrop > 0) {
+        target.maxHp = Math.max(500, target.maxHp - hpDrop);
+        target.hp -= hpDrop;
+      }
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "debuff_strip",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        amount: atkDrop || hpDrop,
+        summary: `${targetCard?.name ?? "Unit"} -${atkDrop} ATK / -${hpDrop} HP`,
+      });
+      if (target.hp <= 0) {
+        destroyUnit(state, oppIdx, target.instanceId);
+      }
+      break;
+    }
+  }
+}
+
+function executeStructuredCustomSpec(
+  state: BattleState,
+  playerIdx: 0 | 1,
+  card: CwCard,
+  spec: CustomEffectSpec,
+  sourceUnit: FieldUnit | null,
+  preferredTargetId: string | undefined,
+  allowInteractivePrompt: boolean,
+): void {
+  const p = state.players[playerIdx];
+  const oppIdx: 0 | 1 = playerIdx === 0 ? 1 : 0;
+  const opp = state.players[oppIdx];
+  const amount = Math.max(0, Math.trunc(spec.amount ?? 0));
+  const hpAmount = Math.max(0, Math.trunc(spec.hpAmount ?? 0));
+
+  const explicitEnemy = preferredTargetId
+    ? opp.field.find((u) => u.instanceId === preferredTargetId)
+    : undefined;
+  const targetAlly =
+    p.field.find((u) => u.instanceId === preferredTargetId) ?? sourceUnit ?? p.field[0] ?? null;
+
+  const triggerOrApplyEnemyTarget = (
+    kind: PendingEffectTarget["kind"],
+    val: number,
+    hpVal: number,
+    summary: string,
+  ) => {
+    if (opp.field.length === 0) return;
+    if (explicitEnemy) {
+      resolveSingleEnemyTargetEffect(state, playerIdx, card.id, explicitEnemy, kind, val, hpVal);
+      return;
+    }
+    if (allowInteractivePrompt && state.activePlayer === playerIdx) {
+      enqueuePendingTarget(state, {
+        player: playerIdx,
+        sourceInstanceId: sourceUnit?.instanceId ?? null,
+        sourceCardId: card.id,
+        kind,
+        amount: val,
+        hpAmount: hpVal,
+        validTargetIds: opp.field.map((u) => u.instanceId),
+        summary,
+      });
+      return;
+    }
+    const fallback = opp.field[0];
+    if (fallback) {
+      resolveSingleEnemyTargetEffect(state, playerIdx, card.id, fallback, kind, val, hpVal);
+    }
+  };
+
+  switch (spec.kind) {
+    case "draw": {
+      const n = Math.max(1, Math.min(5, amount || 1));
+      drawCards(state, playerIdx, n);
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "draw",
+        actor: playerIdx,
+        cardId: card.id,
+        amount: n,
+        summary: `${card.name}: +${n} card(s)`,
+      });
+      break;
+    }
+    case "damage_unit": {
+      const dmg = Math.max(500, amount || 2000);
+      triggerOrApplyEnemyTarget("damage_unit", dmg, 0, `${card.name}: -${dmg} HP`);
+      break;
+    }
+    case "damage_all_enemies": {
+      const dmg = Math.max(500, amount || 2000);
+      for (const u of opp.field.slice()) {
+        applyDamageToUnit(state, playerIdx, oppIdx, u, dmg);
+      }
+      break;
+    }
+    case "damage_leader": {
+      const dmg = Math.max(500, amount || 2000);
+      applyDamageToLeader(state, playerIdx, oppIdx, dmg);
+      break;
+    }
+    case "destroy_unit": {
+      triggerOrApplyEnemyTarget("destroy_unit", 0, 0, `${card.name}: K.O.`);
+      break;
+    }
+    case "destroy_all_enemies": {
+      for (const u of opp.field.slice()) {
+        destroyUnit(state, oppIdx, u.instanceId);
+      }
+      break;
+    }
+    case "bounce_unit": {
+      triggerOrApplyEnemyTarget("bounce_unit", 0, 0, `${card.name}: Bounce`);
+      break;
+    }
+    case "freeze_unit": {
+      const turns = Math.max(1, Math.min(2, amount || 1));
+      triggerOrApplyEnemyTarget("freeze_unit", turns, 0, `${card.name}: Freeze (${turns}t)`);
+      break;
+    }
+    case "heal_leader": {
+      const heal = Math.max(500, amount || 3000);
+      p.hp = Math.min(p.maxHp, p.hp + heal);
+      pushEvent(state, {
+        kind: "heal",
+        vfx: "regen",
+        actor: playerIdx,
+        targetPlayer: playerIdx,
+        amount: heal,
+        summary: `${card.name}: +${heal} Leader HP`,
+      });
+      break;
+    }
+    case "heal_allies": {
+      const heal = Math.max(500, amount || 2000);
+      for (const u of p.field) {
+        u.hp = Math.min(u.maxHp, u.hp + heal);
+        pushEvent(state, {
+          kind: "heal",
+          vfx: "regen",
+          actor: playerIdx,
+          targetInstanceId: u.instanceId,
+          amount: heal,
+          summary: `+${heal} HP`,
+        });
+      }
+      break;
+    }
+    case "buff_self":
+    case "buff_ally": {
+      const target = spec.kind === "buff_self" ? sourceUnit : targetAlly;
+      if (target) {
+        const atkAdd = amount;
+        const hpAdd = hpAmount;
+        if (atkAdd > 0) target.attack += atkAdd;
+        if (hpAdd > 0) {
+          target.maxHp += hpAdd;
+          target.hp += hpAdd;
+        }
+        pushEvent(state, {
+          kind: "buff",
+          vfx: "buff_power",
+          actor: playerIdx,
+          targetInstanceId: target.instanceId,
+          amount: atkAdd || hpAdd,
+          summary: `${card.name}: +${atkAdd} ATK / +${hpAdd} HP`,
+        });
+      }
+      break;
+    }
+    case "buff_all_allies": {
+      for (const u of p.field) {
+        if (amount > 0) u.attack += amount;
+        if (hpAmount > 0) {
+          u.maxHp += hpAmount;
+          u.hp += hpAmount;
+        }
+        pushEvent(state, {
+          kind: "buff",
+          vfx: "buff_power",
+          actor: playerIdx,
+          targetInstanceId: u.instanceId,
+          amount: amount || hpAmount,
+          summary: `+${amount} ATK / +${hpAmount} HP`,
+        });
+      }
+      break;
+    }
+    case "debuff_enemy": {
+      triggerOrApplyEnemyTarget(
+        "debuff_unit",
+        amount || 2000,
+        hpAmount,
+        `${card.name}: -${amount || 2000} ATK`,
+      );
+      break;
+    }
+    case "debuff_all_enemies": {
+      const atkDrop = amount || 2000;
+      for (const u of opp.field.slice()) {
+        resolveSingleEnemyTargetEffect(
+          state,
+          playerIdx,
+          card.id,
+          u,
+          "debuff_unit",
+          atkDrop,
+          hpAmount,
+        );
+      }
+      break;
+    }
+    case "gain_energy": {
+      const gain = Math.max(1, Math.min(5, amount || 1));
+      p.energy = Math.min(MAX_ENERGY_CAP + MAX_BANK_ENERGY, p.energy + gain);
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "bank_surge",
+        actor: playerIdx,
+        cardId: card.id,
+        amount: gain,
+        summary: `${card.name}: +${gain} Energy`,
+      });
+      break;
+    }
+    case "increase_max_energy": {
+      const gain = Math.max(1, Math.min(3, amount || 1));
+      p.maxEnergy = Math.min(MAX_ENERGY_CAP, p.maxEnergy + gain);
+      p.energy = Math.min(MAX_ENERGY_CAP + MAX_BANK_ENERGY, p.energy + gain);
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "bank_surge",
+        actor: playerIdx,
+        cardId: card.id,
+        amount: gain,
+        summary: `${card.name}: +${gain} Max Energy`,
+      });
+      break;
+    }
+    case "bank_energy": {
+      const gain = Math.max(1, Math.min(5, amount || 2));
+      p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + gain);
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "bank_surge",
+        actor: playerIdx,
+        cardId: card.id,
+        amount: gain,
+        summary: `${card.name}: +${gain} Bank Energy`,
+      });
+      break;
+    }
+    case "unlock_bank": {
+      p.bankUsed = false;
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "bank_surge",
+        actor: playerIdx,
+        cardId: card.id,
+        summary: `${card.name}: Energy Bank unlocked`,
+      });
+      break;
+    }
+    case "grant_shield": {
+      const targets = amount >= 2 ? p.field : targetAlly ? [targetAlly] : [];
+      for (const u of targets) {
+        u.shieldActive = true;
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "shield_block",
+          actor: playerIdx,
+          targetInstanceId: u.instanceId,
+          summary: `${card.name}: Negate Damage granted`,
+        });
+      }
+      break;
+    }
+    case "grant_guard": {
+      if (targetAlly && !targetAlly.abilities.includes("Guard")) {
+        targetAlly.abilities.push("Guard");
+      }
+      break;
+    }
+    case "grant_swift": {
+      const targets = amount >= 2 ? p.field : targetAlly ? [targetAlly] : [];
+      for (const u of targets) {
+        if (!u.abilities.includes("Swift")) u.abilities.push("Swift");
+        u.canAttack = true;
+      }
+      break;
+    }
+    case "discard_enemy": {
+      const n = Math.max(1, Math.min(3, amount || 1));
+      let discarded = 0;
+      for (let i = 0; i < n && opp.hand.length > 0; i++) {
+        const cid = opp.hand.pop()!;
+        opp.graveyard.push(cid);
+        discarded++;
+      }
+      if (discarded > 0) {
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "debuff_strip",
+          actor: playerIdx,
+          cardId: card.id,
+          amount: discarded,
+          summary: `${card.name}: opponent discards ${discarded}`,
+        });
+      }
+      break;
+    }
+    case "recover_graveyard": {
+      const n = Math.max(1, Math.min(3, amount || 1));
+      let recovered = 0;
+      for (let i = 0; i < n && p.graveyard.length > 0 && p.hand.length < MAX_HAND_SIZE; i++) {
+        p.hand.push(p.graveyard.pop()!);
+        recovered++;
+      }
+      if (recovered > 0) {
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "draw",
+          actor: playerIdx,
+          cardId: card.id,
+          amount: recovered,
+          summary: `${card.name}: +${recovered} from graveyard`,
+        });
+      }
+      break;
+    }
+    case "summon_sp": {
+      if (p.spDeck.length > 0 && p.field.length < MAX_FIELD_SLOTS) {
+        const spId = p.spDeck.shift()!;
+        const spCard = CARD_BY_ID.get(spId);
+        if (spCard) {
+          const spawned = spawnUnit(state, playerIdx, spCard);
+          addSymbol(p, spCard.icon);
+          pushEvent(state, {
+            kind: "summon_sp",
+            vfx: "sp_pillar",
+            actor: playerIdx,
+            cardId: spCard.id,
+            sourceInstanceId: spawned?.instanceId,
+            summary: `SP Summon: ${spCard.name}`,
+          });
+        }
+      }
+      break;
+    }
+    case "custom_text":
+    default:
+      break;
+  }
+}
+
 function executeCardEffects(
   state: BattleState,
   playerIdx: 0 | 1,
   card: CwCard,
   sourceUnit: FieldUnit | null,
   preferredTargetId?: string,
+  phase: "deploy" | "attack" | "ko" | "turn_end" = "deploy",
 ): void {
   const p = state.players[playerIdx];
   const oppIdx: 0 | 1 = playerIdx === 0 ? 1 : 0;
   const opp = state.players[oppIdx];
+  const allowInteractivePrompt = phase === "deploy" && state.activePlayer === playerIdx;
 
   for (const eff of card.effects) {
+    if (!matchesTriggerPhase(eff, phase)) continue;
+
     const reqCheck = checkRequirements(state, playerIdx, eff.requirements);
     if (!reqCheck.met) continue;
 
@@ -399,9 +964,25 @@ function executeCardEffects(
       if (c > 0) p.symbols[sym] = Math.max(0, p.symbols[sym] - c);
     }
 
+    // Structured custom effect spec from Admin Studio executes deterministically
+    if (eff.spec && eff.spec.kind !== "custom_text") {
+      executeStructuredCustomSpec(
+        state,
+        playerIdx,
+        card,
+        eff.spec,
+        sourceUnit,
+        preferredTargetId,
+        allowInteractivePrompt,
+      );
+      continue;
+    }
+
     const descLower = eff.description.toLowerCase();
-    const targetEnemy =
-      opp.field.find((u) => u.instanceId === preferredTargetId) ?? opp.field[0] ?? null;
+    const explicitEnemy = preferredTargetId
+      ? opp.field.find((u) => u.instanceId === preferredTargetId)
+      : undefined;
+    const targetEnemy = explicitEnemy ?? opp.field[0] ?? null;
     const targetAlly =
       p.field.find((u) => u.instanceId === preferredTargetId) ?? sourceUnit ?? p.field[0] ?? null;
 
@@ -430,9 +1011,27 @@ function executeCardEffects(
             }
           } else if (descLower.includes("leader") || descLower.includes("opponent's life")) {
             applyDamageToLeader(state, playerIdx, oppIdx, actualDmg);
-          } else if (targetEnemy) {
-            applyDamageToUnit(state, playerIdx, oppIdx, targetEnemy, actualDmg);
-          } else {
+          } else if (opp.field.length > 0) {
+            if (explicitEnemy) {
+              applyDamageToUnit(state, playerIdx, oppIdx, explicitEnemy, actualDmg);
+            } else if (allowInteractivePrompt) {
+              enqueuePendingTarget(state, {
+                player: playerIdx,
+                sourceInstanceId: sourceUnit?.instanceId ?? null,
+                sourceCardId: card.id,
+                kind: "damage_unit",
+                amount: actualDmg,
+                validTargetIds: opp.field.map((u) => u.instanceId),
+                summary: `${card.name}: -${actualDmg} HP`,
+              });
+            } else if (targetEnemy) {
+              applyDamageToUnit(state, playerIdx, oppIdx, targetEnemy, actualDmg);
+            }
+          } else if (
+            !descLower.includes("character") &&
+            !descLower.includes("unit") &&
+            !descLower.includes("personnage")
+          ) {
             applyDamageToLeader(state, playerIdx, oppIdx, actualDmg);
           }
           break;
@@ -537,32 +1136,55 @@ function executeCardEffects(
         }
         case "Kill Character":
         case "Destroy Character": {
-          if (targetEnemy) {
-            destroyUnit(state, oppIdx, targetEnemy.instanceId);
+          if (descLower.includes("all") && opp.field.length > 0) {
+            for (const u of opp.field.slice()) {
+              destroyUnit(state, oppIdx, u.instanceId);
+            }
+          } else if (opp.field.length > 0) {
+            if (explicitEnemy) {
+              destroyUnit(state, oppIdx, explicitEnemy.instanceId);
+            } else if (allowInteractivePrompt && !descLower.includes("random")) {
+              enqueuePendingTarget(state, {
+                player: playerIdx,
+                sourceInstanceId: sourceUnit?.instanceId ?? null,
+                sourceCardId: card.id,
+                kind: "destroy_unit",
+                amount: 0,
+                validTargetIds: opp.field.map((u) => u.instanceId),
+                summary: `${card.name}: K.O.`,
+              });
+            } else if (targetEnemy) {
+              destroyUnit(state, oppIdx, targetEnemy.instanceId);
+            }
           }
           break;
         }
         case "Return Character":
         case "Return Opponent Card To Deck": {
-          if (targetEnemy) {
-            const idx = opp.field.findIndex((u) => u.instanceId === targetEnemy.instanceId);
-            if (idx !== -1) {
-              opp.field.splice(idx, 1);
-              if (effType === "Return Opponent Card To Deck") {
-                opp.deck.push(targetEnemy.cardId);
-              } else if (opp.hand.length < MAX_HAND_SIZE) {
-                opp.hand.push(targetEnemy.cardId);
-              } else {
-                opp.graveyard.push(targetEnemy.cardId);
-              }
-              pushEvent(state, {
-                kind: "effect",
-                vfx: "return_bounce",
-                actor: playerIdx,
-                cardId: card.id,
-                targetInstanceId: targetEnemy.instanceId,
-                summary: `${CARD_BY_ID.get(targetEnemy.cardId)?.name ?? "Unit"} returned`,
+          const bounceKind =
+            effType === "Return Opponent Card To Deck" ? "return_deck_unit" : "bounce_unit";
+          if (opp.field.length > 0) {
+            if (explicitEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                explicitEnemy,
+                bounceKind,
+                0,
+              );
+            } else if (allowInteractivePrompt && !descLower.includes("random")) {
+              enqueuePendingTarget(state, {
+                player: playerIdx,
+                sourceInstanceId: sourceUnit?.instanceId ?? null,
+                sourceCardId: card.id,
+                kind: bounceKind,
+                amount: 0,
+                validTargetIds: opp.field.map((u) => u.instanceId),
+                summary: `${card.name}: Bounce`,
               });
+            } else if (targetEnemy) {
+              resolveSingleEnemyTargetEffect(state, playerIdx, card.id, targetEnemy, bounceKind, 0);
             }
           }
           break;
@@ -602,44 +1224,104 @@ function executeCardEffects(
           break;
         }
         case "Unable To Attack": {
-          if (targetEnemy) {
-            targetEnemy.cannotAttackTurns = Math.max(targetEnemy.cannotAttackTurns, 1);
-            targetEnemy.canAttack = false;
-            pushEvent(state, {
-              kind: "effect",
-              vfx: "freeze_lock",
-              actor: playerIdx,
-              targetInstanceId: targetEnemy.instanceId,
-              summary: "Target unable to attack",
-            });
+          if (opp.field.length > 0) {
+            if (explicitEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                explicitEnemy,
+                "freeze_unit",
+                1,
+              );
+            } else if (allowInteractivePrompt) {
+              enqueuePendingTarget(state, {
+                player: playerIdx,
+                sourceInstanceId: sourceUnit?.instanceId ?? null,
+                sourceCardId: card.id,
+                kind: "freeze_unit",
+                amount: 1,
+                validTargetIds: opp.field.map((u) => u.instanceId),
+                summary: `${card.name}: Lock`,
+              });
+            } else if (targetEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                targetEnemy,
+                "freeze_unit",
+                1,
+              );
+            }
           }
           break;
         }
         case "Unable To Attack Leader": {
-          if (targetEnemy) {
-            targetEnemy.cannotAttackLeaderTurns = Math.max(targetEnemy.cannotAttackLeaderTurns, 1);
-            pushEvent(state, {
-              kind: "effect",
-              vfx: "freeze_lock",
-              actor: playerIdx,
-              targetInstanceId: targetEnemy.instanceId,
-              summary: "Target unable to attack Leader",
-            });
+          if (opp.field.length > 0) {
+            if (explicitEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                explicitEnemy,
+                "freeze_leader_unit",
+                1,
+              );
+            } else if (allowInteractivePrompt) {
+              enqueuePendingTarget(state, {
+                player: playerIdx,
+                sourceInstanceId: sourceUnit?.instanceId ?? null,
+                sourceCardId: card.id,
+                kind: "freeze_leader_unit",
+                amount: 1,
+                validTargetIds: opp.field.map((u) => u.instanceId),
+                summary: `${card.name}: Lock Leader`,
+              });
+            } else if (targetEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                targetEnemy,
+                "freeze_leader_unit",
+                1,
+              );
+            }
           }
           break;
         }
         case "Remove Effects": {
-          if (targetEnemy) {
-            targetEnemy.abilities = [];
-            targetEnemy.shieldActive = false;
-            targetEnemy.attack = targetEnemy.baseAttack;
-            pushEvent(state, {
-              kind: "effect",
-              vfx: "debuff_strip",
-              actor: playerIdx,
-              targetInstanceId: targetEnemy.instanceId,
-              summary: "Effects removed",
-            });
+          if (opp.field.length > 0) {
+            if (explicitEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                explicitEnemy,
+                "remove_effects_unit",
+                0,
+              );
+            } else if (allowInteractivePrompt) {
+              enqueuePendingTarget(state, {
+                player: playerIdx,
+                sourceInstanceId: sourceUnit?.instanceId ?? null,
+                sourceCardId: card.id,
+                kind: "remove_effects_unit",
+                amount: 0,
+                validTargetIds: opp.field.map((u) => u.instanceId),
+                summary: `${card.name}: Remove Effects`,
+              });
+            } else if (targetEnemy) {
+              resolveSingleEnemyTargetEffect(
+                state,
+                playerIdx,
+                card.id,
+                targetEnemy,
+                "remove_effects_unit",
+                0,
+              );
+            }
           }
           break;
         }
@@ -718,12 +1400,16 @@ export function applyBattleAction(
   action: BattleAction,
 ): { ok: true; state: BattleState } | { ok: false; error: string } {
   const state: BattleState = structuredClone(prevState);
+  normalizeFieldSlots(state.players[0].field);
+  normalizeFieldSlots(state.players[1].field);
 
   if (state.phase === "finished") {
     return { ok: false, error: "match_finished" };
   }
 
   if (action.type === "forfeit") {
+    state.pendingTarget = null;
+    state.pendingTargetQueue = [];
     finishMatch(state, actorIdx === 0 ? 1 : 0, "forfeit");
     return { ok: true, state };
   }
@@ -735,6 +1421,40 @@ export function applyBattleAction(
   const p = state.players[actorIdx];
   const oppIdx: 0 | 1 = actorIdx === 0 ? 1 : 0;
   const opp = state.players[oppIdx];
+
+  // Enforce mandatory pending target selection before ANY other move or End Turn
+  if (state.pendingTarget) {
+    if (action.type !== "select_effect_target") {
+      return { ok: false, error: "pending_target_required" };
+    }
+    if (state.pendingTarget.player !== actorIdx) {
+      return { ok: false, error: "not_your_turn" };
+    }
+    if (!state.pendingTarget.validTargetIds.includes(action.targetInstanceId)) {
+      return { ok: false, error: "invalid_effect_target" };
+    }
+    const targetUnit = opp.field.find((u) => u.instanceId === action.targetInstanceId);
+    if (!targetUnit) {
+      advancePendingTarget(state);
+      return { ok: true, state };
+    }
+    const pending = state.pendingTarget;
+    resolveSingleEnemyTargetEffect(
+      state,
+      actorIdx,
+      pending.sourceCardId,
+      targetUnit,
+      pending.kind,
+      pending.amount,
+      pending.hpAmount ?? 0,
+    );
+    advancePendingTarget(state);
+    return { ok: true, state };
+  }
+
+  if (action.type === "select_effect_target") {
+    return { ok: false, error: "no_pending_target" };
+  }
 
   switch (action.type) {
     case "play_hand": {
@@ -752,7 +1472,7 @@ export function applyBattleAction(
         }
         p.energy -= card.cost;
         p.hand.splice(action.handIndex, 1);
-        const unit = spawnUnit(state, actorIdx, card);
+        const unit = spawnUnit(state, actorIdx, card, action.slotIndex);
         addSymbol(p, card.icon);
         pushEvent(state, {
           kind: "play_card",
@@ -761,7 +1481,7 @@ export function applyBattleAction(
           sourceInstanceId: unit?.instanceId,
           summary: `${p.username} deploys ${card.name}`,
         });
-        executeCardEffects(state, actorIdx, card, unit, action.targetInstanceId);
+        executeCardEffects(state, actorIdx, card, unit, action.targetInstanceId, "deploy");
         return { ok: true, state };
       }
 
@@ -777,7 +1497,7 @@ export function applyBattleAction(
         targetInstanceId: action.targetInstanceId,
         summary: `${p.username} activates ${card.name}`,
       });
-      executeCardEffects(state, actorIdx, card, null, action.targetInstanceId);
+      executeCardEffects(state, actorIdx, card, null, action.targetInstanceId, "deploy");
       return { ok: true, state };
     }
 
@@ -793,7 +1513,7 @@ export function applyBattleAction(
       }
       p.energy -= card.cost;
       p.spDeck.splice(action.spIndex, 1);
-      const unit = spawnUnit(state, actorIdx, card);
+      const unit = spawnUnit(state, actorIdx, card, action.slotIndex);
       addSymbol(p, card.icon);
       pushEvent(state, {
         kind: "summon_sp",
@@ -803,7 +1523,7 @@ export function applyBattleAction(
         sourceInstanceId: unit?.instanceId,
         summary: `${p.username} SP-Summons ${card.name}`,
       });
-      executeCardEffects(state, actorIdx, card, unit);
+      executeCardEffects(state, actorIdx, card, unit, undefined, "deploy");
       return { ok: true, state };
     }
 
@@ -850,6 +1570,10 @@ export function applyBattleAction(
       const strikePower = attacker.attack + bonusDmg;
       const counterPower = target.attack;
       const attackerCard = CARD_BY_ID.get(attacker.cardId);
+
+      if (attackerCard) {
+        executeCardEffects(state, actorIdx, attackerCard, attacker, target.instanceId, "attack");
+      }
 
       pushEvent(state, {
         kind: "attack",
@@ -903,6 +1627,9 @@ export function applyBattleAction(
       }
       const strikePower = attacker.attack + (attacker.abilities.includes("Overpower") ? 1000 : 0);
       const attackerCard = CARD_BY_ID.get(attacker.cardId);
+      if (attackerCard) {
+        executeCardEffects(state, actorIdx, attackerCard, attacker, undefined, "attack");
+      }
       const isLethal = strikePower >= opp.hp;
       pushEvent(state, {
         kind: "direct_attack",
@@ -919,8 +1646,8 @@ export function applyBattleAction(
     }
 
     case "end_turn": {
-      // Natural Recovery heals friendly units with the keyword
-      for (const u of p.field) {
+      // Natural Recovery & At Turn End effects
+      for (const u of p.field.slice()) {
         if (u.abilities.includes("Natural Recovery") && u.hp < u.maxHp) {
           const heal = Math.min(u.maxHp - u.hp, 2000);
           u.hp += heal;
@@ -932,6 +1659,10 @@ export function applyBattleAction(
             amount: heal,
             summary: `Natural Recovery +${heal} HP`,
           });
+        }
+        const uCard = CARD_BY_ID.get(u.cardId);
+        if (uCard && state.phase === "main") {
+          executeCardEffects(state, actorIdx, uCard, u, undefined, "turn_end");
         }
       }
       // Bank any leftover energy
@@ -957,6 +1688,25 @@ export type AiDifficultyTier = "easy" | "normal" | "hard" | "hardcore" | "majin_
 export function chooseNextAiAction(state: BattleState, difficulty: AiDifficultyTier): BattleAction {
   const ai = state.players[1];
   const player = state.players[0];
+
+  // -1. Resolve mandatory pending effect target immediately when active for AI
+  if (state.pendingTarget && state.pendingTarget.player === 1) {
+    const candidates = player.field.filter((u) =>
+      state.pendingTarget!.validTargetIds.includes(u.instanceId),
+    );
+    if (candidates.length > 0) {
+      const dmg = state.pendingTarget.amount;
+      const killable =
+        state.pendingTarget.kind === "damage_unit"
+          ? candidates
+              .filter((u) => !u.shieldActive && u.hp <= dmg)
+              .sort((a, b) => b.attack - a.attack)[0]
+          : undefined;
+      const best = killable ?? [...candidates].sort((a, b) => b.attack - a.attack)[0]!;
+      return { type: "select_effect_target", targetInstanceId: best.instanceId };
+    }
+  }
+
   const isElite =
     difficulty === "hardcore" || difficulty === "majin_buu" || difficulty === "goku_eogt";
   const isBoss = difficulty === "majin_buu" || difficulty === "goku_eogt";

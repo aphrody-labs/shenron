@@ -43,6 +43,8 @@ import type {
   CardPriceStats,
   CardRarity,
   CardType,
+  CustomEffectKind,
+  CustomEffectSpec,
   CwCard,
   DailyMissionsState,
   PackId,
@@ -663,8 +665,53 @@ const VALID_ICONS: ReadonlySet<CardIcon> = new Set(["Blue", "Purple", "Green", "
 const VALID_TYPES: ReadonlySet<CardType> = new Set(["Character", "Event", "Special"]);
 const DATA_IMAGE_RE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
 
+const VALID_EFFECT_KINDS: ReadonlySet<CustomEffectKind> = new Set([
+  "draw",
+  "damage_unit",
+  "damage_all_enemies",
+  "damage_leader",
+  "destroy_unit",
+  "destroy_all_enemies",
+  "bounce_unit",
+  "freeze_unit",
+  "heal_leader",
+  "heal_allies",
+  "buff_self",
+  "buff_ally",
+  "buff_all_allies",
+  "debuff_enemy",
+  "debuff_all_enemies",
+  "gain_energy",
+  "increase_max_energy",
+  "bank_energy",
+  "unlock_bank",
+  "grant_shield",
+  "grant_guard",
+  "grant_swift",
+  "discard_enemy",
+  "recover_graveyard",
+  "summon_sp",
+  "custom_text",
+]);
+
+function sanitizeEffectSpec(raw: unknown): CustomEffectSpec | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as Record<string, unknown>;
+  const kind = typeof obj.kind === "string" ? (obj.kind as CustomEffectKind) : null;
+  if (!kind || !VALID_EFFECT_KINDS.has(kind)) return undefined;
+  const amount =
+    typeof obj.amount === "number" && Number.isFinite(obj.amount)
+      ? Math.max(0, Math.min(99_999, Math.trunc(obj.amount)))
+      : undefined;
+  const hpAmount =
+    typeof obj.hpAmount === "number" && Number.isFinite(obj.hpAmount)
+      ? Math.max(0, Math.min(99_999, Math.trunc(obj.hpAmount)))
+      : undefined;
+  return { kind, amount, hpAmount };
+}
+
 function mapCustomCardRow(r: CustomCardRow): CwCard {
-  const rarityNum = Math.max(1, Math.min(4, Math.trunc(num(r.rarity, 4)))) as CardRarity;
+  const rarityNum = Math.max(1, Math.min(5, Math.trunc(num(r.rarity, 4)))) as CardRarity;
   const rawType = VALID_TYPES.has(r.card_type as CardType)
     ? (r.card_type as CardType)
     : "Character";
@@ -675,13 +722,17 @@ function mapCustomCardRow(r: CustomCardRow): CwCard {
   const rawEffects = parseJson<unknown[]>(r.effects, []);
   const effects: CardEffect[] = rawEffects
     .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === "object"))
-    .map((e) => ({
-      types: Array.isArray(e.types) ? e.types.map(String) : ["custom"],
-      trigger: typeof e.trigger === "string" ? e.trigger.trim().slice(0, 80) : "",
-      requirements: typeof e.requirements === "string" ? e.requirements.trim().slice(0, 120) : "",
-      description: typeof e.description === "string" ? e.description.trim().slice(0, 420) : "",
-    }))
-    .filter((e) => e.description.length > 0);
+    .map((e) => {
+      const spec = sanitizeEffectSpec(e.spec);
+      return {
+        types: Array.isArray(e.types) ? e.types.map(String) : ["custom"],
+        trigger: typeof e.trigger === "string" ? e.trigger.trim().slice(0, 80) : "",
+        requirements: typeof e.requirements === "string" ? e.requirements.trim().slice(0, 120) : "",
+        description: typeof e.description === "string" ? e.description.trim().slice(0, 420) : "",
+        ...(spec ? { spec } : {}),
+      };
+    })
+    .filter((e) => e.description.length > 0 || Boolean(e.spec && e.spec.kind !== "custom_text"));
   const groups = parseJson<unknown[]>(r.groups, [])
     .map((g) => String(g).trim())
     .filter(Boolean)
@@ -773,7 +824,12 @@ export interface CustomCardInput {
   attack?: number | null;
   hp?: number | null;
   abilities?: string[];
-  effects?: { trigger?: string; requirements?: string; description?: string }[];
+  effects?: {
+    trigger?: string;
+    requirements?: string;
+    description?: string;
+    spec?: CustomEffectSpec;
+  }[];
   imageUrl?: string | null;
   imageData?: string | null;
   clearImage?: boolean;
@@ -786,7 +842,7 @@ function sanitizeCustomCardPayload(input: CustomCardInput) {
   const name = (input.name ?? "").trim().slice(0, 80);
   const subName = (input.subName ?? "").trim().slice(0, 80);
   const setCode = (input.set ?? "EX").trim().toUpperCase().slice(0, 8) || "EX";
-  const rarity = Math.max(1, Math.min(4, Math.trunc(Number(input.rarity) || 4)));
+  const rarity = Math.max(1, Math.min(5, Math.trunc(Number(input.rarity) || 4)));
   const cost = Math.max(0, Math.min(15, Math.trunc(Number(input.cost) || 0)));
   const cardType: CardType = VALID_TYPES.has(input.type as CardType)
     ? (input.type as CardType)
@@ -811,13 +867,17 @@ function sanitizeCustomCardPayload(input: CustomCardInput) {
     : [];
   const effects: CardEffect[] = Array.isArray(input.effects)
     ? input.effects
-        .map((e) => ({
-          types: ["custom"],
-          trigger: (e?.trigger ?? "").trim().slice(0, 80),
-          requirements: (e?.requirements ?? "").trim().slice(0, 120),
-          description: (e?.description ?? "").trim().slice(0, 420),
-        }))
-        .filter((e) => e.description.length > 0)
+        .map((e) => {
+          const spec = sanitizeEffectSpec(e?.spec);
+          return {
+            types: spec ? [spec.kind] : ["custom"],
+            trigger: (e?.trigger ?? "").trim().slice(0, 80),
+            requirements: (e?.requirements ?? "").trim().slice(0, 120),
+            description: (e?.description ?? "").trim().slice(0, 420),
+            ...(spec ? { spec } : {}),
+          };
+        })
+        .filter((e) => e.description.length > 0 || Boolean(e.spec && e.spec.kind !== "custom_text"))
         .slice(0, 6)
     : [];
   const rawData = typeof input.imageData === "string" ? input.imageData.trim() : null;

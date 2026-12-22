@@ -115,6 +115,8 @@ export function rarityMeta(rarity: CardRarity): {
   glow: string;
 } {
   switch (rarity) {
+    case 5:
+      return { code: "SUP", stars: 5, color: "#ff4ecd", glow: "rgba(255, 78, 205, 0.72)" };
     case 4:
       return { code: "L", stars: 4, color: "#f2d63a", glow: "rgba(242, 214, 58, 0.55)" };
     case 3:

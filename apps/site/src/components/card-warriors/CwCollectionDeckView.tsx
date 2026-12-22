@@ -80,6 +80,10 @@ export function CwCollectionDeckView({
   const [filterType, setFilterType] = useState<string>("all");
   const [filterIcon, setFilterIcon] = useState<string>("all");
   const [filterSet, setFilterSet] = useState<string>("all");
+  const [quickFilter, setQuickFilter] = useState<
+    "none" | "guard" | "swift" | "pierce" | "low_cost" | "exclusive" | "suprematique"
+  >("none");
+  const [simulatedHands, setSimulatedHands] = useState<number[][] | null>(null);
   const [page, setPage] = useState(0);
   const [forgeBusy, setForgeBusy] = useState(false);
 
@@ -149,6 +153,18 @@ export function CwCollectionDeckView({
       if (filterType !== "all" && c.type !== filterType) return false;
       if (filterIcon !== "all" && (c.icon || "None") !== filterIcon) return false;
       if (filterSet !== "all" && c.set !== filterSet) return false;
+      if (quickFilter === "guard" && !c.abilities.includes("Guard")) return false;
+      if (
+        quickFilter === "swift" &&
+        !c.abilities.includes("Swift") &&
+        !c.abilities.includes("Rush")
+      ) {
+        return false;
+      }
+      if (quickFilter === "pierce" && !c.abilities.includes("Piercing Strike")) return false;
+      if (quickFilter === "low_cost" && (c.cost < 1 || c.cost > 3)) return false;
+      if (quickFilter === "exclusive" && !c.isExclusive) return false;
+      if (quickFilter === "suprematique" && c.rarity !== 5) return false;
       if (q) {
         const frName = translateCardName(c.name, locale);
         const hay =
@@ -164,6 +180,7 @@ export function CwCollectionDeckView({
     filterType,
     filterIcon,
     filterSet,
+    quickFilter,
     ownedQtyMap,
     locale,
     subMode,
@@ -800,6 +817,7 @@ export function CwCollectionDeckView({
           <option value="2">{t("rarity.2")}</option>
           <option value="3">{t("rarity.3")}</option>
           <option value="4">{t("rarity.4")}</option>
+          <option value="5">{t("rarity.5")}</option>
         </select>
         <select
           value={filterType}
@@ -859,6 +877,50 @@ export function CwCollectionDeckView({
         </button>
       </div>
 
+      {/* 1-Click Quick Tactical Filter Chips */}
+      <div className="flex flex-wrap items-center gap-1.5 px-0.5">
+        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+          {t("quickFiltersLabel")}
+        </span>
+        {(["guard", "swift", "pierce", "low_cost", "exclusive", "suprematique"] as const).map(
+          (chip) => {
+            const active = quickFilter === chip;
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setQuickFilter((prev) => (prev === chip ? "none" : chip));
+                  setPage(0);
+                }}
+                className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase transition ${
+                  active
+                    ? chip === "suprematique"
+                      ? "border-fuchsia-400 bg-fuchsia-500/30 text-fuchsia-200 shadow shadow-fuchsia-500/30"
+                      : "border-amber-400 bg-amber-400/25 text-amber-200"
+                    : "border-white/15 bg-slate-900/90 text-slate-300 hover:border-amber-400/50"
+                }`}
+              >
+                {t(`quickFilterChips.${chip}`)}
+              </button>
+            );
+          },
+        )}
+        {quickFilter !== "none" && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuickFilter("none");
+              setPage(0);
+            }}
+            className="rounded-full border border-white/15 bg-slate-950 px-2 py-0.5 text-[10px] font-bold text-slate-400 hover:text-white"
+          >
+            {t("quickFilterReset")}
+          </button>
+        )}
+      </div>
+
       {/* CAPSULE CORP KI-SHARD FORGE VIEW (Demanding Recycling & Target Crafting Economy) */}
       {subMode === "forge" ? (
         <div className="space-y-3">
@@ -893,6 +955,13 @@ export function CwCollectionDeckView({
                     rarity: t("rarity.4"),
                     recycle: getRecycleYield(4),
                     craft: getCraftCost(4).toLocaleString(locale),
+                  })}
+                </span>
+                <span className="rounded border border-fuchsia-400/50 bg-fuchsia-950/50 px-2 py-0.5 text-fuchsia-200">
+                  {t("forgeRateLine", {
+                    rarity: t("rarity.5"),
+                    recycle: getRecycleYield(5).toLocaleString(locale),
+                    craft: getCraftCost(5).toLocaleString(locale),
                   })}
                 </span>
               </div>
@@ -1635,17 +1704,36 @@ export function CwCollectionDeckView({
             const cb = CARD_BY_ID.get(b[0]);
             return (ca?.cost ?? 0) - (cb?.cost ?? 0) || a[0] - b[0];
           });
-          const rarityDist = [1, 2, 3, 4].map((r) => ({
+          const rarityDist = ([1, 2, 3, 4, 5] as const).map((r) => ({
             rarity: r,
             count: [...inspectDeck.mainCards, ...inspectDeck.spCards].filter(
               (cid) => CARD_BY_ID.get(cid)?.rarity === r,
             ).length,
           }));
 
+          const runHandSimulation = () => {
+            cwAudio.playDraw();
+            const hands: number[][] = [];
+            for (let h = 0; h < 5; h++) {
+              const pool = [...inspectDeck.mainCards];
+              for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = pool[i]!;
+                pool[i] = pool[j]!;
+                pool[j] = tmp;
+              }
+              hands.push(pool.slice(0, 4));
+            }
+            setSimulatedHands(hands);
+          };
+
           return (
             <div
               className="fixed inset-0 z-[72] flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm"
-              onClick={() => setInspectDeck(null)}
+              onClick={() => {
+                setInspectDeck(null);
+                setSimulatedHands(null);
+              }}
             >
               <div
                 className="cw-panel-accent flex max-h-[90vh] w-full max-w-5xl flex-col gap-4 overflow-hidden p-5"
@@ -1687,12 +1775,20 @@ export function CwCollectionDeckView({
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={runHandSimulation}
+                      className="cw-btn-sky px-3 py-1.5 text-xs"
+                    >
+                      {t("btnSimulateOpeningHands")}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
                         loadDeckIntoEditor(inspectDeck);
                         setInspectDeck(null);
+                        setSimulatedHands(null);
                       }}
                       className="cw-btn-gold px-3 py-1.5 text-xs"
                     >
@@ -1700,7 +1796,10 @@ export function CwCollectionDeckView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setInspectDeck(null)}
+                      onClick={() => {
+                        setInspectDeck(null);
+                        setSimulatedHands(null);
+                      }}
                       className="cw-btn-ghost px-3 py-1.5 text-xs"
                     >
                       {t("close")}
@@ -1775,11 +1874,11 @@ export function CwCollectionDeckView({
                     <div className="text-[10px] font-black uppercase text-emerald-300">
                       {t("deckRaritySummaryTitle")}
                     </div>
-                    <div className="grid grid-cols-4 gap-1.5 text-center text-xs font-black">
+                    <div className="grid grid-cols-5 gap-1 text-center text-xs font-black">
                       {rarityDist.map((item) => (
                         <div key={item.rarity} className="rounded bg-white/5 py-1">
-                          <div style={{ color: rarityMeta(item.rarity as 1 | 2 | 3 | 4).color }}>
-                            {rarityMeta(item.rarity as 1 | 2 | 3 | 4).stars}
+                          <div style={{ color: rarityMeta(item.rarity).color }}>
+                            {rarityMeta(item.rarity).code}
                           </div>
                           <div className="text-white">{item.count}</div>
                         </div>
@@ -1792,6 +1891,66 @@ export function CwCollectionDeckView({
                     )}
                   </div>
                 </div>
+
+                {/* Opening Hands Simulator Results (5x 4-card Draws + Turn 1-3 Playability) */}
+                {simulatedHands && (
+                  <div className="space-y-2 rounded-xl border border-sky-400/40 bg-slate-950/90 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black uppercase text-sky-300">
+                        {t("simHandsTitle")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={runHandSimulation}
+                        className="cw-btn-ghost px-2.5 py-1 text-[10px]"
+                      >
+                        {t("btnResimulateHands")}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+                      {simulatedHands.map((hand, hIdx) => {
+                        const earlyPlayable = hand.filter(
+                          (cid) => (CARD_BY_ID.get(cid)?.cost ?? 9) <= 3,
+                        ).length;
+                        return (
+                          <div
+                            key={`sim-hand-${hIdx}`}
+                            className="space-y-1.5 rounded-lg border border-white/10 bg-slate-900/80 p-2"
+                          >
+                            <div className="flex items-center justify-between text-[10px] font-black">
+                              <span className="text-amber-300">{`#${hIdx + 1}`}</span>
+                              <span
+                                className={
+                                  earlyPlayable >= 2
+                                    ? "text-emerald-300"
+                                    : earlyPlayable === 1
+                                      ? "text-amber-300"
+                                      : "text-rose-300"
+                                }
+                              >
+                                {t("simHandsEarlyTag", { count: earlyPlayable })}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1">
+                              {hand.map((cid, cIdx) => {
+                                const c = CARD_BY_ID.get(cid);
+                                if (!c) return null;
+                                return (
+                                  <div
+                                    key={`sh-${hIdx}-${cIdx}-${cid}`}
+                                    className="flex justify-center"
+                                  >
+                                    <CwCardVisual card={c} size="xs" />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Visual Roster */}
                 <div className="flex-1 space-y-3 overflow-y-auto pr-1">

@@ -50,6 +50,26 @@ const SYMBOLS: readonly ("Blue" | "Purple" | "Green" | "Yellow")[] = [
   "Yellow",
 ];
 
+function mapFieldToFiveSlots(
+  field: BattlePlayerState["field"],
+): (BattlePlayerState["field"][number] | null)[] {
+  const slots: (BattlePlayerState["field"][number] | null)[] = [null, null, null, null, null];
+  const unplaced: BattlePlayerState["field"] = [];
+  for (const unit of field) {
+    const idx = unit.slotIndex;
+    if (typeof idx === "number" && idx >= 0 && idx < 5 && slots[idx] === null) {
+      slots[idx] = unit;
+    } else {
+      unplaced.push(unit);
+    }
+  }
+  for (const unit of unplaced) {
+    const free = slots.findIndex((s) => s === null);
+    if (free !== -1) slots[free] = unit;
+  }
+  return slots;
+}
+
 function BoardProfileCardPreview({
   player,
   isOpponent,
@@ -160,6 +180,8 @@ export function CwBattleArena({
 
   const [selectedAttackerId, setSelectedAttackerId] = useState<string | null>(null);
   const [selectedHandIdx, setSelectedHandIdx] = useState<number | null>(null);
+  const [selectedSpIdx, setSelectedSpIdx] = useState<number | null>(null);
+  const [attackAllQueue, setAttackAllQueue] = useState<string[]>([]);
   const [dragPayload, setDragPayload] = useState<DragPayload | null>(null);
   const [overTarget, setOverTarget] = useState<string | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CwCard | null>(null);
@@ -169,6 +191,7 @@ export function CwBattleArena({
   const [replayOpen, setReplayOpen] = useState(false);
   const [replayStep, setReplayStep] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
+  const [wideBoard, setWideBoard] = useState(false);
   const [muted, setMuted] = useState(cwAudio.muted);
   const [bgmOn, setBgmOn] = useState(cwAudio.bgmEnabled);
   const [boardShake, setBoardShake] = useState(false);
@@ -212,9 +235,10 @@ export function CwBattleArena({
           setZoomProfileCard(null);
         } else if (replayOpen) {
           setReplayOpen(false);
-        } else if (selectedAttackerId || selectedHandIdx !== null) {
+        } else if (selectedAttackerId || selectedHandIdx !== null || selectedSpIdx !== null) {
           setSelectedAttackerId(null);
           setSelectedHandIdx(null);
+          setSelectedSpIdx(null);
         } else if (focusMode) {
           setFocusMode(false);
         }
@@ -222,6 +246,7 @@ export function CwBattleArena({
         (e.key === "b" || e.key === "B") &&
         isMyTurn &&
         !busy &&
+        !battle.pendingTarget &&
         !me.bankUsed &&
         me.bankEnergy > 0
       ) {
@@ -232,6 +257,7 @@ export function CwBattleArena({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    battle.pendingTarget,
     busy,
     focusMode,
     isMyTurn,
@@ -241,6 +267,7 @@ export function CwBattleArena({
     replayOpen,
     selectedAttackerId,
     selectedHandIdx,
+    selectedSpIdx,
     zoomProfileCard,
   ]);
 
@@ -384,10 +411,62 @@ export function CwBattleArena({
     }
   }, [battle.events, battle.turn, battle.winner, locale, viewerIndex]);
 
+  const activePendingTarget =
+    !readOnly && battle.phase === "main" && battle.pendingTarget?.player === viewerIndex
+      ? battle.pendingTarget
+      : null;
+
+  const oppSlots = useMemo(() => mapFieldToFiveSlots(opp.field), [opp.field]);
+  const meSlots = useMemo(() => mapFieldToFiveSlots(me.field), [me.field]);
+
   const oppHasGuard = useMemo(
     () => opp.field.some((u) => u.abilities.includes("Guard")),
     [opp.field],
   );
+
+  const readyLeaderAttackers = useMemo(
+    () =>
+      me.field.filter(
+        (u) => u.canAttack && u.attacksRemaining > 0 && u.cannotAttackLeaderTurns === 0,
+      ),
+    [me.field],
+  );
+
+  // Sequential staggered "Attack All" dispatcher (safe for both Solo & PvP server sequence)
+  useEffect(() => {
+    if (attackAllQueue.length === 0) return;
+    if (!isMyTurn || battle.phase !== "main" || activePendingTarget || oppHasGuard) {
+      setAttackAllQueue([]);
+      return;
+    }
+    if (busy) return;
+    const [nextId, ...rest] = attackAllQueue;
+    const stillReady = me.field.find(
+      (u) =>
+        u.instanceId === nextId &&
+        u.canAttack &&
+        u.attacksRemaining > 0 &&
+        u.cannotAttackLeaderTurns === 0,
+    );
+    if (!stillReady) {
+      setAttackAllQueue(rest);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setAttackAllQueue(rest);
+      onAction({ type: "attack_leader", attackerInstanceId: stillReady.instanceId });
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [
+    activePendingTarget,
+    attackAllQueue,
+    battle.phase,
+    busy,
+    isMyTurn,
+    me.field,
+    onAction,
+    oppHasGuard,
+  ]);
 
   // Interactive Tutorial Step Computation
   const tutorialStepKey = useMemo(() => {
@@ -412,19 +491,32 @@ export function CwBattleArena({
 
   const selectedHandCard =
     selectedHandIdx !== null ? (CARD_BY_ID.get(me.hand[selectedHandIdx] ?? -1) ?? null) : null;
+  const selectedSpCard =
+    selectedSpIdx !== null ? (CARD_BY_ID.get(me.spDeck[selectedSpIdx] ?? -1) ?? null) : null;
 
   const localizedInspected = useMemo(
     () => (inspectedCard ? localizeCardForDisplay(inspectedCard, locale) : null),
     [inspectedCard, locale],
   );
 
-  const handlePlayHand = (handIndex: number, targetInstanceId?: string) => {
-    if (!isMyTurn || busy) return;
+  const handlePlayHand = (handIndex: number, targetInstanceId?: string, slotIndex?: number) => {
+    if (!isMyTurn || busy || activePendingTarget) return;
     setSelectedHandIdx(null);
+    setSelectedSpIdx(null);
     setSelectedAttackerId(null);
     setDragPayload(null);
     setOverTarget(null);
-    onAction({ type: "play_hand", handIndex, targetInstanceId });
+    onAction({ type: "play_hand", handIndex, targetInstanceId, slotIndex });
+  };
+
+  const handleSummonSp = (spIndex: number, slotIndex?: number) => {
+    if (!isMyTurn || busy || activePendingTarget) return;
+    setSelectedHandIdx(null);
+    setSelectedSpIdx(null);
+    setSelectedAttackerId(null);
+    setDragPayload(null);
+    setOverTarget(null);
+    onAction({ type: "summon_sp", spIndex, slotIndex });
   };
 
   const handleUnitClick = (ownerIdx: 0 | 1, instanceId: string) => {
@@ -436,6 +528,15 @@ export function CwBattleArena({
 
     if (!isMyTurn || busy) return;
 
+    // Mandatory on-deployment target selection takes strict priority!
+    if (activePendingTarget) {
+      if (ownerIdx === oppIndex && activePendingTarget.validTargetIds.includes(instanceId)) {
+        cwAudio.playAttack();
+        onAction({ type: "select_effect_target", targetInstanceId: instanceId });
+      }
+      return;
+    }
+
     if (selectedHandIdx !== null && selectedHandCard?.type === "Event") {
       handlePlayHand(selectedHandIdx, instanceId);
       return;
@@ -444,6 +545,7 @@ export function CwBattleArena({
     if (ownerIdx === viewerIndex) {
       if (unit && unit.canAttack && unit.attacksRemaining > 0) {
         setSelectedHandIdx(null);
+        setSelectedSpIdx(null);
         setSelectedAttackerId((prev) => (prev === instanceId ? null : instanceId));
       }
       return;
@@ -462,22 +564,39 @@ export function CwBattleArena({
 
   const handleAttackLeader = (forcedAttackerId?: string) => {
     const attackerId = forcedAttackerId ?? selectedAttackerId;
-    if (!isMyTurn || busy || !attackerId || oppHasGuard) return;
+    if (!isMyTurn || busy || activePendingTarget || !attackerId || oppHasGuard) return;
     setSelectedAttackerId(null);
     setDragPayload(null);
     setOverTarget(null);
     onAction({ type: "attack_leader", attackerInstanceId: attackerId });
   };
 
-  const handleDropOnPlayerField = (e: React.DragEvent) => {
+  const handleAttackAllLeader = () => {
+    if (!isMyTurn || busy || activePendingTarget || oppHasGuard) return;
+    const queue: string[] = [];
+    for (const u of readyLeaderAttackers) {
+      for (let i = 0; i < u.attacksRemaining; i++) {
+        queue.push(u.instanceId);
+      }
+    }
+    if (queue.length === 0) return;
+    setSelectedAttackerId(null);
+    setSelectedHandIdx(null);
+    setSelectedSpIdx(null);
+    const [first, ...rest] = queue;
+    setAttackAllQueue(rest);
+    onAction({ type: "attack_leader", attackerInstanceId: first! });
+  };
+
+  const handleDropOnPlayerSlot = (e: React.DragEvent, slotIdx?: number) => {
     e.preventDefault();
+    e.stopPropagation();
     setOverTarget(null);
-    if (!isMyTurn || busy || !dragPayload) return;
+    if (!isMyTurn || busy || activePendingTarget || !dragPayload) return;
     if (dragPayload.kind === "hand") {
-      handlePlayHand(dragPayload.handIndex);
+      handlePlayHand(dragPayload.handIndex, undefined, slotIdx);
     } else if (dragPayload.kind === "sp") {
-      setDragPayload(null);
-      onAction({ type: "summon_sp", spIndex: dragPayload.spIndex });
+      handleSummonSp(dragPayload.spIndex, slotIdx);
     }
   };
 
@@ -601,8 +720,12 @@ export function CwBattleArena({
           </div>
         )}
 
-        {/* ZERO-SCROLL PC 2-COLUMN ARENA STAGE (Board left + Docked Inspector/Log right on xl+) */}
-        <div className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1fr)_310px]">
+        {/* ZERO-SCROLL PC 2-COLUMN ARENA STAGE (Board left + Optional Docked Inspector/Log right on xl+) */}
+        <div
+          className={`grid grid-cols-1 items-stretch gap-3 ${
+            wideBoard ? "" : "xl:grid-cols-[minmax(0,1fr)_310px]"
+          }`}
+        >
           {/* MAIN SPLIT CRIMSON / COBALT TABLETOP ARENA */}
           <div
             className={`cw-board cw-board-desktop-fit p-2.5 sm:p-3 ${
@@ -755,10 +878,9 @@ export function CwBattleArena({
               </div>
             </div>
 
-            {/* OPPONENT FIELD (5 Slots) */}
+            {/* OPPONENT FIELD (5 Explicit Positioned Slots 0..4) */}
             <div className="cw-field-grid grid grid-cols-5 place-items-center gap-2 rounded-xl border border-white/15 bg-black/15 p-1.5">
-              {Array.from({ length: 5 }).map((_, slotIdx) => {
-                const unit = opp.field[slotIdx];
+              {oppSlots.map((unit, slotIdx) => {
                 if (!unit) {
                   return (
                     <div
@@ -769,19 +891,26 @@ export function CwBattleArena({
                 }
                 const card = CARD_BY_ID.get(unit.cardId);
                 if (!card) return null;
+                const isMandatoryTarget = Boolean(
+                  activePendingTarget &&
+                  activePendingTarget.validTargetIds.includes(unit.instanceId),
+                );
                 const isValidTarget =
-                  Boolean(activeAttacker) &&
-                  isMyTurn &&
-                  (!oppHasGuard || unit.abilities.includes("Guard"));
+                  isMandatoryTarget ||
+                  (Boolean(activeAttacker) &&
+                    !activePendingTarget &&
+                    isMyTurn &&
+                    (!oppHasGuard || unit.abilities.includes("Guard")));
                 return (
                   <div
                     key={unit.instanceId}
                     onDragOver={(e) => {
                       if (
-                        isValidTarget ||
-                        (isMyTurn &&
-                          dragPayload?.kind === "hand" &&
-                          dragPayload.cardType === "Event")
+                        !activePendingTarget &&
+                        (isValidTarget ||
+                          (isMyTurn &&
+                            dragPayload?.kind === "hand" &&
+                            dragPayload.cardType === "Event"))
                       ) {
                         e.preventDefault();
                         setOverTarget(unit.instanceId);
@@ -789,11 +918,13 @@ export function CwBattleArena({
                     }}
                     onDragLeave={() => setOverTarget(null)}
                     onDrop={(e) => handleDropOnEnemyUnit(e, unit.instanceId)}
-                    className={`flex w-full justify-center ${
+                    className={`relative flex w-full justify-center ${
                       lungingId === unit.instanceId ? "cw-anim-lunge-down" : ""
                     } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
                     } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""} ${
+                      isMandatoryTarget ? "cw-target-mandatory-unit" : ""
+                    } ${
                       overTarget === unit.instanceId
                         ? "scale-105 rounded-lg ring-2 ring-amber-300"
                         : ""
@@ -804,6 +935,7 @@ export function CwBattleArena({
                       unit={unit}
                       size="sm"
                       guardTarget={isValidTarget}
+                      badgeText={isMandatoryTarget ? t("hudTargetBadge") : null}
                       onClick={() => handleUnitClick(oppIndex, unit.instanceId)}
                       onMouseEnter={() => setInspectedCard(card)}
                     />
@@ -812,34 +944,63 @@ export function CwBattleArena({
               })}
             </div>
 
-            {/* CENTER ACTION STRIP + END TURN RING */}
+            {/* CENTER ACTION STRIP + MANDATORY TARGET PROMPT + ATTACK ALL + END TURN RING */}
             <div className="my-1 flex flex-wrap items-center justify-between gap-2 px-1">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-100">
-                {activeAttacker && (
+                {activePendingTarget && (
+                  <span className="animate-pulse rounded-lg border-2 border-amber-300 bg-rose-600 px-3 py-1.5 text-white shadow-lg shadow-rose-600/50">
+                    {t("hudMandatoryTargetPrompt", { summary: activePendingTarget.summary })}
+                  </span>
+                )}
+                {!activePendingTarget && activeAttacker && (
                   <span className="rounded-lg bg-amber-400 px-3 py-1 text-slate-950">
                     {oppHasGuard ? t("hudMustAttackGuard") : t("hudChooseAttackTarget")}
                   </span>
                 )}
-                {selectedHandCard && (
+                {!activePendingTarget && selectedHandCard && (
                   <span className="rounded-lg bg-sky-400 px-3 py-1 text-slate-950">
                     {selectedHandCard.type === "Event"
                       ? t("hudCastEventPrompt", {
                           name: localizeCardForDisplay(selectedHandCard, locale).name,
                         })
-                      : t("hudDeployPrompt", {
+                      : t("hudChooseSlotPrompt", {
                           name: localizeCardForDisplay(selectedHandCard, locale).name,
                         })}
                   </span>
                 )}
-                {!activeAttacker && !selectedHandCard && isMyTurn && (
-                  <span className="rounded-lg bg-slate-950/65 px-2.5 py-1 text-[11px] text-slate-200">
-                    {t("dragDropHint")}
+                {!activePendingTarget && selectedSpCard && (
+                  <span className="rounded-lg bg-amber-400 px-3 py-1 text-slate-950">
+                    {t("hudChooseSlotPrompt", {
+                      name: localizeCardForDisplay(selectedSpCard, locale).name,
+                    })}
                   </span>
                 )}
+                {!activePendingTarget &&
+                  !activeAttacker &&
+                  !selectedHandCard &&
+                  !selectedSpCard &&
+                  isMyTurn && (
+                    <span className="rounded-lg bg-slate-950/65 px-2.5 py-1 text-[11px] text-slate-200">
+                      {t("dragDropHint")}
+                    </span>
+                  )}
               </div>
 
-              <div className="flex items-center gap-2">
-                {activeAttacker && !oppHasGuard && isMyTurn && (
+              <div className="flex flex-wrap items-center gap-2">
+                {!activePendingTarget &&
+                  !oppHasGuard &&
+                  isMyTurn &&
+                  readyLeaderAttackers.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={handleAttackAllLeader}
+                      disabled={busy || attackAllQueue.length > 0}
+                      className="cw-btn-rose px-3 py-1.5 text-xs"
+                    >
+                      {t("hudAttackAllBtn", { count: readyLeaderAttackers.length })}
+                    </button>
+                  )}
+                {!activePendingTarget && activeAttacker && !oppHasGuard && isMyTurn && (
                   <button
                     type="button"
                     onClick={() => handleAttackLeader()}
@@ -849,7 +1010,7 @@ export function CwBattleArena({
                     {t("hudDirectAttackBtn")}
                   </button>
                 )}
-                {selectedHandIdx !== null && selectedHandCard && (
+                {!activePendingTarget && selectedHandIdx !== null && selectedHandCard && (
                   <button
                     type="button"
                     onClick={() => handlePlayHand(selectedHandIdx)}
@@ -859,6 +1020,16 @@ export function CwBattleArena({
                     {t("hudPlaySelected")}
                   </button>
                 )}
+                {!activePendingTarget && selectedSpIdx !== null && selectedSpCard && (
+                  <button
+                    type="button"
+                    onClick={() => handleSummonSp(selectedSpIdx)}
+                    disabled={!isMyTurn || busy || !canSummonSpCard(me, selectedSpCard)}
+                    className="cw-btn-gold px-3.5 py-1.5 text-xs"
+                  >
+                    {t("hudSummonSpSelected")}
+                  </button>
+                )}
                 {!readOnly && (
                   <button
                     type="button"
@@ -866,12 +1037,14 @@ export function CwBattleArena({
                       cwAudio.playClick();
                       setSelectedAttackerId(null);
                       setSelectedHandIdx(null);
+                      setSelectedSpIdx(null);
                       onAction({ type: "end_turn" });
                     }}
-                    disabled={!isMyTurn || busy}
+                    disabled={!isMyTurn || busy || Boolean(activePendingTarget)}
                     className={`cw-end-turn-btn text-xs ${
                       isMyTurn &&
                       !busy &&
+                      !activePendingTarget &&
                       !me.field.some((u) => u.canAttack && u.attacksRemaining > 0) &&
                       !me.hand.some((cid) => (CARD_BY_ID.get(cid)?.cost ?? 99) <= me.energy)
                         ? "cw-end-turn-btn-ready"
@@ -884,48 +1057,73 @@ export function CwBattleArena({
               </div>
             </div>
 
-            {/* PLAYER FIELD (5 Slots) */}
+            {/* PLAYER FIELD (5 Explicit Positioned Slots 0..4 — Drop or Tap Exact Column!) */}
             <div
               onDragOver={(e) => {
-                if (isMyTurn && isDraggingDeployable) {
+                if (isMyTurn && !activePendingTarget && isDraggingDeployable) {
                   e.preventDefault();
                   setOverTarget("player-field");
                 }
               }}
               onDragLeave={() => setOverTarget(null)}
-              onDrop={handleDropOnPlayerField}
+              onDrop={(e) => handleDropOnPlayerSlot(e)}
               className={`cw-field-grid grid grid-cols-5 place-items-center gap-2 rounded-xl border border-white/15 bg-black/15 p-1.5 transition ${
                 overTarget === "player-field"
                   ? "cw-drop-zone-over"
-                  : isDraggingDeployable && isMyTurn
+                  : isDraggingDeployable && isMyTurn && !activePendingTarget
                     ? "cw-drop-zone-active"
                     : ""
               }`}
             >
-              {Array.from({ length: 5 }).map((_, slotIdx) => {
-                const unit = me.field[slotIdx];
+              {meSlots.map((unit, slotIdx) => {
                 if (!unit) {
+                  const canPlaceHere =
+                    isMyTurn &&
+                    !busy &&
+                    !activePendingTarget &&
+                    (isDraggingDeployable || selectedHandIdx !== null || selectedSpIdx !== null);
+                  const isSlotHovered = overTarget === `player-slot-${slotIdx}`;
                   return (
                     <div
                       key={`me-empty-${slotIdx}`}
-                      onClick={() => {
-                        if (selectedHandIdx !== null && selectedHandCard) {
-                          handlePlayHand(selectedHandIdx);
+                      onDragOver={(e) => {
+                        if (isMyTurn && !activePendingTarget && isDraggingDeployable) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setOverTarget(`player-slot-${slotIdx}`);
                         }
                       }}
-                      className={`cw-field-slot-empty flex aspect-[5/7] w-[82px] items-center justify-center rounded-lg border border-dashed border-sky-200/30 bg-white/[0.04] text-center text-[10px] font-bold text-sky-100/60 ${
-                        selectedHandIdx !== null || isDraggingDeployable
-                          ? "cw-drop-zone-active cursor-pointer"
-                          : ""
-                      }`}
+                      onDragLeave={() => setOverTarget(null)}
+                      onDrop={(e) => handleDropOnPlayerSlot(e, slotIdx)}
+                      onClick={() => {
+                        if (!canPlaceHere) return;
+                        if (selectedHandIdx !== null && selectedHandCard) {
+                          handlePlayHand(selectedHandIdx, undefined, slotIdx);
+                        } else if (selectedSpIdx !== null) {
+                          handleSummonSp(selectedSpIdx, slotIdx);
+                        }
+                      }}
+                      className={`cw-field-slot-empty flex aspect-[5/7] w-[82px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-sky-200/30 bg-white/[0.04] text-center text-[10px] font-bold text-sky-100/60 transition ${
+                        canPlaceHere ? "cw-slot-selectable cursor-pointer" : ""
+                      } ${isSlotHovered ? "cw-slot-drop-hover" : ""}`}
                     >
-                      {isDraggingDeployable || selectedHandIdx !== null ? t("dropSlotLabel") : ""}
+                      {canPlaceHere && (
+                        <>
+                          <span className="rounded bg-slate-950/75 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
+                            {`#${slotIdx + 1}`}
+                          </span>
+                          <span className="px-1 text-[9px] font-black text-amber-100">
+                            {t("dropSlotLabel")}
+                          </span>
+                        </>
+                      )}
                     </div>
                   );
                 }
                 const card = CARD_BY_ID.get(unit.cardId);
                 if (!card) return null;
-                const readyToStrike = isMyTurn && unit.canAttack && unit.attacksRemaining > 0;
+                const readyToStrike =
+                  isMyTurn && !activePendingTarget && unit.canAttack && unit.attacksRemaining > 0;
                 return (
                   <div
                     key={unit.instanceId}
@@ -1007,10 +1205,18 @@ export function CwBattleArena({
 
                   <button
                     type="button"
-                    disabled={!isMyTurn || busy || me.bankUsed || me.bankEnergy <= 0}
+                    disabled={
+                      !isMyTurn ||
+                      busy ||
+                      Boolean(activePendingTarget) ||
+                      me.bankUsed ||
+                      me.bankEnergy <= 0
+                    }
                     onClick={() => onAction({ type: "release_bank" })}
                     className={`cw-bank-diamond flex h-12 w-14 flex-col items-center justify-center p-1 ${
-                      isMyTurn && !busy && !me.bankUsed && me.bankEnergy > 0 ? "cw-bank-ready" : ""
+                      isMyTurn && !busy && !activePendingTarget && !me.bankUsed && me.bankEnergy > 0
+                        ? "cw-bank-ready"
+                        : ""
                     }`}
                   >
                     <span className="text-lg font-black leading-none">{me.bankEnergy}</span>
@@ -1034,7 +1240,7 @@ export function CwBattleArena({
                   {me.hand.map((cardId, idx) => {
                     const card = CARD_BY_ID.get(cardId);
                     if (!card) return null;
-                    const affordable = isMyTurn && me.energy >= card.cost;
+                    const affordable = isMyTurn && !activePendingTarget && me.energy >= card.cost;
                     const isSelected = selectedHandIdx === idx;
                     return (
                       <div
@@ -1066,6 +1272,7 @@ export function CwBattleArena({
                               handlePlayHand(idx);
                             } else {
                               setSelectedAttackerId(null);
+                              setSelectedSpIdx(null);
                               setSelectedHandIdx(idx);
                             }
                           }}
@@ -1082,7 +1289,9 @@ export function CwBattleArena({
                   {me.spDeck.map((spId, idx) => {
                     const spCard = CARD_BY_ID.get(spId);
                     if (!spCard) return null;
-                    const canSp = isMyTurn && !busy && canSummonSpCard(me, spCard);
+                    const canSp =
+                      isMyTurn && !busy && !activePendingTarget && canSummonSpCard(me, spCard);
+                    const isSpSelected = selectedSpIdx === idx;
                     return (
                       <div
                         key={`sp-${idx}-${spId}`}
@@ -1103,12 +1312,20 @@ export function CwBattleArena({
                           card={spCard}
                           size="xs"
                           playable={canSp}
+                          selected={isSpSelected}
                           dimmed={!readOnly && !canSp}
                           badgeText={t("spBadge")}
                           onMouseEnter={() => setInspectedCard(spCard)}
                           onClick={() => {
                             setInspectedCard(spCard);
-                            if (canSp) onAction({ type: "summon_sp", spIndex: idx });
+                            if (!canSp) return;
+                            if (isSpSelected) {
+                              handleSummonSp(idx);
+                            } else {
+                              setSelectedAttackerId(null);
+                              setSelectedHandIdx(null);
+                              setSelectedSpIdx(idx);
+                            }
                           }}
                         />
                       </div>
@@ -1134,6 +1351,18 @@ export function CwBattleArena({
                   </div>
 
                   <div className="flex flex-wrap justify-end gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setWideBoard((v) => !v);
+                      }}
+                      className={`hidden px-2 py-1 text-[10px] xl:inline-flex ${
+                        wideBoard ? "cw-btn-lime" : "cw-btn-ghost"
+                      }`}
+                    >
+                      {wideBoard ? t("hudShowSidebar") : t("hudWideBoard")}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1217,125 +1446,131 @@ export function CwBattleArena({
           </div>
 
           {/* DOCKED SIDEBAR ON XL+ (Card Inspector with Colored Symbol Pills + Live Battle Feed) */}
-          <aside className="flex flex-col gap-2.5 xl:max-h-[calc(100dvh-108px)]">
-            {/* Card Detail Inspector */}
-            <div className="cw-inspector-panel flex flex-col gap-2.5 p-3">
-              {inspectedCard && localizedInspected ? (
-                <>
-                  <div className="flex items-start gap-2.5">
-                    <CwCardVisual card={inspectedCard} size="xs" />
-                    <div className="min-w-0 flex-1">
-                      <div className="rounded-lg bg-[#ff7b1c] px-2.5 py-1 text-center font-black text-slate-950">
-                        <div className="truncate text-xs">{localizedInspected.name}</div>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] font-bold">
-                        <span
-                          className="rounded px-1.5 py-0.5 text-slate-950"
-                          style={{ backgroundColor: rarityMeta(inspectedCard.rarity).color }}
-                        >
-                          {t(`rarity.${inspectedCard.rarity}`)}
-                        </span>
-                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
-                          {`${t("costShort")} ${inspectedCard.cost}`}
-                        </span>
-                        {localizedInspected.abilities.map((ab) => (
-                          <span
-                            key={ab}
-                            className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300"
-                          >
-                            {ab}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {localizedInspected.spSummonPills.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200">
-                      <span>{t("spSummonGuideLabel")}</span>
-                      {localizedInspected.spSummonPills.map((pill, idx) => (
-                        <CwSymbolPill key={`sp-pill-${idx}`} pill={pill} size="sm" />
-                      ))}
-                      <span className="text-amber-300">
-                        {t("spSummonCostHint", { cost: inspectedCard.cost })}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="max-h-44 space-y-1.5 overflow-y-auto text-[11px] text-slate-200">
-                    {localizedInspected.effects.length > 0 ? (
-                      localizedInspected.effects.map((eff, i) => (
-                        <div
-                          key={`${inspectedCard.id}-eff-${i}`}
-                          className="space-y-1 rounded bg-white/5 p-1.5"
-                        >
-                          <div className="flex flex-wrap items-center gap-1">
-                            {eff.trigger && (
-                              <span className="rounded bg-orange-500/90 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
-                                {eff.trigger}
-                              </span>
-                            )}
-                            {eff.symbolPills.map((pill, pIdx) => (
-                              <CwSymbolPill key={`eff-pill-${i}-${pIdx}`} pill={pill} size="sm" />
-                            ))}
-                            {eff.requirements && (
-                              <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
-                                {eff.requirements}
-                              </span>
-                            )}
-                          </div>
-                          <p className="leading-snug text-slate-100">{eff.description}</p>
+          {!wideBoard && (
+            <aside className="flex flex-col gap-2.5 xl:max-h-[calc(100dvh-108px)]">
+              {/* Card Detail Inspector */}
+              <div className="cw-inspector-panel flex flex-col gap-2.5 p-3">
+                {inspectedCard && localizedInspected ? (
+                  <>
+                    <div className="flex items-start gap-2.5">
+                      <CwCardVisual card={inspectedCard} size="xs" />
+                      <div className="min-w-0 flex-1">
+                        <div className="rounded-lg bg-[#ff7b1c] px-2.5 py-1 text-center font-black text-slate-950">
+                          <div className="truncate text-xs">{localizedInspected.name}</div>
                         </div>
-                      ))
-                    ) : (
-                      <p className="text-slate-400">{t("noSpecialEffect")}</p>
-                    )}
-                  </div>
-
-                  {inspectedTactics && (
-                    <div className="space-y-1 rounded-lg border border-emerald-400/35 bg-emerald-950/35 p-2 text-[10px]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-black uppercase text-emerald-300">
-                          {t("tacticsStrengthLabel")}
-                        </span>
-                        <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-black text-amber-300">
-                          {t("tacticsRatingBadge", { score: inspectedTactics.powerRating })}
-                        </span>
+                        <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] font-bold">
+                          <span
+                            className="rounded px-1.5 py-0.5 text-slate-950"
+                            style={{ backgroundColor: rarityMeta(inspectedCard.rarity).color }}
+                          >
+                            {t(`rarity.${inspectedCard.rarity}`)}
+                          </span>
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
+                            {`${t("costShort")} ${inspectedCard.cost}`}
+                          </span>
+                          {localizedInspected.abilities.map((ab) => (
+                            <span
+                              key={ab}
+                              className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300"
+                            >
+                              {ab}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                      <p className="font-semibold text-emerald-100">
-                        {t(inspectedTactics.strengthKey)}
-                      </p>
-                      <div className="font-black uppercase text-sky-300">
-                        {t("tacticsUtilityLabel")}
-                      </div>
-                      <p className="font-semibold text-sky-100">{t(inspectedTactics.utilityKey)}</p>
                     </div>
-                  )}
-                </>
-              ) : (
-                <p className="py-4 text-center text-xs font-bold text-slate-400">
-                  {t("inspectorEmptyHint")}
-                </p>
-              )}
-            </div>
 
-            {/* Live Combat Feed */}
-            <div className="cw-panel-card flex min-h-0 flex-1 flex-col p-3">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase text-amber-300">
-                  {t("hudBattleLogTitle")}
-                </span>
-                <span className="text-[10px] font-bold text-slate-400">{battle.events.length}</span>
+                    {localizedInspected.spSummonPills.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200">
+                        <span>{t("spSummonGuideLabel")}</span>
+                        {localizedInspected.spSummonPills.map((pill, idx) => (
+                          <CwSymbolPill key={`sp-pill-${idx}`} pill={pill} size="sm" />
+                        ))}
+                        <span className="text-amber-300">
+                          {t("spSummonCostHint", { cost: inspectedCard.cost })}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="max-h-44 space-y-1.5 overflow-y-auto text-[11px] text-slate-200">
+                      {localizedInspected.effects.length > 0 ? (
+                        localizedInspected.effects.map((eff, i) => (
+                          <div
+                            key={`${inspectedCard.id}-eff-${i}`}
+                            className="space-y-1 rounded bg-white/5 p-1.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-1">
+                              {eff.trigger && (
+                                <span className="rounded bg-orange-500/90 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
+                                  {eff.trigger}
+                                </span>
+                              )}
+                              {eff.symbolPills.map((pill, pIdx) => (
+                                <CwSymbolPill key={`eff-pill-${i}-${pIdx}`} pill={pill} size="sm" />
+                              ))}
+                              {eff.requirements && (
+                                <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
+                                  {eff.requirements}
+                                </span>
+                              )}
+                            </div>
+                            <p className="leading-snug text-slate-100">{eff.description}</p>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-slate-400">{t("noSpecialEffect")}</p>
+                      )}
+                    </div>
+
+                    {inspectedTactics && (
+                      <div className="space-y-1 rounded-lg border border-emerald-400/35 bg-emerald-950/35 p-2 text-[10px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black uppercase text-emerald-300">
+                            {t("tacticsStrengthLabel")}
+                          </span>
+                          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-black text-amber-300">
+                            {t("tacticsRatingBadge", { score: inspectedTactics.powerRating })}
+                          </span>
+                        </div>
+                        <p className="font-semibold text-emerald-100">
+                          {t(inspectedTactics.strengthKey)}
+                        </p>
+                        <div className="font-black uppercase text-sky-300">
+                          {t("tacticsUtilityLabel")}
+                        </div>
+                        <p className="font-semibold text-sky-100">
+                          {t(inspectedTactics.utilityKey)}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="py-4 text-center text-xs font-bold text-slate-400">
+                    {t("inspectorEmptyHint")}
+                  </p>
+                )}
               </div>
-              <div className="max-h-52 flex-1 space-y-1 overflow-y-auto pr-1 text-[11px] text-slate-300 xl:max-h-none">
-                {battle.events.toReversed().map((ev) => (
-                  <div key={ev.seq} className="border-b border-white/5 pb-1">
-                    {ev.summary}
-                  </div>
-                ))}
+
+              {/* Live Combat Feed */}
+              <div className="cw-panel-card flex min-h-0 flex-1 flex-col p-3">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase text-amber-300">
+                    {t("hudBattleLogTitle")}
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {battle.events.length}
+                  </span>
+                </div>
+                <div className="max-h-52 flex-1 space-y-1 overflow-y-auto pr-1 text-[11px] text-slate-300 xl:max-h-none">
+                  {battle.events.toReversed().map((ev) => (
+                    <div key={ev.seq} className="border-b border-white/5 pb-1">
+                      {ev.summary}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
         </div>
 
         {/* Official DBFR Custom Profile Card Full-Size Lightbox */}

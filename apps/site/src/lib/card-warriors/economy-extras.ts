@@ -11,14 +11,15 @@ import type {
 /**
  * Intentionally demanding Capsule Corp Ki-Shard economy so crafting a desired card
  * requires real dedication and preserves booster/market rarity:
- * - Recycling yields: 1★ = 5, 2★ = 20, 3★ = 90, 4★ = 350 shards.
- * - Crafting costs:   1★ = 120, 2★ = 480, 3★ = 2,400, 4★ = 9,500 shards (~27x same-rarity recycles!).
+ * - Recycling yields: 1★ = 5, 2★ = 20, 3★ = 90, 4★ = 350, 5★ Suprêmatique = 1,200 shards.
+ * - Crafting costs:   1★ = 120, 2★ = 480, 3★ = 2,400, 4★ = 9,500, 5★ = 32,000 shards (~27x recycles!).
  */
 export const RECYCLE_SHARD_YIELD: Record<CardRarity, number> = {
   1: 5,
   2: 20,
   3: 90,
   4: 350,
+  5: 1_200,
 };
 
 export const CRAFT_SHARD_COST: Record<CardRarity, number> = {
@@ -26,6 +27,7 @@ export const CRAFT_SHARD_COST: Record<CardRarity, number> = {
   2: 480,
   3: 2_400,
   4: 9_500,
+  5: 32_000,
 };
 
 export function getRecycleYield(rarity: CardRarity): number {

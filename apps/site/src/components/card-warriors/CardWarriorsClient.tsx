@@ -262,6 +262,27 @@ export function CardWarriorsClient() {
     () => state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null,
     [state?.decks],
   );
+
+  // Background artwork preloading for active deck & current seasonal booster covers
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const ids = new Set<number>();
+    if (activeDeck) {
+      for (const id of activeDeck.mainCards) ids.add(id);
+      for (const id of activeDeck.spCards) ids.add(id);
+    }
+    for (const q of state?.quotes ?? []) {
+      if (q.availableThisSeason) {
+        for (const id of q.definition.coverCardIds) ids.add(id);
+      }
+    }
+    const urls = [...ids].slice(0, 48).map((id) => cardThumbUrl(id));
+    for (const url of urls) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+    }
+  }, [activeDeck, state?.quotes]);
   const meetsDeckMinRequirement =
     !authenticated ||
     (playableMainCopies >= MAIN_DECK_SIZE &&

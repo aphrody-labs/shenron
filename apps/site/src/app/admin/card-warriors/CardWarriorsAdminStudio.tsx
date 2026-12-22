@@ -17,6 +17,8 @@ import type {
   CardIcon,
   CardRarity,
   CardType,
+  CustomEffectKind,
+  CustomEffectSpec,
   CwCard,
 } from "@/lib/card-warriors/types";
 import { CwCardVisual } from "@/components/card-warriors/CwCardVisual";
@@ -51,7 +53,244 @@ const TRIGGER_PRESETS = [
 interface EffectDraft {
   trigger: string;
   requirements: string;
+  kind: CustomEffectKind;
+  amount: string;
+  hpAmount: string;
   description: string;
+  customDescEdited?: boolean;
+}
+
+interface EffectKindMeta {
+  kind: CustomEffectKind;
+  defaultAmount?: number;
+  defaultHpAmount?: number;
+  amountField?: "cards" | "damage" | "heal" | "atk" | "energy" | "turns" | "scope";
+  hasHpField?: boolean;
+  step?: number;
+  min?: number;
+  max?: number;
+}
+
+const EFFECT_KIND_CATALOG: readonly EffectKindMeta[] = [
+  { kind: "draw", defaultAmount: 2, amountField: "cards", step: 1, min: 1, max: 5 },
+  {
+    kind: "damage_unit",
+    defaultAmount: 3000,
+    amountField: "damage",
+    step: 500,
+    min: 500,
+    max: 30000,
+  },
+  {
+    kind: "damage_all_enemies",
+    defaultAmount: 2000,
+    amountField: "damage",
+    step: 500,
+    min: 500,
+    max: 25000,
+  },
+  {
+    kind: "damage_leader",
+    defaultAmount: 3000,
+    amountField: "damage",
+    step: 500,
+    min: 500,
+    max: 30000,
+  },
+  { kind: "destroy_unit" },
+  { kind: "destroy_all_enemies" },
+  { kind: "bounce_unit" },
+  { kind: "freeze_unit", defaultAmount: 1, amountField: "turns", step: 1, min: 1, max: 2 },
+  {
+    kind: "heal_leader",
+    defaultAmount: 4000,
+    amountField: "heal",
+    step: 500,
+    min: 500,
+    max: 20000,
+  },
+  {
+    kind: "heal_allies",
+    defaultAmount: 2500,
+    amountField: "heal",
+    step: 500,
+    min: 500,
+    max: 15000,
+  },
+  {
+    kind: "buff_self",
+    defaultAmount: 2000,
+    defaultHpAmount: 2000,
+    amountField: "atk",
+    hasHpField: true,
+    step: 500,
+    min: 0,
+    max: 25000,
+  },
+  {
+    kind: "buff_ally",
+    defaultAmount: 2000,
+    defaultHpAmount: 1000,
+    amountField: "atk",
+    hasHpField: true,
+    step: 500,
+    min: 0,
+    max: 25000,
+  },
+  {
+    kind: "buff_all_allies",
+    defaultAmount: 1500,
+    defaultHpAmount: 1500,
+    amountField: "atk",
+    hasHpField: true,
+    step: 500,
+    min: 0,
+    max: 20000,
+  },
+  {
+    kind: "debuff_enemy",
+    defaultAmount: 2500,
+    defaultHpAmount: 1000,
+    amountField: "atk",
+    hasHpField: true,
+    step: 500,
+    min: 0,
+    max: 25000,
+  },
+  {
+    kind: "debuff_all_enemies",
+    defaultAmount: 2000,
+    defaultHpAmount: 1000,
+    amountField: "atk",
+    hasHpField: true,
+    step: 500,
+    min: 0,
+    max: 20000,
+  },
+  { kind: "gain_energy", defaultAmount: 2, amountField: "energy", step: 1, min: 1, max: 5 },
+  { kind: "increase_max_energy", defaultAmount: 1, amountField: "energy", step: 1, min: 1, max: 3 },
+  { kind: "bank_energy", defaultAmount: 2, amountField: "energy", step: 1, min: 1, max: 5 },
+  { kind: "unlock_bank" },
+  { kind: "grant_shield", defaultAmount: 1, amountField: "scope", step: 1, min: 1, max: 2 },
+  { kind: "grant_guard" },
+  { kind: "grant_swift", defaultAmount: 1, amountField: "scope", step: 1, min: 1, max: 2 },
+  { kind: "discard_enemy", defaultAmount: 1, amountField: "cards", step: 1, min: 1, max: 3 },
+  { kind: "recover_graveyard", defaultAmount: 1, amountField: "cards", step: 1, min: 1, max: 3 },
+  { kind: "summon_sp" },
+  { kind: "custom_text" },
+];
+
+const EFFECT_META_BY_KIND = new Map<CustomEffectKind, EffectKindMeta>(
+  EFFECT_KIND_CATALOG.map((m) => [m.kind, m]),
+);
+
+function buildAutoEffectDescription(
+  kind: CustomEffectKind,
+  amountNum: number,
+  hpNum: number,
+): string {
+  switch (kind) {
+    case "draw":
+      return `Pioche ${Math.max(1, amountNum || 1)} carte(s).`;
+    case "damage_unit":
+      return `Inflige ${Math.max(500, amountNum || 2000)} dégâts à un personnage adverse au choix.`;
+    case "damage_all_enemies":
+      return `Inflige ${Math.max(500, amountNum || 2000)} dégâts à tous les personnages adverses.`;
+    case "damage_leader":
+      return `Inflige ${Math.max(500, amountNum || 2000)} dégâts directs au Leader adverse.`;
+    case "destroy_unit":
+      return "Met K.O. un personnage adverse au choix sur le terrain.";
+    case "destroy_all_enemies":
+      return "Met K.O. tous les personnages adverses sur le terrain.";
+    case "bounce_unit":
+      return "Renvoie un personnage adverse au choix dans la main de son propriétaire.";
+    case "freeze_unit":
+      return `Bloque un personnage adverse au choix (ne peut plus attaquer pendant ${Math.max(1, amountNum || 1)} tour(s)).`;
+    case "heal_leader":
+      return `Restaure ${Math.max(500, amountNum || 3000)} PV à ton Leader.`;
+    case "heal_allies":
+      return `Soigne ${Math.max(500, amountNum || 2000)} PV à tous tes personnages alliés.`;
+    case "buff_self":
+      return `Gagne +${amountNum} ATQ et +${hpNum} PV.`;
+    case "buff_ally":
+      return `Confère +${amountNum} ATQ et +${hpNum} PV à un personnage allié.`;
+    case "buff_all_allies":
+      return `Confère +${amountNum} ATQ et +${hpNum} PV à tous tes personnages alliés.`;
+    case "debuff_enemy":
+      return `Réduit de -${amountNum} ATQ et -${hpNum} PV un personnage adverse au choix.`;
+    case "debuff_all_enemies":
+      return `Réduit de -${amountNum} ATQ et -${hpNum} PV tous les personnages adverses.`;
+    case "gain_energy":
+      return `Gagne +${Math.max(1, amountNum || 1)} Énergie pour ce tour.`;
+    case "increase_max_energy":
+      return `Augmente définitivement ta limite d'Énergie de +${Math.max(1, amountNum || 1)}.`;
+    case "bank_energy":
+      return `Ajoute +${Math.max(1, amountNum || 2)} Énergie dans ta Banque d'Énergie.`;
+    case "unlock_bank":
+      return "Réactive ta Banque d'Énergie (utilisable une fois de plus).";
+    case "grant_shield":
+      return amountNum >= 2
+        ? "Confère Annule Dégâts (Bouclier) à tous tes personnages alliés."
+        : "Confère Annule Dégâts (Bouclier) à cette unité.";
+    case "grant_guard":
+      return "Confère Garde à cette unité.";
+    case "grant_swift":
+      return amountNum >= 2
+        ? "Confère Vif (attaque immédiate) à tous tes personnages alliés."
+        : "Confère Vif (attaque immédiate) à cette unité.";
+    case "discard_enemy":
+      return `Force l'adversaire à défausser ${Math.max(1, amountNum || 1)} carte(s) de sa main.`;
+    case "recover_graveyard":
+      return `Récupère ${Math.max(1, amountNum || 1)} carte(s) depuis ton cimetière vers ta main.`;
+    case "summon_sp":
+      return "Invoque gratuitement la première carte SP de ton deck SP sur le terrain.";
+    default:
+      return "";
+  }
+}
+
+function makeDefaultEffectDraft(kind: CustomEffectKind = "damage_unit"): EffectDraft {
+  const meta = EFFECT_META_BY_KIND.get(kind);
+  const amt = meta?.defaultAmount ?? 0;
+  const hp = meta?.defaultHpAmount ?? 0;
+  return {
+    trigger: "On Deployment",
+    requirements: "",
+    kind,
+    amount: amt ? String(amt) : "",
+    hpAmount: hp ? String(hp) : "",
+    description: buildAutoEffectDescription(kind, amt, hp),
+    customDescEdited: false,
+  };
+}
+
+function draftToEffectPayload(ef: EffectDraft): {
+  trigger: string;
+  requirements: string;
+  description: string;
+  spec?: CustomEffectSpec;
+} {
+  const meta = EFFECT_META_BY_KIND.get(ef.kind);
+  const amountNum = ef.amount.trim() ? Math.max(0, Math.trunc(Number(ef.amount) || 0)) : undefined;
+  const hpNum =
+    meta?.hasHpField && ef.hpAmount.trim()
+      ? Math.max(0, Math.trunc(Number(ef.hpAmount) || 0))
+      : undefined;
+  const spec: CustomEffectSpec | undefined =
+    ef.kind === "custom_text"
+      ? undefined
+      : {
+          kind: ef.kind,
+          ...(amountNum !== undefined ? { amount: amountNum } : {}),
+          ...(hpNum !== undefined ? { hpAmount: hpNum } : {}),
+        };
+  return {
+    trigger: ef.trigger,
+    requirements: ef.requirements,
+    description:
+      ef.description.trim() || buildAutoEffectDescription(ef.kind, amountNum ?? 0, hpNum ?? 0),
+    ...(spec ? { spec } : {}),
+  };
 }
 
 function generateRandomCode(): string {
@@ -156,7 +395,7 @@ export function CardWarriorsAdminStudio({
   const [cardHp, setCardHp] = useState("9000");
   const [cardAbilities, setCardAbilities] = useState<AbilityType[]>([]);
   const [cardEffects, setCardEffects] = useState<EffectDraft[]>([
-    { trigger: "On Deployment", requirements: "", description: "" },
+    makeDefaultEffectDraft("damage_unit"),
   ]);
   const [cardIsExclusive, setCardIsExclusive] = useState(true);
   const [cardNote, setCardNote] = useState("");
@@ -220,12 +459,14 @@ export function CardWarriorsAdminStudio({
       hp: cardType === "Event" ? null : Math.max(0, Number(cardHp) || 0),
       abilities: cardAbilities,
       effects: cardEffects
-        .filter((e) => e.description.trim())
+        .map(draftToEffectPayload)
+        .filter((e) => e.description.trim() || e.spec)
         .map((e) => ({
-          types: ["custom"],
+          types: e.spec ? [e.spec.kind] : ["custom"],
           trigger: e.trigger,
           requirements: e.requirements,
           description: e.description.trim(),
+          ...(e.spec ? { spec: e.spec } : {}),
         })),
       imageUrl: clearCardImage ? null : cardImageData || cardImageUrl.trim() || null,
       isCustom: true,
@@ -284,7 +525,7 @@ export function CardWarriorsAdminStudio({
     setCardAttack("9500");
     setCardHp("9000");
     setCardAbilities([]);
-    setCardEffects([{ trigger: "On Deployment", requirements: "", description: "" }]);
+    setCardEffects([makeDefaultEffectDraft("damage_unit")]);
     setCardIsExclusive(true);
     setCardNote("");
     setCardImageData(null);
@@ -311,9 +552,13 @@ export function CardWarriorsAdminStudio({
         ? c.effects.map((e) => ({
             trigger: e.trigger,
             requirements: e.requirements,
+            kind: e.spec?.kind ?? "custom_text",
+            amount: e.spec?.amount !== undefined ? String(e.spec.amount) : "",
+            hpAmount: e.spec?.hpAmount !== undefined ? String(e.spec.hpAmount) : "",
             description: e.description,
+            customDescEdited: true,
           }))
-        : [{ trigger: "On Deployment", requirements: "", description: "" }],
+        : [makeDefaultEffectDraft("damage_unit")],
     );
     setCardIsExclusive(c.isExclusive !== false);
     setCardNote(c.customNote ?? "");
@@ -360,7 +605,9 @@ export function CardWarriorsAdminStudio({
         attack: cardType === "Event" ? null : Number(cardAttack) || 0,
         hp: cardType === "Event" ? null : Number(cardHp) || 0,
         abilities: cardAbilities,
-        effects: cardEffects.filter((ef) => ef.description.trim().length > 0),
+        effects: cardEffects
+          .map(draftToEffectPayload)
+          .filter((ef) => ef.description.trim().length > 0 || Boolean(ef.spec)),
         imageData: cardImageData,
         imageUrl: !cardImageData && cardImageUrl.trim() ? cardImageUrl.trim() : null,
         clearImage: clearCardImage,
@@ -718,6 +965,7 @@ export function CardWarriorsAdminStudio({
                     <option value={2}>{t("rarity.2")}</option>
                     <option value={3}>{t("rarity.3")}</option>
                     <option value={4}>{t("rarity.4")}</option>
+                    <option value={5}>{t("rarity.5")}</option>
                   </select>
                 </div>
 
@@ -819,87 +1067,306 @@ export function CardWarriorsAdminStudio({
                 </div>
               </div>
 
-              {/* Effects Builder */}
-              <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-foreground">
-                    {t("adminCardFieldEffects")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCardEffects((prev) => [
-                        ...prev,
-                        { trigger: "On Deployment", requirements: "", description: "" },
-                      ])
-                    }
-                    className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-bold text-foreground hover:bg-muted"
-                  >
-                    {t("adminCardBtnAddEffect")}
-                  </button>
+              {/* Structured Executable Effects Builder */}
+              <div className="space-y-2.5 rounded-xl border border-border bg-muted/20 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-black text-foreground">
+                      {t("adminCardFieldEffects")}
+                    </span>
+                    <p className="text-[11px] text-muted-foreground">
+                      {t("adminCardEffectsStudioHint")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCardEffects((prev) => [...prev, makeDefaultEffectDraft("draw")])
+                      }
+                      className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-bold text-foreground hover:bg-muted"
+                    >
+                      {t("adminCardBtnAddDrawEffect")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCardEffects((prev) => [...prev, makeDefaultEffectDraft("damage_unit")])
+                      }
+                      className="rounded-lg bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary/25"
+                    >
+                      {t("adminCardBtnAddEffect")}
+                    </button>
+                  </div>
                 </div>
 
-                {cardEffects.map((ef, idx) => (
-                  <div
-                    key={`eff-${idx}`}
-                    className="space-y-2 rounded-lg border border-border bg-background p-2.5"
-                  >
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      <select
-                        value={ef.trigger}
-                        onChange={(e) =>
-                          setCardEffects((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, trigger: e.target.value } : item,
-                            ),
-                          )
-                        }
-                        className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
-                      >
-                        {TRIGGER_PRESETS.map((tr) => (
-                          <option key={tr || "none"} value={tr}>
-                            {tr || t("adminCardNoTrigger")}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        value={ef.requirements}
-                        onChange={(e) =>
-                          setCardEffects((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, requirements: e.target.value } : item,
-                            ),
-                          )
-                        }
-                        placeholder={t("adminCardEffectReqPlaceholder")}
-                        className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
-                      />
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setCardEffects((prev) => prev.filter((_, i) => i !== idx))}
-                          className="rounded-lg border border-destructive/40 px-2.5 py-1 text-xs font-bold text-destructive hover:bg-destructive/10"
+                {cardEffects.map((ef, idx) => {
+                  const meta = EFFECT_META_BY_KIND.get(ef.kind);
+                  return (
+                    <div
+                      key={`eff-${idx}`}
+                      className="space-y-2 rounded-lg border border-border bg-background p-3"
+                    >
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
+                            {t("adminCardEffectTriggerLabel")}
+                          </label>
+                          <select
+                            value={ef.trigger}
+                            onChange={(e) =>
+                              setCardEffects((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, trigger: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                          >
+                            {TRIGGER_PRESETS.map((tr) => (
+                              <option key={tr || "none"} value={tr}>
+                                {tr || t("adminCardNoTrigger")}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1 sm:col-span-2">
+                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
+                            {t("adminCardEffectKindLabel")}
+                          </label>
+                          <div className="flex gap-1.5">
+                            <select
+                              value={ef.kind}
+                              onChange={(e) => {
+                                const nextKind = e.target.value as CustomEffectKind;
+                                const nextMeta = EFFECT_META_BY_KIND.get(nextKind);
+                                const nextAmt = nextMeta?.defaultAmount ?? 0;
+                                const nextHp = nextMeta?.defaultHpAmount ?? 0;
+                                setCardEffects((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx
+                                      ? {
+                                          ...item,
+                                          kind: nextKind,
+                                          amount: nextAmt ? String(nextAmt) : "",
+                                          hpAmount: nextHp ? String(nextHp) : "",
+                                          description: buildAutoEffectDescription(
+                                            nextKind,
+                                            nextAmt,
+                                            nextHp,
+                                          ),
+                                          customDescEdited: false,
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              className="min-w-0 flex-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                            >
+                              {EFFECT_KIND_CATALOG.map((opt) => (
+                                <option key={opt.kind} value={opt.kind}>
+                                  {t(`adminEffectKinds.${opt.kind}`)}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCardEffects((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="shrink-0 rounded-lg border border-destructive/40 px-2.5 py-1 text-xs font-bold text-destructive hover:bg-destructive/10"
+                            >
+                              {t("btnDeleteDeck")}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Dynamic Numeric Parameters for Selected Effect */}
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {meta?.amountField && (
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold uppercase text-muted-foreground">
+                              {t(`adminEffectParam.${meta.amountField}`)}
+                            </label>
+                            {meta.amountField === "scope" ? (
+                              <select
+                                value={ef.amount || "1"}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value) || 1;
+                                  setCardEffects((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? {
+                                            ...item,
+                                            amount: String(val),
+                                            description: item.customDescEdited
+                                              ? item.description
+                                              : buildAutoEffectDescription(item.kind, val, 0),
+                                          }
+                                        : item,
+                                    ),
+                                  );
+                                }}
+                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                              >
+                                <option value="1">{t("adminEffectScopeSelf")}</option>
+                                <option value="2">{t("adminEffectScopeAllAllies")}</option>
+                              </select>
+                            ) : (
+                              <input
+                                type="number"
+                                min={meta.min ?? 0}
+                                max={meta.max ?? 30000}
+                                step={meta.step ?? 1}
+                                value={ef.amount}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const numVal = Math.max(0, Number(raw) || 0);
+                                  setCardEffects((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? {
+                                            ...item,
+                                            amount: raw,
+                                            description: item.customDescEdited
+                                              ? item.description
+                                              : buildAutoEffectDescription(
+                                                  item.kind,
+                                                  numVal,
+                                                  Number(item.hpAmount) || 0,
+                                                ),
+                                          }
+                                        : item,
+                                    ),
+                                  );
+                                }}
+                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                              />
+                            )}
+                          </div>
+                        )}
+
+                        {meta?.hasHpField && (
+                          <div className="space-y-1">
+                            <label className="text-[10px] font-bold uppercase text-muted-foreground">
+                              {t("adminEffectParam.hp")}
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={25000}
+                              step={500}
+                              value={ef.hpAmount}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                const hpVal = Math.max(0, Number(raw) || 0);
+                                setCardEffects((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx
+                                      ? {
+                                          ...item,
+                                          hpAmount: raw,
+                                          description: item.customDescEdited
+                                            ? item.description
+                                            : buildAutoEffectDescription(
+                                                item.kind,
+                                                Number(item.amount) || 0,
+                                                hpVal,
+                                              ),
+                                        }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                            />
+                          </div>
+                        )}
+
+                        <div
+                          className={`space-y-1 ${
+                            !meta?.amountField
+                              ? "sm:col-span-3"
+                              : !meta?.hasHpField
+                                ? "sm:col-span-2"
+                                : ""
+                          }`}
                         >
-                          {t("btnDeleteDeck")}
-                        </button>
+                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
+                            {t("adminCardEffectReqLabel")}
+                          </label>
+                          <input
+                            type="text"
+                            value={ef.requirements}
+                            onChange={(e) =>
+                              setCardEffects((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, requirements: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder={t("adminCardEffectReqPlaceholder")}
+                            className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
+                            {t("adminCardEffectTextLabel")}
+                          </label>
+                          {ef.kind !== "custom_text" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCardEffects((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx
+                                      ? {
+                                          ...item,
+                                          description: buildAutoEffectDescription(
+                                            item.kind,
+                                            Number(item.amount) || 0,
+                                            Number(item.hpAmount) || 0,
+                                          ),
+                                          customDescEdited: false,
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="text-[10px] font-bold text-primary hover:underline"
+                            >
+                              {t("adminCardBtnAutoDesc")}
+                            </button>
+                          )}
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={ef.description}
+                          onChange={(e) =>
+                            setCardEffects((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? {
+                                      ...item,
+                                      description: e.target.value,
+                                      customDescEdited: true,
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder={t("adminCardEffectDescPlaceholder")}
+                          className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
+                        />
                       </div>
                     </div>
-                    <textarea
-                      rows={2}
-                      value={ef.description}
-                      onChange={(e) =>
-                        setCardEffects((prev) =>
-                          prev.map((item, i) =>
-                            i === idx ? { ...item, description: e.target.value } : item,
-                          ),
-                        )
-                      }
-                      placeholder={t("adminCardEffectDescPlaceholder")}
-                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
-                    />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Description / Lore + Exclusive Toggle */}
