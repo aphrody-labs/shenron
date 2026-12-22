@@ -1297,6 +1297,7 @@ export class BotPgRpcStore {
         const thresholds = await this.loadThresholds();
         return this.tryQuery(
           async (sql) => {
+            const botDevId = (process.env.BOT_DEV_ID ?? "").trim() || "281114294152724491";
             const rows = (
               sortBy === "zeni"
                 ? await sql`
@@ -1304,6 +1305,7 @@ export class BotPgRpcStore {
                   FROM bot.users u
                   LEFT JOIN bot.discord_user_profiles p ON p.user_id = u.id
                   LEFT JOIN bot.discord_members m ON m.user_id = u.id
+                  WHERE COALESCE(m.bot, 0) = 0 AND u.id <> ${botDevId}
                   ORDER BY u.zeni DESC NULLS LAST
                   LIMIT ${limit}
                 `
@@ -1312,6 +1314,7 @@ export class BotPgRpcStore {
                   FROM bot.users u
                   LEFT JOIN bot.discord_user_profiles p ON p.user_id = u.id
                   LEFT JOIN bot.discord_members m ON m.user_id = u.id
+                  WHERE COALESCE(m.bot, 0) = 0 AND u.id <> ${botDevId}
                   ORDER BY u.xp DESC NULLS LAST
                   LIMIT ${limit}
                 `
@@ -1329,7 +1332,9 @@ export class BotPgRpcStore {
             return { items };
           },
           () => {
+            const botDevId = (process.env.BOT_DEV_ID ?? "").trim() || "281114294152724491";
             const items: BotLeaderboardRow[] = [...mem.users.values()]
+              .filter((u) => u.id !== botDevId)
               .toSorted((a, b) => (sortBy === "zeni" ? b.zeni - a.zeni : b.xp - a.xp))
               .slice(0, limit)
               .map((u) => ({
@@ -1349,17 +1354,19 @@ export class BotPgRpcStore {
         const limit = Math.min(100, Math.max(1, int(params.limit, 10)));
         const offset = Math.max(0, int(params.offset, 0));
         const byZeni = action === "economy.topRich";
+        const botDevId = (process.env.BOT_DEV_ID ?? "").trim() || "281114294152724491";
         return this.tryQuery(
           async (sql) => {
             const rows = (
               byZeni
-                ? await sql`SELECT * FROM bot.users ORDER BY zeni DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
-                : await sql`SELECT * FROM bot.users ORDER BY xp DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
+                ? await sql`SELECT * FROM bot.users WHERE id <> ${botDevId} ORDER BY zeni DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
+                : await sql`SELECT * FROM bot.users WHERE id <> ${botDevId} ORDER BY xp DESC NULLS LAST LIMIT ${limit} OFFSET ${offset}`
             ) as Record<string, unknown>[];
             return rows.map(mapUserRow);
           },
           () =>
             [...mem.users.values()]
+              .filter((u) => u.id !== botDevId)
               .toSorted((a, b) => (byZeni ? b.zeni - a.zeni : b.xp - a.xp))
               .slice(offset, offset + limit),
         );
@@ -1368,17 +1375,23 @@ export class BotPgRpcStore {
       case "xp.rankOf": {
         const userId = str(params.userId);
         if (!userId) return null;
+        const botDevId = (process.env.BOT_DEV_ID ?? "").trim() || "281114294152724491";
+        if (userId === botDevId) return null;
         return this.tryQuery(
           async (sql) => {
             const [row] = (await sql`
               SELECT rk FROM (
-                SELECT id, RANK() OVER (ORDER BY xp DESC NULLS LAST)::int AS rk FROM bot.users
+                SELECT id, RANK() OVER (ORDER BY xp DESC NULLS LAST)::int AS rk
+                FROM bot.users
+                WHERE id <> ${botDevId}
               ) ranked WHERE id = ${userId} LIMIT 1
             `) as Array<{ rk?: number }>;
             return row?.rk ?? null;
           },
           () => {
-            const sorted = [...mem.users.values()].toSorted((a, b) => b.xp - a.xp);
+            const sorted = [...mem.users.values()]
+              .filter((u) => u.id !== botDevId)
+              .toSorted((a, b) => b.xp - a.xp);
             const idx = sorted.findIndex((u) => u.id === userId);
             return idx >= 0 ? idx + 1 : null;
           },

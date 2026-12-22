@@ -290,15 +290,17 @@ async function readExtraProfileStats(
         ? (raw as { rows: T[] }).rows
         : [];
 
+  const botDevId = (process.env.BOT_DEV_ID ?? "").trim() || "281114294152724491";
+
   try {
     const raw = await db.execute(sql`
       SELECT
         u.message_count,
         u.race,
-        (SELECT COUNT(*) + 1 FROM bot.users o WHERE COALESCE(o.xp, 0) > COALESCE(u.xp, 0)) AS server_rank,
+        (SELECT COUNT(*) + 1 FROM bot.users o WHERE o.id <> ${botDevId} AND COALESCE(o.xp, 0) > COALESCE(u.xp, 0)) AS server_rank,
         CASE
           WHEN NULLIF(TRIM(COALESCE(u.race, '')), '') IS NOT NULL THEN
-            (SELECT COUNT(*) + 1 FROM bot.users o WHERE LOWER(TRIM(COALESCE(o.race, ''))) = LOWER(TRIM(u.race)) AND COALESCE(o.xp, 0) > COALESCE(u.xp, 0))
+            (SELECT COUNT(*) + 1 FROM bot.users o WHERE o.id <> ${botDevId} AND LOWER(TRIM(COALESCE(o.race, ''))) = LOWER(TRIM(u.race)) AND COALESCE(o.xp, 0) > COALESCE(u.xp, 0))
           ELSE NULL
         END AS race_member_rank
       FROM bot.users u

@@ -115,7 +115,7 @@ export function buildShenronUserFromDbSnapshot(
   const zeni = Math.max(0, toFiniteNumber(botUser?.zeni, 0));
   const computedLevel = calculateLevelForXP(xp, activeThresholds);
   const storedLevel = Math.max(0, toFiniteNumber(botUser?.last_level_reached, 0));
-  const level = Math.max(computedLevel, storedLevel);
+  const level = xp <= 0 ? 0 : Math.max(computedLevel, storedLevel);
   const next = calculateNextThresholdFrom(xp, activeThresholds);
 
   const floor = activeThresholds.findLast((t) => t.xp <= xp)?.xp ?? 0;

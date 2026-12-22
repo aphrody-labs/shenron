@@ -1563,13 +1563,41 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwAudioSrc).toContain("catch {");
     expect(cwAudioSrc).toContain("exponentialRampToValueAtTime?.(");
 
-    // Leaderboard zeni/month guard: both site DB query and Rust /api/public/leaderboard must
-    // select `zeni` and sort by `zeni` when `metric === "zeni"` (never hardcode XP-only ordering).
+    // Card Warriors custom profile cards must use `/api/profile-card/<discordId>` (served by the site Worker),
+    // never `/api/public/profile/` which bypasses the site Worker toward the Rust API on n3 (HTTP 404).
+    const cwClientSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CardWarriorsClient.tsx"),
+      "utf8",
+    );
+    const cwArenaSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwBattleArena.tsx"),
+      "utf8",
+    );
+    const cwCatalogSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "catalog.ts"), "utf8");
+    expect(cwClientSrc).not.toContain("/api/public/profile/");
+    expect(cwArenaSrc).not.toContain("/api/public/profile/");
+    expect(cwCatalogSrc).toContain("/api/profile-card/");
+
+    // Leaderboard zeni/month + BOT_DEV_ID exclusion guard: both site DB query and Rust
+    // /api/public/leaderboard must select/sort by `zeni` when requested, exclude `BOT_DEV_ID`
+    // (281114294152724491), and `bot_rpc.rs` must bind f64 for `bot.users.xp` (double precision).
     const shenronLibSrc = readFileSync(join(SITE_SRC, "lib", "shenron.ts"), "utf8");
     expect(shenronLibSrc).toContain("COALESCE(u.zeni, 0) DESC");
     expect(shenronLibSrc).toContain("COALESCE(u.zeni, 0)::bigint AS zeni");
-    const rustV1Src = readFileSync(join(REPO_ROOT, "crates", "shenron-api", "src", "v1.rs"), "utf8");
+    expect(shenronLibSrc).toContain("281114294152724491");
+    expect(shenronLibSrc).toContain("u.id <> ${LEADERBOARD_BOT_DEV_ID}");
+    const rustV1Src = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-api", "src", "v1.rs"),
+      "utf8",
+    );
     expect(rustV1Src).toContain("'zeni', coalesce(u.zeni, 0)");
     expect(rustV1Src).toContain("v1:public:leaderboard:{metric}:{period}:{limit}");
+    expect(rustV1Src).toContain("u.id <> $2");
+    const rustBotRpcSrc = readFileSync(
+      join(REPO_ROOT, "crates", "shenron-api", "src", "bot_rpc.rs"),
+      "utf8",
+    );
+    expect(rustBotRpcSrc).toContain("&amount_f64");
+    expect(rustBotRpcSrc).toContain("WHERE id <> $2");
   });
 });

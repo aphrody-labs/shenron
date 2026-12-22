@@ -390,17 +390,21 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
                 .or_else(|| param_str(params, "id"))
                 .ok_or("userId required")?;
             let amount = param_i64(params, "amount", param_i64(params, "xp", 0));
+            let amount_f64 = amount as f64;
             if let Ok(client) = state.store.pg_client().await {
                 let sql = if action == "xp.set" {
-                    "INSERT INTO bot.users (id, xp) VALUES ($1, $2) \
-                     ON CONFLICT (id) DO UPDATE SET xp = GREATEST(0, $2) \
+                    "INSERT INTO bot.users (id, xp, last_level_reached) \
+                     VALUES ($1, GREATEST(0.0::double precision, $2::double precision), CASE WHEN $2::double precision <= 0.0 THEN 0 ELSE 1 END) \
+                     ON CONFLICT (id) DO UPDATE SET \
+                       xp = GREATEST(0.0::double precision, $2::double precision), \
+                       last_level_reached = CASE WHEN $2::double precision <= 0.0 THEN 0 ELSE bot.users.last_level_reached END \
                      RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                 } else {
-                    "INSERT INTO bot.users (id, xp) VALUES ($1, GREATEST(0, $2)) \
-                     ON CONFLICT (id) DO UPDATE SET xp = GREATEST(0, COALESCE(bot.users.xp, 0) + $2) \
+                    "INSERT INTO bot.users (id, xp) VALUES ($1, GREATEST(0.0::double precision, $2::double precision)) \
+                     ON CONFLICT (id) DO UPDATE SET xp = GREATEST(0.0::double precision, COALESCE(bot.users.xp, 0.0) + $2::double precision) \
                      RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                 };
-                if let Ok(row) = client.query_one(sql, &[&user_id, &amount]).await
+                if let Ok(row) = client.query_one(sql, &[&user_id, &amount_f64]).await
                     && let Ok(val) = row.try_get::<_, Value>(0)
                 {
                     return Ok(val);
@@ -447,18 +451,18 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
             if let Ok(client) = state.store.pg_client().await {
                 let sql = match action {
                     "economy.setZeni" => {
-                        "INSERT INTO bot.users (id, zeni) VALUES ($1, GREATEST(0, $2)) \
-                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, $2) \
+                        "INSERT INTO bot.users (id, zeni) VALUES ($1, GREATEST(0::bigint, $2::bigint)) \
+                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0::bigint, $2::bigint) \
                          RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                     },
                     "economy.creditZeni" => {
-                        "INSERT INTO bot.users (id, zeni) VALUES ($1, GREATEST(0, $2)) \
-                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, COALESCE(bot.users.zeni, 0) + $2) \
+                        "INSERT INTO bot.users (id, zeni) VALUES ($1, GREATEST(0::bigint, $2::bigint)) \
+                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0::bigint, COALESCE(bot.users.zeni, 0::bigint) + $2::bigint) \
                          RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                     },
                     _ => {
-                        "INSERT INTO bot.users (id, zeni) VALUES ($1, 0) \
-                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0, COALESCE(bot.users.zeni, 0) - GREATEST(0, $2)) \
+                        "INSERT INTO bot.users (id, zeni) VALUES ($1, 0::bigint) \
+                         ON CONFLICT (id) DO UPDATE SET zeni = GREATEST(0::bigint, COALESCE(bot.users.zeni, 0::bigint) - GREATEST(0::bigint, $2::bigint)) \
                          RETURNING json_build_object('id', id, 'xp', xp, 'zeni', zeni)"
                     },
                 };
@@ -485,14 +489,19 @@ async fn dispatch_bot_rpc(state: &AppState, action: &str, params: &Value) -> Res
         "xp.leaderboard" | "xp.top" | "economy.topRich" => {
             let limit = param_i64(params, "limit", 20).clamp(1, 100);
             let order_col = if action == "economy.topRich" { "zeni" } else { "xp" };
+            let bot_dev_id = std::env::var("BOT_DEV_ID")
+                .ok()
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "281114294152724491".to_owned());
             if let Ok(rows) = state
                 .store
                 .query_json_rows(
                     &format!(
                         "SELECT json_build_object('id', id, 'xp', xp, 'zeni', zeni, 'race', race) \
-                         FROM bot.users ORDER BY {order_col} DESC LIMIT $1"
+                         FROM bot.users WHERE id <> $2 ORDER BY {order_col} DESC LIMIT $1"
                     ),
-                    &[&limit],
+                    &[&limit, &bot_dev_id],
                 )
                 .await
             {

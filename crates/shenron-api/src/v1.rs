@@ -3493,6 +3493,11 @@ pub async fn handle_public_leaderboard(
     } else {
         ""
     };
+    let bot_dev_id = std::env::var("BOT_DEV_ID")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "281114294152724491".to_owned());
     let query = format!(
         "SELECT json_build_object(\
             'rank', row_number() OVER (ORDER BY {order_expr}), \
@@ -3503,13 +3508,13 @@ pub async fn handle_public_leaderboard(
                 ELSE NULL END, \
             'xp', coalesce(u.xp, 0), \
             'zeni', coalesce(u.zeni, 0), \
-            'level', coalesce(u.last_level_reached, 1)\
+            'level', CASE WHEN coalesce(u.xp, 0) <= 0 THEN 0 ELSE coalesce(u.last_level_reached, 1) END\
          ) FROM bot.users u \
          LEFT JOIN bot.discord_members dm ON dm.user_id = u.id \
-         WHERE coalesce(dm.bot, 0) = 0 {period_filter} \
+         WHERE coalesce(dm.bot, 0) = 0 AND u.id <> $2 {period_filter} \
          ORDER BY {order_expr} LIMIT $1"
     );
-    let rows = state.store.query_json_rows(&query, &[&limit]).await.unwrap_or_default();
+    let rows = state.store.query_json_rows(&query, &[&limit, &bot_dev_id]).await.unwrap_or_default();
     let payload = json!({ "leaderboard": rows });
     if let Ok(serialized) = serde_json::to_string(&payload) {
         state.store.write_cache(&cache_key, &serialized, 60).await;

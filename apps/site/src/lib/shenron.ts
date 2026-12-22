@@ -918,6 +918,9 @@ export async function getShenronShopCatalog(): Promise<{
   return { items: [...byKey.values()], economy };
 }
 
+/** Developer account (`BOT_DEV_ID`) is excluded from all public leaderboards. */
+const LEADERBOARD_BOT_DEV_ID = (process.env.BOT_DEV_ID ?? "").trim() || "281114294152724491";
+
 export async function getShenronLeaderboardResult(
   limit = 100,
   enrich = true,
@@ -948,10 +951,11 @@ export async function getShenronLeaderboardResult(
         m.avatar_hash AS avatar_hash,
         COALESCE(u.xp, 0)::double precision AS xp,
         COALESCE(u.zeni, 0)::bigint AS zeni,
-        COALESCE(u.last_level_reached, 1)::int AS level
+        CASE WHEN COALESCE(u.xp, 0) <= 0 THEN 0 ELSE COALESCE(u.last_level_reached, 1) END::int AS level
       FROM bot.users u
       LEFT JOIN bot.discord_members m ON m.user_id = u.id
       WHERE COALESCE(m.bot, 0) = 0
+        AND u.id <> ${LEADERBOARD_BOT_DEV_ID}
         ${periodClause}
       ${orderClause}
       LIMIT ${safeLimit}
@@ -977,7 +981,7 @@ export async function getShenronLeaderboardResult(
               : null,
           xp: Number(row.xp ?? 0) || 0,
           zeni: Number(row.zeni ?? 0) || 0,
-          level: Number(row.level ?? 1) || 1,
+          level: Number(row.level ?? 0) || 0,
         };
       });
       return { entries, available: true };
@@ -995,7 +999,22 @@ export async function getShenronLeaderboardResult(
     );
     if (!res.ok) return { entries: [], available: false };
     const data = await res.json();
-    return parseLeaderboardPayload<LeaderboardEntry>(data);
+    const parsed = parseLeaderboardPayload<LeaderboardEntry>(data);
+    if (!parsed.available) return parsed;
+    const filtered: LeaderboardEntry[] = [];
+    for (const entry of parsed.entries) {
+      if (entry.discordId === LEADERBOARD_BOT_DEV_ID) continue;
+      filtered.push({
+        rank: filtered.length + 1,
+        discordId: entry.discordId,
+        username: entry.username,
+        avatarUrl: entry.avatarUrl,
+        xp: entry.xp,
+        zeni: entry.zeni,
+        level: entry.level,
+      });
+    }
+    return { entries: filtered, available: true };
   } catch (e) {
     console.error("[shenron] getShenronLeaderboard a échoué:", e);
     return { entries: [], available: false };
