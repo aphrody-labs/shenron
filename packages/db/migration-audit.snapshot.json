@@ -312,7 +312,7 @@
   ],
   "tablesFilter": {
     "filtered": 40,
-    "schemaTables": 65,
+    "schemaTables": 75,
     "uncovered": [
       "ba_subscription",
       "site_subscription_checkout_reservations",
@@ -338,7 +338,17 @@
       "AgentAudit",
       "site_watch_progress",
       "FaqQuestion",
-      "FaqPost"
+      "FaqPost",
+      "card_warriors_profiles",
+      "card_warriors_inventory",
+      "card_warriors_packs",
+      "card_warriors_pack_events",
+      "card_warriors_decks",
+      "card_warriors_market",
+      "card_warriors_trades",
+      "card_warriors_rooms",
+      "card_warriors_room_messages",
+      "card_warriors_tournaments"
     ],
     "unknown": []
   },
