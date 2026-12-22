@@ -925,9 +925,70 @@ export async function getShenronLeaderboardResult(
   metric: "xp" | "zeni" = "xp",
   period: "general" | "month" = "general",
 ): Promise<{ entries: LeaderboardEntry[]; available: boolean }> {
+  const safeLimit = Math.min(100, Math.max(1, Math.trunc(limit)));
+  try {
+    const now = new Date();
+    const monthStartMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const monthStartSec = Math.floor(monthStartMs / 1000);
+    const periodClause =
+      period === "month"
+        ? sql`AND (
+            (COALESCE(u.updated_at, u.last_message_at, 0) >= ${monthStartSec} AND COALESCE(u.updated_at, u.last_message_at, 0) < 10000000000)
+            OR COALESCE(u.updated_at, u.last_message_at, 0) >= ${monthStartMs}
+          )`
+        : sql``;
+    const orderClause =
+      metric === "zeni"
+        ? sql`ORDER BY COALESCE(u.zeni, 0) DESC, COALESCE(u.xp, 0) DESC, u.id ASC`
+        : sql`ORDER BY COALESCE(u.xp, 0) DESC, COALESCE(u.zeni, 0) DESC, u.id ASC`;
+    const rows = (await db.execute(sql`
+      SELECT
+        u.id AS discord_id,
+        COALESCE(NULLIF(m.nickname, ''), NULLIF(m.global_name, ''), NULLIF(m.username, '')) AS username,
+        m.avatar_hash AS avatar_hash,
+        COALESCE(u.xp, 0)::double precision AS xp,
+        COALESCE(u.zeni, 0)::bigint AS zeni,
+        COALESCE(u.last_level_reached, 1)::int AS level
+      FROM bot.users u
+      LEFT JOIN bot.discord_members m ON m.user_id = u.id
+      WHERE COALESCE(m.bot, 0) = 0
+        ${periodClause}
+      ${orderClause}
+      LIMIT ${safeLimit}
+    `)) as unknown as Array<{
+      discord_id?: string;
+      username?: string | null;
+      avatar_hash?: string | null;
+      xp?: number | string | null;
+      zeni?: number | string | null;
+      level?: number | string | null;
+    }>;
+    if (Array.isArray(rows) && rows.length > 0) {
+      const entries: LeaderboardEntry[] = rows.map((row, idx) => {
+        const discordId = String(row.discord_id ?? "");
+        const avatarHash = typeof row.avatar_hash === "string" ? row.avatar_hash.trim() : "";
+        return {
+          rank: idx + 1,
+          discordId,
+          username: row.username?.trim() || null,
+          avatarUrl:
+            enrich && avatarHash
+              ? `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.webp?size=128`
+              : null,
+          xp: Number(row.xp ?? 0) || 0,
+          zeni: Number(row.zeni ?? 0) || 0,
+          level: Number(row.level ?? 1) || 1,
+        };
+      });
+      return { entries, available: true };
+    }
+  } catch (e) {
+    console.error("[shenron] getShenronLeaderboard DB lookup failed, falling back to API:", e);
+  }
+
   try {
     const res = await fetch(
-      `${SHENRON_API_URL}/api/public/leaderboard?limit=${limit}&metric=${metric}&period=${period}${enrich ? "&enrich=1" : ""}`,
+      `${SHENRON_API_URL}/api/public/leaderboard?limit=${safeLimit}&metric=${metric}&period=${period}${enrich ? "&enrich=1" : ""}`,
       {
         next: { revalidate: revalidateSec },
       },

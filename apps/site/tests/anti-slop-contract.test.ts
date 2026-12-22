@@ -1562,5 +1562,14 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const cwAudioSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "audio.ts"), "utf8");
     expect(cwAudioSrc).toContain("catch {");
     expect(cwAudioSrc).toContain("exponentialRampToValueAtTime?.(");
+
+    // Leaderboard zeni/month guard: both site DB query and Rust /api/public/leaderboard must
+    // select `zeni` and sort by `zeni` when `metric === "zeni"` (never hardcode XP-only ordering).
+    const shenronLibSrc = readFileSync(join(SITE_SRC, "lib", "shenron.ts"), "utf8");
+    expect(shenronLibSrc).toContain("COALESCE(u.zeni, 0) DESC");
+    expect(shenronLibSrc).toContain("COALESCE(u.zeni, 0)::bigint AS zeni");
+    const rustV1Src = readFileSync(join(REPO_ROOT, "crates", "shenron-api", "src", "v1.rs"), "utf8");
+    expect(rustV1Src).toContain("'zeni', coalesce(u.zeni, 0)");
+    expect(rustV1Src).toContain("v1:public:leaderboard:{metric}:{period}:{limit}");
   });
 });

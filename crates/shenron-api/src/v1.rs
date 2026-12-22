@@ -205,6 +205,8 @@ pub struct CatalogQuery {
     #[serde(rename = "maxChars")]
     pub max_chars: Option<usize>,
     pub lang: Option<String>,
+    pub metric: Option<String>,
+    pub period: Option<String>,
     pub entity: Option<String>,
     #[serde(rename = "sourceId")]
     pub source_id: Option<String>,
@@ -3469,31 +3471,45 @@ pub async fn handle_public_leaderboard(
     Query(q): Query<CatalogQuery>,
 ) -> Response {
     let limit = q.limit.unwrap_or(12).clamp(1, 100);
-    let cache_key = format!("v1:public:leaderboard:{limit}");
+    let metric = if q.metric.as_deref() == Some("zeni") { "zeni" } else { "xp" };
+    let period = if q.period.as_deref() == Some("month") { "month" } else { "general" };
+    let cache_key = format!("v1:public:leaderboard:{metric}:{period}:{limit}");
     if let Some(cached) = state.store.read_cache(&cache_key).await
         && let Ok(val) = serde_json::from_str::<Value>(&cached)
     {
         return cached_json(val, SWR_PUBLIC_CACHE);
     }
-    let rows = state
-        .store
-        .query_json_rows(
-            "SELECT json_build_object(\
-                'rank', row_number() OVER (ORDER BY coalesce(u.xp, 0) DESC, u.id ASC), \
-                'discordId', u.id, \
-                'username', coalesce(nullif(dm.nickname, ''), nullif(dm.global_name, ''), nullif(dm.username, ''), u.id), \
-                'avatarUrl', CASE WHEN dm.avatar_hash IS NOT NULL AND dm.avatar_hash <> '' \
-                    THEN 'https://cdn.discordapp.com/avatars/' || u.id || '/' || dm.avatar_hash || '.webp?size=128' \
-                    ELSE NULL END, \
-                'xp', coalesce(u.xp, 0), \
-                'level', coalesce(u.last_level_reached, 1)\
-             ) FROM bot.users u \
-             LEFT JOIN bot.discord_members dm ON dm.user_id = u.id \
-             ORDER BY coalesce(u.xp, 0) DESC, u.id ASC LIMIT $1",
-            &[&limit],
-        )
-        .await
-        .unwrap_or_default();
+    let order_expr = if metric == "zeni" {
+        "coalesce(u.zeni, 0) DESC, coalesce(u.xp, 0) DESC, u.id ASC"
+    } else {
+        "coalesce(u.xp, 0) DESC, coalesce(u.zeni, 0) DESC, u.id ASC"
+    };
+    let period_filter = if period == "month" {
+        "AND ( \
+            (coalesce(u.updated_at, u.last_message_at, 0) >= extract(epoch from date_trunc('month', now() at time zone 'UTC'))::bigint \
+                AND coalesce(u.updated_at, u.last_message_at, 0) < 10000000000) \
+            OR coalesce(u.updated_at, u.last_message_at, 0) >= (extract(epoch from date_trunc('month', now() at time zone 'UTC'))::bigint * 1000) \
+        )"
+    } else {
+        ""
+    };
+    let query = format!(
+        "SELECT json_build_object(\
+            'rank', row_number() OVER (ORDER BY {order_expr}), \
+            'discordId', u.id, \
+            'username', coalesce(nullif(dm.nickname, ''), nullif(dm.global_name, ''), nullif(dm.username, ''), u.id), \
+            'avatarUrl', CASE WHEN dm.avatar_hash IS NOT NULL AND dm.avatar_hash <> '' \
+                THEN 'https://cdn.discordapp.com/avatars/' || u.id || '/' || dm.avatar_hash || '.webp?size=128' \
+                ELSE NULL END, \
+            'xp', coalesce(u.xp, 0), \
+            'zeni', coalesce(u.zeni, 0), \
+            'level', coalesce(u.last_level_reached, 1)\
+         ) FROM bot.users u \
+         LEFT JOIN bot.discord_members dm ON dm.user_id = u.id \
+         WHERE coalesce(dm.bot, 0) = 0 {period_filter} \
+         ORDER BY {order_expr} LIMIT $1"
+    );
+    let rows = state.store.query_json_rows(&query, &[&limit]).await.unwrap_or_default();
     let payload = json!({ "leaderboard": rows });
     if let Ok(serialized) = serde_json::to_string(&payload) {
         state.store.write_cache(&cache_key, &serialized, 60).await;
