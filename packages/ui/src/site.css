@@ -4814,8 +4814,8 @@ html[data-consent-open] body {
   display: none;
 }
 
-/* Six menus plus brand and actions need tighter horizontal spacing below 90rem (1440px): tighter labels, no chevrons. */
-@media (min-width: 64rem) and (max-width: 89.999rem) {
+/* Six menus plus brand and actions need tighter horizontal spacing below 96rem (1536px): tighter labels, no chevrons. */
+@media (min-width: 64rem) and (max-width: 95.999rem) {
   [data-shell-variant="site"]
     [data-shell-header="site"]
     [data-shell-navigation="horizontal"]
@@ -4861,8 +4861,8 @@ html[data-consent-open] body {
   }
 }
 
-/* Below 90rem (1440px), six menus plus brand and toolbar wrap cleanly onto a centered second row so labels never truncate to "J ...". */
-@media (min-width: 64rem) and (max-width: 89.999rem) {
+/* Below 96rem (1536px), six menus plus brand and toolbar wrap cleanly onto a centered second row so labels never collide at 1280px or 1440px. */
+@media (min-width: 64rem) and (max-width: 95.999rem) {
   [data-shell-variant="site"] [data-shell-header="site"] [data-shell-navigation="horizontal"] {
     order: 8;
     flex: 0 0 100%;

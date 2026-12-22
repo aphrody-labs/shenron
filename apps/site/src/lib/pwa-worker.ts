@@ -22,7 +22,7 @@ export function serviceWorkerSource(locale: SupportedLocale, staticOrigin: strin
   return String.raw`"use strict";
 const config = ${config};
 const prefix = "dbfr-pwa-";
-const cacheName = prefix + "v1";
+const cacheName = prefix + "v2";
 const offlineUrl = new URL("/__dbfr_offline__", self.location.origin).href;
 const icons = new Set(["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"]);
 const fallback = (locale = config.locale, theme = config.theme) => new Response(config.documents[locale]?.[theme] || config.offline, {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-DBFR-Locale": locale, "X-DBFR-Theme": theme}});
@@ -31,6 +31,7 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     if (!(await cache.match(offlineUrl))) await cache.put(offlineUrl, fallback());
+    await self.skipWaiting();
   })());
 });
 self.addEventListener("activate", event => {
@@ -60,6 +61,7 @@ self.addEventListener("message", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("range") || request.headers.has("authorization")) return;
+  if ((request.headers.get("sec-purpose") || "").includes("prefetch")) return;
   const url = new URL(request.url);
   if (request.mode === "navigate" && url.origin === self.location.origin) {
     event.respondWith(fetch(request).catch(async () => (await caches.match(offlineUrl)) || fallback()));

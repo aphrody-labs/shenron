@@ -1194,7 +1194,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(footerFrame).not.toContain("pb-[calc(4.75rem+env(safe-area-inset-bottom))]");
     const siteCss = readFileSync(join(REPO_ROOT, "packages", "ui", "src", "site.css"), "utf8");
-    expect(siteCss).toContain("max-width: 89.999rem");
+    expect(siteCss).toContain("max-width: 95.999rem");
     const raceCmd = readFileSync(
       join(REPO_ROOT, "apps", "bot", "src", "commands", "race", "Race.ts"),
       "utf8",
@@ -1310,7 +1310,22 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     const uiSiteCss = readFileSync(join(REPO_ROOT, "packages", "ui", "src", "site.css"), "utf8");
     expect(uiSiteCss).not.toContain("filter='url(%23n)'");
     expect(uiSiteCss).toContain("not([data-fab-right])");
-    expect(uiSiteCss).toContain("@media (min-width: 64rem) and (max-width: 89.999rem)");
+    expect(uiSiteCss).toContain("@media (min-width: 64rem) and (max-width: 95.999rem)");
+    const pwaWorkerSrc = readFileSync(join(SITE_SRC, "lib", "pwa-worker.ts"), "utf8");
+    expect(pwaWorkerSrc).toContain("sec-purpose");
+    expect(pwaWorkerSrc).toContain("self.skipWaiting()");
+    const chunkGuardSrc = readFileSync(
+      join(SITE_SRC, "components", "ChunkReloadGuard.tsx"),
+      "utf8",
+    );
+    expect(chunkGuardSrc).toContain("/_next/static/");
+    expect(chunkGuardSrc).toContain('window.addEventListener("error", onError, true)');
+    const rankingsHydrationSrc = readFileSync(
+      join(SITE_SRC, "components", "ratings", "RankingsHubClient.tsx"),
+      "utf8",
+    );
+    expect(rankingsHydrationSrc).toContain("useFormatter");
+    expect(rankingsHydrationSrc).not.toContain(".toLocaleString()");
 
     const i18nRequestSrc = readFileSync(join(SITE_SRC, "i18n", "request.ts"), "utf8");
     expect(i18nRequestSrc).not.toContain("accept-language");

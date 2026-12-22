@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ClientGatedWrap } from "@/components/GatedClientLink";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { DragonBall } from "@aphrody/shenron-ui/toriyama";
 import {
   COMMUNITY_TOP_LIMIT,
@@ -317,6 +317,7 @@ export function RankingsHubClient({
   const tUi = useTranslations("uiInline");
   const tc = useTranslations("communaute.classements");
   const tb = useTranslations("communaute.classements.boards");
+  const format = useFormatter();
 
   const [tab, setTab] = useState<RankingsTab>("works");
   const [worksSourceFilter, setWorksSourceFilter] = useState<"all" | "community" | "imdb">("all");
@@ -662,7 +663,7 @@ export function RankingsHubClient({
               {tUi("votes_uvres_2m5aln6")}
             </div>
             <div className="text-lg sm:text-2xl font-black text-amber-300 tabular-nums">
-              {tops.globalVotes.toLocaleString()}
+              {format.number(tops.globalVotes)}
             </div>
           </div>
           <div className="rounded-2xl border border-yellow-400/25 bg-black/45 px-3.5 py-2.5 backdrop-blur-sm">
@@ -689,7 +690,7 @@ export function RankingsHubClient({
               {tUi("uvres_notees_1hcsk3t")}
             </div>
             <div className="text-lg sm:text-2xl font-black text-fuchsia-300 tabular-nums">
-              {totalRatedWorks.toLocaleString()}
+              {format.number(totalRatedWorks)}
             </div>
           </div>
         </div>
@@ -767,7 +768,7 @@ export function RankingsHubClient({
                       active ? "bg-amber-400/25 text-amber-100" : "bg-white/8 text-zinc-400"
                     }`}
                   >
-                    {boardCount.toLocaleString()}
+                    {format.number(boardCount)}
                   </span>
                 </button>
               );
@@ -783,12 +784,12 @@ export function RankingsHubClient({
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="inline-block rounded-full border border-orange-400/40 bg-orange-500/15 px-3 py-1 font-semibold text-orange-100 tabular-nums">
-                    {`${activeBoard.totalVotes.toLocaleString()} ${tUi("votes_2vlw6fa")} ${activeBoard.ratedCount} ${tUi("fiches_notees_1tt9aeu")}`}
+                    {`${format.number(activeBoard.totalVotes)} ${tUi("votes_2vlw6fa")} ${activeBoard.ratedCount} ${tUi("fiches_notees_1tt9aeu")}`}
                   </span>
                   {(activeBoard.referenceCount ?? 0) > 0 && worksSourceFilter !== "community" && (
                     <span className="inline-block rounded-full border border-slate-600/80 bg-slate-900/90 px-3 py-1 font-mono text-[11px] font-bold text-[#f5c518] tabular-nums">
                       {tc("referenceCountLabel", {
-                        count: (activeBoard.referenceCount ?? 0).toLocaleString(),
+                        count: format.number(activeBoard.referenceCount ?? 0),
                       })}
                     </span>
                   )}
@@ -928,7 +929,7 @@ export function RankingsHubClient({
                         </span>
                         <h3 className="font-display text-lg sm:text-xl font-black text-white">
                           {tc("communitySectionTitle", {
-                            count: filteredCommunityEntries.length.toLocaleString(),
+                            count: format.number(filteredCommunityEntries.length),
                           })}
                         </h3>
                         {isLoadingFullBoard && (
@@ -1126,8 +1127,8 @@ export function RankingsHubClient({
                           <div className="space-y-1.5 min-w-0 flex-1 max-w-sm">
                             <span className="block text-xs font-bold text-orange-100 tabular-nums">
                               {tc("showingCount", {
-                                shown: visibleCommunityEntries.length.toLocaleString(),
-                                total: filteredCommunityEntries.length.toLocaleString(),
+                                shown: format.number(visibleCommunityEntries.length),
+                                total: format.number(filteredCommunityEntries.length),
                               })}
                             </span>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -1164,7 +1165,7 @@ export function RankingsHubClient({
                                 className="min-h-10 whitespace-nowrap rounded-xl bg-orange-500 px-4 text-xs font-black text-black hover:bg-orange-400 transition-colors cursor-pointer"
                               >
                                 {tc("showAllWorks", {
-                                  total: filteredCommunityEntries.length.toLocaleString(),
+                                  total: format.number(filteredCommunityEntries.length),
                                 })}
                               </button>
                             </div>
@@ -1187,7 +1188,7 @@ export function RankingsHubClient({
                         </span>
                         <h3 className="font-display text-lg sm:text-xl font-black text-slate-100">
                           {tc("imdbSectionTitle", {
-                            count: filteredImdbEntries.length.toLocaleString(),
+                            count: format.number(filteredImdbEntries.length),
                           })}
                         </h3>
                         {isLoadingFullBoard && (
@@ -1266,7 +1267,7 @@ export function RankingsHubClient({
                                   {tc("imdbBadge", { score: score10.toFixed(1) })}
                                 </span>
                                 <span className="font-mono text-[11px] font-semibold text-slate-400">
-                                  {tc("imdbVotes", { count: imdbVotes.toLocaleString() })}
+                                  {tc("imdbVotes", { count: format.number(imdbVotes) })}
                                 </span>
                               </div>
                               <span
@@ -1287,8 +1288,8 @@ export function RankingsHubClient({
                       <div className="space-y-1.5 min-w-0 flex-1 max-w-sm">
                         <span className="block text-xs font-bold text-slate-200 tabular-nums">
                           {tc("showingCount", {
-                            shown: visibleImdbEntries.length.toLocaleString(),
-                            total: filteredImdbEntries.length.toLocaleString(),
+                            shown: format.number(visibleImdbEntries.length),
+                            total: format.number(filteredImdbEntries.length),
                           })}
                         </span>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -1320,7 +1321,7 @@ export function RankingsHubClient({
                             className="min-h-10 whitespace-nowrap rounded-xl bg-[#f5c518] px-4 text-xs font-black text-black hover:brightness-110 transition-all cursor-pointer"
                           >
                             {tc("showAllWorks", {
-                              total: filteredImdbEntries.length.toLocaleString(),
+                              total: format.number(filteredImdbEntries.length),
                             })}
                           </button>
                         </div>
