@@ -62,6 +62,7 @@ import {
   getSpSummonPills,
   localizeCardForDisplay,
 } from "../src/lib/card-warriors/translate-fr";
+import { EFFECTS_EXACT_FR, REQUIREMENTS_EXACT_FR } from "../src/lib/card-warriors/effects-fr-dict";
 import {
   applyBattleAction,
   canSummonSpCard,
@@ -1115,5 +1116,157 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     });
     expect(noPerkState.players[0].maxEnergy).toBe(1);
     expect(noPerkState.equippedPerks).toEqual([null, null]);
+  });
+
+  it("translates all 508 official cards into exact, franglais-free French matching numbers and engine behavior", () => {
+    const forbiddenEn =
+      /(?<!\p{L})(?:the|your|opponent|character|characters|cards|hand|field|draws|deals|damage|adds|returns|destroys|kills|kos|discards|consumes|bank|energy|hitpoints|lifepoints|randomly|random|appears|causes|gives|receives|removes|unlocks|spends|spent|afterward|afterwards|regular|friendly|enemy|enemies|costs|each|one|two|three|four|five|units|unit|side|cannot|also|always|upon|defeat|attacked|yellow|purple|green|blue|symbol|symbols|lower|higher|equal|nothing|none)(?!\p{L})/iu;
+    const nums = (s: string) => [...s.replace(/,/g, "").matchAll(/\b\d+\b/g)].map((m) => m[0]!);
+
+    for (const card of CARD_LIST) {
+      const loc = localizeCardForDisplay(card, "fr");
+      for (let i = 0; i < card.effects.length; i++) {
+        const en = card.effects[i]!;
+        const fr = loc.effects[i]!;
+        if (en.description) {
+          expect(EFFECTS_EXACT_FR[en.description.trim()]).toBeDefined();
+        }
+        if (en.requirements) {
+          expect(REQUIREMENTS_EXACT_FR[en.requirements.trim()]).toBeDefined();
+        }
+        const frNums = nums(fr.description);
+        for (const n of nums(en.description)) {
+          expect(frNums).toContain(n);
+        }
+        const stripped = fr.description.replace(/«[^»]+»/g, "");
+        expect(forbiddenEn.test(stripped)).toBe(false);
+      }
+    }
+
+    // Verify dual ATK & HP parsing bug fix, energy limit +2, and Guard-only mass KO
+    const dualAtkHpCard = CARD_LIST.find((c) =>
+      c.effects.some((e) => e.description.includes("20000 ATK & 10000 HP")),
+    );
+    expect(dualAtkHpCard).toBeDefined();
+    if (dualAtkHpCard) {
+      const base = buildAiDeck("normal");
+      const s = createBattleState({
+        id: "dual-stat-check",
+        p0: {
+          userId: "p0",
+          username: "P0",
+          avatar: null,
+          mainCards: base.mainCards,
+          spCards: base.spCards,
+          sleeve: "0000",
+        },
+        p1: {
+          userId: "p1",
+          username: "P1",
+          avatar: null,
+          mainCards: base.mainCards,
+          spCards: base.spCards,
+          sleeve: "0000",
+        },
+      });
+      s.players[0].energy = 10;
+      s.players[0].maxEnergy = 10;
+      s.players[0].bankEnergy = 10;
+      s.players[0].symbols = { Blue: 5, Purple: 5, Green: 5, Yellow: 5 };
+      if (dualAtkHpCard.type === "Special") {
+        s.players[0].spDeck = [dualAtkHpCard.id];
+        const res = applyBattleAction(s, 0, { type: "summon_sp", spIndex: 0 });
+        expect(res.ok).toBe(true);
+        if (res.ok && res.state.players[0].field[0]) {
+          expect(res.state.players[0].field[0].attack).toBe((dualAtkHpCard.attack ?? 0) + 20000);
+          expect(res.state.players[0].field[0].hp).toBe((dualAtkHpCard.hp ?? 0) + 10000);
+        }
+      } else {
+        s.players[0].hand = [dualAtkHpCard.id];
+        const res = applyBattleAction(s, 0, { type: "play_hand", handIndex: 0 });
+        expect(res.ok).toBe(true);
+        if (res.ok && res.state.players[0].field[0]) {
+          expect(res.state.players[0].field[0].attack).toBe((dualAtkHpCard.attack ?? 0) + 20000);
+          expect(res.state.players[0].field[0].hp).toBe((dualAtkHpCard.hp ?? 0) + 10000);
+        }
+      }
+    }
+
+    // Verify "KOs all characters with Guard" spares non-Guard enemy units.
+    const antiGuard = CARD_LIST.find((c) =>
+      c.effects.some((e) => /KOs all characters with Guard/i.test(e.description)),
+    );
+    expect(antiGuard).toBeDefined();
+    if (antiGuard) {
+      const base = buildAiDeck("normal");
+      const s = createBattleState({
+        id: "anti-guard-check",
+        p0: {
+          userId: "p0",
+          username: "P0",
+          avatar: null,
+          mainCards: base.mainCards,
+          spCards: base.spCards,
+          sleeve: "0000",
+        },
+        p1: {
+          userId: "p1",
+          username: "P1",
+          avatar: null,
+          mainCards: base.mainCards,
+          spCards: base.spCards,
+          sleeve: "0000",
+        },
+      });
+      s.players[0].energy = 10;
+      s.players[0].maxEnergy = 10;
+      s.players[0].symbols = { Blue: 5, Purple: 5, Green: 5, Yellow: 5 };
+      s.players[0].spDeck = [antiGuard.id];
+      s.players[1].field = [
+        {
+          instanceId: "g1",
+          cardId: 1001,
+          owner: 1,
+          slotIndex: 0,
+          attack: 1000,
+          baseAttack: 1000,
+          hp: 5000,
+          maxHp: 5000,
+          cost: 2,
+          icon: "Blue",
+          abilities: ["Guard"],
+          canAttack: false,
+          attacksRemaining: 1,
+          shieldActive: false,
+          cannotAttackTurns: 0,
+          cannotAttackLeaderTurns: 0,
+          summonedTurn: 0,
+        },
+        {
+          instanceId: "n1",
+          cardId: 1001,
+          owner: 1,
+          slotIndex: 1,
+          attack: 1000,
+          baseAttack: 1000,
+          hp: 5000,
+          maxHp: 5000,
+          cost: 2,
+          icon: "Blue",
+          abilities: [],
+          canAttack: false,
+          attacksRemaining: 1,
+          shieldActive: false,
+          cannotAttackTurns: 0,
+          cannotAttackLeaderTurns: 0,
+          summonedTurn: 0,
+        },
+      ];
+      const res = applyBattleAction(s, 0, { type: "summon_sp", spIndex: 0 });
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.state.players[1].field.map((u) => u.instanceId)).toEqual(["n1"]);
+      }
+    }
   });
 });

@@ -1098,19 +1098,37 @@ function executeCardEffects(
     for (const effType of eff.types) {
       switch (effType) {
         case "Draw Card": {
-          const n = Math.min(4, extractFirstNumber(eff.description, 1));
-          drawCards(state, playerIdx, n);
-          pushEvent(state, {
-            kind: "effect",
-            vfx: "draw",
-            actor: playerIdx,
-            cardId: card.id,
-            amount: n,
-            summary: `${card.name}: +${n} card(s)`,
-          });
+          let n: number;
+          if (descLower.includes("until you hold as many as your opponent")) {
+            n = Math.max(0, opp.hand.length - p.hand.length);
+          } else if (descLower.includes("as many cards as your opponent")) {
+            n = Math.max(0, opp.hand.length);
+          } else {
+            n = Math.min(4, extractFirstNumber(eff.description, 1));
+          }
+          if (n > 0) {
+            drawCards(state, playerIdx, n);
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "draw",
+              actor: playerIdx,
+              cardId: card.id,
+              amount: n,
+              summary: `${card.name}: +${n} card(s)`,
+            });
+          }
           break;
         }
         case "Deal Damage": {
+          if (descLower.includes("consumes all yellow symbols")) {
+            const consumed = p.symbols.Yellow;
+            p.symbols.Yellow = 0;
+            if (consumed > 0) {
+              const perSym = extractFirstNumber(eff.description, 5000);
+              applyDamageToLeader(state, playerIdx, oppIdx, consumed * perSym);
+            }
+            break;
+          }
           const dmg = extractFirstNumber(eff.description, 2000);
           const actualDmg = dmg < 100 ? dmg * 1000 : dmg;
           if (descLower.includes("both leaders")) {
@@ -1169,7 +1187,11 @@ function executeCardEffects(
         }
         case "Add Hit Points":
         case "Recover Hit Points": {
-          const bonus = extractFirstNumber(eff.description, 2000);
+          // Parse explicit HP value when a card specifies dual ATK & HP (e.g. "20000 ATK & 10000 HP").
+          const hpMatch = eff.description.match(
+            /\+?(\d{3,5})\s*(?:to\s+(?:its\s+own|the)\s+)?(?:HP|Hit\s*Poi(?:nt|tn)s)/i,
+          );
+          const bonus = hpMatch ? Number(hpMatch[1]) : extractFirstNumber(eff.description, 2000);
           const actual = bonus < 100 ? bonus * 1000 : bonus;
           const targets = descLower.includes("all") ? p.field : targetAlly ? [targetAlly] : [];
           for (const u of targets) {
@@ -1205,15 +1227,17 @@ function executeCardEffects(
           break;
         }
         case "Swift Attack": {
-          if (targetAlly) {
-            if (!targetAlly.abilities.includes("Swift")) targetAlly.abilities.push("Swift");
-            targetAlly.canAttack = true;
+          const targets = descLower.includes("all") ? p.field : targetAlly ? [targetAlly] : [];
+          for (const u of targets) {
+            if (!u.abilities.includes("Swift")) u.abilities.push("Swift");
+            u.canAttack = true;
           }
           break;
         }
         case "Guard": {
-          if (targetAlly && !targetAlly.abilities.includes("Guard")) {
-            targetAlly.abilities.push("Guard");
+          const targets = descLower.includes("all") ? p.field : targetAlly ? [targetAlly] : [];
+          for (const u of targets) {
+            if (!u.abilities.includes("Guard")) u.abilities.push("Guard");
           }
           break;
         }
@@ -1237,8 +1261,9 @@ function executeCardEffects(
           break;
         }
         case "Negate Damage": {
-          if (targetAlly) {
-            targetAlly.shieldActive = true;
+          const targets = descLower.includes("all") ? p.field : targetAlly ? [targetAlly] : [];
+          for (const u of targets) {
+            u.shieldActive = true;
           }
           break;
         }
@@ -1258,6 +1283,10 @@ function executeCardEffects(
                 p.field.find((u) => u.instanceId === preferredTargetId) ??
                 [...p.field].sort((a, b) => a.attack - b.attack)[0]!;
               destroyUnit(state, playerIdx, victim.instanceId);
+            }
+          } else if (descLower.includes("all") && descLower.includes("with guard")) {
+            for (const u of opp.field.slice()) {
+              if (u.abilities.includes("Guard")) destroyUnit(state, oppIdx, u.instanceId);
             }
           } else if (descLower.includes("all") && opp.field.length > 0) {
             for (const u of opp.field.slice()) {
@@ -1345,7 +1374,9 @@ function executeCardEffects(
           break;
         }
         case "Add Bank Energy": {
-          const n = Math.min(5, extractFirstNumber(eff.description, 1));
+          const n = descLower.includes("equal to your energy limit")
+            ? p.maxEnergy
+            : Math.min(5, extractFirstNumber(eff.description, 1));
           p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + n);
           pushEvent(state, {
             kind: "effect",
@@ -1368,13 +1399,15 @@ function executeCardEffects(
           break;
         }
         case "Increase Energy Limit": {
-          p.maxEnergy = Math.min(MAX_ENERGY_CAP, p.maxEnergy + 1);
-          p.energy = Math.min(MAX_ENERGY_CAP + MAX_BANK_ENERGY, p.energy + 1);
+          const inc = Math.min(3, extractFirstNumber(eff.description, 1));
+          p.maxEnergy = Math.min(MAX_ENERGY_CAP, p.maxEnergy + inc);
+          p.energy = Math.min(MAX_ENERGY_CAP + MAX_BANK_ENERGY, p.energy + inc);
           pushEvent(state, {
             kind: "effect",
             vfx: "bank_surge",
             actor: playerIdx,
-            summary: "+1 Max Energy",
+            amount: inc,
+            summary: `+${inc} Max Energy`,
           });
           break;
         }
@@ -1413,7 +1446,17 @@ function executeCardEffects(
           break;
         }
         case "Unable To Attack Leader": {
-          if (opp.field.length > 0) {
+          if (descLower.includes("all") && opp.field.length > 0) {
+            for (const u of opp.field) {
+              u.cannotAttackLeaderTurns = Math.max(u.cannotAttackLeaderTurns, 1);
+            }
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "freeze_lock",
+              actor: playerIdx,
+              summary: `${card.name}: Lock All Leaders`,
+            });
+          } else if (opp.field.length > 0) {
             if (explicitEnemy) {
               resolveSingleEnemyTargetEffect(
                 state,
@@ -1572,6 +1615,9 @@ function executeCardEffects(
               amount: 1,
               summary: `${card.name}: opponent discards 1`,
             });
+          } else if (descLower.includes("all cards in your hand") && p.hand.length > 0) {
+            p.graveyard.push(...p.hand);
+            p.hand = [];
           } else if (descLower.includes("your hand") && p.hand.length > 0) {
             const discarded = p.hand.pop()!;
             p.graveyard.push(discarded);

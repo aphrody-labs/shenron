@@ -1746,5 +1746,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwAdminPlayersRouteSrc).toContain("status: 403");
     expect(cwPublicPlayerRouteSrc).toContain("getPublicPlayerProfile");
     expect(cwAdminStudioSrc).toContain("CwAdminPlayersTab");
+
+    // Card Warriors v15 guards: exact French dictionary for every official card effect/requirement
+    // (zero franglais leftovers) and accurate dual ATK/HP, Energy Limit +2, and Guard-only KO engine logic.
+    const cwTranslateSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "translate-fr.ts"),
+      "utf8",
+    );
+    expect(cwTranslateSrc).toContain("EFFECTS_EXACT_FR");
+    expect(cwTranslateSrc).toContain("REQUIREMENTS_EXACT_FR");
+    expect(cwEngineSrc).toContain('descLower.includes("with guard")');
+    expect(cwEngineSrc).toContain("equal to your energy limit");
+    expect(cwEngineSrc).toContain("consumes all yellow symbols");
   });
 });

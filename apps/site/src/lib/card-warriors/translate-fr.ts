@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { EFFECTS_EXACT_FR, REQUIREMENTS_EXACT_FR } from "./effects-fr-dict";
 import type { AbilityType, CardEffect, CardIcon, CwCard } from "./types";
 
 export interface SymbolRequirementPill {
@@ -582,6 +583,9 @@ export function translateRequirements(req: string, locale: string): string {
   if (!req || req.toLowerCase() === "none") return "";
   if (locale !== "fr") return req;
 
+  const exact = REQUIREMENTS_EXACT_FR[req.trim()];
+  if (exact !== undefined) return exact;
+
   const lower = req.toLowerCase();
   const parts: string[] = [];
 
@@ -631,7 +635,10 @@ export function translateRequirements(req: string, locale: string): string {
 
 export function translateEffectDescription(desc: string, locale: string): string {
   if (!desc || locale !== "fr") return desc;
-  let out = translateCardName(desc, "fr");
+  const trimmed = desc.trim();
+  const exact = EFFECTS_EXACT_FR[trimmed];
+  if (exact !== undefined) return exact;
+  let out = translateCardName(trimmed, "fr");
   for (const [re, rep] of EFFECT_REPLACEMENTS) {
     out = out.replace(re, rep);
   }
