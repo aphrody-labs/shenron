@@ -18183,6 +18183,157 @@
           "cta": "Se connecter"
         }
       }
+    },
+    "btnCopyCode": "Copier le code",
+    "cardNumberChip": "N° {num}",
+    "errPvpInvalidDeck": "L'un des deux decks n'est plus valide ou contient une carte manquante.",
+    "errPvpRateLimited": "Trop d'actions envoyées trop vite. Patiente un instant.",
+    "errPvpStaleAction": "L'état du combat a évolué. Synchronisation en cours...",
+    "errPvpChatRateLimited": "Trop de messages envoyés en peu de temps. Patiente quelques secondes.",
+    "pvpAfkStrikeBadge": "AFK {mine}/{max} · Adv. {opp}/{max}",
+    "pvpAutoSkipMeNotice": "Temps écoulé : ton tour a été passé automatiquement (avertissement AFK {strikes}/{max}).",
+    "pvpAutoSkipOppNotice": "Temps écoulé : le tour adverse a été passé automatiquement ({strikes}/{max}).",
+    "pvpOppDisconnectedBanner": "Adversaire déconnecté. Défaite automatique après {seconds}s sans réponse.",
+    "soloDailyCapToast": "Plafond quotidien de récompenses solo atteint (match comptabilisé sans Zénis).",
+    "soloTooShortToast": "Combat trop court pour valider la récompense anti-triche.",
+    "gachaFeaturedBannerKicker": "Bannière à la une · {theme}",
+    "gachaActiveBannersTitle": "Portails d'invocation actifs ({count})",
+    "gachaInvokeMultiBtn": "Invocation ×10 · {price} Z",
+    "gachaInvokeFiveBtn": "Invocation ×5 · {price} Z",
+    "adminTriggers": {
+      "none": "Aucun déclencheur",
+      "onDeployment": "À l'arrivée sur le terrain",
+      "onAttack": "À l'attaque",
+      "onKo": "Au K.O.",
+      "atTurnEnd": "En fin de tour",
+      "activate": "Activation manuelle",
+      "passive": "Passif permanent"
+    },
+    "adminCond": {
+      "title": "Conditions d'activation",
+      "hint": "Choisis visuellement les pastilles colorées, l'énergie de Banque ou l'état du terrain.",
+      "symbolsLabel": "Pastilles requises",
+      "mode": {
+        "owned": "Possédées",
+        "consumed": "Consommées"
+      },
+      "decrease": "Retirer une pastille",
+      "increase": "Ajouter une pastille",
+      "bankLabel": "Énergie de Banque min.",
+      "bankPlaceholder": "0 (aucune)",
+      "bankConsume": "Consommer cette énergie de Banque",
+      "bankConsumedWarning": "Attention : combiner consommation de Banque et consommation de pastilles cumule deux coûts.",
+      "toggles": {
+        "yourTurn": "Pendant ton tour",
+        "lastCardInHand": "Dernière carte en main",
+        "fiveUnits": "5 alliés sur le terrain",
+        "friendlyUnit": "Au moins 1 allié présent",
+        "unitsBothSides": "Unités des deux côtés"
+      },
+      "extraLabel": "Condition libre additionnelle (optionnel)",
+      "extraPlaceholder": "Ex. : si un Goku est sur le terrain",
+      "preview": "Aperçu :",
+      "none": "Aucune condition (toujours actif)"
+    },
+    "adminBaseCards": {
+      "tabLabel": "Cartes de base ({count})",
+      "title": "Modifier les cartes officielles (508)",
+      "subtitle": "{count} carte(s) de base modifiée(s) actuellement.",
+      "searchPlaceholder": "Rechercher ID, N° (BS 003), nom...",
+      "allSets": "Tous les sets",
+      "onlyModified": "Modifiées uniquement",
+      "modifiedBadge": "Modifiée",
+      "editTitle": "Édition de la carte {num} (#{id})",
+      "replaceArtLabel": "Remplacer l'illustration officielle (optionnel)",
+      "btnSaveOverride": "Enregistrer la modification",
+      "btnResetOriginal": "Réinitialiser l'original",
+      "savedToast": "Modification enregistrée pour la carte #{id}.",
+      "resetToast": "La carte #{id} a été restaurée à son état d'origine.",
+      "errSave": "Échec de l'enregistrement de la carte de base.",
+      "errReset": "Échec de la réinitialisation."
+    },
+    "adminSettings": {
+      "tabLabel": "Paramètres du jeu",
+      "battleTitle": "Règles de combat & anti-AFK PvP",
+      "economyTitle": "Économie, récompenses & anti-ferme",
+      "packsTitle": "Boosters : prix (%) & taux d'obtention",
+      "packsSubtitle": "Les taux d'obtention sont automatiquement normalisés sur 100% à l'enregistrement.",
+      "packPricePctLabel": "Prix (%)",
+      "btnSave": "Enregistrer les paramètres",
+      "savedToast": "Paramètres du jeu enregistrés et appliqués.",
+      "errSave": "Échec de l'enregistrement des paramètres.",
+      "battle": {
+        "turnSeconds": "Durée d'un tour PvP (s)",
+        "afkStrikesToForfeit": "Avertissements AFK avant forfait",
+        "disconnectSeconds": "Délai déconnexion avant forfait (s)",
+        "openingHandSize": "Cartes en main de départ",
+        "maxHandSize": "Taille max. de la main",
+        "maxEnergy": "Énergie max.",
+        "maxBank": "Banque d'énergie max."
+      },
+      "economy": {
+        "pvpWinZeni": "Récompense victoire PvP (Zénis)",
+        "pvpRagequitCooldownMinutes": "Pénalité ragequit (min)",
+        "starterPacks": "Boosters offerts au départ",
+        "soloRewardPercent": "Multiplicateur récompenses solo (%)",
+        "soloDailyRewardedMatches": "Matchs solo récompensés / jour",
+        "dailyMissionRewardPercent": "Multiplicateur missions quotidiennes (%)",
+        "packPricePercent": "Prix global des boosters (%)"
+      },
+      "forge": {
+        "recycleYield": "Fragments de Ki obtenus au recyclage",
+        "craftCost": "Coût en Fragments de Ki à la fabrication"
+      },
+      "rates": {
+        "normal": "Normal (%)",
+        "rare": "Rare (%)",
+        "superRare": "Super Rare (%)",
+        "legendary": "Légendaire (%)"
+      }
+    },
+    "adminAudio": {
+      "tabLabel": "Sons & Musique",
+      "title": "Studio audio & musique d'arène",
+      "subtitle": "Remplace n'importe quel effet sonore ou la musique par un fichier MP3, OGG, WAV, WebM ou M4A (max 1,5 Mo).",
+      "masterVolume": "Volume principal",
+      "sfxVolume": "Volume des effets sonores",
+      "musicVolume": "Volume de la musique",
+      "btnSaveVolumes": "Enregistrer les volumes",
+      "volumesSavedToast": "Volumes audio enregistrés.",
+      "musicBadge": "Musique",
+      "statusCustom": "Fichier personnalisé ({kb} Ko)",
+      "statusSynth": "Synthétiseur intégré",
+      "btnListen": "Écouter",
+      "btnUpload": "Importer",
+      "btnReset": "Réinitialiser",
+      "uploadedToast": "Audio personnalisé appliqué pour « {slot} ».",
+      "resetToast": "Audio par défaut restauré pour « {slot} ».",
+      "errSave": "Échec de la sauvegarde des volumes.",
+      "errUpload": "Fichier audio invalide ou non pris en charge.",
+      "errTooLarge": "Fichier trop volumineux (max 1,5 Mo).",
+      "errReset": "Échec de la réinitialisation audio.",
+      "slots": {
+        "click": "Clic interface",
+        "card": "Pose / glisser de carte",
+        "turnStartMine": "Début de mon tour",
+        "turnStartOpp": "Début tour adverse",
+        "attack": "Attaque standard",
+        "directAttack": "Attaque directe leader",
+        "ko": "Destruction K.O.",
+        "healBuff": "Soin / bonus de stats",
+        "spSummon": "Invocation SP",
+        "bankRelease": "Libération Banque d'énergie",
+        "packTear": "Ouverture du booster",
+        "legendaryPull": "Tirage Légendaire / Suprêmatique",
+        "victory": "Victoire",
+        "defeat": "Défaite",
+        "draw": "Pioche de carte",
+        "shieldBlock": "Bouclier / Annule dégâts",
+        "pierce": "Frappe perçante",
+        "freezeLock": "Verrouillage / Gel",
+        "bounce": "Renvoi en main",
+        "arenaBgm": "Musique d'arène (boucle)"
+      }
     }
   }
 }

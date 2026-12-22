@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
-import { cardThumbUrl, rarityMeta } from "@/lib/card-warriors/catalog";
+import { cardFullUrl, cardThumbUrl, rarityMeta } from "@/lib/card-warriors/catalog";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import type { CwCard, PackDefinition, PackSize } from "@/lib/card-warriors/types";
 import { CwCardVisual } from "./CwCardVisual";
@@ -36,7 +36,7 @@ export function CwBoosterOpeningModal({
   const [fastMode, setFastMode] = useState(false);
   const [revealed, setRevealed] = useState<boolean[]>(() => pulls.map(() => false));
 
-  // Sync reset when spam-opening a fresh booster inside the same modal!
+  // Sync reset when spam-opening a fresh booster inside the same modal
   const [lastPullSig, setLastPullSig] = useState(() => pulls.map((p) => p.card.id).join(","));
   const currentSig = pulls.map((p) => p.card.id).join(",");
   if (currentSig !== lastPullSig) {
@@ -63,7 +63,7 @@ export function CwBoosterOpeningModal({
       if (fastMode || pulls.length === 1) {
         setRevealed(pulls.map(() => true));
       }
-    }, 480);
+    }, 520);
   };
 
   const revealIndex = (idx: number) => {
@@ -85,12 +85,23 @@ export function CwBoosterOpeningModal({
     setRevealed(pulls.map(() => true));
   };
 
+  const pillarColor =
+    maxRarity >= 5
+      ? "linear-gradient(180deg, rgba(255,78,205,0.95) 0%, rgba(250,204,21,0.85) 55%, rgba(56,189,248,0.4) 100%)"
+      : maxRarity >= 4
+        ? "linear-gradient(180deg, rgba(254,240,138,0.95) 0%, rgba(245,158,11,0.85) 60%, rgba(244,63,94,0.45) 100%)"
+        : maxRarity >= 3
+          ? "linear-gradient(180deg, rgba(125,211,252,0.95) 0%, rgba(56,189,248,0.75) 60%, rgba(168,85,247,0.45) 100%)"
+          : "linear-gradient(180deg, rgba(251,146,60,0.85) 0%, rgba(59,130,246,0.5) 100%)";
+
   const auraGradient =
-    maxRarity >= 4
-      ? "radial-gradient(circle, rgba(250,204,21,0.38) 0%, rgba(244,63,94,0.22) 45%, rgba(9,13,24,0.96) 80%)"
-      : maxRarity >= 3
-        ? "radial-gradient(circle, rgba(56,189,248,0.32) 0%, rgba(168,85,247,0.2) 50%, rgba(9,13,24,0.96) 80%)"
-        : "radial-gradient(circle, rgba(59,130,246,0.2) 0%, rgba(9,13,24,0.96) 75%)";
+    maxRarity >= 5
+      ? "radial-gradient(circle, rgba(255,78,205,0.42) 0%, rgba(250,204,21,0.28) 40%, rgba(9,13,24,0.96) 80%)"
+      : maxRarity >= 4
+        ? "radial-gradient(circle, rgba(250,204,21,0.38) 0%, rgba(244,63,94,0.22) 45%, rgba(9,13,24,0.96) 80%)"
+        : maxRarity >= 3
+          ? "radial-gradient(circle, rgba(56,189,248,0.32) 0%, rgba(168,85,247,0.2) 50%, rgba(9,13,24,0.96) 80%)"
+          : "radial-gradient(circle, rgba(59,130,246,0.2) 0%, rgba(9,13,24,0.96) 75%)";
 
   const canSpamReopen = Boolean(
     onReopen && reopenPrice !== null && currentZeni >= reopenPrice && !reopening,
@@ -99,11 +110,12 @@ export function CwBoosterOpeningModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/92 p-4 backdrop-blur-md">
       <div
-        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border-2 border-amber-400/80 p-6 shadow-2xl"
+        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border-2 border-amber-400/80 p-5 shadow-2xl sm:p-6"
         style={{ background: auraGradient }}
       >
         {stage === "slashing" && (
           <>
+            <div className="cw-gacha-pillar" style={{ background: pillarColor }} />
             <div className="cw-slash-beam" />
             <div className="cw-burst-ring" />
           </>
@@ -134,7 +146,7 @@ export function CwBoosterOpeningModal({
         </div>
 
         {stage !== "revealed" ? (
-          <div className="flex flex-col items-center justify-center py-10">
+          <div className="relative flex flex-col items-center justify-center py-10">
             <button
               type="button"
               disabled={stage === "slashing"}
@@ -143,11 +155,13 @@ export function CwBoosterOpeningModal({
               style={{
                 background: `linear-gradient(155deg, ${pack.accentColor} 0%, #1e293b 52%, #090d16 100%)`,
                 boxShadow:
-                  maxRarity >= 4
-                    ? "0 0 42px rgba(250, 204, 21, 0.8), 0 20px 44px rgba(0, 0, 0, 0.7)"
-                    : maxRarity >= 3
-                      ? "0 0 34px rgba(56, 189, 248, 0.7), 0 20px 44px rgba(0, 0, 0, 0.7)"
-                      : "0 20px 44px rgba(0, 0, 0, 0.65)",
+                  maxRarity >= 5
+                    ? "0 0 56px rgba(255, 78, 205, 0.9), 0 0 32px rgba(250, 204, 21, 0.7), 0 20px 44px rgba(0, 0, 0, 0.75)"
+                    : maxRarity >= 4
+                      ? "0 0 42px rgba(250, 204, 21, 0.8), 0 20px 44px rgba(0, 0, 0, 0.7)"
+                      : maxRarity >= 3
+                        ? "0 0 34px rgba(56, 189, 248, 0.7), 0 20px 44px rgba(0, 0, 0, 0.7)"
+                        : "0 20px 44px rgba(0, 0, 0, 0.65)",
               }}
             >
               <div className="cw-pack-crimp-top" />
@@ -157,12 +171,12 @@ export function CwBoosterOpeningModal({
                 {pack.code}
               </span>
 
-              {/* Illustrated 3-card fan inside the pack */}
+              {/* Illustrated 3-card fan using crisp artwork */}
               <div className="relative z-10 flex items-center justify-center">
                 {pack.coverCardIds.map((cid, idx) => (
                   <img
                     key={cid}
-                    src={cardThumbUrl(cid)}
+                    src={idx === 1 ? cardFullUrl(cid) : cardThumbUrl(cid)}
                     alt=""
                     className={`h-24 w-16 rounded-md border border-black object-cover shadow-lg ${
                       idx === 0
@@ -184,7 +198,7 @@ export function CwBoosterOpeningModal({
                 </div>
               </div>
 
-              <span className="cw-btn-gold relative z-10 px-4 py-1.5 text-[11px]">
+              <span className="cw-gacha-invoke-btn relative z-10 px-4 py-1.5 text-[11px]">
                 {t("boosterClickToTear")}
               </span>
             </button>
@@ -195,8 +209,8 @@ export function CwBoosterOpeningModal({
               <div
                 className="mb-4 rounded-xl border-2 px-4 py-2 text-center text-sm font-black uppercase tracking-wide shadow-lg"
                 style={{
-                  borderColor: rarityMeta(maxRarity as 3 | 4).color,
-                  color: rarityMeta(maxRarity as 3 | 4).color,
+                  borderColor: rarityMeta(maxRarity as 3 | 4 | 5).color,
+                  color: rarityMeta(maxRarity as 3 | 4 | 5).color,
                   background: "rgba(9, 13, 24, 0.92)",
                 }}
               >
@@ -206,11 +220,7 @@ export function CwBoosterOpeningModal({
 
             <div
               className={`grid place-items-center gap-4 ${
-                pulls.length === 1
-                  ? "grid-cols-1"
-                  : pulls.length <= 5
-                    ? "grid-cols-2 sm:grid-cols-5"
-                    : "grid-cols-2 sm:grid-cols-5"
+                pulls.length === 1 ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-5"
               }`}
             >
               {pulls.map((item, idx) => {
@@ -252,7 +262,7 @@ export function CwBoosterOpeningModal({
                         }}
                       >
                         <span className="text-xl font-black text-amber-300">{idx + 1}</span>
-                        <span className="cw-btn-gold mt-2 px-2.5 py-0.5 text-[10px]">
+                        <span className="cw-gacha-invoke-btn mt-2 px-2.5 py-0.5 text-[10px]">
                           {t("boosterFlip")}
                         </span>
                       </button>
@@ -281,7 +291,7 @@ export function CwBoosterOpeningModal({
                   onClick={() => {
                     void onReopen();
                   }}
-                  className="cw-btn-gold px-5 py-2.5 text-xs"
+                  className="cw-gacha-invoke-btn px-5 py-2.5 text-xs"
                 >
                   {reopening
                     ? t("loading")

@@ -22,6 +22,7 @@ import type {
   BattleVfxKind,
   CwCard,
 } from "@/lib/card-warriors/types";
+import { CwAbilityPill } from "./CwAbilityPill";
 import { CwCardVisual } from "./CwCardVisual";
 import { CwSymbolPill } from "./CwSymbolPill";
 
@@ -34,6 +35,12 @@ interface CwBattleArenaProps {
   /** Shows contextual beginner hints (early campaign levels) even outside the tutorial. */
   coachHints?: boolean;
   turnDeadlineAt?: string | null;
+  serverNow?: string | null;
+  turnSeconds?: number;
+  afkStrikes?: [number, number];
+  afkStrikesToForfeit?: number;
+  disconnected?: [boolean, boolean];
+  disconnectSeconds?: number;
   timeoutClaimable?: boolean;
   onClaimTimeout?: () => void;
   onAction: (action: BattleAction) => void;
@@ -169,6 +176,12 @@ export function CwBattleArena({
   isTutorial = false,
   coachHints = false,
   turnDeadlineAt = null,
+  serverNow = null,
+  turnSeconds = 60,
+  afkStrikes,
+  afkStrikesToForfeit = 2,
+  disconnected,
+  disconnectSeconds = 35,
   timeoutClaimable = false,
   onClaimTimeout,
   onAction,
@@ -220,7 +233,39 @@ export function CwBattleArena({
   const [hitFlashId, setHitFlashId] = useState<string | null>(null);
   const [buffFlashId, setBuffFlashId] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [autoSkipNotice, setAutoSkipNotice] = useState<"me" | "opp" | null>(null);
+  const serverOffsetRef = useRef(0);
+  const lastTickSecRef = useRef<number | null>(null);
+  const prevStrikesRef = useRef<[number, number]>([0, 0]);
   const lastSeqRef = useRef(0);
+
+  // Sync clock offset from server timestamp so the countdown ring has zero skew
+  useEffect(() => {
+    if (!serverNow) return;
+    const ms = Date.parse(serverNow);
+    if (Number.isFinite(ms)) {
+      serverOffsetRef.current = ms - Date.now();
+    }
+  }, [serverNow]);
+
+  // Surface a notice whenever the server auto-skips an AFK turn
+  const resolvedStrikes: [number, number] = afkStrikes ?? battle.afkStrikes ?? [0, 0];
+  useEffect(() => {
+    const prev = prevStrikesRef.current;
+    if (resolvedStrikes[viewerIndex] > prev[viewerIndex]) {
+      setAutoSkipNotice("me");
+      const timer = setTimeout(() => setAutoSkipNotice(null), 5000);
+      prevStrikesRef.current = [resolvedStrikes[0], resolvedStrikes[1]];
+      return () => clearTimeout(timer);
+    }
+    if (resolvedStrikes[oppIndex] > prev[oppIndex]) {
+      setAutoSkipNotice("opp");
+      const timer = setTimeout(() => setAutoSkipNotice(null), 5000);
+      prevStrikesRef.current = [resolvedStrikes[0], resolvedStrikes[1]];
+      return () => clearTimeout(timer);
+    }
+    prevStrikesRef.current = [resolvedStrikes[0], resolvedStrikes[1]];
+  }, [resolvedStrikes[0], resolvedStrikes[1], viewerIndex, oppIndex]);
 
   // Stop synthesized Arena BGM cleanly when leaving the arena
   useEffect(() => {
@@ -275,20 +320,27 @@ export function CwBattleArena({
     zoomProfileCard,
   ]);
 
-  // Live 60s PvP turn timer display
+  // Live server-synced PvP turn countdown ring with urgent tick SFX (<= 10s)
   useEffect(() => {
     if (!turnDeadlineAt || battle.phase !== "main") {
       setSecondsLeft(null);
+      lastTickSecRef.current = null;
       return;
     }
+    const deadlineMs = new Date(turnDeadlineAt).getTime();
     const tick = () => {
-      const rem = Math.max(0, Math.ceil((new Date(turnDeadlineAt).getTime() - Date.now()) / 1000));
+      const serverClockNow = Date.now() + serverOffsetRef.current;
+      const rem = Math.max(0, Math.ceil((deadlineMs - serverClockNow) / 1000));
       setSecondsLeft(rem);
+      if (isMyTurn && rem > 0 && rem <= 10 && lastTickSecRef.current !== rem) {
+        lastTickSecRef.current = rem;
+        cwAudio.playTimerTick(rem <= 5);
+      }
     };
     tick();
-    const id = setInterval(tick, 1000);
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [turnDeadlineAt, battle.phase]);
+  }, [turnDeadlineAt, battle.phase, isMyTurn]);
 
   // Trigger dedicated per-effect & signature character VFX + SFX
   useEffect(() => {
@@ -715,6 +767,37 @@ export function CwBattleArena({
           </div>
         )}
 
+        {/* Disconnect & AFK Auto-Skip Notices */}
+        {!readOnly && battle.phase === "main" && disconnected?.[oppIndex] && (
+          <div className="cw-disconnect-banner">
+            <span>{t("pvpOppDisconnectedBanner", { seconds: disconnectSeconds })}</span>
+            {timeoutClaimable && !isMyTurn && onClaimTimeout && (
+              <button
+                type="button"
+                onClick={onClaimTimeout}
+                className="cw-btn-rose px-2.5 py-1 text-[10px]"
+              >
+                {t("btnClaimTimeoutWin")}
+              </button>
+            )}
+          </div>
+        )}
+        {autoSkipNotice && (
+          <div className="cw-autoskip-notice">
+            <span>
+              {autoSkipNotice === "me"
+                ? t("pvpAutoSkipMeNotice", {
+                    strikes: resolvedStrikes[viewerIndex],
+                    max: afkStrikesToForfeit,
+                  })
+                : t("pvpAutoSkipOppNotice", {
+                    strikes: resolvedStrikes[oppIndex],
+                    max: afkStrikesToForfeit,
+                  })}
+            </span>
+          </div>
+        )}
+
         {/* Beginner Coach Banner (guided tutorial + early campaign levels) */}
         {coachActive && coachHidden && battle.phase !== "finished" && (
           <div className="flex justify-end">
@@ -875,18 +958,65 @@ export function CwBattleArena({
                 <BoardProfileCardPreview player={opp} isOpponent onZoom={setZoomProfileCard} />
               </div>
 
-              {/* Turn + Timer + Anti-Ragequit Timeout Claim */}
+              {/* Turn + Circular Countdown Ring + AFK Strikes + Anti-Ragequit Timeout Claim */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded-lg border border-amber-400/50 bg-slate-950/80 px-2 py-1 text-[11px] font-black text-amber-300">
                   {t("hudTurn", { turn: battle.turn })}
                 </span>
-                {secondsLeft !== null && (
-                  <span
-                    className={`rounded-lg px-2 py-1 text-[11px] font-black ${
-                      secondsLeft <= 15 ? "bg-rose-500 text-white" : "bg-slate-950/80 text-sky-300"
-                    }`}
-                  >
-                    {t("hudTimerSeconds", { seconds: secondsLeft })}
+                {secondsLeft !== null &&
+                  (() => {
+                    const totalSec = Math.max(10, turnSeconds);
+                    const ratio = Math.max(0, Math.min(1, secondsLeft / totalSec));
+                    const r = 11;
+                    const circ = 2 * Math.PI * r;
+                    const offset = circ * (1 - ratio);
+                    const urgent = secondsLeft <= 10;
+                    const warn = !urgent && ratio <= 0.5;
+                    const stroke = urgent ? "#fb7185" : warn ? "#fbbf24" : "#38bdf8";
+                    return (
+                      <span
+                        className={`cw-turn-ring-wrap ${
+                          urgent ? "cw-turn-ring-urgent" : warn ? "cw-turn-ring-warn" : ""
+                        }`}
+                      >
+                        <svg
+                          width="28"
+                          height="28"
+                          viewBox="0 0 28 28"
+                          className="cw-turn-ring-svg"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="14"
+                            cy="14"
+                            r={r}
+                            strokeWidth="3"
+                            className="cw-turn-ring-track"
+                          />
+                          <circle
+                            cx="14"
+                            cy="14"
+                            r={r}
+                            strokeWidth="3"
+                            stroke={stroke}
+                            strokeDasharray={circ}
+                            strokeDashoffset={offset}
+                            className="cw-turn-ring-progress"
+                          />
+                        </svg>
+                        <span className="cw-turn-ring-sec text-xs" style={{ color: stroke }}>
+                          {t("hudTimerSeconds", { seconds: secondsLeft })}
+                        </span>
+                      </span>
+                    );
+                  })()}
+                {(resolvedStrikes[viewerIndex] > 0 || resolvedStrikes[oppIndex] > 0) && (
+                  <span className="cw-afk-badge">
+                    {t("pvpAfkStrikeBadge", {
+                      mine: resolvedStrikes[viewerIndex],
+                      opp: resolvedStrikes[oppIndex],
+                      max: afkStrikesToForfeit,
+                    })}
                   </span>
                 )}
                 <span
@@ -1513,13 +1643,8 @@ export function CwBattleArena({
                           <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
                             {`${t("costShort")} ${inspectedCard.cost}`}
                           </span>
-                          {localizedInspected.abilities.map((ab) => (
-                            <span
-                              key={ab}
-                              className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300"
-                            >
-                              {ab}
-                            </span>
+                          {inspectedCard.abilities.map((ab) => (
+                            <CwAbilityPill key={ab} ability={ab} size="xs" />
                           ))}
                         </div>
                       </div>

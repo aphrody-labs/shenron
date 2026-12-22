@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CARD_BY_ID, cardThumbUrl, rarityMeta } from "@/lib/card-warriors/catalog";
+import { DragonBall } from "@aphrody/shenron-ui/toriyama";
+import { cwAudio } from "@/lib/card-warriors/audio";
+import { CARD_BY_ID, cardFullUrl, cardThumbUrl, rarityMeta } from "@/lib/card-warriors/catalog";
 import { getPackEligiblePool, PACK_BY_ID } from "@/lib/card-warriors/packs";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import type {
@@ -34,6 +36,17 @@ interface CwBoosterShopViewProps {
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
+const SEVEN_STARS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+function hexWithAlpha(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return `rgba(250, 204, 21, ${alpha})`;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 function IllustratedPackThumb({
   pack,
   spLabel,
@@ -49,7 +62,7 @@ function IllustratedPackThumb({
 }) {
   return (
     <div
-      className="cw-pack-thumb flex flex-col items-center justify-between p-2"
+      className="cw-pack-thumb flex shrink-0 flex-col items-center justify-between p-2"
       style={{
         background: `linear-gradient(155deg, ${pack.accentColor} 0%, #172033 55%, #080c16 100%)`,
       }}
@@ -77,7 +90,7 @@ function IllustratedPackThumb({
                   onTapCard(cObj);
                 }
               }}
-              className={`h-16 w-11 cursor-pointer rounded border border-black object-cover shadow-md transition hover:scale-115 ${
+              className={`h-16 w-11 cursor-pointer rounded border border-black object-cover shadow-md transition hover:scale-110 ${
                 idx === 0
                   ? "-mr-4 -rotate-12 opacity-85"
                   : idx === 2
@@ -126,6 +139,8 @@ export function CwBoosterShopView({
   const [hoverCard, setHoverCard] = useState<CwCard | null>(null);
   const [pinnedCard, setPinnedCard] = useState<CwCard | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [bannerIndex, setBannerIndex] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
 
   const ownedQtyMap = useMemo(() => {
     const m = new Map<number, number>();
@@ -141,6 +156,21 @@ export function CwBoosterShopView({
   } | null>(null);
 
   const ownedSet = useMemo(() => new Set(inventory.map((r) => r.cardId)), [inventory]);
+
+  const activeQuotes = useMemo(() => quotes.filter((q) => q.availableThisSeason), [quotes]);
+  const vaultedQuotes = useMemo(() => quotes.filter((q) => !q.availableThisSeason), [quotes]);
+
+  // Auto-advance the featured Gacha Banner carousel every 6 seconds
+  useEffect(() => {
+    if (carouselPaused || activeQuotes.length <= 1) return;
+    const id = setInterval(() => {
+      setBannerIndex((prev) => (prev + 1) % activeQuotes.length);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [carouselPaused, activeQuotes.length]);
+
+  const safeBannerIdx = activeQuotes.length > 0 ? bannerIndex % activeQuotes.length : 0;
+  const featuredQuote = activeQuotes[safeBannerIdx] ?? quotes[0] ?? null;
 
   // Live weekly season countdown
   useEffect(() => {
@@ -205,6 +235,7 @@ export function CwBoosterShopView({
           pulls: data.pulledCards,
         });
       } else {
+        cwAudio.playCard();
         onNotify(t("packStoredSealedSuccess"));
       }
       await onRefresh();
@@ -243,9 +274,6 @@ export function CwBoosterShopView({
     }
   };
 
-  const activeQuotes = quotes.filter((q) => q.availableThisSeason);
-  const vaultedQuotes = quotes.filter((q) => !q.availableThisSeason);
-
   const ownedSealedList = quotes.filter((q) => {
     const entry = sealedPacks[q.id];
     return entry && entry.quantity - entry.lockedQuantity > 0;
@@ -261,44 +289,211 @@ export function CwBoosterShopView({
   }, [inspectPoolPack, season, poolRarityFilter]);
 
   return (
-    <div className="space-y-5">
-      {/* Weekly Season Banner */}
-      <div className="cw-panel-accent flex flex-wrap items-center justify-between gap-4 p-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="cw-badge-lime px-3 py-0.5 text-[11px] uppercase">
-              {t("seasonBadge", { num: season.seasonNumber })}
-            </span>
-            <span className="cw-badge-gold px-2.5 py-0.5 text-[11px]">{countdownText}</span>
-          </div>
-          <h2 className="cw-comic-title mt-1.5 text-2xl text-amber-300">
-            {t(`seasonTheme.${season.themeKey}.title`)}
-          </h2>
-          <p className="text-xs text-slate-300">
-            {t("seasonVaultNotice", { vaulted: season.vaultedCardIds.length })}
-          </p>
-        </div>
+    <div className="space-y-5 overflow-x-clip">
+      {/* ANIMATED MOBILE GACHA HERO BANNER CAROUSEL */}
+      {featuredQuote && (
+        <section
+          className="cw-gacha-hero p-4 sm:p-6"
+          onMouseEnter={() => setCarouselPaused(true)}
+          onMouseLeave={() => setCarouselPaused(false)}
+          onFocus={() => setCarouselPaused(true)}
+          onBlur={() => setCarouselPaused(false)}
+        >
+          <div className="cw-gacha-rays" />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setGuideOpen(true)}
-            className="cw-btn-sky px-3.5 py-2 text-xs"
-          >
-            {t("btnGuideInfo")}
-          </button>
-          <div className="rounded-xl border border-amber-400/50 bg-slate-950 px-4 py-2 text-right">
-            <div className="text-[10px] font-bold uppercase text-slate-400">
-              {t("yourZeniLabel")}
+          <div className="relative z-10 grid grid-cols-1 items-center gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]">
+            {/* Left: Season Info, Featured Pack Headline, Format Switcher & Glossy Invoke CTA */}
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="cw-badge-lime px-3 py-0.5 text-[11px] uppercase">
+                  {t("seasonBadge", { num: season.seasonNumber })}
+                </span>
+                <span className="cw-badge-gold px-2.5 py-0.5 text-[11px]">{countdownText}</span>
+                {featuredQuote.flashDiscount && (
+                  <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black uppercase text-white shadow">
+                    {t("flashPromoBadge")}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-widest text-amber-300">
+                  {t("gachaFeaturedBannerKicker", {
+                    theme: t(`seasonTheme.${season.themeKey}.title`),
+                  })}
+                </p>
+                <h2 className="cw-comic-title mt-0.5 text-3xl text-white sm:text-4xl">
+                  {t(`packs.${featuredQuote.id}.name`)}
+                </h2>
+                <p className="mt-1 max-w-xl text-xs text-slate-200 sm:text-sm">
+                  {t(`packs.${featuredQuote.id}.desc`)}
+                </p>
+              </div>
+
+              {/* Rate Pills */}
+              <div className="flex flex-wrap gap-1.5 text-[11px] font-black">
+                <span className="rounded-full border border-[#a6a3cf]/50 bg-slate-950/80 px-2.5 py-0.5 text-[#a6a3cf]">
+                  {`${t("rarity.1")} ${featuredQuote.definition.standardRates.normal}%`}
+                </span>
+                <span className="rounded-full border border-[#e5a076]/50 bg-slate-950/80 px-2.5 py-0.5 text-[#e5a076]">
+                  {`${t("rarity.2")} ${featuredQuote.definition.standardRates.rare}%`}
+                </span>
+                <span className="rounded-full border border-[#9ee8ff]/50 bg-slate-950/80 px-2.5 py-0.5 text-[#9ee8ff]">
+                  {`${t("rarity.3")} ${featuredQuote.definition.standardRates.superRare}%`}
+                </span>
+                <span className="rounded-full border border-[#f2d63a]/70 bg-amber-950/60 px-2.5 py-0.5 text-[#f2d63a]">
+                  {`${t("rarity.4")} ${featuredQuote.definition.standardRates.legendary}%`}
+                </span>
+              </div>
+
+              {/* Wallet + Actions */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={busyPackId !== null}
+                  onClick={() => handleBuy(featuredQuote, true, 10)}
+                  className="cw-gacha-invoke-btn px-5 py-2.5 text-xs sm:text-sm"
+                >
+                  {t("gachaInvokeMultiBtn", {
+                    price: featuredQuote.sizePrices[10].toLocaleString(locale),
+                  })}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyPackId !== null}
+                  onClick={() => handleBuy(featuredQuote, true, 5)}
+                  className="cw-btn-sky px-4 py-2.5 text-xs"
+                >
+                  {t("gachaInvokeFiveBtn", {
+                    price: featuredQuote.sizePrices[5].toLocaleString(locale),
+                  })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cwAudio.playClick();
+                    setPoolRarityFilter("all");
+                    setInspectPoolPack(featuredQuote.definition);
+                  }}
+                  className="cw-btn-ghost px-3.5 py-2.5 text-xs"
+                >
+                  {t("btnViewPackCards", { count: featuredQuote.poolCount })}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <div className="rounded-xl border border-amber-400/50 bg-slate-950/90 px-3.5 py-1.5">
+                    <span className="mr-2 text-[10px] font-bold uppercase text-slate-400">
+                      {t("yourZeniLabel")}
+                    </span>
+                    <span className="text-sm font-black text-amber-300">
+                      {t("zeniAmount", { amount: zeni.toLocaleString(locale) })}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setGuideOpen(true)}
+                    className="cw-btn-ghost px-3 py-1.5 text-[11px]"
+                  >
+                    {t("btnGuideInfo")}
+                  </button>
+                </div>
+
+                {/* Carousel Navigation Controls */}
+                {activeQuotes.length > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label={t("prevPage")}
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setBannerIndex(
+                          (prev) => (prev - 1 + activeQuotes.length) % activeQuotes.length,
+                        );
+                      }}
+                      className="cw-btn-ghost h-8 w-8 rounded-full p-0 text-xs"
+                    >
+                      {"‹"}
+                    </button>
+                    <div className="flex items-center gap-1">
+                      {activeQuotes.map((q, idx) => (
+                        <button
+                          key={`dot-${q.id}`}
+                          type="button"
+                          aria-label={t(`packs.${q.id}.name`)}
+                          onClick={() => {
+                            cwAudio.playClick();
+                            setBannerIndex(idx);
+                          }}
+                          className={`cw-gacha-dot ${idx === safeBannerIdx ? "cw-gacha-dot-active" : ""}`}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={t("nextPage")}
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setBannerIndex((prev) => (prev + 1) % activeQuotes.length);
+                      }}
+                      className="cw-btn-ghost h-8 w-8 rounded-full p-0 text-xs"
+                    >
+                      {"›"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="text-xl font-black text-amber-300">
-              {t("zeniAmount", { amount: zeni.toLocaleString(locale) })}
+
+            {/* Right: 7 Orbiting Dragon Balls + Floating Official Card Artworks */}
+            <div className="cw-gacha-orbit-stage">
+              <div className="cw-gacha-orbit-ring" aria-hidden="true">
+                {SEVEN_STARS.map((stars, idx) => {
+                  const angle = (idx * 360) / SEVEN_STARS.length;
+                  return (
+                    <div
+                      key={stars}
+                      className="cw-gacha-orbit-ball"
+                      style={{
+                        transform: `rotate(${angle}deg) translate(124px) rotate(${-angle}deg) translate(-11px, -11px)`,
+                      }}
+                    >
+                      <DragonBall stars={stars} size={22} decorative />
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="cw-gacha-hero-art-wrap">
+                {featuredQuote.definition.coverCardIds.map((cid, idx) => {
+                  const cObj = CARD_BY_ID.get(cid);
+                  const isMain = idx === 1;
+                  return (
+                    <img
+                      key={`${featuredQuote.id}-hero-${cid}`}
+                      src={isMain ? cardFullUrl(cid) : cardThumbUrl(cid)}
+                      alt=""
+                      onMouseEnter={() => cObj && setHoverCard(cObj)}
+                      onMouseLeave={() => setHoverCard(null)}
+                      onClick={() => cObj && setPinnedCard(cObj)}
+                      className={
+                        isMain
+                          ? "cw-gacha-hero-card-main cursor-pointer"
+                          : `cw-gacha-hero-card-side cursor-pointer ${
+                              idx === 0 ? "-mr-8 -rotate-12" : "-ml-8 rotate-12"
+                            }`
+                      }
+                    />
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      )}
 
-      {/* Bitcoin-Style Live Zeni Booster Market Chart */}
+      {/* Full-Width Bitcoin-Style Live Zeni Booster Market Chart */}
       <CwZeniMarketChart zeniIndex={zeniIndex} quotes={quotes} />
 
       {/* Sealed Packs Inventory Banner */}
@@ -335,149 +530,172 @@ export function CwBoosterShopView({
         </div>
       )}
 
-      {/* Active Weekly Season Boosters Grid */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {activeQuotes.map((quote) => {
-          const def = quote.definition;
-          const packSize = selectedSizeOf(quote.id);
-          const displayPrice = quote.sizePrices[packSize];
-          const rates = def.standardRates;
-          const guar = def.guaranteedLastRates;
-          const deltaLabel = quote.deltaPct > 0 ? `+${quote.deltaPct}%` : `${quote.deltaPct}%`;
+      {/* Active Weekly Season Gacha Summon Banners Grid */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h3 className="cw-comic-title text-xl text-amber-300">
+            {t("gachaActiveBannersTitle", { count: activeQuotes.length })}
+          </h3>
+          <span className="text-[11px] font-bold text-slate-300">
+            {t("seasonVaultNotice", { vaulted: season.vaultedCardIds.length })}
+          </span>
+        </div>
 
-          return (
-            <div
-              key={quote.id}
-              className="cw-panel-card flex flex-col justify-between p-4"
-              style={{ borderTopColor: def.accentColor, borderTopWidth: 4 }}
-            >
-              <div className="flex flex-col gap-4 sm:flex-row">
-                {/* Illustrated 3D Foil Pack Thumbnail */}
-                <div className="flex flex-col items-center gap-2">
-                  <IllustratedPackThumb
-                    pack={def}
-                    spLabel={t("spBadge")}
-                    allLabel={t("allSetsShort")}
-                    onHoverCard={setHoverCard}
-                    onTapCard={(c) => setPinnedCard(c)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPoolRarityFilter("all");
-                      setInspectPoolPack(def);
-                    }}
-                    className="cw-btn-ghost w-full px-2 py-1 text-[10px]"
-                  >
-                    {t("btnViewPackCards", { count: quote.poolCount })}
-                  </button>
-                </div>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {activeQuotes.map((quote) => {
+            const def = quote.definition;
+            const packSize = selectedSizeOf(quote.id);
+            const displayPrice = quote.sizePrices[packSize];
+            const rates = def.standardRates;
+            const guar = def.guaranteedLastRates;
+            const deltaLabel = quote.deltaPct > 0 ? `+${quote.deltaPct}%` : `${quote.deltaPct}%`;
+            const cardVars = {
+              "--pack-accent": def.accentColor,
+              "--pack-accent-soft": hexWithAlpha(def.accentColor, 0.28),
+            } as CSSProperties;
 
-                {/* Pack Details, Format Switcher (1 / 5 / 10), Price & Drop Rates */}
-                <div className="min-w-0 flex-1 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="rounded px-1.5 py-0.5 text-[10px] font-black text-slate-950"
-                        style={{ backgroundColor: def.accentColor }}
-                      >
-                        {def.code}
-                      </span>
-                      {quote.flashDiscount && (
-                        <span className="rounded bg-rose-500 px-2 py-0.5 text-[10px] font-black uppercase text-white">
-                          {t("flashPromoBadge")}
-                        </span>
-                      )}
+            return (
+              <div
+                key={quote.id}
+                style={cardVars}
+                className="cw-gacha-pack-card flex flex-col justify-between p-4"
+              >
+                <div className="relative z-10 flex flex-col gap-4 sm:flex-row">
+                  {/* Gacha Banner Art Showcase */}
+                  <div className="flex flex-col items-center gap-2 sm:w-[144px]">
+                    <div className="cw-gacha-banner-art flex h-[176px] w-full items-center justify-center p-2">
+                      <IllustratedPackThumb
+                        pack={def}
+                        spLabel={t("spBadge")}
+                        allLabel={t("allSetsShort")}
+                        onHoverCard={setHoverCard}
+                        onTapCard={(c) => setPinnedCard(c)}
+                      />
                     </div>
-                    <span
-                      className={`rounded px-2 py-0.5 text-xs font-black ${
-                        quote.deltaPct < 0
-                          ? "bg-emerald-500/20 text-emerald-300"
-                          : quote.deltaPct > 0
-                            ? "bg-rose-500/20 text-rose-300"
-                            : "bg-white/10 text-slate-300"
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setPoolRarityFilter("all");
+                        setInspectPoolPack(def);
+                      }}
+                      className="cw-btn-ghost w-full px-2 py-1 text-[10px]"
                     >
-                      {deltaLabel}
-                    </span>
+                      {t("btnViewPackCards", { count: quote.poolCount })}
+                    </button>
                   </div>
 
-                  <div>
-                    <h3 className="text-lg font-black text-white">{t(`packs.${quote.id}.name`)}</h3>
-                    <p className="text-xs text-slate-300">{t(`packs.${quote.id}.desc`)}</p>
-                  </div>
-
-                  {/* Format Selector: 1 Card / Pack 5 / Pack 10 */}
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {([1, 5, 10] as const).map((sz) => (
-                      <button
-                        key={sz}
-                        type="button"
-                        onClick={() => setSizeByPack((prev) => ({ ...prev, [quote.id]: sz }))}
-                        className={`rounded-lg py-1.5 text-[11px] font-black ${
-                          packSize === sz ? "cw-btn-gold" : "cw-btn-ghost"
+                  {/* Pack Details, Format Pills (1 / 5 / 10), Dynamic Price & Drop Rates */}
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="rounded px-2 py-0.5 text-[10px] font-black text-slate-950"
+                          style={{ backgroundColor: def.accentColor }}
+                        >
+                          {def.code}
+                        </span>
+                        {quote.flashDiscount && (
+                          <span className="rounded bg-rose-500 px-2 py-0.5 text-[10px] font-black uppercase text-white">
+                            {t("flashPromoBadge")}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-black ${
+                          quote.deltaPct < 0
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : quote.deltaPct > 0
+                              ? "bg-rose-500/20 text-rose-300"
+                              : "bg-white/10 text-slate-300"
                         }`}
                       >
-                        {t(`packSizeOption.${sz}`)}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Live Dynamic Price */}
-                  <div className="flex items-baseline justify-between rounded-xl bg-slate-950/90 px-3 py-2">
-                    <span className="text-xl font-black text-amber-300">
-                      {t("zeniAmount", { amount: displayPrice.toLocaleString(locale) })}
-                    </span>
-                    <span className="text-[11px] font-bold text-slate-400">
-                      {t(`packSizeHint.${packSize}`)}
-                    </span>
-                  </div>
-
-                  {/* Drop Rates Summary */}
-                  <div className="space-y-1 rounded-xl border border-white/10 bg-slate-950/60 p-2 text-[10px]">
-                    <div className="font-black uppercase text-slate-300">
-                      {t("dropRatesStandard", { count: packSize })}
+                        {deltaLabel}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-4 gap-1 text-center font-bold">
-                      <span className="rounded bg-slate-800 py-0.5 text-[#a6a3cf]">{`${rates.normal}%`}</span>
-                      <span className="rounded bg-slate-800 py-0.5 text-[#e5a076]">{`${rates.rare}%`}</span>
-                      <span className="rounded bg-slate-800 py-0.5 text-[#9ee8ff]">{`${rates.superRare}%`}</span>
-                      <span className="rounded bg-slate-800 py-0.5 text-[#f2d63a]">{`${rates.legendary}%`}</span>
+
+                    <div>
+                      <h3 className="cw-comic-title text-xl text-white">
+                        {t(`packs.${quote.id}.name`)}
+                      </h3>
+                      <p className="text-xs text-slate-300">{t(`packs.${quote.id}.desc`)}</p>
                     </div>
-                    {guar && packSize >= 5 && (
-                      <div className="grid grid-cols-4 gap-1 pt-0.5 text-center font-bold">
-                        <span className="rounded bg-slate-800/70 py-0.5 text-slate-500">{`${guar.normal}%`}</span>
-                        <span className="rounded bg-slate-800 py-0.5 text-[#e5a076]">{`${guar.rare}%`}</span>
-                        <span className="rounded bg-slate-800 py-0.5 text-[#9ee8ff]">{`${guar.superRare}%`}</span>
-                        <span className="rounded bg-slate-800 py-0.5 text-[#f2d63a]">{`${guar.legendary}%`}</span>
+
+                    {/* Format Selector: 1 Card / Pack 5 / Pack 10 */}
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {([1, 5, 10] as const).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => {
+                            cwAudio.playClick();
+                            setSizeByPack((prev) => ({ ...prev, [quote.id]: sz }));
+                          }}
+                          className={`cw-gacha-size-pill py-1.5 text-[11px] ${
+                            packSize === sz ? "cw-gacha-size-pill-active" : ""
+                          }`}
+                        >
+                          {t(`packSizeOption.${sz}`)}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Live Dynamic Price */}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-amber-400/25 bg-slate-950/90 px-3 py-2">
+                      <span className="text-xl font-black text-amber-300">
+                        {t("zeniAmount", { amount: displayPrice.toLocaleString(locale) })}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-400">
+                        {t(`packSizeHint.${packSize}`)}
+                      </span>
+                    </div>
+
+                    {/* Drop Rates Summary */}
+                    <div className="space-y-1 rounded-xl border border-white/10 bg-slate-950/65 p-2 text-[10px]">
+                      <div className="font-black uppercase text-slate-300">
+                        {t("dropRatesStandard", { count: packSize })}
                       </div>
-                    )}
+                      <div className="grid grid-cols-4 gap-1 text-center font-bold">
+                        <span className="rounded bg-slate-800 py-0.5 text-[#a6a3cf]">{`${rates.normal}%`}</span>
+                        <span className="rounded bg-slate-800 py-0.5 text-[#e5a076]">{`${rates.rare}%`}</span>
+                        <span className="rounded bg-slate-800 py-0.5 text-[#9ee8ff]">{`${rates.superRare}%`}</span>
+                        <span className="rounded bg-slate-800 py-0.5 text-[#f2d63a]">{`${rates.legendary}%`}</span>
+                      </div>
+                      {guar && packSize >= 5 && (
+                        <div className="grid grid-cols-4 gap-1 pt-0.5 text-center font-bold">
+                          <span className="rounded bg-slate-800/70 py-0.5 text-slate-500">{`${guar.normal}%`}</span>
+                          <span className="rounded bg-slate-800 py-0.5 text-[#e5a076]">{`${guar.rare}%`}</span>
+                          <span className="rounded bg-slate-800 py-0.5 text-[#9ee8ff]">{`${guar.superRare}%`}</span>
+                          <span className="rounded bg-slate-800 py-0.5 text-[#f2d63a]">{`${guar.legendary}%`}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Buy & Open vs Keep Sealed */}
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busyPackId !== null}
-                  onClick={() => handleBuy(quote, true)}
-                  className="cw-btn-gold py-2.5 text-xs"
-                >
-                  {t("btnBuyAndOpen")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyPackId !== null}
-                  onClick={() => handleBuy(quote, false, 5)}
-                  className="cw-btn-ghost py-2.5 text-xs"
-                >
-                  {t("btnBuySealed")}
-                </button>
+                {/* Glossy Invoke vs Keep Sealed */}
+                <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={busyPackId !== null}
+                    onClick={() => handleBuy(quote, true)}
+                    className="cw-gacha-invoke-btn py-2.5 text-xs"
+                  >
+                    {t("btnBuyAndOpen")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyPackId !== null}
+                    onClick={() => handleBuy(quote, false, 5)}
+                    className="cw-btn-ghost py-2.5 text-xs"
+                  >
+                    {t("btnBuySealed")}
+                  </button>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
       {/* Vaulted / Out-of-Season Boosters Section (Creates Weekly Scarcity) */}
@@ -491,7 +709,7 @@ export function CwBoosterShopView({
             {vaultedQuotes.map((q) => (
               <div
                 key={`vault-${q.id}`}
-                className="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-900/70 p-3 opacity-75"
+                className="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-900/70 p-3 opacity-80"
               >
                 <IllustratedPackThumb
                   pack={q.definition}
@@ -554,7 +772,7 @@ export function CwBoosterShopView({
                 >
                   {t("btnGuideInfo")}
                 </button>
-                {(["all", "4", "3", "2", "1"] as const).map((r) => (
+                {(["all", "5", "4", "3", "2", "1"] as const).map((r) => (
                   <button
                     key={r}
                     type="button"
@@ -623,7 +841,7 @@ export function CwBoosterShopView({
       {/* Effects & Colored Symbols Guide Modal */}
       <CwInfoGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 
-      {/* Enhanced Booster Opening Theatre with Spam Reopen Button */}
+      {/* Enhanced Booster Opening Theatre with Rarity Pillar & Spam Reopen Button */}
       {openingSession && (
         <CwBoosterOpeningModal
           pack={openingSession.pack}

@@ -257,6 +257,57 @@ export function getPackDefinition(packId: string): PackDefinition | undefined {
   return PACK_BY_ID.get(packId as PackId);
 }
 
+const PACK_ORIGINALS = new Map(
+  PACK_DEFINITIONS.map((p) => [
+    p.id,
+    {
+      basePrice: p.basePrice,
+      minPrice: p.minPrice,
+      maxPrice: p.maxPrice,
+      standardRates: { ...p.standardRates },
+      guaranteedLastRates: p.guaranteedLastRates ? { ...p.guaranteedLastRates } : null,
+    },
+  ]),
+);
+
+/**
+ * Applies admin-tunable booster prices (global % and per-pack %) and drop rates in place.
+ * Always recomputed from the original lineup so removing an override restores the defaults.
+ */
+export function applyPackSettings(
+  globalPricePercent: number,
+  overrides: Partial<
+    Record<
+      PackId,
+      {
+        pricePercent?: number;
+        standardRates?: PackDropRates;
+        guaranteedLastRates?: PackDropRates | null;
+      }
+    >
+  >,
+): void {
+  const round100 = (n: number) => Math.max(500, Math.round(n / 100) * 100);
+  for (const pack of PACK_DEFINITIONS) {
+    const orig = PACK_ORIGINALS.get(pack.id);
+    if (!orig) continue;
+    const ov = overrides[pack.id];
+    const factor = (globalPricePercent / 100) * ((ov?.pricePercent ?? 100) / 100);
+    pack.basePrice = round100(orig.basePrice * factor);
+    pack.minPrice = round100(orig.minPrice * factor);
+    pack.maxPrice = round100(orig.maxPrice * factor);
+    pack.standardRates = ov?.standardRates ? { ...ov.standardRates } : { ...orig.standardRates };
+    pack.guaranteedLastRates =
+      ov && "guaranteedLastRates" in ov
+        ? ov.guaranteedLastRates
+          ? { ...ov.guaranteedLastRates }
+          : null
+        : orig.guaranteedLastRates
+          ? { ...orig.guaranteedLastRates }
+          : null;
+  }
+}
+
 /**
  * Strictly 6 rotating booster packs available per weekly season (out of 14 total types):
  * guarantees meaningful seasonal scarcity and drives marketplace + auction trading!
@@ -537,6 +588,7 @@ export function rollBoosterPack(
     [2, []],
     [3, []],
     [4, []],
+    [5, []],
   ]);
   for (const card of eligible) {
     byRarity.get(card.rarity)?.push(card);

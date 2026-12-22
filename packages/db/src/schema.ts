@@ -2097,3 +2097,33 @@ export const cardWarriorsCustomCards = pgTable(
   },
   (t) => [index("cw_custom_cards_exclusive_idx").on(t.isExclusive, t.createdAt)],
 );
+
+export const cardWarriorsSettings = pgTable("card_warriors_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull().default({}),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const cardWarriorsAudioAssets = pgTable("card_warriors_audio_assets", {
+  slot: text("slot").primaryKey(),
+  mime: text("mime").notNull(),
+  data: text("data").notNull(),
+  sizeBytes: integer("size_bytes").notNull().default(0),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const cardWarriorsCardOverrides = pgTable("card_warriors_card_overrides", {
+  cardId: integer("card_id").primaryKey(),
+  patch: jsonb("patch").notNull().default({}),
+  imageData: text("image_data"),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});

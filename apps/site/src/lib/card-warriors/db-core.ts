@@ -331,6 +331,33 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_settings (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_by TEXT,
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_audio_assets (
+        slot TEXT PRIMARY KEY,
+        mime TEXT NOT NULL,
+        data TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        updated_by TEXT,
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_card_overrides (
+        card_id INTEGER PRIMARY KEY,
+        patch JSONB NOT NULL DEFAULT '{}'::jsonb,
+        image_data TEXT,
+        updated_by TEXT,
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
   })().catch((err) => {
     schemaReadyPromise = null;
     throw err;
@@ -740,7 +767,22 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     for (const [cardId, qty] of starter.inventory.entries()) {
       await addCardToInventory(actor.userId, cardId, qty);
     }
-    await addPackToInventory(actor.userId, "standard", 1);
+    const settingsRes = await db
+      .execute(sql`SELECT value FROM public.card_warriors_settings WHERE key = 'game' LIMIT 1`)
+      .catch(() => null);
+    const settingsJson = settingsRes
+      ? parseJson<{ economy?: { starterPacks?: number } }>(
+          rowsOf<{ value: unknown }>(settingsRes)[0]?.value,
+          {},
+        )
+      : {};
+    const starterPacks = Math.max(
+      0,
+      Math.min(10, Math.trunc(Number(settingsJson.economy?.starterPacks ?? 1))),
+    );
+    if (starterPacks > 0) {
+      await addPackToInventory(actor.userId, "standard", starterPacks);
+    }
     const deckId = crypto.randomUUID();
     await db.execute(sql`
       INSERT INTO public.card_warriors_decks (id, user_id, name, main_cards, sp_cards, sleeve, is_active)

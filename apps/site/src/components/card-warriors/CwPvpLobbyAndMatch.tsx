@@ -31,6 +31,7 @@ interface CwPvpLobbyAndMatchProps {
   authenticated: boolean;
   myUserId: string | null;
   pvpCooldownUntil?: string | null;
+  afkStrikesToForfeit?: number;
   decks: CwDeck[];
   inventory: OwnedCardRecord[];
   openRooms: OpenRoomSummary[];
@@ -46,6 +47,7 @@ export function CwPvpLobbyAndMatch({
   authenticated,
   myUserId,
   pvpCooldownUntil = null,
+  afkStrikesToForfeit = 2,
   decks,
   inventory,
   openRooms,
@@ -286,7 +288,9 @@ export function CwPvpLobbyAndMatch({
         onNotify(
           data.error === "exclusive_cards_not_allowed"
             ? t("errExclusiveCardsNotAllowed")
-            : t("errRoomSetupFailed"),
+            : data.error === "host_invalid_deck" || data.error === "guest_invalid_deck"
+              ? t("errPvpInvalidDeck")
+              : t("errRoomSetupFailed"),
           true,
         );
         return;
@@ -317,7 +321,13 @@ export function CwPvpLobbyAndMatch({
           await onRefreshGlobal();
         }
       } else if (data.error) {
-        onNotify(t("errBattleActionInvalid"), true);
+        const msgKey =
+          data.error === "rate_limited"
+            ? "errPvpRateLimited"
+            : data.error === "stale_action_sequence"
+              ? "errPvpStaleAction"
+              : "errBattleActionInvalid";
+        onNotify(t(msgKey), true);
         await pollRoom(room.code);
       }
     } finally {
@@ -377,6 +387,8 @@ export function CwPvpLobbyAndMatch({
     });
     if (res.ok) {
       await pollRoom(room.code);
+    } else if (res.status === 429) {
+      onNotify(t("errPvpChatRateLimited"), true);
     }
   };
 
@@ -625,6 +637,12 @@ export function CwPvpLobbyAndMatch({
                 readOnly={!isHost && !isGuest}
                 busy={busy}
                 turnDeadlineAt={room.turnDeadlineAt}
+                serverNow={room.serverNow}
+                turnSeconds={room.turnSeconds}
+                afkStrikes={room.afkStrikes}
+                afkStrikesToForfeit={afkStrikesToForfeit}
+                disconnected={room.disconnected}
+                disconnectSeconds={room.disconnectSeconds}
                 timeoutClaimable={room.timeoutClaimable}
                 onClaimTimeout={handleClaimTimeout}
                 onAction={handleBattleAction}

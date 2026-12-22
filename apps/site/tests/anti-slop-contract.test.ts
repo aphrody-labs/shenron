@@ -1633,5 +1633,40 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwClientSrc).toContain("CwHowToPlayModal");
     expect(cwClientSrc).toContain("CwFirstStepsPanel");
     expect(cwArenaSrc).toContain("tutStepPickTarget");
+
+    // Card Warriors v10 guards: PvP hidden-state redaction, server-authoritative AFK timer,
+    // required expectedActionSeq, signed solo tokens, collector numbers, ability pills,
+    // visual condition builder, and English DragonBall props inside the gacha shop.
+    const cwDbPvpSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "db-pvp.ts"), "utf8");
+    const cwRoomRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "rooms", "[code]", "route.ts"),
+      "utf8",
+    );
+    const cwSoloRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "solo", "route.ts"),
+      "utf8",
+    );
+    const cwCardVisualSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwCardVisual.tsx"),
+      "utf8",
+    );
+    const cwShopSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwBoosterShopView.tsx"),
+      "utf8",
+    );
+    const cwAdminStudioSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CardWarriorsAdminStudio.tsx"),
+      "utf8",
+    );
+    expect(cwDbPvpSrc).toContain("redactBattleForViewer(");
+    expect(cwDbPvpSrc).toContain("resolveExpiredTurn(");
+    expect(cwDbPvpSrc).toContain("syncCustomCardsIntoCatalog()");
+    expect(cwRoomRouteSrc).toContain("missing_action_seq");
+    expect(cwSoloRouteSrc).toContain("verifySoloToken(");
+    expect(cwSoloRouteSrc).toContain("claimSoloMatchNonce(");
+    expect(cwCardVisualSrc).toContain("cardNumberInfo");
+    expect(cwArenaSrc).toContain("CwAbilityPill");
+    expect(cwAdminStudioSrc).toContain("CwConditionBuilder");
+    expect(cwShopSrc).not.toMatch(/<DragonBall\b[^>]*\b(?:etoiles|taille)=/);
   });
 });

@@ -3,11 +3,13 @@ import { describe, expect, it } from "bun:test";
 import {
   analyzeCardTactics,
   analyzeDeckSynergy,
+  applyCardOverrides,
   autoBuildDeckFromCollection,
   buildAiDeck,
   buildStarterGrant,
   CARD_BY_ID,
   CARD_LIST,
+  cardNumberInfo,
   cardThumbUrl,
   countPlayableMainCopies,
   deckHasExclusiveCards,
@@ -20,6 +22,13 @@ import {
   registerCustomCards,
   validateDeck,
 } from "../src/lib/card-warriors/catalog";
+import {
+  AUDIO_SLOTS,
+  audioSlotUrl,
+  DEFAULT_GAME_SETTINGS,
+  sanitizeGameSettings,
+} from "../src/lib/card-warriors/game-settings";
+import { applyGameSettingsRuntime } from "../src/lib/card-warriors/game-settings-runtime";
 import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
 import {
   buildDailyMissionsState,
@@ -767,5 +776,76 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     }
 
     registerCustomCards([]);
+  });
+
+  it("supports v10 collector numbering, official card overrides with clean revert & game settings sanitization", () => {
+    const firstOfficial = CARD_LIST.find((c) => c.type !== "Support")!;
+    const numInfo = cardNumberInfo(firstOfficial);
+    expect(numInfo.set).toBe(firstOfficial.set);
+    expect(numInfo.index).toBeGreaterThanOrEqual(1);
+    expect(numInfo.total).toBeGreaterThanOrEqual(numInfo.index);
+    expect(numInfo.label).toMatch(/^[A-Z0-9]+ \d{3}\/\d{3}$/);
+
+    const origName = firstOfficial.name;
+    const origRarity = firstOfficial.rarity;
+    const origCost = firstOfficial.cost;
+    applyCardOverrides([
+      {
+        cardId: firstOfficial.id,
+        patch: { name: "Goku Test Override", rarity: 5, cost: 2, attack: 11500, hp: 9500 },
+        hasArt: true,
+        updatedAt: "2026-12-22T12:00:00.000Z",
+      },
+    ]);
+    expect(CARD_BY_ID.get(firstOfficial.id)?.name).toBe("Goku Test Override");
+    expect(CARD_BY_ID.get(firstOfficial.id)?.rarity).toBe(5);
+    expect(CARD_BY_ID.get(firstOfficial.id)?.isOverridden).toBe(true);
+    expect(cardThumbUrl(firstOfficial.id)).toContain(
+      `/api/card-warriors/override-art/${firstOfficial.id}`,
+    );
+
+    applyCardOverrides([]);
+    expect(CARD_BY_ID.get(firstOfficial.id)?.name).toBe(origName);
+    expect(CARD_BY_ID.get(firstOfficial.id)?.rarity).toBe(origRarity);
+    expect(CARD_BY_ID.get(firstOfficial.id)?.cost).toBe(origCost);
+    expect(CARD_BY_ID.get(firstOfficial.id)?.isOverridden).toBeFalsy();
+
+    const sanitized = sanitizeGameSettings({
+      battle: { turnSeconds: 999, afkStrikesToForfeit: 0, maxEnergy: 30 },
+      economy: { pvpWinZeni: -50, starterPacks: 99, soloRewardPercent: 150 },
+      packs: {
+        standard: {
+          pricePercent: 120,
+          standardRates: { normal: 50, rare: 30, superRare: 15, legendary: 5 },
+        },
+      },
+      audio: {
+        masterVolume: 2.5,
+        sfxVolume: -1,
+        musicVolume: 0.4,
+        slots: {
+          arenaBgm: { version: 123, mime: "audio/mpeg", sizeBytes: 42000 },
+          attack: { version: 1, mime: "text/html", sizeBytes: 10 },
+        },
+      },
+    });
+    expect(sanitized.battle.turnSeconds).toBe(180);
+    expect(sanitized.battle.afkStrikesToForfeit).toBe(1);
+    expect(sanitized.battle.maxEnergy).toBe(15);
+    expect(sanitized.economy.pvpWinZeni).toBe(0);
+    expect(sanitized.economy.starterPacks).toBe(10);
+    expect(sanitized.economy.soloRewardPercent).toBe(150);
+    expect(sanitized.audio.masterVolume).toBe(1);
+    expect(sanitized.audio.sfxVolume).toBe(0);
+    expect(AUDIO_SLOTS.length).toBe(20);
+    expect(sanitized.audio.slots.arenaBgm).toBeDefined();
+    expect(sanitized.audio.slots.attack).toBeUndefined();
+    expect(audioSlotUrl("arenaBgm", sanitized.audio.slots.arenaBgm!)).toBe(
+      "/api/card-warriors/audio/arenaBgm?v=123",
+    );
+
+    applyGameSettingsRuntime(sanitized);
+    expect(getCraftCost(5)).toBe(DEFAULT_GAME_SETTINGS.economy.craftCost[5]);
+    applyGameSettingsRuntime(DEFAULT_GAME_SETTINGS);
   });
 });

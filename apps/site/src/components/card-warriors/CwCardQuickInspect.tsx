@@ -3,9 +3,15 @@
 
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { analyzeCardTactics, rarityMeta, symbolIconUrl } from "@/lib/card-warriors/catalog";
+import {
+  analyzeCardTactics,
+  cardNumberInfo,
+  rarityMeta,
+  symbolIconUrl,
+} from "@/lib/card-warriors/catalog";
 import { localizeCardForDisplay } from "@/lib/card-warriors/translate-fr";
 import type { CwCard } from "@/lib/card-warriors/types";
+import { CwAbilityPill } from "./CwAbilityPill";
 import { CwCardVisual } from "./CwCardVisual";
 import { CwSymbolPill } from "./CwSymbolPill";
 
@@ -81,6 +87,9 @@ export function CwCardQuickInspect({
             <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
               {`${t("costShort")} ${card.cost}`}
             </span>
+            <span className="rounded bg-white/10 px-1.5 py-0.5 text-slate-200">
+              {t("cardNumberChip", { num: cardNumberInfo(card).label, id: card.id })}
+            </span>
             {card.attack !== null && card.hp !== null && (
               <span className="rounded bg-white/10 px-1.5 py-0.5 text-sky-300">
                 {`${card.attack} / ${card.hp}`}
@@ -99,15 +108,10 @@ export function CwCardQuickInspect({
             )}
           </div>
 
-          {localized.abilities.length > 0 && (
+          {card.abilities.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-0.5">
-              {localized.abilities.map((ab) => (
-                <span
-                  key={ab}
-                  className="rounded border border-sky-400/40 bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-black text-sky-200"
-                >
-                  {ab}
-                </span>
+              {card.abilities.map((ab) => (
+                <CwAbilityPill key={ab} ability={ab} size="sm" />
               ))}
             </div>
           )}

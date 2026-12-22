@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* PvP Arena Turn Countdown Ring, Anti-AFK Badges & Disconnect Indicators */
+
+.cw-turn-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.96));
+  padding: 0.2rem 0.65rem 0.2rem 0.25rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cw-turn-ring-wrap.cw-turn-ring-warn {
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+}
+
+.cw-turn-ring-wrap.cw-turn-ring-urgent {
+  border-color: rgba(244, 63, 94, 0.98);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.65);
+  animation: cw-timer-pulse 0.65s ease-in-out infinite;
+}
+
+.cw-turn-ring-svg {
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+}
+
+.cw-turn-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.cw-turn-ring-progress {
+  fill: none;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 220ms linear,
+    stroke 180ms ease;
+}
+
+.cw-turn-ring-sec {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cw-afk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(251, 146, 60, 0.85);
+  background: rgba(124, 45, 18, 0.85);
+  padding: 0.15rem 0.5rem;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fed7aa;
+}
+
+.cw-disconnect-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid rgba(244, 63, 94, 0.75);
+  background: linear-gradient(90deg, rgba(136, 19, 55, 0.88), rgba(69, 10, 10, 0.92));
+  padding: 0.45rem 0.75rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffe4e6;
+}
+
+.cw-autoskip-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid rgba(251, 191, 36, 0.8);
+  background: rgba(120, 53, 15, 0.85);
+  padding: 0.4rem 0.75rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef3c7;
+}
+
+@keyframes cw-timer-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-turn-ring-wrap.cw-turn-ring-urgent {
+    animation: none;
+  }
+}

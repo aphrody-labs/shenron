@@ -2,10 +2,21 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { CARD_BY_ID, deckHasExclusiveCards } from "./catalog";
+import { CARD_BY_ID, deckHasExclusiveCards, validateDeck } from "./catalog";
 import { computePvpPointDeltas, getCampaignLevel, getTrainingTier } from "./campaign";
 import { syncCustomCardsIntoCatalog } from "./db-extras";
+import { getGameSettings } from "./db-settings";
 import { applyBattleAction, createBattleState } from "./engine";
+import {
+  readAfkStrikes,
+  redactBattleForViewer,
+  resetAfkStrikes,
+  resolveAfkTurn,
+  sanitizeChatMessage,
+  SOLO_LEDGER_PREFIX,
+  takeRateLimitSlot,
+  viewerIndexFor,
+} from "./pvp-guard";
 import {
   creditMemberZeni,
   debitMemberZeni,
@@ -110,9 +121,14 @@ interface RawRoomRow {
   updated_at: string | Date;
 }
 
-const TURN_TIMEOUT_MS = 60_000;
-const DISCONNECT_RAGEQUIT_MS = 35_000;
-const RAGEQUIT_COOLDOWN_MS = 5 * 60_000;
+/** Best-effort per-isolate limiter for battle actions (12 actions per 2 s per user per room). */
+const ACTION_RATE_STORE = new Map<string, number[]>();
+const ACTION_RATE_LIMIT = 12;
+const ACTION_RATE_WINDOW_MS = 2_000;
+const CHAT_RATE_LIMIT = 5;
+const CHAT_RATE_WINDOW_SECONDS = 10;
+/** A heartbeat older than this (capped by the forfeit delay) is surfaced as "disconnected" in the UI. */
+const DISCONNECT_WARN_SECONDS = 12;
 
 async function addSystemMessage(roomCode: string, body: string): Promise<void> {
   await db.execute(sql`
@@ -150,29 +166,44 @@ export async function getRoomMessages(roomCode: string): Promise<RoomChatMessage
   }));
 }
 
-async function hydrateRoom(row: RawRoomRow): Promise<PvpRoomView> {
+async function hydrateRoom(row: RawRoomRow, viewerUserId?: string | null): Promise<PvpRoomView> {
+  const settings = await getGameSettings();
   const messages = await getRoomMessages(row.code);
   let loserEligibleTrophyCards: { cardId: number; quantity: number }[] = [];
-  if (row.status === "trophy_pending" && row.loser_id) {
+  const viewerIsParticipant =
+    Boolean(viewerUserId) && (viewerUserId === row.host_id || viewerUserId === row.guest_id);
+  if (row.status === "trophy_pending" && row.loser_id && viewerIsParticipant) {
     const inv = await getMemberInventory(row.loser_id);
     loserEligibleTrophyCards = inv.cards
       .filter((c) => c.quantity - c.lockedQuantity > 0)
       .map((c) => ({ cardId: c.cardId, quantity: c.quantity - c.lockedQuantity }));
   }
-  const battle = parseJson<BattleState | null>(row.battle_state, null);
+  const rawBattle = parseJson<BattleState | null>(row.battle_state, null);
+  // Hidden information: every outgoing view is redacted for its viewer (never persisted).
+  const battle = rawBattle
+    ? redactBattleForViewer(rawBattle, viewerIndexFor(row.host_id, row.guest_id, viewerUserId))
+    : null;
+  const afkStrikes = rawBattle ? readAfkStrikes(rawBattle) : ([0, 0] as [number, number]);
   const now = Date.now();
   const turnDeadlineMs = row.turn_deadline_at ? new Date(row.turn_deadline_at).getTime() : null;
   const hostSeenMs = row.host_last_seen_at ? new Date(row.host_last_seen_at).getTime() : now;
   const guestSeenMs = row.guest_last_seen_at ? new Date(row.guest_last_seen_at).getTime() : now;
-  const activeSeenMs = battle?.activePlayer === 0 ? hostSeenMs : guestSeenMs;
-  const turnExpired = Boolean(row.status === "playing" && turnDeadlineMs && now > turnDeadlineMs);
+  const activeSeenMs = rawBattle?.activePlayer === 0 ? hostSeenMs : guestSeenMs;
+  const disconnectMs = settings.battle.disconnectSeconds * 1000;
+  const warnMs = Math.min(DISCONNECT_WARN_SECONDS, settings.battle.disconnectSeconds) * 1000;
+  const playing = row.status === "playing";
+  const turnExpired = Boolean(playing && turnDeadlineMs && now > turnDeadlineMs);
   const activeDisconnected = Boolean(
-    row.status === "playing" && now - activeSeenMs > DISCONNECT_RAGEQUIT_MS,
+    playing && turnDeadlineMs && now - activeSeenMs > disconnectMs,
   );
   const timeoutClaimable = turnExpired || activeDisconnected;
   const ragequitDetected = Boolean(
-    battle?.winReason === "ragequit" || battle?.winReason === "timeout",
+    rawBattle?.winReason === "ragequit" || rawBattle?.winReason === "timeout",
   );
+  const disconnected: [boolean, boolean] = [
+    playing && now - hostSeenMs > warnMs,
+    playing && Boolean(row.guest_id) && now - guestSeenMs > warnMs,
+  ];
 
   return {
     code: row.code,
@@ -212,6 +243,11 @@ async function hydrateRoom(row: RawRoomRow): Promise<PvpRoomView> {
     timeoutClaimable,
     ragequitDetected,
     updatedAt: new Date(row.updated_at).toISOString(),
+    serverNow: new Date(now).toISOString(),
+    turnSeconds: settings.battle.turnSeconds,
+    afkStrikes,
+    disconnected,
+    disconnectSeconds: settings.battle.disconnectSeconds,
   };
 }
 
@@ -263,15 +299,110 @@ export async function listOpenPvpRooms(): Promise<
   }));
 }
 
-export async function getPvpRoom(code: string): Promise<PvpRoomView | null> {
-  await ensureCardWarriorsSchema();
-  const clean = code.trim().toUpperCase();
+async function loadRoomRow(code: string): Promise<RawRoomRow | null> {
   const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
+    SELECT * FROM public.card_warriors_rooms WHERE code = ${code} LIMIT 1
   `);
-  const row = rowsOf<RawRoomRow>(res)[0];
+  return rowsOf<RawRoomRow>(res)[0] ?? null;
+}
+
+/**
+ * Atomically claims a room transition (optimistic concurrency on action_seq). The turn deadline
+ * is cleared so concurrent pollers cannot resolve or settle the same room twice.
+ */
+async function claimRoomTransition(code: string, seenSeq: number): Promise<boolean> {
+  const res = await db.execute(sql`
+    UPDATE public.card_warriors_rooms
+    SET action_seq = action_seq + 1,
+        turn_deadline_at = NULL,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE code = ${code} AND action_seq = ${seenSeq} AND status = 'playing'
+    RETURNING action_seq
+  `);
+  return rowsOf(res).length > 0;
+}
+
+/**
+ * Server-authoritative turn timer. When the active player's deadline has expired the server
+ * ends their turn (answering any mandatory target at random) and records an AFK strike; at the
+ * strike limit they forfeit. A stale heartbeat on the active player settles as a disconnect.
+ * Safe to call on every read: only one concurrent caller wins the seq-guarded transition.
+ */
+async function resolveExpiredTurn(row: RawRoomRow): Promise<RawRoomRow> {
+  if (row.status !== "playing" || !row.turn_deadline_at) return row;
+  const battle = parseJson<BattleState | null>(row.battle_state, null);
+  if (!battle || battle.phase !== "main") return row;
+
+  const settings = await getGameSettings();
+  const now = Date.now();
+  const seenSeq = num(row.action_seq, 0);
+  const activeIdx = battle.activePlayer;
+  const activeSeenRaw = activeIdx === 0 ? row.host_last_seen_at : row.guest_last_seen_at;
+  const activeSeenMs = activeSeenRaw ? new Date(activeSeenRaw).getTime() : now;
+  const disconnected = now - activeSeenMs > settings.battle.disconnectSeconds * 1000;
+  const expired = now > new Date(row.turn_deadline_at).getTime();
+  if (!disconnected && !expired) return row;
+
+  if (disconnected) {
+    if (!(await claimRoomTransition(row.code, seenSeq)))
+      return (await loadRoomRow(row.code)) ?? row;
+    const winnerIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
+    await settleFinishedPvpMatch({
+      row,
+      battle: {
+        ...battle,
+        phase: "finished",
+        winner: winnerIdx,
+        winReason: "ragequit",
+        pendingTarget: null,
+        pendingTargetQueue: [],
+      },
+      winnerIdx,
+      isRagequit: true,
+    });
+    return (await loadRoomRow(row.code)) ?? row;
+  }
+
+  const resolved = resolveAfkTurn(battle, {
+    strikesToForfeit: settings.battle.afkStrikesToForfeit,
+  });
+  if (!resolved.ok) return row;
+
+  if (resolved.state.phase === "finished" && resolved.state.winner !== null) {
+    if (!(await claimRoomTransition(row.code, seenSeq)))
+      return (await loadRoomRow(row.code)) ?? row;
+    await settleFinishedPvpMatch({
+      row,
+      battle: resolved.state,
+      winnerIdx: resolved.state.winner,
+      isRagequit: resolved.forfeited,
+    });
+    return (await loadRoomRow(row.code)) ?? row;
+  }
+
+  const nextDeadline = new Date(now + settings.battle.turnSeconds * 1000).toISOString();
+  await db.execute(sql`
+    UPDATE public.card_warriors_rooms
+    SET battle_state = ${JSON.stringify(resolved.state)}::jsonb,
+        turn_deadline_at = ${nextDeadline}::timestamp,
+        action_seq = action_seq + 1,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE code = ${row.code} AND action_seq = ${seenSeq} AND status = 'playing'
+  `);
+  return (await loadRoomRow(row.code)) ?? row;
+}
+
+/** Room view redacted for `viewerUserId` (spectators and internal callers get every hidden zone masked). */
+export async function getPvpRoom(
+  code: string,
+  viewerUserId?: string | null,
+): Promise<PvpRoomView | null> {
+  await ensureCardWarriorsSchema();
+  await syncCustomCardsIntoCatalog().catch(() => {});
+  const clean = code.trim().toUpperCase();
+  const row = await loadRoomRow(clean);
   if (!row) return null;
-  return hydrateRoom(row);
+  return hydrateRoom(await resolveExpiredTurn(row), viewerUserId);
 }
 
 export async function createPvpRoom(params: {
@@ -309,7 +440,7 @@ export async function createPvpRoom(params: {
     )
   `);
   await addSystemMessage(code, `${params.actor.username} a créé le salon (${code}).`);
-  const room = await getPvpRoom(code);
+  const room = await getPvpRoom(code, params.actor.userId);
   return { ok: true, room: room! };
 }
 
@@ -326,7 +457,7 @@ export async function joinPvpRoom(params: {
   const row = rowsOf<RawRoomRow>(res)[0];
   if (!row) return { ok: false, error: "room_not_found" };
   if (row.host_id === params.actor.userId || row.guest_id === params.actor.userId) {
-    return { ok: true, room: await hydrateRoom(row) };
+    return { ok: true, room: await hydrateRoom(row, params.actor.userId) };
   }
   if (row.status !== "waiting" || row.guest_id) {
     return { ok: false, error: "room_full" };
@@ -348,7 +479,7 @@ export async function joinPvpRoom(params: {
     WHERE code = ${clean} AND guest_id IS NULL AND status = 'waiting'
   `);
   await addSystemMessage(clean, `${params.actor.username} a rejoint le duel !`);
-  const updated = await getPvpRoom(clean);
+  const updated = await getPvpRoom(clean, params.actor.userId);
   return { ok: true, room: updated! };
 }
 
@@ -485,7 +616,7 @@ export async function updatePvpRoomSetup(params: {
     }
   }
 
-  const finalRoom = await getPvpRoom(clean);
+  const finalRoom = await getPvpRoom(clean, params.actor.userId);
   return { ok: true, room: finalRoom! };
 }
 
@@ -500,6 +631,25 @@ async function launchPvpMatch(
   const hostDeck = hostDecks.find((d) => d.id === room.host_deck_id) ?? hostDecks[0];
   const guestDeck = guestDecks.find((d) => d.id === room.guest_deck_id) ?? guestDecks[0];
   if (!hostDeck || !guestDeck) return { ok: false, error: "missing_deck" };
+
+  // Ownership can change (trades, sales) after a deck was saved: re-validate both decks now.
+  for (const side of [
+    { deck: hostDeck, userId: hostId, error: "host_invalid_deck" },
+    { deck: guestDeck, userId: guestId, error: "guest_invalid_deck" },
+  ]) {
+    const inv = await getMemberInventory(side.userId);
+    const owned = new Map<number, number>(inv.cards.map((c) => [c.cardId, c.quantity]));
+    if (!validateDeck(side.deck.mainCards, side.deck.spCards, owned).valid) {
+      return { ok: false, error: side.error };
+    }
+    if (
+      !wager.allowExclusiveCards &&
+      deckHasExclusiveCards(side.deck.mainCards, side.deck.spCards)
+    ) {
+      return { ok: false, error: "exclusive_cards_not_allowed" };
+    }
+  }
+  const settings = await getGameSettings();
 
   const hostStaked = parseJson<number[]>(room.host_staked_cards, []);
   const guestStaked = parseJson<number[]>(room.guest_staked_cards, []);
@@ -586,7 +736,8 @@ async function launchPvpMatch(
     },
   });
 
-  const deadline = new Date(Date.now() + TURN_TIMEOUT_MS).toISOString();
+  battle.afkStrikes = [0, 0];
+  const deadline = new Date(Date.now() + settings.battle.turnSeconds * 1000).toISOString();
   await db.execute(sql`
     UPDATE public.card_warriors_rooms
     SET status = 'playing',
@@ -600,7 +751,7 @@ async function launchPvpMatch(
   `);
   await addSystemMessage(
     room.code,
-    "Le combat commence ! Tour limité à 60s (anti-AFK et anti-ragequit actifs).",
+    `Le combat commence ! Tour limité à ${settings.battle.turnSeconds}s (anti-AFK et anti-ragequit actifs).`,
   );
   return { ok: true };
 }
@@ -619,7 +770,8 @@ async function settleFinishedPvpMatch(params: {
   const wager = parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined));
 
   const winnerDiscord = await resolveDiscordIdForUser(winnerId);
-  const baseVictoryZeni = 4_500;
+  const settings = await getGameSettings();
+  const baseVictoryZeni = settings.economy.pvpWinZeni;
   const totalZeniAward = baseVictoryZeni + wager.zeniAmount * 2;
   await creditMemberZeni(winnerId, winnerDiscord, totalZeniAward, `pvp-win:${clean}`);
 
@@ -661,7 +813,10 @@ async function settleFinishedPvpMatch(params: {
     WHERE user_id = ${winnerId}
   `);
 
-  const cooldownIso = isRagequit ? new Date(Date.now() + RAGEQUIT_COOLDOWN_MS).toISOString() : null;
+  const cooldownMinutes = settings.economy.pvpRagequitCooldownMinutes;
+  const cooldownIso = isRagequit
+    ? new Date(Date.now() + cooldownMinutes * 60_000).toISOString()
+    : null;
   await db.execute(sql`
     UPDATE public.card_warriors_profiles
     SET losses = losses + 1,
@@ -690,7 +845,7 @@ async function settleFinishedPvpMatch(params: {
   `);
   const winnerName = battle.players[winnerIdx].username;
   const summary = isRagequit
-    ? `Anti-Ragequit activé : victoire attribuée à ${winnerName} (+${winnerGain} pts, +${totalZeniAward} Zénis) ! Le déserteur perd -${loserLoss} pts et reçoit un délai PvP de 5 min.`
+    ? `Anti-Ragequit activé : victoire attribuée à ${winnerName} (+${winnerGain} pts, +${totalZeniAward} Zénis) ! Le déserteur perd -${loserLoss} pts et reçoit un délai PvP de ${cooldownMinutes} min.`
     : needsWinnerChoice
       ? `Victoire de ${winnerName} (+${winnerGain} pts) ! Le vainqueur peut choisir sa carte trophée.`
       : `Victoire de ${winnerName} (+${winnerGain} pts / -${loserLoss} pts, +${totalZeniAward} Zénis).`;
@@ -701,26 +856,43 @@ export async function performPvpBattleAction(params: {
   actor: CwActor;
   code: string;
   action: BattleAction;
+  /** Required: the room action sequence the client last saw. */
   expectedActionSeq?: number;
 }): Promise<{ ok: true; room: PvpRoomView } | { ok: false; error: string }> {
-  await ensureMemberProfile(params.actor);
+  if (typeof params.expectedActionSeq !== "number" || !Number.isFinite(params.expectedActionSeq)) {
+    return { ok: false, error: "missing_action_seq" };
+  }
   const clean = params.code.trim().toUpperCase();
-  const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
-  `);
-  const row = rowsOf<RawRoomRow>(res)[0];
-  if (!row) return { ok: false, error: "room_not_found" };
+  if (
+    !takeRateLimitSlot(
+      ACTION_RATE_STORE,
+      `${clean}:${params.actor.userId}`,
+      ACTION_RATE_LIMIT,
+      ACTION_RATE_WINDOW_MS,
+      Date.now(),
+    )
+  ) {
+    return { ok: false, error: "rate_limited" };
+  }
+  await syncCustomCardsIntoCatalog().catch(() => {});
+  await ensureMemberProfile(params.actor);
+  const loaded = await loadRoomRow(clean);
+  if (!loaded) return { ok: false, error: "room_not_found" };
+
+  const actorIdx: 0 | 1 | null =
+    loaded.host_id === params.actor.userId ? 0 : loaded.guest_id === params.actor.userId ? 1 : null;
+  if (actorIdx === null) return { ok: false, error: "not_in_room" };
+  if (loaded.status !== "playing") return { ok: false, error: "match_not_active" };
+
+  // The server clock is authoritative: an expired turn is resolved before any late action.
+  const row = await resolveExpiredTurn(loaded);
   if (row.status !== "playing") return { ok: false, error: "match_not_active" };
 
   // Anti-cheat: reject stale / replayed action sequences
   const currentSeq = num(row.action_seq, 0);
-  if (typeof params.expectedActionSeq === "number" && params.expectedActionSeq !== currentSeq) {
+  if (params.expectedActionSeq !== currentSeq) {
     return { ok: false, error: "stale_action_sequence" };
   }
-
-  const actorIdx: 0 | 1 | null =
-    row.host_id === params.actor.userId ? 0 : row.guest_id === params.actor.userId ? 1 : null;
-  if (actorIdx === null) return { ok: false, error: "not_in_room" };
 
   const currentBattle = parseJson<BattleState | null>(row.battle_state, null);
   if (!currentBattle) return { ok: false, error: "missing_battle_state" };
@@ -728,16 +900,18 @@ export async function performPvpBattleAction(params: {
   const applied = applyBattleAction(currentBattle, actorIdx, params.action);
   if (!applied.ok) return { ok: false, error: applied.error };
 
-  const nextBattle = applied.state;
+  const settings = await getGameSettings();
+  // A successful action by the player clears their AFK strikes.
+  const nextBattle = resetAfkStrikes(applied.state, actorIdx);
   const turnChanged = nextBattle.activePlayer !== currentBattle.activePlayer;
   const nextDeadline = turnChanged
-    ? new Date(Date.now() + TURN_TIMEOUT_MS).toISOString()
+    ? new Date(Date.now() + settings.battle.turnSeconds * 1000).toISOString()
     : row.turn_deadline_at
       ? new Date(row.turn_deadline_at).toISOString()
-      : new Date(Date.now() + TURN_TIMEOUT_MS).toISOString();
+      : new Date(Date.now() + settings.battle.turnSeconds * 1000).toISOString();
 
   if (nextBattle.phase !== "finished" || nextBattle.winner === null) {
-    await db.execute(sql`
+    const updated = await db.execute(sql`
       UPDATE public.card_warriors_rooms
       SET battle_state = ${JSON.stringify(nextBattle)}::jsonb,
           turn_deadline_at = ${nextDeadline}::timestamp,
@@ -745,9 +919,11 @@ export async function performPvpBattleAction(params: {
           guest_last_seen_at = CASE WHEN ${actorIdx === 1} THEN CURRENT_TIMESTAMP ELSE guest_last_seen_at END,
           action_seq = action_seq + 1,
           updated_at = CURRENT_TIMESTAMP
-      WHERE code = ${clean}
+      WHERE code = ${clean} AND action_seq = ${currentSeq} AND status = 'playing'
+      RETURNING action_seq
     `);
-    return { ok: true, room: (await getPvpRoom(clean))! };
+    if (rowsOf(updated).length === 0) return { ok: false, error: "stale_action_sequence" };
+    return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
   }
 
   // Flag early forfeit (< turn 3) as anti-ragequit penalty
@@ -756,6 +932,10 @@ export async function performPvpBattleAction(params: {
     nextBattle.winReason = "ragequit";
   }
 
+  // Claim the finish atomically so a concurrent poll cannot settle the same match twice.
+  if (!(await claimRoomTransition(clean, currentSeq))) {
+    return { ok: false, error: "stale_action_sequence" };
+  }
   await settleFinishedPvpMatch({
     row,
     battle: nextBattle,
@@ -763,20 +943,20 @@ export async function performPvpBattleAction(params: {
     isRagequit: isEarlyRagequit,
   });
 
-  return { ok: true, room: (await getPvpRoom(clean))! };
+  return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
 }
 
-/** Anti-cheat / anti-ragequit timeout claim when active opponent stalls >60s or disconnects >35s. */
+/**
+ * Backwards-compatible timeout claim. The server now resolves expired turns and disconnects on its
+ * own (see `resolveExpiredTurn`), so this only triggers that resolution and reports the result.
+ */
 export async function claimPvpTurnTimeout(params: {
   actor: CwActor;
   code: string;
 }): Promise<{ ok: true; room: PvpRoomView } | { ok: false; error: string }> {
   await ensureMemberProfile(params.actor);
   const clean = params.code.trim().toUpperCase();
-  const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
-  `);
-  const row = rowsOf<RawRoomRow>(res)[0];
+  const row = await loadRoomRow(clean);
   if (!row || row.status !== "playing") return { ok: false, error: "match_not_active" };
 
   const actorIdx: 0 | 1 | null =
@@ -787,38 +967,9 @@ export async function claimPvpTurnTimeout(params: {
   if (!battle || battle.phase !== "main") return { ok: false, error: "match_not_active" };
   if (battle.activePlayer === actorIdx) return { ok: false, error: "cannot_claim_own_turn" };
 
-  const now = Date.now();
-  const deadlineMs = row.turn_deadline_at ? new Date(row.turn_deadline_at).getTime() : now + 1000;
-  const oppSeenMs =
-    battle.activePlayer === 0
-      ? row.host_last_seen_at
-        ? new Date(row.host_last_seen_at).getTime()
-        : now
-      : row.guest_last_seen_at
-        ? new Date(row.guest_last_seen_at).getTime()
-        : now;
-
-  const timedOut = now > deadlineMs;
-  const disconnected = now - oppSeenMs > DISCONNECT_RAGEQUIT_MS;
-  if (!timedOut && !disconnected) {
-    return { ok: false, error: "timeout_not_reached" };
-  }
-
-  const finished: BattleState = {
-    ...battle,
-    phase: "finished",
-    winner: actorIdx,
-    winReason: disconnected ? "ragequit" : "timeout",
-  };
-
-  await settleFinishedPvpMatch({
-    row,
-    battle: finished,
-    winnerIdx: actorIdx,
-    isRagequit: true,
-  });
-
-  return { ok: true, room: (await getPvpRoom(clean))! };
+  const resolved = await resolveExpiredTurn(row);
+  if (resolved.status === "playing") return { ok: false, error: "timeout_not_reached" };
+  return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
 }
 
 /** Winner claims 1 card of their choice from the loser's collection in `winner_choice` / `combined` mode. */
@@ -855,7 +1006,7 @@ export async function claimWinnerChoiceTrophy(params: {
     clean,
     `${params.actor.username} a récupéré la carte trophée : ${card?.name ?? `#${cid}`}.`,
   );
-  return { ok: true, room: (await getPvpRoom(clean))! };
+  return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
 }
 
 export async function postRoomChatMessage(params: {
@@ -874,8 +1025,17 @@ export async function postRoomChatMessage(params: {
     return { ok: false, error: "not_in_room" };
   }
 
-  const trimmed = params.body.trim().slice(0, 320);
+  const trimmed = sanitizeChatMessage(params.body);
   if (!trimmed) return { ok: false, error: "empty_message" };
+
+  const recentRes = await db.execute(sql`
+    SELECT COUNT(*)::int AS n FROM public.card_warriors_room_messages
+    WHERE room_code = ${clean} AND sender_id = ${params.actor.userId} AND is_system = FALSE
+      AND created_at > CURRENT_TIMESTAMP - make_interval(secs => ${CHAT_RATE_WINDOW_SECONDS})
+  `);
+  if (num(rowsOf<{ n: number }>(recentRes)[0]?.n, 0) >= CHAT_RATE_LIMIT) {
+    return { ok: false, error: "chat_rate_limited" };
+  }
 
   const id = crypto.randomUUID();
   await db.execute(sql`
@@ -967,6 +1127,19 @@ export async function reportPvpOpponent(params: {
   return { ok: true, reportId };
 }
 
+/** Atomically claims a one-time solo match token nonce (prevents replay farming). */
+export async function claimSoloMatchNonce(userId: string, nonce: string): Promise<boolean> {
+  await ensureCardWarriorsSchema();
+  const codeId = `${SOLO_LEDGER_PREFIX}${nonce.slice(0, 64)}`;
+  const res = await db.execute(sql`
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id, redeem_count)
+    VALUES (${codeId}, ${userId}, 1)
+    ON CONFLICT (code_id, user_id) DO NOTHING
+    RETURNING code_id
+  `);
+  return rowsOf(res).length > 0;
+}
+
 /** Records a Campaign (Levels 1..8) OR 6-Tier Free Training match outcome and awards Zeni + XP + Boss kills. */
 export async function recordSoloMatchResult(params: {
   actor: CwActor;
@@ -980,15 +1153,29 @@ export async function recordSoloMatchResult(params: {
   newBalance: number;
   levelCleared: number;
   defeatedBosses: string[];
+  dailyCapReached: boolean;
 }> {
   const prof = await ensureMemberProfile(params.actor);
+  const settings = await getGameSettings();
   const isTraining = Boolean(params.trainingTier);
   const tier = isTraining ? getTrainingTier(params.trainingTier!) : null;
   const lvl = !isTraining ? getCampaignLevel(params.level ?? 1) : null;
 
+  // Enforce daily rewarded solo match cap configured in Admin Settings
+  const todayRes = await db.execute(sql`
+    SELECT COUNT(*)::int AS n FROM public.card_warriors_promo_redemptions
+    WHERE user_id = ${params.actor.userId}
+      AND code_id LIKE ${`${SOLO_LEDGER_PREFIX}%`}
+      AND redeemed_at >= DATE_TRUNC('day', CURRENT_TIMESTAMP)
+  `);
+  const todayCount = num(rowsOf<{ n: number }>(todayRes)[0]?.n, 0);
+  const dailyCapReached = todayCount > settings.economy.soloDailyRewardedMatches;
+
   const baseZeni = tier ? tier.rewardZeni : (lvl?.rewardZeni ?? 3500);
   const baseXp = tier ? tier.rewardXp : (lvl?.rewardXp ?? 80);
-  const zeniReward = params.won ? baseZeni : Math.round(baseZeni * 0.2);
+  const scale = settings.economy.soloRewardPercent / 100;
+  const rawZeni = params.won ? baseZeni : Math.round(baseZeni * 0.2);
+  const zeniReward = dailyCapReached ? 0 : Math.max(0, Math.round(rawZeni * scale));
   const xpReward = params.won ? baseXp : Math.round(baseXp * 0.25);
 
   const reasonTag = tier
@@ -1029,5 +1216,13 @@ export async function recordSoloMatchResult(params: {
     WHERE user_id = ${params.actor.userId}
   `);
 
-  return { ok: true, zeniReward, xpReward, newBalance, levelCleared: nextCleared, defeatedBosses };
+  return {
+    ok: true,
+    zeniReward,
+    xpReward,
+    newBalance,
+    levelCleared: nextCleared,
+    defeatedBosses,
+    dailyCapReached,
+  };
 }

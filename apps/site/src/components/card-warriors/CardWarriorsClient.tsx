@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,6 +20,7 @@ import {
   type TrainingTierConfig,
 } from "@/lib/card-warriors/campaign";
 import {
+  applyCardOverrides,
   buildStarterGrant,
   CARD_BY_ID,
   CARD_LIST,
@@ -30,6 +31,8 @@ import {
   registerCustomCards,
   validateDeck,
 } from "@/lib/card-warriors/catalog";
+import type { CwGameSettings } from "@/lib/card-warriors/game-settings";
+import { applyGameSettingsRuntime } from "@/lib/card-warriors/game-settings-runtime";
 import { buildDailyMissionsState, type PromoRedeemGrant } from "@/lib/card-warriors/economy-extras";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import {
@@ -47,6 +50,7 @@ import type {
   AiCampaignLevel,
   BattleAction,
   BattleState,
+  CardOverrideRecord,
   CwCard,
   CwDeck,
   CwProfileSummary,
@@ -82,6 +86,8 @@ interface StateResponse {
   };
   decks: CwDeck[];
   customCards?: CwCard[];
+  cardOverrides?: CardOverrideRecord[];
+  settings?: CwGameSettings;
   season: SeasonInfo;
   quotes: DynamicPackQuote[];
   zeniIndex: ZeniMarketIndex;
@@ -173,6 +179,7 @@ export function CardWarriorsClient() {
   const [activeTrainingTier, setActiveTrainingTier] = useState<TrainingTierConfig | null>(null);
   const [soloBattle, setSoloBattle] = useState<BattleState | null>(null);
   const [soloRecorded, setSoloRecorded] = useState(false);
+  const soloTokenRef = useRef<string | null>(null);
 
   const notify = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -186,8 +193,15 @@ export function CardWarriorsClient() {
       const res = await fetch("/api/card-warriors/state", { cache: "no-store" });
       const data = (await res.json()) as StateResponse;
       if (data.ok) {
+        if (Array.isArray(data.cardOverrides)) {
+          applyCardOverrides(data.cardOverrides);
+        }
         if (Array.isArray(data.customCards)) {
           registerCustomCards(data.customCards);
+        }
+        if (data.settings) {
+          applyGameSettingsRuntime(data.settings);
+          cwAudio.configureFromSettings(data.settings.audio);
         }
         setState(data);
       }
@@ -275,34 +289,31 @@ export function CardWarriorsClient() {
     if (!soloBattle || soloBattle.phase !== "finished" || soloRecorded) return;
     setSoloRecorded(true);
     if (!state?.authenticated) return;
+    const token = soloTokenRef.current;
+    if (!token) return;
+    soloTokenRef.current = null;
     const won = soloBattle.winner === 0;
-    const payload = activeTrainingTier
-      ? { trainingTier: activeTrainingTier.id, won }
-      : { level: activeLevel?.level ?? 1, won };
     fetch("/api/card-warriors/solo", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ action: "finish", token, won }),
     })
       .then((r) => r.json())
-      .then((d: { ok: boolean; zeniReward?: number }) => {
-        if (d.ok && d.zeniReward) {
-          notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
-          void refreshState();
-        }
-      })
+      .then(
+        (d: { ok: boolean; zeniReward?: number; dailyCapReached?: boolean; error?: string }) => {
+          if (d.ok && d.dailyCapReached) {
+            notify(t("soloDailyCapToast"));
+            void refreshState();
+          } else if (d.ok && d.zeniReward) {
+            notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
+            void refreshState();
+          } else if (!d.ok && d.error === "match_too_short") {
+            notify(t("soloTooShortToast"), true);
+          }
+        },
+      )
       .catch(() => {});
-  }, [
-    soloBattle,
-    soloRecorded,
-    state?.authenticated,
-    activeLevel?.level,
-    activeTrainingTier,
-    locale,
-    notify,
-    refreshState,
-    t,
-  ]);
+  }, [soloBattle, soloRecorded, state?.authenticated, locale, notify, refreshState, t]);
 
   const profile = state?.profile ?? null;
   const authenticated = Boolean(state?.authenticated);
@@ -412,6 +423,19 @@ export function CardWarriorsClient() {
     setActiveTrainingTier(null);
     setActiveLevel(levelDef);
     setSoloRecorded(false);
+    soloTokenRef.current = null;
+    if (authenticated) {
+      void fetch("/api/card-warriors/solo", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "start", level: levelDef.level }),
+      })
+        .then((r) => r.json())
+        .then((d: { ok: boolean; token?: string }) => {
+          if (d.ok && d.token) soloTokenRef.current = d.token;
+        })
+        .catch(() => {});
+    }
     const fallback = buildStarterGrant();
     const aiDeck = buildCampaignLevelDeck(levelDef);
 
@@ -451,6 +475,19 @@ export function CardWarriorsClient() {
     setActiveLevel(null);
     setActiveTrainingTier(tier);
     setSoloRecorded(false);
+    soloTokenRef.current = null;
+    if (authenticated) {
+      void fetch("/api/card-warriors/solo", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "start", trainingTier: tier.id }),
+      })
+        .then((r) => r.json())
+        .then((d: { ok: boolean; token?: string }) => {
+          if (d.ok && d.token) soloTokenRef.current = d.token;
+        })
+        .catch(() => {});
+    }
     const fallback = buildStarterGrant();
     const aiDeck = buildTrainingTierDeck(tier);
 
@@ -1210,6 +1247,7 @@ export function CardWarriorsClient() {
               authenticated={authenticated}
               myUserId={profile?.userId ?? null}
               pvpCooldownUntil={profile?.pvpCooldownUntil ?? null}
+              afkStrikesToForfeit={state?.settings?.battle.afkStrikesToForfeit ?? 2}
               decks={state?.decks ?? []}
               inventory={state?.inventory.cards ?? []}
               openRooms={state?.openRooms ?? []}

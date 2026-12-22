@@ -5,6 +5,8 @@ import { PageShell } from "@aphrody/shenron-ui/layout/PageShell";
 import { CardWarriorsClient } from "@/components/card-warriors/CardWarriorsClient";
 import { ogMeta } from "@/lib/og";
 import "./card-warriors.css";
+import "./card-warriors-pvp.css";
+import "./card-warriors-shop.css";
 
 export const dynamic = "force-dynamic";
 

@@ -217,3 +217,27 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_custom_cards (
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_by TEXT,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_audio_assets (
+  slot TEXT PRIMARY KEY,
+  mime TEXT NOT NULL,
+  data TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  updated_by TEXT,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_card_overrides (
+  card_id INTEGER PRIMARY KEY,
+  patch JSONB NOT NULL DEFAULT '{}'::jsonb,
+  image_data TEXT,
+  updated_by TEXT,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

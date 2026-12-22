@@ -2,7 +2,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { CARD_BY_ID, registerCustomCards } from "./catalog";
+import { CARD_BY_ID, applyCardOverrides, registerCustomCards } from "./catalog";
 import {
   buildDailyMissionsState,
   buildTenkaichiBracket,
@@ -35,11 +35,14 @@ import {
   unlockUserPacks,
   type CwActor,
 } from "./db-core";
+import { getGameSettings } from "./db-settings";
 import { getCurrentSeasonInfo, getPackDefinition } from "./packs";
 import type {
   AbilityType,
   CardEffect,
   CardIcon,
+  CardOverridePatch,
+  CardOverrideRecord,
   CardPriceStats,
   CardRarity,
   CardType,
@@ -779,10 +782,20 @@ export async function listCustomCards(): Promise<CwCard[]> {
   return rowsOf<CustomCardRow>(res).map(mapCustomCardRow);
 }
 
-/** Loads all admin-created custom cards from DB and synchronizes them into `CARD_BY_ID`. */
+/**
+ * Loads all admin-created custom cards from DB and synchronizes them into `CARD_BY_ID`.
+ * Also applies the official-card overrides and the admin game settings so every server code path
+ * (PvP engine, boosters, forge, state API) sees the exact same rules.
+ */
 export async function syncCustomCardsIntoCatalog(): Promise<CwCard[]> {
   const cards = await listCustomCards();
   registerCustomCards(cards);
+  try {
+    applyCardOverrides(await listCardOverrides());
+  } catch {
+    // overrides table unavailable: official cards stay pristine
+  }
+  await getGameSettings().catch(() => undefined);
   return cards;
 }
 
@@ -825,6 +838,7 @@ export interface CustomCardInput {
   hp?: number | null;
   abilities?: string[];
   effects?: {
+    types?: string[];
     trigger?: string;
     requirements?: string;
     description?: string;
@@ -836,6 +850,15 @@ export interface CustomCardInput {
   isExclusive?: boolean;
   customNote?: string;
   createdBy?: string | null;
+}
+
+function sanitizeEffectTypes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return ["custom"];
+  const cleaned = raw
+    .map((x) => String(x).trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 8);
+  return cleaned.length > 0 ? cleaned : ["custom"];
 }
 
 function sanitizeCustomCardPayload(input: CustomCardInput) {
@@ -870,7 +893,7 @@ function sanitizeCustomCardPayload(input: CustomCardInput) {
         .map((e) => {
           const spec = sanitizeEffectSpec(e?.spec);
           return {
-            types: spec ? [spec.kind] : ["custom"],
+            types: spec ? [spec.kind] : sanitizeEffectTypes(e?.types),
             trigger: (e?.trigger ?? "").trim().slice(0, 80),
             requirements: (e?.requirements ?? "").trim().slice(0, 120),
             description: (e?.description ?? "").trim().slice(0, 420),
@@ -1344,4 +1367,108 @@ export async function redeemPromoCode(
       grantedCardIds: promo.rewardCardIds,
     },
   };
+}
+
+// --- Official card overrides (admins can edit base-game cards: stats, text, effects, art) ---
+
+interface CardOverrideRow {
+  card_id: number;
+  patch: unknown;
+  has_art: boolean;
+  updated_at: string | Date;
+}
+
+export async function listCardOverrides(): Promise<CardOverrideRecord[]> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    SELECT card_id, patch,
+           (image_data IS NOT NULL AND length(image_data) > 0) AS has_art,
+           updated_at
+    FROM public.card_warriors_card_overrides
+    ORDER BY card_id ASC
+  `);
+  return rowsOf<CardOverrideRow>(res).map((r) => ({
+    cardId: Math.trunc(num(r.card_id)),
+    patch: parseJson<CardOverridePatch>(r.patch, {}),
+    hasArt: Boolean(r.has_art),
+    updatedAt: new Date(r.updated_at).toISOString(),
+  }));
+}
+
+export async function saveCardOverrideAdmin(input: {
+  cardId: number;
+  patch: CustomCardInput;
+  imageData?: string | null;
+  clearImage?: boolean;
+  updatedBy: string | null;
+}): Promise<{ ok: true; record: CardOverrideRecord } | { ok: false; error: string }> {
+  await ensureCardWarriorsSchema();
+  const cardId = Math.trunc(input.cardId);
+  const base = CARD_BY_ID.get(cardId);
+  if (!base || cardId >= 90_000 || base.isCustom) return { ok: false, error: "not_official_card" };
+  if (base.type === "Support") return { ok: false, error: "support_not_editable" };
+
+  const s = sanitizeCustomCardPayload({ ...input.patch, imageData: input.imageData ?? null });
+  if (s.name.length < 2) return { ok: false, error: "invalid_name" };
+
+  const patch: CardOverridePatch = {
+    name: s.name,
+    subName: s.subName,
+    groups: s.groups,
+    rarity: s.rarity as CardRarity,
+    cost: s.cost,
+    type: s.cardType,
+    icon: s.icon,
+    attack: s.attack,
+    hp: s.hp,
+    abilities: s.abilities,
+    effects: s.effects,
+    customNote: s.descriptionNote,
+  };
+  const clear = Boolean(input.clearImage);
+  const hasNewArt = s.imageData !== null;
+
+  await db.execute(sql`
+    INSERT INTO public.card_warriors_card_overrides (card_id, patch, image_data, updated_by)
+    VALUES (${cardId}, ${JSON.stringify(patch)}::jsonb, ${clear ? null : s.imageData}, ${input.updatedBy})
+    ON CONFLICT (card_id) DO UPDATE
+      SET patch = EXCLUDED.patch,
+          image_data = CASE
+            WHEN ${clear}::boolean THEN NULL
+            WHEN ${hasNewArt}::boolean THEN EXCLUDED.image_data
+            ELSE public.card_warriors_card_overrides.image_data
+          END,
+          updated_by = EXCLUDED.updated_by,
+          updated_at = CURRENT_TIMESTAMP
+  `);
+
+  const all = await listCardOverrides();
+  applyCardOverrides(all);
+  const record = all.find((r) => r.cardId === cardId);
+  if (!record) return { ok: false, error: "save_failed" };
+  return { ok: true, record };
+}
+
+export async function deleteCardOverrideAdmin(cardId: number): Promise<boolean> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    DELETE FROM public.card_warriors_card_overrides WHERE card_id = ${Math.trunc(cardId)} RETURNING card_id
+  `);
+  const ok = rowsOf<{ card_id: number }>(res).length > 0;
+  applyCardOverrides(await listCardOverrides());
+  return ok;
+}
+
+export async function getCardOverrideArtBinary(
+  cardId: number,
+): Promise<{ mime: string; bytes: Uint8Array } | null> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    SELECT image_data FROM public.card_warriors_card_overrides WHERE card_id = ${Math.trunc(cardId)} LIMIT 1
+  `);
+  const row = rowsOf<{ image_data: string | null }>(res)[0];
+  if (!row?.image_data) return null;
+  const m = DATA_IMAGE_RE.exec(row.image_data);
+  if (!m) return null;
+  return { mime: m[1]!, bytes: new Uint8Array(Buffer.from(m[2]!, "base64")) };
 }

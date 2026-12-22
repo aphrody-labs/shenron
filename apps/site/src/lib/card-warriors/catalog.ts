@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import rawCards from "./cards-raw.json";
-import type { AbilityType, CardIcon, CardRarity, CwCard } from "./types";
+import type { AbilityType, CardIcon, CardOverrideRecord, CardRarity, CwCard } from "./types";
 
 export const OFFICIAL_CARD_LIST: readonly CwCard[] = (rawCards as CwCard[]).map((c) => ({
   ...c,
@@ -17,6 +17,98 @@ const CARD_BY_ID_MUTABLE = new Map<number, CwCard>(
 
 export const CARD_BY_ID: ReadonlyMap<number, CwCard> = CARD_BY_ID_MUTABLE;
 
+/** Pristine snapshot of every official card so admin overrides can always be reverted. */
+const OFFICIAL_ORIGINALS = new Map<number, CwCard>(
+  OFFICIAL_CARD_LIST.map((card) => [card.id, structuredClone(card)]),
+);
+const overriddenOfficialIds = new Set<number>();
+
+/**
+ * Applies admin overrides to the official cards IN PLACE (CARD_LIST / CARD_BY_ID share the same
+ * objects, so boosters, decks, the engine and every view see the edit). Reverts any override that
+ * is no longer present, so deleting an override restores the original card.
+ */
+export function applyCardOverrides(records: readonly CardOverrideRecord[]): void {
+  for (const id of overriddenOfficialIds) {
+    const live = CARD_BY_ID_MUTABLE.get(id);
+    const orig = OFFICIAL_ORIGINALS.get(id);
+    if (!live || !orig) continue;
+    Object.assign(live, structuredClone(orig));
+    delete live.isOverridden;
+    delete live.overrideArtUrl;
+  }
+  overriddenOfficialIds.clear();
+
+  for (const rec of records) {
+    if (rec.cardId >= 90_000 || !OFFICIAL_ORIGINALS.has(rec.cardId)) continue;
+    const card = CARD_BY_ID_MUTABLE.get(rec.cardId);
+    if (!card) continue;
+    const p = rec.patch;
+    if (p.name !== undefined) card.name = p.name;
+    if (p.subName !== undefined) card.subName = p.subName;
+    if (p.groups !== undefined) card.groups = [...p.groups];
+    if (p.rarity !== undefined) card.rarity = p.rarity;
+    if (p.cost !== undefined) card.cost = p.cost;
+    if (p.type !== undefined) card.type = p.type;
+    if (p.icon !== undefined) card.icon = p.icon;
+    if (p.attack !== undefined) card.attack = p.attack;
+    if (p.hp !== undefined) card.hp = p.hp;
+    if (p.abilities !== undefined) card.abilities = [...p.abilities];
+    if (p.effects !== undefined) card.effects = structuredClone(p.effects);
+    if (p.customNote !== undefined) card.customNote = p.customNote;
+    card.isOverridden = true;
+    card.overrideArtUrl = rec.hasArt
+      ? `/api/card-warriors/override-art/${rec.cardId}?v=${Date.parse(rec.updatedAt) || 0}`
+      : null;
+    overriddenOfficialIds.add(rec.cardId);
+  }
+}
+
+interface CardNumberSlot {
+  set: string;
+  index: number;
+  total: number;
+}
+
+function buildNumberMap(cards: readonly CwCard[]): Map<number, CardNumberSlot> {
+  const bySet = new Map<string, CwCard[]>();
+  for (const c of cards) {
+    const list = bySet.get(c.set) ?? [];
+    list.push(c);
+    bySet.set(c.set, list);
+  }
+  const out = new Map<number, CardNumberSlot>();
+  for (const [set, list] of bySet) {
+    const sorted = list.toSorted((a, b) => a.id - b.id);
+    sorted.forEach((c, i) => out.set(c.id, { set, index: i + 1, total: sorted.length }));
+  }
+  return out;
+}
+
+const OFFICIAL_NUMBERS = buildNumberMap(OFFICIAL_CARD_LIST);
+let customNumbers = new Map<number, CardNumberSlot>();
+
+const pad3 = (n: number): string => String(n).padStart(3, "0");
+
+/** Collector number of a card inside its set, e.g. `BS 003/120` (every card is numbered). */
+export function cardNumberInfo(card: CwCard): {
+  set: string;
+  index: number;
+  total: number;
+  label: string;
+} {
+  const slot = OFFICIAL_NUMBERS.get(card.id) ?? customNumbers.get(card.id);
+  if (!slot) {
+    return { set: card.set, index: 0, total: 0, label: `${card.set} #${card.id}` };
+  }
+  return {
+    set: slot.set,
+    index: slot.index,
+    total: slot.total,
+    label: `${slot.set} ${pad3(slot.index)}/${pad3(slot.total)}`,
+  };
+}
+
 let customCardsRegistry: CwCard[] = [];
 
 /**
@@ -30,6 +122,7 @@ export function registerCustomCards(cards: readonly CwCard[]): void {
     if (prev.id >= 90_000) CARD_BY_ID_MUTABLE.delete(prev.id);
   }
   customCardsRegistry = [...cards];
+  customNumbers = buildNumberMap(customCardsRegistry);
   for (const card of customCardsRegistry) {
     CARD_BY_ID_MUTABLE.set(card.id, card);
   }
@@ -86,6 +179,7 @@ export function cardThumbUrl(cardId: number): string {
   if (custom?.isCustom) {
     return custom.imageUrl || `/api/card-warriors/custom-art/${cardId}`;
   }
+  if (custom?.overrideArtUrl) return custom.overrideArtUrl;
   return `/api/card-warriors/art/cards/${cardId}_thumb.webp`;
 }
 
@@ -95,6 +189,7 @@ export function cardFullUrl(cardId: number): string {
   if (custom?.isCustom) {
     return custom.imageUrl || `/api/card-warriors/custom-art/${cardId}`;
   }
+  if (custom?.overrideArtUrl) return custom.overrideArtUrl;
   return `/api/card-warriors/art/cards/${cardId}.png`;
 }
 

@@ -83,6 +83,34 @@ export interface CwCard {
   isExclusive?: boolean;
   /** Optional designer note / lore description for custom exclusive cards. */
   customNote?: string;
+  /** True when an admin overrode this official card (stats / text / art edited in the Studio). */
+  isOverridden?: boolean;
+  /** Admin-uploaded replacement artwork URL for an overridden official card. */
+  overrideArtUrl?: string | null;
+}
+
+/** Editable subset of an official card stored as an admin override. */
+export interface CardOverridePatch {
+  name?: string;
+  subName?: string;
+  groups?: string[];
+  rarity?: CardRarity;
+  cost?: number;
+  type?: CardType;
+  icon?: CardIcon;
+  attack?: number | null;
+  hp?: number | null;
+  abilities?: AbilityType[];
+  effects?: CardEffect[];
+  customNote?: string;
+}
+
+export interface CardOverrideRecord {
+  cardId: number;
+  patch: CardOverridePatch;
+  /** True when the admin uploaded replacement art (served by /api/card-warriors/override-art/<id>). */
+  hasArt: boolean;
+  updatedAt: string;
 }
 
 export type PackId =
@@ -463,6 +491,8 @@ export interface BattleState {
   pendingTarget?: PendingEffectTarget | null;
   /** Additional queued mandatory targets if one card triggers multiple targeted effects. */
   pendingTargetQueue?: PendingEffectTarget[];
+  /** Consecutive server-skipped (AFK) turns per player; reset when that player acts. */
+  afkStrikes?: [number, number];
   events: BattleEvent[];
   nextEventSeq: number;
   nextInstanceSeq: number;
@@ -495,6 +525,16 @@ export interface PvpRoomView {
   timeoutClaimable: boolean;
   ragequitDetected: boolean;
   updatedAt: string;
+  /** Server clock (ISO) at the time the view was built, for skew-free countdowns. */
+  serverNow: string;
+  /** Turn length in seconds enforced by the server. */
+  turnSeconds: number;
+  /** AFK strikes per seat (host, guest). */
+  afkStrikes: [number, number];
+  /** Per seat: heartbeat is stale (opponent or self likely disconnected). */
+  disconnected: [boolean, boolean];
+  /** Seconds without heartbeat after which the active player forfeits. */
+  disconnectSeconds: number;
 }
 
 export type PvpLeagueKey =

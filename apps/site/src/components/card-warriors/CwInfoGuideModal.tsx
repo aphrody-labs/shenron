@@ -3,6 +3,8 @@
 
 import { useTranslations } from "next-intl";
 import { symbolIconUrl } from "@/lib/card-warriors/catalog";
+import type { AbilityType } from "@/lib/card-warriors/types";
+import { CwAbilityPill } from "./CwAbilityPill";
 
 interface CwInfoGuideModalProps {
   open: boolean;
@@ -17,15 +19,47 @@ const SYMBOL_ENTRIES = [
 ] as const;
 
 const ABILITY_ENTRIES = [
-  { key: "guard", accent: "border-sky-400/60 bg-sky-500/15 text-sky-200" },
-  { key: "swift", accent: "border-amber-400/60 bg-amber-500/15 text-amber-200" },
-  { key: "piercing", accent: "border-rose-400/60 bg-rose-500/15 text-rose-200" },
-  { key: "regen", accent: "border-emerald-400/60 bg-emerald-500/15 text-emerald-200" },
-  { key: "negate", accent: "border-cyan-400/60 bg-cyan-500/15 text-cyan-200" },
-  { key: "rush", accent: "border-orange-400/60 bg-orange-500/15 text-orange-200" },
-  { key: "overpower", accent: "border-fuchsia-400/60 bg-fuchsia-500/15 text-fuchsia-200" },
-  { key: "surge", accent: "border-lime-400/60 bg-lime-500/15 text-lime-200" },
-] as const;
+  {
+    key: "guard",
+    ability: "Guard",
+    accent: "border-sky-400/60 bg-sky-500/15 text-sky-200",
+  },
+  {
+    key: "swift",
+    ability: "Swift",
+    accent: "border-amber-400/60 bg-amber-500/15 text-amber-200",
+  },
+  {
+    key: "piercing",
+    ability: "Piercing Strike",
+    accent: "border-rose-400/60 bg-rose-500/15 text-rose-200",
+  },
+  {
+    key: "regen",
+    ability: "Natural Recovery",
+    accent: "border-emerald-400/60 bg-emerald-500/15 text-emerald-200",
+  },
+  {
+    key: "negate",
+    ability: "Negate Damage",
+    accent: "border-cyan-400/60 bg-cyan-500/15 text-cyan-200",
+  },
+  {
+    key: "rush",
+    ability: "Rush",
+    accent: "border-orange-400/60 bg-orange-500/15 text-orange-200",
+  },
+  {
+    key: "overpower",
+    ability: "Overpower",
+    accent: "border-fuchsia-400/60 bg-fuchsia-500/15 text-fuchsia-200",
+  },
+  {
+    key: "surge",
+    ability: "Surge",
+    accent: "border-lime-400/60 bg-lime-500/15 text-lime-200",
+  },
+] as const satisfies readonly { key: string; ability: AbilityType; accent: string }[];
 
 /**
  * Illustrated interactive glossary explaining the 4 Energy Symbols, SP Summon rules,
@@ -94,9 +128,7 @@ export function CwInfoGuideModal({ open, onClose }: CwInfoGuideModalProps) {
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {ABILITY_ENTRIES.map((ab) => (
                 <div key={ab.key} className={`rounded-xl border p-3 ${ab.accent}`}>
-                  <div className="text-xs font-black uppercase text-white">
-                    {t(`guideAbilities.${ab.key}.title`)}
-                  </div>
+                  <CwAbilityPill ability={ab.ability} size="md" />
                   <p className="mt-1 text-[11px] leading-snug text-slate-200">
                     {t(`guideAbilities.${ab.key}.desc`)}
                   </p>

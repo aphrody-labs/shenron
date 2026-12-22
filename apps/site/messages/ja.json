@@ -18183,6 +18183,157 @@
           "cta": "ログイン"
         }
       }
+    },
+    "btnCopyCode": "コードをコピー",
+    "cardNumberChip": "No. {num}",
+    "errPvpInvalidDeck": "いずれかのデッキが無効、またはカードが不足しています。",
+    "errPvpRateLimited": "操作が速すぎます。少し待ってから再試行してください。",
+    "errPvpStaleAction": "盤面が更新されました。同期中...",
+    "errPvpChatRateLimited": "短時間に送信しすぎています。数秒お待ちください。",
+    "pvpAfkStrikeBadge": "AFK {mine}/{max}・相手 {opp}/{max}",
+    "pvpAutoSkipMeNotice": "時間切れ：ターンが自動スキップされました（AFK {strikes}/{max}）。",
+    "pvpAutoSkipOppNotice": "時間切れ：相手のターンが自動スキップされました（{strikes}/{max}）。",
+    "pvpOppDisconnectedBanner": "相手が切断中です。{seconds}秒応答がないと不戦敗になります。",
+    "soloDailyCapToast": "本日のソロ報酬上限に達しました（ゼニーなし）。",
+    "soloTooShortToast": "不正防止のため、短すぎる試合の報酬は無効です。",
+    "gachaFeaturedBannerKicker": "ピックアップ・{theme}",
+    "gachaActiveBannersTitle": "開催中の召喚バナー ({count})",
+    "gachaInvokeMultiBtn": "10連召喚・{price} Z",
+    "gachaInvokeFiveBtn": "5連召喚・{price} Z",
+    "adminTriggers": {
+      "none": "トリガーなし",
+      "onDeployment": "場に出た時",
+      "onAttack": "攻撃時",
+      "onKo": "KO時",
+      "atTurnEnd": "ターン終了時",
+      "activate": "手動発動",
+      "passive": "常時パッシブ"
+    },
+    "adminCond": {
+      "title": "発動条件",
+      "hint": "カラーシンボル・バンクエナジー・盤面条件を視覚的に設定します。",
+      "symbolsLabel": "必要シンボル",
+      "mode": {
+        "owned": "所持",
+        "consumed": "消費"
+      },
+      "decrease": "1つ減らす",
+      "increase": "1つ増やす",
+      "bankLabel": "必要バンクエナジー",
+      "bankPlaceholder": "0（なし）",
+      "bankConsume": "バンクエナジーを消費する",
+      "bankConsumedWarning": "注意：バンク消費とシンボル消費の両方が発生します。",
+      "toggles": {
+        "yourTurn": "自分のターン中",
+        "lastCardInHand": "手札の最後の1枚",
+        "fiveUnits": "場に味方5体",
+        "friendlyUnit": "場に味方1体以上",
+        "unitsBothSides": "両者の場にユニット"
+      },
+      "extraLabel": "追加条件（任意）",
+      "extraPlaceholder": "例：場に悟空がいる時",
+      "preview": "プレビュー：",
+      "none": "条件なし（常時発動）"
+    },
+    "adminBaseCards": {
+      "tabLabel": "ベースカード ({count})",
+      "title": "公式カード編集 (508)",
+      "subtitle": "現在 {count} 枚の公式カードが上書きされています。",
+      "searchPlaceholder": "ID・番号(BS 003)・カード名で検索...",
+      "allSets": "全セット",
+      "onlyModified": "編集済みのみ",
+      "modifiedBadge": "編集済み",
+      "editTitle": "カード {num} (#{id}) を編集",
+      "replaceArtLabel": "公式イラストを差し替え（任意）",
+      "btnSaveOverride": "上書きを保存",
+      "btnResetOriginal": "初期状態に戻す",
+      "savedToast": "カード #{id} の変更を保存しました。",
+      "resetToast": "カード #{id} を元に戻しました。",
+      "errSave": "公式カードの保存に失敗しました。",
+      "errReset": "リセットに失敗しました。"
+    },
+    "adminSettings": {
+      "tabLabel": "ゲーム設定",
+      "battleTitle": "バトルルール・PvP AFK対策",
+      "economyTitle": "経済・報酬・周回対策",
+      "packsTitle": "ブースター：価格(%)・排出率",
+      "packsSubtitle": "排出率は保存時に自動で合計100%に正規化されます。",
+      "packPricePctLabel": "価格 (%)",
+      "btnSave": "設定を保存",
+      "savedToast": "ゲーム設定を保存・適用しました。",
+      "errSave": "設定の保存に失敗しました。",
+      "battle": {
+        "turnSeconds": "PvPターン時間（秒）",
+        "afkStrikesToForfeit": "不戦敗までのAFK回数",
+        "disconnectSeconds": "切断判定時間（秒）",
+        "openingHandSize": "初期手札枚数",
+        "maxHandSize": "最大手札枚数",
+        "maxEnergy": "最大エナジー",
+        "maxBank": "最大バンクエナジー"
+      },
+      "economy": {
+        "pvpWinZeni": "PvP勝利報酬（ゼニー）",
+        "pvpRagequitCooldownMinutes": "切断ペナルティ（分）",
+        "starterPacks": "初期配布パック数",
+        "soloRewardPercent": "ソロ報酬倍率 (%)",
+        "soloDailyRewardedMatches": "1日のソロ報酬上限回数",
+        "dailyMissionRewardPercent": "デイリーミッション倍率 (%)",
+        "packPricePercent": "全体パック価格 (%)"
+      },
+      "forge": {
+        "recycleYield": "分解時の気のかけら獲得量",
+        "craftCost": "作成時の気のかけら消費量"
+      },
+      "rates": {
+        "normal": "ノーマル (%)",
+        "rare": "レア (%)",
+        "superRare": "スーパーレア (%)",
+        "legendary": "レジェンダリー (%)"
+      }
+    },
+    "adminAudio": {
+      "tabLabel": "効果音・BGM",
+      "title": "オーディオ・アリーナBGM設定",
+      "subtitle": "効果音やBGMをMP3/OGG/WAV/WebM/M4A（最大1.5MB）で差し替えできます。",
+      "masterVolume": "マスター音量",
+      "sfxVolume": "効果音音量",
+      "musicVolume": "BGM音量",
+      "btnSaveVolumes": "音量を保存",
+      "volumesSavedToast": "音量を保存しました。",
+      "musicBadge": "BGM",
+      "statusCustom": "カスタム音声 ({kb} KB)",
+      "statusSynth": "内蔵シンセ",
+      "btnListen": "試聴",
+      "btnUpload": "アップロード",
+      "btnReset": "初期化",
+      "uploadedToast": "「{slot}」にカスタム音声を適用しました。",
+      "resetToast": "「{slot}」をデフォルト音声に戻しました。",
+      "errSave": "音量の保存に失敗しました。",
+      "errUpload": "無効または未対応の音声ファイルです。",
+      "errTooLarge": "ファイルサイズが大きすぎます（最大1.5MB）。",
+      "errReset": "音声の初期化に失敗しました。",
+      "slots": {
+        "click": "UIクリック",
+        "card": "カード配置",
+        "turnStartMine": "自分ターン開始",
+        "turnStartOpp": "相手ターン開始",
+        "attack": "通常攻撃",
+        "directAttack": "リーダー直接攻撃",
+        "ko": "KO撃破",
+        "healBuff": "回復・強化",
+        "spSummon": "SP召喚",
+        "bankRelease": "バンク解放",
+        "packTear": "パック開封",
+        "legendaryPull": "レジェンダリー獲得",
+        "victory": "勝利",
+        "defeat": "敗北",
+        "draw": "ドロー",
+        "shieldBlock": "シールド・無効化",
+        "pierce": "貫通",
+        "freezeLock": "行動不能・ロック",
+        "bounce": "手札バウンス",
+        "arenaBgm": "アリーナBGM（ループ）"
+      }
     }
   }
 }

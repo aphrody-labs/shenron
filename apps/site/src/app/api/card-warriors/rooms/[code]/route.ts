@@ -17,6 +17,12 @@ import type { BattleAction } from "@/lib/card-warriors/types";
 
 export const dynamic = "force-dynamic";
 
+function errorStatus(error: string | undefined): number {
+  if (error === "rate_limited" || error === "chat_rate_limited") return 429;
+  if (error === "stale_action_sequence") return 409;
+  return 400;
+}
+
 export async function GET(
   _req: Request,
   context: { params: Promise<{ code: string }> },
@@ -27,7 +33,7 @@ export async function GET(
   if (actor) {
     await touchRoomHeartbeat(code, actor.userId).catch(() => {});
   }
-  const room = await getPvpRoom(code);
+  const room = await getPvpRoom(code, actor?.userId ?? null);
   if (!room) {
     return NextResponse.json({ ok: false, error: "room_not_found" }, { status: 404 });
   }
@@ -63,7 +69,7 @@ export async function POST(
   switch (body.kind) {
     case "join": {
       const res = await joinPvpRoom({ actor, code, deckId: body.deckId });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "setup": {
       const res = await updatePvpRoomSetup({
@@ -74,24 +80,26 @@ export async function POST(
         acceptedWager: body.acceptedWager,
         ready: body.ready,
       });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "battle": {
       if (!body.battleAction) {
         return NextResponse.json({ ok: false, error: "missing_action" }, { status: 400 });
       }
+      if (typeof body.expectedActionSeq !== "number" || !Number.isFinite(body.expectedActionSeq)) {
+        return NextResponse.json({ ok: false, error: "missing_action_seq" }, { status: 400 });
+      }
       const res = await performPvpBattleAction({
         actor,
         code,
         action: body.battleAction,
-        expectedActionSeq:
-          typeof body.expectedActionSeq === "number" ? body.expectedActionSeq : undefined,
+        expectedActionSeq: body.expectedActionSeq,
       });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "claim_timeout": {
       const res = await claimPvpTurnTimeout({ actor, code });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "claim_trophy": {
       const res = await claimWinnerChoiceTrophy({
@@ -99,7 +107,7 @@ export async function POST(
         code,
         cardId: Number(body.cardId ?? 0),
       });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "chat": {
       const res = await postRoomChatMessage({
@@ -107,7 +115,7 @@ export async function POST(
         code,
         body: String(body.message ?? ""),
       });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "report": {
       const res = await reportPvpOpponent({
@@ -117,7 +125,7 @@ export async function POST(
         details: String(body.details ?? ""),
         reportedMessageId: body.reportedMessageId,
       });
-      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     default:
       return NextResponse.json({ ok: false, error: "unknown_kind" }, { status: 400 });

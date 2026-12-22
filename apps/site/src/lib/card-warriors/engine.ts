@@ -28,10 +28,33 @@ function resolveSignatureAttackVfx(
 }
 
 export const MAX_FIELD_SLOTS = 5;
-export const MAX_HAND_SIZE = 8;
-export const MAX_ENERGY_CAP = 10;
-export const MAX_BANK_ENERGY = 10;
-export const OPENING_HAND_SIZE = 4;
+export let MAX_HAND_SIZE = 8;
+export let MAX_ENERGY_CAP = 10;
+export let MAX_BANK_ENERGY = 10;
+export let OPENING_HAND_SIZE = 4;
+
+/** Applies admin-tunable battle rules (ESM live bindings, clamped to safe ranges). */
+export function setEngineRules(rules: {
+  openingHandSize?: number;
+  maxHandSize?: number;
+  maxEnergy?: number;
+  maxBank?: number;
+}): void {
+  const clamp = (v: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, Math.trunc(v)));
+  if (typeof rules.openingHandSize === "number") {
+    OPENING_HAND_SIZE = clamp(rules.openingHandSize, 3, 6);
+  }
+  if (typeof rules.maxHandSize === "number") {
+    MAX_HAND_SIZE = clamp(rules.maxHandSize, 5, 12);
+  }
+  if (typeof rules.maxEnergy === "number") {
+    MAX_ENERGY_CAP = clamp(rules.maxEnergy, 6, 15);
+  }
+  if (typeof rules.maxBank === "number") {
+    MAX_BANK_ENERGY = clamp(rules.maxBank, 5, 20);
+  }
+}
 
 const ALL_SLOTS: readonly (0 | 1 | 2 | 3 | 4)[] = [0, 1, 2, 3, 4];
 

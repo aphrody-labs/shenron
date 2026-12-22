@@ -18183,6 +18183,157 @@
           "cta": "Sign in"
         }
       }
+    },
+    "btnCopyCode": "Copy code",
+    "cardNumberChip": "No. {num}",
+    "errPvpInvalidDeck": "One of the two decks is no longer valid or is missing a card.",
+    "errPvpRateLimited": "Too many actions sent too quickly. Wait a moment.",
+    "errPvpStaleAction": "Battle state changed. Syncing...",
+    "errPvpChatRateLimited": "Too many messages sent in a short window. Please slow down.",
+    "pvpAfkStrikeBadge": "AFK {mine}/{max} · Opp {opp}/{max}",
+    "pvpAutoSkipMeNotice": "Time expired: your turn was auto-skipped (AFK strike {strikes}/{max}).",
+    "pvpAutoSkipOppNotice": "Time expired: opponent's turn was auto-skipped ({strikes}/{max}).",
+    "pvpOppDisconnectedBanner": "Opponent disconnected. Auto-forfeit after {seconds}s offline.",
+    "soloDailyCapToast": "Daily solo reward cap reached (match recorded with no Zeni).",
+    "soloTooShortToast": "Match was too short to validate anti-cheat reward.",
+    "gachaFeaturedBannerKicker": "Featured Banner · {theme}",
+    "gachaActiveBannersTitle": "Active Summon Banners ({count})",
+    "gachaInvokeMultiBtn": "Summon ×10 · {price} Z",
+    "gachaInvokeFiveBtn": "Summon ×5 · {price} Z",
+    "adminTriggers": {
+      "none": "No trigger",
+      "onDeployment": "On Deployment",
+      "onAttack": "On Attack",
+      "onKo": "On KO",
+      "atTurnEnd": "At Turn End",
+      "activate": "Manual Activation",
+      "passive": "Permanent Passive"
+    },
+    "adminCond": {
+      "title": "Activation Conditions",
+      "hint": "Visually pick colour pills, Bank Energy, or board conditions.",
+      "symbolsLabel": "Required symbol pills",
+      "mode": {
+        "owned": "Owned",
+        "consumed": "Consumed"
+      },
+      "decrease": "Remove one symbol",
+      "increase": "Add one symbol",
+      "bankLabel": "Min Bank Energy",
+      "bankPlaceholder": "0 (none)",
+      "bankConsume": "Consume this Bank Energy",
+      "bankConsumedWarning": "Warning: consuming both Bank Energy and symbols stacks two activation costs.",
+      "toggles": {
+        "yourTurn": "During your turn",
+        "lastCardInHand": "Last card in hand",
+        "fiveUnits": "5 allies on field",
+        "friendlyUnit": "At least 1 ally on field",
+        "unitsBothSides": "Units on both sides"
+      },
+      "extraLabel": "Optional extra condition",
+      "extraPlaceholder": "E.g. while a Goku is on the field",
+      "preview": "Preview:",
+      "none": "No condition (always active)"
+    },
+    "adminBaseCards": {
+      "tabLabel": "Base Cards ({count})",
+      "title": "Edit Official Cards (508)",
+      "subtitle": "{count} base card(s) currently overridden.",
+      "searchPlaceholder": "Search ID, No. (BS 003), name...",
+      "allSets": "All sets",
+      "onlyModified": "Modified only",
+      "modifiedBadge": "Modified",
+      "editTitle": "Editing card {num} (#{id})",
+      "replaceArtLabel": "Replace official artwork (optional)",
+      "btnSaveOverride": "Save override",
+      "btnResetOriginal": "Reset to original",
+      "savedToast": "Override saved for card #{id}.",
+      "resetToast": "Card #{id} restored to its original values.",
+      "errSave": "Failed to save base card override.",
+      "errReset": "Failed to reset card override."
+    },
+    "adminSettings": {
+      "tabLabel": "Game Settings",
+      "battleTitle": "Battle Rules & PvP Anti-AFK",
+      "economyTitle": "Economy, Rewards & Anti-Farm",
+      "packsTitle": "Boosters: Price (%) & Drop Rates",
+      "packsSubtitle": "Drop rates are automatically normalized to 100% on save.",
+      "packPricePctLabel": "Price (%)",
+      "btnSave": "Save settings",
+      "savedToast": "Game settings saved and applied.",
+      "errSave": "Failed to save settings.",
+      "battle": {
+        "turnSeconds": "PvP turn duration (s)",
+        "afkStrikesToForfeit": "AFK strikes before forfeit",
+        "disconnectSeconds": "Disconnect forfeit timeout (s)",
+        "openingHandSize": "Opening hand size",
+        "maxHandSize": "Max hand size",
+        "maxEnergy": "Max Energy",
+        "maxBank": "Max Bank Energy"
+      },
+      "economy": {
+        "pvpWinZeni": "PvP win reward (Zeni)",
+        "pvpRagequitCooldownMinutes": "Ragequit cooldown (min)",
+        "starterPacks": "Starter packs granted",
+        "soloRewardPercent": "Solo reward multiplier (%)",
+        "soloDailyRewardedMatches": "Rewarded solo matches / day",
+        "dailyMissionRewardPercent": "Daily mission multiplier (%)",
+        "packPricePercent": "Global booster price (%)"
+      },
+      "forge": {
+        "recycleYield": "Ki Shards gained on recycle",
+        "craftCost": "Ki Shards required to craft"
+      },
+      "rates": {
+        "normal": "Normal (%)",
+        "rare": "Rare (%)",
+        "superRare": "Super Rare (%)",
+        "legendary": "Legendary (%)"
+      }
+    },
+    "adminAudio": {
+      "tabLabel": "Audio & Music",
+      "title": "Audio & Arena Music Studio",
+      "subtitle": "Replace any SFX or arena music with MP3, OGG, WAV, WebM or M4A (max 1.5 MB).",
+      "masterVolume": "Master volume",
+      "sfxVolume": "SFX volume",
+      "musicVolume": "Music volume",
+      "btnSaveVolumes": "Save volumes",
+      "volumesSavedToast": "Audio volumes saved.",
+      "musicBadge": "Music",
+      "statusCustom": "Custom file ({kb} KB)",
+      "statusSynth": "Built-in synth",
+      "btnListen": "Listen",
+      "btnUpload": "Upload",
+      "btnReset": "Reset",
+      "uploadedToast": "Custom audio uploaded for \"{slot}\".",
+      "resetToast": "Default audio restored for \"{slot}\".",
+      "errSave": "Failed to save volumes.",
+      "errUpload": "Invalid or unsupported audio file.",
+      "errTooLarge": "File too large (max 1.5 MB).",
+      "errReset": "Failed to reset audio slot.",
+      "slots": {
+        "click": "UI Click",
+        "card": "Card Play / Drop",
+        "turnStartMine": "My Turn Start",
+        "turnStartOpp": "Opponent Turn Start",
+        "attack": "Standard Attack",
+        "directAttack": "Direct Leader Attack",
+        "ko": "KO Destruction",
+        "healBuff": "Heal / Stat Buff",
+        "spSummon": "SP Summon",
+        "bankRelease": "Energy Bank Release",
+        "packTear": "Booster Tear",
+        "legendaryPull": "Legendary / Suprematique Pull",
+        "victory": "Victory",
+        "defeat": "Defeat",
+        "draw": "Card Draw",
+        "shieldBlock": "Shield / Negate Damage",
+        "pierce": "Piercing Strike",
+        "freezeLock": "Freeze / Lock",
+        "bounce": "Return to Hand",
+        "arenaBgm": "Arena Music (loop)"
+      }
     }
   }
 }

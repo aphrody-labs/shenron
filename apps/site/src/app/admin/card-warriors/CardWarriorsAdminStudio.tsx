@@ -3,294 +3,60 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { CwAbilityPill } from "@/components/card-warriors/CwAbilityPill";
+import { CwCardVisual } from "@/components/card-warriors/CwCardVisual";
+import { cwAudio } from "@/lib/card-warriors/audio";
 import {
+  applyCardOverrides,
   CARD_BY_ID,
   CARD_LIST,
+  cardNumberInfo,
   cardThumbUrl,
   registerCustomCards,
 } from "@/lib/card-warriors/catalog";
 import type { PromoCodeSummary } from "@/lib/card-warriors/economy-extras";
+import type { CwGameSettings } from "@/lib/card-warriors/game-settings";
+import { applyGameSettingsRuntime } from "@/lib/card-warriors/game-settings-runtime";
 import { PACK_DEFINITIONS } from "@/lib/card-warriors/packs";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import type {
   AbilityType,
   CardIcon,
+  CardOverrideRecord,
   CardRarity,
   CardType,
   CustomEffectKind,
-  CustomEffectSpec,
   CwCard,
 } from "@/lib/card-warriors/types";
-import { CwCardVisual } from "@/components/card-warriors/CwCardVisual";
+import { CwAdminAudioTab } from "./CwAdminAudioTab";
+import { CwAdminBaseCardsTab } from "./CwAdminBaseCardsTab";
+import { CwAdminSettingsTab } from "./CwAdminSettingsTab";
+import {
+  buildRequirementString,
+  CwConditionBuilder,
+  parseRequirementString,
+} from "./CwConditionBuilder";
+import {
+  ALL_ABILITIES,
+  buildAutoEffectDescription,
+  draftToEffectPayload,
+  EFFECT_KIND_CATALOG,
+  EFFECT_META_BY_KIND,
+  makeDefaultEffectDraft,
+  optimizeCardImageToDataUrl,
+  TRIGGER_PRESETS,
+  triggerI18nKey,
+  type EffectDraft,
+} from "./cw-admin-helpers";
 import "@/app/card-warriors/card-warriors.css";
+
+type StudioTab = "cards" | "baseCards" | "codes" | "settings" | "audio";
 
 interface CardWarriorsAdminStudioProps {
   initialCards: CwCard[];
+  initialOverrides: CardOverrideRecord[];
   initialCodes: PromoCodeSummary[];
-}
-
-const ALL_ABILITIES: readonly AbilityType[] = [
-  "Guard",
-  "Swift",
-  "Piercing Strike",
-  "Natural Recovery",
-  "Negate Damage",
-  "Rush",
-  "Overpower",
-  "Surge",
-];
-
-const TRIGGER_PRESETS = [
-  "",
-  "On Deployment",
-  "On Attack",
-  "On KO",
-  "At Turn End",
-  "Activate",
-  "Passive",
-] as const;
-
-interface EffectDraft {
-  trigger: string;
-  requirements: string;
-  kind: CustomEffectKind;
-  amount: string;
-  hpAmount: string;
-  description: string;
-  customDescEdited?: boolean;
-}
-
-interface EffectKindMeta {
-  kind: CustomEffectKind;
-  defaultAmount?: number;
-  defaultHpAmount?: number;
-  amountField?: "cards" | "damage" | "heal" | "atk" | "energy" | "turns" | "scope";
-  hasHpField?: boolean;
-  step?: number;
-  min?: number;
-  max?: number;
-}
-
-const EFFECT_KIND_CATALOG: readonly EffectKindMeta[] = [
-  { kind: "draw", defaultAmount: 2, amountField: "cards", step: 1, min: 1, max: 5 },
-  {
-    kind: "damage_unit",
-    defaultAmount: 3000,
-    amountField: "damage",
-    step: 500,
-    min: 500,
-    max: 30000,
-  },
-  {
-    kind: "damage_all_enemies",
-    defaultAmount: 2000,
-    amountField: "damage",
-    step: 500,
-    min: 500,
-    max: 25000,
-  },
-  {
-    kind: "damage_leader",
-    defaultAmount: 3000,
-    amountField: "damage",
-    step: 500,
-    min: 500,
-    max: 30000,
-  },
-  { kind: "destroy_unit" },
-  { kind: "destroy_all_enemies" },
-  { kind: "bounce_unit" },
-  { kind: "freeze_unit", defaultAmount: 1, amountField: "turns", step: 1, min: 1, max: 2 },
-  {
-    kind: "heal_leader",
-    defaultAmount: 4000,
-    amountField: "heal",
-    step: 500,
-    min: 500,
-    max: 20000,
-  },
-  {
-    kind: "heal_allies",
-    defaultAmount: 2500,
-    amountField: "heal",
-    step: 500,
-    min: 500,
-    max: 15000,
-  },
-  {
-    kind: "buff_self",
-    defaultAmount: 2000,
-    defaultHpAmount: 2000,
-    amountField: "atk",
-    hasHpField: true,
-    step: 500,
-    min: 0,
-    max: 25000,
-  },
-  {
-    kind: "buff_ally",
-    defaultAmount: 2000,
-    defaultHpAmount: 1000,
-    amountField: "atk",
-    hasHpField: true,
-    step: 500,
-    min: 0,
-    max: 25000,
-  },
-  {
-    kind: "buff_all_allies",
-    defaultAmount: 1500,
-    defaultHpAmount: 1500,
-    amountField: "atk",
-    hasHpField: true,
-    step: 500,
-    min: 0,
-    max: 20000,
-  },
-  {
-    kind: "debuff_enemy",
-    defaultAmount: 2500,
-    defaultHpAmount: 1000,
-    amountField: "atk",
-    hasHpField: true,
-    step: 500,
-    min: 0,
-    max: 25000,
-  },
-  {
-    kind: "debuff_all_enemies",
-    defaultAmount: 2000,
-    defaultHpAmount: 1000,
-    amountField: "atk",
-    hasHpField: true,
-    step: 500,
-    min: 0,
-    max: 20000,
-  },
-  { kind: "gain_energy", defaultAmount: 2, amountField: "energy", step: 1, min: 1, max: 5 },
-  { kind: "increase_max_energy", defaultAmount: 1, amountField: "energy", step: 1, min: 1, max: 3 },
-  { kind: "bank_energy", defaultAmount: 2, amountField: "energy", step: 1, min: 1, max: 5 },
-  { kind: "unlock_bank" },
-  { kind: "grant_shield", defaultAmount: 1, amountField: "scope", step: 1, min: 1, max: 2 },
-  { kind: "grant_guard" },
-  { kind: "grant_swift", defaultAmount: 1, amountField: "scope", step: 1, min: 1, max: 2 },
-  { kind: "discard_enemy", defaultAmount: 1, amountField: "cards", step: 1, min: 1, max: 3 },
-  { kind: "recover_graveyard", defaultAmount: 1, amountField: "cards", step: 1, min: 1, max: 3 },
-  { kind: "summon_sp" },
-  { kind: "custom_text" },
-];
-
-const EFFECT_META_BY_KIND = new Map<CustomEffectKind, EffectKindMeta>(
-  EFFECT_KIND_CATALOG.map((m) => [m.kind, m]),
-);
-
-function buildAutoEffectDescription(
-  kind: CustomEffectKind,
-  amountNum: number,
-  hpNum: number,
-): string {
-  switch (kind) {
-    case "draw":
-      return `Pioche ${Math.max(1, amountNum || 1)} carte(s).`;
-    case "damage_unit":
-      return `Inflige ${Math.max(500, amountNum || 2000)} dégâts à un personnage adverse au choix.`;
-    case "damage_all_enemies":
-      return `Inflige ${Math.max(500, amountNum || 2000)} dégâts à tous les personnages adverses.`;
-    case "damage_leader":
-      return `Inflige ${Math.max(500, amountNum || 2000)} dégâts directs au Leader adverse.`;
-    case "destroy_unit":
-      return "Met K.O. un personnage adverse au choix sur le terrain.";
-    case "destroy_all_enemies":
-      return "Met K.O. tous les personnages adverses sur le terrain.";
-    case "bounce_unit":
-      return "Renvoie un personnage adverse au choix dans la main de son propriétaire.";
-    case "freeze_unit":
-      return `Bloque un personnage adverse au choix (ne peut plus attaquer pendant ${Math.max(1, amountNum || 1)} tour(s)).`;
-    case "heal_leader":
-      return `Restaure ${Math.max(500, amountNum || 3000)} PV à ton Leader.`;
-    case "heal_allies":
-      return `Soigne ${Math.max(500, amountNum || 2000)} PV à tous tes personnages alliés.`;
-    case "buff_self":
-      return `Gagne +${amountNum} ATQ et +${hpNum} PV.`;
-    case "buff_ally":
-      return `Confère +${amountNum} ATQ et +${hpNum} PV à un personnage allié.`;
-    case "buff_all_allies":
-      return `Confère +${amountNum} ATQ et +${hpNum} PV à tous tes personnages alliés.`;
-    case "debuff_enemy":
-      return `Réduit de -${amountNum} ATQ et -${hpNum} PV un personnage adverse au choix.`;
-    case "debuff_all_enemies":
-      return `Réduit de -${amountNum} ATQ et -${hpNum} PV tous les personnages adverses.`;
-    case "gain_energy":
-      return `Gagne +${Math.max(1, amountNum || 1)} Énergie pour ce tour.`;
-    case "increase_max_energy":
-      return `Augmente définitivement ta limite d'Énergie de +${Math.max(1, amountNum || 1)}.`;
-    case "bank_energy":
-      return `Ajoute +${Math.max(1, amountNum || 2)} Énergie dans ta Banque d'Énergie.`;
-    case "unlock_bank":
-      return "Réactive ta Banque d'Énergie (utilisable une fois de plus).";
-    case "grant_shield":
-      return amountNum >= 2
-        ? "Confère Annule Dégâts (Bouclier) à tous tes personnages alliés."
-        : "Confère Annule Dégâts (Bouclier) à cette unité.";
-    case "grant_guard":
-      return "Confère Garde à cette unité.";
-    case "grant_swift":
-      return amountNum >= 2
-        ? "Confère Vif (attaque immédiate) à tous tes personnages alliés."
-        : "Confère Vif (attaque immédiate) à cette unité.";
-    case "discard_enemy":
-      return `Force l'adversaire à défausser ${Math.max(1, amountNum || 1)} carte(s) de sa main.`;
-    case "recover_graveyard":
-      return `Récupère ${Math.max(1, amountNum || 1)} carte(s) depuis ton cimetière vers ta main.`;
-    case "summon_sp":
-      return "Invoque gratuitement la première carte SP de ton deck SP sur le terrain.";
-    default:
-      return "";
-  }
-}
-
-function makeDefaultEffectDraft(kind: CustomEffectKind = "damage_unit"): EffectDraft {
-  const meta = EFFECT_META_BY_KIND.get(kind);
-  const amt = meta?.defaultAmount ?? 0;
-  const hp = meta?.defaultHpAmount ?? 0;
-  return {
-    trigger: "On Deployment",
-    requirements: "",
-    kind,
-    amount: amt ? String(amt) : "",
-    hpAmount: hp ? String(hp) : "",
-    description: buildAutoEffectDescription(kind, amt, hp),
-    customDescEdited: false,
-  };
-}
-
-function draftToEffectPayload(ef: EffectDraft): {
-  trigger: string;
-  requirements: string;
-  description: string;
-  spec?: CustomEffectSpec;
-} {
-  const meta = EFFECT_META_BY_KIND.get(ef.kind);
-  const amountNum = ef.amount.trim() ? Math.max(0, Math.trunc(Number(ef.amount) || 0)) : undefined;
-  const hpNum =
-    meta?.hasHpField && ef.hpAmount.trim()
-      ? Math.max(0, Math.trunc(Number(ef.hpAmount) || 0))
-      : undefined;
-  const spec: CustomEffectSpec | undefined =
-    ef.kind === "custom_text"
-      ? undefined
-      : {
-          kind: ef.kind,
-          ...(amountNum !== undefined ? { amount: amountNum } : {}),
-          ...(hpNum !== undefined ? { hpAmount: hpNum } : {}),
-        };
-  return {
-    trigger: ef.trigger,
-    requirements: ef.requirements,
-    description:
-      ef.description.trim() || buildAutoEffectDescription(ef.kind, amountNum ?? 0, hpNum ?? 0),
-    ...(spec ? { spec } : {}),
-  };
+  initialSettings: CwGameSettings;
 }
 
 function generateRandomCode(): string {
@@ -316,70 +82,34 @@ function addHoursToDatetimeLocal(hours: number): string {
   return toDatetimeLocalValue(new Date(Date.now() + hours * 3_600_000).toISOString());
 }
 
-/**
- * Optimizes an uploaded image file client-side via offscreen Canvas (max 720px, crisp WebP/PNG)
- * so uploads never fail due to huge camera/artwork file sizes or incompatible formats.
- */
-async function optimizeCardImageToDataUrl(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("invalid_image_format");
-  }
-  // Keep small animated GIFs intact under 1.4 MB
-  if (file.type === "image/gif" && file.size <= 1_400_000) {
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error("read_failed"));
-      reader.readAsDataURL(file);
-    });
-  }
-
-  const bitmapUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("invalid_image_format"));
-      el.src = bitmapUrl;
-    });
-    const maxDim = 720;
-    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-    const w = Math.max(1, Math.round((img.naturalWidth || 500) * scale));
-    const h = Math.max(1, Math.round((img.naturalHeight || 720) * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("canvas_unavailable");
-    ctx.drawImage(img, 0, 0, w, h);
-
-    // Prefer WebP for crisp quality & tiny size, fallback to PNG if browser doesn't encode WebP
-    const webp = canvas.toDataURL("image/webp", 0.88);
-    if (webp.startsWith("data:image/webp;base64,") && webp.length <= 1_800_000) {
-      return webp;
-    }
-    const jpeg = canvas.toDataURL("image/jpeg", 0.88);
-    if (jpeg.length <= 1_800_000) return jpeg;
-    return canvas.toDataURL("image/jpeg", 0.72);
-  } finally {
-    URL.revokeObjectURL(bitmapUrl);
-  }
-}
-
 export function CardWarriorsAdminStudio({
   initialCards,
+  initialOverrides,
   initialCodes,
+  initialSettings,
 }: CardWarriorsAdminStudioProps) {
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
-  const [studioTab, setStudioTab] = useState<"cards" | "codes">("cards");
+  const [studioTab, setStudioTab] = useState<StudioTab>("cards");
   const [customCards, setCustomCards] = useState<CwCard[]>(() => {
     registerCustomCards(initialCards);
     return initialCards;
   });
+  const [overrides, setOverrides] = useState<CardOverrideRecord[]>(() => {
+    applyCardOverrides(initialOverrides);
+    return initialOverrides;
+  });
+  const [settings, setSettings] = useState<CwGameSettings>(() => {
+    applyGameSettingsRuntime(initialSettings);
+    cwAudio.configureFromSettings(initialSettings.audio);
+    return initialSettings;
+  });
   const [codes, setCodes] = useState<PromoCodeSummary[]>(initialCodes);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ msg: string; isError?: boolean } | null>(null);
+
+  const cardFormRef = useRef<HTMLFormElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // --- CUSTOM EXCLUSIVE CARD EDITOR STATE ---
   const [editingCardId, setEditingCardId] = useState<number | null>(null);
@@ -403,9 +133,8 @@ export function CardWarriorsAdminStudio({
   const [cardImageUrl, setCardImageUrl] = useState("");
   const [clearCardImage, setClearCardImage] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // --- PROMO CODE EDITOR STATE (CREATE + EDIT + MULTI-USE + CUSTOM DURATION) ---
+  // --- PROMO CODE EDITOR STATE ---
   const [editingCodeId, setEditingCodeId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [description, setDescription] = useState("");
@@ -425,7 +154,7 @@ export function CardWarriorsAdminStudio({
   const matchingCards = useMemo(() => {
     const q = cardSearch.trim().toLowerCase();
     if (!q) {
-      return [...customCards, ...CARD_LIST.filter((c) => c.rarity === 4)].slice(0, 18);
+      return [...customCards, ...CARD_LIST.filter((c) => c.rarity >= 4)].slice(0, 18);
     }
     return allSelectableCards
       .filter((c) => {
@@ -541,7 +270,7 @@ export function CardWarriorsAdminStudio({
     setCardSet(c.set || "EX");
     setCardGroups(c.groups.join(", "));
     setCardType(c.type === "Support" ? "Character" : c.type);
-    setCardRarity(c.rarity);
+    setCardRarity(Math.max(1, Math.min(5, Number(c.rarity) || 4)) as CardRarity);
     setCardCost(String(c.cost));
     setCardIcon(c.icon);
     setCardAttack(c.attack !== null ? String(c.attack) : "0");
@@ -567,6 +296,9 @@ export function CardWarriorsAdminStudio({
     setClearCardImage(false);
     setStudioTab("cards");
     setFeedback(null);
+    setTimeout(() => {
+      cardFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
   };
 
   const handleImageFileSelected = async (file: File | null | undefined) => {
@@ -598,7 +330,7 @@ export function CardWarriorsAdminStudio({
           .split(",")
           .map((g) => g.trim())
           .filter(Boolean),
-        rarity: cardRarity,
+        rarity: Number(cardRarity),
         cost: Number(cardCost) || 0,
         type: cardType,
         icon: cardIcon,
@@ -619,11 +351,28 @@ export function CardWarriorsAdminStudio({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { ok: boolean; error?: string };
-      if (!data.ok) {
-        setFeedback({ msg: t("adminCardErrSave"), isError: true });
+      const data = (await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }))) as {
+        ok: boolean;
+        card?: CwCard;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.card) {
+        setFeedback({
+          msg: `${t("adminCardErrSave")}${data.error ? ` (${data.error})` : ""}`,
+          isError: true,
+        });
         return;
       }
+      // Update state immediately with the exact server-persisted card (rarity, effects, image)
+      const savedCard = data.card;
+      setCustomCards((prev) => {
+        const exists = prev.some((x) => x.id === savedCard.id);
+        const next = exists
+          ? prev.map((x) => (x.id === savedCard.id ? savedCard : x))
+          : [savedCard, ...prev];
+        registerCustomCards(next);
+        return next;
+      });
       setFeedback({ msg: editingCardId ? t("adminCardUpdated") : t("adminCardCreated") });
       resetCardForm();
       await reloadAll();
@@ -756,10 +505,18 @@ export function CardWarriorsAdminStudio({
     }
   };
 
+  const navTabs: { id: StudioTab; label: string }[] = [
+    { id: "cards", label: t("adminStudioTabCards", { count: customCards.length }) },
+    { id: "baseCards", label: t("adminBaseCards.tabLabel", { count: overrides.length }) },
+    { id: "codes", label: t("adminStudioTabCodes", { count: codes.length }) },
+    { id: "settings", label: t("adminSettings.tabLabel") },
+    { id: "audio", label: t("adminAudio.tabLabel") },
+  ];
+
   return (
     <div className="space-y-6">
       <header className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-primary">
               {t("adminCodesKicker")}
@@ -770,34 +527,23 @@ export function CardWarriorsAdminStudio({
             <p className="mt-1.5 text-sm text-muted-foreground">{t("adminStudioPageDesc")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setStudioTab("cards");
-                setFeedback(null);
-              }}
-              className={`rounded-xl px-4 py-2 text-xs font-black uppercase transition ${
-                studioTab === "cards"
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "border border-border bg-background text-foreground hover:bg-muted"
-              }`}
-            >
-              {t("adminStudioTabCards", { count: customCards.length })}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStudioTab("codes");
-                setFeedback(null);
-              }}
-              className={`rounded-xl px-4 py-2 text-xs font-black uppercase transition ${
-                studioTab === "codes"
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "border border-border bg-background text-foreground hover:bg-muted"
-              }`}
-            >
-              {t("adminStudioTabCodes", { count: codes.length })}
-            </button>
+            {navTabs.map((nt) => (
+              <button
+                key={nt.id}
+                type="button"
+                onClick={() => {
+                  setStudioTab(nt.id);
+                  setFeedback(null);
+                }}
+                className={`rounded-xl px-4 py-2 text-xs font-black uppercase transition ${
+                  studioTab === nt.id
+                    ? "bg-primary text-primary-foreground shadow"
+                    : "border border-border bg-background text-foreground hover:bg-muted"
+                }`}
+              >
+                {nt.label}
+              </button>
+            ))}
           </div>
         </div>
       </header>
@@ -819,6 +565,7 @@ export function CardWarriorsAdminStudio({
         <div className="space-y-6">
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <form
+              ref={cardFormRef}
               onSubmit={handleSaveCard}
               className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
             >
@@ -839,7 +586,7 @@ export function CardWarriorsAdminStudio({
                 )}
               </div>
 
-              {/* Image Upload Dropzone (Auto-optimized client-side WebP/PNG + Magic-byte verified server-side) */}
+              {/* Image Upload */}
               <div className="space-y-2 rounded-xl border-2 border-dashed border-primary/45 bg-muted/20 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -897,10 +644,8 @@ export function CardWarriorsAdminStudio({
 
               {/* Identity */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldName")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldName")}
                   <input
                     type="text"
                     required
@@ -909,11 +654,9 @@ export function CardWarriorsAdminStudio({
                     placeholder={t("adminCardFieldNamePlaceholder")}
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-bold text-foreground"
                   />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldSubName")}
-                  </label>
+                </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldSubName")}
                   <input
                     type="text"
                     value={cardSubName}
@@ -921,26 +664,22 @@ export function CardWarriorsAdminStudio({
                     placeholder={t("adminCardFieldSubNamePlaceholder")}
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                   />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldGroups")}
-                  </label>
+                </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldGroups")}
                   <input
                     type="text"
                     value={cardGroups}
                     onChange={(e) => setCardGroups(e.target.value)}
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                   />
-                </div>
+                </label>
               </div>
 
               {/* Stats & Type */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldType")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldType")}
                   <select
                     value={cardType}
                     onChange={(e) => setCardType(e.target.value as CardType)}
@@ -950,29 +689,25 @@ export function CardWarriorsAdminStudio({
                     <option value="Special">{t("cardType.Special")}</option>
                     <option value="Event">{t("cardType.Event")}</option>
                   </select>
-                </div>
+                </label>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldRarity")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldRarity")}
                   <select
-                    value={cardRarity}
+                    value={String(cardRarity)}
                     onChange={(e) => setCardRarity(Number(e.target.value) as CardRarity)}
                     className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-bold text-foreground"
                   >
-                    <option value={1}>{t("rarity.1")}</option>
-                    <option value={2}>{t("rarity.2")}</option>
-                    <option value={3}>{t("rarity.3")}</option>
-                    <option value={4}>{t("rarity.4")}</option>
-                    <option value={5}>{t("rarity.5")}</option>
+                    {(["1", "2", "3", "4", "5"] as const).map((r) => (
+                      <option key={r} value={r}>
+                        {t(`rarity.${r}`)}
+                      </option>
+                    ))}
                   </select>
-                </div>
+                </label>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldSymbol")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldSymbol")}
                   <select
                     value={cardIcon}
                     onChange={(e) => setCardIcon(e.target.value as CardIcon)}
@@ -984,12 +719,10 @@ export function CardWarriorsAdminStudio({
                     <option value="Yellow">{t("symbol.Yellow")}</option>
                     <option value="">{t("adminCardNoSymbol")}</option>
                   </select>
-                </div>
+                </label>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("costShort")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("costShort")}
                   <input
                     type="number"
                     min={0}
@@ -998,12 +731,10 @@ export function CardWarriorsAdminStudio({
                     onChange={(e) => setCardCost(e.target.value)}
                     className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-bold text-foreground"
                   />
-                </div>
+                </label>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldAtk")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldAtk")}
                   <input
                     type="number"
                     min={0}
@@ -1014,12 +745,10 @@ export function CardWarriorsAdminStudio({
                     onChange={(e) => setCardAttack(e.target.value)}
                     className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-bold text-foreground disabled:opacity-40"
                   />
-                </div>
+                </label>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldHp")}
-                  </label>
+                <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldHp")}
                   <input
                     type="number"
                     min={0}
@@ -1030,24 +759,24 @@ export function CardWarriorsAdminStudio({
                     onChange={(e) => setCardHp(e.target.value)}
                     className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-bold text-foreground disabled:opacity-40"
                   />
-                </div>
+                </label>
               </div>
 
-              {/* 8 Official Special Abilities Checkboxes */}
+              {/* 8 Special Abilities with Coloured Icon Pills */}
               <div className="space-y-1.5">
                 <div className="text-xs font-bold text-muted-foreground">
                   {t("adminCardFieldAbilities")}
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="cw-root flex flex-wrap gap-2 rounded-xl bg-slate-950/90 p-2.5">
                   {ALL_ABILITIES.map((ab) => {
                     const checked = cardAbilities.includes(ab);
                     return (
                       <label
                         key={ab}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-1 transition ${
                           checked
-                            ? "border-primary bg-primary/15 text-foreground"
-                            : "border-border bg-background text-muted-foreground"
+                            ? "border-amber-400 bg-amber-400/15"
+                            : "border-white/10 bg-slate-900/80 opacity-75"
                         }`}
                       >
                         <input
@@ -1058,16 +787,16 @@ export function CardWarriorsAdminStudio({
                               prev.includes(ab) ? prev.filter((x) => x !== ab) : [...prev, ab],
                             )
                           }
-                          className="h-3.5 w-3.5 accent-primary"
+                          className="h-3.5 w-3.5 accent-amber-400"
                         />
-                        <span>{ab}</span>
+                        <CwAbilityPill ability={ab} size="xs" />
                       </label>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Structured Executable Effects Builder */}
+              {/* Structured French Effects & Visual Multi-Condition Builder */}
               <div className="space-y-2.5 rounded-xl border border-border bg-muted/20 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1105,13 +834,11 @@ export function CardWarriorsAdminStudio({
                   return (
                     <div
                       key={`eff-${idx}`}
-                      className="space-y-2 rounded-lg border border-border bg-background p-3"
+                      className="space-y-2.5 rounded-lg border border-border bg-background p-3"
                     >
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
-                            {t("adminCardEffectTriggerLabel")}
-                          </label>
+                        <label className="space-y-1 text-[10px] font-bold uppercase text-muted-foreground">
+                          {t("adminCardEffectTriggerLabel")}
                           <select
                             value={ef.trigger}
                             onChange={(e) =>
@@ -1121,20 +848,18 @@ export function CardWarriorsAdminStudio({
                                 ),
                               )
                             }
-                            className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                            className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold normal-case text-foreground"
                           >
                             {TRIGGER_PRESETS.map((tr) => (
                               <option key={tr || "none"} value={tr}>
-                                {tr || t("adminCardNoTrigger")}
+                                {t(triggerI18nKey(tr))}
                               </option>
                             ))}
                           </select>
-                        </div>
+                        </label>
 
-                        <div className="space-y-1 sm:col-span-2">
-                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
-                            {t("adminCardEffectKindLabel")}
-                          </label>
+                        <label className="space-y-1 text-[10px] font-bold uppercase text-muted-foreground sm:col-span-2">
+                          {t("adminCardEffectKindLabel")}
                           <div className="flex gap-1.5">
                             <select
                               value={ef.kind}
@@ -1162,7 +887,7 @@ export function CardWarriorsAdminStudio({
                                   ),
                                 );
                               }}
-                              className="min-w-0 flex-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                              className="min-w-0 flex-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold normal-case text-foreground"
                             >
                               {EFFECT_KIND_CATALOG.map((opt) => (
                                 <option key={opt.kind} value={opt.kind}>
@@ -1175,21 +900,18 @@ export function CardWarriorsAdminStudio({
                               onClick={() =>
                                 setCardEffects((prev) => prev.filter((_, i) => i !== idx))
                               }
-                              className="shrink-0 rounded-lg border border-destructive/40 px-2.5 py-1 text-xs font-bold text-destructive hover:bg-destructive/10"
+                              className="shrink-0 rounded-lg border border-destructive/40 px-2.5 py-1 text-xs font-bold normal-case text-destructive hover:bg-destructive/10"
                             >
                               {t("btnDeleteDeck")}
                             </button>
                           </div>
-                        </div>
+                        </label>
                       </div>
 
-                      {/* Dynamic Numeric Parameters for Selected Effect */}
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        {meta?.amountField && (
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-muted-foreground">
-                              {t(`adminEffectParam.${meta.amountField}`)}
-                            </label>
+                      {meta?.amountField && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <label className="space-y-1 text-[10px] font-bold uppercase text-muted-foreground">
+                            {t(`adminEffectParam.${meta.amountField}`)}
                             {meta.amountField === "scope" ? (
                               <select
                                 value={ef.amount || "1"}
@@ -1209,7 +931,7 @@ export function CardWarriorsAdminStudio({
                                     ),
                                   );
                                 }}
-                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold normal-case text-foreground"
                               >
                                 <option value="1">{t("adminEffectScopeSelf")}</option>
                                 <option value="2">{t("adminEffectScopeAllAllies")}</option>
@@ -1242,76 +964,60 @@ export function CardWarriorsAdminStudio({
                                     ),
                                   );
                                 }}
-                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
+                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold normal-case text-foreground"
                               />
                             )}
-                          </div>
-                        )}
-
-                        {meta?.hasHpField && (
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-muted-foreground">
-                              {t("adminEffectParam.hp")}
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={25000}
-                              step={500}
-                              value={ef.hpAmount}
-                              onChange={(e) => {
-                                const raw = e.target.value;
-                                const hpVal = Math.max(0, Number(raw) || 0);
-                                setCardEffects((prev) =>
-                                  prev.map((item, i) =>
-                                    i === idx
-                                      ? {
-                                          ...item,
-                                          hpAmount: raw,
-                                          description: item.customDescEdited
-                                            ? item.description
-                                            : buildAutoEffectDescription(
-                                                item.kind,
-                                                Number(item.amount) || 0,
-                                                hpVal,
-                                              ),
-                                        }
-                                      : item,
-                                  ),
-                                );
-                              }}
-                              className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground"
-                            />
-                          </div>
-                        )}
-
-                        <div
-                          className={`space-y-1 ${
-                            !meta?.amountField
-                              ? "sm:col-span-3"
-                              : !meta?.hasHpField
-                                ? "sm:col-span-2"
-                                : ""
-                          }`}
-                        >
-                          <label className="text-[10px] font-bold uppercase text-muted-foreground">
-                            {t("adminCardEffectReqLabel")}
                           </label>
-                          <input
-                            type="text"
-                            value={ef.requirements}
-                            onChange={(e) =>
-                              setCardEffects((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, requirements: e.target.value } : item,
-                                ),
-                              )
-                            }
-                            placeholder={t("adminCardEffectReqPlaceholder")}
-                            className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground"
-                          />
+
+                          {meta.hasHpField && (
+                            <label className="space-y-1 text-[10px] font-bold uppercase text-muted-foreground">
+                              {t("adminEffectParam.hp")}
+                              <input
+                                type="number"
+                                min={0}
+                                max={25000}
+                                step={500}
+                                value={ef.hpAmount}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const hpVal = Math.max(0, Number(raw) || 0);
+                                  setCardEffects((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? {
+                                            ...item,
+                                            hpAmount: raw,
+                                            description: item.customDescEdited
+                                              ? item.description
+                                              : buildAutoEffectDescription(
+                                                  item.kind,
+                                                  Number(item.amount) || 0,
+                                                  hpVal,
+                                                ),
+                                          }
+                                        : item,
+                                    ),
+                                  );
+                                }}
+                                className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold normal-case text-foreground"
+                              />
+                            </label>
+                          )}
                         </div>
-                      </div>
+                      )}
+
+                      {/* Intuitive Multi-Condition Builder with Live Coloured Pills */}
+                      <CwConditionBuilder
+                        value={parseRequirementString(ef.requirements)}
+                        onChange={(nextCond) => {
+                          const reqStr = buildRequirementString(nextCond);
+                          setCardEffects((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, requirements: reqStr } : item,
+                            ),
+                          );
+                        }}
+                      />
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
@@ -1351,11 +1057,7 @@ export function CardWarriorsAdminStudio({
                             setCardEffects((prev) =>
                               prev.map((item, i) =>
                                 i === idx
-                                  ? {
-                                      ...item,
-                                      description: e.target.value,
-                                      customDescEdited: true,
-                                    }
+                                  ? { ...item, description: e.target.value, customDescEdited: true }
                                   : item,
                               ),
                             )
@@ -1369,12 +1071,9 @@ export function CardWarriorsAdminStudio({
                 })}
               </div>
 
-              {/* Description / Lore + Exclusive Toggle */}
               <div className="space-y-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-muted-foreground">
-                    {t("adminCardFieldNote")}
-                  </label>
+                <label className="block space-y-1 text-xs font-bold text-muted-foreground">
+                  {t("adminCardFieldNote")}
                   <textarea
                     rows={2}
                     value={cardNote}
@@ -1382,7 +1081,7 @@ export function CardWarriorsAdminStudio({
                     placeholder={t("adminCardFieldNotePlaceholder")}
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
                   />
-                </div>
+                </label>
 
                 <label className="flex items-start gap-2.5 rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/10 p-3 text-xs">
                   <input
@@ -1420,10 +1119,17 @@ export function CardWarriorsAdminStudio({
                 <CwCardVisual card={livePreviewCard} size="lg" />
               </div>
               <div className="space-y-1.5 rounded-xl border border-white/10 bg-slate-900/90 p-3 text-xs">
-                <div className="font-black text-amber-300">{livePreviewCard.name}</div>
-                {livePreviewCard.subName && (
-                  <div className="text-[11px] font-bold text-slate-300">
-                    {livePreviewCard.subName}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-amber-300">{livePreviewCard.name}</span>
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {t("cardNumberChip", { num: cardNumberInfo(livePreviewCard).label })}
+                  </span>
+                </div>
+                {livePreviewCard.abilities.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {livePreviewCard.abilities.map((ab) => (
+                      <CwAbilityPill key={ab} ability={ab} size="xs" />
+                    ))}
                   </div>
                 )}
                 <div className="flex flex-wrap gap-1 pt-1 text-[10px] font-bold">
@@ -1433,32 +1139,12 @@ export function CardWarriorsAdminStudio({
                   <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-amber-300">
                     {t(`rarity.${livePreviewCard.rarity}`)}
                   </span>
-                  {livePreviewCard.isExclusive && (
-                    <span className="rounded bg-fuchsia-500/30 px-1.5 py-0.5 text-fuchsia-200">
-                      {t("exclusiveCardBadge")}
-                    </span>
-                  )}
                 </div>
-                {livePreviewCard.effects.length > 0 && (
-                  <div className="space-y-1 pt-1">
-                    {livePreviewCard.effects.map((ef, i) => (
-                      <p key={i} className="text-[11px] leading-snug text-slate-200">
-                        {ef.trigger ? `[${ef.trigger}] ` : ""}
-                        {ef.description}
-                      </p>
-                    ))}
-                  </div>
-                )}
-                {livePreviewCard.customNote && (
-                  <p className="pt-1 text-[11px] italic text-fuchsia-200">
-                    {livePreviewCard.customNote}
-                  </p>
-                )}
               </div>
             </aside>
           </div>
 
-          {/* Existing Custom Exclusive Cards Grid */}
+          {/* Existing Custom Cards List */}
           <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="text-lg font-black text-foreground">
               {t("adminCardListTitle", { count: customCards.length })}
@@ -1481,10 +1167,13 @@ export function CardWarriorsAdminStudio({
                           {c.name}
                         </span>
                         <span className="text-[10px] font-bold text-muted-foreground">
-                          {`#${c.id}`}
+                          {cardNumberInfo(c).label}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-600 dark:text-amber-300">
+                          {t(`rarity.${c.rarity}`)}
+                        </span>
                         <span className="rounded bg-muted px-1.5 py-0.5 text-foreground">
                           {`${t("costShort")} ${c.cost}`}
                         </span>
@@ -1493,17 +1182,6 @@ export function CardWarriorsAdminStudio({
                             {`${c.attack} / ${c.hp}`}
                           </span>
                         )}
-                        <span
-                          className={`rounded px-1.5 py-0.5 ${
-                            c.isExclusive
-                              ? "bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-300"
-                              : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
-                          }`}
-                        >
-                          {c.isExclusive
-                            ? t("adminCardBadgeExclusive")
-                            : t("adminCardBadgeStandard")}
-                        </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         <button
@@ -1538,7 +1216,16 @@ export function CardWarriorsAdminStudio({
         </div>
       )}
 
-      {/* ==================== TAB 2: EDITABLE MULTI-USE GIFT CODES ==================== */}
+      {/* ==================== TAB 2: OFFICIAL 508 BASE CARDS OVERRIDES ==================== */}
+      {studioTab === "baseCards" && (
+        <CwAdminBaseCardsTab
+          overrides={overrides}
+          onOverridesChange={setOverrides}
+          onFeedback={setFeedback}
+        />
+      )}
+
+      {/* ==================== TAB 3: EDITABLE MULTI-USE GIFT CODES ==================== */}
       {studioTab === "codes" && (
         <div className="space-y-6">
           <form
@@ -1584,10 +1271,8 @@ export function CardWarriorsAdminStudio({
                 </div>
               </div>
 
-              <div className="space-y-1 md:col-span-2">
-                <label className="text-xs font-bold text-muted-foreground">
-                  {t("adminCodesFieldDesc")}
-                </label>
+              <label className="space-y-1 text-xs font-bold text-muted-foreground md:col-span-2">
+                {t("adminCodesFieldDesc")}
                 <input
                   type="text"
                   value={description}
@@ -1595,15 +1280,12 @@ export function CardWarriorsAdminStudio({
                   placeholder={t("adminCodesFieldDescPlaceholder")}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                 />
-              </div>
+              </label>
             </div>
 
-            {/* Rewards Row */}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-muted-foreground">
-                  {t("adminCodesFieldZeni")}
-                </label>
+              <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                {t("adminCodesFieldZeni")}
                 <input
                   type="number"
                   min={0}
@@ -1611,12 +1293,9 @@ export function CardWarriorsAdminStudio({
                   onChange={(e) => setRewardZeni(e.target.value)}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                 />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-muted-foreground">
-                  {t("adminCodesFieldShards")}
-                </label>
+              </label>
+              <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                {t("adminCodesFieldShards")}
                 <input
                   type="number"
                   min={0}
@@ -1624,12 +1303,9 @@ export function CardWarriorsAdminStudio({
                   onChange={(e) => setRewardShards(e.target.value)}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                 />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-muted-foreground">
-                  {t("adminCodesFieldPack")}
-                </label>
+              </label>
+              <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                {t("adminCodesFieldPack")}
                 <select
                   value={rewardPackId}
                   onChange={(e) => setRewardPackId(e.target.value)}
@@ -1642,12 +1318,9 @@ export function CardWarriorsAdminStudio({
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-muted-foreground">
-                  {t("adminCodesFieldPackQty")}
-                </label>
+              </label>
+              <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                {t("adminCodesFieldPackQty")}
                 <input
                   type="number"
                   min={1}
@@ -1657,10 +1330,9 @@ export function CardWarriorsAdminStudio({
                   onChange={(e) => setRewardPackQty(e.target.value)}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground disabled:opacity-50"
                 />
-              </div>
+              </label>
             </div>
 
-            {/* Specific Cards Picker (includes Exclusive Custom Cards at top!) */}
             <div className="space-y-2 rounded-xl border border-border bg-muted/25 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold text-foreground">
@@ -1723,9 +1395,7 @@ export function CardWarriorsAdminStudio({
                         {translateCardName(c.name, locale)}
                       </div>
                       <div className="text-[10px] text-muted-foreground">
-                        {c.isExclusive
-                          ? `${t("exclusiveCardBadge")} #${c.id}`
-                          : `#${c.id} · ${t(`rarity.${c.rarity}`)}`}
+                        {cardNumberInfo(c).label}
                       </div>
                     </div>
                   </button>
@@ -1733,7 +1403,6 @@ export function CardWarriorsAdminStudio({
               </div>
             </div>
 
-            {/* Custom Duration & Per-User / Global Multi-Claim Controls */}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-muted-foreground">
@@ -1761,10 +1430,8 @@ export function CardWarriorsAdminStudio({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground">
-                  {t("adminCodesFieldMaxUses")}
-                </label>
+              <label className="space-y-1 text-xs font-bold text-muted-foreground">
+                {t("adminCodesFieldMaxUses")}
                 <input
                   type="number"
                   min={1}
@@ -1773,7 +1440,7 @@ export function CardWarriorsAdminStudio({
                   placeholder={t("adminCodesUnlimitedPlaceholder")}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                 />
-              </div>
+              </label>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-muted-foreground">
@@ -1830,12 +1497,10 @@ export function CardWarriorsAdminStudio({
             </div>
           </form>
 
-          {/* Existing Codes List */}
           <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="text-lg font-black text-foreground">
               {t("adminCodesListTitle", { count: codes.length })}
             </h2>
-
             {codes.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("adminCodesEmpty")}</p>
             ) : (
@@ -1866,46 +1531,11 @@ export function CardWarriorsAdminStudio({
                             ? `${item.usesCount} / ${item.maxUses}`
                             : t("adminCodesUsesUnlimited", { count: item.usesCount })}
                         </span>
-                        <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-600 dark:text-sky-300">
-                          {item.maxUsesPerUser
-                            ? t("adminCodesPerUserBadge", { count: item.maxUsesPerUser })
-                            : t("adminCodesPerUserUnlimitedBadge")}
-                        </span>
-                        {item.expiresAt && (
-                          <span className="text-[11px] font-bold text-rose-500">
-                            {new Date(item.expiresAt).toLocaleString(locale)}
-                          </span>
-                        )}
                       </div>
                       {item.description && (
                         <p className="text-xs text-muted-foreground">{item.description}</p>
                       )}
-                      <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                        {item.rewardZeni > 0 && (
-                          <span className="rounded bg-amber-500/15 px-2 py-0.5 text-amber-600 dark:text-amber-300">
-                            {t("zeniAmount", { amount: item.rewardZeni.toLocaleString(locale) })}
-                          </span>
-                        )}
-                        {item.rewardShards > 0 && (
-                          <span className="rounded bg-sky-500/15 px-2 py-0.5 text-sky-600 dark:text-sky-300">
-                            {t("kiShardsAmount", {
-                              amount: item.rewardShards.toLocaleString(locale),
-                            })}
-                          </span>
-                        )}
-                        {item.rewardPackId && item.rewardPackQty > 0 && (
-                          <span className="rounded bg-purple-500/15 px-2 py-0.5 text-purple-600 dark:text-purple-300">
-                            {`${item.rewardPackQty}× ${t(`packs.${item.rewardPackId}.name`)}`}
-                          </span>
-                        )}
-                        {item.rewardCardIds.length > 0 && (
-                          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-600 dark:text-emerald-300">
-                            {t("adminCodesCardsBadge", { count: item.rewardCardIds.length })}
-                          </span>
-                        )}
-                      </div>
                     </div>
-
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
@@ -1944,6 +1574,24 @@ export function CardWarriorsAdminStudio({
             )}
           </section>
         </div>
+      )}
+
+      {/* ==================== TAB 4: FULL GAME SETTINGS ==================== */}
+      {studioTab === "settings" && (
+        <CwAdminSettingsTab
+          settings={settings}
+          onSettingsChange={setSettings}
+          onFeedback={setFeedback}
+        />
+      )}
+
+      {/* ==================== TAB 5: AUDIO & MUSIC STUDIO ==================== */}
+      {studioTab === "audio" && (
+        <CwAdminAudioTab
+          settings={settings}
+          onSettingsChange={setSettings}
+          onFeedback={setFeedback}
+        />
       )}
     </div>
   );

@@ -12,6 +12,7 @@ import {
   CARD_LIST,
   CARD_SETS,
   CARD_SLEEVES,
+  cardNumberInfo,
   countPlayableMainCopies,
   getAllCatalogCards,
   MAIN_DECK_SIZE,
@@ -27,6 +28,7 @@ import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extra
 import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
 import type { CardPriceStats, CwCard, CwDeck, OwnedCardRecord } from "@/lib/card-warriors/types";
 import { CwCardQuickInspect } from "./CwCardQuickInspect";
+import { CwAbilityPill } from "./CwAbilityPill";
 import { CwCardVisual } from "./CwCardVisual";
 import { CwInfoGuideModal } from "./CwInfoGuideModal";
 import { CwSymbolPill } from "./CwSymbolPill";
@@ -500,6 +502,9 @@ export function CwCollectionDeckView({
               {inDeck}
             </span>
           )}
+        </div>
+        <div className="mt-0.5 text-center text-[8px] font-black tracking-wide text-amber-200/80">
+          {cardNumberInfo(card).label}
         </div>
         <div className="mt-1 flex items-center gap-1">
           <button
@@ -1617,15 +1622,19 @@ export function CwCollectionDeckView({
                   <span className="rounded bg-white/10 px-2 py-0.5 text-sky-300">
                     {`${t("setShort")} ${inspectCard.set}`}
                   </span>
+                  <span className="rounded bg-white/10 px-2 py-0.5 text-slate-200">
+                    {t("cardNumberChip", {
+                      num: cardNumberInfo(inspectCard).label,
+                      id: inspectCard.id,
+                    })}
+                  </span>
                   {inspectCard.attack !== null && inspectCard.hp !== null && (
                     <span className="rounded bg-white/10 px-2 py-0.5 text-slate-100">
                       {`${inspectCard.attack} / ${inspectCard.hp}`}
                     </span>
                   )}
-                  {inspectedLocalized.abilities.map((ab) => (
-                    <span key={ab} className="rounded bg-amber-400/20 px-2 py-0.5 text-amber-300">
-                      {ab}
-                    </span>
+                  {inspectCard.abilities.map((ab) => (
+                    <CwAbilityPill key={ab} ability={ab} size="sm" />
                   ))}
                 </div>
 

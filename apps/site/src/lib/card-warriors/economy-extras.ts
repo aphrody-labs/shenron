@@ -38,6 +38,28 @@ export function getCraftCost(rarity: CardRarity): number {
   return CRAFT_SHARD_COST[rarity] ?? 9_500;
 }
 
+/** Applies admin-tunable Ki-Shard recycling / crafting tables in place. */
+export function applyForgeTables(
+  recycle: Record<CardRarity, number>,
+  craft: Record<CardRarity, number>,
+): void {
+  for (const r of [1, 2, 3, 4, 5] as const) {
+    RECYCLE_SHARD_YIELD[r] = Math.max(0, Math.trunc(recycle[r]));
+    CRAFT_SHARD_COST[r] = Math.max(1, Math.trunc(craft[r]));
+  }
+}
+
+let dailyMissionRewardPercent = 100;
+
+/** Scales every daily mission Zeni / Ki-Shard reward (admin setting). */
+export function setDailyMissionRewardPercent(percent: number): void {
+  dailyMissionRewardPercent = Math.min(1000, Math.max(0, Math.trunc(percent)));
+}
+
+function scaleDaily(n: number): number {
+  return Math.round((n * dailyMissionRewardPercent) / 100);
+}
+
 export interface StoredDailyState {
   dateKey?: string;
   streak?: number;
@@ -66,8 +88,8 @@ export function buildDailyMissionsState(
       metric: "battles_won",
       target: 2,
       progress: Math.min(2, Number(progress.battles_won ?? 0)),
-      rewardZeni: 8_000,
-      rewardShards: 35,
+      rewardZeni: scaleDaily(8_000),
+      rewardShards: scaleDaily(35),
       rewardPackId: null,
       claimed: claimedSet.has("daily_win_2"),
     },
@@ -76,8 +98,8 @@ export function buildDailyMissionsState(
       metric: "packs_opened",
       target: 1,
       progress: Math.min(1, Number(progress.packs_opened ?? 0)),
-      rewardZeni: 5_000,
-      rewardShards: 25,
+      rewardZeni: scaleDaily(5_000),
+      rewardShards: scaleDaily(25),
       rewardPackId: "standard",
       claimed: claimedSet.has("daily_open_1"),
     },
@@ -86,8 +108,8 @@ export function buildDailyMissionsState(
       metric: "cards_recycled",
       target: 3,
       progress: Math.min(3, Number(progress.cards_recycled ?? 0)),
-      rewardZeni: 6_500,
-      rewardShards: 45,
+      rewardZeni: scaleDaily(6_500),
+      rewardShards: scaleDaily(45),
       rewardPackId: null,
       claimed: claimedSet.has("daily_recycle_3"),
     },

@@ -3,7 +3,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { cardFullUrl, cardThumbUrl, rarityMeta, symbolMeta } from "@/lib/card-warriors/catalog";
+import {
+  cardFullUrl,
+  cardNumberInfo,
+  cardThumbUrl,
+  rarityMeta,
+  symbolMeta,
+} from "@/lib/card-warriors/catalog";
 import type { CwCard, FieldUnit } from "@/lib/card-warriors/types";
 
 interface CwCardVisualProps {
@@ -17,6 +23,8 @@ interface CwCardVisualProps {
   dimmed?: boolean;
   badgeText?: string | null;
   subBadgeText?: string | null;
+  /** Shows the collector number (e.g. BS 003/120). Defaults to on for md/lg cards outside the field. */
+  showNumber?: boolean;
   onClick?: () => void;
   onMouseEnter?: () => void;
 }
@@ -39,6 +47,7 @@ export function CwCardVisual({
   dimmed = false,
   badgeText,
   subBadgeText,
+  showNumber,
   onClick,
   onMouseEnter,
 }: CwCardVisualProps) {
@@ -55,7 +64,9 @@ export function CwCardVisual({
     : highRes
       ? cardFullUrl(card.id)
       : cardThumbUrl(card.id);
-  const showCustomHudOverlay = imgFailed || Boolean(card.isCustom);
+  const showCustomHudOverlay = imgFailed || Boolean(card.isCustom) || Boolean(card.isOverridden);
+  const numberLabel =
+    (showNumber ?? (!unit && (size === "md" || size === "lg"))) ? cardNumberInfo(card).label : null;
 
   const classes = [
     "cw-card",
@@ -161,6 +172,9 @@ export function CwCardVisual({
             </span>
           </div>
         )}
+
+      {/* Collector number (every card is numbered inside its set) */}
+      {numberLabel && <span className="cw-card-number">{numberLabel}</span>}
 
       {/* Top-center custom badge (quantity / NEW / SP) */}
       {badgeText && (
