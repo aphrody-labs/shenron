@@ -989,3 +989,35 @@
     animation: none;
   }
 }
+
+/* --- v18 Friendly Ally Buff Targeting & Event Drag-Drop Highlight --- */
+.cw-target-mandatory-ally {
+  border-radius: 0.6rem;
+  box-shadow:
+    0 0 0 3px #4ade80,
+    0 0 22px rgba(74, 222, 128, 0.85);
+  animation: cwAllyPulse 1.05s ease-in-out infinite;
+  cursor: pointer;
+}
+
+@keyframes cwAllyPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 3px #4ade80,
+      0 0 18px rgba(74, 222, 128, 0.72);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      0 0 0 4px #fde047,
+      0 0 28px rgba(250, 204, 21, 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-target-mandatory-ally {
+    animation: none;
+  }
+}

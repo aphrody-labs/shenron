@@ -17335,7 +17335,7 @@
     "boosterOpenAgain": "Open Again ×{count} (-{price} Z)",
     "errPackOutOfSeason": "This booster is vaulted this week.",
     "tutorialBadge": "Tutorial — Master Roshi",
-    "dragDropHint": "Tip: Drag & drop cards onto the field or enemy targets!",
+    "dragDropHint": "Drag a unit onto a slot, or an Event onto its target (double-click to cast).",
     "dropSlotLabel": "Drop here",
     "tutorial": {
       "tutWaitOpp": "Opponent turn — watch their energy and units, yours is next!",
@@ -18866,6 +18866,8 @@
     "mapThemeBadge": "Arena: {theme}",
     "mapLevelTitle": "Lv. {level} — {boss}",
     "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} HP",
-    "profileLevelHpBadge": "Profile Card Lv. {level} → +{hp} Leader HP"
+    "profileLevelHpBadge": "Profile Card Lv. {level} → +{hp} Leader HP",
+    "hudTargetAllyBadge": "BOOST",
+    "hudMandatoryAllyTargetPrompt": "Choose an ally on your field ({summary})"
   }
 }

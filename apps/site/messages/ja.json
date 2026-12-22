@@ -17335,7 +17335,7 @@
     "boosterOpenAgain": "もう一度開封 ×{count} (-{price} Z)",
     "errPackOutOfSeason": "このパックは今週シーズン外です。",
     "tutorialBadge": "チュートリアル — 亀仙人",
-    "dragDropHint": "ヒント：カードを盤面や敵へドラッグ＆ドロップできます！",
+    "dragDropHint": "キャラをスロットへ、イベントを対象へドラッグ（ダブルクリックでも発動可）。",
     "dropSlotLabel": "ここに配置",
     "tutorial": {
       "tutWaitOpp": "相手のターン — エナジーと場を見て次の手に備えよう。",
@@ -18866,6 +18866,8 @@
     "mapThemeBadge": "盤面：{theme}",
     "mapLevelTitle": "Lv.{level} — {boss}",
     "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} HP",
-    "profileLevelHpBadge": "プロフィールLv.{level} → リーダーHP +{hp}"
+    "profileLevelHpBadge": "プロフィールLv.{level} → リーダーHP +{hp}",
+    "hudTargetAllyBadge": "強化対象",
+    "hudMandatoryAllyTargetPrompt": "自分の場の対象を選択（{summary}）"
   }
 }

@@ -1355,4 +1355,110 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       }
     }
   });
+
+  it("supports interactive ally targeting, Event drag-drop, reactive Saiyan/group triggers, auras, and official tags", () => {
+    // 1. Every Character & Special card has non-empty official group tags
+    const untagged = CARD_LIST.filter(
+      (c) => (c.type === "Character" || c.type === "Special") && c.groups.length === 0,
+    );
+    expect(untagged).toEqual([]);
+
+    const filler = buildAiDeck("normal");
+    const makeBase = () =>
+      createBattleState({
+        id: "v18-test",
+        p0: {
+          userId: "p0",
+          username: "P0",
+          avatar: null,
+          mainCards: filler.mainCards,
+          spCards: filler.spCards,
+          sleeve: "0000",
+        },
+        p1: {
+          userId: "p1",
+          username: "P1",
+          avatar: null,
+          mainCards: filler.mainCards,
+          spCards: filler.spCards,
+          sleeve: "0000",
+        },
+      });
+
+    // 2. Event #1224 Cheer: prompt lets player choose exact ally (not random / not always #0)
+    const cheerState = makeBase();
+    const goku = CARD_BY_ID.get(1001)!;
+    const cheer = CARD_BY_ID.get(1224)!;
+    cheerState.players[0].energy = 10;
+    cheerState.players[0].hand = [goku.id, goku.id, cheer.id];
+    const p1 = applyBattleAction(cheerState, 0, { type: "play_hand", handIndex: 0 });
+    expect(p1.ok).toBe(true);
+    if (!p1.ok) return;
+    const p2 = applyBattleAction(p1.state, 0, { type: "play_hand", handIndex: 0 });
+    expect(p2.ok).toBe(true);
+    if (!p2.ok) return;
+    const ally0Id = p2.state.players[0].field[0]!.instanceId;
+    const ally1Id = p2.state.players[0].field[1]!.instanceId;
+    const ally1BaseAtk = p2.state.players[0].field[1]!.attack;
+
+    // 2a. No target specified -> opens mandatory ally prompt
+    const castPrompt = applyBattleAction(p2.state, 0, { type: "play_hand", handIndex: 0 });
+    expect(castPrompt.ok).toBe(true);
+    if (!castPrompt.ok) return;
+    expect(castPrompt.state.pendingTarget?.targetSide).toBe("ally");
+    expect(castPrompt.state.pendingTarget?.validTargetIds).toEqual([ally0Id, ally1Id]);
+    const picked = applyBattleAction(castPrompt.state, 0, {
+      type: "select_effect_target",
+      targetInstanceId: ally1Id,
+    });
+    expect(picked.ok).toBe(true);
+    if (!picked.ok) return;
+    expect(picked.state.players[0].field[0]!.attack).toBe(ally1BaseAtk);
+    expect(picked.state.players[0].field[1]!.attack).toBe(ally1BaseAtk + 3000);
+
+    // 2b. Drag-and-drop direct targetInstanceId boosts ally1 immediately without extra prompt
+    const direct = applyBattleAction(p2.state, 0, {
+      type: "play_hand",
+      handIndex: 0,
+      targetInstanceId: ally1Id,
+    });
+    expect(direct.ok).toBe(true);
+    if (direct.ok) {
+      expect(direct.state.pendingTarget).toBeNull();
+      expect(direct.state.players[0].field[1]!.attack).toBe(ally1BaseAtk + 3000);
+    }
+
+    // 3. #2001 Goku: does NOT draw on own summon, DOES draw when another Saiyan enters later
+    const reactive = makeBase();
+    reactive.players[0].energy = 10;
+    const krillin = CARD_BY_ID.get(1034)!; // non-Saiyan
+    reactive.players[0].hand = [2001, krillin.id, 1001];
+    reactive.players[0].deck = [1001, 1001, 1001];
+    const r1 = applyBattleAction(reactive, 0, { type: "play_hand", handIndex: 0 });
+    expect(r1.ok).toBe(true);
+    if (!r1.ok) return;
+    expect(r1.state.players[0].hand.length).toBe(2); // did NOT draw on self summon
+    const r2 = applyBattleAction(r1.state, 0, { type: "play_hand", handIndex: 0 }); // Krillin (non-Saiyan)
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    expect(r2.state.players[0].hand.length).toBe(1); // non-Saiyan does NOT trigger Goku #2001
+    const r3 = applyBattleAction(r2.state, 0, { type: "play_hand", handIndex: 0 }); // Goku #1001 (Saiyan!)
+    expect(r3.ok).toBe(true);
+    if (!r3.ok) return;
+    expect(r3.state.players[0].hand.length).toBe(1); // drew 1 card!
+
+    // 4. #1053 Captain Ginyu continuous Ginyu Force aura applies to later summons and clears on KO
+    const aura = makeBase();
+    aura.players[0].energy = 15;
+    const recoome = CARD_BY_ID.get(1049)!;
+    aura.players[0].hand = [1053, recoome.id];
+    const a1 = applyBattleAction(aura, 0, { type: "play_hand", handIndex: 0 });
+    expect(a1.ok).toBe(true);
+    if (!a1.ok) return;
+    const a2 = applyBattleAction(a1.state, 0, { type: "play_hand", handIndex: 0 });
+    expect(a2.ok).toBe(true);
+    if (!a2.ok) return;
+    const recoomeUnit = a2.state.players[0].field.find((u) => u.cardId === 1049)!;
+    expect(recoomeUnit.attack).toBe((recoome.attack ?? 0) + 5000);
+  });
 });

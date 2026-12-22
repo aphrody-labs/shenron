@@ -17335,7 +17335,7 @@
     "boosterOpenAgain": "Ouvrir encore ×{count} (-{price} Z)",
     "errPackOutOfSeason": "Ce booster est hors saison cette semaine.",
     "tutorialBadge": "Tutoriel — Tortue Géniale",
-    "dragDropHint": "Astuce : glisse-dépose tes cartes sur le terrain ou sur une cible !",
+    "dragDropHint": "Glisse un allié sur une case, ou un Événement sur la cible (double-clic pour lancer).",
     "dropSlotLabel": "Déposer ici",
     "tutorial": {
       "tutWaitOpp": "Tour adverse — observe ses cartes, c'est bientôt à toi !",
@@ -18866,6 +18866,8 @@
     "mapThemeBadge": "Arène : {theme}",
     "mapLevelTitle": "Niv. {level} — {boss}",
     "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} PV",
-    "profileLevelHpBadge": "Carte de profil Niv. {level} → +{hp} PV leader"
+    "profileLevelHpBadge": "Carte de profil Niv. {level} → +{hp} PV leader",
+    "hudTargetAllyBadge": "BOOSTER",
+    "hudMandatoryAllyTargetPrompt": "Choisis un allié sur ton terrain ({summary})"
   }
 }

@@ -410,6 +410,10 @@ export interface FieldUnit {
   cannotAttackTurns: number;
   cannotAttackLeaderTurns: number;
   summonedTurn: number;
+  /** Dynamic ATK delta currently granted by continuous "Always" board auras. */
+  auraAtkBonus?: number;
+  /** Abilities currently granted solely by continuous "Always" board auras. */
+  auraAbilities?: AbilityType[];
 }
 
 export type SymbolPool = Record<"Blue" | "Purple" | "Green" | "Yellow", number>;
@@ -482,6 +486,10 @@ export interface PendingEffectTarget {
   player: 0 | 1;
   sourceInstanceId: string | null;
   sourceCardId: number;
+  /** Side of the board containing valid targets (defaults to "enemy"). */
+  targetSide?: "enemy" | "ally";
+  /** Optional ability granted when resolving "grant_ability_ally". */
+  ability?: AbilityType;
   kind:
     | "damage_unit"
     | "destroy_unit"
@@ -490,7 +498,12 @@ export interface PendingEffectTarget {
     | "freeze_unit"
     | "freeze_leader_unit"
     | "remove_effects_unit"
-    | "debuff_unit";
+    | "debuff_unit"
+    | "buff_ally_unit"
+    | "heal_ally_unit"
+    | "full_heal_ally_unit"
+    | "grant_ability_ally"
+    | "grant_shield_ally";
   amount: number;
   hpAmount?: number;
   validTargetIds: string[];

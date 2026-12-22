@@ -1808,5 +1808,17 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwPvpLobbySrc).toContain("mmInFlightRef");
     expect(cwPvpLobbySrc).toContain("enterMatchedRoom");
     expect(cwPvpLobbySrc).toContain("!isAdmin && pvpCooldownUntil");
+
+    // Card Warriors v18 guards: single-target ally buffs let players pick exact allies via
+    // targetSide: "ally" + Event drag-drop onto friendly units + double-click casting, and
+    // "Always" effects run continuously via recomputeBoardAuras / appear / damage triggers
+    // instead of firing once on deployment.
+    expect(cwEngineSrc).toContain("function recomputeBoardAuras(");
+    expect(cwEngineSrc).toContain("function fireOnAllyAppearTriggers(");
+    expect(cwEngineSrc).toContain("function fireOnUnitDamagedTriggers(");
+    expect(cwEngineSrc).toContain('targetSide: "ally"');
+    expect(cwArenaSrc).toContain("handleDropOnPlayerUnit");
+    expect(cwArenaSrc).toContain("cw-target-mandatory-ally");
+    expect(cwArenaSrc).toContain("onDoubleClick");
   });
 });

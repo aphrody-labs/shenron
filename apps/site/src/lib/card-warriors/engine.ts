@@ -2,6 +2,7 @@
 import { CARD_BY_ID, CARD_LIST } from "./catalog";
 import { PERK_BY_ID } from "./perks";
 import type {
+  AbilityType,
   BattleAction,
   BattleEvent,
   BattlePlayerState,
@@ -117,10 +118,11 @@ function advancePendingTarget(state: BattleState): void {
   if (!state.pendingTargetQueue || state.pendingTargetQueue.length === 0) return;
   while (state.pendingTargetQueue.length > 0) {
     const next = state.pendingTargetQueue.shift()!;
-    const oppIdx: 0 | 1 = next.player === 0 ? 1 : 0;
-    const opp = state.players[oppIdx];
+    const targetPlayerIdx: 0 | 1 =
+      next.targetSide === "ally" ? next.player : next.player === 0 ? 1 : 0;
+    const targetPool = state.players[targetPlayerIdx].field;
     const aliveValid = next.validTargetIds.filter((id) =>
-      opp.field.some((u) => u.instanceId === id),
+      targetPool.some((u) => u.instanceId === id),
     );
     if (aliveValid.length > 0 && state.phase === "main") {
       state.pendingTarget = { ...next, validTargetIds: aliveValid };
@@ -136,12 +138,10 @@ function matchesTriggerPhase(
   const tr = (effect.trigger || "").trim().toLowerCase();
   if (phase === "deploy") {
     if (!tr) return true;
-    return (
-      tr.includes("deploy") ||
-      tr.includes("appear") ||
-      tr.includes("activate") ||
-      tr.includes("always")
-    );
+    // "Always" effects are driven continuously by recomputeBoardAuras / appear / damage triggers
+    // instead of firing once on deployment.
+    if (tr.includes("always")) return false;
+    return tr.includes("deploy") || tr.includes("appear") || tr.includes("activate");
   }
   if (phase === "attack") {
     return tr.includes("attack");
@@ -153,6 +153,520 @@ function matchesTriggerPhase(
     return tr.includes("turn end") || tr.includes("end of turn");
   }
   return false;
+}
+
+function cardHasGroup(card: CwCard | undefined, groupName: string): boolean {
+  if (!card) return false;
+  const want = groupName.trim().toLowerCase();
+  if (!want) return false;
+  return (card.groups ?? []).some((g) => g.trim().toLowerCase() === want);
+}
+
+function cardMatchesTag(card: CwCard | undefined, tag: string): boolean {
+  if (!card) return false;
+  const want = tag.trim().toLowerCase();
+  if (!want) return false;
+  if (cardHasGroup(card, want)) return true;
+  return card.name.toLowerCase().includes(want);
+}
+
+const KNOWN_GROUP_TAGS: readonly string[] = [
+  "ginyu force",
+  "frieza force",
+  "master roshi",
+  "supreme kai",
+  "majin buu",
+  "android 20",
+  "android 19",
+  "android 18",
+  "android 17",
+  "android 16",
+  "spopovich",
+  "krillin",
+  "saiyan",
+  "android",
+  "frieza",
+  "babidi",
+  "dabura",
+  "vegeta",
+  "goten",
+  "trunks",
+  "gohan",
+  "goku",
+  "videl",
+  "jeice",
+  "yamu",
+  "cell",
+  "namekian",
+];
+
+function extractAllyFilterTags(descLower: string): string[] {
+  const tags: string[] = [];
+  for (const tag of KNOWN_GROUP_TAGS) {
+    if (tag === "android" && tags.some((t) => t.startsWith("android "))) continue;
+    if (tag === "frieza" && tags.includes("frieza force")) continue;
+    if (descLower.includes(tag) && !tags.includes(tag)) {
+      if (
+        tag === "saiyan" ||
+        descLower.includes(`of the `) ||
+        descLower.includes(`friendly ${tag}`)
+      ) {
+        tags.push(tag);
+      }
+    }
+  }
+  // Support "1 of the Krillin and Master Roshi cards" etc.
+  if (descLower.includes("krillin")) {
+    if (!tags.includes("krillin")) tags.push("krillin");
+  }
+  if (descLower.includes("master roshi")) {
+    if (!tags.includes("master roshi")) tags.push("master roshi");
+  }
+  if (descLower.includes("videl")) {
+    if (!tags.includes("videl")) tags.push("videl");
+  }
+  return tags;
+}
+
+function isSelfTargetedBuff(descLower: string, sourceUnit: FieldUnit | null): boolean {
+  if (!sourceUnit) return false;
+  if (/\b(itself|this card|this unit|this character|its own|self)\b/.test(descLower)) {
+    return true;
+  }
+  if (/\b(other|friendly|1 |one |another)\b/.test(descLower)) {
+    return false;
+  }
+  if (/\bgains?\b/.test(descLower) && !/\b(gives?|adds?)\b/.test(descLower)) {
+    return true;
+  }
+  return true;
+}
+
+function findValidAllyTargets(
+  player: BattlePlayerState,
+  sourceUnit: FieldUnit | null,
+  descLower: string,
+): FieldUnit[] {
+  const excludeSelf = Boolean(sourceUnit && descLower.includes("other"));
+  const base = excludeSelf
+    ? player.field.filter((u) => u.instanceId !== sourceUnit!.instanceId)
+    : [...player.field];
+  const tags = extractAllyFilterTags(descLower);
+  if (tags.length === 0) return base;
+  return base.filter((u) => {
+    const c = CARD_BY_ID.get(u.cardId);
+    return tags.some((tag) => cardMatchesTag(c, tag));
+  });
+}
+
+function resolveSingleAllyTargetEffect(
+  state: BattleState,
+  playerIdx: 0 | 1,
+  cardId: number,
+  target: FieldUnit,
+  kind: PendingEffectTarget["kind"],
+  atkAmount: number,
+  hpAmount = 0,
+  ability?: AbilityType,
+): void {
+  const card = CARD_BY_ID.get(cardId);
+  const label = card?.name ?? "Boost";
+  switch (kind) {
+    case "buff_ally_unit": {
+      if (atkAmount > 0) {
+        target.attack += atkAmount;
+        pushEvent(state, {
+          kind: "buff",
+          vfx: "buff_power",
+          actor: playerIdx,
+          cardId,
+          targetInstanceId: target.instanceId,
+          amount: atkAmount,
+          summary: `${label}: +${atkAmount} ATK`,
+        });
+      }
+      if (hpAmount > 0) {
+        target.maxHp += hpAmount;
+        target.hp += hpAmount;
+        pushEvent(state, {
+          kind: "heal",
+          vfx: "regen",
+          actor: playerIdx,
+          cardId,
+          targetInstanceId: target.instanceId,
+          amount: hpAmount,
+          summary: `${label}: +${hpAmount} HP`,
+        });
+      }
+      if (ability) {
+        if (!target.abilities.includes(ability)) target.abilities.push(ability);
+        if (ability === "Swift") target.canAttack = true;
+        if (ability === "Rush") target.attacksRemaining = Math.max(target.attacksRemaining, 2);
+        if (ability === "Negate Damage") target.shieldActive = true;
+      }
+      break;
+    }
+    case "heal_ally_unit": {
+      const heal = Math.max(500, hpAmount || atkAmount);
+      target.hp = Math.min(target.maxHp, target.hp + heal);
+      pushEvent(state, {
+        kind: "heal",
+        vfx: "regen",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        amount: heal,
+        summary: `${label}: +${heal} HP`,
+      });
+      break;
+    }
+    case "full_heal_ally_unit": {
+      const restored = Math.max(0, target.maxHp - target.hp);
+      target.hp = target.maxHp;
+      pushEvent(state, {
+        kind: "heal",
+        vfx: "regen",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        amount: restored,
+        summary: `${label}: Full HP restored`,
+      });
+      break;
+    }
+    case "grant_shield_ally": {
+      target.shieldActive = true;
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "shield_block",
+        actor: playerIdx,
+        cardId,
+        targetInstanceId: target.instanceId,
+        summary: `${label}: Negate Damage`,
+      });
+      break;
+    }
+    case "grant_ability_ally": {
+      if (ability) {
+        if (!target.abilities.includes(ability)) target.abilities.push(ability);
+        if (ability === "Swift") target.canAttack = true;
+        if (ability === "Rush") target.attacksRemaining = Math.max(target.attacksRemaining, 2);
+        if (ability === "Negate Damage") target.shieldActive = true;
+        pushEvent(state, {
+          kind: "buff",
+          vfx: ability === "Negate Damage" ? "shield_block" : "buff_power",
+          actor: playerIdx,
+          cardId,
+          targetInstanceId: target.instanceId,
+          summary: `${label}: +${ability}`,
+        });
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/**
+ * Recomputes continuous "Always" ATK and keyword auras across both fields without double-buffing.
+ * Preserves permanent Event buffs and automatically removes aura bonuses when their source leaves.
+ */
+function recomputeBoardAuras(state: BattleState): void {
+  for (const seat of [0, 1] as const) {
+    const p = state.players[seat];
+    const opp = state.players[seat === 0 ? 1 : 0];
+    const isMyTurn = state.activePlayer === seat;
+    const nextAtk = new Map<string, number>();
+    const nextAbilities = new Map<string, Set<AbilityType>>();
+    for (const u of p.field) {
+      nextAtk.set(u.instanceId, 0);
+      nextAbilities.set(u.instanceId, new Set<AbilityType>());
+    }
+    const addAtk = (u: FieldUnit, delta: number) => {
+      if (delta <= 0) return;
+      nextAtk.set(u.instanceId, (nextAtk.get(u.instanceId) ?? 0) + delta);
+    };
+    const addAb = (u: FieldUnit, ab: AbilityType) => {
+      nextAbilities.get(u.instanceId)?.add(ab);
+    };
+
+    for (const src of p.field) {
+      const card = CARD_BY_ID.get(src.cardId);
+      if (!card) continue;
+      for (const eff of card.effects) {
+        if ((eff.trigger ?? "").trim().toLowerCase() !== "always") continue;
+        const dl = eff.description.toLowerCase();
+        // Reactive appear / damaged / bank-unlock triggers are fired on event, not continuously.
+        if (
+          dl.includes("every time") ||
+          dl.includes("whenever") ||
+          dl.includes("takes dmg") ||
+          dl.includes("takes damage") ||
+          dl.includes("unlock your bank") ||
+          dl.includes("beginning of your turn")
+        ) {
+          continue;
+        }
+        const reqCheck = checkRequirements(state, seat, eff.requirements, src);
+        if (!reqCheck.met) continue;
+
+        if (dl.includes("on your turn") && !isMyTurn) continue;
+        if (dl.includes("when it's your turn") && !isMyTurn) continue;
+        if (dl.includes("on opponent's turn") && isMyTurn) continue;
+        if (dl.includes("taken dmg") || dl.includes("taken damage")) {
+          if (src.hp >= src.maxHp) continue;
+        }
+        if (
+          dl.includes("friendly jeice") &&
+          !p.field.some((x) => cardMatchesTag(CARD_BY_ID.get(x.cardId), "jeice"))
+        ) {
+          continue;
+        }
+        if (dl.includes("2 or more frieza cards in your graveyard")) {
+          const cnt = p.graveyard.filter((id) =>
+            cardMatchesTag(CARD_BY_ID.get(id), "frieza"),
+          ).length;
+          if (cnt < 2) continue;
+        }
+
+        // #3037 Captain Ginyu: +2000 ATK per other Ginyu Force on field
+        if (dl.includes("for each other ginyu force")) {
+          const others = p.field.filter(
+            (x) =>
+              x.instanceId !== src.instanceId &&
+              cardHasGroup(CARD_BY_ID.get(x.cardId), "Ginyu Force"),
+          ).length;
+          addAtk(src, others * 2000);
+          continue;
+        }
+
+        // SP Fusion hand-count scaling (#1142, #1146, #1147, #1148, #1149, #1151)
+        if (dl.includes("in your hand")) {
+          const amt = extractFirstNumber(eff.description, 1000);
+          const handTags = [
+            "goten",
+            "trunks",
+            "android 19",
+            "android 20",
+            "android 17",
+            "android 18",
+            "vegeta",
+            "gohan",
+            "supreme kai",
+          ].filter((tag) => dl.includes(tag));
+          if (handTags.length > 0) {
+            const matches = p.hand.filter((cid) => {
+              const hc = CARD_BY_ID.get(cid);
+              return handTags.some((tag) => cardMatchesTag(hc, tag));
+            }).length;
+            addAtk(src, matches * amt);
+            continue;
+          }
+        }
+
+        // Group-wide continuous ATK/Ability auras
+        if (dl.includes("all friendly ginyu force")) {
+          const amt = extractFirstNumber(eff.description, 5000);
+          for (const ally of p.field) {
+            if (cardHasGroup(CARD_BY_ID.get(ally.cardId), "Ginyu Force")) addAtk(ally, amt);
+          }
+          continue;
+        }
+        if (dl.includes("all friendly frieza")) {
+          const amt = extractFirstNumber(eff.description, 3000);
+          for (const ally of p.field) {
+            if (cardMatchesTag(CARD_BY_ID.get(ally.cardId), "frieza")) addAtk(ally, amt);
+          }
+          continue;
+        }
+        if (dl.includes("to all friendly units")) {
+          const amt = extractFirstNumber(eff.description, 1000);
+          for (const ally of p.field) addAtk(ally, amt);
+          continue;
+        }
+        if (
+          dl.includes("ginyu force cards other than this one") &&
+          eff.types.includes("Swift Attack")
+        ) {
+          for (const ally of p.field) {
+            if (
+              ally.instanceId !== src.instanceId &&
+              cardHasGroup(CARD_BY_ID.get(ally.cardId), "Ginyu Force")
+            ) {
+              addAb(ally, "Swift");
+            }
+          }
+          continue;
+        }
+        if (dl.includes("android cards other than this one") && eff.types.includes("Overpower")) {
+          for (const ally of p.field) {
+            if (
+              ally.instanceId !== src.instanceId &&
+              cardHasGroup(CARD_BY_ID.get(ally.cardId), "Android")
+            ) {
+              addAb(ally, "Overpower");
+            }
+          }
+          continue;
+        }
+
+        // Self-targeted Always ATK / keyword buffs
+        if (eff.types.includes("Add Attack")) {
+          addAtk(src, extractFirstNumber(eff.description, 2000));
+        }
+        if (eff.types.includes("Guard")) addAb(src, "Guard");
+        if (eff.types.includes("Swift Attack")) addAb(src, "Swift");
+        if (eff.types.includes("Piercing Strike")) addAb(src, "Piercing Strike");
+        if (eff.types.includes("Overpower")) addAb(src, "Overpower");
+        if (eff.types.includes("Rush")) addAb(src, "Rush");
+        if (eff.types.includes("Negate Damage") && !dl.includes("leader")) {
+          src.shieldActive = true;
+        }
+      }
+    }
+
+    // Apply delta safely to every unit on this seat
+    for (const u of p.field) {
+      const prevBonus = u.auraAtkBonus ?? 0;
+      const nextBonus = nextAtk.get(u.instanceId) ?? 0;
+      if (nextBonus !== prevBonus) {
+        u.attack = Math.max(0, u.attack - prevBonus + nextBonus);
+        u.auraAtkBonus = nextBonus;
+      }
+      const prevAbs = new Set<AbilityType>(u.auraAbilities ?? []);
+      const wantedAbs = nextAbilities.get(u.instanceId) ?? new Set<AbilityType>();
+      for (const oldAb of prevAbs) {
+        if (!wantedAbs.has(oldAb)) {
+          u.abilities = u.abilities.filter((a) => a !== oldAb);
+        }
+      }
+      for (const newAb of wantedAbs) {
+        if (!u.abilities.includes(newAb)) {
+          u.abilities.push(newAb);
+          if (newAb === "Swift" && u.summonedTurn === state.turn && u.cannotAttackTurns === 0) {
+            u.canAttack = true;
+          }
+          if (newAb === "Rush") {
+            u.attacksRemaining = Math.max(u.attacksRemaining, 2);
+          }
+        }
+      }
+      u.auraAbilities = [...wantedAbs];
+    }
+    void opp;
+  }
+}
+
+/**
+ * Fires reactive "every time / whenever a <Group> other than this one appears on your side"
+ * effects on existing friendly units (e.g. #2001 Goku, #2007 Gohan SSJ2, #3003 Gohan Kid).
+ */
+function fireOnAllyAppearTriggers(
+  state: BattleState,
+  ownerIdx: 0 | 1,
+  appearedUnit: FieldUnit,
+  appearedCard: CwCard,
+): void {
+  const p = state.players[ownerIdx];
+  const oppIdx: 0 | 1 = ownerIdx === 0 ? 1 : 0;
+  const opp = state.players[oppIdx];
+  for (const watcher of p.field.slice()) {
+    if (watcher.instanceId === appearedUnit.instanceId) continue;
+    const wCard = CARD_BY_ID.get(watcher.cardId);
+    if (!wCard) continue;
+    for (const eff of wCard.effects) {
+      if ((eff.trigger ?? "").trim().toLowerCase() !== "always") continue;
+      const dl = eff.description.toLowerCase();
+      if (!/(every time|whenever).*(appears? on your side|appears?)/.test(dl)) continue;
+      const reqCheck = checkRequirements(state, ownerIdx, eff.requirements, watcher);
+      if (!reqCheck.met) continue;
+
+      const matchedTag = KNOWN_GROUP_TAGS.find((tag) => dl.includes(tag));
+      if (matchedTag && !cardMatchesTag(appearedCard, matchedTag)) continue;
+
+      if (eff.types.includes("Draw Card")) {
+        const n = Math.min(3, extractFirstNumber(eff.description, 1));
+        drawCards(state, ownerIdx, n);
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "draw",
+          actor: ownerIdx,
+          cardId: wCard.id,
+          sourceInstanceId: watcher.instanceId,
+          amount: n,
+          summary: `${wCard.name}: +${n} card(s) (${appearedCard.name})`,
+        });
+      }
+      if (eff.types.includes("Add Attack")) {
+        const atk = extractFirstNumber(eff.description, 1000);
+        watcher.attack += atk;
+        pushEvent(state, {
+          kind: "buff",
+          vfx: "buff_power",
+          actor: ownerIdx,
+          cardId: wCard.id,
+          targetInstanceId: watcher.instanceId,
+          amount: atk,
+          summary: `${wCard.name}: +${atk} ATK (${appearedCard.name})`,
+        });
+      }
+      if (eff.types.includes("Deal Damage")) {
+        const dmg = extractFirstNumber(eff.description, 3000);
+        const targetPoolSize = opp.field.length + 1;
+        const arr = new Uint32Array(1);
+        crypto.getRandomValues(arr);
+        const pick = (arr[0] ?? 0) % targetPoolSize;
+        if (pick === 0 || opp.field.length === 0) {
+          applyDamageToLeader(state, ownerIdx, oppIdx, dmg);
+        } else {
+          const target = opp.field[pick - 1]!;
+          applyDamageToUnit(state, ownerIdx, oppIdx, target, dmg);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Fires reactive "whenever this takes DMG" effects on a surviving damaged unit
+ * (e.g. #1007 Gohan Kid, #1010 Gohan SSJ, #1037 Tien, #1049 Recoome, #1088 Nail, #2015 Piccolo, #2022 Zarbon).
+ */
+function fireOnUnitDamagedTriggers(state: BattleState, ownerIdx: 0 | 1, unit: FieldUnit): void {
+  const card = CARD_BY_ID.get(unit.cardId);
+  if (!card) return;
+  for (const eff of card.effects) {
+    if ((eff.trigger ?? "").trim().toLowerCase() !== "always") continue;
+    const dl = eff.description.toLowerCase();
+    if (
+      !dl.includes("takes dmg") &&
+      !dl.includes("takes damage") &&
+      !dl.includes("has taken damage")
+    ) {
+      continue;
+    }
+    // Skip continuous "when it has taken DMG" ATK bonuses (handled by recomputeBoardAuras).
+    if (dl.includes("when it has taken")) continue;
+    if (eff.types.includes("Add Attack")) {
+      const atk = extractFirstNumber(eff.description, 2000);
+      unit.attack += atk;
+      pushEvent(state, {
+        kind: "buff",
+        vfx: "buff_power",
+        actor: ownerIdx,
+        cardId: card.id,
+        targetInstanceId: unit.instanceId,
+        amount: atk,
+        summary: `${card.name}: +${atk} ATK`,
+      });
+    }
+    if (eff.types.includes("Guard") && !unit.abilities.includes("Guard")) {
+      unit.abilities.push("Guard");
+    }
+    if (eff.types.includes("Negate Damage")) {
+      unit.shieldActive = true;
+    }
+  }
 }
 
 const SYMBOL_KEYS: readonly ("Blue" | "Purple" | "Green" | "Yellow")[] = [
@@ -437,6 +951,7 @@ function beginTurn(state: BattleState, playerIdx: 0 | 1, isVeryFirstTurn = false
     const drawCount = state.roomRules?.drawPerTurn === 2 ? 2 : 1;
     drawCards(state, playerIdx, drawCount);
   }
+  recomputeBoardAuras(state);
 }
 
 function extractFirstNumber(text: string, fallback: number): number {
@@ -450,6 +965,7 @@ function checkRequirements(
   state: BattleState,
   playerIdx: 0 | 1,
   requirements: string,
+  sourceUnit?: FieldUnit | null,
 ): { met: boolean; consumeSymbols: Partial<SymbolPool>; consumeBank: number } {
   const empty = { met: true, consumeSymbols: {} as Partial<SymbolPool>, consumeBank: 0 };
   const req = requirements.trim();
@@ -467,11 +983,49 @@ function checkRequirements(
   if (lower.includes("5 units") && p.field.length < 5) {
     return { ...empty, met: false };
   }
-  if (lower.includes("friendly unit") && p.field.length === 0) {
-    return { ...empty, met: false };
+  if (lower.includes("friendly unit")) {
+    const pool = sourceUnit
+      ? p.field.filter((u) => u.instanceId !== sourceUnit.instanceId)
+      : p.field;
+    if (pool.length === 0) return { ...empty, met: false };
   }
   if (lower.includes("units on both sides") && (p.field.length === 0 || opp.field.length === 0)) {
     return { ...empty, met: false };
+  }
+  if (lower.includes("taken damage") && sourceUnit && sourceUnit.hp >= sourceUnit.maxHp) {
+    return { ...empty, met: false };
+  }
+
+  // Group / Character field presence requirements (case-insensitive against official tags)
+  if (lower.includes("babidi, dabura or majin buu on your opponent")) {
+    const ok = opp.field.some((u) => {
+      const c = CARD_BY_ID.get(u.cardId);
+      return (
+        cardMatchesTag(c, "babidi") || cardMatchesTag(c, "dabura") || cardMatchesTag(c, "majin buu")
+      );
+    });
+    if (!ok) return { ...empty, met: false };
+  } else if (lower.includes("other than this one") || lower.includes("another ")) {
+    const tag = KNOWN_GROUP_TAGS.find((t) => lower.includes(t));
+    if (tag) {
+      const ok = p.field.some(
+        (u) =>
+          (!sourceUnit || u.instanceId !== sourceUnit.instanceId) &&
+          cardMatchesTag(CARD_BY_ID.get(u.cardId), tag),
+      );
+      if (!ok) return { ...empty, met: false };
+    }
+  } else if (
+    lower.includes("on your side of the field") ||
+    lower.includes("on the field") ||
+    lower.startsWith("friendly ")
+  ) {
+    const tag = KNOWN_GROUP_TAGS.find((t) => lower.includes(t));
+    if (tag) {
+      const pool = lower.includes("opponent") ? opp.field : p.field;
+      const ok = pool.some((u) => cardMatchesTag(CARD_BY_ID.get(u.cardId), tag));
+      if (!ok) return { ...empty, met: false };
+    }
   }
 
   // Bank energy requirement / consumption
@@ -550,8 +1104,12 @@ function spawnUnit(
     cannotAttackTurns: 0,
     cannotAttackLeaderTurns: 0,
     summonedTurn: state.turn,
+    auraAtkBonus: 0,
+    auraAbilities: [],
   };
   p.field.push(unit);
+  recomputeBoardAuras(state);
+  fireOnAllyAppearTriggers(state, playerIdx, unit, card);
   return unit;
 }
 
@@ -562,6 +1120,7 @@ function destroyUnit(state: BattleState, ownerIdx: 0 | 1, instanceId: string): v
   const [removed] = owner.field.splice(idx, 1);
   if (!removed) return;
   owner.graveyard.push(removed.cardId);
+  recomputeBoardAuras(state);
   const card = CARD_BY_ID.get(removed.cardId);
   pushEvent(state, {
     kind: "destroy",
@@ -606,6 +1165,9 @@ function applyDamageToUnit(
   });
   if (unit.hp <= 0) {
     destroyUnit(state, ownerIdx, unit.instanceId);
+  } else {
+    fireOnUnitDamagedTriggers(state, ownerIdx, unit);
+    recomputeBoardAuras(state);
   }
   return excess;
 }
@@ -618,6 +1180,17 @@ function applyDamageToLeader(
 ): void {
   if (damage <= 0) return;
   const victim = state.players[targetPlayer];
+  // #3046 Vegito (Super Saiyan): protects leader from damage while on your field.
+  if (victim.field.some((u) => u.cardId === 3046)) {
+    pushEvent(state, {
+      kind: "effect",
+      vfx: "shield_block",
+      actor: targetPlayer,
+      targetPlayer,
+      summary: "Vegito protects your leader!",
+    });
+    return;
+  }
   victim.hp = Math.max(0, victim.hp - damage);
   pushEvent(state, {
     kind: "damage",
@@ -873,23 +1446,55 @@ function executeStructuredCustomSpec(
     }
     case "buff_self":
     case "buff_ally": {
-      const target = spec.kind === "buff_self" ? sourceUnit : targetAlly;
-      if (target) {
-        const atkAdd = amount;
-        const hpAdd = hpAmount;
-        if (atkAdd > 0) target.attack += atkAdd;
-        if (hpAdd > 0) {
-          target.maxHp += hpAdd;
-          target.hp += hpAdd;
+      if (spec.kind === "buff_self") {
+        if (sourceUnit) {
+          resolveSingleAllyTargetEffect(
+            state,
+            playerIdx,
+            card.id,
+            sourceUnit,
+            "buff_ally_unit",
+            amount,
+            hpAmount,
+          );
         }
-        pushEvent(state, {
-          kind: "buff",
-          vfx: "buff_power",
-          actor: playerIdx,
-          targetInstanceId: target.instanceId,
-          amount: atkAdd || hpAdd,
-          summary: `${card.name}: +${atkAdd} ATK / +${hpAdd} HP`,
+        break;
+      }
+      const explicitAlly = preferredTargetId
+        ? p.field.find((u) => u.instanceId === preferredTargetId)
+        : undefined;
+      if (explicitAlly) {
+        resolveSingleAllyTargetEffect(
+          state,
+          playerIdx,
+          card.id,
+          explicitAlly,
+          "buff_ally_unit",
+          amount,
+          hpAmount,
+        );
+      } else if (allowInteractivePrompt && p.field.length >= 2) {
+        enqueuePendingTarget(state, {
+          player: playerIdx,
+          targetSide: "ally",
+          sourceInstanceId: sourceUnit?.instanceId ?? null,
+          sourceCardId: card.id,
+          kind: "buff_ally_unit",
+          amount,
+          hpAmount,
+          validTargetIds: p.field.map((u) => u.instanceId),
+          summary: `${card.name}: +${amount} ATK / +${hpAmount} HP`,
         });
+      } else if (targetAlly) {
+        resolveSingleAllyTargetEffect(
+          state,
+          playerIdx,
+          card.id,
+          targetAlly,
+          "buff_ally_unit",
+          amount,
+          hpAmount,
+        );
       }
       break;
     }
@@ -1099,7 +1704,7 @@ function executeCardEffects(
   for (const eff of card.effects) {
     if (!matchesTriggerPhase(eff, phase)) continue;
 
-    const reqCheck = checkRequirements(state, playerIdx, eff.requirements);
+    const reqCheck = checkRequirements(state, playerIdx, eff.requirements, sourceUnit);
     if (!reqCheck.met) continue;
 
     // Apply requirement costs
@@ -1130,10 +1735,159 @@ function executeCardEffects(
       ? opp.field.find((u) => u.instanceId === preferredTargetId)
       : undefined;
     const targetEnemy = explicitEnemy ?? opp.field[0] ?? null;
-    const targetAlly =
-      p.field.find((u) => u.instanceId === preferredTargetId) ?? sourceUnit ?? p.field[0] ?? null;
+    const explicitAlly = preferredTargetId
+      ? p.field.find((u) => u.instanceId === preferredTargetId)
+      : undefined;
+    const validAllies = findValidAllyTargets(p, sourceUnit, descLower);
+    const selfBuff = isSelfTargetedBuff(descLower, sourceUnit);
+    const targetAlly = selfBuff
+      ? sourceUnit
+      : explicitAlly && validAllies.some((u) => u.instanceId === explicitAlly.instanceId)
+        ? explicitAlly
+        : (validAllies[0] ?? sourceUnit ?? p.field[0] ?? null);
+
+    // Combined single-target ally buff prompt so cards like #3064 (+1000 ATK & +1000 HP)
+    // or #3026 Piccolo (+4000 ATK/HP & Piercing Strike) ask ONCE for the chosen ally!
+    const ALLY_BUFF_TYPES = new Set([
+      "Add Attack",
+      "Add Hit Points",
+      "Recover Hit Points",
+      "Swift Attack",
+      "Guard",
+      "Piercing Strike",
+      "Rush",
+      "Overpower",
+      "Negate Damage",
+      "Natural Recovery",
+    ]);
+    const hasAllKeyword = /\ball\b|allfriendly/.test(descLower);
+    const singleAllyTypes = eff.types.filter((et) => ALLY_BUFF_TYPES.has(et));
+    const handledAllyTypes = new Set<string>();
+    if (!hasAllKeyword && !selfBuff && singleAllyTypes.length > 0 && validAllies.length > 0) {
+      let atkBonus = 0;
+      let hpBonus = 0;
+      let healBonus = 0;
+      let fullHeal = false;
+      let grantAbility: AbilityType | undefined;
+      for (const st of singleAllyTypes) {
+        if (st === "Add Attack") {
+          if (descLower.includes("for each card in your hand")) {
+            atkBonus = p.hand.length * 1000;
+          } else if (descLower.includes("for each energy in your energy limit")) {
+            atkBonus = p.maxEnergy * 1000;
+          } else if (descLower.includes("for each friendly unit")) {
+            atkBonus = p.field.length * 1000;
+          } else if (descLower.includes("equal to the highest atk")) {
+            const top = Math.max(
+              0,
+              ...p.field.map((u) => u.attack),
+              ...opp.field.map((u) => u.attack),
+            );
+            atkBonus = Math.max(0, top - (explicitAlly?.attack ?? 0));
+          } else {
+            const rawAtk = extractFirstNumber(eff.description, 2000);
+            atkBonus = rawAtk < 100 ? rawAtk * 1000 : rawAtk;
+          }
+        } else if (st === "Add Hit Points") {
+          if (descLower.includes("for each energy in your energy limit")) {
+            hpBonus = p.maxEnergy * 1000;
+          } else if (descLower.includes("for each friendly unit")) {
+            hpBonus =
+              p.field.length *
+              (extractFirstNumber(eff.description, 1000) < 100
+                ? 1000
+                : extractFirstNumber(eff.description, 1000));
+          } else {
+            const hpMatch = eff.description.match(
+              /\+?(\d{3,5})\s*(?:to\s+(?:its\s+own|the)\s+)?(?:HP|Hit\s*Poi(?:nt|tn)s)/i,
+            );
+            const rawHp = hpMatch ? Number(hpMatch[1]) : extractFirstNumber(eff.description, 2000);
+            hpBonus = rawHp < 100 ? rawHp * 1000 : rawHp;
+          }
+        } else if (st === "Recover Hit Points") {
+          if (descLower.includes("completely restores")) {
+            fullHeal = true;
+          } else {
+            const rawHeal = extractFirstNumber(eff.description, 3000);
+            healBonus = rawHeal < 100 ? rawHeal * 1000 : rawHeal;
+          }
+        } else if (st === "Swift Attack") grantAbility = "Swift";
+        else if (st === "Guard") grantAbility = "Guard";
+        else if (st === "Piercing Strike") grantAbility = "Piercing Strike";
+        else if (st === "Rush") grantAbility = "Rush";
+        else if (st === "Overpower") grantAbility = "Overpower";
+        else if (st === "Negate Damage") grantAbility = "Negate Damage";
+        else if (st === "Natural Recovery") grantAbility = "Natural Recovery";
+        handledAllyTypes.add(st);
+      }
+
+      const effKind: PendingEffectTarget["kind"] = fullHeal
+        ? "full_heal_ally_unit"
+        : healBonus > 0 && atkBonus === 0 && hpBonus === 0
+          ? "heal_ally_unit"
+          : grantAbility === "Negate Damage" && atkBonus === 0 && hpBonus === 0
+            ? "grant_shield_ally"
+            : atkBonus === 0 && hpBonus === 0 && grantAbility
+              ? "grant_ability_ally"
+              : "buff_ally_unit";
+
+      const chosen =
+        explicitAlly && validAllies.some((u) => u.instanceId === explicitAlly.instanceId)
+          ? explicitAlly
+          : validAllies.length === 1
+            ? validAllies[0]!
+            : null;
+
+      if (chosen) {
+        resolveSingleAllyTargetEffect(
+          state,
+          playerIdx,
+          card.id,
+          chosen,
+          effKind,
+          atkBonus,
+          fullHeal ? 0 : healBonus || hpBonus,
+          grantAbility,
+        );
+      } else if (allowInteractivePrompt && validAllies.length >= 2) {
+        const parts: string[] = [];
+        if (atkBonus > 0) parts.push(`+${atkBonus} ATK`);
+        if (hpBonus > 0) parts.push(`+${hpBonus} HP`);
+        if (healBonus > 0) parts.push(`+${healBonus} PV`);
+        if (fullHeal) parts.push("Full HP");
+        if (grantAbility) parts.push(grantAbility);
+        enqueuePendingTarget(state, {
+          player: playerIdx,
+          targetSide: "ally",
+          sourceInstanceId: sourceUnit?.instanceId ?? null,
+          sourceCardId: card.id,
+          kind: effKind,
+          amount: atkBonus,
+          hpAmount: fullHeal ? 0 : healBonus || hpBonus,
+          ability: grantAbility,
+          validTargetIds: validAllies.map((u) => u.instanceId),
+          summary: `${card.name}: ${parts.join(" / ")}`,
+        });
+      } else {
+        const fallbackAlly =
+          fullHeal || healBonus > 0
+            ? [...validAllies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]!
+            : [...validAllies].sort((a, b) => b.attack - a.attack)[0]!;
+        resolveSingleAllyTargetEffect(
+          state,
+          playerIdx,
+          card.id,
+          fallbackAlly,
+          effKind,
+          atkBonus,
+          fullHeal ? 0 : healBonus || hpBonus,
+          grantAbility,
+        );
+      }
+    }
 
     for (const effType of eff.types) {
+      if (handledAllyTypes.has(effType)) continue;
       switch (effType) {
         case "Draw Card": {
           let n: number;
@@ -1895,12 +2649,32 @@ export function applyBattleAction(
     if (!state.pendingTarget.validTargetIds.includes(action.targetInstanceId)) {
       return { ok: false, error: "invalid_effect_target" };
     }
+    const pending = state.pendingTarget;
+    if (pending.targetSide === "ally") {
+      const allyTarget = p.field.find((u) => u.instanceId === action.targetInstanceId);
+      if (!allyTarget) {
+        advancePendingTarget(state);
+        return { ok: true, state };
+      }
+      resolveSingleAllyTargetEffect(
+        state,
+        actorIdx,
+        pending.sourceCardId,
+        allyTarget,
+        pending.kind,
+        pending.amount,
+        pending.hpAmount ?? 0,
+        pending.ability,
+      );
+      advancePendingTarget(state);
+      recomputeBoardAuras(state);
+      return { ok: true, state };
+    }
     const targetUnit = opp.field.find((u) => u.instanceId === action.targetInstanceId);
     if (!targetUnit) {
       advancePendingTarget(state);
       return { ok: true, state };
     }
-    const pending = state.pendingTarget;
     resolveSingleEnemyTargetEffect(
       state,
       actorIdx,
@@ -1911,6 +2685,7 @@ export function applyBattleAction(
       pending.hpAmount ?? 0,
     );
     advancePendingTarget(state);
+    recomputeBoardAuras(state);
     return { ok: true, state };
   }
 
@@ -1963,6 +2738,7 @@ export function applyBattleAction(
         summary: `${p.username} activates ${card.name}`,
       });
       executeCardEffects(state, actorIdx, card, null, action.targetInstanceId, "deploy");
+      recomputeBoardAuras(state);
       return { ok: true, state };
     }
 
@@ -2192,6 +2968,20 @@ export function chooseNextAiAction(state: BattleState, difficulty: AiDifficultyT
 
   // -1. Resolve mandatory pending effect target immediately when active for AI
   if (state.pendingTarget && state.pendingTarget.player === 1) {
+    if (state.pendingTarget.targetSide === "ally") {
+      const allies = ai.field.filter((u) =>
+        state.pendingTarget!.validTargetIds.includes(u.instanceId),
+      );
+      if (allies.length > 0) {
+        const isHeal =
+          state.pendingTarget.kind === "heal_ally_unit" ||
+          state.pendingTarget.kind === "full_heal_ally_unit";
+        const bestAlly = isHeal
+          ? [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]!
+          : [...allies].sort((a, b) => b.attack - a.attack)[0]!;
+        return { type: "select_effect_target", targetInstanceId: bestAlly.instanceId };
+      }
+    }
     const candidates = player.field.filter((u) =>
       state.pendingTarget!.validTargetIds.includes(u.instanceId),
     );

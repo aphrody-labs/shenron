@@ -615,10 +615,15 @@ export function CwBattleArena({
 
     if (!isMyTurn || busy) return;
 
-    // Mandatory on-deployment target selection takes strict priority!
+    // Mandatory on-deployment target selection takes strict priority! (enemy OR friendly ally)
     if (activePendingTarget) {
-      if (ownerIdx === oppIndex && activePendingTarget.validTargetIds.includes(instanceId)) {
-        cwAudio.playAttack();
+      const wantSide = activePendingTarget.targetSide === "ally" ? viewerIndex : oppIndex;
+      if (ownerIdx === wantSide && activePendingTarget.validTargetIds.includes(instanceId)) {
+        if (activePendingTarget.targetSide === "ally") {
+          cwAudio.playCard();
+        } else {
+          cwAudio.playAttack();
+        }
         onAction({ type: "select_effect_target", targetInstanceId: instanceId });
       }
       return;
@@ -673,6 +678,16 @@ export function CwBattleArena({
     const [first, ...rest] = queue;
     setAttackAllQueue(rest);
     onAction({ type: "attack_leader", attackerInstanceId: first! });
+  };
+
+  const handleDropOnPlayerUnit = (e: React.DragEvent, targetInstanceId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOverTarget(null);
+    if (!isMyTurn || busy || activePendingTarget || !dragPayload) return;
+    if (dragPayload.kind === "hand" && dragPayload.cardType === "Event") {
+      handlePlayHand(dragPayload.handIndex, targetInstanceId);
+    }
   };
 
   const handleDropOnPlayerSlot = (e: React.DragEvent, slotIdx?: number) => {
@@ -1116,6 +1131,7 @@ export function CwBattleArena({
                 if (!card) return null;
                 const isMandatoryTarget = Boolean(
                   activePendingTarget &&
+                  activePendingTarget.targetSide !== "ally" &&
                   activePendingTarget.validTargetIds.includes(unit.instanceId),
                 );
                 const isValidTarget =
@@ -1175,8 +1191,16 @@ export function CwBattleArena({
             <div className="my-1 flex flex-wrap items-center justify-between gap-2 px-1">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-100">
                 {activePendingTarget && (
-                  <span className="animate-pulse rounded-lg border-2 border-amber-300 bg-rose-600 px-3 py-1.5 text-white shadow-lg shadow-rose-600/50">
-                    {t("hudMandatoryTargetPrompt", { summary: activePendingTarget.summary })}
+                  <span
+                    className={`animate-pulse rounded-lg border-2 border-amber-300 px-3 py-1.5 text-white shadow-lg ${
+                      activePendingTarget.targetSide === "ally"
+                        ? "bg-emerald-600 shadow-emerald-600/50"
+                        : "bg-rose-600 shadow-rose-600/50"
+                    }`}
+                  >
+                    {activePendingTarget.targetSide === "ally"
+                      ? t("hudMandatoryAllyTargetPrompt", { summary: activePendingTarget.summary })
+                      : t("hudMandatoryTargetPrompt", { summary: activePendingTarget.summary })}
                   </span>
                 )}
                 {!activePendingTarget && activeAttacker && (
@@ -1361,6 +1385,18 @@ export function CwBattleArena({
                 }
                 const card = CARD_BY_ID.get(unit.cardId);
                 if (!card) return null;
+                const isMandatoryAllyTarget = Boolean(
+                  activePendingTarget &&
+                  activePendingTarget.targetSide === "ally" &&
+                  activePendingTarget.validTargetIds.includes(unit.instanceId),
+                );
+                const isEventDragOverAlly = Boolean(
+                  !activePendingTarget &&
+                  isMyTurn &&
+                  dragPayload?.kind === "hand" &&
+                  dragPayload.cardType === "Event" &&
+                  overTarget === unit.instanceId,
+                );
                 const readyToStrike =
                   isMyTurn && !activePendingTarget && unit.canAttack && unit.attacksRemaining > 0;
                 return (
@@ -1373,6 +1409,20 @@ export function CwBattleArena({
                         setSelectedAttackerId(unit.instanceId);
                       }
                     }}
+                    onDragOver={(e) => {
+                      if (
+                        !activePendingTarget &&
+                        isMyTurn &&
+                        dragPayload?.kind === "hand" &&
+                        dragPayload.cardType === "Event"
+                      ) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setOverTarget(unit.instanceId);
+                      }
+                    }}
+                    onDragLeave={() => setOverTarget(null)}
+                    onDrop={(e) => handleDropOnPlayerUnit(e, unit.instanceId)}
                     onDragEnd={() => {
                       setDragPayload(null);
                       setOverTarget(null);
@@ -1386,7 +1436,13 @@ export function CwBattleArena({
                       lungingId === unit.instanceId ? "cw-anim-lunge-up" : ""
                     } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
-                    } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""}`}
+                    } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""} ${
+                      isMandatoryAllyTarget ? "cw-target-mandatory-ally" : ""
+                    } ${
+                      isEventDragOverAlly
+                        ? "scale-105 rounded-lg ring-4 ring-lime-400 shadow-lg shadow-lime-400/50"
+                        : ""
+                    }`}
                   >
                     {readyToStrike &&
                       !selectedAttackerId &&
@@ -1397,8 +1453,9 @@ export function CwBattleArena({
                       card={card}
                       unit={unit}
                       size="sm"
-                      playable={readyToStrike}
+                      playable={readyToStrike || isMandatoryAllyTarget}
                       selected={selectedAttackerId === unit.instanceId}
+                      badgeText={isMandatoryAllyTarget ? t("hudTargetAllyBadge") : null}
                       onClick={() => handleUnitClick(viewerIndex, unit.instanceId)}
                       onMouseEnter={() => setInspectedCard(card)}
                     />
@@ -1504,6 +1561,10 @@ export function CwBattleArena({
                         onDragEnd={() => {
                           setDragPayload(null);
                           setOverTarget(null);
+                        }}
+                        onDoubleClick={() => {
+                          if (!isMyTurn || !affordable || busy) return;
+                          handlePlayHand(idx);
                         }}
                         className={`relative cw-hand-card-wrap w-[92px] shrink-0 ${
                           affordable && coachDeployPulse && selectedHandIdx === null
