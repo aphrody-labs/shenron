@@ -358,9 +358,9 @@ export function CwMarketTradesView({
       </div>
 
       {tab === "market" ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[410px_1fr]">
+        <div className="flex flex-col items-start gap-4 lg:flex-row">
           {/* Sell Form with Visual Card Gallery */}
-          <div className="cw-panel-accent space-y-3 p-4">
+          <div className="cw-panel-accent w-full shrink-0 space-y-3 p-4 lg:w-[410px]">
             <h3 className="cw-comic-title text-xl text-amber-300">{t("marketSellTitle")}</h3>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -467,7 +467,7 @@ export function CwMarketTradesView({
           </div>
 
           {/* Active Market Listings */}
-          <div className="grid grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid w-full min-w-0 flex-1 grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {listings.length === 0 ? (
               <div className="cw-panel-card col-span-full p-8 text-center text-sm text-slate-300">
                 {t("marketEmpty")}
@@ -545,9 +545,9 @@ export function CwMarketTradesView({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[440px_1fr]">
+        <div className="flex flex-col items-start gap-4 xl:flex-row">
           {/* Propose P2P Trade with Visual Card Pickers */}
-          <div className="cw-panel-accent space-y-3 p-4">
+          <div className="cw-panel-accent w-full shrink-0 space-y-3 p-4 xl:w-[440px]">
             <h3 className="cw-comic-title text-xl text-sky-300">{t("tradeProposeTitle")}</h3>
 
             <label className="block text-[11px] font-bold text-slate-300">
@@ -696,7 +696,7 @@ export function CwMarketTradesView({
           </div>
 
           {/* Active & Historical Trades List with Card Visuals */}
-          <div className="space-y-3">
+          <div className="w-full min-w-0 flex-1 space-y-3">
             {trades.length === 0 ? (
               <div className="cw-panel-card p-8 text-center text-sm text-slate-300">
                 {t("tradesEmpty")}

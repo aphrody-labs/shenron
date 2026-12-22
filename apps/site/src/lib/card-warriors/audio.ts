@@ -47,21 +47,25 @@ class CardWarriorsAudio {
     gainPeak = 0.14,
     delaySec = 0,
   ): void {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const now = ctx.currentTime + delaySec;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(32, endFreq), now + durationSec);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + durationSec + 0.025);
+    try {
+      const ctx = this.ensure();
+      if (!ctx || typeof ctx.createOscillator !== "function") return;
+      const now = ctx.currentTime + delaySec;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency?.setValueAtTime?.(freq, now);
+      osc.frequency?.exponentialRampToValueAtTime?.(Math.max(32, endFreq), now + durationSec);
+      gain.gain?.setValueAtTime?.(0.001, now);
+      gain.gain?.linearRampToValueAtTime?.(gainPeak, now + 0.012);
+      gain.gain?.exponentialRampToValueAtTime?.(0.001, now + durationSec);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.025);
+    } catch {
+      // Never crash UI when Web Audio is restricted, suspended, or partially stubbed
+    }
   }
 
   private noiseBurst(
@@ -72,25 +76,35 @@ class CardWarriorsAudio {
     gainPeak = 0.16,
     delaySec = 0,
   ): void {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const now = ctx.currentTime + delaySec;
-    const src = ctx.createBufferSource();
-    src.buffer = this.getNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = filterType;
-    filter.frequency.setValueAtTime(startFreq, now);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(60, endFreq), now + durationSec);
-    filter.Q.value = 2.2;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    src.start(now);
-    src.stop(now + durationSec + 0.03);
+    try {
+      const ctx = this.ensure();
+      if (
+        !ctx ||
+        typeof ctx.createBufferSource !== "function" ||
+        typeof ctx.createBiquadFilter !== "function"
+      ) {
+        return;
+      }
+      const now = ctx.currentTime + delaySec;
+      const src = ctx.createBufferSource();
+      src.buffer = this.getNoiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency?.setValueAtTime?.(startFreq, now);
+      filter.frequency?.exponentialRampToValueAtTime?.(Math.max(60, endFreq), now + durationSec);
+      if (filter.Q) filter.Q.value = 2.2;
+      const gain = ctx.createGain();
+      gain.gain?.setValueAtTime?.(0.001, now);
+      gain.gain?.linearRampToValueAtTime?.(gainPeak, now + 0.015);
+      gain.gain?.exponentialRampToValueAtTime?.(0.001, now + durationSec);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + durationSec + 0.03);
+    } catch {
+      // Never crash UI when Web Audio is restricted, suspended, or partially stubbed
+    }
   }
 
   /** Crisp arcade UI tap for buttons & filters. */

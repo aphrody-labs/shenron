@@ -1556,5 +1556,11 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
       const src = readFileSync(join(SITE_SRC, rel), "utf8");
       expect(src).not.toMatch(/<DragonBall\b[^>]*\b(?:etoiles|taille)=/);
     }
+
+    // Card Warriors Web Audio synth must always guard oscillator/filter AudioParam calls
+    // so browsers with restricted or partially stubbed AudioContext never crash React effects.
+    const cwAudioSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "audio.ts"), "utf8");
+    expect(cwAudioSrc).toContain("catch {");
+    expect(cwAudioSrc).toContain("exponentialRampToValueAtTime?.(");
   });
 });
