@@ -55,6 +55,9 @@ export default defineConfig({
       VINEXT_KV_CACHE: bindings.kv({ id: "d4870b21dc4841fbac87cfb9db049071" }),
       // Pooled route to the PostgreSQL cluster of the kept VPS, across the shenron-n3 tunnel.
       HYPERDRIVE: bindings.hyperdrive({ id: "588492aed0e64580ae827b9e60a45b1b" }),
+      // Production mode is mandatory at runtime on Workers so Better Auth sets Secure cookies
+      // (`__Secure-better-auth.*`), disables Drizzle query debug logging, and enforces rate limits.
+      NODE_ENV: bindings.text("production"),
       // Better Auth runs directly inside the Worker over Hyperdrive -> n3 PostgreSQL.
       SHENRON_AUTH_LOCAL: bindings.text("1"),
       // Serve Vite/vinext static assets & fonts from Workers Static Assets on the site origin.

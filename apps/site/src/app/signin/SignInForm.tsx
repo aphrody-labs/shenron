@@ -7,8 +7,11 @@ import { sanitizeInternalPath } from "@aphrody/shenron-config/favorites";
 import { Cadenas, Oeil } from "@aphrody/shenron-ui/icones";
 import { useT } from "@/components/T";
 import { authClient } from "@/lib/auth-client";
+import { SITE_URL } from "@/lib/config";
 import { storePasswordResetEmail } from "@/lib/password-reset-prefill";
 import { onTablistKeyDown } from "@/lib/tablist-keys";
+
+const CANONICAL_HOST = new URL(SITE_URL).hostname.toLowerCase();
 
 type Props = { googleEnabled: boolean; emailSendingEnabled: boolean };
 type Feedback = { tone: "error" | "notice"; text: string; retryDiscord?: boolean } | null;
@@ -21,9 +24,15 @@ const OAUTH_ORIGINS: Record<string, string> = {
 const OAUTH_ERROR_COPY: Record<string, string> = {
   access_denied:
     "L’autorisation Discord a été annulée. Cliquez ci-dessous pour réessayer ou utilisez votre adresse e-mail.",
+  consent_required:
+    "Discord demande une nouvelle validation d’autorisation. Cliquez ci-dessous pour relancer la connexion.",
   state_mismatch:
     "La session de connexion a expiré avant le retour de Discord. Relancez la connexion en un clic.",
   invalid_code: "Le code d’autorisation Discord n’est plus valide. Relancez la connexion.",
+  account_not_linked:
+    "Ce compte Discord est déjà associé à un autre profil ou son adresse e-mail diffère. Connectez-vous par e-mail puis liez Discord dans les paramètres.",
+  unable_to_create_user:
+    "Impossible de finaliser la création du compte avec Discord. Réessayez ou utilisez une adresse e-mail.",
   server_error:
     "Le serveur d’authentification a rencontré une erreur temporaire. Réessayez dans un instant.",
 };
@@ -67,7 +76,8 @@ export default function SignInForm({ googleEnabled, emailSendingEnabled }: Props
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setCallbackURL(sanitizeInternalPath(params.get("callbackURL"), 300) ?? "/dashboard");
-    const errCode = params.get("error");
+    const allErrors = params.getAll("error").filter(Boolean);
+    const errCode = allErrors[allErrors.length - 1] ?? null;
     if (errCode) {
       setFeedback({
         tone: "error",
@@ -86,13 +96,23 @@ export default function SignInForm({ googleEnabled, emailSendingEnabled }: Props
   const fail = (key: string) => setFeedback({ tone: "error", text: t(key) });
 
   async function social(provider: "discord" | "google") {
+    const host = window.location.hostname.toLowerCase();
+    if (
+      host !== "localhost" &&
+      host !== "127.0.0.1" &&
+      host !== CANONICAL_HOST &&
+      host.endsWith(`.${CANONICAL_HOST}`)
+    ) {
+      window.location.assign(`${SITE_URL}/signin?callbackURL=${encodeURIComponent(callbackURL)}`);
+      return;
+    }
     setLoading(true);
     setFeedback(null);
     try {
       const result = await authClient.signIn.social({
         provider,
         callbackURL,
-        errorCallbackURL: "/signin?error=oauth_failed",
+        errorCallbackURL: "/signin",
       });
       const url = result.data?.url;
       if (result.error || !result.data?.redirect || !url) throw new Error("oauth");

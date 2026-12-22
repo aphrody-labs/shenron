@@ -22,7 +22,7 @@ const ANON: Me = {
 };
 
 function fetchMe(): Promise<Me> {
-  inflight ??= fetch("/api/me", { credentials: "include" })
+  inflight ??= fetch("/api/me", { credentials: "include", cache: "no-store" })
     .then((r) => (r.ok ? (r.json() as Promise<Me>) : ANON))
     .then((m) => {
       cache = m;
@@ -30,6 +30,11 @@ function fetchMe(): Promise<Me> {
     })
     .catch(() => ANON);
   return inflight;
+}
+
+export function invalidateMeCache(): void {
+  cache = undefined;
+  inflight = undefined;
 }
 
 /** État d'auth client (nav). `undefined` tant que le 1er fetch n'a pas répondu. */

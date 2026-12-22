@@ -1037,10 +1037,10 @@ export async function fetchImageAsDataUri(rawUrl: string): Promise<string | null
   if (!approved) return null;
   try {
     const res = await fetch(approved, {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return null;
+    if (!res.ok || (res.status >= 300 && res.status < 400)) return null;
     const ct = res.headers.get("content-type")?.split(";")[0]?.trim() || "image/webp";
     if (!RASTER_IMAGE_MIME.test(ct)) return null;
     const announced = Number(res.headers.get("content-length"));

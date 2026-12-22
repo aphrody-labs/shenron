@@ -1578,6 +1578,19 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwArenaSrc).not.toContain("/api/public/profile/");
     expect(cwCatalogSrc).toContain("/api/profile-card/");
 
+    // Cloudflare Workers production auth guard: `cloudflare.config.ts` must bind NODE_ENV=production
+    // so Better Auth emits `__Secure-` cookies and disables Drizzle debug query logging (plaintext tokens),
+    // and Discord sign-in flows must pass clean `/signin` errorCallbackURL so real error codes are not shadowed.
+    const cfSiteConfigSrc = readFileSync(join(SITE_SRC, "..", "cloudflare.config.ts"), "utf8");
+    const signInFormSrc = readFileSync(join(SITE_SRC, "app", "signin", "SignInForm.tsx"), "utf8");
+    const signInDiscordSrc = readFileSync(
+      join(SITE_SRC, "components", "SignInDiscord.tsx"),
+      "utf8",
+    );
+    expect(cfSiteConfigSrc).toContain('NODE_ENV: bindings.text("production")');
+    expect(signInFormSrc).not.toContain('errorCallbackURL: "/signin?error=oauth_failed"');
+    expect(signInDiscordSrc).not.toContain('errorCallbackURL: "/signin?error=oauth_failed"');
+
     // Leaderboard zeni/month + BOT_DEV_ID exclusion guard: both site DB query and Rust
     // /api/public/leaderboard must select/sort by `zeni` when requested, exclude `BOT_DEV_ID`
     // (281114294152724491), and `bot_rpc.rs` must bind f64 for `bot.users.xp` (double precision).
