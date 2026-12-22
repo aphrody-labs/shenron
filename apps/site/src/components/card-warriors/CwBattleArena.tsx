@@ -4,7 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
-import { CARD_BY_ID, rarityMeta, sleeveUrl, symbolMeta } from "@/lib/card-warriors/catalog";
+import {
+  CARD_BY_ID,
+  rarityMeta,
+  sleeveUrl,
+  symbolIconUrl,
+  symbolMeta,
+} from "@/lib/card-warriors/catalog";
 import { canSummonSpCard } from "@/lib/card-warriors/engine";
 import type { BattleAction, BattleState, CwCard } from "@/lib/card-warriors/types";
 import { CwCardVisual } from "./CwCardVisual";
@@ -277,7 +283,7 @@ export function CwBattleArena({
                 type="button"
                 onClick={() => handlePlayHand(selectedHandIdx)}
                 disabled={!isMyTurn || busy || me.energy < selectedHandCard.cost}
-                className="rounded-xl bg-lime-400 px-4 py-2 text-xs font-black uppercase text-slate-950 shadow-lg hover:bg-lime-300 disabled:opacity-40"
+                className="cw-btn-lime px-4 py-2 text-xs"
               >
                 {t("hudPlaySelected")}
               </button>
@@ -332,23 +338,32 @@ export function CwBattleArena({
         </div>
 
         {/* BOTTOM HUD — Symbols + Energy Wheel + Energy Bank | Player HP & Hand | SP Deck + Deck + Graveyard */}
-        <div className="mt-3 grid grid-cols-1 items-end gap-3 lg:grid-cols-[190px_1fr_210px]">
-          {/* Left: 4 Kanji Symbol Counters + Energy Bank + Golden Energy Wheel */}
+        <div className="mt-3 grid grid-cols-1 items-end gap-3 lg:grid-cols-[190px_1fr_256px]">
+          {/* Left: 4 Official Card Warriors Symbol Icons + Energy Bank + Golden Energy Wheel */}
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-2 gap-1.5">
               {SYMBOLS.map((symKey) => {
                 const sm = symbolMeta(symKey);
+                const iconSrc = symbolIconUrl(symKey);
                 return (
                   <div
                     key={symKey}
-                    className="flex items-center gap-1.5 rounded-md border border-white/25 bg-slate-950/70 px-2 py-1 text-xs font-black"
+                    className="flex items-center gap-1.5 rounded-md border border-white/25 bg-slate-950/75 px-2 py-1 text-xs font-black"
                   >
-                    <span
-                      className="flex h-5 w-5 items-center justify-center rounded text-[11px] text-white"
-                      style={{ backgroundColor: sm.bg }}
-                    >
-                      {sm.kanji}
-                    </span>
+                    {iconSrc ? (
+                      <img
+                        src={iconSrc}
+                        alt=""
+                        className="h-5 w-5 shrink-0 rounded border border-white/40 object-contain"
+                      />
+                    ) : (
+                      <span
+                        className="flex h-5 w-5 items-center justify-center rounded text-[11px] text-white"
+                        style={{ backgroundColor: sm.bg }}
+                      >
+                        {sm.kanji}
+                      </span>
+                    )}
                     <span className="text-white">
                       {t("symbolCount", { count: me.symbols[symKey] })}
                     </span>
@@ -461,14 +476,14 @@ export function CwBattleArena({
               <button
                 type="button"
                 onClick={() => setShowLog((v) => !v)}
-                className="rounded-lg border border-amber-400/50 bg-slate-950/80 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-slate-900"
+                className="cw-btn-ghost px-2.5 py-1 text-[11px]"
               >
                 {t("hudLog")}
               </button>
               <button
                 type="button"
                 onClick={toggleMute}
-                className="rounded-lg border border-white/25 bg-slate-950/80 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-900"
+                className="cw-btn-ghost px-2.5 py-1 text-[11px]"
               >
                 {muted ? t("hudSoundOff") : t("hudSoundOn")}
               </button>
@@ -476,7 +491,7 @@ export function CwBattleArena({
                 <button
                   type="button"
                   onClick={() => onAction({ type: "forfeit" })}
-                  className="rounded-lg border border-rose-400/50 bg-rose-950/80 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-900"
+                  className="cw-btn-rose px-2.5 py-1 text-[11px]"
                 >
                   {t("hudForfeit")}
                 </button>

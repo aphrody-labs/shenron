@@ -10,8 +10,169 @@
   --cw-cobalt-bot: #2763d4;
   --cw-bank-green: #b4ff4e;
   --cw-ink: #0c0c12;
-  --cw-panel: rgba(15, 19, 30, 0.92);
+  --cw-panel: rgba(15, 19, 30, 0.94);
   color: #f8fafc;
+}
+
+/* Explicit high-contrast surfaces & buttons (immune to site-wide neutral-theme / astryx resets) */
+.cw-root .cw-panel-card {
+  background: rgba(13, 18, 30, 0.94);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 1rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.cw-root .cw-panel-accent {
+  background: rgba(13, 18, 30, 0.96);
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  border-radius: 1rem;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.cw-root .cw-btn-gold,
+.cw-root .bg-amber-400 {
+  background: linear-gradient(180deg, #ffe066 0%, #f59e0b 100%);
+  color: #0c0c12;
+  border: 2px solid #0c0c12;
+  box-shadow:
+    0 3px 0 #0c0c12,
+    0 6px 16px rgba(245, 158, 11, 0.35);
+}
+
+.cw-root .cw-btn-gold,
+.cw-root .cw-btn-lime,
+.cw-root .cw-btn-sky,
+.cw-root .cw-btn-rose,
+.cw-root .cw-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  transition:
+    transform 120ms ease,
+    filter 120ms ease;
+  cursor: pointer;
+}
+
+.cw-root .cw-btn-gold:hover:not(:disabled),
+.cw-root .bg-amber-400:hover:not(:disabled),
+.cw-root .cw-btn-lime:hover:not(:disabled),
+.cw-root .bg-lime-400:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.cw-root .cw-btn-lime,
+.cw-root .bg-lime-400 {
+  background: linear-gradient(180deg, #bef264 0%, #65a30d 100%);
+  color: #0a1705;
+  border: 2px solid #0c0c12;
+  box-shadow:
+    0 3px 0 #0c0c12,
+    0 6px 16px rgba(132, 204, 22, 0.35);
+}
+
+.cw-root .cw-btn-sky,
+.cw-root .bg-sky-400 {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #081226;
+  border: 2px solid #0c0c12;
+  box-shadow: 0 3px 0 #0c0c12;
+}
+
+.cw-root .bg-emerald-400 {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  color: #052e16;
+  border: 2px solid #0c0c12;
+}
+
+.cw-root .cw-btn-rose,
+.cw-root .bg-rose-500 {
+  background: linear-gradient(180deg, #fb7185 0%, #be123c 100%);
+  color: #ffffff;
+  border: 2px solid #0c0c12;
+  box-shadow: 0 3px 0 #0c0c12;
+}
+
+.cw-root .cw-btn-ghost {
+  background: rgba(15, 23, 42, 0.88);
+  color: #f1f5f9;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+}
+
+.cw-root .cw-btn-ghost:hover:not(:disabled) {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.cw-root .bg-slate-900,
+.cw-root .bg-slate-900\/90,
+.cw-root .bg-slate-900\/95,
+.cw-root .bg-slate-900\/85,
+.cw-root .bg-slate-900\/80,
+.cw-root .bg-slate-900\/70 {
+  background-color: rgba(13, 18, 30, 0.92);
+}
+
+.cw-root .bg-slate-950,
+.cw-root .bg-slate-950\/90,
+.cw-root .bg-slate-950\/85,
+.cw-root .bg-slate-950\/80,
+.cw-root .bg-slate-950\/75 {
+  background-color: rgba(7, 10, 19, 0.92);
+}
+
+.cw-root .text-slate-950 {
+  color: #090d16;
+}
+
+.cw-root .text-amber-300 {
+  color: #fcd34d;
+}
+
+.cw-root .text-lime-300 {
+  color: #bef264;
+}
+
+.cw-root .text-sky-300 {
+  color: #7dd3fc;
+}
+
+.cw-root .cw-badge-lime {
+  display: inline-flex;
+  align-items: center;
+  background: #bef264;
+  color: #0a1705;
+  border: 1.5px solid #0c0c12;
+  border-radius: 9999px;
+  font-weight: 900;
+}
+
+.cw-root .cw-badge-gold {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde047;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 0.45rem;
+  font-weight: 900;
+}
+
+.cw-root select,
+.cw-root input[type="text"],
+.cw-root input[type="number"],
+.cw-root textarea {
+  background-color: rgba(9, 13, 24, 0.95);
+  color: #f8fafc;
+}
+
+.cw-root button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* --- Radial Dragon Ball Home Hub (modeled after Card Warriors Home) --- */
@@ -328,11 +489,18 @@
 }
 
 .cw-end-turn-btn {
-  width: 92px;
-  height: 92px;
+  width: 88px;
+  height: 88px;
   border-radius: 9999px;
-  border: 3px solid rgba(255, 255, 255, 0.85);
+  border: 3px solid rgba(255, 255, 255, 0.88);
   background: radial-gradient(circle at 35% 30%, #f1f5f9 0%, #94a3b8 55%, #475569 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.1;
+  padding: 6px;
+  cursor: pointer;
   color: #0f172a;
   font-weight: 900;
   text-transform: uppercase;

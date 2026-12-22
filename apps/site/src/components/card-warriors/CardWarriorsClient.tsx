@@ -194,7 +194,7 @@ export function CardWarriorsClient() {
         <div className="cw-hub-speedlines" />
         <div className="relative z-10 grid grid-cols-1 items-center gap-5 lg:grid-cols-[1fr_auto_320px]">
           <div>
-            <span className="inline-block rounded-full border border-black bg-lime-400 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-slate-950 shadow">
+            <span className="cw-badge-lime px-3 py-0.5 text-[11px] uppercase tracking-wider shadow">
               {t("heroBadge", { count: CARD_LIST.length })}
             </span>
             <h1 className="cw-comic-title mt-2 text-3xl text-white sm:text-5xl">
@@ -213,7 +213,7 @@ export function CardWarriorsClient() {
           </div>
 
           {/* Scouter Profile Panel (Faithful to right-top panel of Card Warriors Home) */}
-          <div className="rounded-2xl border-2 border-black bg-slate-950/85 p-4 shadow-xl backdrop-blur-sm">
+          <div className="cw-panel-accent p-4 backdrop-blur-sm">
             {authenticated && profile ? (
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3">
@@ -267,7 +267,7 @@ export function CardWarriorsClient() {
                 <p className="text-xs text-slate-300">{t("signInCardDesc")}</p>
                 <Link
                   href="/signin?callbackURL=%2Fcard-warriors"
-                  className="inline-block w-full rounded-xl bg-amber-400 px-4 py-2 text-xs font-black uppercase text-slate-950 hover:bg-amber-300"
+                  className="cw-btn-gold w-full px-4 py-2 text-xs"
                 >
                   {t("btnSignInToPlay")}
                 </Link>
@@ -326,12 +326,9 @@ export function CardWarriorsClient() {
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   {(["easy", "normal", "hard"] as const).map((diff) => (
-                    <div
-                      key={diff}
-                      className="flex flex-col justify-between rounded-2xl border-2 border-white/15 bg-slate-900/90 p-5 shadow-xl"
-                    >
+                    <div key={diff} className="cw-panel-card flex flex-col justify-between p-5">
                       <div>
-                        <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[11px] font-black uppercase text-amber-300">
+                        <span className="cw-badge-gold px-2 py-0.5 text-[11px] uppercase">
                           {t(`solo.${diff}.badge`)}
                         </span>
                         <h3 className="cw-comic-title mt-2 text-2xl text-white">
@@ -342,7 +339,7 @@ export function CardWarriorsClient() {
                       <button
                         type="button"
                         onClick={() => startSoloBattle(diff)}
-                        className="mt-5 w-full rounded-xl bg-amber-400 py-2.5 text-xs font-black uppercase text-slate-950 hover:bg-amber-300"
+                        className="cw-btn-gold mt-5 w-full py-2.5 text-xs"
                       >
                         {t("btnStartSoloDuel")}
                       </button>

@@ -22,7 +22,7 @@ interface CwCardVisualProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<CwCardVisualProps["size"]>, string> = {
-  xs: "w-[74px]",
+  xs: "w-[54px]",
   sm: "w-[96px]",
   md: "w-[132px]",
   lg: "w-[196px]",
@@ -105,40 +105,56 @@ export function CwCardVisual({
         </div>
       )}
 
-      {/* Top-left Energy Cost Orb */}
-      <span className="cw-cost-orb">{card.cost}</span>
+      {/* Fallback overlays ONLY when official artwork fails to load (official artwork already renders cost, rarity, symbol & base ATK/HP) */}
+      {imgFailed && (
+        <>
+          <span className="cw-cost-orb">{card.cost}</span>
+          <span
+            className="absolute right-1 top-1 z-10 rounded px-1 py-0.5 text-[9px] font-black tracking-tight text-slate-950 shadow"
+            style={{ backgroundColor: rarity.color }}
+          >
+            {rarity.code}
+          </span>
+          {card.icon && (
+            <span
+              className="absolute bottom-1 left-1 z-10 flex h-5 w-5 items-center justify-center rounded border border-white/60 text-[11px] font-black text-white shadow"
+              style={{ backgroundColor: sym.bg }}
+            >
+              {sym.kanji}
+            </span>
+          )}
+          {displayAtk !== null && displayHp !== null && (
+            <div className="cw-stats-pill text-[10px]">
+              <span className="text-violet-300">{displayAtk}</span>
+              <span className="text-rose-400">{displayHp}</span>
+            </div>
+          )}
+        </>
+      )}
 
-      {/* Top-right Rarity Ribbon */}
-      <span
-        className="absolute right-1 top-1 z-10 rounded px-1 py-0.5 text-[9px] font-black tracking-tight text-slate-950 shadow"
-        style={{ backgroundColor: rarity.color }}
-      >
-        {rarity.code}
-      </span>
+      {/* Dynamic live ATK / HP badge ONLY when a unit on the field has modified stats (buffed or damaged) */}
+      {!imgFailed &&
+        unit &&
+        (unit.attack !== card.attack || unit.hp !== card.hp) &&
+        displayAtk !== null &&
+        displayHp !== null && (
+          <div className="cw-stats-pill text-[10px]">
+            <span
+              className={unit.attack > (card.attack ?? 0) ? "text-lime-300" : "text-violet-200"}
+            >
+              {displayAtk}
+            </span>
+            <span className={unit.hp < (card.hp ?? 0) ? "text-rose-400" : "text-emerald-300"}>
+              {displayHp}
+            </span>
+          </div>
+        )}
 
       {/* Top-center custom badge (quantity / NEW / SP) */}
       {badgeText && (
         <span className="absolute left-1/2 top-1 z-10 -translate-x-1/2 rounded bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 ring-1 ring-amber-400/70">
           {badgeText}
         </span>
-      )}
-
-      {/* Bottom-left Symbol Kanji Badge */}
-      {card.icon && (
-        <span
-          className="absolute bottom-1 left-1 z-10 flex h-5 w-5 items-center justify-center rounded border border-white/60 text-[11px] font-black text-white shadow"
-          style={{ backgroundColor: sym.bg }}
-        >
-          {sym.kanji}
-        </span>
-      )}
-
-      {/* Bottom-right ATK / HP Stats */}
-      {displayAtk !== null && displayHp !== null && (
-        <div className="cw-stats-pill text-[10px]">
-          <span className="text-violet-300">{displayAtk}</span>
-          <span className="text-rose-400">{displayHp}</span>
-        </div>
       )}
 
       {/* Active Keyword Indicators for Field Units */}
