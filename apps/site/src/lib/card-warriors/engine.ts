@@ -84,7 +84,7 @@ function createPlayer(input: {
 
 export function createBattleState(params: {
   id: string;
-  startingHp?: 15000 | 30000;
+  startingHp?: number;
   p0: {
     userId: string;
     username: string;

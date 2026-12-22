@@ -13,14 +13,13 @@ export async function POST(req: NextRequest): Promise<Response> {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
   const body = (await req.json().catch(() => ({}))) as {
-    difficulty?: "easy" | "normal" | "hard";
+    level?: number;
     won?: boolean;
   };
-  const difficulty =
-    body.difficulty === "hard" ? "hard" : body.difficulty === "normal" ? "normal" : "easy";
+  const level = Math.max(1, Math.min(8, Math.trunc(Number(body.level) || 1)));
   const res = await recordSoloMatchResult({
     actor,
-    difficulty,
+    level,
     won: Boolean(body.won),
   });
   return NextResponse.json(res, { status: 200 });

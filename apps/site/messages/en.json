@@ -17249,6 +17249,139 @@
     "errRoomJoinFailed": "Room not found or already full.",
     "errRoomSetupFailed": "Check your deck, staked cards, and Zeni balance.",
     "errBattleActionInvalid": "Action not allowed right now.",
-    "errReportFailed": "Could not submit report right now."
+    "errReportFailed": "Could not submit report right now.",
+    "allSetsShort": "ALL",
+    "seasonBadge": "Season {num}",
+    "seasonCountdown": "Ends in {days}d {hours}h {mins}m",
+    "seasonVaultNotice": "Weekly rotation active: {vaulted} high-rarity cards are vaulted this week to drive marketplace rarity.",
+    "seasonTheme": {
+      "saiyan": {
+        "title": "Saiyan Season — Warrior Awakening"
+      },
+      "namek": {
+        "title": "Namek Season — Frieza's Wrath"
+      },
+      "cell": {
+        "title": "Androids Season — Cell Games"
+      },
+      "buu": {
+        "title": "Majin Buu Season — Final Clash"
+      }
+    },
+    "btcChartBadge": "ZNI / LIVE MARKET",
+    "btcChartIndexTitle": "Zeni Booster Price Index (24h)",
+    "btcHigh24h": "24h High",
+    "btcLow24h": "24h Low",
+    "btcVolume24h": "24h Vol",
+    "btcSeriesIndex": "ZNI Index",
+    "btcRange12h": "12H",
+    "btcRange24h": "24H",
+    "btcOpen": "O:",
+    "btcHigh": "H:",
+    "btcLow": "L:",
+    "btcClose": "C:",
+    "packSizeOption": {
+      "1": "1 Card",
+      "5": "5-Pack",
+      "10": "10-Pack"
+    },
+    "packSizeHint": {
+      "1": "Fast single pull",
+      "5": "Standard pack — 5th Rare+",
+      "10": "Mega Pack — 10th boosted SR/L"
+    },
+    "btnViewPackCards": "View Cards ({count})",
+    "vaultedPacksTitle": "Out-of-Season Boosters (Weekly Vault)",
+    "vaultedPacksSubtitle": "These boosters rotate back in future weekly seasons. Trade or buy their cards on the Market meanwhile!",
+    "vaultedBadge": "Vaulted",
+    "packPoolModalTitle": "Booster Contents — {name}",
+    "packPoolModalSubtitle": "{count} obtainable cards during Season {season}",
+    "poolOwnedBadge": "OWNED",
+    "boosterFastSpamMode": "Fast Spam Mode",
+    "boosterOpenAgain": "Open Again ×{count} (-{price} Z)",
+    "errPackOutOfSeason": "This booster is vaulted this week.",
+    "tutorialBadge": "Tutorial — Master Roshi",
+    "dragDropHint": "Tip: Drag & drop cards onto the field or enemy targets!",
+    "dropSlotLabel": "Drop here",
+    "tutorial": {
+      "tutWaitOpp": "Master Roshi is taking his turn... Watch his energy and units.",
+      "tutStep1Deploy": "Step 1: Drag a glowing card from your hand onto a blue slot (or click it twice) to deploy!",
+      "tutStepMoreCards": "You still have Energy! Deploy another card or press End Turn to bank leftover energy.",
+      "tutStepEndTurn": "Step 2: Newly played units rest 1 turn (unless Swift). Click End Turn — leftover energy fills your green Bank!",
+      "tutStepGuard": "Step 3: An enemy with Guard is blocking! Drag your ready unit onto the Guard unit first.",
+      "tutStepAttack": "Step 3: Your fighter is ready! Drag it onto an enemy card or directly onto Master Roshi's avatar to strike!",
+      "tutStepSp": "Step 4: An SP card is glowing bottom-right! Drag it onto the field for a Special Summon!",
+      "tutStepBank": "Step 4: Your green Energy Bank is charged! Click it once per match for a huge energy burst."
+    },
+    "hudTimerSeconds": "{seconds}s",
+    "btnClaimTimeoutWin": "Claim Win (AFK / Ragequit)",
+    "hudWinTimeout": "Victory by 60s turn timer expiration.",
+    "hudWinRagequit": "Victory by anti-ragequit protection (early abandon or disconnect).",
+    "campaignTitle": "AI Campaign — 8 Progressive Levels",
+    "campaignSubtitle": "Start with Master Roshi's guided tutorial then unlock iconic Dragon Ball Z bosses to earn Zeni.",
+    "campaignProgress": "Progress: {cleared} / {total}",
+    "campaignTutorialBadge": "Level 1 · Tutorial",
+    "campaignLevelBadge": "Level {level}",
+    "campaignClearedBadge": "Cleared",
+    "campaignRewardHp": "+{zeni} Z · {hp} HP",
+    "campaignLockedBtn": "Locked Level",
+    "btnStartTutorial": "Start Tutorial",
+    "campaign": {
+      "lvl1_tutorial": {
+        "title": "Master Roshi",
+        "desc": "Guided tutorial: drag-and-drop, Energy Bank, Guard, and SP Summons."
+      },
+      "lvl2_krillin": {
+        "title": "Krillin — Earth Guard",
+        "desc": "First real match against a balanced Blue deck."
+      },
+      "lvl3_raditz": {
+        "title": "Raditz — Invader",
+        "desc": "Aggressive Saiyan assault at 20,000 HP."
+      },
+      "lvl4_vegeta": {
+        "title": "Vegeta — Saiyan Prince",
+        "desc": "30,000 HP deck with Piercing Strikes and Purple combos."
+      },
+      "lvl5_ginyu": {
+        "title": "Captain Ginyu",
+        "desc": "Ginyu Force synergies and tactical board control."
+      },
+      "lvl6_frieza": {
+        "title": "Frieza — Final Form",
+        "desc": "Relentless Legendary Galactic Emperor deck."
+      },
+      "lvl7_cell": {
+        "title": "Perfect Cell",
+        "desc": "Cell Games: recovery, massive Guards, and SP summons."
+      },
+      "lvl8_buu": {
+        "title": "Majin Buu — Final Boss",
+        "desc": "Ultimate challenge awarding 45,000 Zeni."
+      }
+    },
+    "pvpTabRooms": "Rooms & Duels",
+    "pvpTabLeaderboard": "PvP Leaderboard ({count})",
+    "antiCheatBadge": "Anti-Cheat · 60s Timer · Anti-Ragequit",
+    "errRagequitCooldown": "Anti-ragequit penalty active: please wait 5 minutes before starting another PvP match.",
+    "timeoutWinClaimedSuccess": "Anti-ragequit victory claimed! Points and wagers settled.",
+    "leaderboardTitle": "PvP Warriors Leaderboard",
+    "leaderboardEmpty": "No ranked warriors yet.",
+    "lbColRank": "Rank",
+    "lbColPlayer": "Warrior",
+    "lbColLeague": "League",
+    "lbColPoints": "Points",
+    "lbColWinsLosses": "W / L",
+    "lbColWinRate": "Winrate",
+    "lbColFairPlay": "Fair Play",
+    "fairPlayClean": "Clean",
+    "fairPlayRagequits": "{count} ragequit(s)",
+    "leagues": {
+      "earthling": "Earthling",
+      "z_fighter": "Z Fighter",
+      "super_saiyan": "Super Saiyan",
+      "ssj_god": "Super Saiyan God",
+      "ultra_instinct": "Ultra Instinct"
+    }
   }
 }

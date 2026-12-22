@@ -1817,6 +1817,9 @@ export const cardWarriorsProfiles = pgTable(
     rankPoints: integer("rank_points").notNull().default(1000),
     wins: integer("wins").notNull().default(0),
     losses: integer("losses").notNull().default(0),
+    ragequits: integer("ragequits").notNull().default(0),
+    pvpCooldownUntil: timestamp("pvp_cooldown_until", { precision: 3, mode: "date" }),
+    aiLevelCleared: integer("ai_level_cleared").notNull().default(0),
     packsOpened: integer("packs_opened").notNull().default(0),
     starterClaimed: boolean("starter_claimed").notNull().default(false),
     createdAt: timestamp("created_at", { precision: 3, mode: "date" })
@@ -1969,6 +1972,10 @@ export const cardWarriorsRooms = pgTable(
     loserId: text("loser_id"),
     trophyClaimedCardId: integer("trophy_claimed_card_id"),
     battleState: jsonb("battle_state"),
+    turnDeadlineAt: timestamp("turn_deadline_at", { precision: 3, mode: "date" }),
+    hostLastSeenAt: timestamp("host_last_seen_at", { precision: 3, mode: "date" }),
+    guestLastSeenAt: timestamp("guest_last_seen_at", { precision: 3, mode: "date" }),
+    actionSeq: integer("action_seq").notNull().default(0),
     createdAt: timestamp("created_at", { precision: 3, mode: "date" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),

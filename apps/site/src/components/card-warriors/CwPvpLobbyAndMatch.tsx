@@ -7,6 +7,7 @@ import { CARD_BY_ID } from "@/lib/card-warriors/catalog";
 import type {
   BattleAction,
   CwDeck,
+  LeaderboardEntry,
   OwnedCardRecord,
   PvpRoomView,
   WagerConfig,
@@ -27,9 +28,11 @@ interface OpenRoomSummary {
 interface CwPvpLobbyAndMatchProps {
   authenticated: boolean;
   myUserId: string | null;
+  pvpCooldownUntil?: string | null;
   decks: CwDeck[];
   inventory: OwnedCardRecord[];
   openRooms: OpenRoomSummary[];
+  leaderboard: LeaderboardEntry[];
   initialInviteCode?: string | null;
   onRefreshGlobal: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
@@ -38,14 +41,17 @@ interface CwPvpLobbyAndMatchProps {
 export function CwPvpLobbyAndMatch({
   authenticated,
   myUserId,
+  pvpCooldownUntil = null,
   decks,
   inventory,
   openRooms,
+  leaderboard,
   initialInviteCode,
   onRefreshGlobal,
   onNotify,
 }: CwPvpLobbyAndMatchProps) {
   const t = useTranslations("cardWarriors");
+  const [pvpSubTab, setPvpSubTab] = useState<"arena" | "leaderboard">("arena");
   const [room, setRoom] = useState<PvpRoomView | null>(null);
   const [joinCodeInput, setJoinCodeInput] = useState(initialInviteCode ?? "");
   const [busy, setBusy] = useState(false);
@@ -146,7 +152,12 @@ export function CwPvpLobbyAndMatch({
       });
       const data = (await res.json()) as { ok: boolean; room?: PvpRoomView; error?: string };
       if (!data.ok || !data.room) {
-        onNotify(t("errRoomCreateFailed"), true);
+        onNotify(
+          data.error === "ragequit_cooldown_active"
+            ? t("errRagequitCooldown")
+            : t("errRoomCreateFailed"),
+          true,
+        );
         return;
       }
       setRoom(data.room);
@@ -229,7 +240,11 @@ export function CwPvpLobbyAndMatch({
       const res = await fetch(`/api/card-warriors/rooms/${encodeURIComponent(room.code)}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "battle", battleAction: action }),
+        body: JSON.stringify({
+          kind: "battle",
+          battleAction: action,
+          expectedActionSeq: room.actionSeq,
+        }),
       });
       const data = (await res.json()) as { ok: boolean; room?: PvpRoomView; error?: string };
       if (data.ok && data.room) {
@@ -239,6 +254,27 @@ export function CwPvpLobbyAndMatch({
         }
       } else if (data.error) {
         onNotify(t("errBattleActionInvalid"), true);
+        await pollRoom(room.code);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClaimTimeout = async () => {
+    if (!room) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/card-warriors/rooms/${encodeURIComponent(room.code)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "claim_timeout" }),
+      });
+      const data = (await res.json()) as { ok: boolean; room?: PvpRoomView };
+      if (data.ok && data.room) {
+        setRoom(data.room);
+        onNotify(t("timeoutWinClaimedSuccess"));
+        await onRefreshGlobal();
       }
     } finally {
       setBusy(false);
@@ -505,6 +541,9 @@ export function CwPvpLobbyAndMatch({
                 battle={room.battle}
                 viewerIndex={viewerIdx}
                 busy={busy}
+                turnDeadlineAt={room.turnDeadlineAt}
+                timeoutClaimable={room.timeoutClaimable}
+                onClaimTimeout={handleClaimTimeout}
                 onAction={handleBattleAction}
                 onExit={() => setRoom(null)}
               />
@@ -689,154 +728,260 @@ export function CwPvpLobbyAndMatch({
     );
   }
 
-  // --- PVP LOBBY (CREATE ROOM WITH WAGERS / JOIN BY INVITE CODE / OPEN ROOMS) ---
+  // --- PVP LOBBY (CREATE ROOM WITH WAGERS / JOIN / LEADERBOARD / ANTI-RAGEQUIT STATUS) ---
+  const hasCooldown = Boolean(
+    pvpCooldownUntil && new Date(pvpCooldownUntil).getTime() > Date.now(),
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {/* Create Room Card */}
-      <div className="space-y-3 rounded-2xl border-2 border-amber-400/40 bg-slate-900/90 p-5">
-        <h3 className="cw-comic-title text-2xl text-amber-300">{t("pvpCreateTitle")}</h3>
-        <p className="text-xs text-slate-300">{t("pvpCreateSubtitle")}</p>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-xs font-bold text-slate-200">
-            {t("wagerModeLabel")}
-            <select
-              value={wagerMode}
-              onChange={(e) => setWagerMode(e.target.value as WagerMode)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-            >
-              <option value="none">{t("wagerMode.none")}</option>
-              <option value="zeni">{t("wagerMode.zeni")}</option>
-              <option value="staked_cards">{t("wagerMode.staked_cards")}</option>
-              <option value="winner_choice">{t("wagerMode.winner_choice")}</option>
-              <option value="combined">{t("wagerMode.combined")}</option>
-            </select>
-          </label>
-
-          <label className="text-xs font-bold text-slate-200">
-            {t("startingHpLabel")}
-            <select
-              value={startingHp}
-              onChange={(e) => setStartingHp(Number(e.target.value) === 15000 ? 15000 : 30000)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-            >
-              <option value={30000}>{t("hpOption30k")}</option>
-              <option value={15000}>{t("hpOption15k")}</option>
-            </select>
-          </label>
+    <div className="space-y-4">
+      {/* Sub-tabs: Arena Rooms vs PvP Leaderboard */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-slate-900/90 p-3">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setPvpSubTab("arena")}
+            className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
+              pvpSubTab === "arena" ? "cw-btn-gold" : "cw-btn-ghost"
+            }`}
+          >
+            {t("pvpTabRooms")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPvpSubTab("leaderboard")}
+            className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
+              pvpSubTab === "leaderboard" ? "cw-btn-gold" : "cw-btn-ghost"
+            }`}
+          >
+            {t("pvpTabLeaderboard", { count: leaderboard.length })}
+          </button>
         </div>
 
-        {(wagerMode === "zeni" || wagerMode === "combined") && (
-          <label className="block text-xs font-bold text-amber-200">
-            {t("wagerZeniInputLabel")}
-            <input
-              type="number"
-              min={50}
-              max={500000}
-              step={50}
-              value={wagerZeni}
-              onChange={(e) => setWagerZeni(Math.max(0, Number(e.target.value)))}
-              className="mt-1 w-full rounded-lg border border-amber-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
-            />
-          </label>
-        )}
-
-        {(wagerMode === "staked_cards" || wagerMode === "combined") && (
-          <label className="block text-xs font-bold text-rose-200">
-            {t("wagerCardCountInputLabel")}
-            <select
-              value={wagerCardCount}
-              onChange={(e) => setWagerCardCount(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-rose-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
-            >
-              <option value={1}>{"1"}</option>
-              <option value={2}>{"2"}</option>
-              <option value={3}>{"3"}</option>
-            </select>
-          </label>
-        )}
-
-        {wagerMode === "combined" && (
-          <label className="flex items-center gap-2 text-xs font-bold text-fuchsia-200">
-            <input
-              type="checkbox"
-              checked={wagerAllowChoice}
-              onChange={(e) => setWagerAllowChoice(e.target.checked)}
-              className="h-4 w-4 accent-fuchsia-400"
-            />
-            <span>{t("wagerIncludeWinnerChoice")}</span>
-          </label>
-        )}
-
-        <button
-          type="button"
-          disabled={busy || !authenticated}
-          onClick={handleCreateRoom}
-          className="w-full rounded-xl bg-amber-400 py-3 text-sm font-black uppercase text-slate-950 shadow-lg hover:bg-amber-300 disabled:opacity-40"
-        >
-          {t("btnCreatePvpRoom")}
-        </button>
+        <span className="cw-badge-gold px-2.5 py-1 text-[11px]">{t("antiCheatBadge")}</span>
       </div>
 
-      {/* Join By Invite Code & Open Rooms */}
-      <div className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/90 p-5">
-        <div>
-          <h3 className="cw-comic-title text-2xl text-sky-300">{t("pvpJoinTitle")}</h3>
-          <div className="mt-2 flex gap-2">
-            <input
-              type="text"
-              value={joinCodeInput}
-              onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-              placeholder={t("inviteCodePlaceholder")}
-              className="flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs font-black uppercase tracking-wider text-white"
-            />
-            <button
-              type="button"
-              disabled={busy || !joinCodeInput.trim()}
-              onClick={() => handleJoinRoom(joinCodeInput)}
-              className="rounded-lg bg-sky-400 px-4 py-2 text-xs font-black uppercase text-slate-950 hover:bg-sky-300 disabled:opacity-40"
-            >
-              {t("btnJoinRoom")}
-            </button>
-          </div>
+      {hasCooldown && (
+        <div className="rounded-xl border-2 border-rose-500 bg-rose-950/90 p-3 text-xs font-bold text-rose-200">
+          {t("errRagequitCooldown")}
         </div>
+      )}
 
-        <div className="border-t border-white/10 pt-3">
-          <div className="mb-2 text-xs font-black uppercase text-slate-300">
-            {t("openRoomsTitle", { count: openRooms.length })}
-          </div>
-          {openRooms.length === 0 ? (
-            <p className="text-xs text-slate-400">{t("openRoomsEmpty")}</p>
+      {pvpSubTab === "leaderboard" ? (
+        <div className="cw-panel-card overflow-x-auto p-4">
+          <h3 className="cw-comic-title mb-3 text-2xl text-amber-300">{t("leaderboardTitle")}</h3>
+          {leaderboard.length === 0 ? (
+            <p className="text-xs text-slate-400">{t("leaderboardEmpty")}</p>
           ) : (
-            <div className="space-y-2">
-              {openRooms.map((r) => (
-                <div
-                  key={r.code}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 p-3"
-                >
-                  <div>
-                    <div className="text-xs font-black text-white">{`${r.hostName} (${r.code})`}</div>
-                    <div className="text-[11px] text-amber-300">
-                      {t(`wagerMode.${r.wager.mode}`)}
-                      {r.wager.zeniAmount > 0
-                        ? ` — ${t("zeniAmount", { amount: r.wager.zeniAmount })}`
-                        : ""}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy || !authenticated}
-                    onClick={() => handleJoinRoom(r.code)}
-                    className="rounded-lg bg-lime-400 px-3 py-1.5 text-xs font-black uppercase text-slate-950 hover:bg-lime-300 disabled:opacity-40"
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/15 text-[11px] font-black uppercase text-slate-400">
+                  <th className="py-2 pr-3">{t("lbColRank")}</th>
+                  <th className="py-2 pr-3">{t("lbColPlayer")}</th>
+                  <th className="py-2 pr-3">{t("lbColLeague")}</th>
+                  <th className="py-2 pr-3">{t("lbColPoints")}</th>
+                  <th className="py-2 pr-3">{t("lbColWinsLosses")}</th>
+                  <th className="py-2 pr-3">{t("lbColWinRate")}</th>
+                  <th className="py-2">{t("lbColFairPlay")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leaderboard.map((entry) => (
+                  <tr
+                    key={entry.userId}
+                    className={`border-b border-white/5 ${
+                      entry.userId === myUserId ? "bg-amber-400/10" : ""
+                    }`}
                   >
-                    {t("btnDuel")}
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <td className="py-2.5 pr-3 font-black text-amber-300">{`#${entry.rank}`}</td>
+                    <td className="py-2.5 pr-3">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-[10px] font-black text-amber-300">
+                          {entry.avatar ? (
+                            <img src={entry.avatar} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            entry.username.slice(0, 2).toUpperCase()
+                          )}
+                        </div>
+                        <span className="font-black text-white">{entry.username}</span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <span className="cw-badge-gold px-2 py-0.5 text-[10px]">
+                        {t(`leagues.${entry.leagueKey}`)}
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-3 font-black text-amber-300">{entry.rankPoints}</td>
+                    <td className="py-2.5 pr-3 font-bold text-slate-200">
+                      {t("profileRecord", { wins: entry.wins, losses: entry.losses })}
+                    </td>
+                    <td className="py-2.5 pr-3 font-bold text-emerald-300">{`${entry.winRate}%`}</td>
+                    <td className="py-2.5">
+                      {entry.ragequits === 0 ? (
+                        <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                          {t("fairPlayClean")}
+                        </span>
+                      ) : (
+                        <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                          {t("fairPlayRagequits", { count: entry.ragequits })}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Create Room Card */}
+          <div className="space-y-3 rounded-2xl border-2 border-amber-400/40 bg-slate-900/90 p-5">
+            <h3 className="cw-comic-title text-2xl text-amber-300">{t("pvpCreateTitle")}</h3>
+            <p className="text-xs text-slate-300">{t("pvpCreateSubtitle")}</p>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="text-xs font-bold text-slate-200">
+                {t("wagerModeLabel")}
+                <select
+                  value={wagerMode}
+                  onChange={(e) => setWagerMode(e.target.value as WagerMode)}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                >
+                  <option value="none">{t("wagerMode.none")}</option>
+                  <option value="zeni">{t("wagerMode.zeni")}</option>
+                  <option value="staked_cards">{t("wagerMode.staked_cards")}</option>
+                  <option value="winner_choice">{t("wagerMode.winner_choice")}</option>
+                  <option value="combined">{t("wagerMode.combined")}</option>
+                </select>
+              </label>
+
+              <label className="text-xs font-bold text-slate-200">
+                {t("startingHpLabel")}
+                <select
+                  value={startingHp}
+                  onChange={(e) => setStartingHp(Number(e.target.value) === 15000 ? 15000 : 30000)}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                >
+                  <option value={30000}>{t("hpOption30k")}</option>
+                  <option value={15000}>{t("hpOption15k")}</option>
+                </select>
+              </label>
+            </div>
+
+            {(wagerMode === "zeni" || wagerMode === "combined") && (
+              <label className="block text-xs font-bold text-amber-200">
+                {t("wagerZeniInputLabel")}
+                <input
+                  type="number"
+                  min={50}
+                  max={500000}
+                  step={50}
+                  value={wagerZeni}
+                  onChange={(e) => setWagerZeni(Math.max(0, Number(e.target.value)))}
+                  className="mt-1 w-full rounded-lg border border-amber-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
+                />
+              </label>
+            )}
+
+            {(wagerMode === "staked_cards" || wagerMode === "combined") && (
+              <label className="block text-xs font-bold text-rose-200">
+                {t("wagerCardCountInputLabel")}
+                <select
+                  value={wagerCardCount}
+                  onChange={(e) => setWagerCardCount(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-rose-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
+                >
+                  <option value={1}>{"1"}</option>
+                  <option value={2}>{"2"}</option>
+                  <option value={3}>{"3"}</option>
+                </select>
+              </label>
+            )}
+
+            {wagerMode === "combined" && (
+              <label className="flex items-center gap-2 text-xs font-bold text-fuchsia-200">
+                <input
+                  type="checkbox"
+                  checked={wagerAllowChoice}
+                  onChange={(e) => setWagerAllowChoice(e.target.checked)}
+                  className="h-4 w-4 accent-fuchsia-400"
+                />
+                <span>{t("wagerIncludeWinnerChoice")}</span>
+              </label>
+            )}
+
+            <button
+              type="button"
+              disabled={busy || !authenticated}
+              onClick={handleCreateRoom}
+              className="w-full rounded-xl bg-amber-400 py-3 text-sm font-black uppercase text-slate-950 shadow-lg hover:bg-amber-300 disabled:opacity-40"
+            >
+              {t("btnCreatePvpRoom")}
+            </button>
+          </div>
+
+          {/* Join By Invite Code & Open Rooms */}
+          <div className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/90 p-5">
+            <div>
+              <h3 className="cw-comic-title text-2xl text-sky-300">{t("pvpJoinTitle")}</h3>
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="text"
+                  value={joinCodeInput}
+                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                  placeholder={t("inviteCodePlaceholder")}
+                  className="flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs font-black uppercase tracking-wider text-white"
+                />
+                <button
+                  type="button"
+                  disabled={busy || !joinCodeInput.trim()}
+                  onClick={() => handleJoinRoom(joinCodeInput)}
+                  className="rounded-lg bg-sky-400 px-4 py-2 text-xs font-black uppercase text-slate-950 hover:bg-sky-300 disabled:opacity-40"
+                >
+                  {t("btnJoinRoom")}
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-white/10 pt-3">
+              <div className="mb-2 text-xs font-black uppercase text-slate-300">
+                {t("openRoomsTitle", { count: openRooms.length })}
+              </div>
+              {openRooms.length === 0 ? (
+                <p className="text-xs text-slate-400">{t("openRoomsEmpty")}</p>
+              ) : (
+                <div className="space-y-2">
+                  {openRooms.map((r) => (
+                    <div
+                      key={r.code}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 p-3"
+                    >
+                      <div>
+                        <div className="text-xs font-black text-white">{`${r.hostName} (${r.code})`}</div>
+                        <div className="text-[11px] text-amber-300">
+                          {t(`wagerMode.${r.wager.mode}`)}
+                          {r.wager.zeniAmount > 0
+                            ? ` — ${t("zeniAmount", { amount: r.wager.zeniAmount })}`
+                            : ""}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy || !authenticated}
+                        onClick={() => handleJoinRoom(r.code)}
+                        className="rounded-lg bg-lime-400 px-3 py-1.5 text-xs font-black uppercase text-slate-950 hover:bg-lime-300 disabled:opacity-40"
+                      >
+                        {t("btnDuel")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

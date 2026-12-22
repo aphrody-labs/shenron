@@ -17249,6 +17249,139 @@
     "errRoomJoinFailed": "Salon introuvable ou déjà complet.",
     "errRoomSetupFailed": "Vérifie ton deck, tes cartes misées et ton solde de Zénis.",
     "errBattleActionInvalid": "Action impossible à ce moment du tour.",
-    "errReportFailed": "Impossible d'envoyer le signalement pour le moment."
+    "errReportFailed": "Impossible d'envoyer le signalement pour le moment.",
+    "allSetsShort": "TOUTES",
+    "seasonBadge": "Saison {num}",
+    "seasonCountdown": "Fin dans {days}j {hours}h {mins}m",
+    "seasonVaultNotice": "Rotation hebdomadaire active : {vaulted} cartes rares sont au Coffre cette semaine pour préserver leur rareté sur le marché.",
+    "seasonTheme": {
+      "saiyan": {
+        "title": "Saison Saiyan — Éveil des Guerriers"
+      },
+      "namek": {
+        "title": "Saison Namek — Fureur de Freezer"
+      },
+      "cell": {
+        "title": "Saison Cyborgs — Tournoi de Cell"
+      },
+      "buu": {
+        "title": "Saison Majin Boo — Choc Final"
+      }
+    },
+    "btcChartBadge": "ZNI / MARCHÉ LIVE",
+    "btcChartIndexTitle": "Indice Zéni des Boosters (24h)",
+    "btcHigh24h": "Plus Haut 24h",
+    "btcLow24h": "Plus Bas 24h",
+    "btcVolume24h": "Volume 24h",
+    "btcSeriesIndex": "Indice ZNI",
+    "btcRange12h": "12H",
+    "btcRange24h": "24H",
+    "btcOpen": "Ouv:",
+    "btcHigh": "Haut:",
+    "btcLow": "Bas:",
+    "btcClose": "Clôt:",
+    "packSizeOption": {
+      "1": "1 Carte",
+      "5": "Pack ×5",
+      "10": "Pack ×10"
+    },
+    "packSizeHint": {
+      "1": "Tirage unitaire rapide",
+      "5": "Format standard — 5e Rare+",
+      "10": "Méga Pack — 10e boostée SR/L"
+    },
+    "btnViewPackCards": "Voir les cartes ({count})",
+    "vaultedPacksTitle": "Boosters Hors Saison (Coffre Hebdomadaire)",
+    "vaultedPacksSubtitle": "Ces boosters reviennent lors des prochaines saisons. Retrouve leurs cartes en attendant sur le Marché ou par Échange !",
+    "vaultedBadge": "Hors Saison",
+    "packPoolModalTitle": "Contenu du booster — {name}",
+    "packPoolModalSubtitle": "{count} cartes disponibles durant la Saison {season}",
+    "poolOwnedBadge": "ACQUISE",
+    "boosterFastSpamMode": "Mode Rapide (Spam)",
+    "boosterOpenAgain": "Ouvrir encore ×{count} (-{price} Z)",
+    "errPackOutOfSeason": "Ce booster est hors saison cette semaine.",
+    "tutorialBadge": "Tutoriel — Tortue Géniale",
+    "dragDropHint": "Astuce : glisse-dépose tes cartes sur le terrain ou sur une cible !",
+    "dropSlotLabel": "Déposer ici",
+    "tutorial": {
+      "tutWaitOpp": "Tortue Géniale prépare son coup... Observe son énergie et ses unités.",
+      "tutStep1Deploy": "Étape 1 : Glisse une carte brillante de ta main vers un emplacement bleu (ou clique 2 fois dessus) pour la déployer !",
+      "tutStepMoreCards": "Tu as encore de l'énergie ! Déploie une autre carte ou clique sur « Fin Tour » pour stocker le surplus dans la Banque verte.",
+      "tutStepEndTurn": "Étape 2 : Les nouvelles unités se reposent 1 tour (sauf Vif). Clique sur « Fin Tour » — toute énergie non dépensée va dans ta Banque !",
+      "tutStepGuard": "Étape 3 : Un ennemi avec Garde bloque le passage ! Glisse ton unité brillante directement sur lui pour l'éliminer.",
+      "tutStepAttack": "Étape 3 : Ton guerrier est prêt ! Glisse-le sur une carte ennemie ou directement sur le portrait de Tortue Géniale pour frapper !",
+      "tutStepSp": "Étape 4 : Une carte SP brille en bas à droite ! Glisse-la sur ton terrain pour déclencher une Invocation Spéciale !",
+      "tutStepBank": "Étape 4 : Ta Banque d'Énergie verte est chargée ! Clique dessus (1 fois par combat) pour libérer un boost d'énergie massif."
+    },
+    "hudTimerSeconds": "{seconds}s",
+    "btnClaimTimeoutWin": "Réclamer victoire (AFK / Ragequit)",
+    "hudWinTimeout": "Victoire par dépassement du temps de tour (60s).",
+    "hudWinRagequit": "Victoire par anti-ragequit (abandon prématuré ou déconnexion adverse).",
+    "campaignTitle": "Campagne IA — 8 Niveaux Progressifs",
+    "campaignSubtitle": "Commence par le Tutoriel guidé de Tortue Géniale puis débloque les boss emblématiques de Dragon Ball Z pour gagner des Zénis.",
+    "campaignProgress": "Progression : {cleared} / {total}",
+    "campaignTutorialBadge": "Niveau 1 · Tutoriel",
+    "campaignLevelBadge": "Niveau {level}",
+    "campaignClearedBadge": "Vaincu",
+    "campaignRewardHp": "+{zeni} Z · {hp} PV",
+    "campaignLockedBtn": "Niveau verrouillé",
+    "btnStartTutorial": "Lancer le Tutoriel",
+    "campaign": {
+      "lvl1_tutorial": {
+        "title": "Tortue Géniale",
+        "desc": "Tutoriel interactif : glisser-déposer, Banque d'Énergie, Garde et Invocations SP."
+      },
+      "lvl2_krillin": {
+        "title": "Krilin — Garde Terrestre",
+        "desc": "Premier vrai duel face à un deck Bleu équilibré."
+      },
+      "lvl3_raditz": {
+        "title": "Raditz — L'Envahisseur",
+        "desc": "Guerriers Saiyans agressifs à 20 000 PV."
+      },
+      "lvl4_vegeta": {
+        "title": "Vegeta — Prince Saiyan",
+        "desc": "Deck 30 000 PV avec Frappes Perçantes et combos Violets."
+      },
+      "lvl5_ginyu": {
+        "title": "Capitaine Ginyu",
+        "desc": "Synergies du Commando Ginyu et contrôle du terrain."
+      },
+      "lvl6_frieza": {
+        "title": "Freezer — Forme Finale",
+        "desc": "Deck Légendaire impitoyable de l'Empereur Galactique."
+      },
+      "lvl7_cell": {
+        "title": "Cell Parfait",
+        "desc": "Cell Games : régénération, Gardes massifs et invocations SP."
+      },
+      "lvl8_buu": {
+        "title": "Majin Boo — Défi Ultime",
+        "desc": "Le boss final ultime à 45 000 Zénis de récompense."
+      }
+    },
+    "pvpTabRooms": "Salons & Duels",
+    "pvpTabLeaderboard": "Classement PvP ({count})",
+    "antiCheatBadge": "Anti-Cheat · Timer 60s · Anti-Ragequit",
+    "errRagequitCooldown": "Pénalité anti-ragequit active : tu dois patienter 5 minutes avant de relancer un duel PvP.",
+    "timeoutWinClaimedSuccess": "Victoire anti-ragequit validée ! Points et mises transférés.",
+    "leaderboardTitle": "Classement des Guerriers PvP",
+    "leaderboardEmpty": "Aucun guerrier classé pour le moment.",
+    "lbColRank": "Rang",
+    "lbColPlayer": "Guerrier",
+    "lbColLeague": "Ligue",
+    "lbColPoints": "Points",
+    "lbColWinsLosses": "V / D",
+    "lbColWinRate": "Ratio",
+    "lbColFairPlay": "Fair-Play",
+    "fairPlayClean": "Exemplaire",
+    "fairPlayRagequits": "{count} ragequit(s)",
+    "leagues": {
+      "earthling": "Terrien",
+      "z_fighter": "Guerrier Z",
+      "super_saiyan": "Super Saiyan",
+      "ssj_god": "Super Saiyan Divin",
+      "ultra_instinct": "Instinct Supérieur"
+    }
   }
 }

@@ -8,10 +8,12 @@ import {
   getGlobalCardCirculationMap,
   getMemberDecks,
   getMemberInventory,
+  getPvpLeaderboard,
   listActiveMarketListings,
   listKnownMembers,
   listMemberTrades,
 } from "@/lib/card-warriors/db-core";
+import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
 import { listOpenPvpRooms } from "@/lib/card-warriors/db-pvp";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +23,13 @@ export async function GET(): Promise<Response> {
     const session = await getSessionUser().catch(() => null);
     const actor = actorFromSession(session);
 
+    const season = getCurrentSeasonInfo();
     const quotes = await getDynamicPackQuotes();
+    const zeniIndex = computeZeniMarketIndex(quotes);
     const circulation = await getGlobalCardCirculationMap();
     const market = await listActiveMarketListings();
     const openRooms = await listOpenPvpRooms();
+    const leaderboard = await getPvpLeaderboard(50);
 
     if (!actor) {
       const members = await listKnownMembers();
@@ -35,12 +40,15 @@ export async function GET(): Promise<Response> {
           profile: null,
           inventory: { cards: [], packs: {} },
           decks: [],
+          season,
           quotes,
+          zeniIndex,
           circulation,
           market,
           trades: [],
           members,
           openRooms,
+          leaderboard,
         },
         { headers: { "cache-control": "no-store" } },
       );
@@ -59,12 +67,15 @@ export async function GET(): Promise<Response> {
         profile,
         inventory,
         decks,
+        season,
         quotes,
+        zeniIndex,
         circulation,
         market,
         trades,
         members,
         openRooms,
+        leaderboard,
       },
       { headers: { "cache-control": "no-store" } },
     );

@@ -3,12 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { actorFromSession } from "@/lib/card-warriors/db-core";
 import {
+  claimPvpTurnTimeout,
   claimWinnerChoiceTrophy,
   getPvpRoom,
   joinPvpRoom,
   performPvpBattleAction,
   postRoomChatMessage,
   reportPvpOpponent,
+  touchRoomHeartbeat,
   updatePvpRoomSetup,
 } from "@/lib/card-warriors/db-pvp";
 import type { BattleAction } from "@/lib/card-warriors/types";
@@ -20,6 +22,11 @@ export async function GET(
   context: { params: Promise<{ code: string }> },
 ): Promise<Response> {
   const { code } = await context.params;
+  const session = await getSessionUser().catch(() => null);
+  const actor = actorFromSession(session);
+  if (actor) {
+    await touchRoomHeartbeat(code, actor.userId).catch(() => {});
+  }
   const room = await getPvpRoom(code);
   if (!room) {
     return NextResponse.json({ ok: false, error: "room_not_found" }, { status: 404 });
@@ -39,12 +46,13 @@ export async function POST(
 
   const { code } = await context.params;
   const body = (await req.json().catch(() => ({}))) as {
-    kind?: "join" | "setup" | "battle" | "claim_trophy" | "chat" | "report";
+    kind?: "join" | "setup" | "battle" | "claim_timeout" | "claim_trophy" | "chat" | "report";
     deckId?: string;
     stakedCardIds?: number[];
     acceptedWager?: boolean;
     ready?: boolean;
     battleAction?: BattleAction;
+    expectedActionSeq?: number;
     cardId?: number;
     message?: string;
     reason?: string;
@@ -76,7 +84,13 @@ export async function POST(
         actor,
         code,
         action: body.battleAction,
+        expectedActionSeq:
+          typeof body.expectedActionSeq === "number" ? body.expectedActionSeq : undefined,
       });
+      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
+    }
+    case "claim_timeout": {
+      const res = await claimPvpTurnTimeout({ actor, code });
       return NextResponse.json(res, { status: res.ok ? 200 : 400 });
     }
     case "claim_trophy": {

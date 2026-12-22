@@ -12,9 +12,19 @@ import {
 import {
   computeAllPackQuotes,
   computeDynamicPackQuote,
+  computeZeniMarketIndex,
+  getCurrentSeasonInfo,
+  getPackEligiblePool,
   PACK_DEFINITIONS,
   rollBoosterPack,
 } from "../src/lib/card-warriors/packs";
+import {
+  AI_CAMPAIGN_LEVELS,
+  buildCampaignLevelDeck,
+  computeLeague,
+  computePvpPointDeltas,
+} from "../src/lib/card-warriors/campaign";
+import { localizeCardForDisplay } from "../src/lib/card-warriors/translate-fr";
 import {
   applyBattleAction,
   canSummonSpCard,
@@ -87,7 +97,58 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
     // Exactly one pack has active flash discount at any timestamp
     expect(quotesLow.filter((q) => q.flashDiscount).length).toBe(1);
     const customQuote = computeDynamicPackQuote(PACK_DEFINITIONS[0]!, 5, 1_797_916_800_000);
-    expect(customQuote.currentPrice % 5).toBe(0);
+    expect(customQuote.currentPrice % 100).toBe(0);
+    expect(customQuote.currentPrice).toBeGreaterThanOrEqual(8_000);
+    expect(customQuote.sizePrices[1]).toBeLessThan(customQuote.sizePrices[5]);
+    expect(customQuote.sizePrices[10]).toBeGreaterThan(customQuote.sizePrices[5]);
+    expect(customQuote.candles.length).toBe(24);
+  });
+
+  it("supports 1/5/10 booster formats, weekly seasonal rotations, BTC Zeni index, campaign levels, ELO anti-ragequit and FR translations", () => {
+    const seasonW1 = getCurrentSeasonInfo(Date.UTC(2026, 0, 6, 12, 0, 0));
+    const seasonW2 = getCurrentSeasonInfo(Date.UTC(2026, 0, 13, 12, 0, 0));
+    expect(seasonW2.seasonNumber).toBe(seasonW1.seasonNumber + 1);
+    expect(seasonW1.vaultedCardIds.length).toBeGreaterThan(10);
+    expect(seasonW1.availablePackIds.length).toBeGreaterThanOrEqual(4);
+
+    const prem = PACK_DEFINITIONS.find((p) => p.id === "premium")!;
+    const pool = getPackEligiblePool(prem, seasonW1);
+    expect(pool.length).toBeGreaterThan(100);
+    expect(rollBoosterPack(prem, 1, seasonW1).length).toBe(1);
+    expect(rollBoosterPack(prem, 5, seasonW1).length).toBe(5);
+    expect(rollBoosterPack(prem, 10, seasonW1).length).toBe(10);
+
+    const quotes = computeAllPackQuotes({});
+    const idx = computeZeniMarketIndex(quotes);
+    expect(idx.candles.length).toBe(24);
+    expect(idx.high24h).toBeGreaterThanOrEqual(idx.low24h);
+
+    expect(AI_CAMPAIGN_LEVELS.length).toBe(8);
+    expect(AI_CAMPAIGN_LEVELS[0]!.isTutorial).toBe(true);
+    for (const lvl of AI_CAMPAIGN_LEVELS) {
+      const deck = buildCampaignLevelDeck(lvl);
+      expect(deck.mainCards.length).toBe(MAIN_DECK_SIZE);
+    }
+
+    expect(computeLeague(2500)).toBe("ultra_instinct");
+    const normalDelta = computePvpPointDeltas({
+      winnerRank: 1200,
+      loserRank: 1200,
+      isRagequit: false,
+    });
+    const rqDelta = computePvpPointDeltas({
+      winnerRank: 1200,
+      loserRank: 1200,
+      isRagequit: true,
+    });
+    expect(rqDelta.loserLoss).toBe(normalDelta.loserLoss + 25);
+
+    const frieza = CARD_LIST.find((c) => c.id === 1057)!;
+    const fr = localizeCardForDisplay(frieza, "fr");
+    expect(fr.name).toContain("Freezer");
+    expect(fr.effects.some((e) => e.trigger === "À l'apparition" || e.description.length > 0)).toBe(
+      true,
+    );
   });
 });
 

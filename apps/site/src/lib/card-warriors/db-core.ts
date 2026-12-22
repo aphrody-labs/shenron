@@ -5,9 +5,11 @@ import { db } from "@/lib/db";
 import { ensureBotUserRow, notifyBotProfileSync } from "@/lib/profile-card-studio-db";
 import type { CurrentUser } from "@/lib/current-user-cache";
 import { buildStarterGrant, CARD_BY_ID, CARD_SLEEVES, validateDeck } from "./catalog";
+import { computeLeague } from "./campaign";
 import {
   computeAllPackQuotes,
   computeDynamicPackQuote,
+  getCurrentSeasonInfo,
   getPackDefinition,
   PACK_DEFINITIONS,
   rollBoosterPack,
@@ -19,9 +21,11 @@ import type {
   CwDeck,
   CwProfileSummary,
   DynamicPackQuote,
+  LeaderboardEntry,
   MarketListing,
   OwnedCardRecord,
   PackId,
+  PackSize,
   TradeBundle,
   TradeOffer,
 } from "./types";
@@ -218,6 +222,20 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         is_system BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
+    `);
+    // Zero-downtime column additions for existing production databases
+    await db.execute(sql`
+      ALTER TABLE public.card_warriors_profiles
+        ADD COLUMN IF NOT EXISTS ragequits INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS pvp_cooldown_until TIMESTAMP(3),
+        ADD COLUMN IF NOT EXISTS ai_level_cleared INTEGER NOT NULL DEFAULT 0
+    `);
+    await db.execute(sql`
+      ALTER TABLE public.card_warriors_rooms
+        ADD COLUMN IF NOT EXISTS turn_deadline_at TIMESTAMP(3),
+        ADD COLUMN IF NOT EXISTS host_last_seen_at TIMESTAMP(3),
+        ADD COLUMN IF NOT EXISTS guest_last_seen_at TIMESTAMP(3),
+        ADD COLUMN IF NOT EXISTS action_seq INTEGER NOT NULL DEFAULT 0
     `);
   })().catch((err) => {
     schemaReadyPromise = null;
@@ -534,7 +552,8 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
 
   const profRes = await db.execute(sql`
     SELECT user_id, discord_id, username, avatar, battle_level, battle_xp,
-           rank_points, wins, losses, packs_opened, starter_claimed
+           rank_points, wins, losses, ragequits, pvp_cooldown_until, ai_level_cleared,
+           packs_opened, starter_claimed
     FROM public.card_warriors_profiles
     WHERE user_id = ${actor.userId}
     LIMIT 1
@@ -549,6 +568,9 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     rank_points: number;
     wins: number;
     losses: number;
+    ragequits: number;
+    pvp_cooldown_until: string | Date | null;
+    ai_level_cleared: number;
     packs_opened: number;
     starter_claimed: boolean;
   }>(profRes)[0];
@@ -588,6 +610,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   const invStats = rowsOf<{ unique_cards: number; total_cards: number }>(invStatsRes)[0];
   const wallet = await getMemberZeni(actor.userId, actor.discordId);
 
+  const rankPoints = num(prof?.rank_points, 1000);
   return {
     userId: actor.userId,
     discordId: actor.discordId,
@@ -597,14 +620,60 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     zeniSource: wallet.source,
     battleLevel: num(prof?.battle_level, 1),
     battleXp: num(prof?.battle_xp, 0),
-    rankPoints: num(prof?.rank_points, 1000),
+    rankPoints,
+    leagueKey: computeLeague(rankPoints),
     wins: num(prof?.wins, 0),
     losses: num(prof?.losses, 0),
+    ragequits: num(prof?.ragequits, 0),
+    pvpCooldownUntil: prof?.pvp_cooldown_until
+      ? new Date(prof.pvp_cooldown_until).toISOString()
+      : null,
+    aiLevelCleared: num(prof?.ai_level_cleared, 0),
     packsOpened: num(prof?.packs_opened, 0),
     uniqueCards: num(invStats?.unique_cards, 0),
     totalCardsOwned: num(invStats?.total_cards, 0),
     starterClaimed: true,
   };
+}
+
+/** Returns PvP Leaderboard ranked by rank_points DESC, wins DESC. */
+export async function getPvpLeaderboard(limit = 50): Promise<LeaderboardEntry[]> {
+  await ensureCardWarriorsSchema();
+  const safeLimit = Math.max(5, Math.min(100, limit));
+  const res = await db.execute(sql`
+    SELECT user_id, username, avatar, rank_points, wins, losses, battle_level, ragequits
+    FROM public.card_warriors_profiles
+    ORDER BY rank_points DESC, wins DESC, battle_level DESC
+    LIMIT ${safeLimit}
+  `);
+  return rowsOf<{
+    user_id: string;
+    username: string;
+    avatar: string | null;
+    rank_points: number;
+    wins: number;
+    losses: number;
+    battle_level: number;
+    ragequits: number;
+  }>(res).map((r, idx) => {
+    const wins = num(r.wins, 0);
+    const losses = num(r.losses, 0);
+    const total = wins + losses;
+    const rankPoints = num(r.rank_points, 1000);
+    return {
+      rank: idx + 1,
+      userId: r.user_id,
+      username: r.username,
+      avatar: r.avatar,
+      rankPoints,
+      leagueKey: computeLeague(rankPoints),
+      wins,
+      losses,
+      winRate: total > 0 ? Math.round((wins / total) * 100) : 0,
+      battleLevel: num(r.battle_level, 1),
+      ragequits: num(r.ragequits, 0),
+    };
+  });
 }
 
 export async function getMemberInventory(userId: string): Promise<{
@@ -718,10 +787,11 @@ export async function getDynamicPackQuotes(): Promise<DynamicPackQuote[]> {
   return computeAllPackQuotes(counts);
 }
 
-/** Buys a booster pack with server Zeni — either opens immediately or stores sealed in member inventory. */
+/** Buys a booster pack (size 1, 5, or 10) with server Zeni — opens immediately or stores sealed in member inventory. */
 export async function buyBoosterPack(params: {
   actor: CwActor;
   packId: PackId;
+  packSize?: PackSize;
   quantity: number;
   openImmediately: boolean;
 }): Promise<
@@ -729,6 +799,7 @@ export async function buyBoosterPack(params: {
       ok: true;
       pricePaid: number;
       newBalance: number;
+      packSize: PackSize;
       pulledCards: { card: CwCard; isNew: boolean }[];
       storedSealed: number;
     }
@@ -737,6 +808,13 @@ export async function buyBoosterPack(params: {
   await ensureMemberProfile(params.actor);
   const def = getPackDefinition(params.packId);
   if (!def) return { ok: false, error: "invalid_pack" };
+
+  const season = getCurrentSeasonInfo();
+  if (!season.availablePackIds.includes(def.id)) {
+    return { ok: false, error: "pack_out_of_season" };
+  }
+
+  const packSize: PackSize = params.packSize === 1 ? 1 : params.packSize === 10 ? 10 : 5;
   const qty = Math.max(1, Math.min(10, Math.trunc(params.quantity || 1)));
   if (params.openImmediately && qty > 1) {
     return { ok: false, error: "open_one_at_a_time" };
@@ -748,14 +826,15 @@ export async function buyBoosterPack(params: {
     WHERE pack_id = ${def.id} AND created_at >= NOW() - INTERVAL '24 hours'
   `);
   const recent = num(rowsOf<{ cnt: number }>(recentRes)[0]?.cnt, 0);
-  const quote = computeDynamicPackQuote(def, recent);
-  const totalCost = quote.currentPrice * qty;
+  const quote = computeDynamicPackQuote(def, recent, Date.now(), season);
+  const unitPrice = params.openImmediately ? quote.sizePrices[packSize] : quote.sizePrices[5];
+  const totalCost = unitPrice * qty;
 
   const debit = await debitMemberZeni(
     params.actor.userId,
     params.actor.discordId,
     totalCost,
-    `buy-pack:${def.id}x${qty}`,
+    `buy-pack:${def.id}x${packSize}`,
   );
   if (!debit.ok) {
     return { ok: false, error: debit.error ?? "insufficient_zeni", balance: debit.balance };
@@ -763,7 +842,7 @@ export async function buyBoosterPack(params: {
 
   await db.execute(sql`
     INSERT INTO public.card_warriors_pack_events (id, user_id, pack_id, price_paid)
-    VALUES (${crypto.randomUUID()}, ${params.actor.userId}, ${def.id}, ${quote.currentPrice})
+    VALUES (${crypto.randomUUID()}, ${params.actor.userId}, ${def.id}, ${unitPrice})
   `);
 
   if (!params.openImmediately) {
@@ -772,12 +851,13 @@ export async function buyBoosterPack(params: {
       ok: true,
       pricePaid: totalCost,
       newBalance: debit.balance,
+      packSize: 5,
       pulledCards: [],
       storedSealed: qty,
     };
   }
 
-  const pulled = rollBoosterPack(def);
+  const pulled = rollBoosterPack(def, packSize, season);
   const pulledCards: { card: CwCard; isNew: boolean }[] = [];
   for (const card of pulled) {
     const existingRes = await db.execute(sql`
@@ -790,11 +870,12 @@ export async function buyBoosterPack(params: {
     pulledCards.push({ card, isNew: prevQty === 0 });
   }
 
+  const xpGain = packSize === 10 ? 50 : packSize === 5 ? 25 : 8;
   await db.execute(sql`
     UPDATE public.card_warriors_profiles
     SET packs_opened = packs_opened + 1,
-        battle_xp = battle_xp + 25,
-        battle_level = GREATEST(1, 1 + FLOOR((battle_xp + 25) / 200)::int),
+        battle_xp = battle_xp + ${xpGain},
+        battle_level = GREATEST(1, 1 + FLOOR((battle_xp + ${xpGain}) / 200)::int),
         updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${params.actor.userId}
   `);
@@ -803,6 +884,7 @@ export async function buyBoosterPack(params: {
     ok: true,
     pricePaid: totalCost,
     newBalance: debit.balance,
+    packSize,
     pulledCards,
     storedSealed: 0,
   };

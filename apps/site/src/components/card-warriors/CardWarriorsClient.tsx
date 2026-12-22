@@ -4,24 +4,38 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { buildAiDeck, buildStarterGrant, CARD_LIST } from "@/lib/card-warriors/catalog";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  AI_CAMPAIGN_LEVELS,
+  buildCampaignLevelDeck,
+  getCampaignLevel,
+} from "@/lib/card-warriors/campaign";
+import { buildStarterGrant, CARD_LIST, cardThumbUrl } from "@/lib/card-warriors/catalog";
 import {
   applyBattleAction,
   chooseNextAiAction,
   createBattleState,
 } from "@/lib/card-warriors/engine";
+import {
+  computeAllPackQuotes,
+  computeZeniMarketIndex,
+  getCurrentSeasonInfo,
+} from "@/lib/card-warriors/packs";
 import type {
+  AiCampaignLevel,
   BattleAction,
   BattleState,
   CwDeck,
   CwProfileSummary,
   DynamicPackQuote,
+  LeaderboardEntry,
   MarketListing,
   OwnedCardRecord,
   PackId,
+  SeasonInfo,
   TradeOffer,
   WagerConfig,
+  ZeniMarketIndex,
 } from "@/lib/card-warriors/types";
 import { CwBattleArena } from "./CwBattleArena";
 import { CwBoosterShopView } from "./CwBoosterShopView";
@@ -40,7 +54,9 @@ interface StateResponse {
     packs: Record<PackId, { quantity: number; lockedQuantity: number }>;
   };
   decks: CwDeck[];
+  season: SeasonInfo;
   quotes: DynamicPackQuote[];
+  zeniIndex: ZeniMarketIndex;
   circulation: Record<number, { ownerCount: number; totalCopies: number }>;
   market: MarketListing[];
   trades: TradeOffer[];
@@ -59,10 +75,12 @@ interface StateResponse {
     status: string;
     createdAt: string;
   }[];
+  leaderboard: LeaderboardEntry[];
 }
 
 export function CardWarriorsClient() {
   const t = useTranslations("cardWarriors");
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const inviteParam = searchParams.get("invite");
 
@@ -71,8 +89,8 @@ export function CardWarriorsClient() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
 
-  // Solo vs AI battle state
-  const [soloDiff, setSoloDiff] = useState<"easy" | "normal" | "hard">("normal");
+  // Progressive Campaign AI battle state (Levels 1..8, Level 1 = Guided Tutorial)
+  const [activeLevel, setActiveLevel] = useState<AiCampaignLevel>(AI_CAMPAIGN_LEVELS[0]!);
   const [soloBattle, setSoloBattle] = useState<BattleState | null>(null);
   const [soloRecorded, setSoloRecorded] = useState(false);
 
@@ -99,18 +117,18 @@ export function CardWarriorsClient() {
     void refreshState();
   }, [refreshState]);
 
-  // AI turn runner for Solo Battle
+  // AI turn runner for Progressive Campaign Battle
   useEffect(() => {
     if (!soloBattle || soloBattle.phase !== "main" || soloBattle.activePlayer !== 1) return;
     const timer = setTimeout(() => {
-      const nextAct = chooseNextAiAction(soloBattle, soloDiff);
+      const nextAct = chooseNextAiAction(soloBattle, activeLevel.aiDifficulty);
       const res = applyBattleAction(soloBattle, 1, nextAct);
       if (res.ok) setSoloBattle(res.state);
     }, 680);
     return () => clearTimeout(timer);
-  }, [soloBattle, soloDiff]);
+  }, [soloBattle, activeLevel.aiDifficulty]);
 
-  // Award Zeni & XP when Solo Battle finishes
+  // Award Campaign Zeni, XP & unlock next level when match finishes
   useEffect(() => {
     if (!soloBattle || soloBattle.phase !== "finished" || soloRecorded) return;
     setSoloRecorded(true);
@@ -119,28 +137,29 @@ export function CardWarriorsClient() {
     fetch("/api/card-warriors/solo", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ difficulty: soloDiff, won }),
+      body: JSON.stringify({ level: activeLevel.level, won }),
     })
       .then((r) => r.json())
       .then((d: { ok: boolean; zeniReward?: number }) => {
         if (d.ok && d.zeniReward) {
-          notify(t("soloRewardToast", { amount: d.zeniReward }));
+          notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
           void refreshState();
         }
       })
       .catch(() => {});
-  }, [soloBattle, soloRecorded, state?.authenticated, soloDiff, notify, refreshState, t]);
+  }, [soloBattle, soloRecorded, state?.authenticated, activeLevel.level, notify, refreshState, t]);
 
-  const startSoloBattle = (diff: "easy" | "normal" | "hard") => {
-    setSoloDiff(diff);
+  const startCampaignLevel = (levelNum: number) => {
+    const levelDef = getCampaignLevel(levelNum);
+    setActiveLevel(levelDef);
     setSoloRecorded(false);
     const activeDeck = state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null;
     const fallback = buildStarterGrant();
-    const ai = buildAiDeck(diff);
+    const aiDeck = buildCampaignLevelDeck(levelDef);
 
     const match = createBattleState({
-      id: `solo-${Date.now()}`,
-      startingHp: 30000,
+      id: `campaign-${levelDef.level}-${Date.now()}`,
+      startingHp: levelDef.startingHp,
       p0: {
         userId: state?.profile?.userId ?? "guest",
         username: state?.profile?.username ?? t("guestWarriorName"),
@@ -150,12 +169,12 @@ export function CardWarriorsClient() {
         sleeve: activeDeck?.sleeve ?? "0000",
       },
       p1: {
-        userId: `ai-${diff}`,
-        username: ai.name,
-        avatar: null,
-        mainCards: ai.mainCards,
-        spCards: ai.spCards,
-        sleeve: ai.sleeve,
+        userId: `ai-lvl-${levelDef.level}`,
+        username: t(`campaign.${levelDef.key}.title`),
+        avatar: cardThumbUrl(levelDef.bossCardId),
+        mainCards: aiDeck.mainCards,
+        spCards: aiDeck.spCards,
+        sleeve: aiDeck.sleeve,
       },
     });
     setSoloBattle(match);
@@ -173,6 +192,11 @@ export function CardWarriorsClient() {
 
   const profile = state?.profile ?? null;
   const authenticated = Boolean(state?.authenticated);
+  const clearedLevel = profile?.aiLevelCleared ?? 0;
+
+  const fallbackSeason = state?.season ?? getCurrentSeasonInfo();
+  const fallbackQuotes = state?.quotes ?? computeAllPackQuotes({});
+  const fallbackZeniIndex = state?.zeniIndex ?? computeZeniMarketIndex(fallbackQuotes);
 
   return (
     <div className="cw-root space-y-5 pb-10">
@@ -192,11 +216,16 @@ export function CardWarriorsClient() {
       {/* RADIAL DRAGON BALL CARD WARRIORS HOME HUB */}
       <section className="cw-hub-hero p-5 sm:p-6">
         <div className="cw-hub-speedlines" />
-        <div className="relative z-10 grid grid-cols-1 items-center gap-5 lg:grid-cols-[1fr_auto_320px]">
+        <div className="relative z-10 grid grid-cols-1 items-center gap-5 lg:grid-cols-[1fr_auto_330px]">
           <div>
-            <span className="cw-badge-lime px-3 py-0.5 text-[11px] uppercase tracking-wider shadow">
-              {t("heroBadge", { count: CARD_LIST.length })}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="cw-badge-lime px-3 py-0.5 text-[11px] uppercase tracking-wider shadow">
+                {t("heroBadge", { count: CARD_LIST.length })}
+              </span>
+              <span className="cw-badge-gold px-2.5 py-0.5 text-[11px] uppercase">
+                {t("seasonBadge", { num: fallbackSeason.seasonNumber })}
+              </span>
+            </div>
             <h1 className="cw-comic-title mt-2 text-3xl text-white sm:text-5xl">
               {t("heroTitle")}
             </h1>
@@ -212,7 +241,7 @@ export function CardWarriorsClient() {
             </div>
           </div>
 
-          {/* Scouter Profile Panel (Faithful to right-top panel of Card Warriors Home) */}
+          {/* Scouter Profile Panel */}
           <div className="cw-panel-accent p-4 backdrop-blur-sm">
             {authenticated && profile ? (
               <div className="space-y-2.5">
@@ -229,10 +258,10 @@ export function CardWarriorsClient() {
                       {profile.username}
                     </div>
                     <div className="text-[11px] font-bold text-amber-300">
-                      {t("profileLevelRank", {
+                      {`${t(`leagues.${profile.leagueKey}`)} — ${t("profileLevelRank", {
                         level: profile.battleLevel,
                         rank: profile.rankPoints,
-                      })}
+                      })}`}
                     </div>
                   </div>
                 </div>
@@ -243,7 +272,7 @@ export function CardWarriorsClient() {
                       {t("yourZeniLabel")}
                     </div>
                     <div className="font-black text-amber-300">
-                      {t("zeniAmount", { amount: profile.zeni })}
+                      {t("zeniAmount", { amount: profile.zeni.toLocaleString(locale) })}
                     </div>
                   </div>
                   <div className="rounded-lg bg-white/5 px-2.5 py-1.5">
@@ -320,31 +349,100 @@ export function CardWarriorsClient() {
                 <CwBattleArena
                   battle={soloBattle}
                   viewerIndex={0}
+                  isTutorial={activeLevel.isTutorial}
                   onAction={handleSoloAction}
                   onExit={() => setSoloBattle(null)}
                 />
               ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {(["easy", "normal", "hard"] as const).map((diff) => (
-                    <div key={diff} className="cw-panel-card flex flex-col justify-between p-5">
-                      <div>
-                        <span className="cw-badge-gold px-2 py-0.5 text-[11px] uppercase">
-                          {t(`solo.${diff}.badge`)}
-                        </span>
-                        <h3 className="cw-comic-title mt-2 text-2xl text-white">
-                          {t(`solo.${diff}.title`)}
-                        </h3>
-                        <p className="mt-1.5 text-xs text-slate-300">{t(`solo.${diff}.desc`)}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => startSoloBattle(diff)}
-                        className="cw-btn-gold mt-5 w-full py-2.5 text-xs"
-                      >
-                        {t("btnStartSoloDuel")}
-                      </button>
+                <div className="space-y-4">
+                  <div className="cw-panel-accent flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div>
+                      <h2 className="cw-comic-title text-2xl text-amber-300">
+                        {t("campaignTitle")}
+                      </h2>
+                      <p className="text-xs text-slate-300">{t("campaignSubtitle")}</p>
                     </div>
-                  ))}
+                    <span className="cw-badge-lime px-3 py-1 text-xs">
+                      {t("campaignProgress", {
+                        cleared: clearedLevel,
+                        total: AI_CAMPAIGN_LEVELS.length,
+                      })}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {AI_CAMPAIGN_LEVELS.map((lvl) => {
+                      const unlocked = !authenticated || lvl.level <= clearedLevel + 1;
+                      const cleared = lvl.level <= clearedLevel;
+                      return (
+                        <div
+                          key={lvl.level}
+                          className={`cw-panel-card flex flex-col justify-between p-4 ${
+                            !unlocked ? "opacity-55 grayscale-[45%]" : ""
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={
+                                  lvl.isTutorial
+                                    ? "cw-badge-lime px-2 py-0.5 text-[10px] uppercase"
+                                    : "cw-badge-gold px-2 py-0.5 text-[10px] uppercase"
+                                }
+                              >
+                                {lvl.isTutorial
+                                  ? t("campaignTutorialBadge")
+                                  : t("campaignLevelBadge", { level: lvl.level })}
+                              </span>
+                              {cleared && (
+                                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-300">
+                                  {t("campaignClearedBadge")}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-3 flex items-center gap-3">
+                              <img
+                                src={cardThumbUrl(lvl.bossCardId)}
+                                alt=""
+                                className="h-16 w-12 shrink-0 rounded-md border border-amber-400/60 object-cover shadow"
+                              />
+                              <div className="min-w-0">
+                                <h3 className="cw-comic-title truncate text-lg text-white">
+                                  {t(`campaign.${lvl.key}.title`)}
+                                </h3>
+                                <div className="text-[11px] font-bold text-amber-300">
+                                  {t("campaignRewardHp", {
+                                    zeni: lvl.rewardZeni.toLocaleString(locale),
+                                    hp: lvl.startingHp.toLocaleString(locale),
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+
+                            <p className="mt-2 text-xs text-slate-300">
+                              {t(`campaign.${lvl.key}.desc`)}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => startCampaignLevel(lvl.level)}
+                            className={`mt-4 w-full py-2 text-xs ${
+                              lvl.isTutorial ? "cw-btn-lime" : "cw-btn-gold"
+                            }`}
+                          >
+                            {!unlocked
+                              ? t("campaignLockedBtn")
+                              : lvl.isTutorial
+                                ? t("btnStartTutorial")
+                                : t("btnStartSoloDuel")}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -354,9 +452,11 @@ export function CardWarriorsClient() {
             <CwPvpLobbyAndMatch
               authenticated={authenticated}
               myUserId={profile?.userId ?? null}
+              pvpCooldownUntil={profile?.pvpCooldownUntil ?? null}
               decks={state?.decks ?? []}
               inventory={state?.inventory.cards ?? []}
               openRooms={state?.openRooms ?? []}
+              leaderboard={state?.leaderboard ?? []}
               initialInviteCode={inviteParam}
               onRefreshGlobal={refreshState}
               onNotify={notify}
@@ -378,7 +478,10 @@ export function CardWarriorsClient() {
             <CwBoosterShopView
               authenticated={authenticated}
               zeni={profile?.zeni ?? 0}
-              quotes={state?.quotes ?? []}
+              season={fallbackSeason}
+              zeniIndex={fallbackZeniIndex}
+              quotes={fallbackQuotes}
+              inventory={state?.inventory.cards ?? []}
               sealedPacks={
                 state?.inventory.packs ??
                 ({} as Record<PackId, { quantity: number; lockedQuantity: number }>)

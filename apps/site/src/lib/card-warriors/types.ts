@@ -48,6 +48,8 @@ export type PackId =
   | "set_c3"
   | "sp_legends";
 
+export type PackSize = 1 | 5 | 10;
+
 export interface PackDropRates {
   normal: number;
   rare: number;
@@ -68,18 +70,58 @@ export interface PackDefinition {
   guaranteedLastRates: PackDropRates | null;
   accentColor: string;
   badgeKey: string;
+  /** Three official card IDs composited as the illustrated foil pack thumbnail. */
+  coverCardIds: [number, number, number];
+  /** Season cycle slots (0..3) when this booster is actively featured, or null for always available. */
+  seasonSlots: number[] | null;
+}
+
+export interface MarketCandle {
+  ts: number;
+  label: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface SeasonInfo {
+  seasonNumber: number;
+  cycleIndex: 0 | 1 | 2 | 3;
+  themeKey: "saiyan" | "namek" | "cell" | "buu";
+  startsAt: string;
+  endsAt: string;
+  availablePackIds: PackId[];
+  /** Legendary/SR cards vaulted this week to create seasonal rarity. */
+  vaultedCardIds: number[];
+  /** Boosted seasonal spotlight cards this week. */
+  featuredCardIds: number[];
 }
 
 export interface DynamicPackQuote {
   id: PackId;
   currentPrice: number;
   basePrice: number;
+  sizePrices: Record<PackSize, number>;
   deltaPct: number;
   trend: "up" | "down" | "stable";
   flashDiscount: boolean;
+  availableThisSeason: boolean;
+  poolCount: number;
   recentOpenings: number;
   history: number[];
+  candles: MarketCandle[];
   definition: PackDefinition;
+}
+
+export interface ZeniMarketIndex {
+  currentIndex: number;
+  change24hPct: number;
+  high24h: number;
+  low24h: number;
+  volume24h: number;
+  candles: MarketCandle[];
 }
 
 export interface OwnedCardRecord {
@@ -254,7 +296,7 @@ export interface BattleState {
   activePlayer: 0 | 1;
   phase: "main" | "finished";
   winner: 0 | 1 | null;
-  winReason: "hp_zero" | "deck_out" | "forfeit" | null;
+  winReason: "hp_zero" | "deck_out" | "forfeit" | "timeout" | "ragequit" | null;
   players: [BattlePlayerState, BattlePlayerState];
   events: BattleEvent[];
   nextEventSeq: number;
@@ -282,7 +324,46 @@ export interface PvpRoomView {
   loserEligibleTrophyCards: { cardId: number; quantity: number }[];
   battle: BattleState | null;
   messages: RoomChatMessage[];
+  turnDeadlineAt: string | null;
+  actionSeq: number;
+  timeoutClaimable: boolean;
+  ragequitDetected: boolean;
   updatedAt: string;
+}
+
+export type PvpLeagueKey =
+  | "earthling"
+  | "z_fighter"
+  | "super_saiyan"
+  | "ssj_god"
+  | "ultra_instinct";
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  username: string;
+  avatar: string | null;
+  rankPoints: number;
+  leagueKey: PvpLeagueKey;
+  wins: number;
+  losses: number;
+  winRate: number;
+  battleLevel: number;
+  ragequits: number;
+}
+
+export interface AiCampaignLevel {
+  level: number;
+  isTutorial: boolean;
+  key: string;
+  bossCardId: number;
+  sleeve: string;
+  startingHp: number;
+  aiDifficulty: "easy" | "normal" | "hard";
+  rewardZeni: number;
+  rewardXp: number;
+  preferredIcon: CardIcon;
+  maxRarity: CardRarity;
 }
 
 export interface CwProfileSummary {
@@ -295,8 +376,12 @@ export interface CwProfileSummary {
   battleLevel: number;
   battleXp: number;
   rankPoints: number;
+  leagueKey: PvpLeagueKey;
   wins: number;
   losses: number;
+  ragequits: number;
+  pvpCooldownUntil: string | null;
+  aiLevelCleared: number;
   packsOpened: number;
   uniqueCards: number;
   totalCardsOwned: number;

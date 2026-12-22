@@ -4,96 +4,118 @@ import type {
   CardRarity,
   CwCard,
   DynamicPackQuote,
+  MarketCandle,
   PackDefinition,
   PackDropRates,
   PackId,
+  PackSize,
+  SeasonInfo,
+  ZeniMarketIndex,
 } from "./types";
 
+const WEEK_MS = 7 * 24 * 3_600_000;
+// Monday 2026-01-05 00:00:00 UTC epoch anchor for clean weekly season boundaries
+const SEASON_ANCHOR_MS = Date.UTC(2026, 0, 5, 0, 0, 0);
+
+const SEASON_THEMES: readonly SeasonInfo["themeKey"][] = ["saiyan", "namek", "cell", "buu"];
+
 /**
- * Official Dragon Ball Card Warriors (DBZ: Kakarot) booster pack lineup and authentic drop rates:
- * - Standard Card Pack (8 cards): 70% N / 25% R / 4% SR / 1% L
- * - Rare Card Pack (8 cards): 7 standard + 8th guaranteed Rare+ (85% R / 12% SR / 3% L)
- * - Premium Card Pack (8 cards): 7 boosted (66% N / 25% R / 7% SR / 2% L) + 8th (75% R / 20% SR / 5% L)
- * - Set-focused & SP Legends packs sharing authentic Card Warriors rarity curves.
+ * Official Dragon Ball Card Warriors booster pack lineup:
+ * - All prices scaled x100 for the server Zeni economy (12,000 Z - 65,000 Z).
+ * - Authentic DBZ: Kakarot Card Warriors rarity drop rates.
+ * - Three official featured card IDs per pack for illustrated 3D foil pack thumbnails.
+ * - Weekly seasonal rotation (`seasonSlots`) creating rotating booster scarcity & vaulted cards.
  */
 export const PACK_DEFINITIONS: readonly PackDefinition[] = [
   {
     id: "standard",
     code: "CW-STD",
     setFilter: null,
-    cardsPerPack: 8,
-    basePrice: 120,
-    minPrice: 80,
-    maxPrice: 185,
+    cardsPerPack: 5,
+    basePrice: 12_000,
+    minPrice: 8_000,
+    maxPrice: 18_500,
     standardRates: { normal: 70, rare: 25, superRare: 4, legendary: 1 },
     guaranteedLastRates: null,
     accentColor: "#38bdf8",
     badgeKey: "packBadgeStandard",
+    coverCardIds: [1003, 1017, 1033],
+    seasonSlots: null,
   },
   {
     id: "rare",
     code: "CW-RARE",
     setFilter: null,
-    cardsPerPack: 8,
-    basePrice: 280,
-    minPrice: 200,
-    maxPrice: 410,
+    cardsPerPack: 5,
+    basePrice: 28_000,
+    minPrice: 20_000,
+    maxPrice: 41_000,
     standardRates: { normal: 70, rare: 25, superRare: 4, legendary: 1 },
     guaranteedLastRates: { normal: 0, rare: 85, superRare: 12, legendary: 3 },
     accentColor: "#e5a076",
     badgeKey: "packBadgeRare",
+    coverCardIds: [1010, 1057, 1074],
+    seasonSlots: null,
   },
   {
     id: "premium",
     code: "CW-PREM",
     setFilter: null,
-    cardsPerPack: 8,
-    basePrice: 520,
-    minPrice: 380,
-    maxPrice: 760,
+    cardsPerPack: 5,
+    basePrice: 52_000,
+    minPrice: 38_000,
+    maxPrice: 76_000,
     standardRates: { normal: 66, rare: 25, superRare: 7, legendary: 2 },
     guaranteedLastRates: { normal: 0, rare: 75, superRare: 20, legendary: 5 },
     accentColor: "#facc15",
     badgeKey: "packBadgePremium",
+    coverCardIds: [1127, 1132, 3046],
+    seasonSlots: null,
   },
   {
     id: "set_c1",
     code: "CW-C1",
     setFilter: ["BS", "C1"],
-    cardsPerPack: 8,
-    basePrice: 240,
-    minPrice: 170,
-    maxPrice: 350,
+    cardsPerPack: 5,
+    basePrice: 24_000,
+    minPrice: 17_000,
+    maxPrice: 35_000,
     standardRates: { normal: 69, rare: 25, superRare: 4.8, legendary: 1.2 },
     guaranteedLastRates: { normal: 0, rare: 84, superRare: 13, legendary: 3 },
     accentColor: "#fb923c",
     badgeKey: "packBadgeC1",
+    coverCardIds: [1003, 1057, 1017],
+    seasonSlots: [0, 1],
   },
   {
     id: "set_c2",
     code: "CW-C2",
     setFilter: ["C2"],
-    cardsPerPack: 8,
-    basePrice: 310,
-    minPrice: 220,
-    maxPrice: 460,
+    cardsPerPack: 5,
+    basePrice: 31_000,
+    minPrice: 22_000,
+    maxPrice: 46_000,
     standardRates: { normal: 68, rare: 25, superRare: 5.5, legendary: 1.5 },
     guaranteedLastRates: { normal: 0, rare: 82, superRare: 14, legendary: 4 },
     accentColor: "#a855f7",
     badgeKey: "packBadgeC2",
+    coverCardIds: [2034, 2030, 2027],
+    seasonSlots: [1, 2],
   },
   {
     id: "set_c3",
     code: "CW-C3",
     setFilter: ["C3", "CB3"],
-    cardsPerPack: 8,
-    basePrice: 360,
-    minPrice: 255,
-    maxPrice: 520,
+    cardsPerPack: 5,
+    basePrice: 36_000,
+    minPrice: 25_500,
+    maxPrice: 52_000,
     standardRates: { normal: 67, rare: 25, superRare: 6, legendary: 2 },
     guaranteedLastRates: { normal: 0, rare: 79, superRare: 16, legendary: 5 },
     accentColor: "#22c55e",
     badgeKey: "packBadgeC3",
+    coverCardIds: [3046, 3041, 3037],
+    seasonSlots: [2, 3],
   },
   {
     id: "sp_legends",
@@ -101,13 +123,15 @@ export const PACK_DEFINITIONS: readonly PackDefinition[] = [
     setFilter: null,
     spFocus: true,
     cardsPerPack: 5,
-    basePrice: 650,
-    minPrice: 480,
-    maxPrice: 920,
+    basePrice: 65_000,
+    minPrice: 48_000,
+    maxPrice: 92_000,
     standardRates: { normal: 40, rare: 42, superRare: 14, legendary: 4 },
     guaranteedLastRates: { normal: 0, rare: 68, superRare: 24, legendary: 8 },
     accentColor: "#f43f5e",
     badgeKey: "packBadgeSp",
+    coverCardIds: [1162, 1157, 1203],
+    seasonSlots: [0, 3],
   },
 ];
 
@@ -119,67 +143,159 @@ export function getPackDefinition(packId: string): PackDefinition | undefined {
   return PACK_BY_ID.get(packId as PackId);
 }
 
-/** Deterministic market wave hash per pack & 1-hour slot so prices vary organically and synchronously across servers. */
+/**
+ * Weekly seasonal rotation: every Monday UTC switches to the next season,
+ * rotating featured boosters and vaulting 25% of high-rarity cards to sustain rarity & trading demand.
+ */
+export function getCurrentSeasonInfo(nowMs = Date.now()): SeasonInfo {
+  const weeksElapsed = Math.max(0, Math.floor((nowMs - SEASON_ANCHOR_MS) / WEEK_MS));
+  const seasonNumber = weeksElapsed + 1;
+  const cycleIndex = (weeksElapsed % 4) as 0 | 1 | 2 | 3;
+  const startsMs = SEASON_ANCHOR_MS + weeksElapsed * WEEK_MS;
+  const endsMs = startsMs + WEEK_MS;
+
+  const availablePackIds = PACK_DEFINITIONS.filter(
+    (p) => p.seasonSlots === null || p.seasonSlots.includes(cycleIndex),
+  ).map((p) => p.id);
+
+  // Vault 1 in 4 high-rarity (SR/L) cards each week deterministically so cards become seasonally rare
+  const vaultedCardIds: number[] = [];
+  const featuredCardIds: number[] = [];
+  for (const card of CARD_LIST) {
+    if (card.rarity >= 3) {
+      const slot = card.id % 4;
+      if (slot === (cycleIndex + 2) % 4) {
+        vaultedCardIds.push(card.id);
+      } else if (slot === cycleIndex && featuredCardIds.length < 16) {
+        featuredCardIds.push(card.id);
+      }
+    }
+  }
+
+  return {
+    seasonNumber,
+    cycleIndex,
+    themeKey: SEASON_THEMES[cycleIndex]!,
+    startsAt: new Date(startsMs).toISOString(),
+    endsAt: new Date(endsMs).toISOString(),
+    availablePackIds,
+    vaultedCardIds,
+    featuredCardIds,
+  };
+}
+
+/** Exact pool of cards obtainable from a booster in the current weekly season. */
+export function getPackEligiblePool(pack: PackDefinition, season: SeasonInfo): CwCard[] {
+  const vaultedSet = new Set(season.vaultedCardIds);
+  const filtered = CARD_LIST.filter((card) => {
+    if (card.type === "Support") return false;
+    if (pack.spFocus && card.type !== "Special") return false;
+    if (pack.setFilter && !pack.setFilter.includes(card.set)) return false;
+    if (vaultedSet.has(card.id)) return false;
+    return true;
+  });
+  return filtered.length > 0 ? filtered : CARD_LIST.filter((c) => c.type !== "Support");
+}
+
+/** Deterministic Bitcoin-like volatility wave per pack and 1-hour bucket. */
 function marketWaveForHour(packId: PackId, hourBucket: number): number {
   let seed = hourBucket * 2654435761;
   for (let i = 0; i < packId.length; i++) {
     seed = Math.imul(seed ^ packId.charCodeAt(i), 1597334677);
   }
-  const normalized = ((seed >>> 0) % 10000) / 10000; // [0, 1)
-  // Smooth sinusoidal + pseudo-random oscillation between -0.22 and +0.26
-  const slowWave = Math.sin((hourBucket + packId.length * 3.7) * 0.42) * 0.14;
-  const micro = (normalized - 0.5) * 0.24;
-  return slowWave + micro;
+  const u1 = ((seed >>> 0) % 10000) / 10000;
+  const seed2 = Math.imul(seed ^ 0x9e3779b9, 2246822519);
+  const u2 = ((seed2 >>> 0) % 10000) / 10000;
+  const macroTrend = Math.sin((hourBucket + packId.length * 4.1) * 0.28) * 0.16;
+  const midCycle = Math.cos((hourBucket - packId.length * 2.3) * 0.65) * 0.08;
+  const microShock = (u1 - 0.5) * 0.18 + (u2 - 0.5) * 0.08;
+  return macroTrend + midCycle + microShock;
+}
+
+export function computeSizePrices(pack5Price: number): Record<PackSize, number> {
+  const round100 = (n: number) => Math.max(500, Math.round(n / 100) * 100);
+  return {
+    1: round100(pack5Price * 0.24),
+    5: round100(pack5Price),
+    10: round100(pack5Price * 1.85),
+  };
 }
 
 /**
- * Computes live dynamic booster price in Zeni using:
- * 1. Hourly market wave (smooth supply/demand fluctuation)
- * 2. Real recent opening demand pressure (more openings => price surges slightly)
- * 3. Rotating Capsule Corp Flash Discount on one pack per 4-hour window (-20%)
+ * Computes live dynamic booster price in Zeni (x100 scale) + 24 Bitcoin-style OHLC candles.
  */
 export function computeDynamicPackQuote(
   pack: PackDefinition,
   recentOpenings: number,
   nowMs = Date.now(),
+  season = getCurrentSeasonInfo(nowMs),
 ): DynamicPackQuote {
   const hourBucket = Math.floor(nowMs / 3_600_000);
-  const flashIndex = Math.floor(nowMs / (4 * 3_600_000)) % PACK_DEFINITIONS.length;
-  const flashDiscount = PACK_DEFINITIONS[flashIndex]?.id === pack.id;
+  const availableList = PACK_DEFINITIONS.filter((p) => season.availablePackIds.includes(p.id));
+  const flashIndex =
+    availableList.length > 0 ? Math.floor(nowMs / (4 * 3_600_000)) % availableList.length : 0;
+  const flashDiscount = availableList[flashIndex]?.id === pack.id;
 
   const priceAtHour = (bucket: number, openings: number, isFlash: boolean): number => {
     const wave = marketWaveForHour(pack.id, bucket);
-    const demandBoost = Math.min(0.28, Math.max(0, openings) * 0.008);
+    const demandBoost = Math.min(0.28, Math.max(0, openings) * 0.01);
     const discountFactor = isFlash ? 0.8 : 1;
     const raw = pack.basePrice * (1 + wave + demandBoost) * discountFactor;
     const clamped = Math.max(pack.minPrice, Math.min(pack.maxPrice, raw));
-    return Math.max(10, Math.round(clamped / 5) * 5);
+    return Math.max(500, Math.round(clamped / 100) * 100);
   };
 
   const currentPrice = priceAtHour(hourBucket, recentOpenings, flashDiscount);
   const prevPrice = priceAtHour(hourBucket - 1, Math.max(0, recentOpenings - 2), false);
   const deltaPct = Math.round(((currentPrice - pack.basePrice) / pack.basePrice) * 100);
   const trend: "up" | "down" | "stable" =
-    currentPrice > prevPrice + 5 ? "up" : currentPrice < prevPrice - 5 ? "down" : "stable";
+    currentPrice > prevPrice + 200 ? "up" : currentPrice < prevPrice - 200 ? "down" : "stable";
 
+  const candles: MarketCandle[] = [];
   const history: number[] = [];
-  for (let offset = 11; offset >= 0; offset--) {
+  for (let offset = 23; offset >= 0; offset--) {
     const b = hourBucket - offset;
-    const f = PACK_DEFINITIONS[Math.floor(b / 4) % PACK_DEFINITIONS.length]?.id === pack.id;
-    history.push(
-      priceAtHour(b, offset === 0 ? recentOpenings : Math.floor(recentOpenings * 0.6), f),
+    const f =
+      availableList.length > 0 &&
+      availableList[Math.floor(b / 4) % availableList.length]?.id === pack.id;
+    const close = priceAtHour(
+      b,
+      offset === 0 ? recentOpenings : Math.floor(recentOpenings * 0.6),
+      f,
     );
+    const open = priceAtHour(b - 1, Math.floor(recentOpenings * 0.55), false);
+    const spread = Math.max(
+      300,
+      Math.round(Math.abs(close - open) * 0.45 + pack.basePrice * 0.025),
+    );
+    const high = Math.min(pack.maxPrice, Math.max(open, close) + spread);
+    const low = Math.max(pack.minPrice, Math.min(open, close) - spread);
+    const ts = b * 3_600_000;
+    const dt = new Date(ts);
+    const label = `${String(dt.getUTCHours()).padStart(2, "0")}h`;
+    const volume = Math.max(
+      4,
+      Math.round(12 + Math.abs(marketWaveForHour(pack.id, b)) * 60 + recentOpenings),
+    );
+    candles.push({ ts, label, open, high, low, close, volume });
+    if (offset < 12) history.push(close);
   }
+
+  const pool = getPackEligiblePool(pack, season);
 
   return {
     id: pack.id,
     currentPrice,
     basePrice: pack.basePrice,
+    sizePrices: computeSizePrices(currentPrice),
     deltaPct,
     trend,
     flashDiscount,
+    availableThisSeason: season.availablePackIds.includes(pack.id),
+    poolCount: pool.length,
     recentOpenings,
     history,
+    candles,
     definition: pack,
   };
 }
@@ -188,9 +304,62 @@ export function computeAllPackQuotes(
   openingsByPack: Partial<Record<PackId, number>>,
   nowMs = Date.now(),
 ): DynamicPackQuote[] {
+  const season = getCurrentSeasonInfo(nowMs);
   return PACK_DEFINITIONS.map((pack) =>
-    computeDynamicPackQuote(pack, openingsByPack[pack.id] ?? 0, nowMs),
+    computeDynamicPackQuote(pack, openingsByPack[pack.id] ?? 0, nowMs, season),
   );
+}
+
+/** Global Zeni Booster Market Index (Bitcoin-style composite price index of active seasonal packs). */
+export function computeZeniMarketIndex(quotes: DynamicPackQuote[]): ZeniMarketIndex {
+  const active = quotes.filter((q) => q.availableThisSeason);
+  const src = active.length > 0 ? active : quotes;
+  const candles: MarketCandle[] = [];
+  const count = src[0]?.candles.length ?? 0;
+
+  for (let i = 0; i < count; i++) {
+    let open = 0;
+    let high = 0;
+    let low = 0;
+    let close = 0;
+    let volume = 0;
+    for (const q of src) {
+      const c = q.candles[i];
+      if (!c) continue;
+      open += c.open;
+      high += c.high;
+      low += c.low;
+      close += c.close;
+      volume += c.volume;
+    }
+    const n = Math.max(1, src.length);
+    const ref = src[0]!.candles[i]!;
+    candles.push({
+      ts: ref.ts,
+      label: ref.label,
+      open: Math.round(open / n),
+      high: Math.round(high / n),
+      low: Math.round(low / n),
+      close: Math.round(close / n),
+      volume,
+    });
+  }
+
+  const first = candles[0]?.open ?? 25_000;
+  const last = candles[candles.length - 1]?.close ?? first;
+  const high24h = candles.reduce((m, c) => Math.max(m, c.high), last);
+  const low24h = candles.reduce((m, c) => Math.min(m, c.low), last);
+  const volume24h = candles.reduce((s, c) => s + c.volume, 0);
+  const change24hPct = Number((((last - first) / Math.max(1, first)) * 100).toFixed(2));
+
+  return {
+    currentIndex: last,
+    change24hPct,
+    high24h,
+    low24h,
+    volume24h,
+    candles,
+  };
 }
 
 function cryptoRandomUnit(): number {
@@ -208,17 +377,17 @@ function rollRarity(rates: PackDropRates): CardRarity {
 }
 
 /**
- * Rolls a sealed booster pack using the exact Card Warriors rarity table.
- * Returns `cardsPerPack` official `CwCard`s sorted so the guaranteed/highest-rarity thrill hits last.
+ * Rolls 1, 5, or 10 cards from the active weekly seasonal pool using authentic Card Warriors drop rates.
+ * - Pack of 1: single pull with standard pack rates.
+ * - Pack of 5: 4 standard + 5th slot uses `guaranteedLastRates` when defined.
+ * - Pack of 10: 8 standard + 9th guaranteed Rare+ + 10th boosted Super Rare / Legendary thriller slot!
  */
-export function rollBoosterPack(pack: PackDefinition): CwCard[] {
-  const eligible = CARD_LIST.filter((card) => {
-    if (card.type === "Support") return false;
-    if (pack.spFocus && card.type !== "Special") return false;
-    if (pack.setFilter && !pack.setFilter.includes(card.set)) return false;
-    return true;
-  });
-
+export function rollBoosterPack(
+  pack: PackDefinition,
+  size: PackSize = 5,
+  season = getCurrentSeasonInfo(),
+): CwCard[] {
+  const eligible = getPackEligiblePool(pack, season);
   const byRarity = new Map<CardRarity, CwCard[]>([
     [1, []],
     [2, []],
@@ -237,13 +406,26 @@ export function rollBoosterPack(pack: PackDefinition): CwCard[] {
     return eligible[Math.floor(cryptoRandomUnit() * eligible.length)] ?? CARD_LIST[0]!;
   };
 
+  const megaSlotRates: PackDropRates = pack.guaranteedLastRates
+    ? {
+        normal: 0,
+        rare: Math.max(40, pack.guaranteedLastRates.rare - 15),
+        superRare: Math.min(45, pack.guaranteedLastRates.superRare + 11),
+        legendary: Math.min(20, pack.guaranteedLastRates.legendary + 4),
+      }
+    : { normal: 0, rare: 78, superRare: 17, legendary: 5 };
+
   const pulled: CwCard[] = [];
-  for (let slot = 0; slot < pack.cardsPerPack; slot++) {
-    const isLast = slot === pack.cardsPerPack - 1;
-    const rates =
-      isLast && pack.guaranteedLastRates ? pack.guaranteedLastRates : pack.standardRates;
-    const rarity = rollRarity(rates);
-    pulled.push(pickCard(rarity));
+  for (let slot = 0; slot < size; slot++) {
+    let rates = pack.standardRates;
+    if (size === 5 && slot === 4 && pack.guaranteedLastRates) {
+      rates = pack.guaranteedLastRates;
+    } else if (size === 10 && slot === 8 && pack.guaranteedLastRates) {
+      rates = pack.guaranteedLastRates;
+    } else if (size === 10 && slot === 9) {
+      rates = megaSlotRates;
+    }
+    pulled.push(pickCard(rollRarity(rates)));
   }
 
   return pulled;

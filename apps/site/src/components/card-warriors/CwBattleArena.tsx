@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
 import {
   CARD_BY_ID,
@@ -12,6 +12,7 @@ import {
   symbolMeta,
 } from "@/lib/card-warriors/catalog";
 import { canSummonSpCard } from "@/lib/card-warriors/engine";
+import { localizeCardForDisplay } from "@/lib/card-warriors/translate-fr";
 import type { BattleAction, BattleState, CwCard } from "@/lib/card-warriors/types";
 import { CwCardVisual } from "./CwCardVisual";
 
@@ -19,9 +20,18 @@ interface CwBattleArenaProps {
   battle: BattleState;
   viewerIndex: 0 | 1;
   busy?: boolean;
+  isTutorial?: boolean;
+  turnDeadlineAt?: string | null;
+  timeoutClaimable?: boolean;
+  onClaimTimeout?: () => void;
   onAction: (action: BattleAction) => void;
   onExit?: () => void;
 }
+
+type DragPayload =
+  | { kind: "hand"; handIndex: number; cardType: string }
+  | { kind: "sp"; spIndex: number }
+  | { kind: "attacker"; instanceId: string };
 
 const SYMBOLS: readonly ("Blue" | "Purple" | "Green" | "Yellow")[] = [
   "Blue",
@@ -34,10 +44,15 @@ export function CwBattleArena({
   battle,
   viewerIndex,
   busy = false,
+  isTutorial = false,
+  turnDeadlineAt = null,
+  timeoutClaimable = false,
+  onClaimTimeout,
   onAction,
   onExit,
 }: CwBattleArenaProps) {
   const t = useTranslations("cardWarriors");
+  const locale = useLocale();
   const oppIndex: 0 | 1 = viewerIndex === 0 ? 1 : 0;
   const me = battle.players[viewerIndex];
   const opp = battle.players[oppIndex];
@@ -45,6 +60,8 @@ export function CwBattleArena({
 
   const [selectedAttackerId, setSelectedAttackerId] = useState<string | null>(null);
   const [selectedHandIdx, setSelectedHandIdx] = useState<number | null>(null);
+  const [dragPayload, setDragPayload] = useState<DragPayload | null>(null);
+  const [overTarget, setOverTarget] = useState<string | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CwCard | null>(null);
   const [showLog, setShowLog] = useState(false);
   const [muted, setMuted] = useState(cwAudio.muted);
@@ -52,7 +69,23 @@ export function CwBattleArena({
   const [spFlash, setSpFlash] = useState(false);
   const [popup, setPopup] = useState<{ id: number; text: string; color: string } | null>(null);
   const [lungingId, setLungingId] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const lastSeqRef = useRef(0);
+
+  // Live 60s PvP turn timer display
+  useEffect(() => {
+    if (!turnDeadlineAt || battle.phase !== "main") {
+      setSecondsLeft(null);
+      return;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((new Date(turnDeadlineAt).getTime() - Date.now()) / 1000));
+      setSecondsLeft(rem);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [turnDeadlineAt, battle.phase]);
 
   // Trigger Dragon Ball VFX & Audio when new battle events arrive
   useEffect(() => {
@@ -95,13 +128,41 @@ export function CwBattleArena({
     [opp.field],
   );
 
+  // Interactive Tutorial Step Computation
+  const tutorialStepKey = useMemo(() => {
+    if (!isTutorial || battle.phase === "finished") return null;
+    if (!isMyTurn) return "tutWaitOpp";
+    const hasPlayableHand = me.hand.some((id) => {
+      const c = CARD_BY_ID.get(id);
+      return c && c.cost <= me.energy;
+    });
+    const hasReadyUnit = me.field.some((u) => u.canAttack && u.attacksRemaining > 0);
+    const hasReadySp = me.spDeck.some((id) => {
+      const c = CARD_BY_ID.get(id);
+      return c && canSummonSpCard(me, c);
+    });
+    if (battle.turn === 1 && me.field.length === 0 && hasPlayableHand) return "tutStep1Deploy";
+    if (hasReadyUnit) return oppHasGuard ? "tutStepGuard" : "tutStepAttack";
+    if (hasReadySp) return "tutStepSp";
+    if (!me.bankUsed && me.bankEnergy >= 2) return "tutStepBank";
+    if (hasPlayableHand && me.field.length < 5) return "tutStepMoreCards";
+    return "tutStepEndTurn";
+  }, [isTutorial, battle.phase, battle.turn, isMyTurn, me, oppHasGuard]);
+
   const selectedHandCard =
     selectedHandIdx !== null ? (CARD_BY_ID.get(me.hand[selectedHandIdx] ?? -1) ?? null) : null;
+
+  const localizedInspected = useMemo(
+    () => (inspectedCard ? localizeCardForDisplay(inspectedCard, locale) : null),
+    [inspectedCard, locale],
+  );
 
   const handlePlayHand = (handIndex: number, targetInstanceId?: string) => {
     if (!isMyTurn || busy) return;
     setSelectedHandIdx(null);
     setSelectedAttackerId(null);
+    setDragPayload(null);
+    setOverTarget(null);
     onAction({ type: "play_hand", handIndex, targetInstanceId });
   };
 
@@ -114,7 +175,6 @@ export function CwBattleArena({
 
     if (!isMyTurn || busy) return;
 
-    // If an Event card from hand is selected, cast it onto this unit
     if (selectedHandIdx !== null && selectedHandCard?.type === "Event") {
       handlePlayHand(selectedHandIdx, instanceId);
       return;
@@ -128,7 +188,6 @@ export function CwBattleArena({
       return;
     }
 
-    // Clicking an enemy unit while we have an attacker selected -> Attack!
     if (selectedAttackerId) {
       const attackerId = selectedAttackerId;
       setSelectedAttackerId(null);
@@ -140,11 +199,55 @@ export function CwBattleArena({
     }
   };
 
-  const handleAttackLeader = () => {
-    if (!isMyTurn || busy || !selectedAttackerId || oppHasGuard) return;
-    const attackerId = selectedAttackerId;
+  const handleAttackLeader = (forcedAttackerId?: string) => {
+    const attackerId = forcedAttackerId ?? selectedAttackerId;
+    if (!isMyTurn || busy || !attackerId || oppHasGuard) return;
     setSelectedAttackerId(null);
+    setDragPayload(null);
+    setOverTarget(null);
     onAction({ type: "attack_leader", attackerInstanceId: attackerId });
+  };
+
+  // Drop Handlers for Intuitive Drag & Drop
+  const handleDropOnPlayerField = (e: React.DragEvent) => {
+    e.preventDefault();
+    setOverTarget(null);
+    if (!isMyTurn || busy || !dragPayload) return;
+    if (dragPayload.kind === "hand") {
+      handlePlayHand(dragPayload.handIndex);
+    } else if (dragPayload.kind === "sp") {
+      setDragPayload(null);
+      onAction({ type: "summon_sp", spIndex: dragPayload.spIndex });
+    }
+  };
+
+  const handleDropOnEnemyUnit = (e: React.DragEvent, targetInstanceId: string) => {
+    e.preventDefault();
+    setOverTarget(null);
+    if (!isMyTurn || busy || !dragPayload) return;
+    if (dragPayload.kind === "attacker") {
+      const attackerId = dragPayload.instanceId;
+      setDragPayload(null);
+      setSelectedAttackerId(null);
+      onAction({
+        type: "attack_unit",
+        attackerInstanceId: attackerId,
+        targetInstanceId,
+      });
+    } else if (dragPayload.kind === "hand" && dragPayload.cardType === "Event") {
+      handlePlayHand(dragPayload.handIndex, targetInstanceId);
+    }
+  };
+
+  const handleDropOnEnemyLeader = (e: React.DragEvent) => {
+    e.preventDefault();
+    setOverTarget(null);
+    if (!isMyTurn || busy || !dragPayload) return;
+    if (dragPayload.kind === "attacker" && !oppHasGuard) {
+      handleAttackLeader(dragPayload.instanceId);
+    } else if (dragPayload.kind === "hand" && dragPayload.cardType === "Event") {
+      handlePlayHand(dragPayload.handIndex);
+    }
   };
 
   const toggleMute = () => {
@@ -152,8 +255,27 @@ export function CwBattleArena({
     setMuted(cwAudio.muted);
   };
 
+  const isDraggingDeployable = dragPayload?.kind === "hand" || dragPayload?.kind === "sp";
+  const isDraggingAttacker = dragPayload?.kind === "attacker";
+  const activeAttacker = isDraggingAttacker ? dragPayload.instanceId : selectedAttackerId;
+
   return (
     <div className="space-y-3">
+      {/* Guided Tutorial Coach Banner (Level 1) */}
+      {tutorialStepKey && (
+        <div className="cw-tutorial-banner flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <span className="cw-badge-lime px-2.5 py-0.5 text-[10px] uppercase">
+              {t("tutorialBadge")}
+            </span>
+            <p className="mt-1 text-xs font-bold text-white sm:text-sm">
+              {t(`tutorial.${tutorialStepKey}`)}
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-lime-300">{t("dragDropHint")}</span>
+        </div>
+      )}
+
       {/* Main Split Crimson / Cobalt Tabletop Arena */}
       <div className={`cw-board p-3 sm:p-4 ${boardShake ? "cw-board-shake" : ""}`}>
         {spFlash && <div className="cw-sp-flash-overlay" />}
@@ -163,7 +285,7 @@ export function CwBattleArena({
           </div>
         )}
 
-        {/* TOP BAR — Opponent Zones (Discard, Deck, SP Deck, Avatar + HP Hex, Hand Count) */}
+        {/* TOP BAR — Opponent Zones, Direct Attack Drop Zone, Turn Timer & Anti-Ragequit Claim */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
           <div className="flex items-center gap-2">
             <div className="cw-graveyard-slot flex h-12 w-10 flex-col items-center justify-center text-[10px] font-black text-lime-950">
@@ -183,15 +305,29 @@ export function CwBattleArena({
             </div>
           </div>
 
-          {/* Opponent Avatar + Clickable Direct Attack Leader Target */}
+          {/* Opponent Avatar + Click/Drop Direct Attack Leader Target */}
           <button
             type="button"
-            onClick={handleAttackLeader}
-            disabled={!selectedAttackerId || oppHasGuard || !isMyTurn}
+            onClick={() => handleAttackLeader()}
+            onDragOver={(e) => {
+              if (
+                isMyTurn &&
+                !oppHasGuard &&
+                (isDraggingAttacker || dragPayload?.kind === "hand")
+              ) {
+                e.preventDefault();
+                setOverTarget("enemy-leader");
+              }
+            }}
+            onDragLeave={() => setOverTarget(null)}
+            onDrop={handleDropOnEnemyLeader}
+            disabled={!activeAttacker && !isDraggingDeployable}
             className={`flex items-center gap-2.5 rounded-full border-2 px-3 py-1 transition ${
-              selectedAttackerId && !oppHasGuard && isMyTurn
-                ? "animate-pulse border-amber-300 bg-rose-700/90 shadow-lg shadow-amber-400/40"
-                : "border-white/30 bg-slate-950/65"
+              overTarget === "enemy-leader"
+                ? "cw-drop-zone-over"
+                : activeAttacker && !oppHasGuard && isMyTurn
+                  ? "animate-pulse border-amber-300 bg-rose-700/90 shadow-lg shadow-amber-400/40"
+                  : "border-white/30 bg-slate-950/65"
             }`}
           >
             <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-amber-300 bg-slate-800 text-xs font-black text-white">
@@ -209,11 +345,20 @@ export function CwBattleArena({
             </div>
           </button>
 
-          {/* Opponent Energy & Turn Indicator */}
-          <div className="flex items-center gap-2">
-            <span className="rounded-lg border border-amber-400/50 bg-slate-950/75 px-2.5 py-1 text-xs font-black text-amber-300">
+          {/* Turn + Countdown + Anti-Ragequit Timeout Claim */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg border border-amber-400/50 bg-slate-950/80 px-2.5 py-1 text-xs font-black text-amber-300">
               {t("hudTurn", { turn: battle.turn })}
             </span>
+            {secondsLeft !== null && (
+              <span
+                className={`rounded-lg px-2 py-1 text-xs font-black ${
+                  secondsLeft <= 15 ? "bg-rose-500 text-white" : "bg-slate-950/80 text-sky-300"
+                }`}
+              >
+                {t("hudTimerSeconds", { seconds: secondsLeft })}
+              </span>
+            )}
             <span
               className={`rounded-lg px-2.5 py-1 text-xs font-black uppercase ${
                 isMyTurn ? "bg-lime-400 text-slate-950" : "bg-rose-500 text-white"
@@ -221,37 +366,59 @@ export function CwBattleArena({
             >
               {isMyTurn ? t("hudYourTurn") : t("hudOpponentTurn")}
             </span>
+            {timeoutClaimable && !isMyTurn && onClaimTimeout && (
+              <button
+                type="button"
+                onClick={onClaimTimeout}
+                className="cw-btn-rose px-2.5 py-1 text-[11px]"
+              >
+                {t("btnClaimTimeoutWin")}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* OPPONENT FIELD (5 Slots) */}
-        <div className="grid min-h-[152px] grid-cols-5 place-items-center gap-2 rounded-xl border border-white/10 bg-black/15 p-2">
+        {/* OPPONENT FIELD (5 Slots — Drop Targets for Attacks / Events) */}
+        <div className="grid min-h-[152px] grid-cols-5 place-items-center gap-2 rounded-xl border border-white/15 bg-black/15 p-2">
           {Array.from({ length: 5 }).map((_, slotIdx) => {
             const unit = opp.field[slotIdx];
             if (!unit) {
               return (
                 <div
                   key={`opp-empty-${slotIdx}`}
-                  className="aspect-[5/7] w-[88px] rounded-lg border border-dashed border-white/20 bg-white/[0.03] sm:w-[104px]"
+                  className="aspect-[5/7] w-[84px] rounded-lg border border-dashed border-white/20 bg-white/[0.03] sm:w-[100px]"
                 />
               );
             }
             const card = CARD_BY_ID.get(unit.cardId);
             if (!card) return null;
-            const isGuardTarget =
-              Boolean(selectedAttackerId) &&
+            const isValidTarget =
+              Boolean(activeAttacker) &&
               isMyTurn &&
               (!oppHasGuard || unit.abilities.includes("Guard"));
             return (
               <div
                 key={unit.instanceId}
-                className={lungingId === unit.instanceId ? "cw-anim-lunge-down" : ""}
+                onDragOver={(e) => {
+                  if (
+                    isValidTarget ||
+                    (isMyTurn && dragPayload?.kind === "hand" && dragPayload.cardType === "Event")
+                  ) {
+                    e.preventDefault();
+                    setOverTarget(unit.instanceId);
+                  }
+                }}
+                onDragLeave={() => setOverTarget(null)}
+                onDrop={(e) => handleDropOnEnemyUnit(e, unit.instanceId)}
+                className={`${lungingId === unit.instanceId ? "cw-anim-lunge-down" : ""} ${
+                  overTarget === unit.instanceId ? "scale-105 ring-2 ring-amber-300 rounded-lg" : ""
+                }`}
               >
                 <CwCardVisual
                   card={card}
                   unit={unit}
                   size="sm"
-                  guardTarget={isGuardTarget}
+                  guardTarget={isValidTarget}
                   onClick={() => handleUnitClick(oppIndex, unit.instanceId)}
                   onMouseEnter={() => setInspectedCard(card)}
                 />
@@ -263,7 +430,7 @@ export function CwBattleArena({
         {/* CENTER ACTION BANNER + END TURN RING */}
         <div className="my-2 flex items-center justify-between gap-2 px-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-100">
-            {selectedAttackerId && (
+            {activeAttacker && (
               <span className="rounded-lg bg-amber-400 px-3 py-1 text-slate-950">
                 {oppHasGuard ? t("hudMustAttackGuard") : t("hudChooseAttackTarget")}
               </span>
@@ -271,8 +438,17 @@ export function CwBattleArena({
             {selectedHandCard && (
               <span className="rounded-lg bg-sky-400 px-3 py-1 text-slate-950">
                 {selectedHandCard.type === "Event"
-                  ? t("hudCastEventPrompt", { name: selectedHandCard.name })
-                  : t("hudDeployPrompt", { name: selectedHandCard.name })}
+                  ? t("hudCastEventPrompt", {
+                      name: localizeCardForDisplay(selectedHandCard, locale).name,
+                    })
+                  : t("hudDeployPrompt", {
+                      name: localizeCardForDisplay(selectedHandCard, locale).name,
+                    })}
+              </span>
+            )}
+            {!activeAttacker && !selectedHandCard && isMyTurn && (
+              <span className="rounded-lg bg-slate-950/65 px-2.5 py-1 text-[11px] text-slate-200">
+                {t("dragDropHint")}
               </span>
             )}
           </div>
@@ -303,16 +479,43 @@ export function CwBattleArena({
           </div>
         </div>
 
-        {/* PLAYER FIELD (5 Slots) */}
-        <div className="grid min-h-[152px] grid-cols-5 place-items-center gap-2 rounded-xl border border-white/15 bg-black/15 p-2">
+        {/* PLAYER FIELD (5 Slots — Drag & Drop Deployment Zone + Draggable Ready Units) */}
+        <div
+          onDragOver={(e) => {
+            if (isMyTurn && isDraggingDeployable) {
+              e.preventDefault();
+              setOverTarget("player-field");
+            }
+          }}
+          onDragLeave={() => setOverTarget(null)}
+          onDrop={handleDropOnPlayerField}
+          className={`grid min-h-[152px] grid-cols-5 place-items-center gap-2 rounded-xl border border-white/15 bg-black/15 p-2 transition ${
+            overTarget === "player-field"
+              ? "cw-drop-zone-over"
+              : isDraggingDeployable && isMyTurn
+                ? "cw-drop-zone-active"
+                : ""
+          }`}
+        >
           {Array.from({ length: 5 }).map((_, slotIdx) => {
             const unit = me.field[slotIdx];
             if (!unit) {
               return (
                 <div
                   key={`me-empty-${slotIdx}`}
-                  className="aspect-[5/7] w-[88px] rounded-lg border border-dashed border-sky-200/25 bg-white/[0.04] sm:w-[104px]"
-                />
+                  onClick={() => {
+                    if (selectedHandIdx !== null && selectedHandCard) {
+                      handlePlayHand(selectedHandIdx);
+                    }
+                  }}
+                  className={`flex aspect-[5/7] w-[84px] items-center justify-center rounded-lg border border-dashed border-sky-200/30 bg-white/[0.04] text-center text-[10px] font-bold text-sky-100/60 sm:w-[100px] ${
+                    selectedHandIdx !== null || isDraggingDeployable
+                      ? "cursor-pointer cw-drop-zone-active"
+                      : ""
+                  }`}
+                >
+                  {isDraggingDeployable || selectedHandIdx !== null ? t("dropSlotLabel") : ""}
+                </div>
               );
             }
             const card = CARD_BY_ID.get(unit.cardId);
@@ -321,6 +524,17 @@ export function CwBattleArena({
             return (
               <div
                 key={unit.instanceId}
+                draggable={readyToStrike && !busy}
+                onDragStart={() => {
+                  if (readyToStrike) {
+                    setDragPayload({ kind: "attacker", instanceId: unit.instanceId });
+                    setSelectedAttackerId(unit.instanceId);
+                  }
+                }}
+                onDragEnd={() => {
+                  setDragPayload(null);
+                  setOverTarget(null);
+                }}
                 className={lungingId === unit.instanceId ? "cw-anim-lunge-up" : ""}
               >
                 <CwCardVisual
@@ -337,7 +551,7 @@ export function CwBattleArena({
           })}
         </div>
 
-        {/* BOTTOM HUD — Symbols + Energy Wheel + Energy Bank | Player HP & Hand | SP Deck + Deck + Graveyard */}
+        {/* BOTTOM HUD — Symbols + Energy Wheel + Energy Bank | Player HP & Draggable Hand | Draggable SP Deck + Deck + Graveyard */}
         <div className="mt-3 grid grid-cols-1 items-end gap-3 lg:grid-cols-[178px_minmax(0,1fr)_224px]">
           {/* Left: 4 Official Card Warriors Symbol Icons + Energy Bank + Golden Energy Wheel */}
           <div className="flex min-w-0 flex-col gap-2">
@@ -394,7 +608,7 @@ export function CwBattleArena({
             </div>
           </div>
 
-          {/* Center: Player HP Bar + Fanned Hand */}
+          {/* Center: Player HP Bar + Draggable Fanned Hand */}
           <div className="flex min-w-0 flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <div className="cw-hp-hex px-6 py-1 text-base">{me.hp}</div>
@@ -410,7 +624,21 @@ export function CwBattleArena({
                 const affordable = isMyTurn && me.energy >= card.cost;
                 const isSelected = selectedHandIdx === idx;
                 return (
-                  <div key={`hand-${idx}-${cardId}`} className="shrink-0">
+                  <div
+                    key={`hand-${idx}-${cardId}`}
+                    draggable={affordable && !busy}
+                    onDragStart={() => {
+                      if (affordable) {
+                        setDragPayload({ kind: "hand", handIndex: idx, cardType: card.type });
+                        setInspectedCard(card);
+                      }
+                    }}
+                    onDragEnd={() => {
+                      setDragPayload(null);
+                      setOverTarget(null);
+                    }}
+                    className="shrink-0"
+                  >
                     <CwCardVisual
                       card={card}
                       size="sm"
@@ -435,7 +663,7 @@ export function CwBattleArena({
             </div>
           </div>
 
-          {/* Right: SP Deck Fan + Main Deck + Graveyard + Utility Buttons */}
+          {/* Right: Draggable SP Deck Fan + Main Deck + Graveyard + Utility Buttons */}
           <div className="flex min-w-0 flex-col items-end gap-2">
             <div className="flex w-full items-center justify-end gap-1 overflow-x-auto pb-0.5">
               {me.spDeck.map((spId, idx) => {
@@ -443,19 +671,34 @@ export function CwBattleArena({
                 if (!spCard) return null;
                 const canSp = isMyTurn && !busy && canSummonSpCard(me, spCard);
                 return (
-                  <CwCardVisual
+                  <div
                     key={`sp-${idx}-${spId}`}
-                    card={spCard}
-                    size="xs"
-                    playable={canSp}
-                    dimmed={!canSp}
-                    badgeText={t("spBadge")}
-                    onMouseEnter={() => setInspectedCard(spCard)}
-                    onClick={() => {
-                      setInspectedCard(spCard);
-                      if (canSp) onAction({ type: "summon_sp", spIndex: idx });
+                    draggable={canSp}
+                    onDragStart={() => {
+                      if (canSp) {
+                        setDragPayload({ kind: "sp", spIndex: idx });
+                        setInspectedCard(spCard);
+                      }
                     }}
-                  />
+                    onDragEnd={() => {
+                      setDragPayload(null);
+                      setOverTarget(null);
+                    }}
+                    className="shrink-0"
+                  >
+                    <CwCardVisual
+                      card={spCard}
+                      size="xs"
+                      playable={canSp}
+                      dimmed={!canSp}
+                      badgeText={t("spBadge")}
+                      onMouseEnter={() => setInspectedCard(spCard)}
+                      onClick={() => {
+                        setInspectedCard(spCard);
+                        if (canSp) onAction({ type: "summon_sp", spIndex: idx });
+                      }}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -510,15 +753,19 @@ export function CwBattleArena({
               <p className="mt-2 text-sm text-slate-300">
                 {battle.winReason === "deck_out"
                   ? t("hudWinDeckOut")
-                  : battle.winReason === "forfeit"
-                    ? t("hudWinForfeit")
-                    : t("hudWinHpZero")}
+                  : battle.winReason === "ragequit"
+                    ? t("hudWinRagequit")
+                    : battle.winReason === "timeout"
+                      ? t("hudWinTimeout")
+                      : battle.winReason === "forfeit"
+                        ? t("hudWinForfeit")
+                        : t("hudWinHpZero")}
               </p>
               {onExit && (
                 <button
                   type="button"
                   onClick={onExit}
-                  className="mt-5 rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-black uppercase text-slate-950 hover:bg-amber-300"
+                  className="cw-btn-gold mt-5 px-6 py-2.5 text-sm"
                 >
                   {t("hudReturnLobby")}
                 </button>
@@ -528,14 +775,14 @@ export function CwBattleArena({
         )}
       </div>
 
-      {/* OFFICIAL ORANGE/SLATE CARD DETAIL INSPECTOR & BATTLE LOG */}
+      {/* TRANSLATED OFFICIAL ORANGE/SLATE CARD DETAIL INSPECTOR & BATTLE LOG */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {inspectedCard && (
+        {inspectedCard && localizedInspected && (
           <div className="cw-inspector-panel flex gap-3 p-3">
             <CwCardVisual card={inspectedCard} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="rounded-full bg-[#ff7b1c] px-3 py-1 text-center font-black text-slate-950">
-                <div className="truncate text-sm">{inspectedCard.name}</div>
+                <div className="truncate text-sm">{localizedInspected.name}</div>
                 {inspectedCard.subName && (
                   <div className="truncate text-[10px] font-bold opacity-85">
                     {inspectedCard.subName}
@@ -552,16 +799,16 @@ export function CwBattleArena({
                 <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
                   {`${t("costShort")} ${inspectedCard.cost}`}
                 </span>
-                {inspectedCard.abilities.map((ab) => (
+                {localizedInspected.abilities.map((ab) => (
                   <span key={ab} className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300">
                     {ab}
                   </span>
                 ))}
               </div>
               <div className="mt-2 space-y-1 text-xs text-slate-200">
-                {inspectedCard.effects.length > 0 ? (
-                  inspectedCard.effects.map((eff, i) => (
-                    <div key={i} className="rounded bg-white/5 p-1.5">
+                {localizedInspected.effects.length > 0 ? (
+                  localizedInspected.effects.map((eff, i) => (
+                    <div key={`${inspectedCard.id}-eff-${i}`} className="rounded bg-white/5 p-1.5">
                       {eff.trigger && (
                         <span className="mr-1.5 rounded bg-orange-500/80 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
                           {eff.trigger}
@@ -589,7 +836,7 @@ export function CwBattleArena({
               {t("hudBattleLogTitle")}
             </div>
             <div className="space-y-1 text-xs text-slate-300">
-              {[...battle.events].reverse().map((ev) => (
+              {battle.events.toReversed().map((ev) => (
                 <div key={ev.seq} className="border-b border-white/5 pb-1">
                   {ev.summary}
                 </div>

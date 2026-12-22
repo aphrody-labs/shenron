@@ -17249,6 +17249,139 @@
     "errRoomJoinFailed": "ルームが見つからないか満員です。",
     "errRoomSetupFailed": "デッキ・賭けカード・ゼニー残高を確認してください。",
     "errBattleActionInvalid": "その操作は現在実行できません。",
-    "errReportFailed": "通報の送信に失敗しました。"
+    "errReportFailed": "通報の送信に失敗しました。",
+    "allSetsShort": "全弾",
+    "seasonBadge": "シーズン {num}",
+    "seasonCountdown": "終了まで {days}日 {hours}時間 {mins}分",
+    "seasonVaultNotice": "週間ローテーション中：今週は高レア {vaulted}種 が保管庫入りし希少価値が高まっています。",
+    "seasonTheme": {
+      "saiyan": {
+        "title": "サイヤ人シーズン — 戦士の覚醒"
+      },
+      "namek": {
+        "title": "ナメック星シーズン — フリーザの猛威"
+      },
+      "cell": {
+        "title": "人造人間シーズン — セルゲーム"
+      },
+      "buu": {
+        "title": "魔人ブウシーズン — 最終決戦"
+      }
+    },
+    "btcChartBadge": "ZNI / ライブ相場",
+    "btcChartIndexTitle": "ゼニーパック価格指数 (24時間)",
+    "btcHigh24h": "24h 高値",
+    "btcLow24h": "24h 安値",
+    "btcVolume24h": "24h 出来高",
+    "btcSeriesIndex": "ZNI指数",
+    "btcRange12h": "12H",
+    "btcRange24h": "24H",
+    "btcOpen": "始:",
+    "btcHigh": "高:",
+    "btcLow": "安:",
+    "btcClose": "終:",
+    "packSizeOption": {
+      "1": "1枚引き",
+      "5": "5枚パック",
+      "10": "10枚パック"
+    },
+    "packSizeHint": {
+      "1": "単発クイック開封",
+      "5": "標準パック — 5枚目レア以上",
+      "10": "メガパック — 10枚目SR/L確率UP"
+    },
+    "btnViewPackCards": "収録カード ({count})",
+    "vaultedPacksTitle": "シーズン外パック（週間保管庫）",
+    "vaultedPacksSubtitle": "今後のシーズンで再登場します。それまではマーケットやトレードで入手できます。",
+    "vaultedBadge": "保管庫",
+    "packPoolModalTitle": "収録カード一覧 — {name}",
+    "packPoolModalSubtitle": "シーズン {season} で排出される {count}枚",
+    "poolOwnedBadge": "所持済",
+    "boosterFastSpamMode": "高速連続開封",
+    "boosterOpenAgain": "もう一度開封 ×{count} (-{price} Z)",
+    "errPackOutOfSeason": "このパックは今週シーズン外です。",
+    "tutorialBadge": "チュートリアル — 亀仙人",
+    "dragDropHint": "ヒント：カードを盤面や敵へドラッグ＆ドロップできます！",
+    "dropSlotLabel": "ここに配置",
+    "tutorial": {
+      "tutWaitOpp": "亀仙人のターンです…相手のエネルギーと場に注目しよう。",
+      "tutStep1Deploy": "ステップ1：光っている手札を青い枠へドラッグ（または2回クリック）して場に出そう！",
+      "tutStepMoreCards": "まだエネルギーが残っています！追加で出すかターン終了で余剰をバンクに貯めよう。",
+      "tutStepEndTurn": "ステップ2：出した直後は攻撃できません（速攻除く）。ターン終了を押すと余ったエネルギーが緑のバンクへ！",
+      "tutStepGuard": "ステップ3：ガード持ちの敵が立ちはだかっています！先にガードへドラッグして撃破しよう。",
+      "tutStepAttack": "ステップ3：攻撃準備完了！味方カードを敵カードまたは亀仙人へドラッグして攻撃しよう！",
+      "tutStepSp": "ステップ4：右下のSPカードが光っています！盤面へドラッグしてSP召喚しよう！",
+      "tutStepBank": "ステップ4：緑のエネルギーバンクが貯まりました！クリックで一気にエネルギー解放！"
+    },
+    "hudTimerSeconds": "{seconds}秒",
+    "btnClaimTimeoutWin": "不戦勝を確定 (放置/切断)",
+    "hudWinTimeout": "60秒タイムアウトにより勝利。",
+    "hudWinRagequit": "切断・早期放棄ペナルティにより勝利。",
+    "campaignTitle": "AIキャンペーン — 全8レベル",
+    "campaignSubtitle": "レベル1の亀仙人チュートリアルから始め、歴代ボスを倒してゼニーを獲得しよう。",
+    "campaignProgress": "クリア済み：{cleared} / {total}",
+    "campaignTutorialBadge": "Lv.1 · チュートリアル",
+    "campaignLevelBadge": "レベル {level}",
+    "campaignClearedBadge": "クリア",
+    "campaignRewardHp": "+{zeni} Z · {hp} HP",
+    "campaignLockedBtn": "未解放",
+    "btnStartTutorial": "チュートリアル開始",
+    "campaign": {
+      "lvl1_tutorial": {
+        "title": "亀仙人",
+        "desc": "ドラッグ＆ドロップ、バンク、ガード、SP召喚を学ぶガイド戦。"
+      },
+      "lvl2_krillin": {
+        "title": "クリリン — 地球防衛",
+        "desc": "青属性中心のバランスデッキとの初実戦。"
+      },
+      "lvl3_raditz": {
+        "title": "ラディッツ — 襲来",
+        "desc": "HP 20,000の攻撃的なサイヤ人デッキ。"
+      },
+      "lvl4_vegeta": {
+        "title": "ベジータ — サイヤ人の王子",
+        "desc": "貫通攻撃と紫コンボを駆使するHP 30,000戦。"
+      },
+      "lvl5_ginyu": {
+        "title": "ギニュー隊長",
+        "desc": "特戦隊シナジーと盤面制圧デッキ。"
+      },
+      "lvl6_frieza": {
+        "title": "フリーザ — 最終形態",
+        "desc": "レジェンド多数の宇宙の帝王デッキ。"
+      },
+      "lvl7_cell": {
+        "title": "完全体セル",
+        "desc": "回復・強固なガード・SP展開のセルゲーム。"
+      },
+      "lvl8_buu": {
+        "title": "魔人ブウ — 最終試練",
+        "desc": "報酬45,000ゼニーの最強ボス戦。"
+      }
+    },
+    "pvpTabRooms": "ルーム＆対戦",
+    "pvpTabLeaderboard": "PvPランキング ({count})",
+    "antiCheatBadge": "アンチチート · 60秒制限 · 切断対策",
+    "errRagequitCooldown": "切断ペナルティ中：PvP再開まで5分間お待ちください。",
+    "timeoutWinClaimedSuccess": "不戦勝を確定しました！ポイントと賭けを獲得。",
+    "leaderboardTitle": "PvP戦士ランキング",
+    "leaderboardEmpty": "まだランキングデータがありません。",
+    "lbColRank": "順位",
+    "lbColPlayer": "戦士",
+    "lbColLeague": "リーグ",
+    "lbColPoints": "ポイント",
+    "lbColWinsLosses": "勝 / 敗",
+    "lbColWinRate": "勝率",
+    "lbColFairPlay": "マナー",
+    "fairPlayClean": "優良",
+    "fairPlayRagequits": "切断 {count}回",
+    "leagues": {
+      "earthling": "地球人",
+      "z_fighter": "Z戦士",
+      "super_saiyan": "超サイヤ人",
+      "ssj_god": "超サイヤ人ゴッド",
+      "ultra_instinct": "身勝手の極意"
+    }
   }
 }

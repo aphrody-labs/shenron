@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_profiles (
   rank_points INTEGER NOT NULL DEFAULT 1000,
   wins INTEGER NOT NULL DEFAULT 0,
   losses INTEGER NOT NULL DEFAULT 0,
+  ragequits INTEGER NOT NULL DEFAULT 0,
+  pvp_cooldown_until TIMESTAMP(3),
+  ai_level_cleared INTEGER NOT NULL DEFAULT 0,
   packs_opened INTEGER NOT NULL DEFAULT 0,
   starter_claimed BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -120,6 +123,10 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_rooms (
   loser_id TEXT,
   trophy_claimed_card_id INTEGER,
   battle_state JSONB,
+  turn_deadline_at TIMESTAMP(3),
+  host_last_seen_at TIMESTAMP(3),
+  guest_last_seen_at TIMESTAMP(3),
+  action_seq INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

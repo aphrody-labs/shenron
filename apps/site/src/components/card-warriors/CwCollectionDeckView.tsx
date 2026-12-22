@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   CARD_BY_ID,
   CARD_LIST,
@@ -15,6 +15,7 @@ import {
   sleeveUrl,
   validateDeck,
 } from "@/lib/card-warriors/catalog";
+import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
 import type {
   CardCirculationSummary,
   CwCard,
@@ -41,6 +42,7 @@ export function CwCollectionDeckView({
   onNotify,
 }: CwCollectionDeckViewProps) {
   const t = useTranslations("cardWarriors");
+  const locale = useLocale();
   const [subMode, setSubMode] = useState<"collection" | "deckbuilder">("collection");
   const [search, setSearch] = useState("");
   const [filterOwnedOnly, setFilterOwnedOnly] = useState(false);
@@ -389,7 +391,7 @@ export function CwCollectionDeckView({
                     }
                   />
                   <div className="mt-1.5 w-full truncate text-center text-xs font-bold text-white">
-                    {card.name}
+                    {translateCardName(card.name, locale)}
                   </div>
                   <div className="mt-1 flex w-full items-center justify-between gap-1">
                     <button
@@ -634,7 +636,9 @@ export function CwCollectionDeckView({
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="cw-comic-title text-2xl text-amber-300">{inspectCard.name}</h3>
+                    <h3 className="cw-comic-title text-2xl text-amber-300">
+                      {translateCardName(inspectCard.name, locale)}
+                    </h3>
                     {inspectCard.subName && (
                       <p className="text-xs font-bold text-slate-300">{inspectCard.subName}</p>
                     )}
@@ -664,12 +668,17 @@ export function CwCollectionDeckView({
                   <span className="rounded bg-white/10 px-2 py-0.5 text-sky-300">
                     {`${t("setShort")} ${inspectCard.set}`}
                   </span>
+                  {localizeCardForDisplay(inspectCard, locale).abilities.map((ab) => (
+                    <span key={ab} className="rounded bg-amber-400/20 px-2 py-0.5 text-amber-300">
+                      {ab}
+                    </span>
+                  ))}
                 </div>
 
-                {/* Card Effects */}
+                {/* Translated Card Effects */}
                 <div className="space-y-1.5 text-xs">
-                  {inspectCard.effects.length > 0 ? (
-                    inspectCard.effects.map((e, i) => (
+                  {localizeCardForDisplay(inspectCard, locale).effects.length > 0 ? (
+                    localizeCardForDisplay(inspectCard, locale).effects.map((e, i) => (
                       <div key={i} className="rounded-lg bg-white/5 p-2 text-slate-200">
                         {e.trigger && (
                           <span className="mr-1.5 rounded bg-orange-500 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
