@@ -166,6 +166,7 @@ const RUBRIQUES: Record<string, keyof Dictionary["categories"]> = {
   "/news": "actualites",
   "/actualites": "actualites",
   "/games": "minijeux",
+  "/card-warriors": "cardWarriors",
   "/shop": "boutique",
   "/vip": "vip",
   "/donations": "donations",

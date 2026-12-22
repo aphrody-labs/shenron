@@ -1801,3 +1801,197 @@ export const dragonCrystalProfiles = pgTable(
 
 export type DragonCrystalProfile = typeof dragonCrystalProfiles.$inferSelect;
 export type DragonCrystalProfileInsert = typeof dragonCrystalProfiles.$inferInsert;
+
+// --- Dragon Ball Card Warriors (collections, decks, boosters, marché, échanges, PvP) ---
+
+export const cardWarriorsProfiles = pgTable(
+  "card_warriors_profiles",
+  {
+    userId: text("user_id").primaryKey(),
+    discordId: text("discord_id"),
+    username: text("username").notNull(),
+    avatar: text("avatar"),
+    localZeni: integer("local_zeni").notNull().default(500),
+    battleLevel: integer("battle_level").notNull().default(1),
+    battleXp: integer("battle_xp").notNull().default(0),
+    rankPoints: integer("rank_points").notNull().default(1000),
+    wins: integer("wins").notNull().default(0),
+    losses: integer("losses").notNull().default(0),
+    packsOpened: integer("packs_opened").notNull().default(0),
+    starterClaimed: boolean("starter_claimed").notNull().default(false),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_profiles_rank_idx").on(t.rankPoints)],
+);
+
+export const cardWarriorsInventory = pgTable(
+  "card_warriors_inventory",
+  {
+    userId: text("user_id").notNull(),
+    cardId: integer("card_id").notNull(),
+    quantity: integer("quantity").notNull().default(0),
+    lockedQuantity: integer("locked_quantity").notNull().default(0),
+    firstObtainedAt: timestamp("first_obtained_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.cardId], name: "cw_inventory_pk" }),
+    index("cw_inventory_card_idx").on(t.cardId),
+  ],
+);
+
+export const cardWarriorsPacks = pgTable(
+  "card_warriors_packs",
+  {
+    userId: text("user_id").notNull(),
+    packId: text("pack_id").notNull(),
+    quantity: integer("quantity").notNull().default(0),
+    lockedQuantity: integer("locked_quantity").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.packId], name: "cw_packs_pk" })],
+);
+
+export const cardWarriorsPackEvents = pgTable(
+  "card_warriors_pack_events",
+  {
+    id: cuid(),
+    userId: text("user_id").notNull(),
+    packId: text("pack_id").notNull(),
+    pricePaid: integer("price_paid").notNull().default(0),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_pack_events_pack_created_idx").on(t.packId, t.createdAt)],
+);
+
+export const cardWarriorsDecks = pgTable(
+  "card_warriors_decks",
+  {
+    id: cuid(),
+    userId: text("user_id").notNull(),
+    name: text("name").notNull(),
+    mainCards: jsonb("main_cards").$type<number[]>().notNull().default([]),
+    spCards: jsonb("sp_cards").$type<number[]>().notNull().default([]),
+    sleeve: text("sleeve").notNull().default("0000"),
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_decks_user_idx").on(t.userId)],
+);
+
+export const cardWarriorsMarket = pgTable(
+  "card_warriors_market",
+  {
+    id: cuid(),
+    sellerId: text("seller_id").notNull(),
+    sellerName: text("seller_name").notNull(),
+    sellerAvatar: text("seller_avatar"),
+    itemKind: text("item_kind").notNull(),
+    cardId: integer("card_id"),
+    packId: text("pack_id"),
+    quantity: integer("quantity").notNull().default(1),
+    priceZeni: integer("price_zeni").notNull(),
+    status: text("status").notNull().default("active"),
+    buyerId: text("buyer_id"),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    soldAt: timestamp("sold_at", { precision: 3, mode: "date" }),
+  },
+  (t) => [
+    index("cw_market_status_created_idx").on(t.status, t.createdAt),
+    index("cw_market_seller_idx").on(t.sellerId),
+  ],
+);
+
+export const cardWarriorsTrades = pgTable(
+  "card_warriors_trades",
+  {
+    id: cuid(),
+    proposerId: text("proposer_id").notNull(),
+    proposerName: text("proposer_name").notNull(),
+    proposerAvatar: text("proposer_avatar"),
+    recipientId: text("recipient_id").notNull(),
+    recipientName: text("recipient_name").notNull(),
+    recipientAvatar: text("recipient_avatar"),
+    offered: jsonb("offered").notNull(),
+    requested: jsonb("requested").notNull(),
+    note: text("note"),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    index("cw_trades_proposer_idx").on(t.proposerId, t.status),
+    index("cw_trades_recipient_idx").on(t.recipientId, t.status),
+  ],
+);
+
+export const cardWarriorsRooms = pgTable(
+  "card_warriors_rooms",
+  {
+    code: text("code").primaryKey(),
+    hostId: text("host_id").notNull(),
+    hostName: text("host_name").notNull(),
+    hostAvatar: text("host_avatar"),
+    hostDeckId: text("host_deck_id"),
+    hostDeckName: text("host_deck_name"),
+    hostStakedCards: jsonb("host_staked_cards").$type<number[]>().notNull().default([]),
+    hostReady: boolean("host_ready").notNull().default(false),
+    hostAcceptedWager: boolean("host_accepted_wager").notNull().default(false),
+    guestId: text("guest_id"),
+    guestName: text("guest_name"),
+    guestAvatar: text("guest_avatar"),
+    guestDeckId: text("guest_deck_id"),
+    guestDeckName: text("guest_deck_name"),
+    guestStakedCards: jsonb("guest_staked_cards").$type<number[]>().notNull().default([]),
+    guestReady: boolean("guest_ready").notNull().default(false),
+    guestAcceptedWager: boolean("guest_accepted_wager").notNull().default(false),
+    wagerConfig: jsonb("wager_config").notNull(),
+    status: text("status").notNull().default("waiting"),
+    winnerId: text("winner_id"),
+    loserId: text("loser_id"),
+    trophyClaimedCardId: integer("trophy_claimed_card_id"),
+    battleState: jsonb("battle_state"),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_rooms_status_updated_idx").on(t.status, t.updatedAt)],
+);
+
+export const cardWarriorsRoomMessages = pgTable(
+  "card_warriors_room_messages",
+  {
+    id: cuid(),
+    roomCode: text("room_code").notNull(),
+    senderId: text("sender_id").notNull(),
+    senderName: text("sender_name").notNull(),
+    senderAvatar: text("sender_avatar"),
+    body: text("body").notNull(),
+    isSystem: boolean("is_system").notNull().default(false),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_room_messages_code_created_idx").on(t.roomCode, t.createdAt)],
+);

@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: Apache-2.0
+
+export type CardRarity = 1 | 2 | 3 | 4;
+
+export type CardType = "Character" | "Event" | "Special" | "Support";
+
+export type CardIcon = "Blue" | "Purple" | "Green" | "Yellow" | "";
+
+export type AbilityType =
+  | "Guard"
+  | "Swift"
+  | "Piercing Strike"
+  | "Natural Recovery"
+  | "Negate Damage"
+  | "Rush"
+  | "Overpower"
+  | "Surge";
+
+export interface CardEffect {
+  types: string[];
+  description: string;
+  trigger: string;
+  requirements: string;
+}
+
+export interface CwCard {
+  id: number;
+  set: string;
+  name: string;
+  subName: string;
+  groups: string[];
+  rarity: CardRarity;
+  cost: number;
+  type: CardType;
+  icon: CardIcon;
+  attack: number | null;
+  hp: number | null;
+  abilities: AbilityType[];
+  effects: CardEffect[];
+}
+
+export type PackId =
+  | "standard"
+  | "rare"
+  | "premium"
+  | "set_c1"
+  | "set_c2"
+  | "set_c3"
+  | "sp_legends";
+
+export interface PackDropRates {
+  normal: number;
+  rare: number;
+  superRare: number;
+  legendary: number;
+}
+
+export interface PackDefinition {
+  id: PackId;
+  code: string;
+  setFilter: string[] | null;
+  spFocus?: boolean;
+  cardsPerPack: number;
+  basePrice: number;
+  minPrice: number;
+  maxPrice: number;
+  standardRates: PackDropRates;
+  guaranteedLastRates: PackDropRates | null;
+  accentColor: string;
+  badgeKey: string;
+}
+
+export interface DynamicPackQuote {
+  id: PackId;
+  currentPrice: number;
+  basePrice: number;
+  deltaPct: number;
+  trend: "up" | "down" | "stable";
+  flashDiscount: boolean;
+  recentOpenings: number;
+  history: number[];
+  definition: PackDefinition;
+}
+
+export interface OwnedCardRecord {
+  cardId: number;
+  quantity: number;
+  lockedQuantity: number;
+  firstObtainedAt: string;
+}
+
+export interface CardOwnerInfo {
+  userId: string;
+  username: string;
+  avatar: string | null;
+  quantity: number;
+}
+
+export interface CardCirculationSummary {
+  cardId: number;
+  ownerCount: number;
+  totalCopies: number;
+  owners: CardOwnerInfo[];
+}
+
+export interface CwDeck {
+  id: string;
+  name: string;
+  mainCards: number[];
+  spCards: number[];
+  sleeve: string;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export type MarketItemKind = "card" | "pack";
+
+export interface MarketListing {
+  id: string;
+  sellerId: string;
+  sellerName: string;
+  sellerAvatar: string | null;
+  itemKind: MarketItemKind;
+  cardId: number | null;
+  packId: PackId | null;
+  quantity: number;
+  priceZeni: number;
+  status: "active" | "sold" | "cancelled";
+  createdAt: string;
+}
+
+export interface TradeBundle {
+  cards: { cardId: number; quantity: number }[];
+  packs: { packId: PackId; quantity: number }[];
+  zeni: number;
+}
+
+export interface TradeOffer {
+  id: string;
+  proposerId: string;
+  proposerName: string;
+  proposerAvatar: string | null;
+  recipientId: string;
+  recipientName: string;
+  recipientAvatar: string | null;
+  offered: TradeBundle;
+  requested: TradeBundle;
+  note: string | null;
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WagerMode = "none" | "zeni" | "staked_cards" | "winner_choice" | "combined";
+
+export interface WagerConfig {
+  mode: WagerMode;
+  zeniAmount: number;
+  cardCount: number;
+  allowWinnerChoice: boolean;
+  startingHp: 15000 | 30000;
+}
+
+export interface RoomParticipant {
+  userId: string;
+  username: string;
+  avatar: string | null;
+  deckId: string | null;
+  deckName: string | null;
+  stakedCardIds: number[];
+  ready: boolean;
+  acceptedWager: boolean;
+}
+
+export interface RoomChatMessage {
+  id: string;
+  roomCode: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string | null;
+  body: string;
+  isSystem: boolean;
+  createdAt: string;
+}
+
+export interface FieldUnit {
+  instanceId: string;
+  cardId: number;
+  owner: 0 | 1;
+  attack: number;
+  baseAttack: number;
+  hp: number;
+  maxHp: number;
+  cost: number;
+  icon: CardIcon;
+  abilities: AbilityType[];
+  canAttack: boolean;
+  attacksRemaining: number;
+  shieldActive: boolean;
+  cannotAttackTurns: number;
+  cannotAttackLeaderTurns: number;
+  summonedTurn: number;
+}
+
+export type SymbolPool = Record<"Blue" | "Purple" | "Green" | "Yellow", number>;
+
+export interface BattlePlayerState {
+  userId: string;
+  username: string;
+  avatar: string | null;
+  hp: number;
+  maxHp: number;
+  energy: number;
+  maxEnergy: number;
+  bankEnergy: number;
+  bankUsed: boolean;
+  symbols: SymbolPool;
+  deck: number[];
+  hand: number[];
+  spDeck: number[];
+  graveyard: number[];
+  field: FieldUnit[];
+  sleeve: string;
+}
+
+export interface BattleEvent {
+  seq: number;
+  kind:
+    | "turn_start"
+    | "play_card"
+    | "summon_sp"
+    | "event_cast"
+    | "attack"
+    | "direct_attack"
+    | "damage"
+    | "heal"
+    | "buff"
+    | "destroy"
+    | "bank_release"
+    | "effect"
+    | "victory";
+  actor: 0 | 1;
+  cardId?: number;
+  sourceInstanceId?: string;
+  targetInstanceId?: string;
+  targetPlayer?: 0 | 1;
+  amount?: number;
+  summary: string;
+}
+
+export interface BattleState {
+  id: string;
+  turn: number;
+  activePlayer: 0 | 1;
+  phase: "main" | "finished";
+  winner: 0 | 1 | null;
+  winReason: "hp_zero" | "deck_out" | "forfeit" | null;
+  players: [BattlePlayerState, BattlePlayerState];
+  events: BattleEvent[];
+  nextEventSeq: number;
+  nextInstanceSeq: number;
+}
+
+export type BattleAction =
+  | { type: "play_hand"; handIndex: number; targetInstanceId?: string }
+  | { type: "summon_sp"; spIndex: number }
+  | { type: "attack_unit"; attackerInstanceId: string; targetInstanceId: string }
+  | { type: "attack_leader"; attackerInstanceId: string }
+  | { type: "release_bank" }
+  | { type: "end_turn" }
+  | { type: "forfeit" };
+
+export interface PvpRoomView {
+  code: string;
+  host: RoomParticipant;
+  guest: RoomParticipant | null;
+  wager: WagerConfig;
+  status: "waiting" | "playing" | "trophy_pending" | "finished" | "cancelled";
+  winnerUserId: string | null;
+  loserUserId: string | null;
+  trophyClaimedCardId: number | null;
+  loserEligibleTrophyCards: { cardId: number; quantity: number }[];
+  battle: BattleState | null;
+  messages: RoomChatMessage[];
+  updatedAt: string;
+}
+
+export interface CwProfileSummary {
+  userId: string;
+  discordId: string | null;
+  username: string;
+  avatar: string | null;
+  zeni: number;
+  zeniSource: "server" | "local";
+  battleLevel: number;
+  battleXp: number;
+  rankPoints: number;
+  wins: number;
+  losses: number;
+  packsOpened: number;
+  uniqueCards: number;
+  totalCardsOwned: number;
+  starterClaimed: boolean;
+}

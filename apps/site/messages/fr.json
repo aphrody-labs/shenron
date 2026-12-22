@@ -883,6 +883,10 @@
     "watchlist": {
       "label": "Ma watchlist",
       "blurb": "Les épisodes, films et chapitres mis de côté à suivre"
+    },
+    "cardWarriors": {
+      "label": "Card Warriors",
+      "blurb": "Jeu de cartes Dragon Ball : 508 cartes, boosters Zénis, decks 25+5 SP, marché et PvP"
     }
   },
   "dashboard": {
@@ -14940,6 +14944,10 @@
     },
     "profile": {
       "label": "Profil joueur"
+    },
+    "card-warriors": {
+      "label": "Card Warriors",
+      "blurb": "Jeu de cartes officiel : boosters Zénis, collection, decks 25+5 SP, marché et PvP."
     }
   },
   "openData": {
@@ -16905,5 +16913,322 @@
   },
   "scrollToTop": {
     "label": "Retour en haut de la page"
+  },
+  "cardWarriors": {
+    "heroBadge": "{count} cartes officielles",
+    "heroTitle": "Dragon Ball Card Warriors",
+    "heroSubtitle": "Collectionne les cartes de DBZ: Kakarot, ouvre des boosters aux taux officiels avec tes Zénis, assemble ton deck 25+5 SP, négocie sur le marché et défie tes amis en PvP avec mises.",
+    "emblemShort": "CW",
+    "loading": "Chargement de l'arène Card Warriors...",
+    "close": "Fermer",
+    "guestWarriorName": "Guerrier Invité",
+    "signInCardTitle": "Compte membre requis",
+    "signInCardDesc": "Connecte-toi pour sauvegarder ta collection, dépenser tes Zénis en boosters, échanger et combattre en PvP.",
+    "btnSignInToPlay": "Se connecter",
+    "yourZeniLabel": "Tes Zénis",
+    "zeniAmount": "{amount} Zénis",
+    "profileLevelRank": "Niv. {level} — Rang {rank} pts",
+    "profileCollectionLabel": "Collection",
+    "profileRecord": "{wins} V / {losses} D",
+    "profilePacksOpened": "{count} boosters ouverts",
+    "spBadge": "SP",
+    "costShort": "Coût",
+    "setShort": "Set",
+    "noSpecialEffect": "Aucun effet spécial supplémentaire.",
+    "symbolCount": "x{count}",
+    "qtyBadge": "x{count}",
+    "itemWithQty": "{name} (x{count})",
+    "ownersShort": "{count} dét.",
+    "badgeNew": "NOUVEAU",
+    "prevPage": "Précédent",
+    "nextPage": "Suivant",
+    "nav": {
+      "battle": {
+        "title": "Bataille IA",
+        "sub": "Duels solo et gains Zénis"
+      },
+      "pvp": {
+        "title": "Arène PvP",
+        "sub": "Lien d'invitation, mises et chat"
+      },
+      "collection": {
+        "title": "Collection & Decks",
+        "sub": "508 cartes, détenteurs et 25+5 SP"
+      },
+      "shop": {
+        "title": "Boosters",
+        "sub": "Prix dynamique et taux fidèles"
+      },
+      "market": {
+        "title": "Marché & Échanges",
+        "sub": "Vendre, acheter et troquer"
+      }
+    },
+    "kwShort": {
+      "guard": "G",
+      "swift": "R",
+      "pierce": "P",
+      "shield": "B"
+    },
+    "rarity": {
+      "1": "Normal",
+      "2": "Rare",
+      "3": "Super Rare",
+      "4": "Légendaire"
+    },
+    "cardType": {
+      "Character": "Personnage",
+      "Event": "Événement",
+      "Special": "Spécial (SP)",
+      "Support": "Soutien"
+    },
+    "symbol": {
+      "Blue": "Bleu (Ki)",
+      "Purple": "Violet (Corps)",
+      "Green": "Vert (Technique)",
+      "Yellow": "Jaune (Super)"
+    },
+    "solo": {
+      "easy": {
+        "badge": "Débutant — +45 Zénis",
+        "title": "Krilin — Garde Terrestre",
+        "desc": "Idéal pour maîtriser la Banque d'Énergie, les symboles et les invocations SP."
+      },
+      "normal": {
+        "badge": "Guerrier — +85 Zénis",
+        "title": "Vegeta — Fierté Saiyan",
+        "desc": "Un deck offensif équilibré avec Gardes, Frappes Perçantes et combos SP."
+      },
+      "hard": {
+        "badge": "Empereur — +150 Zénis",
+        "title": "Freezer — Empereur Galactique",
+        "desc": "Deck Légendaire impitoyable optimisé pour punir la moindre erreur tactique."
+      }
+    },
+    "btnStartSoloDuel": "Lancer le duel",
+    "soloRewardToast": "Match terminé ! +{amount} Zénis gagnés.",
+    "hudTurn": "Tour {turn}",
+    "hudYourTurn": "Ton tour",
+    "hudOpponentTurn": "Tour adverse",
+    "hudEnergy": "Énergie",
+    "hudBank": "Banque",
+    "hudEndTurn": "Fin Tour",
+    "hudSpCount": "SP : {count}",
+    "hudHandCount": "Main : {count}",
+    "hudMustAttackGuard": "Un défenseur avec Garde bloque la route : attaque-le d'abord !",
+    "hudChooseAttackTarget": "Clique sur une carte ennemie ou sur le Leader adverse pour frapper.",
+    "hudCastEventPrompt": "Événement sélectionné : {name} — clique une cible ou joue-le.",
+    "hudDeployPrompt": "Carte sélectionnée : {name} — clique à nouveau pour déployer.",
+    "hudPlaySelected": "Jouer la carte",
+    "hudLog": "Journal",
+    "hudSoundOn": "Son ON",
+    "hudSoundOff": "Son OFF",
+    "hudForfeit": "Abandonner",
+    "hudVictory": "Victoire !",
+    "hudDefeat": "Défaite",
+    "hudWinHpZero": "Les PV du Leader sont tombés à zéro.",
+    "hudWinDeckOut": "Le deck adverse est épuisé.",
+    "hudWinForfeit": "Victoire par abandon.",
+    "hudReturnLobby": "Retour au menu",
+    "hudBattleLogTitle": "Journal du combat",
+    "tabCollectionCatalog": "Catalogue ({total} cartes)",
+    "tabDeckBuilder": "Constructeur de Deck (25 + 5 SP)",
+    "collectionProgress": "Possédées : {owned} / {total}",
+    "searchCardPlaceholder": "Rechercher nom, groupe, effet...",
+    "filterAllRarities": "Toutes raretés",
+    "filterAllTypes": "Tous types",
+    "filterAllSymbols": "Tous symboles",
+    "filterAllSets": "Toutes extensions",
+    "filterOwnedOnly": "Possédées uniquement",
+    "btnInspectOwners": "Détails & Détenteurs",
+    "deckPanelTitle": "Éditeur de Deck",
+    "btnNewDeck": "Nouveau",
+    "newDeckDefaultName": "Mon Deck Saiyan",
+    "deckNamePlaceholder": "Nom du deck...",
+    "deckSleeveLabel": "Protège-cartes",
+    "energyCurveLabel": "Courbe d'Énergie",
+    "spDeckHeading": "Deck SP ({count}/{max})",
+    "mainDeckHeading": "Deck Principal ({count}/{max})",
+    "btnSaveActiveDeck": "Enregistrer & Activer",
+    "btnDeleteDeck": "Supprimer",
+    "deckSavedSuccess": "Deck enregistré et activé !",
+    "deckDeletedSuccess": "Deck supprimé.",
+    "ownersSectionTitle": "Détenteurs de cette carte",
+    "ownersSummaryLine": "{owners} membre(s) — {copies} exemplaire(s)",
+    "ownersNoneYet": "Aucun membre ne possède encore cette carte.",
+    "boosterOpenTitle": "Ouverture de Booster",
+    "boosterCardCount": "{count} cartes",
+    "boosterClickToTear": "Cliquer pour déchirer le booster",
+    "boosterLegendaryAura": "Aura Légendaire détectée dans ce booster !",
+    "boosterSuperRareAura": "Super Rare détectée dans ce booster !",
+    "boosterFlip": "Révéler",
+    "boosterRevealAll": "Tout révéler",
+    "boosterAddToCollection": "Ajouter à ma collection",
+    "sealedInventoryTitle": "Tes Boosters Scellés en Inventaire",
+    "sealedAvailableCount": "{count} disponible(s)",
+    "btnOpenNow": "Ouvrir",
+    "shopDynamicTitle": "Boutique Capsule Corp — Prix Dynamiques",
+    "shopDynamicSubtitle": "Les prix des boosters varient selon la demande du serveur et les offres flash. Taux d'obtention fidèles à Dragon Ball Card Warriors.",
+    "flashPromoBadge": "Offre Flash -20%",
+    "dropRatesStandard": "Taux standards ({count} cartes) — N / R / SR / L",
+    "dropRatesGuaranteedSlot": "Carte {slot} garantie Rare+ — N / R / SR / L",
+    "btnBuyAndOpen": "Acheter & Ouvrir",
+    "btnBuySealed": "Garder Scellé",
+    "packStoredSealedSuccess": "Booster ajouté à ton inventaire scellé !",
+    "packs": {
+      "standard": {
+        "name": "Pack Classique",
+        "desc": "8 cartes de toutes les séries aux taux classiques (4% SR, 1% L)."
+      },
+      "rare": {
+        "name": "Pack Rare",
+        "desc": "8 cartes dont la 8e garantie Rare ou supérieure (12% SR, 3% L)."
+      },
+      "premium": {
+        "name": "Pack Premium",
+        "desc": "Taux boostés sur tout le pack et 8e carte 20% SR / 5% Légendaire."
+      },
+      "set_c1": {
+        "name": "Extension Volume 1 (BS/C1)",
+        "desc": "Focus sur la première vague emblématique Saiyan, Namek et Cyborgs."
+      },
+      "set_c2": {
+        "name": "Extension Volume 2 (C2)",
+        "desc": "Cartes de la série C2 avec mécaniques de Banque et synergies avancées."
+      },
+      "set_c3": {
+        "name": "Extension Volume 3 (C3/CB3)",
+        "desc": "Série finale C3 et promos CB3 à haut potentiel compétitif."
+      },
+      "sp_legends": {
+        "name": "Pack Légendes SP",
+        "desc": "5 cartes exclusivement Spéciales (SP) pour sublimer ton Deck SP."
+      }
+    },
+    "tabPublicMarket": "Marché Public ({count})",
+    "tabDirectTrades": "Échanges Directs ({count})",
+    "marketSellTitle": "Mettre en vente",
+    "kindCard": "Carte",
+    "kindPack": "Booster Scellé",
+    "quantityLabel": "Quantité",
+    "priceZeniLabel": "Prix (Zénis)",
+    "btnPostListing": "Publier l'annonce",
+    "marketEmpty": "Aucune annonce active sur le marché pour le moment.",
+    "sellerBy": "Vendeur : {name}",
+    "btnBuyNow": "Acheter",
+    "btnCancelListing": "Retirer",
+    "marketListedSuccess": "Annonce publiée sur le marché !",
+    "marketBoughtSuccess": "Achat confirmé ! L'objet a rejoint ton inventaire.",
+    "marketCancelledSuccess": "Annonce retirée et objet déverrouillé.",
+    "tradeProposeTitle": "Proposer un Échange Direct",
+    "tradePartnerLabel": "Membre destinataire",
+    "selectMemberOption": "Choisir un membre...",
+    "tradeYouOffer": "Tu proposes",
+    "tradeYouRequest": "Tu demandes en retour",
+    "noneOption": "Aucune carte",
+    "noPackOption": "Aucun booster",
+    "zeniOfferPlaceholder": "Zénis offerts (optionnel)",
+    "zeniRequestPlaceholder": "Zénis demandés (optionnel)",
+    "tradeNotePlaceholder": "Message pour l'échange (optionnel)...",
+    "btnSendTrade": "Envoyer l'offre d'échange",
+    "tradesEmpty": "Aucun échange en cours ou passé.",
+    "tradeOfferedBox": "Offert",
+    "tradeRequestedBox": "Demandé",
+    "btnAcceptTrade": "Accepter l'échange",
+    "btnDeclineTrade": "Refuser",
+    "btnCancelTrade": "Annuler l'offre",
+    "tradeSentSuccess": "Proposition d'échange envoyée !",
+    "tradeUpdatedSuccess": "Échange mis à jour.",
+    "tradeStatus": {
+      "pending": "En attente",
+      "accepted": "Accepté",
+      "declined": "Refusé",
+      "cancelled": "Annulé"
+    },
+    "pvpCreateTitle": "Créer un Salon PvP",
+    "pvpCreateSubtitle": "Génère un lien d'invitation unique, choisis un mode de mise (Zénis, cartes misées ou carte au choix du vainqueur) et défie un joueur.",
+    "wagerModeLabel": "Mode de mise (Enjeu)",
+    "startingHpLabel": "Points de Vie de départ",
+    "hpOption30k": "30 000 PV (Standard Card Warriors)",
+    "hpOption15k": "15 000 PV (Duel Rapide)",
+    "wagerMode": {
+      "none": "Amical (Sans mise)",
+      "zeni": "Mise en Zénis",
+      "staked_cards": "Carte(s) Misée(s)",
+      "winner_choice": "Carte au Choix du Vainqueur",
+      "combined": "Combiné (Zénis + Cartes / Choix)"
+    },
+    "wagerZeniInputLabel": "Somme de Zénis misée par joueur",
+    "wagerCardCountInputLabel": "Nombre de cartes misées par joueur",
+    "wagerIncludeWinnerChoice": "Ajouter aussi 1 carte au choix du vainqueur",
+    "btnCreatePvpRoom": "Créer le salon & lien d'invitation",
+    "pvpJoinTitle": "Rejoindre un Duel",
+    "inviteCodePlaceholder": "Code du salon (ex. ABCD-1234)",
+    "btnJoinRoom": "Rejoindre",
+    "openRoomsTitle": "Salons ouverts ({count})",
+    "openRoomsEmpty": "Aucun salon public en attente. Crée le tien et partage le lien !",
+    "btnDuel": "Affronter",
+    "btnCopyInviteLink": "Copier le lien d'invitation",
+    "inviteCopiedSuccess": "Lien d'invitation copié dans le presse-papiers !",
+    "btnReportPlayer": "Signaler le joueur",
+    "btnReportShort": "Signaler",
+    "btnLeaveRoom": "Quitter le salon",
+    "pvpPreMatchTitle": "Salle de Préparation du Duel",
+    "wagerHpSummary": "PV : {hp}",
+    "wagerZeniSummary": "Mise : {amount} Zénis / joueur",
+    "wagerCardsSummary": "Cartes misées : {count} / joueur",
+    "wagerWinnerChoiceSummary": "Trophée : 1 carte au choix du vainqueur",
+    "hostLabel": "Hôte",
+    "guestLabel": "Challenger",
+    "waitingForOpponent": "En attente d'un adversaire...",
+    "statusReady": "Prêt !",
+    "statusPreparing": "En préparation...",
+    "selectBattleDeckLabel": "Deck de combat",
+    "selectStakedCardsPrompt": "Sélectionne tes cartes à miser ({selected}/{required})",
+    "acceptWagerCheckbox": "J'accepte les conditions de mise et le transfert automatique au vainqueur.",
+    "btnReadyForDuel": "Valider & Prêt au combat",
+    "trophyPickerTitle": "Choix de la Carte Trophée",
+    "trophyPickerWinnerDesc": "Félicitations ! Choisis une carte dans la collection de ton adversaire pour la transférer définitivement dans la tienne.",
+    "trophyPickerWaitingLoser": "En attente que le vainqueur choisisse sa carte trophée...",
+    "trophyClaimedSuccess": "Carte trophée transférée dans ta collection !",
+    "roomChatTitle": "Chat du salon",
+    "roomChatCount": "{count} msg",
+    "chatInputPlaceholder": "Écris un message...",
+    "btnSend": "Envoyer",
+    "quickChat": {
+      "callout1": "Kamehameha !",
+      "callout2": "Bien joué !",
+      "callout3": "Montre-moi ta vraie force !"
+    },
+    "reportModalTitle": "Signaler un comportement toxique",
+    "reportModalDesc": "L'extrait du chat du salon et l'identifiant du joueur seront transmis directement à la modération Dragon Ball FR.",
+    "reportReasons": {
+      "insults": "Insultes / Langage toxique",
+      "harassment": "Harcèlement / Menaces",
+      "cheating": "Anti-jeu / Comportement abusif",
+      "other": "Autre motif"
+    },
+    "reportDetailsPlaceholder": "Décris brièvement le problème...",
+    "btnSubmitReport": "Envoyer le signalement",
+    "reportSubmittedSuccess": "Signalement transmis à l'équipe de modération.",
+    "roomCreatedSuccess": "Salon créé ! Partage le lien d'invitation.",
+    "errSignInRequired": "Connecte-toi à ton compte membre pour effectuer cette action.",
+    "errLoadState": "Impossible de charger l'état Card Warriors.",
+    "errNotEnoughCopies": "Tu ne possèdes pas assez d'exemplaires de cette carte.",
+    "errMaxCopies": "Maximum 3 exemplaires identiques par deck.",
+    "errSpDeckFull": "Le Deck SP est limité à 5 cartes.",
+    "errMainDeckFull": "Le Deck Principal est déjà complet (25 cartes).",
+    "errDeckSaveFailed": "Deck invalide : vérifie qu'il contient 25 cartes possédées.",
+    "errInsufficientZeni": "Solde de Zénis insuffisant.",
+    "errPackActionFailed": "Impossible d'acheter ou d'ouvrir ce booster.",
+    "errMarketListFailed": "Impossible de publier l'annonce (stock insuffisant).",
+    "errMarketActionFailed": "Transaction impossible sur cette annonce.",
+    "errSelectTradePartner": "Sélectionne un destinataire valide.",
+    "errTradeFailed": "Impossible de finaliser cet échange.",
+    "errRoomCreateFailed": "Impossible de créer le salon (vérifie ton deck actif).",
+    "errRoomJoinFailed": "Salon introuvable ou déjà complet.",
+    "errRoomSetupFailed": "Vérifie ton deck, tes cartes misées et ton solde de Zénis.",
+    "errBattleActionInvalid": "Action impossible à ce moment du tour.",
+    "errReportFailed": "Impossible d'envoyer le signalement pour le moment."
   }
 }

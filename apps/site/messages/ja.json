@@ -883,6 +883,10 @@
     "watchlist": {
       "label": "ウォッチリスト",
       "blurb": "あとで見るエピソード、映画、漫画チャプター"
+    },
+    "cardWarriors": {
+      "label": "カードウォリアーズ",
+      "blurb": "ドラゴンボール公式カードゲーム：508種、ゼニーパック、25+5 SPデッキ、市場＆PvP"
     }
   },
   "dashboard": {
@@ -14940,6 +14944,10 @@
     },
     "profile": {
       "label": "プレイヤープロフィール"
+    },
+    "card-warriors": {
+      "label": "カードウォリアーズ",
+      "blurb": "公式カードゲーム：パック開封、コレクション、デッキ編成、市場＆PvP対戦。"
     }
   },
   "openData": {
@@ -16905,5 +16913,322 @@
   },
   "scrollToTop": {
     "label": "ページ上部へ戻る"
+  },
+  "cardWarriors": {
+    "heroBadge": "公式カード {count}種",
+    "heroTitle": "ドラゴンボール カードウォリアーズ",
+    "heroSubtitle": "DBZカカロットのカードを収集し、ゼニーでパックを開封、25+5 SPデッキを構築して市場取引や賭けPvPバトルに挑戦しよう。",
+    "emblemShort": "CW",
+    "loading": "カードウォリアーズを読み込み中...",
+    "close": "閉じる",
+    "guestWarriorName": "ゲスト戦士",
+    "signInCardTitle": "ログインが必要です",
+    "signInCardDesc": "コレクション保存、パック購入、トレード、PvP対戦にはログインしてください。",
+    "btnSignInToPlay": "ログイン",
+    "yourZeniLabel": "所持ゼニー",
+    "zeniAmount": "{amount} ゼニー",
+    "profileLevelRank": "Lv.{level} — ランク {rank} pt",
+    "profileCollectionLabel": "コレクション",
+    "profileRecord": "{wins}勝 {losses}敗",
+    "profilePacksOpened": "開封 {count}パック",
+    "spBadge": "SP",
+    "costShort": "コスト",
+    "setShort": "弾",
+    "noSpecialEffect": "追加の特殊効果はありません。",
+    "symbolCount": "x{count}",
+    "qtyBadge": "x{count}",
+    "itemWithQty": "{name} (x{count})",
+    "ownersShort": "{count}人",
+    "badgeNew": "NEW",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "nav": {
+      "battle": {
+        "title": "AIバトル",
+        "sub": "ソロ対戦でゼニー獲得"
+      },
+      "pvp": {
+        "title": "PvPアリーナ",
+        "sub": "招待リンク・賭け・チャット"
+      },
+      "collection": {
+        "title": "カード＆デッキ",
+        "sub": "508種・所持者・25+5 SP"
+      },
+      "shop": {
+        "title": "パックショップ",
+        "sub": "変動価格＆公式排出率"
+      },
+      "market": {
+        "title": "市場＆トレード",
+        "sub": "売買・直接交換"
+      }
+    },
+    "kwShort": {
+      "guard": "防",
+      "swift": "速",
+      "pierce": "貫",
+      "shield": "盾"
+    },
+    "rarity": {
+      "1": "ノーマル",
+      "2": "レア",
+      "3": "スーパーレア",
+      "4": "レジェンド"
+    },
+    "cardType": {
+      "Character": "キャラクター",
+      "Event": "イベント",
+      "Special": "スペシャル(SP)",
+      "Support": "サポート"
+    },
+    "symbol": {
+      "Blue": "気 (青)",
+      "Purple": "体 (紫)",
+      "Green": "技 (緑)",
+      "Yellow": "超 (黄)"
+    },
+    "solo": {
+      "easy": {
+        "badge": "初級 — +45 ゼニー",
+        "title": "クリリン — 地球防衛隊",
+        "desc": "エネルギーバンクとSP召喚の基本を学ぶのに最適です。"
+      },
+      "normal": {
+        "badge": "中級 — +85 ゼニー",
+        "title": "ベジータ — サイヤ人の誇り",
+        "desc": "ガードや貫通攻撃、SPコンボを備えた攻撃的デッキ。"
+      },
+      "hard": {
+        "badge": "上級 — +150 ゼニー",
+        "title": "フリーザ — 宇宙の帝王",
+        "desc": "レジェンド中心の強力なデッキで容赦なく攻めてきます。"
+      }
+    },
+    "btnStartSoloDuel": "バトル開始",
+    "soloRewardToast": "バトル終了！ +{amount} ゼニー獲得。",
+    "hudTurn": "ターン {turn}",
+    "hudYourTurn": "自分のターン",
+    "hudOpponentTurn": "相手のターン",
+    "hudEnergy": "エネルギー",
+    "hudBank": "バンク",
+    "hudEndTurn": "ターン終了",
+    "hudSpCount": "SP: {count}",
+    "hudHandCount": "手札: {count}",
+    "hudMustAttackGuard": "ガード持ちの敵を先に撃破してください！",
+    "hudChooseAttackTarget": "攻撃対象の敵カードまたはリーダーを選択してください。",
+    "hudCastEventPrompt": "イベント選択中: {name} — 対象を選ぶか発動してください。",
+    "hudDeployPrompt": "カード選択中: {name} — もう一度クリックで場に出ます。",
+    "hudPlaySelected": "カードを使う",
+    "hudLog": "ログ",
+    "hudSoundOn": "効果音 ON",
+    "hudSoundOff": "効果音 OFF",
+    "hudForfeit": "降参",
+    "hudVictory": "勝利！",
+    "hudDefeat": "敗北",
+    "hudWinHpZero": "リーダーのHPが0になりました。",
+    "hudWinDeckOut": "相手のデッキ切れです。",
+    "hudWinForfeit": "相手の降参により勝利。",
+    "hudReturnLobby": "メニューへ戻る",
+    "hudBattleLogTitle": "バトルログ",
+    "tabCollectionCatalog": "図鑑 ({total}枚)",
+    "tabDeckBuilder": "デッキ編成 (25 + 5 SP)",
+    "collectionProgress": "所持: {owned} / {total}",
+    "searchCardPlaceholder": "カード名・効果で検索...",
+    "filterAllRarities": "全レアリティ",
+    "filterAllTypes": "全タイプ",
+    "filterAllSymbols": "全シンボル",
+    "filterAllSets": "全弾",
+    "filterOwnedOnly": "所持カードのみ",
+    "btnInspectOwners": "詳細＆所持者",
+    "deckPanelTitle": "デッキ編集",
+    "btnNewDeck": "新規",
+    "newDeckDefaultName": "マイサイヤ人デッキ",
+    "deckNamePlaceholder": "デッキ名...",
+    "deckSleeveLabel": "スリーブ",
+    "energyCurveLabel": "コスト分布",
+    "spDeckHeading": "SPデッキ ({count}/{max})",
+    "mainDeckHeading": "メインデッキ ({count}/{max})",
+    "btnSaveActiveDeck": "保存して有効化",
+    "btnDeleteDeck": "削除",
+    "deckSavedSuccess": "デッキを保存しました！",
+    "deckDeletedSuccess": "デッキを削除しました。",
+    "ownersSectionTitle": "このカードの所持者",
+    "ownersSummaryLine": "{owners}人 — 合計 {copies}枚",
+    "ownersNoneYet": "まだ誰も所持していません。",
+    "boosterOpenTitle": "パック開封",
+    "boosterCardCount": "{count}枚入り",
+    "boosterClickToTear": "クリックしてパックを開封",
+    "boosterLegendaryAura": "レジェンドのオーラを感知！",
+    "boosterSuperRareAura": "スーパーレア確定オーラ！",
+    "boosterFlip": "めくる",
+    "boosterRevealAll": "すべて公開",
+    "boosterAddToCollection": "コレクションへ追加",
+    "sealedInventoryTitle": "所持中の未開封パック",
+    "sealedAvailableCount": "{count}個 所持",
+    "btnOpenNow": "開封する",
+    "shopDynamicTitle": "カプセルコーポレーション — 変動価格ショップ",
+    "shopDynamicSubtitle": "パック価格は需要とフラッシュセールで変動します。排出率は公式準拠です。",
+    "flashPromoBadge": "特価 -20%",
+    "dropRatesStandard": "通常枠 ({count}枚) — N / R / SR / L",
+    "dropRatesGuaranteedSlot": "{slot}枚目 レア以上確定 — N / R / SR / L",
+    "btnBuyAndOpen": "購入して開封",
+    "btnBuySealed": "未開封で購入",
+    "packStoredSealedSuccess": "未開封パックをインベントリに追加しました！",
+    "packs": {
+      "standard": {
+        "name": "カードパック",
+        "desc": "全弾収録8枚入り。標準排出率 (SR 4% / L 1%)。"
+      },
+      "rare": {
+        "name": "レアカードパック",
+        "desc": "8枚目がレア以上確定 (SR 12% / L 3%)。"
+      },
+      "premium": {
+        "name": "プレミアムカードパック",
+        "desc": "全枠確率UP＆8枚目 SR 20% / L 5%。"
+      },
+      "set_c1": {
+        "name": "第1弾パック (BS/C1)",
+        "desc": "サイヤ人・ナメック星・人造人間編中心。"
+      },
+      "set_c2": {
+        "name": "第2弾パック (C2)",
+        "desc": "エネルギーバンク連携カード収録の第2弾。"
+      },
+      "set_c3": {
+        "name": "第3弾パック (C3/CB3)",
+        "desc": "競技向けカード収録の第3弾＆プロモ。"
+      },
+      "sp_legends": {
+        "name": "SPレジェンドパック",
+        "desc": "SPカードのみ5枚入りの特別パック。"
+      }
+    },
+    "tabPublicMarket": "マーケット ({count})",
+    "tabDirectTrades": "直接トレード ({count})",
+    "marketSellTitle": "出品する",
+    "kindCard": "カード",
+    "kindPack": "未開封パック",
+    "quantityLabel": "数量",
+    "priceZeniLabel": "価格 (ゼニー)",
+    "btnPostListing": "出品を確定",
+    "marketEmpty": "現在出品はありません。",
+    "sellerBy": "出品者: {name}",
+    "btnBuyNow": "購入する",
+    "btnCancelListing": "取り下げる",
+    "marketListedSuccess": "マーケットに出品しました！",
+    "marketBoughtSuccess": "購入しました！インベントリに追加されました。",
+    "marketCancelledSuccess": "出品を取り下げました。",
+    "tradeProposeTitle": "トレードを提案",
+    "tradePartnerLabel": "取引相手",
+    "selectMemberOption": "メンバーを選択...",
+    "tradeYouOffer": "提示アイテム",
+    "tradeYouRequest": "希望アイテム",
+    "noneOption": "カードなし",
+    "noPackOption": "パックなし",
+    "zeniOfferPlaceholder": "提示ゼニー (任意)",
+    "zeniRequestPlaceholder": "希望ゼニー (任意)",
+    "tradeNotePlaceholder": "メッセージ (任意)...",
+    "btnSendTrade": "トレード提案を送信",
+    "tradesEmpty": "トレード履歴はまだありません。",
+    "tradeOfferedBox": "提示",
+    "tradeRequestedBox": "希望",
+    "btnAcceptTrade": "承認する",
+    "btnDeclineTrade": "拒否する",
+    "btnCancelTrade": "キャンセル",
+    "tradeSentSuccess": "トレード提案を送信しました！",
+    "tradeUpdatedSuccess": "トレードを更新しました。",
+    "tradeStatus": {
+      "pending": "保留中",
+      "accepted": "成立",
+      "declined": "拒否",
+      "cancelled": "キャンセル"
+    },
+    "pvpCreateTitle": "PvPルーム作成",
+    "pvpCreateSubtitle": "招待リンクを発行し、ゼニーやカード賭けルールを設定して対戦しよう。",
+    "wagerModeLabel": "賭けモード",
+    "startingHpLabel": "初期リーダーHP",
+    "hpOption30k": "30,000 HP (標準)",
+    "hpOption15k": "15,000 HP (高速戦)",
+    "wagerMode": {
+      "none": "フリー対戦 (賭けなし)",
+      "zeni": "ゼニー賭け",
+      "staked_cards": "指定カード賭け",
+      "winner_choice": "勝者が1枚選択",
+      "combined": "複合 (ゼニー＋カード/選択)"
+    },
+    "wagerZeniInputLabel": "1人あたりの賭けゼニー",
+    "wagerCardCountInputLabel": "1人あたりの賭けカード枚数",
+    "wagerIncludeWinnerChoice": "勝者が敗者から1枚選ぶルールを追加",
+    "btnCreatePvpRoom": "ルーム作成＆招待リンク発行",
+    "pvpJoinTitle": "ルームに参加",
+    "inviteCodePlaceholder": "ルームコード (例: ABCD-1234)",
+    "btnJoinRoom": "参加",
+    "openRoomsTitle": "待機中ルーム ({count})",
+    "openRoomsEmpty": "待機中のルームはありません。新しく作成しよう！",
+    "btnDuel": "対戦",
+    "btnCopyInviteLink": "招待リンクをコピー",
+    "inviteCopiedSuccess": "招待リンクをコピーしました！",
+    "btnReportPlayer": "プレイヤーを通報",
+    "btnReportShort": "通報",
+    "btnLeaveRoom": "退室する",
+    "pvpPreMatchTitle": "対戦準備ロビー",
+    "wagerHpSummary": "HP: {hp}",
+    "wagerZeniSummary": "賭け: {amount} ゼニー / 人",
+    "wagerCardsSummary": "賭けカード: {count}枚 / 人",
+    "wagerWinnerChoiceSummary": "報酬: 勝者が1枚選択",
+    "hostLabel": "ホスト",
+    "guestLabel": "挑戦者",
+    "waitingForOpponent": "対戦相手を待っています...",
+    "statusReady": "準備完了！",
+    "statusPreparing": "準備中...",
+    "selectBattleDeckLabel": "使用デッキ",
+    "selectStakedCardsPrompt": "賭けるカードを選択 ({selected}/{required})",
+    "acceptWagerCheckbox": "賭けルールと勝者への自動移行に同意します。",
+    "btnReadyForDuel": "準備完了",
+    "trophyPickerTitle": "トロフィーカード選択",
+    "trophyPickerWinnerDesc": "勝利おめでとう！敗者のコレクションから1枚選んで獲得できます。",
+    "trophyPickerWaitingLoser": "勝者がトロフィーカードを選択中です...",
+    "trophyClaimedSuccess": "トロフィーカードを獲得しました！",
+    "roomChatTitle": "ルームチャット",
+    "roomChatCount": "{count}件",
+    "chatInputPlaceholder": "メッセージを入力...",
+    "btnSend": "送信",
+    "quickChat": {
+      "callout1": "かめはめ波！",
+      "callout2": "いい勝負だった！",
+      "callout3": "本気を見せてみろ！"
+    },
+    "reportModalTitle": "不適切な行為を通報",
+    "reportModalDesc": "チャット履歴と対戦相手情報が運営チームへ送信されます。",
+    "reportReasons": {
+      "insults": "暴言・侮辱",
+      "harassment": "嫌がらせ・脅迫",
+      "cheating": "遅延行為・不正",
+      "other": "その他"
+    },
+    "reportDetailsPlaceholder": "状況を簡潔に入力してください...",
+    "btnSubmitReport": "通報を送信",
+    "reportSubmittedSuccess": "通報を運営へ送信しました。",
+    "roomCreatedSuccess": "ルームを作成しました！招待リンクを共有しよう。",
+    "errSignInRequired": "この操作にはログインが必要です。",
+    "errLoadState": "データ読み込みに失敗しました。",
+    "errNotEnoughCopies": "所持枚数が不足しています。",
+    "errMaxCopies": "同名カードは最大3枚までです。",
+    "errSpDeckFull": "SPデッキは最大5枚です。",
+    "errMainDeckFull": "メインデッキは25枚までです。",
+    "errDeckSaveFailed": "デッキ条件を満たしていません (メイン25枚)。",
+    "errInsufficientZeni": "ゼニー残高が不足しています。",
+    "errPackActionFailed": "パックの購入・開封に失敗しました。",
+    "errMarketListFailed": "出品に失敗しました (在庫不足)。",
+    "errMarketActionFailed": "取引に失敗しました。",
+    "errSelectTradePartner": "取引相手を選択してください。",
+    "errTradeFailed": "トレード処理に失敗しました。",
+    "errRoomCreateFailed": "ルーム作成に失敗しました。",
+    "errRoomJoinFailed": "ルームが見つからないか満員です。",
+    "errRoomSetupFailed": "デッキ・賭けカード・ゼニー残高を確認してください。",
+    "errBattleActionInvalid": "その操作は現在実行できません。",
+    "errReportFailed": "通報の送信に失敗しました。"
   }
 }

@@ -65,7 +65,8 @@ const JOURNEY_META: Record<Journey, JourneyMeta> = {
   jeux: {
     key: "jeux",
     label: "Jeux",
-    blurb: "Catalogue des jeux vidéo Dragon Ball, QG Dragon Ball Legends et Dokkan Battle.",
+    blurb:
+      "Catalogue des jeux vidéo Dragon Ball, Dragon Ball Card Warriors, QG Dragon Ball Legends et Dokkan Battle.",
   },
   archives: {
     key: "archives",
@@ -131,7 +132,7 @@ const GROUP_TO_JOURNEY: Record<string, Journey> = {
 const PARTICIPATION_KEYS = new Set(["modifications", "corriger", "tools"]);
 
 /** Rubriques déplacées dans le groupe Jeux. */
-const JEUX_KEYS = new Set(["games"]);
+const JEUX_KEYS = new Set(["games", "card-warriors"]);
 
 /** Rubriques déplacées dans Mon espace (Boutique & Contribuer). */
 const ESPACE_KEYS = new Set(["shop", "contribute", "contribuer"]);

@@ -33,7 +33,9 @@ describe("public shell navigation", () => {
       expect(hrefs.filter(isAdminHref)).toEqual([]);
       expect(hrefs.filter((href) => SHELL_HIDDEN_HREFS.has(href))).toEqual([]);
       expect(hrefs).toContain("/wiki/characters");
-      expect(hrefs).toContain("/wiki/characters");
+      expect(hrefs).toContain("/card-warriors");
+      const jeuxJourney = publicShellJourneys(cfg).find((j) => j.key === "jeux");
+      expect(jeuxJourney?.items.map((item) => item.href)).toContain("/card-warriors");
     });
   }
 

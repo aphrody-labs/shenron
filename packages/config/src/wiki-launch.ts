@@ -325,6 +325,15 @@ export const SITE_SECTIONS: LaunchCategory[] = [
     group: "communaute",
   },
   {
+    key: "card-warriors",
+    href: "/card-warriors",
+    prefixes: ["/card-warriors"],
+    alwaysOpen: true,
+    scope: "site",
+    defaultMode: "public",
+    group: "communaute",
+  },
+  {
     key: "news",
     href: "/news",
     prefixes: ["/news", "/actualites"],

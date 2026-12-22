@@ -1,0 +1,414 @@
+// SPDX-License-Identifier: Apache-2.0
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { buildAiDeck, buildStarterGrant, CARD_LIST } from "@/lib/card-warriors/catalog";
+import {
+  applyBattleAction,
+  chooseNextAiAction,
+  createBattleState,
+} from "@/lib/card-warriors/engine";
+import type {
+  BattleAction,
+  BattleState,
+  CwDeck,
+  CwProfileSummary,
+  DynamicPackQuote,
+  MarketListing,
+  OwnedCardRecord,
+  PackId,
+  TradeOffer,
+  WagerConfig,
+} from "@/lib/card-warriors/types";
+import { CwBattleArena } from "./CwBattleArena";
+import { CwBoosterShopView } from "./CwBoosterShopView";
+import { CwCollectionDeckView } from "./CwCollectionDeckView";
+import { CwMarketTradesView } from "./CwMarketTradesView";
+import { CwPvpLobbyAndMatch } from "./CwPvpLobbyAndMatch";
+
+type HubTab = "battle" | "pvp" | "collection" | "shop" | "market";
+
+interface StateResponse {
+  ok: boolean;
+  authenticated: boolean;
+  profile: CwProfileSummary | null;
+  inventory: {
+    cards: OwnedCardRecord[];
+    packs: Record<PackId, { quantity: number; lockedQuantity: number }>;
+  };
+  decks: CwDeck[];
+  quotes: DynamicPackQuote[];
+  circulation: Record<number, { ownerCount: number; totalCopies: number }>;
+  market: MarketListing[];
+  trades: TradeOffer[];
+  members: {
+    userId: string;
+    username: string;
+    avatar: string | null;
+    uniqueCards: number;
+    rankPoints: number;
+  }[];
+  openRooms: {
+    code: string;
+    hostName: string;
+    hostAvatar: string | null;
+    wager: WagerConfig;
+    status: string;
+    createdAt: string;
+  }[];
+}
+
+export function CardWarriorsClient() {
+  const t = useTranslations("cardWarriors");
+  const searchParams = useSearchParams();
+  const inviteParam = searchParams.get("invite");
+
+  const [tab, setTab] = useState<HubTab>(inviteParam ? "pvp" : "battle");
+  const [state, setState] = useState<StateResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
+
+  // Solo vs AI battle state
+  const [soloDiff, setSoloDiff] = useState<"easy" | "normal" | "hard">("normal");
+  const [soloBattle, setSoloBattle] = useState<BattleState | null>(null);
+  const [soloRecorded, setSoloRecorded] = useState(false);
+
+  const notify = useCallback((msg: string, isError = false) => {
+    setToast({ msg, isError });
+    setTimeout(() => {
+      setToast((cur) => (cur?.msg === msg ? null : cur));
+    }, 4200);
+  }, []);
+
+  const refreshState = useCallback(async () => {
+    try {
+      const res = await fetch("/api/card-warriors/state", { cache: "no-store" });
+      const data = (await res.json()) as StateResponse;
+      if (data.ok) setState(data);
+    } catch {
+      notify(t("errLoadState"), true);
+    } finally {
+      setLoading(false);
+    }
+  }, [notify, t]);
+
+  useEffect(() => {
+    void refreshState();
+  }, [refreshState]);
+
+  // AI turn runner for Solo Battle
+  useEffect(() => {
+    if (!soloBattle || soloBattle.phase !== "main" || soloBattle.activePlayer !== 1) return;
+    const timer = setTimeout(() => {
+      const nextAct = chooseNextAiAction(soloBattle, soloDiff);
+      const res = applyBattleAction(soloBattle, 1, nextAct);
+      if (res.ok) setSoloBattle(res.state);
+    }, 680);
+    return () => clearTimeout(timer);
+  }, [soloBattle, soloDiff]);
+
+  // Award Zeni & XP when Solo Battle finishes
+  useEffect(() => {
+    if (!soloBattle || soloBattle.phase !== "finished" || soloRecorded) return;
+    setSoloRecorded(true);
+    if (!state?.authenticated) return;
+    const won = soloBattle.winner === 0;
+    fetch("/api/card-warriors/solo", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ difficulty: soloDiff, won }),
+    })
+      .then((r) => r.json())
+      .then((d: { ok: boolean; zeniReward?: number }) => {
+        if (d.ok && d.zeniReward) {
+          notify(t("soloRewardToast", { amount: d.zeniReward }));
+          void refreshState();
+        }
+      })
+      .catch(() => {});
+  }, [soloBattle, soloRecorded, state?.authenticated, soloDiff, notify, refreshState, t]);
+
+  const startSoloBattle = (diff: "easy" | "normal" | "hard") => {
+    setSoloDiff(diff);
+    setSoloRecorded(false);
+    const activeDeck = state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null;
+    const fallback = buildStarterGrant();
+    const ai = buildAiDeck(diff);
+
+    const match = createBattleState({
+      id: `solo-${Date.now()}`,
+      startingHp: 30000,
+      p0: {
+        userId: state?.profile?.userId ?? "guest",
+        username: state?.profile?.username ?? t("guestWarriorName"),
+        avatar: state?.profile?.avatar ?? null,
+        mainCards: activeDeck ? activeDeck.mainCards : fallback.mainCards,
+        spCards: activeDeck ? activeDeck.spCards : fallback.spCards,
+        sleeve: activeDeck?.sleeve ?? "0000",
+      },
+      p1: {
+        userId: `ai-${diff}`,
+        username: ai.name,
+        avatar: null,
+        mainCards: ai.mainCards,
+        spCards: ai.spCards,
+        sleeve: ai.sleeve,
+      },
+    });
+    setSoloBattle(match);
+  };
+
+  const handleSoloAction = (action: BattleAction) => {
+    if (!soloBattle) return;
+    const res = applyBattleAction(soloBattle, 0, action);
+    if (res.ok) {
+      setSoloBattle(res.state);
+    } else {
+      notify(t("errBattleActionInvalid"), true);
+    }
+  };
+
+  const profile = state?.profile ?? null;
+  const authenticated = Boolean(state?.authenticated);
+
+  return (
+    <div className="cw-root space-y-5 pb-10">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 rounded-xl border-2 px-4 py-3 text-xs font-black shadow-2xl ${
+            toast.isError
+              ? "border-rose-400 bg-rose-950 text-rose-100"
+              : "border-lime-400 bg-slate-900 text-lime-200"
+          }`}
+        >
+          {toast.msg}
+        </div>
+      )}
+
+      {/* RADIAL DRAGON BALL CARD WARRIORS HOME HUB */}
+      <section className="cw-hub-hero p-5 sm:p-6">
+        <div className="cw-hub-speedlines" />
+        <div className="relative z-10 grid grid-cols-1 items-center gap-5 lg:grid-cols-[1fr_auto_320px]">
+          <div>
+            <span className="inline-block rounded-full border border-black bg-lime-400 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-slate-950 shadow">
+              {t("heroBadge", { count: CARD_LIST.length })}
+            </span>
+            <h1 className="cw-comic-title mt-2 text-3xl text-white sm:text-5xl">
+              {t("heroTitle")}
+            </h1>
+            <p className="mt-2 max-w-xl text-xs font-semibold text-amber-50/95 sm:text-sm">
+              {t("heroSubtitle")}
+            </p>
+          </div>
+
+          {/* Center Emblem */}
+          <div className="hidden lg:flex">
+            <div className="cw-hub-emblem">
+              <span className="cw-comic-title text-2xl text-amber-300">{t("emblemShort")}</span>
+            </div>
+          </div>
+
+          {/* Scouter Profile Panel (Faithful to right-top panel of Card Warriors Home) */}
+          <div className="rounded-2xl border-2 border-black bg-slate-950/85 p-4 shadow-xl backdrop-blur-sm">
+            {authenticated && profile ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400 bg-slate-800 text-sm font-black text-amber-300">
+                    {profile.avatar ? (
+                      <img src={profile.avatar} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      profile.username.slice(0, 2).toUpperCase()
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-black uppercase text-white">
+                      {profile.username}
+                    </div>
+                    <div className="text-[11px] font-bold text-amber-300">
+                      {t("profileLevelRank", {
+                        level: profile.battleLevel,
+                        rank: profile.rankPoints,
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-lg bg-white/5 px-2.5 py-1.5">
+                    <div className="text-[10px] font-bold uppercase text-slate-400">
+                      {t("yourZeniLabel")}
+                    </div>
+                    <div className="font-black text-amber-300">
+                      {t("zeniAmount", { amount: profile.zeni })}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-white/5 px-2.5 py-1.5">
+                    <div className="text-[10px] font-bold uppercase text-slate-400">
+                      {t("profileCollectionLabel")}
+                    </div>
+                    <div className="font-black text-sky-300">
+                      {`${profile.uniqueCards} / ${CARD_LIST.length}`}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
+                  <span>{t("profileRecord", { wins: profile.wins, losses: profile.losses })}</span>
+                  <span>{t("profilePacksOpened", { count: profile.packsOpened })}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3 text-center">
+                <div className="text-sm font-black text-amber-300">{t("signInCardTitle")}</div>
+                <p className="text-xs text-slate-300">{t("signInCardDesc")}</p>
+                <Link
+                  href="/signin?callbackURL=%2Fcard-warriors"
+                  className="inline-block w-full rounded-xl bg-amber-400 px-4 py-2 text-xs font-black uppercase text-slate-950 hover:bg-amber-300"
+                >
+                  {t("btnSignInToPlay")}
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Radial Wedge Navigation Bar */}
+        <div className="relative z-10 mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          {(
+            [
+              { id: "battle", bg: "linear-gradient(135deg, #f97316, #b91c1c)" },
+              { id: "pvp", bg: "linear-gradient(135deg, #e11d48, #6d28d9)" },
+              { id: "collection", bg: "linear-gradient(135deg, #2563eb, #0f172a)" },
+              { id: "shop", bg: "linear-gradient(135deg, #eab308, #c2410c)" },
+              { id: "market", bg: "linear-gradient(135deg, #10b981, #0f766e)" },
+            ] as const
+          ).map((nav) => (
+            <button
+              key={nav.id}
+              type="button"
+              onClick={() => setTab(nav.id)}
+              style={{ background: nav.bg }}
+              className={`cw-nav-wedge px-3 py-3 text-left ${
+                tab === nav.id ? "cw-nav-wedge-active" : ""
+              }`}
+            >
+              <div className="cw-comic-title text-base text-white sm:text-lg">
+                {t(`nav.${nav.id}.title`)}
+              </div>
+              <div className="mt-0.5 text-[10px] font-bold text-white/85">
+                {t(`nav.${nav.id}.sub`)}
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ACTIVE VIEW */}
+      {loading && !state ? (
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-12 text-center text-sm font-bold text-slate-300">
+          {t("loading")}
+        </div>
+      ) : (
+        <>
+          {tab === "battle" && (
+            <div className="space-y-4">
+              {soloBattle ? (
+                <CwBattleArena
+                  battle={soloBattle}
+                  viewerIndex={0}
+                  onAction={handleSoloAction}
+                  onExit={() => setSoloBattle(null)}
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {(["easy", "normal", "hard"] as const).map((diff) => (
+                    <div
+                      key={diff}
+                      className="flex flex-col justify-between rounded-2xl border-2 border-white/15 bg-slate-900/90 p-5 shadow-xl"
+                    >
+                      <div>
+                        <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[11px] font-black uppercase text-amber-300">
+                          {t(`solo.${diff}.badge`)}
+                        </span>
+                        <h3 className="cw-comic-title mt-2 text-2xl text-white">
+                          {t(`solo.${diff}.title`)}
+                        </h3>
+                        <p className="mt-1.5 text-xs text-slate-300">{t(`solo.${diff}.desc`)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => startSoloBattle(diff)}
+                        className="mt-5 w-full rounded-xl bg-amber-400 py-2.5 text-xs font-black uppercase text-slate-950 hover:bg-amber-300"
+                      >
+                        {t("btnStartSoloDuel")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "pvp" && (
+            <CwPvpLobbyAndMatch
+              authenticated={authenticated}
+              myUserId={profile?.userId ?? null}
+              decks={state?.decks ?? []}
+              inventory={state?.inventory.cards ?? []}
+              openRooms={state?.openRooms ?? []}
+              initialInviteCode={inviteParam}
+              onRefreshGlobal={refreshState}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "collection" && (
+            <CwCollectionDeckView
+              authenticated={authenticated}
+              inventory={state?.inventory.cards ?? []}
+              decks={state?.decks ?? []}
+              circulation={state?.circulation ?? {}}
+              onRefresh={refreshState}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "shop" && (
+            <CwBoosterShopView
+              authenticated={authenticated}
+              zeni={profile?.zeni ?? 0}
+              quotes={state?.quotes ?? []}
+              sealedPacks={
+                state?.inventory.packs ??
+                ({} as Record<PackId, { quantity: number; lockedQuantity: number }>)
+              }
+              onRefresh={refreshState}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "market" && (
+            <CwMarketTradesView
+              authenticated={authenticated}
+              myUserId={profile?.userId ?? null}
+              inventory={state?.inventory.cards ?? []}
+              sealedPacks={
+                state?.inventory.packs ??
+                ({} as Record<PackId, { quantity: number; lockedQuantity: number }>)
+              }
+              listings={state?.market ?? []}
+              trades={state?.trades ?? []}
+              members={state?.members ?? []}
+              onRefresh={refreshState}
+              onNotify={notify}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

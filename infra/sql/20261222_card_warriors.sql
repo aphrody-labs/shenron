@@ -1,0 +1,140 @@
+-- Dragon Ball Card Warriors: profiles, collections, sealed packs, decks, marketplace, trades, PvP rooms & chat.
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_profiles (
+  user_id TEXT PRIMARY KEY,
+  discord_id TEXT,
+  username TEXT NOT NULL,
+  avatar TEXT,
+  local_zeni INTEGER NOT NULL DEFAULT 500,
+  battle_level INTEGER NOT NULL DEFAULT 1,
+  battle_xp INTEGER NOT NULL DEFAULT 0,
+  rank_points INTEGER NOT NULL DEFAULT 1000,
+  wins INTEGER NOT NULL DEFAULT 0,
+  losses INTEGER NOT NULL DEFAULT 0,
+  packs_opened INTEGER NOT NULL DEFAULT 0,
+  starter_claimed BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_profiles_rank_idx ON public.card_warriors_profiles (rank_points DESC);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_inventory (
+  user_id TEXT NOT NULL,
+  card_id INTEGER NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0,
+  locked_quantity INTEGER NOT NULL DEFAULT 0,
+  first_obtained_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, card_id)
+);
+CREATE INDEX IF NOT EXISTS cw_inventory_card_idx ON public.card_warriors_inventory (card_id);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_packs (
+  user_id TEXT NOT NULL,
+  pack_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0,
+  locked_quantity INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, pack_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_pack_events (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  pack_id TEXT NOT NULL,
+  price_paid INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_pack_events_pack_created_idx
+  ON public.card_warriors_pack_events (pack_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_decks (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  main_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sp_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sleeve TEXT NOT NULL DEFAULT '0000',
+  is_active BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_decks_user_idx ON public.card_warriors_decks (user_id);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_market (
+  id TEXT PRIMARY KEY,
+  seller_id TEXT NOT NULL,
+  seller_name TEXT NOT NULL,
+  seller_avatar TEXT,
+  item_kind TEXT NOT NULL,
+  card_id INTEGER,
+  pack_id TEXT,
+  quantity INTEGER NOT NULL DEFAULT 1,
+  price_zeni INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  buyer_id TEXT,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  sold_at TIMESTAMP(3)
+);
+CREATE INDEX IF NOT EXISTS cw_market_status_created_idx
+  ON public.card_warriors_market (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS cw_market_seller_idx ON public.card_warriors_market (seller_id);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_trades (
+  id TEXT PRIMARY KEY,
+  proposer_id TEXT NOT NULL,
+  proposer_name TEXT NOT NULL,
+  proposer_avatar TEXT,
+  recipient_id TEXT NOT NULL,
+  recipient_name TEXT NOT NULL,
+  recipient_avatar TEXT,
+  offered JSONB NOT NULL,
+  requested JSONB NOT NULL,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_trades_proposer_idx ON public.card_warriors_trades (proposer_id, status);
+CREATE INDEX IF NOT EXISTS cw_trades_recipient_idx ON public.card_warriors_trades (recipient_id, status);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_rooms (
+  code TEXT PRIMARY KEY,
+  host_id TEXT NOT NULL,
+  host_name TEXT NOT NULL,
+  host_avatar TEXT,
+  host_deck_id TEXT,
+  host_deck_name TEXT,
+  host_staked_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
+  host_ready BOOLEAN NOT NULL DEFAULT FALSE,
+  host_accepted_wager BOOLEAN NOT NULL DEFAULT FALSE,
+  guest_id TEXT,
+  guest_name TEXT,
+  guest_avatar TEXT,
+  guest_deck_id TEXT,
+  guest_deck_name TEXT,
+  guest_staked_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
+  guest_ready BOOLEAN NOT NULL DEFAULT FALSE,
+  guest_accepted_wager BOOLEAN NOT NULL DEFAULT FALSE,
+  wager_config JSONB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting',
+  winner_id TEXT,
+  loser_id TEXT,
+  trophy_claimed_card_id INTEGER,
+  battle_state JSONB,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_rooms_status_updated_idx
+  ON public.card_warriors_rooms (status, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_room_messages (
+  id TEXT PRIMARY KEY,
+  room_code TEXT NOT NULL,
+  sender_id TEXT NOT NULL,
+  sender_name TEXT NOT NULL,
+  sender_avatar TEXT,
+  body TEXT NOT NULL,
+  is_system BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_room_messages_code_created_idx
+  ON public.card_warriors_room_messages (room_code, created_at ASC);

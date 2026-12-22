@@ -883,6 +883,10 @@
     "watchlist": {
       "label": "My watchlist",
       "blurb": "Episodes, movies and chapters saved to watch or read next"
+    },
+    "cardWarriors": {
+      "label": "Card Warriors",
+      "blurb": "Dragon Ball Card Game: 508 cards, Zeni boosters, 25+5 SP decks, market & PvP"
     }
   },
   "dashboard": {
@@ -14940,6 +14944,10 @@
     },
     "profile": {
       "label": "Player profile"
+    },
+    "card-warriors": {
+      "label": "Card Warriors",
+      "blurb": "Official card game: Zeni boosters, collection, 25+5 SP decks, market & PvP."
     }
   },
   "openData": {
@@ -16905,5 +16913,322 @@
   },
   "scrollToTop": {
     "label": "Back to top"
+  },
+  "cardWarriors": {
+    "heroBadge": "{count} official cards",
+    "heroTitle": "Dragon Ball Card Warriors",
+    "heroSubtitle": "Collect all DBZ: Kakarot cards, open authentic drop-rate booster packs with your Zeni, build 25+5 SP decks, trade on the marketplace, and challenge friends in PvP with wagers.",
+    "emblemShort": "CW",
+    "loading": "Loading Card Warriors arena...",
+    "close": "Close",
+    "guestWarriorName": "Guest Warrior",
+    "signInCardTitle": "Member account required",
+    "signInCardDesc": "Sign in to save your collection, spend Zeni on boosters, trade cards, and duel in PvP.",
+    "btnSignInToPlay": "Sign in",
+    "yourZeniLabel": "Your Zeni",
+    "zeniAmount": "{amount} Zeni",
+    "profileLevelRank": "Lv. {level} — Rank {rank} pts",
+    "profileCollectionLabel": "Collection",
+    "profileRecord": "{wins} W / {losses} L",
+    "profilePacksOpened": "{count} packs opened",
+    "spBadge": "SP",
+    "costShort": "Cost",
+    "setShort": "Set",
+    "noSpecialEffect": "No additional special effect.",
+    "symbolCount": "x{count}",
+    "qtyBadge": "x{count}",
+    "itemWithQty": "{name} (x{count})",
+    "ownersShort": "{count} own",
+    "badgeNew": "NEW",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "nav": {
+      "battle": {
+        "title": "AI Battle",
+        "sub": "Solo duels and Zeni rewards"
+      },
+      "pvp": {
+        "title": "PvP Arena",
+        "sub": "Invite links, wagers & chat"
+      },
+      "collection": {
+        "title": "Collection & Decks",
+        "sub": "508 cards, owners & 25+5 SP"
+      },
+      "shop": {
+        "title": "Booster Shop",
+        "sub": "Dynamic pricing & true odds"
+      },
+      "market": {
+        "title": "Market & Trades",
+        "sub": "Buy, sell & trade packs/cards"
+      }
+    },
+    "kwShort": {
+      "guard": "G",
+      "swift": "S",
+      "pierce": "P",
+      "shield": "N"
+    },
+    "rarity": {
+      "1": "Normal",
+      "2": "Rare",
+      "3": "Super Rare",
+      "4": "Legendary"
+    },
+    "cardType": {
+      "Character": "Character",
+      "Event": "Event",
+      "Special": "Special (SP)",
+      "Support": "Support"
+    },
+    "symbol": {
+      "Blue": "Blue (Ki)",
+      "Purple": "Purple (Body)",
+      "Green": "Green (Tech)",
+      "Yellow": "Yellow (Super)"
+    },
+    "solo": {
+      "easy": {
+        "badge": "Rookie — +45 Zeni",
+        "title": "Krillin — Earth Defense",
+        "desc": "Great for learning Energy Bank timing, Symbols, and SP Summons."
+      },
+      "normal": {
+        "badge": "Warrior — +85 Zeni",
+        "title": "Vegeta — Saiyan Pride",
+        "desc": "Balanced offensive deck featuring Guard walls, Piercing Strikes, and SP combos."
+      },
+      "hard": {
+        "badge": "Emperor — +150 Zeni",
+        "title": "Frieza — Galactic Emperor",
+        "desc": "Relentless Legendary deck tuned to punish tactical mistakes."
+      }
+    },
+    "btnStartSoloDuel": "Start Duel",
+    "soloRewardToast": "Match complete! +{amount} Zeni earned.",
+    "hudTurn": "Turn {turn}",
+    "hudYourTurn": "Your Turn",
+    "hudOpponentTurn": "Opponent Turn",
+    "hudEnergy": "Energy",
+    "hudBank": "Bank",
+    "hudEndTurn": "End Turn",
+    "hudSpCount": "SP: {count}",
+    "hudHandCount": "Hand: {count}",
+    "hudMustAttackGuard": "A Guard defender is blocking the way: defeat it first!",
+    "hudChooseAttackTarget": "Click an enemy card or the enemy Leader to strike.",
+    "hudCastEventPrompt": "Event selected: {name} — click a target or cast now.",
+    "hudDeployPrompt": "Card selected: {name} — click again to deploy.",
+    "hudPlaySelected": "Play Card",
+    "hudLog": "Log",
+    "hudSoundOn": "SFX ON",
+    "hudSoundOff": "SFX OFF",
+    "hudForfeit": "Forfeit",
+    "hudVictory": "Victory!",
+    "hudDefeat": "Defeat",
+    "hudWinHpZero": "Leader HP reached zero.",
+    "hudWinDeckOut": "Opponent ran out of cards.",
+    "hudWinForfeit": "Victory by forfeit.",
+    "hudReturnLobby": "Return to Menu",
+    "hudBattleLogTitle": "Battle Log",
+    "tabCollectionCatalog": "Catalog ({total} cards)",
+    "tabDeckBuilder": "Deck Builder (25 + 5 SP)",
+    "collectionProgress": "Owned: {owned} / {total}",
+    "searchCardPlaceholder": "Search name, group, effect...",
+    "filterAllRarities": "All Rarities",
+    "filterAllTypes": "All Types",
+    "filterAllSymbols": "All Symbols",
+    "filterAllSets": "All Sets",
+    "filterOwnedOnly": "Owned only",
+    "btnInspectOwners": "Details & Owners",
+    "deckPanelTitle": "Deck Editor",
+    "btnNewDeck": "New",
+    "newDeckDefaultName": "My Saiyan Deck",
+    "deckNamePlaceholder": "Deck name...",
+    "deckSleeveLabel": "Card Sleeve",
+    "energyCurveLabel": "Energy Curve",
+    "spDeckHeading": "SP Deck ({count}/{max})",
+    "mainDeckHeading": "Main Deck ({count}/{max})",
+    "btnSaveActiveDeck": "Save & Set Active",
+    "btnDeleteDeck": "Delete",
+    "deckSavedSuccess": "Deck saved and activated!",
+    "deckDeletedSuccess": "Deck deleted.",
+    "ownersSectionTitle": "Card Owners",
+    "ownersSummaryLine": "{owners} member(s) — {copies} copy(ies)",
+    "ownersNoneYet": "No member owns this card yet.",
+    "boosterOpenTitle": "Booster Pack Opening",
+    "boosterCardCount": "{count} cards",
+    "boosterClickToTear": "Click to tear open pack",
+    "boosterLegendaryAura": "Legendary Aura detected inside this pack!",
+    "boosterSuperRareAura": "Super Rare detected inside this pack!",
+    "boosterFlip": "Flip",
+    "boosterRevealAll": "Reveal All",
+    "boosterAddToCollection": "Add to Collection",
+    "sealedInventoryTitle": "Your Sealed Booster Packs",
+    "sealedAvailableCount": "{count} available",
+    "btnOpenNow": "Open",
+    "shopDynamicTitle": "Capsule Corp Shop — Dynamic Prices",
+    "shopDynamicSubtitle": "Pack prices fluctuate with server demand and rotating flash deals. Authentic Dragon Ball Card Warriors drop rates.",
+    "flashPromoBadge": "Flash Deal -20%",
+    "dropRatesStandard": "Standard rates ({count} cards) — N / R / SR / L",
+    "dropRatesGuaranteedSlot": "Card {slot} guaranteed Rare+ — N / R / SR / L",
+    "btnBuyAndOpen": "Buy & Open",
+    "btnBuySealed": "Keep Sealed",
+    "packStoredSealedSuccess": "Booster stored in your sealed inventory!",
+    "packs": {
+      "standard": {
+        "name": "Card Pack",
+        "desc": "8 cards across all sets with classic rates (4% SR, 1% L)."
+      },
+      "rare": {
+        "name": "Rare Card Pack",
+        "desc": "8 cards with the 8th guaranteed Rare+ (12% SR, 3% L)."
+      },
+      "premium": {
+        "name": "Premium Card Pack",
+        "desc": "Boosted rates throughout and 20% SR / 5% Legendary on card 8."
+      },
+      "set_c1": {
+        "name": "Set 1 Booster (BS/C1)",
+        "desc": "Focused on the iconic Saiyan, Namek, and Androids launch pool."
+      },
+      "set_c2": {
+        "name": "Set 2 Booster (C2)",
+        "desc": "Series 2 cards featuring advanced Energy Bank and symbol combos."
+      },
+      "set_c3": {
+        "name": "Set 3 Booster (C3/CB3)",
+        "desc": "Final C3 expansion and competitive CB3 promo cards."
+      },
+      "sp_legends": {
+        "name": "SP Legends Pack",
+        "desc": "5 Special (SP) cards exclusively to power up your SP Deck."
+      }
+    },
+    "tabPublicMarket": "Public Market ({count})",
+    "tabDirectTrades": "Direct Trades ({count})",
+    "marketSellTitle": "Create Listing",
+    "kindCard": "Card",
+    "kindPack": "Sealed Pack",
+    "quantityLabel": "Quantity",
+    "priceZeniLabel": "Price (Zeni)",
+    "btnPostListing": "Post Listing",
+    "marketEmpty": "No active listings on the market right now.",
+    "sellerBy": "Seller: {name}",
+    "btnBuyNow": "Buy Now",
+    "btnCancelListing": "Cancel",
+    "marketListedSuccess": "Listing posted to the marketplace!",
+    "marketBoughtSuccess": "Purchase complete! Item added to your inventory.",
+    "marketCancelledSuccess": "Listing cancelled and item unlocked.",
+    "tradeProposeTitle": "Propose Direct Trade",
+    "tradePartnerLabel": "Recipient Member",
+    "selectMemberOption": "Choose a member...",
+    "tradeYouOffer": "You offer",
+    "tradeYouRequest": "You request",
+    "noneOption": "No card",
+    "noPackOption": "No booster",
+    "zeniOfferPlaceholder": "Zeni offered (optional)",
+    "zeniRequestPlaceholder": "Zeni requested (optional)",
+    "tradeNotePlaceholder": "Trade note (optional)...",
+    "btnSendTrade": "Send Trade Offer",
+    "tradesEmpty": "No active or past trades yet.",
+    "tradeOfferedBox": "Offered",
+    "tradeRequestedBox": "Requested",
+    "btnAcceptTrade": "Accept Trade",
+    "btnDeclineTrade": "Decline",
+    "btnCancelTrade": "Cancel Offer",
+    "tradeSentSuccess": "Trade offer sent!",
+    "tradeUpdatedSuccess": "Trade updated.",
+    "tradeStatus": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "pvpCreateTitle": "Create PvP Room",
+    "pvpCreateSubtitle": "Generate a shareable invite link, configure optional wagers (Zeni, staked cards, or winner's choice card), and duel.",
+    "wagerModeLabel": "Wager / Stake Mode",
+    "startingHpLabel": "Starting Leader HP",
+    "hpOption30k": "30,000 HP (Standard Card Warriors)",
+    "hpOption15k": "15,000 HP (Fast Duel)",
+    "wagerMode": {
+      "none": "Friendly (No Wager)",
+      "zeni": "Zeni Wager",
+      "staked_cards": "Staked Card(s)",
+      "winner_choice": "Winner's Choice Card",
+      "combined": "Combined (Zeni + Cards / Choice)"
+    },
+    "wagerZeniInputLabel": "Zeni staked per player",
+    "wagerCardCountInputLabel": "Cards staked per player",
+    "wagerIncludeWinnerChoice": "Also include 1 card of the winner's choice",
+    "btnCreatePvpRoom": "Create Room & Invite Link",
+    "pvpJoinTitle": "Join a Duel",
+    "inviteCodePlaceholder": "Room code (e.g. ABCD-1234)",
+    "btnJoinRoom": "Join",
+    "openRoomsTitle": "Open Rooms ({count})",
+    "openRoomsEmpty": "No open rooms waiting. Create one and share the invite link!",
+    "btnDuel": "Duel",
+    "btnCopyInviteLink": "Copy Invite Link",
+    "inviteCopiedSuccess": "Invite link copied to clipboard!",
+    "btnReportPlayer": "Report Player",
+    "btnReportShort": "Report",
+    "btnLeaveRoom": "Leave Room",
+    "pvpPreMatchTitle": "Duel Preparation Lobby",
+    "wagerHpSummary": "HP: {hp}",
+    "wagerZeniSummary": "Wager: {amount} Zeni / player",
+    "wagerCardsSummary": "Staked cards: {count} / player",
+    "wagerWinnerChoiceSummary": "Trophy: 1 card chosen by winner",
+    "hostLabel": "Host",
+    "guestLabel": "Challenger",
+    "waitingForOpponent": "Waiting for opponent...",
+    "statusReady": "Ready!",
+    "statusPreparing": "Preparing...",
+    "selectBattleDeckLabel": "Battle Deck",
+    "selectStakedCardsPrompt": "Select your staked cards ({selected}/{required})",
+    "acceptWagerCheckbox": "I accept the wager terms and automatic transfer to the winner.",
+    "btnReadyForDuel": "Lock In & Ready",
+    "trophyPickerTitle": "Choose Your Trophy Card",
+    "trophyPickerWinnerDesc": "Victory! Pick 1 card from your opponent's collection to transfer permanently to yours.",
+    "trophyPickerWaitingLoser": "Waiting for the winner to pick their trophy card...",
+    "trophyClaimedSuccess": "Trophy card added to your collection!",
+    "roomChatTitle": "Room Chat",
+    "roomChatCount": "{count} msg",
+    "chatInputPlaceholder": "Type a message...",
+    "btnSend": "Send",
+    "quickChat": {
+      "callout1": "Kamehameha!",
+      "callout2": "Good game!",
+      "callout3": "Show me your true power!"
+    },
+    "reportModalTitle": "Report Toxic Behavior",
+    "reportModalDesc": "The room chat transcript and player identity will be sent directly to Dragon Ball FR moderation.",
+    "reportReasons": {
+      "insults": "Insults / Toxic language",
+      "harassment": "Harassment / Threats",
+      "cheating": "Unsportsmanlike / Abuse",
+      "other": "Other reason"
+    },
+    "reportDetailsPlaceholder": "Briefly describe what happened...",
+    "btnSubmitReport": "Submit Report",
+    "reportSubmittedSuccess": "Report sent to moderation.",
+    "roomCreatedSuccess": "Room created! Share your invite link.",
+    "errSignInRequired": "Please sign in to perform this action.",
+    "errLoadState": "Could not load Card Warriors state.",
+    "errNotEnoughCopies": "You do not own enough copies of this card.",
+    "errMaxCopies": "Maximum 3 identical copies per deck.",
+    "errSpDeckFull": "SP Deck is limited to 5 cards.",
+    "errMainDeckFull": "Main Deck is already full (25 cards).",
+    "errDeckSaveFailed": "Invalid deck: ensure 25 owned cards and up to 5 SP.",
+    "errInsufficientZeni": "Insufficient Zeni balance.",
+    "errPackActionFailed": "Could not buy or open this pack.",
+    "errMarketListFailed": "Could not post listing (insufficient stock).",
+    "errMarketActionFailed": "Market transaction failed.",
+    "errSelectTradePartner": "Select a valid trade partner.",
+    "errTradeFailed": "Could not complete this trade.",
+    "errRoomCreateFailed": "Could not create room (check your active deck).",
+    "errRoomJoinFailed": "Room not found or already full.",
+    "errRoomSetupFailed": "Check your deck, staked cards, and Zeni balance.",
+    "errBattleActionInvalid": "Action not allowed right now.",
+    "errReportFailed": "Could not submit report right now."
   }
 }
