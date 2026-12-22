@@ -62,7 +62,11 @@ export function CwSymbolPill({ pill, size = "sm", showLabel = true }: CwSymbolPi
         <img
           src={iconSrc}
           alt=""
-          className={size === "md" ? "h-4 w-4 rounded-full object-contain" : "h-3.5 w-3.5 rounded-full object-contain"}
+          className={
+            size === "md"
+              ? "h-4 w-4 rounded-full object-contain"
+              : "h-3.5 w-3.5 rounded-full object-contain"
+          }
         />
       ) : (
         <span

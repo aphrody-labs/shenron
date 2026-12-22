@@ -12,7 +12,10 @@ import type {
   SymbolPool,
 } from "./types";
 
-function resolveSignatureAttackVfx(card: CwCard | undefined, isLethalLeader = false): BattleVfxKind {
+function resolveSignatureAttackVfx(
+  card: CwCard | undefined,
+  isLethalLeader = false,
+): BattleVfxKind {
   if (isLethalLeader) return "genkidama";
   const name = card?.name ?? "";
   if (/\b(goku|gohan|goten|krillin|roshi|cell)\b/i.test(name)) return "kamehameha";
@@ -944,23 +947,14 @@ export function applyBattleAction(
   }
 }
 
-export type AiDifficultyTier =
-  | "easy"
-  | "normal"
-  | "hard"
-  | "hardcore"
-  | "majin_buu"
-  | "goku_eogt";
+export type AiDifficultyTier = "easy" | "normal" | "hard" | "hardcore" | "majin_buu" | "goku_eogt";
 
 /**
  * Tactical AI controller for Solo Campaign & 6-Tier Free Training (returns next best action for player 1).
  * Higher tiers (hardcore, majin_buu, goku_eogt) calculate lethal lines, optimal SP combos,
  * energy-bank bursts, and threat-prioritized trades.
  */
-export function chooseNextAiAction(
-  state: BattleState,
-  difficulty: AiDifficultyTier,
-): BattleAction {
+export function chooseNextAiAction(state: BattleState, difficulty: AiDifficultyTier): BattleAction {
   const ai = state.players[1];
   const player = state.players[0];
   const isElite =
@@ -1019,7 +1013,8 @@ export function chooseNextAiAction(
           (c.abilities.includes("Swift") ? 3000 : 0) +
           (c.abilities.includes("Rush") ? 3200 : 0) +
           (c.abilities.includes("Piercing Strike") ? 1800 : 0);
-        const score = (c.attack ?? 0) + (c.hp ?? 0) + c.rarity * 1800 + (isElite ? keywordBonus : 0);
+        const score =
+          (c.attack ?? 0) + (c.hp ?? 0) + c.rarity * 1800 + (isElite ? keywordBonus : 0);
         if (score > bestSpScore) {
           bestSpScore = score;
           bestSpIdx = i;
@@ -1092,7 +1087,9 @@ export function chooseNextAiAction(
     const guards = player.field.filter((u) => u.abilities.includes("Guard"));
     if (guards.length > 0) {
       const killableGuard = guards
-        .filter((g) => attacker.attack + (attacker.abilities.includes("Overpower") ? 1000 : 0) >= g.hp)
+        .filter(
+          (g) => attacker.attack + (attacker.abilities.includes("Overpower") ? 1000 : 0) >= g.hp,
+        )
         .sort((a, b) => b.attack - a.attack)[0];
       const target = killableGuard ?? guards.sort((a, b) => a.hp - b.hp)[0]!;
       return {

@@ -152,7 +152,8 @@ export async function recycleCardCopies(params: {
   cardId: number;
   quantity: number;
 }): Promise<
-  { ok: true; shardsEarned: number; totalShards: number; cardsRecycled: number } | { ok: false; error: string }
+  | { ok: true; shardsEarned: number; totalShards: number; cardsRecycled: number }
+  | { ok: false; error: string }
 > {
   await ensureMemberProfile(params.actor);
   const card = CARD_BY_ID.get(params.cardId);
@@ -187,7 +188,8 @@ export async function recycleCardCopies(params: {
 export async function recycleAllSurplusCopies(
   actor: CwActor,
 ): Promise<
-  { ok: true; shardsEarned: number; totalShards: number; cardsRecycled: number } | { ok: false; error: string }
+  | { ok: true; shardsEarned: number; totalShards: number; cardsRecycled: number }
+  | { ok: false; error: string }
 > {
   await ensureMemberProfile(actor);
   const res = await db.execute(sql`

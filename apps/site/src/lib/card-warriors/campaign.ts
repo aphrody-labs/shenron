@@ -114,13 +114,7 @@ export const AI_CAMPAIGN_LEVELS: readonly AiCampaignLevel[] = [
   },
 ];
 
-export type TrainingTierId =
-  | "easy"
-  | "medium"
-  | "hard"
-  | "hardcore"
-  | "majin_buu"
-  | "goku_eogt";
+export type TrainingTierId = "easy" | "medium" | "hard" | "hardcore" | "majin_buu" | "goku_eogt";
 
 export interface TrainingTierConfig {
   id: TrainingTierId;
@@ -224,7 +218,8 @@ export function buildTrainingTierDeck(tier: TrainingTierConfig): {
   sleeve: string;
 } {
   return buildCampaignLevelDeck({
-    level: tier.id === "goku_eogt" ? 8 : tier.id === "majin_buu" ? 7 : tier.id === "hardcore" ? 6 : 4,
+    level:
+      tier.id === "goku_eogt" ? 8 : tier.id === "majin_buu" ? 7 : tier.id === "hardcore" ? 6 : 4,
     isTutorial: false,
     key: tier.id,
     bossCardId: tier.bossCardId,

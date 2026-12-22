@@ -79,7 +79,8 @@ export function computeCardWarriorsAchievements(params: {
     if (card.icon === "Purple") purpleCount++;
     if (card.icon === "Green") greenCount++;
     if (card.icon === "Yellow") yellowCount++;
-    if (/\b(goku|vegeta|gohan|trunks|goten|vegito|gotenks|saiyan)\b/i.test(card.name)) saiyanCount++;
+    if (/\b(goku|vegeta|gohan|trunks|goten|vegito|gotenks|saiyan)\b/i.test(card.name))
+      saiyanCount++;
     if (/\b(frieza|cell|buu|android|ginyu)\b/i.test(card.name)) villainCount++;
   }
 
@@ -117,9 +118,24 @@ export function computeCardWarriorsAchievements(params: {
     make("train_medium", "bosses", "bronze", bossSet.has("medium") ? 1 : 0, 1, 1017),
     make("train_hard", "bosses", "silver", bossSet.has("hard") ? 1 : 0, 1, 1057),
     make("train_hardcore", "bosses", "gold", bossSet.has("hardcore") ? 1 : 0, 1, 2034),
-    make("majin_buu_slayer", "bosses", "gold", bossSet.has("majin_buu") || aiCleared >= 8 ? 1 : 0, 1, 1074),
+    make(
+      "majin_buu_slayer",
+      "bosses",
+      "gold",
+      bossSet.has("majin_buu") || aiCleared >= 8 ? 1 : 0,
+      1,
+      1074,
+    ),
     make("goku_eogt_conqueror", "bosses", "legendary", bossSet.has("goku_eogt") ? 1 : 0, 1, 3046),
-    make("all_bosses_clear", "bosses", "legendary", ["easy", "medium", "hard", "hardcore", "majin_buu", "goku_eogt"].filter((b) => bossSet.has(b)).length, 6, 1127),
+    make(
+      "all_bosses_clear",
+      "bosses",
+      "legendary",
+      ["easy", "medium", "hard", "hardcore", "majin_buu", "goku_eogt"].filter((b) => bossSet.has(b))
+        .length,
+      6,
+      1127,
+    ),
     make("level_10_warrior", "bosses", "gold", battleLevel, 10, 1010),
 
     // --- 3. COLLECTION & RARITY (13) ---
@@ -150,9 +166,31 @@ export function computeCardWarriorsAchievements(params: {
     // --- 5. DECKS, SYMBOLS & SETS (5) ---
     make("deck_architect", "decks", "bronze", decks.length, 2, 1017),
     make("deck_master_5", "decks", "gold", decks.length, 5, 1132),
-    make("all_symbols_master", "decks", "silver", [blueCount >= 10, purpleCount >= 10, greenCount >= 10, yellowCount >= 10].filter(Boolean).length, 4, 1003),
-    make("ability_arsenal", "decks", "silver", [guardCount >= 5, swiftCount >= 5, pierceCount >= 3, eventCount >= 15].filter(Boolean).length, 4, 2030),
-    make("saga_archivist", "decks", "gold", [bsCount >= 20, c1Count >= 20, c2Count >= 20, c3Count >= 15].filter(Boolean).length, 4, 3041),
+    make(
+      "all_symbols_master",
+      "decks",
+      "silver",
+      [blueCount >= 10, purpleCount >= 10, greenCount >= 10, yellowCount >= 10].filter(Boolean)
+        .length,
+      4,
+      1003,
+    ),
+    make(
+      "ability_arsenal",
+      "decks",
+      "silver",
+      [guardCount >= 5, swiftCount >= 5, pierceCount >= 3, eventCount >= 15].filter(Boolean).length,
+      4,
+      2030,
+    ),
+    make(
+      "saga_archivist",
+      "decks",
+      "gold",
+      [bsCount >= 20, c1Count >= 20, c2Count >= 20, c3Count >= 15].filter(Boolean).length,
+      4,
+      3041,
+    ),
 
     // --- 6. PVP, FACTIONS & HONOR (7) ---
     make("z_fighter_rank", "pvp", "bronze", rankPoints, 1100, 1035),

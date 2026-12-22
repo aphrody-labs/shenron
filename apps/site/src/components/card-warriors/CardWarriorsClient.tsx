@@ -241,10 +241,7 @@ export function CardWarriorsClient() {
     return m;
   }, [state?.inventory.cards]);
 
-  const playableMainCopies = useMemo(
-    () => countPlayableMainCopies(ownedQtyMap),
-    [ownedQtyMap],
-  );
+  const playableMainCopies = useMemo(() => countPlayableMainCopies(ownedQtyMap), [ownedQtyMap]);
   const activeDeck = useMemo(
     () => state?.decks.find((d) => d.isActive) ?? state?.decks[0] ?? null,
     [state?.decks],
@@ -270,9 +267,7 @@ export function CardWarriorsClient() {
   );
   const filteredAchievements = useMemo(
     () =>
-      achCategory === "all"
-        ? achievements
-        : achievements.filter((a) => a.category === achCategory),
+      achCategory === "all" ? achievements : achievements.filter((a) => a.category === achCategory),
     [achievements, achCategory],
   );
 
@@ -553,11 +548,23 @@ export function CardWarriorsClient() {
           <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {(
               [
-                { id: "battle", bg: "linear-gradient(145deg, #ff7b1c 0%, #dc2626 55%, #7f1d1d 100%)" },
+                {
+                  id: "battle",
+                  bg: "linear-gradient(145deg, #ff7b1c 0%, #dc2626 55%, #7f1d1d 100%)",
+                },
                 { id: "pvp", bg: "linear-gradient(145deg, #f43f5e 0%, #9333ea 58%, #4c1d95 100%)" },
-                { id: "collection", bg: "linear-gradient(145deg, #38bdf8 0%, #2563eb 58%, #1e1b4b 100%)" },
-                { id: "shop", bg: "linear-gradient(145deg, #facc15 0%, #ea580c 60%, #7c2d12 100%)" },
-                { id: "market", bg: "linear-gradient(145deg, #34d399 0%, #0d9488 58%, #134e4a 100%)" },
+                {
+                  id: "collection",
+                  bg: "linear-gradient(145deg, #38bdf8 0%, #2563eb 58%, #1e1b4b 100%)",
+                },
+                {
+                  id: "shop",
+                  bg: "linear-gradient(145deg, #facc15 0%, #ea580c 60%, #7c2d12 100%)",
+                },
+                {
+                  id: "market",
+                  bg: "linear-gradient(145deg, #34d399 0%, #0d9488 58%, #134e4a 100%)",
+                },
               ] as const
             ).map((nav) => (
               <button

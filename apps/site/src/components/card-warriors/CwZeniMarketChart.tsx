@@ -197,11 +197,7 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
                 range === tf ? "cw-btn-sky" : "cw-btn-ghost"
               }`}
             >
-              {tf === "12h"
-                ? t("btcRange12h")
-                : tf === "24h"
-                  ? t("btcRange24h")
-                  : t("btcRange36h")}
+              {tf === "12h" ? t("btcRange12h") : tf === "24h" ? t("btcRange24h") : t("btcRange36h")}
             </button>
           ))}
         </div>

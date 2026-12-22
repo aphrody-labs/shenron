@@ -67,7 +67,10 @@ function BoardProfileCardPreview({
   const t = useTranslations("cardWarriors");
   const [imgFailed, setImgFailed] = useState(false);
   const cardUrl = useMemo(() => profileCardImageUrl(player.discordId), [player.discordId]);
-  const hpPct = Math.max(0, Math.min(100, Math.round((player.hp / Math.max(1, player.maxHp)) * 100)));
+  const hpPct = Math.max(
+    0,
+    Math.min(100, Math.round((player.hp / Math.max(1, player.maxHp)) * 100)),
+  );
 
   if (cardUrl && !imgFailed) {
     return (
@@ -87,9 +90,7 @@ function BoardProfileCardPreview({
   }
 
   return (
-    <div
-      className={`cw-board-scouter-card ${isOpponent ? "cw-board-scouter-card-enemy" : ""}`}
-    >
+    <div className={`cw-board-scouter-card ${isOpponent ? "cw-board-scouter-card-enemy" : ""}`}>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-amber-300/80 bg-slate-900 text-xs font-black text-amber-300 shadow">
         {player.avatar ? (
           <img src={player.avatar} alt="" className="h-full w-full object-cover" />
@@ -629,7 +630,7 @@ export function CwBattleArena({
                 onDragLeave={() => setOverTarget(null)}
                 onDrop={handleDropOnEnemyLeader}
                 disabled={!activeAttacker && !isDraggingDeployable}
-                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-2.5 py-1 transition disabled:cursor-default disabled:opacity-100 ${
+                className={`inline-flex min-w-[104px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 px-2.5 py-1 transition disabled:cursor-default disabled:opacity-100 ${
                   overTarget === "enemy-leader"
                     ? "cw-drop-zone-over"
                     : activeAttacker && !oppHasGuard && isMyTurn
@@ -637,7 +638,9 @@ export function CwBattleArena({
                       : "border-white/30 bg-slate-950/65"
                 }`}
               >
-                <div className="cw-hp-hex cw-hp-hex-enemy shrink-0 px-4 py-0.5 text-sm">{opp.hp}</div>
+                <div className="cw-hp-hex cw-hp-hex-enemy shrink-0 px-4 py-0.5 text-sm">
+                  {opp.hp}
+                </div>
                 {oppHasGuard && (
                   <span className="rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
                     {t("kwShort.guard")}
@@ -718,7 +721,9 @@ export function CwBattleArena({
                   } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                     hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
                   } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""} ${
-                    overTarget === unit.instanceId ? "scale-105 rounded-lg ring-2 ring-amber-300" : ""
+                    overTarget === unit.instanceId
+                      ? "scale-105 rounded-lg ring-2 ring-amber-300"
+                      : ""
                   }`}
                 >
                   <CwCardVisual
@@ -945,7 +950,11 @@ export function CwBattleArena({
             <div className="flex min-w-0 flex-col items-center gap-1.5">
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <div className="cw-hp-hex px-5 py-0.5 text-sm sm:text-base">{me.hp}</div>
-                <BoardProfileCardPreview player={me} isOpponent={false} onZoom={setZoomProfileCard} />
+                <BoardProfileCardPreview
+                  player={me}
+                  isOpponent={false}
+                  onZoom={setZoomProfileCard}
+                />
               </div>
 
               <div className="flex w-full max-w-full items-end justify-start gap-1.5 overflow-x-auto px-1 pb-0.5 pt-2 sm:justify-center">
@@ -1209,9 +1218,7 @@ export function CwBattleArena({
               <span className="text-[11px] font-black uppercase text-amber-300">
                 {t("hudBattleLogTitle")}
               </span>
-              <span className="text-[10px] font-bold text-slate-400">
-                {battle.events.length}
-              </span>
+              <span className="text-[10px] font-bold text-slate-400">{battle.events.length}</span>
             </div>
             <div className="max-h-52 flex-1 space-y-1 overflow-y-auto pr-1 text-[11px] text-slate-300 xl:max-h-none">
               {battle.events.toReversed().map((ev) => (

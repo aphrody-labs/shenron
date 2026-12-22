@@ -104,10 +104,7 @@ export function CwCollectionDeckView({
     return m;
   }, [inventory]);
 
-  const playableMainCopies = useMemo(
-    () => countPlayableMainCopies(ownedQtyMap),
-    [ownedQtyMap],
-  );
+  const playableMainCopies = useMemo(() => countPlayableMainCopies(ownedQtyMap), [ownedQtyMap]);
   const meetsMinCards = !authenticated || playableMainCopies >= MAIN_DECK_SIZE;
 
   const surplusSummary = useMemo(() => {
@@ -220,10 +217,7 @@ export function CwCollectionDeckView({
 
   const handleAutoBuildDeck = (archetype: DeckArchetype = "balanced") => {
     if (!meetsMinCards) {
-      onNotify(
-        t("deckMinCardsToast", { have: playableMainCopies, needed: MAIN_DECK_SIZE }),
-        true,
-      );
+      onNotify(t("deckMinCardsToast", { have: playableMainCopies, needed: MAIN_DECK_SIZE }), true);
       return;
     }
     const pool = authenticated
@@ -305,10 +299,7 @@ export function CwCollectionDeckView({
       return;
     }
     if (!meetsMinCards) {
-      onNotify(
-        t("deckMinCardsToast", { have: playableMainCopies, needed: MAIN_DECK_SIZE }),
-        true,
-      );
+      onNotify(t("deckMinCardsToast", { have: playableMainCopies, needed: MAIN_DECK_SIZE }), true);
       return;
     }
     setSavingDeck(true);

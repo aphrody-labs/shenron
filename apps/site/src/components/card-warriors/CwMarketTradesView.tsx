@@ -554,10 +554,7 @@ export function CwMarketTradesView({
                     )
                   : 0;
                 return (
-                  <div
-                    key={item.id}
-                    className="cw-panel-card flex flex-col justify-between p-3"
-                  >
+                  <div key={item.id} className="cw-panel-card flex flex-col justify-between p-3">
                     <div className="flex gap-3">
                       {card ? (
                         <CwCardVisual card={card} size="sm" />

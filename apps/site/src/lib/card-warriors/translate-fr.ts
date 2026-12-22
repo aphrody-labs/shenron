@@ -70,8 +70,14 @@ const EFFECT_REPLACEMENTS: readonly [RegExp, string][] = [
   [/\bUpon Appearance\b/gi, "À l'apparition"],
   [/\bAlways:/gi, "Permanent :"],
   [/"Always"\s+effects\s+are\s+not\s+removed/gi, "les effets Permanents ne sont pas retirés"],
-  [/"Upon Appearance"\s+effects\s+are\s+not\s+triggered/gi, "les effets « À l'apparition » ne s'activent pas"],
-  [/"À l'apparition"\s+effects\s+are\s+not\s+triggered/gi, "les effets « À l'apparition » ne s'activent pas"],
+  [
+    /"Upon Appearance"\s+effects\s+are\s+not\s+triggered/gi,
+    "les effets « À l'apparition » ne s'activent pas",
+  ],
+  [
+    /"À l'apparition"\s+effects\s+are\s+not\s+triggered/gi,
+    "les effets « À l'apparition » ne s'activent pas",
+  ],
   [/\bAlways effects not removed\b/gi, "effets Permanents non retirés"],
   [/\bPiercing Strike\b/gi, "Frappe Perçante"],
   [/\bNatural Recovery\b/gi, "Récupération Naturelle"],
@@ -84,108 +90,252 @@ const EFFECT_REPLACEMENTS: readonly [RegExp, string][] = [
   [/\bSurge\b/gi, "Déferlement"],
 
   // Deck-activation & symbol rules
-  [/\bActivates from your deck at no energy cost if you consume a symbol\.?/gi, "S'active gratuitement depuis ton deck en consommant 1 symbole."],
-  [/\bActivates from your deck at no energy cost if you consume (\d+) symbols?\.?/gi, "S'active gratuitement depuis ton deck en consommant $1 symbole(s)."],
-  [/\band symbols not required when played from your hand\.?/gi, "et aucun symbole requis depuis ta main."],
-  [/\bsymbols not required when played from your hand\.?/gi, "Aucun symbole requis lorsqu'elle est jouée depuis ta main."],
+  [
+    /\bActivates from your deck at no energy cost if you consume a symbol\.?/gi,
+    "S'active gratuitement depuis ton deck en consommant 1 symbole.",
+  ],
+  [
+    /\bActivates from your deck at no energy cost if you consume (\d+) symbols?\.?/gi,
+    "S'active gratuitement depuis ton deck en consommant $1 symbole(s).",
+  ],
+  [
+    /\band symbols not required when played from your hand\.?/gi,
+    "et aucun symbole requis depuis ta main.",
+  ],
+  [
+    /\bsymbols not required when played from your hand\.?/gi,
+    "Aucun symbole requis lorsqu'elle est jouée depuis ta main.",
+  ],
   [/\bActivates even when you have no cards in your hand/gi, "S'active même sans carte en main"],
-  [/\bUnlocking your bank with a card effect does not count\.?/gi, "Déverrouiller la Banque par effet de carte ne compte pas."],
+  [
+    /\bUnlocking your bank with a card effect does not count\.?/gi,
+    "Déverrouiller la Banque par effet de carte ne compte pas.",
+  ],
   [/\bCan be repeated (\d+) times/gi, "Répétable $1 fois"],
-  [/\bThis card cannot be used if no characters on your side of the field have been KO'd this turn/gi, "Utilisable uniquement si un de tes personnages a été mis K.O. ce tour-ci"],
+  [
+    /\bThis card cannot be used if no characters on your side of the field have been KO'd this turn/gi,
+    "Utilisable uniquement si un de tes personnages a été mis K.O. ce tour-ci",
+  ],
   [/\bThis card cannot be used if\b/gi, "Cette carte ne peut pas être utilisée si"],
 
   // Self ATK & HP additions (including source typos HitPoitns / HitPoints)
-  [/\bAdds?\s*\+?(\d+)\s+to\s+its\s+own\s+Attack\s+and\s+\+?(\d+)\s+to\s+its\s+own\s+Hit\s*Poi(?:nt|tn)s/gi, "Gagne +$1 ATQ et +$2 PV"],
-  [/\bAdds?\s*\+?(\d+)\s+to\s+its\s+own\s+Attack,\s*\+?(\d+)\s+to\s+its\s+own\s+Hit\s*Poi(?:nt|tn)s/gi, "Gagne +$1 ATQ et +$2 PV"],
+  [
+    /\bAdds?\s*\+?(\d+)\s+to\s+its\s+own\s+Attack\s+and\s+\+?(\d+)\s+to\s+its\s+own\s+Hit\s*Poi(?:nt|tn)s/gi,
+    "Gagne +$1 ATQ et +$2 PV",
+  ],
+  [
+    /\bAdds?\s*\+?(\d+)\s+to\s+its\s+own\s+Attack,\s*\+?(\d+)\s+to\s+its\s+own\s+Hit\s*Poi(?:nt|tn)s/gi,
+    "Gagne +$1 ATQ et +$2 PV",
+  ],
   [/\bAdds?\s*\+?(\d+)\s+to\s+its\s+own\s+Attack/gi, "Gagne +$1 ATQ"],
   [/\bAdds?\s*\+?(\d+)\s+to\s+its\s+own\s+Hit\s*Poi(?:nt|tn)s/gi, "Gagne +$1 PV"],
-  [/\bAdds?\s*\+?(\d+)\s+to\s+the\s+Attack\s+and\s+\+?(\d+)\s+to\s+the\s+Hit\s*Poi(?:nt|tn)s\s+of/gi, "Ajoute +$1 ATQ et +$2 PV à"],
+  [
+    /\bAdds?\s*\+?(\d+)\s+to\s+the\s+Attack\s+and\s+\+?(\d+)\s+to\s+the\s+Hit\s*Poi(?:nt|tn)s\s+of/gi,
+    "Ajoute +$1 ATQ et +$2 PV à",
+  ],
   [/\bAdds?\s*\+?(\d+)\s+to\s+the\s+Attack\s+of/gi, "Ajoute +$1 ATQ à"],
   [/\bAdds?\s*\+?(\d+)\s+to\s+the\s+Hit\s*Poi(?:nt|tn)s\s+of/gi, "Ajoute +$1 PV à"],
   [/\bHit\s*Poi(?:nt|tn)s/gi, "PV"],
 
   // Removes effects
-  [/\bRemoves any effects applied to all Cyborgs on the field\.?\s*\(Always effects not removed\)/gi, "Retire tous les effets appliqués aux Cyborgs sur le terrain (hors effets Permanents)."],
+  [
+    /\bRemoves any effects applied to all Cyborgs on the field\.?\s*\(Always effects not removed\)/gi,
+    "Retire tous les effets appliqués aux Cyborgs sur le terrain (hors effets Permanents).",
+  ],
   [/\bRemoves any effects applied to\b/gi, "Retire tous les effets appliqués à"],
   [/\bRemoves effects from\b/gi, "Retire les effets de"],
   [/\bGains the following:/gi, "Obtient l'effet suivant :"],
 
   // ATK / HP buffs
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+all\s+friendly\s+units?/gi, "Ajoute +$1 ATQ & PV à toutes tes unités alliées"],
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi, "Ajoute +$1 ATQ & PV à une unité alliée"],
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:itself|self)/gi, "Ajoute +$1 ATQ & PV à cette unité"],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+all\s+friendly\s+units?/gi,
+    "Ajoute +$1 ATQ & PV à toutes tes unités alliées",
+  ],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi,
+    "Ajoute +$1 ATQ & PV à une unité alliée",
+  ],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:itself|self)/gi,
+    "Ajoute +$1 ATQ & PV à cette unité",
+  ],
   [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s*&\s*HP/gi, "Ajoute +$1 ATQ & PV"],
-  [/\b\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+all\s+friendly\s+units?/gi, "+$1 ATQ & PV à toutes tes unités alliées"],
-  [/\b\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi, "+$1 ATQ & PV à une unité alliée"],
+  [
+    /\b\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+all\s+friendly\s+units?/gi,
+    "+$1 ATQ & PV à toutes tes unités alliées",
+  ],
+  [
+    /\b\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi,
+    "+$1 ATQ & PV à une unité alliée",
+  ],
   [/\b\+?(\d+)\s*ATK\s*&\s*HP\s+to\s+(?:itself|self)/gi, "+$1 ATQ & PV à cette unité"],
 
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s+to\s+all\s+friendly\s+units?/gi, "Ajoute +$1 ATQ à toutes tes unités alliées"],
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s+to\s+(?:a|one)\s+friendly\s+units?/gi, "Ajoute +$1 ATQ à une unité alliée"],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s+to\s+all\s+friendly\s+units?/gi,
+    "Ajoute +$1 ATQ à toutes tes unités alliées",
+  ],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s+to\s+(?:a|one)\s+friendly\s+units?/gi,
+    "Ajoute +$1 ATQ à une unité alliée",
+  ],
   [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK\s+to\s+(?:itself|self)/gi, "Ajoute +$1 ATQ à cette unité"],
   [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*ATK/gi, "Ajoute +$1 ATQ"],
-  [/\b\+?(\d+)\s*ATK\s+to\s+all\s+friendly\s+([\w\s'-]+?)\s+units?/gi, "+$1 ATQ à toutes tes unités $2 alliées"],
+  [
+    /\b\+?(\d+)\s*ATK\s+to\s+all\s+friendly\s+([\w\s'-]+?)\s+units?/gi,
+    "+$1 ATQ à toutes tes unités $2 alliées",
+  ],
   [/\b\+?(\d+)\s*ATK\s+to\s+all\s+friendly\s+units?/gi, "+$1 ATQ à toutes tes unités alliées"],
   [/\b\+?(\d+)\s*ATK\s+to\s+(?:a|one)\s+friendly\s+units?/gi, "+$1 ATQ à une unité alliée"],
   [/\b\+?(\d+)\s*ATK\s+to\s+(?:itself|self)/gi, "+$1 ATQ à cette unité"],
 
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*HP\s+to\s+all\s+friendly\s+units?/gi, "Ajoute +$1 PV à toutes tes unités alliées"],
-  [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi, "Ajoute +$1 PV à une unité alliée"],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*HP\s+to\s+all\s+friendly\s+units?/gi,
+    "Ajoute +$1 PV à toutes tes unités alliées",
+  ],
+  [
+    /\b(?:Adds?|Gains?)\s*\+?(\d+)\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi,
+    "Ajoute +$1 PV à une unité alliée",
+  ],
   [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*HP\s+to\s+(?:itself|self)/gi, "Ajoute +$1 PV à cette unité"],
   [/\b(?:Adds?|Gains?)\s*\+?(\d+)\s*HP/gi, "Ajoute +$1 PV"],
   [/\b\+?(\d+)\s*HP\s+to\s+(?:a|one)\s+friendly\s+units?/gi, "+$1 PV à une unité alliée"],
   [/\b\+?(\d+)\s*HP\s+to\s+(?:itself|self)/gi, "+$1 PV à cette unité"],
 
   // Healing & Damage
-  [/\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)\s+(?:to|for)\s+your\s+Leader\s+or\s+(?:a|one|1)\s+(?:friendly\s+unit|character on your side of the field)/gi, "Soigne $1 PV à ton Leader ou une unité alliée"],
-  [/\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)\s+(?:to|for)\s+your\s+Leader/gi, "Soigne $1 PV à ton Leader"],
-  [/\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)\s+(?:to|for)\s+all\s+friendly\s+units?/gi, "Soigne $1 PV à toutes tes unités alliées"],
+  [
+    /\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)\s+(?:to|for)\s+your\s+Leader\s+or\s+(?:a|one|1)\s+(?:friendly\s+unit|character on your side of the field)/gi,
+    "Soigne $1 PV à ton Leader ou une unité alliée",
+  ],
+  [
+    /\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)\s+(?:to|for)\s+your\s+Leader/gi,
+    "Soigne $1 PV à ton Leader",
+  ],
+  [
+    /\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)\s+(?:to|for)\s+all\s+friendly\s+units?/gi,
+    "Soigne $1 PV à toutes tes unités alliées",
+  ],
   [/\b(?:Heals?|Recovers?|Restores?)\s*(\d+)\s*(?:PV|HP|LP|Life Points)/gi, "Soigne $1 PV"],
-  [/\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+all\s+other\s+(?:units?|characters?)/gi, "Inflige $1 dégâts à toutes les autres unités"],
-  [/\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+all\s+enemy\s+(?:units?|characters?)/gi, "Inflige $1 dégâts à toutes les unités ennemies"],
-  [/\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+all\s+enemies/gi, "Inflige $1 dégâts à tous les ennemis"],
-  [/\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+(?:an|one)\s+enemy(?:\s+(?:unit|character))?/gi, "Inflige $1 dégâts à un ennemi"],
-  [/\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+(?:the\s+)?(?:opponent's|enemy)\s+Leader/gi, "Inflige $1 dégâts au Leader adverse"],
+  [
+    /\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+all\s+other\s+(?:units?|characters?)/gi,
+    "Inflige $1 dégâts à toutes les autres unités",
+  ],
+  [
+    /\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+all\s+enemy\s+(?:units?|characters?)/gi,
+    "Inflige $1 dégâts à toutes les unités ennemies",
+  ],
+  [
+    /\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+all\s+enemies/gi,
+    "Inflige $1 dégâts à tous les ennemis",
+  ],
+  [
+    /\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+(?:an|one)\s+enemy(?:\s+(?:unit|character))?/gi,
+    "Inflige $1 dégâts à un ennemi",
+  ],
+  [
+    /\bDeals?\s*(\d+)\s*(?:DMG|damage)\s+to\s+(?:the\s+)?(?:opponent's|enemy)\s+Leader/gi,
+    "Inflige $1 dégâts au Leader adverse",
+  ],
   [/\bDeals?\s*(\d+)\s*(?:DMG|damage)/gi, "Inflige $1 dégâts"],
-  [/\bdeal\s+damage\s+to\s+the\s+other\s+equal\s+to\s+their\s+respective\s+ATK\s+values/gi, "s'infligent mutuellement des dégâts égaux à leur ATQ respective"],
-  [/\bdeals?\s+damage\s+equal\s+to\s+(?:its|their)\s+(?:own\s+)?ATK/gi, "inflige des dégâts égaux à son ATQ"],
+  [
+    /\bdeal\s+damage\s+to\s+the\s+other\s+equal\s+to\s+their\s+respective\s+ATK\s+values/gi,
+    "s'infligent mutuellement des dégâts égaux à leur ATQ respective",
+  ],
+  [
+    /\bdeals?\s+damage\s+equal\s+to\s+(?:its|their)\s+(?:own\s+)?ATK/gi,
+    "inflige des dégâts égaux à son ATQ",
+  ],
 
   // Draw, Bank, Energy, Summon, Return, Destroy, KO
   [/\bDraws?\s*(\d+)\s*cards?/gi, "Pioche $1 carte(s)"],
   [/\bDraws?\s*a\s+card\b/gi, "Pioche 1 carte"],
-  [/\bSends?\s+all\s+cards\s+in\s+your\s+hand\s+to\s+the\s+graveyard/gi, "Envoie toute ta main au cimetière"],
+  [
+    /\bSends?\s+all\s+cards\s+in\s+your\s+hand\s+to\s+the\s+graveyard/gi,
+    "Envoie toute ta main au cimetière",
+  ],
   [/\bSends?\s+to\s+the\s+graveyard/gi, "Envoie au cimetière"],
   [/\bDiscards?\s*(\d+)\s*cards?/gi, "Défausse $1 carte(s)"],
   [/\bDiscards?\s*a\s+card\b/gi, "Défausse 1 carte"],
   [/\bRestores?\s+your\s+Bank\b/gi, "Réactive ta Banque d'Énergie"],
   [/\bUnlocks?\s+your\s+Bank\b/gi, "Déverrouille ta Banque d'Énergie"],
-  [/\bwhen you unlock your bank with (\d+) or more energy in it/gi, "quand tu déverrouilles ta Banque avec au moins $1 Énergie"],
-  [/\bAdds?\s*(\d+)\s*Energy\s+to\s+your\s+bank\s+for\s+each\s+Card\s+in\s+your\s+Hand/gi, "Ajoute $1 Énergie à ta Banque par carte en main"],
+  [
+    /\bwhen you unlock your bank with (\d+) or more energy in it/gi,
+    "quand tu déverrouilles ta Banque avec au moins $1 Énergie",
+  ],
+  [
+    /\bAdds?\s*(\d+)\s*Energy\s+to\s+your\s+bank\s+for\s+each\s+Card\s+in\s+your\s+Hand/gi,
+    "Ajoute $1 Énergie à ta Banque par carte en main",
+  ],
   [/\bAdds?\s*(\d+)\s*(?:Bank\s*)?Energy\s+to\s+your\s+bank/gi, "Ajoute $1 Énergie à ta Banque"],
   [/\b(\d+)\s*Bank\s*Energy\b/gi, "+$1 Énergie en Banque"],
-  [/\bIncreases?\s+(?:your\s+)?Energy\s+limit\s+by\s+(\d+)/gi, "Augmente ta limite d'Énergie de $1"],
-  [/\bYou\s+must\s+have\s+(\d+)\s+energy\s+in\s+your\s+bank\s+to\s+Attack\s+with\s+this\s+Unit\.?/gi, "Nécessite au moins $1 Énergie en Banque pour attaquer avec cette unité."],
+  [
+    /\bIncreases?\s+(?:your\s+)?Energy\s+limit\s+by\s+(\d+)/gi,
+    "Augmente ta limite d'Énergie de $1",
+  ],
+  [
+    /\bYou\s+must\s+have\s+(\d+)\s+energy\s+in\s+your\s+bank\s+to\s+Attack\s+with\s+this\s+Unit\.?/gi,
+    "Nécessite au moins $1 Énergie en Banque pour attaquer avec cette unité.",
+  ],
 
-  [/\bKOs?\s+a\s+random\s+character\s+on\s+the\s+opponent's\s+side\s+of\s+the\s+field/gi, "Met K.O. un personnage adverse aléatoire"],
+  [
+    /\bKOs?\s+a\s+random\s+character\s+on\s+the\s+opponent's\s+side\s+of\s+the\s+field/gi,
+    "Met K.O. un personnage adverse aléatoire",
+  ],
   [/\bKOs?\s+all\s+/gi, "Met K.O. tous les "],
   [/\bKOs?\s+/gi, "Met K.O. "],
   [/\bkilled\s+by\s+this\s+effect/gi, "éliminé par cet effet"],
   [/\bKills?\s+all\s+(?:units?|characters?)/gi, "Détruit toutes les unités sur le terrain"],
   [/\bDestroys?\s+all\s+(?:units?|characters?)/gi, "Détruit toutes les unités sur le terrain"],
-  [/\b(?:Kills?|Destroys?)\s+(?:an|one)\s+enemy\s+(?:unit|character)/gi, "Détruit une unité ennemie"],
-  [/\bReturns?\s+(?:an|one)\s+enemy\s+(?:unit|character)\s+to\s+(?:the\s+)?(?:opponent's\s+)?hand/gi, "Renvoie une unité ennemie dans la main adverse"],
-  [/\bReturns?\s+(?:an|one)\s+enemy\s+(?:unit|character)\s+to\s+(?:the\s+)?(?:opponent's\s+)?deck/gi, "Renvoie une unité ennemie dans le deck adverse"],
-  [/\bReturns?\s+(\d+)\s+cards?\s+from\s+your\s+graveyard/gi, "Récupère $1 carte(s) depuis ton cimetière"],
+  [
+    /\b(?:Kills?|Destroys?)\s+(?:an|one)\s+enemy\s+(?:unit|character)/gi,
+    "Détruit une unité ennemie",
+  ],
+  [
+    /\bReturns?\s+(?:an|one)\s+enemy\s+(?:unit|character)\s+to\s+(?:the\s+)?(?:opponent's\s+)?hand/gi,
+    "Renvoie une unité ennemie dans la main adverse",
+  ],
+  [
+    /\bReturns?\s+(?:an|one)\s+enemy\s+(?:unit|character)\s+to\s+(?:the\s+)?(?:opponent's\s+)?deck/gi,
+    "Renvoie une unité ennemie dans le deck adverse",
+  ],
+  [
+    /\bReturns?\s+(\d+)\s+cards?\s+from\s+your\s+graveyard/gi,
+    "Récupère $1 carte(s) depuis ton cimetière",
+  ],
   [/\bReturns?\s+to\s+(?:your|the)\s+hand/gi, "Renvoie en main"],
   [/\bReturns?\s+to\s+(?:your|the)\s+deck/gi, "Renvoie dans le deck"],
-  [/\bCauses?\s+(\d+)\s+SP\s+characters?\s+with\s+a?\s*cost\s+of\s+(\d+)\s+or\s+less\s+to\s+appear\s+from\s+your\s+SP\s+deck/gi, "Fait apparaître $1 personnage SP (coût $2 ou moins) depuis ton deck SP"],
-  [/\bCauses?\s+([\w\s,'-]+?)\s+to\s+randomly\s+appear\s+from\s+your\s+hand/gi, "Fait apparaître aléatoirement $1 depuis ta main"],
-  [/\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear\s+from\s+your\s+SP\s+deck/gi, "Fait apparaître $1 depuis ton deck SP"],
-  [/\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear\s+from\s+your\s+deck/gi, "Fait apparaître $1 depuis ton deck"],
-  [/\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear\s+from\s+your\s+hand/gi, "Fait apparaître $1 depuis ta main"],
+  [
+    /\bCauses?\s+(\d+)\s+SP\s+characters?\s+with\s+a?\s*cost\s+of\s+(\d+)\s+or\s+less\s+to\s+appear\s+from\s+your\s+SP\s+deck/gi,
+    "Fait apparaître $1 personnage SP (coût $2 ou moins) depuis ton deck SP",
+  ],
+  [
+    /\bCauses?\s+([\w\s,'-]+?)\s+to\s+randomly\s+appear\s+from\s+your\s+hand/gi,
+    "Fait apparaître aléatoirement $1 depuis ta main",
+  ],
+  [
+    /\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear\s+from\s+your\s+SP\s+deck/gi,
+    "Fait apparaître $1 depuis ton deck SP",
+  ],
+  [
+    /\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear\s+from\s+your\s+deck/gi,
+    "Fait apparaître $1 depuis ton deck",
+  ],
+  [
+    /\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear\s+from\s+your\s+hand/gi,
+    "Fait apparaître $1 depuis ta main",
+  ],
   [/\bCauses?\s+([\w\s,'-]+?)\s+to\s+appear/gi, "Fait apparaître $1"],
-  [/\bYou\s+must\s+have\s+([\w\s-]+?)\s+on\s+your\s+side\s+of\s+the\s+field\s+to\s+use\s+this\s+card/gi, "Nécessite $1 sur ton terrain pour utiliser cette carte"],
-  [/\bTakes?\s+control\s+of\s+(\d+)\s+characters?\s+on\s+your\s+opponent'?s?\s+side\s+of\s+the\s+field\s+and\s+gives?\s+them\b/gi, "Prend le contrôle de $1 personnage adverse et lui confère"],
-  [/\bwith\s+cost\s+equal\s+to\s+or\s+less,?\s+than\s+the\s+highest\s+cost\s+enemy\s+unit/gi, "d'un coût inférieur ou égal à l'unité ennemie au coût le plus élevé"],
+  [
+    /\bYou\s+must\s+have\s+([\w\s-]+?)\s+on\s+your\s+side\s+of\s+the\s+field\s+to\s+use\s+this\s+card/gi,
+    "Nécessite $1 sur ton terrain pour utiliser cette carte",
+  ],
+  [
+    /\bTakes?\s+control\s+of\s+(\d+)\s+characters?\s+on\s+your\s+opponent'?s?\s+side\s+of\s+the\s+field\s+and\s+gives?\s+them\b/gi,
+    "Prend le contrôle de $1 personnage adverse et lui confère",
+  ],
+  [
+    /\bwith\s+cost\s+equal\s+to\s+or\s+less,?\s+than\s+the\s+highest\s+cost\s+enemy\s+unit/gi,
+    "d'un coût inférieur ou égal à l'unité ennemie au coût le plus élevé",
+  ],
   [/\bthat\s+costs?\s+(\d+)\s+or\s+less/gi, "d'un coût de $1 ou moins"],
   [/\bthat\s+costs?\s+(\d+)\s+or\s+(?:more|higher)/gi, "d'un coût de $1 ou plus"],
   [/\bIf\s+it's\s+a\s+([\w\s-]+?)\s+unit/gi, "Si c'est une unité $1"],
@@ -198,7 +348,10 @@ const EFFECT_REPLACEMENTS: readonly [RegExp, string][] = [
   [/\bSummons?\s+a\s+Special\s+Character/gi, "Invoque un personnage Spécial (SP)"],
   [/\bSummons?\s+(\d+)\s+Friendly\s+/gi, "Invoque $1 allié "],
   [/\bSummons?\b/gi, "Invoque"],
-  [/\bSelect\s+one\s+character\s+on\s+your\s+side\s+of\s+the\s+field\s+and\s+one\s+on\s+the\s+opponent's\s+side/gi, "Choisis un personnage sur ton terrain et un sur le terrain adverse"],
+  [
+    /\bSelect\s+one\s+character\s+on\s+your\s+side\s+of\s+the\s+field\s+and\s+one\s+on\s+the\s+opponent's\s+side/gi,
+    "Choisis un personnage sur ton terrain et un sur le terrain adverse",
+  ],
   [/\bSelect\s+one\s+/gi, "Choisis un(e) "],
   [/\bSelect\s+(\d+)\s+/gi, "Choisis $1 "],
   [/\bUnable\s+to\s+attack\s+Leader\b/gi, "Ne peut pas attaquer le Leader"],
@@ -207,8 +360,14 @@ const EFFECT_REPLACEMENTS: readonly [RegExp, string][] = [
   [/\bCannot\s+attack\b/gi, "Ne peut pas attaquer"],
 
   // Conditions, cost clauses & connectors
-  [/\bif\s+your\s+energy\s+limit\s+is\s+(\d+)\s+or\s+(?:higher|more)/gi, "si ta limite d'Énergie est d'au moins $1"],
-  [/\bif\s+this\s+is\s+the\s+only\s+character\s+on\s+your\s+side\s+of\s+the\s+field/gi, "si c'est le seul personnage sur ton terrain"],
+  [
+    /\bif\s+your\s+energy\s+limit\s+is\s+(\d+)\s+or\s+(?:higher|more)/gi,
+    "si ta limite d'Énergie est d'au moins $1",
+  ],
+  [
+    /\bif\s+this\s+is\s+the\s+only\s+character\s+on\s+your\s+side\s+of\s+the\s+field/gi,
+    "si c'est le seul personnage sur ton terrain",
+  ],
   [/\bif\s+there\s+is\s+(?:a|one)\s+/gi, "s'il y a un(e) "],
   [/\bif\s+there\s+are\s+/gi, "s'il y a "],
   [/\bwhen\s+it\s+has\s+taken\s+damage/gi, "après avoir subi des dégâts"],
@@ -223,14 +382,20 @@ const EFFECT_REPLACEMENTS: readonly [RegExp, string][] = [
   [/\bGives?\s+you\b/gi, "Confère"],
   [/\bGives?\b/gi, "Donne"],
   [/\bGains?\b/gi, "Obtient"],
-  [/\bwhenever\s+(?:this|it)\s+takes\s+(?:DMG|damage)\b/gi, "à chaque fois qu'elle subit des dégâts"],
+  [
+    /\bwhenever\s+(?:this|it)\s+takes\s+(?:DMG|damage)\b/gi,
+    "à chaque fois qu'elle subit des dégâts",
+  ],
   [/\bwhen\s+(?:this|it)\s+takes\s+(?:DMG|damage)\b/gi, "lorsqu'elle subit des dégâts"],
   [/\bwhen\s+(?:this|it)\s+is\s+defeated\b/gi, "lorsqu'elle est vaincue"],
   [/\bwhen\s+(?:this|it)\s+attacks\b/gi, "lorsqu'elle attaque"],
   [/\bwhen\s+it's\s+your\s+turn\b/gi, "pendant ton tour"],
   [/\bon\s+your\s+turn\b/gi, "pendant ton tour"],
   [/\bon\s+(?:the\s+)?opponent's\s+turn\b/gi, "pendant le tour adverse"],
-  [/\bon\s+(?:the\s+|your\s+)?opponent'?s?\s+side\s+of\s+the\s+field\b/gi, "sur le terrain adverse"],
+  [
+    /\bon\s+(?:the\s+|your\s+)?opponent'?s?\s+side\s+of\s+the\s+field\b/gi,
+    "sur le terrain adverse",
+  ],
   [/\bon\s+the\s+opponent's\s+side\b/gi, "côté adverse"],
   [/\bis\s+on\s+the\s+enemy\s+field\b/gi, "est sur le terrain adverse"],
   [/\bon\s+the\s+enemy\s+field\b/gi, "sur le terrain adverse"],
@@ -396,7 +561,12 @@ export function extractSymbolPills(requirements: string): SymbolRequirementPill[
 /** Returns the colored symbol pill required to summon a Special (SP) card onto the battlefield. */
 export function getSpSummonPills(card: CwCard): SymbolRequirementPill[] {
   if (card.type !== "Special") return [];
-  if (card.icon === "Blue" || card.icon === "Purple" || card.icon === "Green" || card.icon === "Yellow") {
+  if (
+    card.icon === "Blue" ||
+    card.icon === "Purple" ||
+    card.icon === "Green" ||
+    card.icon === "Yellow"
+  ) {
     return [{ color: card.icon, mode: "sp" }];
   }
   return [];

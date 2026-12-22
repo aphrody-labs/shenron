@@ -70,14 +70,7 @@ export interface PackDefinition {
   setFilter: string[] | null;
   spFocus?: boolean;
   /** Optional thematic pool filter for specialized boosters (Saiyans, Villains, Events, God Pack). */
-  themeFilter?:
-    | "saiyan"
-    | "villains"
-    | "events"
-    | "god_pack"
-    | "namek"
-    | "fusion"
-    | "androids";
+  themeFilter?: "saiyan" | "villains" | "events" | "god_pack" | "namek" | "fusion" | "androids";
   cardsPerPack: number;
   basePrice: number;
   minPrice: number;

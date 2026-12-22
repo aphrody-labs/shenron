@@ -60,7 +60,9 @@ export function CwPvpLobbyAndMatch({
   const locale = useLocale();
   const [pvpSubTab, setPvpSubTab] = useState<"arena" | "tournament" | "leaderboard">("arena");
   const [room, setRoom] = useState<PvpRoomView | null>(null);
-  const [joinCodeInput, setJoinCodeInput] = useState(initialInviteCode ?? initialSpectateCode ?? "");
+  const [joinCodeInput, setJoinCodeInput] = useState(
+    initialInviteCode ?? initialSpectateCode ?? "",
+  );
   const [busy, setBusy] = useState(false);
 
   // Room creation options
