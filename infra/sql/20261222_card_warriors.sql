@@ -112,6 +112,8 @@ CREATE INDEX IF NOT EXISTS cw_trades_recipient_idx ON public.card_warriors_trade
 
 CREATE TABLE IF NOT EXISTS public.card_warriors_rooms (
   code TEXT PRIMARY KEY,
+  match_mode TEXT NOT NULL DEFAULT 'private',
+  prep_deadline_at TIMESTAMP(3),
   host_id TEXT NOT NULL,
   host_name TEXT NOT NULL,
   host_avatar TEXT,
@@ -243,3 +245,18 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_card_overrides (
   updated_by TEXT,
   updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_matchmaking_queue (
+  user_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  avatar TEXT,
+  mode TEXT NOT NULL DEFAULT 'ranked',
+  deck_id TEXT NOT NULL,
+  deck_name TEXT NOT NULL,
+  rank_points INTEGER NOT NULL DEFAULT 1000,
+  matched_room_code TEXT,
+  joined_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS cw_mm_queue_mode_idx
+  ON public.card_warriors_matchmaking_queue (mode, matched_room_code, updated_at DESC);

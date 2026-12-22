@@ -17338,15 +17338,15 @@
     "dragDropHint": "Astuce : glisse-dépose tes cartes sur le terrain ou sur une cible !",
     "dropSlotLabel": "Déposer ici",
     "tutorial": {
-      "tutWaitOpp": "L'adversaire joue son tour... Observe son énergie et ses unités : c'est bientôt à toi !",
-      "tutStep1Deploy": "Étape 1 : Glisse une carte brillante de ta main sur un emplacement (#1 à #5), ou clique la carte puis l'emplacement de ton choix, pour la déployer !",
-      "tutStepMoreCards": "Tu as encore de l'énergie ! Déploie une autre carte ou clique sur « Fin Tour » pour stocker le surplus dans la Banque verte.",
-      "tutStepEndTurn": "Étape 2 : Les nouvelles unités se reposent 1 tour (sauf Vif). Clique sur « Fin Tour » — toute énergie non dépensée va dans ta Banque !",
-      "tutStepGuard": "Étape 3 : Un ennemi avec Garde bloque le passage ! Glisse ton unité brillante directement sur lui pour l'éliminer.",
-      "tutStepAttack": "Étape 3 : Ton guerrier est prêt ! Glisse-le sur une carte ennemie, ou sur le portrait adverse en haut pour frapper directement !",
-      "tutStepSp": "Étape 4 : Une carte SP brille en bas à droite ! Glisse-la sur ton terrain pour déclencher une Invocation Spéciale !",
-      "tutStepBank": "Étape 4 : Ta Banque d'Énergie verte est chargée ! Clique dessus (1 fois par combat) pour libérer un boost d'énergie massif.",
-      "tutStepPickTarget": "Effet d'apparition : c'est toi qui choisis la cible ! Clique sur un personnage adverse qui pulse en rouge pour lui infliger l'effet."
+      "tutWaitOpp": "Tour adverse — observe ses cartes, c'est bientôt à toi !",
+      "tutStep1Deploy": "1. Glisse la carte verte de ta main sur un emplacement vide (ou clique la carte puis la case).",
+      "tutStepMoreCards": "Il te reste de l'énergie ! Pose une autre carte ou passe ton tour.",
+      "tutStepEndTurn": "2. Clique sur « Fin Tour » : ton énergie restante sera gardée dans ta Banque verte.",
+      "tutStepGuard": "3. Ce guerrier a Garde ! Glisse ton unité prête dessus pour ouvrir la voie.",
+      "tutStepAttack": "3. Glisse ton guerrier prêt sur un ennemi, ou en haut sur l'adversaire pour frapper ses PV !",
+      "tutStepSp": "4. Ta carte SP brille en bas à droite : glisse-la sur le terrain pour l'invoquer !",
+      "tutStepBank": "4. Clique sur ta Banque verte pour libérer ton énergie stockée !",
+      "tutStepPickTarget": "Effet actif : clique sur une carte ennemie qui pulse en rouge."
     },
     "hudTimerSeconds": "{seconds}s",
     "btnClaimTimeoutWin": "Réclamer victoire (AFK / Ragequit)",
@@ -18373,6 +18373,53 @@
       "instantLose": "Défaite instantanée",
       "errFailed": "Action de test admin refusée.",
       "soloNoRewardToast": "Partie de test admin terminée : aucune récompense créditée."
-    }
+    },
+    "tutChecklist": {
+      "deploy": "Poser",
+      "attack": "Attaquer",
+      "sp": "SP",
+      "bank": "Banque",
+      "end": "Fin tour"
+    },
+    "tutPointer": {
+      "playCard": "Joue ici",
+      "placeHere": "Pose ici",
+      "attack": "Attaque",
+      "spSummon": "Invoque SP",
+      "endTurn": "Fin tour"
+    },
+    "pvpMatchMode": {
+      "ranked": "Classé",
+      "casual": "Amical",
+      "private": "Salon privé"
+    },
+    "pvpHeroKicker": "Tenkaichi Budokai en ligne",
+    "pvpHeroTitle": "Arène PvP Card Warriors",
+    "pvpHeroSubtitle": "Choisis ton deck avant le duel, affronte un joueur en Classé ou en Amical, et prépare-toi en 30 secondes dès qu'un adversaire est trouvé.",
+    "pvpDeckSelectTitle": "1. Choisis ton deck avant le matchmaking",
+    "pvpDeckValidBadge": "Deck valide",
+    "pvpDeckInvalidBadge": "Deck incomplet",
+    "pvpDeckExclusiveWarn": "Cartes exclusives (Amical / privé uniquement)",
+    "pvpTabPrivate": "Salons privés, codes d'invitation et paris",
+    "mmRankedTitle": "Matchmaking Classé",
+    "mmRankedDesc": "Affronte un joueur de niveau proche pour grimper au classement ELO. Cartes officielles uniquement.",
+    "mmRankedBtn": "Rechercher (Classé)",
+    "mmCasualTitle": "Matchmaking Amical",
+    "mmCasualDesc": "Duels rapides sans perte de points ELO ni impact sur le classement. Cartes exclusives autorisées.",
+    "mmCasualBtn": "Rechercher (Amical)",
+    "mmQueueCount": "{count, plural, =0 {0 en file} =1 {1 en file} other {# en file}}",
+    "mmSearchingTitle": "Recherche d'un adversaire…",
+    "mmSearchingDesc": "Le Dragon Radar analyse l'arène. Tu seras transféré automatiquement dès le duel trouvé.",
+    "mmElapsed": "Temps écoulé : {seconds}s",
+    "mmCancelBtn": "Annuler la recherche",
+    "mmMatchFoundToast": "Adversaire trouvé ! Prépare-toi avant la fin du compte à rebours.",
+    "mmExclusiveBlockedToast": "Les cartes exclusives sont interdites en Classé. Choisis un deck standard ou lance un match Amical.",
+    "mmInvalidDeckToast": "Sélectionne un deck complet et valide (25 cartes) avant de lancer le matchmaking.",
+    "prepCountdownLabel": "Préparation",
+    "prepAutoStartHint": "Le duel démarre automatiquement à zéro (ou dès que les deux joueurs sont prêts).",
+    "prepSecondsValue": "{seconds}s",
+    "pvpVsBadge": "VS",
+    "pvpDeckCountLabel": "{main}/{mainMax} · SP {sp}/{spMax}",
+    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}"
   }
 }

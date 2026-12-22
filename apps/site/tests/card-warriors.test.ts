@@ -848,4 +848,56 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     expect(getCraftCost(5)).toBe(DEFAULT_GAME_SETTINGS.economy.craftCost[5]);
     applyGameSettingsRuntime(DEFAULT_GAME_SETTINGS);
   });
+
+  it("prevents card #3073 No Problem from infinitely recovering itself from graveyard", () => {
+    const baseDeck = buildAiDeck("normal");
+    const spCardId = [...CARD_BY_ID.values()].find((c) => c.type === "Special")!.id;
+    const state = createBattleState({
+      id: "test-3073-loop",
+      startingHp: 30000,
+      p0: {
+        userId: "u0",
+        username: "P0",
+        avatar: null,
+        mainCards: baseDeck.mainCards,
+        spCards: baseDeck.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "u1",
+        username: "AI",
+        avatar: null,
+        mainCards: baseDeck.mainCards,
+        spCards: baseDeck.spCards,
+        sleeve: "0000",
+      },
+    });
+    state.activePlayer = 1;
+    state.players[1].hand = [3073];
+    state.players[1].graveyard = [];
+    state.players[1].energy = 2;
+
+    // AI must refuse to play #3073 when graveyard has no SP card.
+    const aiNoTarget = chooseNextAiAction(state, "hard");
+    expect(aiNoTarget.type).not.toBe("play_hand");
+
+    // Direct cast with empty graveyard must keep #3073 in graveyard and NOT bounce it to hand.
+    const afterEmpty = applyBattleAction(state, 1, { type: "play_hand", handIndex: 0 });
+    expect(afterEmpty.ok).toBe(true);
+    if (afterEmpty.ok) {
+      expect(afterEmpty.state.players[1].hand.includes(3073)).toBe(false);
+      expect(afterEmpty.state.players[1].graveyard).toContain(3073);
+    }
+
+    // With an SP card in graveyard, #3073 returns the SP card to spDeck (never hand) and stays in graveyard.
+    state.players[1].graveyard = [spCardId];
+    state.players[1].spDeck = [];
+    const afterSp = applyBattleAction(state, 1, { type: "play_hand", handIndex: 0 });
+    expect(afterSp.ok).toBe(true);
+    if (afterSp.ok) {
+      expect(afterSp.state.players[1].spDeck).toEqual([spCardId]);
+      expect(afterSp.state.players[1].hand).toEqual([]);
+      expect(afterSp.state.players[1].graveyard).toEqual([3073]);
+    }
+  });
 });

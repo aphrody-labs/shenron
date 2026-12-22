@@ -184,6 +184,7 @@ export function CardWarriorsClient() {
   const [soloRecorded, setSoloRecorded] = useState(false);
   const soloTokenRef = useRef<string | null>(null);
   const soloCheatedRef = useRef(false);
+  const aiTurnActionsRef = useRef<{ turn: number; count: number }>({ turn: 0, count: 0 });
 
   const notify = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -278,13 +279,51 @@ export function CardWarriorsClient() {
     activeTrainingTier?.aiDifficulty ?? activeLevel?.aiDifficulty ?? "easy";
 
   useEffect(() => {
-    if (!soloBattle || soloBattle.phase !== "main" || soloBattle.activePlayer !== 1) return;
+    if (!soloBattle || soloBattle.phase !== "main" || soloBattle.activePlayer !== 1) {
+      if (soloBattle && soloBattle.activePlayer === 0) {
+        aiTurnActionsRef.current = { turn: soloBattle.turn, count: 0 };
+      }
+      return;
+    }
     const delayMs =
       activeAiDifficulty === "goku_eogt" || activeAiDifficulty === "majin_buu" ? 560 : 680;
     const timer = setTimeout(() => {
-      const nextAct = chooseNextAiAction(soloBattle, activeAiDifficulty);
-      const res = applyBattleAction(soloBattle, 1, nextAct);
-      if (res.ok) setSoloBattle(res.state);
+      // Anti-loop safety brake: never let AI fire infinite actions/SFX in a single turn
+      if (aiTurnActionsRef.current.turn !== soloBattle.turn) {
+        aiTurnActionsRef.current = { turn: soloBattle.turn, count: 0 };
+      }
+      aiTurnActionsRef.current.count += 1;
+      const candidate =
+        aiTurnActionsRef.current.count > 20
+          ? ({ type: "end_turn" } as BattleAction)
+          : chooseNextAiAction(soloBattle, activeAiDifficulty);
+      const res = applyBattleAction(soloBattle, 1, candidate);
+      if (res.ok) {
+        setSoloBattle(res.state);
+        return;
+      }
+      // Anti-freeze fallback: if an action fails on the AI's turn, clear stale target or end turn
+      if (soloBattle.pendingTarget?.validTargetIds[0]) {
+        const fixTarget = applyBattleAction(soloBattle, 1, {
+          type: "select_effect_target",
+          targetInstanceId: soloBattle.pendingTarget.validTargetIds[0],
+        });
+        if (fixTarget.ok) {
+          setSoloBattle(fixTarget.state);
+          return;
+        }
+      }
+      const forcedEnd = applyBattleAction(soloBattle, 1, { type: "end_turn" });
+      if (forcedEnd.ok) {
+        setSoloBattle(forcedEnd.state);
+      } else {
+        setSoloBattle({
+          ...soloBattle,
+          pendingTarget: null,
+          pendingTargetQueue: [],
+          activePlayer: 0,
+        });
+      }
     }, delayMs);
     return () => clearTimeout(timer);
   }, [soloBattle, activeAiDifficulty]);

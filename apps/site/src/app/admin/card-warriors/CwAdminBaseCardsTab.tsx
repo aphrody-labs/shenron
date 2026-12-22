@@ -60,6 +60,7 @@ export function CwAdminBaseCardsTab({
   const [onlyModified, setOnlyModified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [localMsg, setLocalMsg] = useState<{ msg: string; isError?: boolean } | null>(null);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("");
@@ -238,15 +239,28 @@ export function CwAdminBaseCardsTab({
         ok: boolean;
         error?: string;
       };
-      if (!data.ok) {
-        onFeedback({
+      if (!res.ok || !data.ok) {
+        const fb = {
           msg: `${t("adminBaseCards.errSave")}${data.error ? ` (${data.error})` : ""}`,
           isError: true,
-        });
+        };
+        setLocalMsg(fb);
+        onFeedback(fb);
         return;
       }
       await reloadOverrides();
-      onFeedback({ msg: t("adminBaseCards.savedToast", { id: editingId }) });
+      const okFb = {
+        msg: `${t("adminBaseCards.savedToast", { id: editingId })} — ${t(`rarity.${rarity}`)}`,
+      };
+      setLocalMsg(okFb);
+      onFeedback(okFb);
+    } catch (err) {
+      const fb = {
+        msg: `${t("adminBaseCards.errSave")} (${err instanceof Error ? err.message : "network_error"})`,
+        isError: true,
+      };
+      setLocalMsg(fb);
+      onFeedback(fb);
     } finally {
       setBusy(false);
     }
@@ -780,6 +794,18 @@ export function CwAdminBaseCardsTab({
               placeholder={t("adminCardFieldNotePlaceholder")}
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
             />
+
+            {localMsg && (
+              <div
+                className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                  localMsg.isError
+                    ? "border-destructive/50 bg-destructive/10 text-destructive"
+                    : "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                }`}
+              >
+                {localMsg.msg}
+              </div>
+            )}
 
             <button
               type="submit"

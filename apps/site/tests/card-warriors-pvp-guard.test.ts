@@ -137,7 +137,9 @@ describe("Card Warriors PvP anti-cheat guard", () => {
     expect(wrongUser.ok).toBe(false);
     if (!wrongUser.ok) expect(wrongUser.error).toBe("solo_token_user_mismatch");
 
-    const tampered = `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`;
+    // Flip the penultimate char (the final base64url char of a 32-byte HMAC carries 2 ignored pad bits).
+    const idx = token.length - 2;
+    const tampered = `${token.slice(0, idx)}${token[idx] === "A" ? "B" : "A"}${token.slice(idx + 1)}`;
     const badSig = await verifySoloToken(tampered, secret, { uid: "u:p1", now });
     expect(badSig.ok).toBe(false);
 

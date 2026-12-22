@@ -1961,6 +1961,8 @@ export const cardWarriorsRooms = pgTable(
   "card_warriors_rooms",
   {
     code: text("code").primaryKey(),
+    matchMode: text("match_mode").notNull().default("private"),
+    prepDeadlineAt: timestamp("prep_deadline_at", { precision: 3, mode: "date" }),
     hostId: text("host_id").notNull(),
     hostName: text("host_name").notNull(),
     hostAvatar: text("host_avatar"),
@@ -2129,3 +2131,24 @@ export const cardWarriorsCardOverrides = pgTable("card_warriors_card_overrides",
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
 });
+
+export const cardWarriorsMatchmakingQueue = pgTable(
+  "card_warriors_matchmaking_queue",
+  {
+    userId: text("user_id").primaryKey(),
+    username: text("username").notNull(),
+    avatar: text("avatar"),
+    mode: text("mode").notNull().default("ranked"),
+    deckId: text("deck_id").notNull(),
+    deckName: text("deck_name").notNull(),
+    rankPoints: integer("rank_points").notNull().default(1000),
+    matchedRoomCode: text("matched_room_code"),
+    joinedAt: timestamp("joined_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_mm_queue_mode_idx").on(t.mode, t.matchedRoomCode, t.updatedAt)],
+);

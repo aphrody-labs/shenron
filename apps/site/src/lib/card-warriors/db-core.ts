@@ -363,6 +363,25 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0
     `);
+    await db.execute(sql`
+      ALTER TABLE public.card_warriors_rooms
+        ADD COLUMN IF NOT EXISTS match_mode TEXT NOT NULL DEFAULT 'private',
+        ADD COLUMN IF NOT EXISTS prep_deadline_at TIMESTAMP(3)
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_matchmaking_queue (
+        user_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        avatar TEXT,
+        mode TEXT NOT NULL DEFAULT 'ranked',
+        deck_id TEXT NOT NULL,
+        deck_name TEXT NOT NULL,
+        rank_points INTEGER NOT NULL DEFAULT 1000,
+        matched_room_code TEXT,
+        joined_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
     // One-time backfill: strictly recount player-vs-player wins/losses from finished PvP rooms
     const backfillRes = await db.execute(sql`
       INSERT INTO public.card_warriors_settings (key, value, updated_by)

@@ -1,6 +1,89 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* PvP Arena Turn Countdown Ring, Anti-AFK Badges & Disconnect Indicators */
+/* PvP Arena Visual Upgrade, Ranked/Casual Matchmaking, Prep Countdown & Interactive Tutorial */
 
+/* --- In-Battle Interactive Tutorial Coach & Floating Pointers --- */
+.cw-tut-coach-bar {
+  position: relative;
+  border-radius: 1rem;
+  border: 2.5px solid #bef264;
+  background:
+    radial-gradient(circle at 0% 50%, rgba(190, 242, 100, 0.22), transparent 46%),
+    linear-gradient(125deg, rgba(15, 23, 42, 0.96) 0%, rgba(12, 30, 24, 0.96) 100%);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(190, 242, 100, 0.24);
+}
+
+.cw-tut-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.8);
+  padding: 0.2rem 0.55rem;
+  font-size: 10px;
+  font-weight: 900;
+  color: #cbd5e1;
+  transition: all 180ms ease;
+}
+
+.cw-tut-step-pill-active {
+  border-color: #0c0c12;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  color: #0c0c12;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+}
+
+.cw-tut-step-pill-done {
+  border-color: rgba(132, 204, 22, 0.7);
+  background: rgba(77, 124, 15, 0.35);
+  color: #d9f99d;
+}
+
+.cw-tut-pointer {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 2px solid #0c0c12;
+  background: linear-gradient(180deg, #d9f99d 0%, #84cc16 100%);
+  padding: 0.12rem 0.5rem;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0a1705;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  animation: cwTutBob 0.9s ease-in-out infinite;
+}
+
+.cw-tut-pointer::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #0c0c12;
+}
+
+@keyframes cwTutBob {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -6px);
+  }
+}
+
+/* --- PvP Turn Countdown Ring, AFK Badges & Disconnect Banner --- */
 .cw-turn-ring-wrap {
   position: relative;
   display: inline-flex;
@@ -92,6 +175,140 @@
   color: #fef3c7;
 }
 
+/* --- Enhanced Tenkaichi PvP Arena Lobby & Matchmaking Radar --- */
+.cw-pvp-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 2.5px solid rgba(251, 191, 36, 0.65);
+  background:
+    radial-gradient(circle at 18% 50%, rgba(244, 63, 94, 0.25) 0%, transparent 45%),
+    radial-gradient(circle at 82% 50%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
+    linear-gradient(135deg, #0d1224 0%, #19132e 50%, #0b162d 100%);
+  box-shadow:
+    0 20px 46px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.cw-mm-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.15rem;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(11, 16, 30, 0.92);
+  padding: 1.2rem;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cw-mm-card-ranked {
+  border-color: rgba(251, 191, 36, 0.62);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(244, 63, 94, 0.25), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(251, 191, 36, 0.18), transparent 55%),
+    linear-gradient(155deg, rgba(24, 14, 24, 0.96), rgba(10, 14, 26, 0.98));
+}
+
+.cw-mm-card-casual {
+  border-color: rgba(56, 189, 248, 0.58);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.22), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(52, 211, 153, 0.18), transparent 55%),
+    linear-gradient(155deg, rgba(11, 22, 38, 0.96), rgba(9, 13, 24, 0.98));
+}
+
+.cw-mm-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+}
+
+.cw-mm-radar {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 9999px;
+  border: 2.5px solid #4ade80;
+  background: radial-gradient(circle, rgba(22, 101, 52, 0.5) 0%, rgba(5, 22, 12, 0.95) 75%);
+  box-shadow:
+    0 0 24px rgba(74, 222, 128, 0.45),
+    inset 0 0 18px rgba(74, 222, 128, 0.25);
+  overflow: hidden;
+}
+
+.cw-mm-radar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(74, 222, 128, 0.55) 0deg 55deg,
+    transparent 55deg 360deg
+  );
+  animation: cwRadarSweep 1.7s linear infinite;
+}
+
+.cw-mm-radar::after {
+  content: "";
+  position: absolute;
+  inset: 20px;
+  border-radius: 9999px;
+  border: 1px dashed rgba(134, 239, 172, 0.55);
+}
+
+.cw-prep-countdown-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.96) 60%, rgba(2, 6, 23, 0.98) 100%);
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
+}
+
+.cw-pvp-vs-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 1.1rem;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(
+    90deg,
+    rgba(14, 116, 144, 0.3) 0%,
+    rgba(15, 23, 42, 0.94) 42%,
+    rgba(15, 23, 42, 0.94) 58%,
+    rgba(190, 18, 60, 0.3) 100%
+  );
+  padding: 0.85rem 1rem;
+}
+
+.cw-pvp-vs-badge {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2.5px solid #0c0c12;
+  background: linear-gradient(180deg, #fef08a 0%, #f97316 100%);
+  color: #0c0c12;
+  font-weight: 900;
+  font-size: 14px;
+  box-shadow: 0 0 18px rgba(249, 115, 22, 0.55);
+}
+
+.cw-pvp-chat-shell {
+  border-radius: 1.1rem;
+  border: 2px solid rgba(56, 189, 248, 0.32);
+  background: linear-gradient(180deg, rgba(12, 18, 32, 0.96) 0%, rgba(7, 10, 20, 0.98) 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
 @keyframes cw-timer-pulse {
   0%,
   100% {
@@ -102,8 +319,19 @@
   }
 }
 
+@keyframes cwRadarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cw-turn-ring-wrap.cw-turn-ring-urgent {
+  .cw-turn-ring-wrap.cw-turn-ring-urgent,
+  .cw-tut-pointer,
+  .cw-mm-radar::before {
     animation: none;
   }
 }

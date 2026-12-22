@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
-import { CARD_BY_ID } from "@/lib/card-warriors/catalog";
+import {
+  CARD_BY_ID,
+  deckHasExclusiveCards,
+  MAIN_DECK_SIZE,
+  MAX_SP_DECK_SIZE,
+  validateDeck,
+} from "@/lib/card-warriors/catalog";
 import type {
   AdminCheatCommand,
   BattleAction,
   CwDeck,
   LeaderboardEntry,
+  MatchmakingStatus,
   OwnedCardRecord,
   PvpRoomView,
   TenkaichiTournamentView,
@@ -93,6 +100,45 @@ export function CwPvpLobbyAndMatch({
   const [reportedMsgId, setReportedMsgId] = useState<string | undefined>(undefined);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
+  // Matchmaking state (Ranked / Casual) + prep countdown clock tick
+  const [mmStatus, setMmStatus] = useState<MatchmakingStatus>({
+    queued: false,
+    mode: null,
+    deckId: null,
+    joinedAt: null,
+    matchedRoomCode: null,
+    counts: { ranked: 0, casual: 0 },
+  });
+  const [mmBusy, setMmBusy] = useState(false);
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  const serverOffsetRef = useRef(0);
+
+  const ownedMap = useMemo(
+    () => new Map<number, number>(inventory.map((c) => [c.cardId, c.quantity])),
+    [inventory],
+  );
+  const deckChecks = useMemo(() => {
+    const map = new Map<string, { valid: boolean; hasExclusive: boolean }>();
+    for (const d of decks) {
+      map.set(d.id, {
+        valid: validateDeck(d.mainCards, d.spCards, ownedMap).valid,
+        hasExclusive: deckHasExclusiveCards(d.mainCards, d.spCards),
+      });
+    }
+    return map;
+  }, [decks, ownedMap]);
+  const selectedDeck = decks.find((d) => d.id === selectedDeckId) ?? decks[0] ?? null;
+  const selectedDeckCheck = selectedDeck
+    ? (deckChecks.get(selectedDeck.id) ?? { valid: false, hasExclusive: false })
+    : { valid: false, hasExclusive: false };
+
+  // Keep selectedDeckId synced if decks load after mount
+  useEffect(() => {
+    if (!selectedDeckId && decks.length > 0) {
+      setSelectedDeckId(decks.find((d) => d.isActive)?.id ?? decks[0]!.id);
+    }
+  }, [decks, selectedDeckId]);
+
   const pollRoom = useCallback(async (code: string) => {
     try {
       const res = await fetch(`/api/card-warriors/rooms/${encodeURIComponent(code)}`, {
@@ -100,12 +146,127 @@ export function CwPvpLobbyAndMatch({
       });
       const data = (await res.json()) as { ok: boolean; room?: PvpRoomView };
       if (data.ok && data.room) {
+        if (data.room.serverNow) {
+          serverOffsetRef.current = Date.parse(data.room.serverNow) - Date.now();
+        }
         setRoom(data.room);
       }
     } catch {
       // ignore transient network hiccup
     }
   }, []);
+
+  const pollMatchmaking = useCallback(async () => {
+    try {
+      const res = await fetch("/api/card-warriors/matchmaking", { cache: "no-store" });
+      const data = (await res.json()) as { ok?: boolean } & Partial<MatchmakingStatus>;
+      if (!data.ok) return;
+      const next: MatchmakingStatus = {
+        queued: Boolean(data.queued),
+        mode: data.mode === "ranked" || data.mode === "casual" ? data.mode : null,
+        deckId: data.deckId ?? null,
+        joinedAt: data.joinedAt ?? null,
+        matchedRoomCode: data.matchedRoomCode ?? null,
+        counts: {
+          ranked: Number(data.counts?.ranked ?? 0),
+          casual: Number(data.counts?.casual ?? 0),
+        },
+      };
+      setMmStatus(next);
+      if (next.matchedRoomCode) {
+        cwAudio.playSpSummon();
+        onNotify(t("mmMatchFoundToast"));
+        await pollRoom(next.matchedRoomCode);
+      }
+    } catch {
+      // ignore transient network hiccup
+    }
+  }, [onNotify, pollRoom, t]);
+
+  // Poll matchmaking status & live queue counts while in lobby
+  useEffect(() => {
+    if (room) return;
+    void pollMatchmaking();
+    const intervalMs = mmStatus.queued ? 1200 : 8000;
+    const id = setInterval(() => {
+      void pollMatchmaking();
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [room, mmStatus.queued, pollMatchmaking]);
+
+  // Smooth tick for matchmaking elapsed seconds and 30s pre-match countdown ring
+  useEffect(() => {
+    const needTick = Boolean(
+      mmStatus.queued || (room?.status === "waiting" && room.prepDeadlineAt),
+    );
+    if (!needTick) return;
+    setClockNow(Date.now());
+    const id = setInterval(() => setClockNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [mmStatus.queued, room?.status, room?.prepDeadlineAt]);
+
+  const handleJoinMatchmaking = async (mode: "ranked" | "casual") => {
+    if (!authenticated) {
+      onNotify(t("errSignInRequired"), true);
+      return;
+    }
+    if (!selectedDeck || !selectedDeckCheck.valid) {
+      onNotify(t("mmInvalidDeckToast"), true);
+      return;
+    }
+    if (mode === "ranked" && selectedDeckCheck.hasExclusive) {
+      onNotify(t("mmExclusiveBlockedToast"), true);
+      return;
+    }
+    setMmBusy(true);
+    try {
+      cwAudio.playClick();
+      const res = await fetch("/api/card-warriors/matchmaking", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "join", mode, deckId: selectedDeck.id }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        status?: MatchmakingStatus;
+        error?: string;
+      };
+      if (!data.ok || !data.status) {
+        onNotify(
+          data.error === "ragequit_cooldown_active"
+            ? t("errRagequitCooldown")
+            : data.error === "exclusive_cards_not_allowed"
+              ? t("mmExclusiveBlockedToast")
+              : t("mmInvalidDeckToast"),
+          true,
+        );
+        return;
+      }
+      setMmStatus(data.status);
+      if (data.status.matchedRoomCode) {
+        cwAudio.playSpSummon();
+        onNotify(t("mmMatchFoundToast"));
+        await pollRoom(data.status.matchedRoomCode);
+      }
+    } finally {
+      setMmBusy(false);
+    }
+  };
+
+  const handleLeaveMatchmaking = async () => {
+    setMmBusy(true);
+    try {
+      const res = await fetch("/api/card-warriors/matchmaking", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "leave" }),
+      });
+      const data = (await res.json()) as { ok: boolean; status?: MatchmakingStatus };
+      if (data.ok && data.status) setMmStatus(data.status);
+    } finally {
+      setMmBusy(false);
+    }
+  };
 
   // Auto-join invite link code when present
   useEffect(() => {
@@ -465,6 +626,17 @@ export function CwPvpLobbyAndMatch({
             <span className="rounded-lg bg-amber-400 px-3 py-1 text-xs font-black text-slate-950">
               {room.code}
             </span>
+            <span
+              className={`rounded-lg px-2.5 py-1 text-[10px] font-black uppercase ${
+                room.matchMode === "ranked"
+                  ? "border border-amber-400/60 bg-amber-500/20 text-amber-200"
+                  : room.matchMode === "casual"
+                    ? "border border-sky-400/60 bg-sky-500/20 text-sky-200"
+                    : "border border-white/20 bg-white/10 text-slate-200"
+              }`}
+            >
+              {t(`pvpMatchMode.${room.matchMode}`)}
+            </span>
             <button
               type="button"
               onClick={handleCopyInvite}
@@ -510,151 +682,304 @@ export function CwPvpLobbyAndMatch({
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
           {/* Left: Pre-Match Wager Setup OR Live Battle Arena OR Trophy Picker */}
           <div>
-            {room.status === "waiting" && (
-              <div className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/90 p-5">
-                <h3 className="cw-comic-title text-2xl text-amber-300">{t("pvpPreMatchTitle")}</h3>
+            {room.status === "waiting" &&
+              (() => {
+                const prepMs = room.prepDeadlineAt
+                  ? Math.max(
+                      0,
+                      Date.parse(room.prepDeadlineAt) - (clockNow + serverOffsetRef.current),
+                    )
+                  : null;
+                const prepSec = prepMs !== null ? Math.ceil(prepMs / 1000) : null;
+                const prepPct = prepMs !== null ? Math.max(0, Math.min(1, prepMs / 30_000)) : 0;
+                const prepCircumference = 2 * Math.PI * 34;
+                const prepStroke =
+                  prepSec !== null && prepSec <= 8
+                    ? "#fb7185"
+                    : prepSec !== null && prepSec <= 16
+                      ? "#fbbf24"
+                      : "#38bdf8";
+                const myParticipant = isHost ? room.host : isGuest ? room.guest : null;
 
-                {/* Wager Summary Banner */}
-                <div className="rounded-xl border border-amber-400/40 bg-slate-950/90 p-3 text-xs">
-                  <div className="font-black uppercase text-amber-300">
-                    {t(`wagerMode.${room.wager.mode}`)}
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-3 text-slate-200">
-                    <span>{t("wagerHpSummary", { hp: room.wager.startingHp })}</span>
-                    {room.wager.zeniAmount > 0 && (
-                      <span className="font-bold text-amber-300">
-                        {t("wagerZeniSummary", { amount: room.wager.zeniAmount })}
-                      </span>
-                    )}
-                    {room.wager.cardCount > 0 && (
-                      <span className="font-bold text-rose-300">
-                        {t("wagerCardsSummary", { count: room.wager.cardCount })}
-                      </span>
-                    )}
-                    {room.wager.allowWinnerChoice && (
-                      <span className="font-bold text-fuchsia-300">
-                        {t("wagerWinnerChoiceSummary")}
-                      </span>
-                    )}
-                    <span
-                      className={`rounded px-2 py-0.5 font-black ${
-                        room.wager.allowExclusiveCards
-                          ? "bg-fuchsia-500/25 text-fuchsia-200"
-                          : "bg-sky-500/20 text-sky-200"
-                      }`}
-                    >
-                      {room.wager.allowExclusiveCards
-                        ? t("pvpExclusiveAllowedBadge")
-                        : t("pvpExclusiveStandardBadge")}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Participants */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-sky-400/40 bg-slate-950/80 p-3">
-                    <div className="text-xs font-black text-sky-300">{t("hostLabel")}</div>
-                    <div className="mt-1 text-base font-black text-white">{room.host.username}</div>
-                    <div className="text-xs text-slate-400">{room.host.deckName ?? ""}</div>
-                    <div className="mt-2 text-xs font-bold text-emerald-300">
-                      {room.host.ready ? t("statusReady") : t("statusPreparing")}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-rose-400/40 bg-slate-950/80 p-3">
-                    <div className="text-xs font-black text-rose-300">{t("guestLabel")}</div>
-                    <div className="mt-1 text-base font-black text-white">
-                      {room.guest ? room.guest.username : t("waitingForOpponent")}
-                    </div>
-                    <div className="text-xs text-slate-400">{room.guest?.deckName ?? ""}</div>
-                    {room.guest && (
-                      <div className="mt-2 text-xs font-bold text-emerald-300">
-                        {room.guest.ready ? t("statusReady") : t("statusPreparing")}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* My Deck & Staked Cards Selection */}
-                {(isHost || isGuest) && (
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/75 p-4">
-                    <label className="block text-xs font-bold text-slate-200">
-                      {t("selectBattleDeckLabel")}
-                      <select
-                        value={selectedDeckId}
-                        onChange={(e) => setSelectedDeckId(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white"
-                      >
-                        {decks.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    {room.wager.cardCount > 0 && (
+                return (
+                  <div className="space-y-4 rounded-2xl border-2 border-amber-400/35 bg-slate-900/92 p-5 shadow-2xl">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <div className="mb-2 text-xs font-black text-rose-300">
-                          {t("selectStakedCardsPrompt", {
-                            selected: myStakedIds.length,
-                            required: room.wager.cardCount,
-                          })}
-                        </div>
-                        <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto p-1">
-                          {availableStakeCards.slice(0, 40).map((rec) => {
-                            const c = CARD_BY_ID.get(rec.cardId);
-                            if (!c) return null;
-                            const isPicked = myStakedIds.includes(rec.cardId);
-                            return (
-                              <CwCardVisual
-                                key={`stake-${rec.cardId}`}
-                                card={c}
-                                size="xs"
-                                selected={isPicked}
-                                onClick={() => {
-                                  setMyStakedIds((prev) => {
-                                    if (prev.includes(rec.cardId)) {
-                                      return prev.filter((id) => id !== rec.cardId);
-                                    }
-                                    if (prev.length >= room.wager.cardCount) return prev;
-                                    return [...prev, rec.cardId];
-                                  });
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                            room.matchMode === "ranked"
+                              ? "border border-amber-400/60 bg-amber-500/20 text-amber-200"
+                              : room.matchMode === "casual"
+                                ? "border border-sky-400/60 bg-sky-500/20 text-sky-200"
+                                : "border border-white/20 bg-white/10 text-slate-200"
+                          }`}
+                        >
+                          {t(`pvpMatchMode.${room.matchMode}`)}
+                        </span>
+                        <h3 className="cw-comic-title mt-1 text-2xl text-amber-300">
+                          {t("pvpPreMatchTitle")}
+                        </h3>
+                        {prepSec !== null && (
+                          <p className="text-xs font-semibold text-sky-200">
+                            {t("prepAutoStartHint")}
+                          </p>
+                        )}
+                      </div>
+
+                      {prepSec !== null && (
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                              {t("prepCountdownLabel")}
+                            </div>
+                            <div
+                              className={`text-sm font-black ${
+                                prepSec <= 8
+                                  ? "text-rose-400"
+                                  : prepSec <= 16
+                                    ? "text-amber-300"
+                                    : "text-sky-300"
+                              }`}
+                            >
+                              {t("prepSecondsValue", { seconds: prepSec })}
+                            </div>
+                          </div>
+                          <div className="cw-prep-countdown-ring">
+                            <svg width="78" height="78" className="-rotate-90">
+                              <circle
+                                cx="39"
+                                cy="39"
+                                r="34"
+                                fill="none"
+                                stroke="rgba(255,255,255,0.12)"
+                                strokeWidth="6"
+                              />
+                              <circle
+                                cx="39"
+                                cy="39"
+                                r="34"
+                                fill="none"
+                                stroke={prepStroke}
+                                strokeWidth="6"
+                                strokeLinecap="round"
+                                strokeDasharray={prepCircumference}
+                                strokeDashoffset={prepCircumference * (1 - prepPct)}
+                                style={{
+                                  transition: "stroke-dashoffset 220ms linear, stroke 180ms ease",
                                 }}
                               />
-                            );
-                          })}
+                            </svg>
+                            <span className="absolute text-xl font-black tabular-nums text-white">
+                              {`${prepSec}`}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* VS Banner */}
+                    <div className="cw-pvp-vs-banner">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-sky-400 bg-slate-900 text-sm font-black text-sky-200">
+                          {room.host.avatar ? (
+                            <img
+                              src={room.host.avatar}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            room.host.username.slice(0, 2).toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-black uppercase text-sky-300">
+                            {t("hostLabel")}
+                          </div>
+                          <div className="truncate text-base font-black text-white">
+                            {room.host.username}
+                          </div>
+                          <div className="truncate text-[11px] text-slate-400">
+                            {room.host.deckName ?? ""}
+                          </div>
+                          <div
+                            className={`mt-0.5 text-[11px] font-black ${
+                              room.host.ready ? "text-lime-300" : "text-amber-200"
+                            }`}
+                          >
+                            {room.host.ready ? t("statusReady") : t("statusPreparing")}
+                          </div>
                         </div>
                       </div>
-                    )}
 
-                    {room.wager.mode !== "none" && (
-                      <label className="flex items-center gap-2 text-xs font-bold text-amber-200">
-                        <input
-                          type="checkbox"
-                          checked={acceptedWager}
-                          onChange={(e) => setAcceptedWager(e.target.checked)}
-                          className="h-4 w-4 accent-amber-400"
-                        />
-                        <span>{t("acceptWagerCheckbox")}</span>
-                      </label>
-                    )}
+                      <div className="cw-pvp-vs-badge">{t("pvpVsBadge")}</div>
 
-                    <button
-                      type="button"
-                      disabled={
-                        busy ||
-                        (room.wager.mode !== "none" && !acceptedWager) ||
-                        myStakedIds.length < room.wager.cardCount
-                      }
-                      onClick={() => handleConfirmSetup(true)}
-                      className="w-full rounded-xl bg-lime-400 py-3 text-sm font-black uppercase text-slate-950 hover:bg-lime-300 disabled:opacity-40"
-                    >
-                      {t("btnReadyForDuel")}
-                    </button>
+                      <div className="flex flex-row-reverse items-center gap-3 text-right">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-rose-400 bg-slate-900 text-sm font-black text-rose-200">
+                          {room.guest?.avatar ? (
+                            <img
+                              src={room.guest.avatar}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            (room.guest?.username ?? "??").slice(0, 2).toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-black uppercase text-rose-300">
+                            {t("guestLabel")}
+                          </div>
+                          <div className="truncate text-base font-black text-white">
+                            {room.guest ? room.guest.username : t("waitingForOpponent")}
+                          </div>
+                          <div className="truncate text-[11px] text-slate-400">
+                            {room.guest?.deckName ?? ""}
+                          </div>
+                          {room.guest && (
+                            <div
+                              className={`mt-0.5 text-[11px] font-black ${
+                                room.guest.ready ? "text-lime-300" : "text-amber-200"
+                              }`}
+                            >
+                              {room.guest.ready ? t("statusReady") : t("statusPreparing")}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Wager Summary Banner */}
+                    <div className="rounded-xl border border-amber-400/40 bg-slate-950/90 p-3 text-xs">
+                      <div className="font-black uppercase text-amber-300">
+                        {t(`wagerMode.${room.wager.mode}`)}
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-3 text-slate-200">
+                        <span>{t("wagerHpSummary", { hp: room.wager.startingHp })}</span>
+                        {room.wager.zeniAmount > 0 && (
+                          <span className="font-bold text-amber-300">
+                            {t("wagerZeniSummary", { amount: room.wager.zeniAmount })}
+                          </span>
+                        )}
+                        {room.wager.cardCount > 0 && (
+                          <span className="font-bold text-rose-300">
+                            {t("wagerCardsSummary", { count: room.wager.cardCount })}
+                          </span>
+                        )}
+                        {room.wager.allowWinnerChoice && (
+                          <span className="font-bold text-fuchsia-300">
+                            {t("wagerWinnerChoiceSummary")}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded px-2 py-0.5 font-black ${
+                            room.wager.allowExclusiveCards
+                              ? "bg-fuchsia-500/25 text-fuchsia-200"
+                              : "bg-sky-500/20 text-sky-200"
+                          }`}
+                        >
+                          {room.wager.allowExclusiveCards
+                            ? t("pvpExclusiveAllowedBadge")
+                            : t("pvpExclusiveStandardBadge")}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* My Deck & Staked Cards Selection */}
+                    {(isHost || isGuest) && (
+                      <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/75 p-4">
+                        <label className="block text-xs font-bold text-slate-200">
+                          {t("selectBattleDeckLabel")}
+                          <select
+                            value={selectedDeckId}
+                            onChange={(e) => setSelectedDeckId(e.target.value)}
+                            className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white"
+                          >
+                            {decks.map((d) => {
+                              const check = deckChecks.get(d.id);
+                              return (
+                                <option key={d.id} value={d.id}>
+                                  {t("pvpDeckOptionLabel", {
+                                    name: d.name,
+                                    main: d.mainCards.length,
+                                    mainMax: MAIN_DECK_SIZE,
+                                    sp: d.spCards.length,
+                                    spMax: MAX_SP_DECK_SIZE,
+                                    exclusive: check?.hasExclusive ? 1 : 0,
+                                  })}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </label>
+
+                        {room.wager.cardCount > 0 && (
+                          <div>
+                            <div className="mb-2 text-xs font-black text-rose-300">
+                              {t("selectStakedCardsPrompt", {
+                                selected: myStakedIds.length,
+                                required: room.wager.cardCount,
+                              })}
+                            </div>
+                            <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto p-1">
+                              {availableStakeCards.slice(0, 40).map((rec) => {
+                                const c = CARD_BY_ID.get(rec.cardId);
+                                if (!c) return null;
+                                const isPicked = myStakedIds.includes(rec.cardId);
+                                return (
+                                  <CwCardVisual
+                                    key={`stake-${rec.cardId}`}
+                                    card={c}
+                                    size="xs"
+                                    selected={isPicked}
+                                    onClick={() => {
+                                      setMyStakedIds((prev) => {
+                                        if (prev.includes(rec.cardId)) {
+                                          return prev.filter((id) => id !== rec.cardId);
+                                        }
+                                        if (prev.length >= room.wager.cardCount) return prev;
+                                        return [...prev, rec.cardId];
+                                      });
+                                    }}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {room.wager.mode !== "none" && (
+                          <label className="flex items-center gap-2 text-xs font-bold text-amber-200">
+                            <input
+                              type="checkbox"
+                              checked={acceptedWager}
+                              onChange={(e) => setAcceptedWager(e.target.checked)}
+                              className="h-4 w-4 accent-amber-400"
+                            />
+                            <span>{t("acceptWagerCheckbox")}</span>
+                          </label>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={
+                            busy ||
+                            (room.wager.mode !== "none" && !acceptedWager) ||
+                            myStakedIds.length < room.wager.cardCount
+                          }
+                          onClick={() => handleConfirmSetup(!myParticipant?.ready)}
+                          className={`w-full rounded-xl py-3 text-sm font-black uppercase shadow-lg transition disabled:opacity-40 ${
+                            myParticipant?.ready
+                              ? "border-2 border-lime-400 bg-lime-950/60 text-lime-200 hover:bg-lime-900/60"
+                              : "bg-lime-400 text-slate-950 hover:bg-lime-300"
+                          }`}
+                        >
+                          {myParticipant?.ready ? t("statusReady") : t("btnReadyForDuel")}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )}
+                );
+              })()}
 
             {(room.status === "playing" || room.status === "finished") && room.battle && (
               <CwBattleArena
@@ -716,7 +1041,7 @@ export function CwPvpLobbyAndMatch({
           </div>
 
           {/* Right Sidebar: Live Room Chat + Message Reporting */}
-          <div className="flex h-[540px] flex-col rounded-2xl border border-white/15 bg-slate-900/95 p-3">
+          <div className="cw-pvp-chat-shell flex h-[540px] flex-col p-3">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="text-xs font-black uppercase text-amber-300">
                 {t("roomChatTitle")}
@@ -1067,181 +1392,382 @@ export function CwPvpLobbyAndMatch({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Create Room Card */}
-          <div className="space-y-3 rounded-2xl border-2 border-amber-400/40 bg-slate-900/90 p-5">
-            <h3 className="cw-comic-title text-2xl text-amber-300">{t("pvpCreateTitle")}</h3>
-            <p className="text-xs text-slate-300">{t("pvpCreateSubtitle")}</p>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="text-xs font-bold text-slate-200">
-                {t("wagerModeLabel")}
-                <select
-                  value={wagerMode}
-                  onChange={(e) => setWagerMode(e.target.value as WagerMode)}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-                >
-                  <option value="none">{t("wagerMode.none")}</option>
-                  <option value="zeni">{t("wagerMode.zeni")}</option>
-                  <option value="staked_cards">{t("wagerMode.staked_cards")}</option>
-                  <option value="winner_choice">{t("wagerMode.winner_choice")}</option>
-                  <option value="combined">{t("wagerMode.combined")}</option>
-                </select>
-              </label>
-
-              <label className="text-xs font-bold text-slate-200">
-                {t("startingHpLabel")}
-                <select
-                  value={startingHp}
-                  onChange={(e) => setStartingHp(Number(e.target.value) === 15000 ? 15000 : 30000)}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-                >
-                  <option value={30000}>{t("hpOption30k")}</option>
-                  <option value={15000}>{t("hpOption15k")}</option>
-                </select>
-              </label>
+        <div className="space-y-4">
+          {/* Tenkaichi PvP Hero Banner */}
+          <div className="cw-pvp-hero p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="max-w-xl">
+                <span className="cw-badge-gold px-2.5 py-0.5 text-[10px] uppercase">
+                  {t("pvpHeroKicker")}
+                </span>
+                <h2 className="cw-comic-title mt-1.5 text-3xl text-amber-300 sm:text-4xl">
+                  {t("pvpHeroTitle")}
+                </h2>
+                <p className="mt-1 text-xs text-slate-200 sm:text-sm">{t("pvpHeroSubtitle")}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-xl border border-amber-400/50 bg-slate-950/80 px-3 py-1.5 text-xs font-black text-amber-200">
+                  {t("mmQueueCount", { count: mmStatus.counts.ranked })}
+                </span>
+                <span className="rounded-xl border border-sky-400/50 bg-slate-950/80 px-3 py-1.5 text-xs font-black text-sky-200">
+                  {t("mmQueueCount", { count: mmStatus.counts.casual })}
+                </span>
+              </div>
             </div>
-
-            {(wagerMode === "zeni" || wagerMode === "combined") && (
-              <label className="block text-xs font-bold text-amber-200">
-                {t("wagerZeniInputLabel")}
-                <input
-                  type="number"
-                  min={50}
-                  max={500000}
-                  step={50}
-                  value={wagerZeni}
-                  onChange={(e) => setWagerZeni(Math.max(0, Number(e.target.value)))}
-                  className="mt-1 w-full rounded-lg border border-amber-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
-                />
-              </label>
-            )}
-
-            {(wagerMode === "staked_cards" || wagerMode === "combined") && (
-              <label className="block text-xs font-bold text-rose-200">
-                {t("wagerCardCountInputLabel")}
-                <select
-                  value={wagerCardCount}
-                  onChange={(e) => setWagerCardCount(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-rose-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
-                >
-                  <option value={1}>{"1"}</option>
-                  <option value={2}>{"2"}</option>
-                  <option value={3}>{"3"}</option>
-                </select>
-              </label>
-            )}
-
-            {wagerMode === "combined" && (
-              <label className="flex items-center gap-2 text-xs font-bold text-fuchsia-200">
-                <input
-                  type="checkbox"
-                  checked={wagerAllowChoice}
-                  onChange={(e) => setWagerAllowChoice(e.target.checked)}
-                  className="h-4 w-4 accent-fuchsia-400"
-                />
-                <span>{t("wagerIncludeWinnerChoice")}</span>
-              </label>
-            )}
-
-            {/* Toggle: Allow Exclusive / Off-Gameplay Custom Cards in this PvP Room */}
-            <label className="flex items-start gap-2.5 rounded-xl border border-fuchsia-400/35 bg-fuchsia-950/25 p-2.5 text-xs font-bold text-fuchsia-100">
-              <input
-                type="checkbox"
-                checked={allowExclusiveCards}
-                onChange={(e) => setAllowExclusiveCards(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-fuchsia-400"
-              />
-              <span>
-                <span className="block font-black text-fuchsia-200">
-                  {t("pvpAllowExclusiveCheckbox")}
-                </span>
-                <span className="text-[11px] font-medium text-slate-300">
-                  {t("pvpAllowExclusiveHint")}
-                </span>
-              </span>
-            </label>
-
-            <button
-              type="button"
-              disabled={busy || !authenticated}
-              onClick={handleCreateRoom}
-              className="w-full rounded-xl bg-amber-400 py-3 text-sm font-black uppercase text-slate-950 shadow-lg hover:bg-amber-300 disabled:opacity-40"
-            >
-              {t("btnCreatePvpRoom")}
-            </button>
           </div>
 
-          {/* Join By Invite Code & Open Rooms */}
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/90 p-5">
-            <div>
-              <h3 className="cw-comic-title text-2xl text-sky-300">{t("pvpJoinTitle")}</h3>
-              <div className="mt-2 flex gap-2">
-                <input
-                  type="text"
-                  value={joinCodeInput}
-                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                  placeholder={t("inviteCodePlaceholder")}
-                  className="flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs font-black uppercase tracking-wider text-white"
-                />
+          {/* Pre-Match Deck Selector */}
+          <div className="cw-panel-card space-y-2.5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-amber-300">
+                {t("pvpDeckSelectTitle")}
+              </h3>
+              {selectedDeck && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                      selectedDeckCheck.valid
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-rose-500/20 text-rose-300"
+                    }`}
+                  >
+                    {selectedDeckCheck.valid ? t("pvpDeckValidBadge") : t("pvpDeckInvalidBadge")}
+                  </span>
+                  {selectedDeckCheck.hasExclusive && (
+                    <span className="rounded-full bg-fuchsia-500/20 px-2.5 py-0.5 text-[10px] font-black text-fuchsia-200">
+                      {t("pvpDeckExclusiveWarn")}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {decks.map((d) => {
+                const check = deckChecks.get(d.id) ?? { valid: false, hasExclusive: false };
+                const active = d.id === selectedDeckId;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      cwAudio.playClick();
+                      setSelectedDeckId(d.id);
+                    }}
+                    className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                      active
+                        ? "border-amber-400 bg-amber-500/15 shadow-lg shadow-amber-500/10"
+                        : "border-white/10 bg-slate-950/75 hover:border-white/30"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-black text-white">{d.name}</div>
+                      <div className="text-[10px] font-bold text-slate-400">
+                        {t("pvpDeckCountLabel", {
+                          main: d.mainCards.length,
+                          mainMax: MAIN_DECK_SIZE,
+                          sp: d.spCards.length,
+                          spMax: MAX_SP_DECK_SIZE,
+                        })}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {check.hasExclusive && (
+                        <span className="rounded bg-fuchsia-500/25 px-1.5 py-0.5 text-[9px] font-black text-fuchsia-200">
+                          {t("pvpExclusiveAllowedBadge")}
+                        </span>
+                      )}
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          check.valid ? "bg-emerald-400" : "bg-rose-400"
+                        }`}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Matchmaking Searching Radar OR Ranked / Casual Cards */}
+          {mmStatus.queued ? (
+            <div className="cw-pvp-hero flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left">
+              <div className="cw-mm-radar shrink-0" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                    mmStatus.mode === "ranked"
+                      ? "bg-amber-400/20 text-amber-200"
+                      : "bg-sky-400/20 text-sky-200"
+                  }`}
+                >
+                  {t(`pvpMatchMode.${mmStatus.mode ?? "ranked"}`)}
+                </span>
+                <h3 className="cw-comic-title text-2xl text-emerald-300">
+                  {t("mmSearchingTitle")}
+                </h3>
+                <p className="text-xs text-slate-300">{t("mmSearchingDesc")}</p>
+                <div className="text-xs font-black text-amber-300">
+                  {t("mmElapsed", {
+                    seconds: mmStatus.joinedAt
+                      ? Math.max(0, Math.floor((clockNow - Date.parse(mmStatus.joinedAt)) / 1000))
+                      : 0,
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={mmBusy}
+                onClick={handleLeaveMatchmaking}
+                className="cw-btn-rose shrink-0 px-5 py-2.5 text-xs"
+              >
+                {t("mmCancelBtn")}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Ranked Matchmaking */}
+              <div className="cw-mm-card cw-mm-card-ranked flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="cw-badge-gold px-2.5 py-0.5 text-[10px] uppercase">
+                      {t("pvpMatchMode.ranked")}
+                    </span>
+                    <span className="rounded-full border border-amber-400/40 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black text-amber-200">
+                      {t("mmQueueCount", { count: mmStatus.counts.ranked })}
+                    </span>
+                  </div>
+                  <h3 className="cw-comic-title text-2xl text-amber-300">{t("mmRankedTitle")}</h3>
+                  <p className="text-xs text-slate-200">{t("mmRankedDesc")}</p>
+                </div>
                 <button
                   type="button"
-                  disabled={busy || !joinCodeInput.trim()}
-                  onClick={() => handleJoinRoom(joinCodeInput)}
-                  className="rounded-lg bg-sky-400 px-4 py-2 text-xs font-black uppercase text-slate-950 hover:bg-sky-300 disabled:opacity-40"
+                  disabled={
+                    mmBusy ||
+                    !authenticated ||
+                    hasCooldown ||
+                    !selectedDeckCheck.valid ||
+                    selectedDeckCheck.hasExclusive
+                  }
+                  onClick={() => handleJoinMatchmaking("ranked")}
+                  className="cw-btn-gold w-full py-3 text-xs uppercase disabled:opacity-40"
                 >
-                  {t("btnJoinRoom")}
+                  {t("mmRankedBtn")}
+                </button>
+              </div>
+
+              {/* Casual Matchmaking */}
+              <div className="cw-mm-card cw-mm-card-casual flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full border border-sky-400/60 bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-black uppercase text-sky-200">
+                      {t("pvpMatchMode.casual")}
+                    </span>
+                    <span className="rounded-full border border-sky-400/40 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black text-sky-200">
+                      {t("mmQueueCount", { count: mmStatus.counts.casual })}
+                    </span>
+                  </div>
+                  <h3 className="cw-comic-title text-2xl text-sky-300">{t("mmCasualTitle")}</h3>
+                  <p className="text-xs text-slate-200">{t("mmCasualDesc")}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={mmBusy || !authenticated || hasCooldown || !selectedDeckCheck.valid}
+                  onClick={() => handleJoinMatchmaking("casual")}
+                  className="cw-btn-sky w-full py-3 text-xs uppercase disabled:opacity-40"
+                >
+                  {t("mmCasualBtn")}
                 </button>
               </div>
             </div>
+          )}
 
-            <div className="border-t border-white/10 pt-3">
-              <div className="mb-2 text-xs font-black uppercase text-slate-300">
-                {t("openRoomsTitle", { count: openRooms.length })}
+          {/* Private Rooms Header */}
+          <div className="flex items-center gap-2 pt-2">
+            <span className="h-px flex-1 bg-white/10" />
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-300">
+              {t("pvpTabPrivate")}
+            </span>
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* Create Room Card */}
+            <div className="space-y-3 rounded-2xl border-2 border-amber-400/40 bg-slate-900/90 p-5">
+              <h3 className="cw-comic-title text-2xl text-amber-300">{t("pvpCreateTitle")}</h3>
+              <p className="text-xs text-slate-300">{t("pvpCreateSubtitle")}</p>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="text-xs font-bold text-slate-200">
+                  {t("wagerModeLabel")}
+                  <select
+                    value={wagerMode}
+                    onChange={(e) => setWagerMode(e.target.value as WagerMode)}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value="none">{t("wagerMode.none")}</option>
+                    <option value="zeni">{t("wagerMode.zeni")}</option>
+                    <option value="staked_cards">{t("wagerMode.staked_cards")}</option>
+                    <option value="winner_choice">{t("wagerMode.winner_choice")}</option>
+                    <option value="combined">{t("wagerMode.combined")}</option>
+                  </select>
+                </label>
+
+                <label className="text-xs font-bold text-slate-200">
+                  {t("startingHpLabel")}
+                  <select
+                    value={startingHp}
+                    onChange={(e) =>
+                      setStartingHp(Number(e.target.value) === 15000 ? 15000 : 30000)
+                    }
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={30000}>{t("hpOption30k")}</option>
+                    <option value={15000}>{t("hpOption15k")}</option>
+                  </select>
+                </label>
               </div>
-              {openRooms.length === 0 ? (
-                <p className="text-xs text-slate-400">{t("openRoomsEmpty")}</p>
-              ) : (
-                <div className="space-y-2">
-                  {openRooms.map((r) => (
-                    <div
-                      key={r.code}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 p-3"
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-black text-white">{`${r.hostName} (${r.code})`}</span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                              r.wager.allowExclusiveCards
-                                ? "bg-fuchsia-500/25 text-fuchsia-200"
-                                : "bg-sky-500/20 text-sky-200"
-                            }`}
-                          >
-                            {r.wager.allowExclusiveCards
-                              ? t("pvpExclusiveAllowedBadge")
-                              : t("pvpExclusiveStandardBadge")}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-amber-300">
-                          {t(`wagerMode.${r.wager.mode}`)}
-                          {r.wager.zeniAmount > 0
-                            ? ` — ${t("zeniAmount", { amount: r.wager.zeniAmount })}`
-                            : ""}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={busy || !authenticated}
-                        onClick={() => handleJoinRoom(r.code)}
-                        className="rounded-lg bg-lime-400 px-3 py-1.5 text-xs font-black uppercase text-slate-950 hover:bg-lime-300 disabled:opacity-40"
-                      >
-                        {t("btnDuel")}
-                      </button>
-                    </div>
-                  ))}
-                </div>
+
+              {(wagerMode === "zeni" || wagerMode === "combined") && (
+                <label className="block text-xs font-bold text-amber-200">
+                  {t("wagerZeniInputLabel")}
+                  <input
+                    type="number"
+                    min={50}
+                    max={500000}
+                    step={50}
+                    value={wagerZeni}
+                    onChange={(e) => setWagerZeni(Math.max(0, Number(e.target.value)))}
+                    className="mt-1 w-full rounded-lg border border-amber-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
+                  />
+                </label>
               )}
+
+              {(wagerMode === "staked_cards" || wagerMode === "combined") && (
+                <label className="block text-xs font-bold text-rose-200">
+                  {t("wagerCardCountInputLabel")}
+                  <select
+                    value={wagerCardCount}
+                    onChange={(e) => setWagerCardCount(Number(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-rose-400/35 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={1}>{"1"}</option>
+                    <option value={2}>{"2"}</option>
+                    <option value={3}>{"3"}</option>
+                  </select>
+                </label>
+              )}
+
+              {wagerMode === "combined" && (
+                <label className="flex items-center gap-2 text-xs font-bold text-fuchsia-200">
+                  <input
+                    type="checkbox"
+                    checked={wagerAllowChoice}
+                    onChange={(e) => setWagerAllowChoice(e.target.checked)}
+                    className="h-4 w-4 accent-fuchsia-400"
+                  />
+                  <span>{t("wagerIncludeWinnerChoice")}</span>
+                </label>
+              )}
+
+              {/* Toggle: Allow Exclusive / Off-Gameplay Custom Cards in this PvP Room */}
+              <label className="flex items-start gap-2.5 rounded-xl border border-fuchsia-400/35 bg-fuchsia-950/25 p-2.5 text-xs font-bold text-fuchsia-100">
+                <input
+                  type="checkbox"
+                  checked={allowExclusiveCards}
+                  onChange={(e) => setAllowExclusiveCards(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-fuchsia-400"
+                />
+                <span>
+                  <span className="block font-black text-fuchsia-200">
+                    {t("pvpAllowExclusiveCheckbox")}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-300">
+                    {t("pvpAllowExclusiveHint")}
+                  </span>
+                </span>
+              </label>
+
+              <button
+                type="button"
+                disabled={busy || !authenticated}
+                onClick={handleCreateRoom}
+                className="w-full rounded-xl bg-amber-400 py-3 text-sm font-black uppercase text-slate-950 shadow-lg hover:bg-amber-300 disabled:opacity-40"
+              >
+                {t("btnCreatePvpRoom")}
+              </button>
+            </div>
+
+            {/* Join By Invite Code & Open Rooms */}
+            <div className="space-y-4 rounded-2xl border border-white/15 bg-slate-900/90 p-5">
+              <div>
+                <h3 className="cw-comic-title text-2xl text-sky-300">{t("pvpJoinTitle")}</h3>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="text"
+                    value={joinCodeInput}
+                    onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                    placeholder={t("inviteCodePlaceholder")}
+                    className="flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs font-black uppercase tracking-wider text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !joinCodeInput.trim()}
+                    onClick={() => handleJoinRoom(joinCodeInput)}
+                    className="rounded-lg bg-sky-400 px-4 py-2 text-xs font-black uppercase text-slate-950 hover:bg-sky-300 disabled:opacity-40"
+                  >
+                    {t("btnJoinRoom")}
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-white/10 pt-3">
+                <div className="mb-2 text-xs font-black uppercase text-slate-300">
+                  {t("openRoomsTitle", { count: openRooms.length })}
+                </div>
+                {openRooms.length === 0 ? (
+                  <p className="text-xs text-slate-400">{t("openRoomsEmpty")}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {openRooms.map((r) => (
+                      <div
+                        key={r.code}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 p-3"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-black text-white">{`${r.hostName} (${r.code})`}</span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                                r.wager.allowExclusiveCards
+                                  ? "bg-fuchsia-500/25 text-fuchsia-200"
+                                  : "bg-sky-500/20 text-sky-200"
+                              }`}
+                            >
+                              {r.wager.allowExclusiveCards
+                                ? t("pvpExclusiveAllowedBadge")
+                                : t("pvpExclusiveStandardBadge")}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-amber-300">
+                            {t(`wagerMode.${r.wager.mode}`)}
+                            {r.wager.zeniAmount > 0
+                              ? ` — ${t("zeniAmount", { amount: r.wager.zeniAmount })}`
+                              : ""}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy || !authenticated}
+                          onClick={() => handleJoinRoom(r.code)}
+                          className="rounded-lg bg-lime-400 px-3 py-1.5 text-xs font-black uppercase text-slate-950 hover:bg-lime-300 disabled:opacity-40"
+                        >
+                          {t("btnDuel")}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

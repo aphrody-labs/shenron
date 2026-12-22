@@ -386,9 +386,14 @@ export function CardWarriorsAdminStudio({
         registerCustomCards(next);
         return next;
       });
-      setFeedback({ msg: editingCardId ? t("adminCardUpdated") : t("adminCardCreated") });
+      setFeedback({
+        msg: `${editingCardId ? t("adminCardUpdated") : t("adminCardCreated")} — ${t(`rarity.${savedCard.rarity}`)}`,
+      });
       resetCardForm();
       await reloadAll();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "network_error";
+      setFeedback({ msg: `${t("adminCardErrSave")} (${msg})`, isError: true });
     } finally {
       setBusy(false);
     }
@@ -1140,6 +1145,18 @@ export function CardWarriorsAdminStudio({
                   </span>
                 </label>
               </div>
+
+              {feedback && (
+                <div
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                    feedback.isError
+                      ? "border-destructive/50 bg-destructive/10 text-destructive"
+                      : "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                  }`}
+                >
+                  {feedback.msg}
+                </div>
+              )}
 
               <button
                 type="submit"

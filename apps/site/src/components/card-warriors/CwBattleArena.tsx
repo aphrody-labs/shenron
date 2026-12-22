@@ -244,6 +244,13 @@ export function CwBattleArena({
   const lastTickSecRef = useRef<number | null>(null);
   const prevStrikesRef = useRef<[number, number]>([0, 0]);
   const lastSeqRef = useRef(0);
+  const lastBattleIdRef = useRef(battle.id);
+
+  // Reset event cursor whenever a fresh match starts in the same component instance
+  if (lastBattleIdRef.current !== battle.id) {
+    lastBattleIdRef.current = battle.id;
+    lastSeqRef.current = 0;
+  }
 
   // Sync clock offset from server timestamp so the countdown ring has zero skew
   useEffect(() => {
@@ -348,17 +355,23 @@ export function CwBattleArena({
     return () => clearInterval(id);
   }, [turnDeadlineAt, battle.phase, isMyTurn]);
 
-  // Trigger dedicated per-effect & signature character VFX + SFX
+  // Trigger dedicated per-effect & signature character VFX + SFX (deduplicated per batch)
   useEffect(() => {
     const fresh = battle.events.filter((e) => e.seq > lastSeqRef.current);
     if (fresh.length === 0) return;
     lastSeqRef.current = fresh[fresh.length - 1]!.seq;
+    const playedSfx = new Set<string>();
+    const playOnce = (key: string, fn: () => void) => {
+      if (playedSfx.has(key)) return;
+      playedSfx.add(key);
+      fn();
+    };
 
     for (const ev of fresh) {
       const vfx = ev.vfx;
       if (ev.kind === "attack" || ev.kind === "direct_attack") {
-        if (ev.kind === "direct_attack") cwAudio.playDirectAttack();
-        else cwAudio.playAttack();
+        if (ev.kind === "direct_attack") playOnce("directAttack", () => cwAudio.playDirectAttack());
+        else playOnce("attack", () => cwAudio.playAttack());
         setBoardShake(true);
         const beamVfx = vfx ?? "ki_blast";
         setKiBeam({ id: ev.seq, dir: ev.actor === viewerIndex ? "up" : "down", vfx: beamVfx });
@@ -392,7 +405,7 @@ export function CwBattleArena({
           setTimeout(() => setHitFlashId(null), 420);
         }
       } else if ((ev.kind === "heal" || ev.kind === "buff") && ev.amount) {
-        cwAudio.playHealBuff();
+        playOnce("healBuff", () => cwAudio.playHealBuff());
         setPopup({ id: ev.seq, text: `+${ev.amount}`, color: "#4ade80" });
         const effVfx: BattleVfxKind = ev.kind === "heal" ? "regen" : "buff_power";
         setImpactShock({ id: ev.seq, vfx: effVfx });
@@ -406,7 +419,7 @@ export function CwBattleArena({
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 780);
       } else if (ev.kind === "destroy") {
-        cwAudio.playKo();
+        playOnce("ko", () => cwAudio.playKo());
         setImpactShock({ id: ev.seq, vfx: "destroy_ko" });
         setEffectCallout({ id: ev.seq, vfx: "destroy_ko" });
         setTimeout(() => {
@@ -414,13 +427,13 @@ export function CwBattleArena({
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 780);
       } else if (ev.kind === "effect" && vfx) {
-        if (vfx === "draw") cwAudio.playDraw();
-        else if (vfx === "shield_block") cwAudio.playShieldBlock();
-        else if (vfx === "pierce") cwAudio.playPierce();
-        else if (vfx === "freeze_lock") cwAudio.playFreezeLock();
-        else if (vfx === "return_bounce") cwAudio.playBounce();
-        else if (vfx === "bank_surge") cwAudio.playBankRelease();
-        else cwAudio.playHealBuff();
+        if (vfx === "draw") playOnce("draw", () => cwAudio.playDraw());
+        else if (vfx === "shield_block") playOnce("shield", () => cwAudio.playShieldBlock());
+        else if (vfx === "pierce") playOnce("pierce", () => cwAudio.playPierce());
+        else if (vfx === "freeze_lock") playOnce("freeze", () => cwAudio.playFreezeLock());
+        else if (vfx === "return_bounce") playOnce("bounce", () => cwAudio.playBounce());
+        else if (vfx === "bank_surge") playOnce("bank", () => cwAudio.playBankRelease());
+        else playOnce("healBuff", () => cwAudio.playHealBuff());
 
         setImpactShock({ id: ev.seq, vfx });
         setEffectCallout({ id: ev.seq, vfx });
@@ -433,7 +446,7 @@ export function CwBattleArena({
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 860);
       } else if (ev.kind === "summon_sp") {
-        cwAudio.playSpSummon();
+        playOnce("spSummon", () => cwAudio.playSpSummon());
         setSpFlash(true);
         if (ev.sourceInstanceId) setDeployedId(ev.sourceInstanceId);
         const spCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
@@ -446,7 +459,7 @@ export function CwBattleArena({
           setSpBanner((cur) => (cur?.id === ev.seq ? null : cur));
         }, 1250);
       } else if (ev.kind === "bank_release") {
-        cwAudio.playBankRelease();
+        playOnce("bank", () => cwAudio.playBankRelease());
         setSpFlash(true);
         setEffectCallout({ id: ev.seq, vfx: "bank_surge" });
         setTimeout(() => {
@@ -454,21 +467,21 @@ export function CwBattleArena({
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 760);
       } else if (ev.kind === "play_card" || ev.kind === "event_cast") {
-        cwAudio.playCard();
+        playOnce("card", () => cwAudio.playCard());
         if (ev.sourceInstanceId) {
           setDeployedId(ev.sourceInstanceId);
           setTimeout(() => setDeployedId(null), 380);
         }
       } else if (ev.kind === "turn_start") {
         const isMe = ev.actor === viewerIndex;
-        cwAudio.playTurnStart(isMe);
+        playOnce("turnStart", () => cwAudio.playTurnStart(isMe));
         setTurnBanner({ id: ev.seq, isMe, turn: battle.turn });
         setTimeout(() => {
           setTurnBanner((cur) => (cur?.id === ev.seq ? null : cur));
         }, 1100);
       } else if (ev.kind === "victory") {
-        if (battle.winner === viewerIndex) cwAudio.playVictory();
-        else cwAudio.playDefeat();
+        if (battle.winner === viewerIndex) playOnce("victory", () => cwAudio.playVictory());
+        else playOnce("defeat", () => cwAudio.playDefeat());
       }
     }
   }, [battle.events, battle.turn, battle.winner, locale, viewerIndex]);
@@ -816,28 +829,63 @@ export function CwBattleArena({
             </button>
           </div>
         )}
-        {tutorialStepKey && !coachHidden && (
-          <div className="cw-tutorial-banner flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="cw-badge-lime px-2.5 py-0.5 text-[10px] uppercase">
-                {isTutorial ? t("tutorialBadge") : t("coachBadge")}
-              </span>
-              <p className="text-xs font-bold text-white">{t(`tutorial.${tutorialStepKey}`)}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="hidden text-[11px] font-bold text-lime-300 sm:inline">
-                {t("dragDropHint")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCoachHidden(true)}
-                className="cw-btn-ghost px-2 py-0.5 text-[10px]"
-              >
-                {t("coachHide")}
-              </button>
-            </div>
-          </div>
-        )}
+        {tutorialStepKey &&
+          !coachHidden &&
+          (() => {
+            const steps = [
+              {
+                id: "deploy",
+                active:
+                  tutorialStepKey === "tutStep1Deploy" || tutorialStepKey === "tutStepMoreCards",
+                done: me.field.length > 0,
+              },
+              {
+                id: "attack",
+                active: tutorialStepKey === "tutStepAttack" || tutorialStepKey === "tutStepGuard",
+                done: me.field.some((u) => !u.canAttack) || opp.hp < opp.maxHp,
+              },
+              { id: "sp", active: tutorialStepKey === "tutStepSp", done: me.spDeck.length < 5 },
+              { id: "bank", active: tutorialStepKey === "tutStepBank", done: me.bankUsed },
+              { id: "end", active: tutorialStepKey === "tutStepEndTurn", done: battle.turn > 1 },
+            ];
+            return (
+              <div className="cw-tut-coach-bar space-y-2 px-3 py-2.5 sm:px-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="cw-badge-lime px-2.5 py-0.5 text-[10px] uppercase">
+                      {isTutorial ? t("tutorialBadge") : t("coachBadge")}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {steps.map((st, idx) => (
+                        <span
+                          key={st.id}
+                          className={`cw-tut-step-pill ${
+                            st.active
+                              ? "cw-tut-step-pill-active"
+                              : st.done
+                                ? "cw-tut-step-pill-done"
+                                : ""
+                          }`}
+                        >
+                          {`${idx + 1}. ${t(`tutChecklist.${st.id}`)}`}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCoachHidden(true)}
+                    className="cw-btn-ghost px-2 py-0.5 text-[10px]"
+                  >
+                    {t("coachHide")}
+                  </button>
+                </div>
+                <p className="text-xs font-black text-lime-100 sm:text-sm">
+                  {t(`tutorial.${tutorialStepKey}`)}
+                </p>
+              </div>
+            );
+          })()}
 
         {/* ZERO-SCROLL PC 2-COLUMN ARENA STAGE (Board left + Optional Docked Inspector/Log right on xl+) */}
         <div
@@ -1201,28 +1249,33 @@ export function CwBattleArena({
                   </button>
                 )}
                 {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      cwAudio.playClick();
-                      setSelectedAttackerId(null);
-                      setSelectedHandIdx(null);
-                      setSelectedSpIdx(null);
-                      onAction({ type: "end_turn" });
-                    }}
-                    disabled={!isMyTurn || busy || Boolean(activePendingTarget)}
-                    className={`cw-end-turn-btn text-xs ${coachFocus === "tutStepEndTurn" ? "cw-coach-glow" : ""} ${
-                      isMyTurn &&
-                      !busy &&
-                      !activePendingTarget &&
-                      !me.field.some((u) => u.canAttack && u.attacksRemaining > 0) &&
-                      !me.hand.some((cid) => (CARD_BY_ID.get(cid)?.cost ?? 99) <= me.energy)
-                        ? "cw-end-turn-btn-ready"
-                        : ""
-                    }`}
-                  >
-                    {t("hudEndTurn")}
-                  </button>
+                  <div className="relative">
+                    {coachFocus === "tutStepEndTurn" && (
+                      <span className="cw-tut-pointer">{t("tutPointer.endTurn")}</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setSelectedAttackerId(null);
+                        setSelectedHandIdx(null);
+                        setSelectedSpIdx(null);
+                        onAction({ type: "end_turn" });
+                      }}
+                      disabled={!isMyTurn || busy || Boolean(activePendingTarget)}
+                      className={`cw-end-turn-btn text-xs ${coachFocus === "tutStepEndTurn" ? "cw-coach-glow" : ""} ${
+                        isMyTurn &&
+                        !busy &&
+                        !activePendingTarget &&
+                        !me.field.some((u) => u.canAttack && u.attacksRemaining > 0) &&
+                        !me.hand.some((cid) => (CARD_BY_ID.get(cid)?.cost ?? 99) <= me.energy)
+                          ? "cw-end-turn-btn-ready"
+                          : ""
+                      }`}
+                    >
+                      {t("hudEndTurn")}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -1283,6 +1336,9 @@ export function CwBattleArena({
                     >
                       {canPlaceHere && (
                         <>
+                          {coachActive && !coachHidden && slotIdx === 2 && (
+                            <span className="cw-tut-pointer">{t("tutPointer.placeHere")}</span>
+                          )}
                           <span className="rounded bg-slate-950/75 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
                             {`#${slotIdx + 1}`}
                           </span>
@@ -1312,7 +1368,7 @@ export function CwBattleArena({
                       setDragPayload(null);
                       setOverTarget(null);
                     }}
-                    className={`flex w-full justify-center ${
+                    className={`relative flex w-full justify-center ${
                       readyToStrike &&
                       (coachFocus === "tutStepAttack" || coachFocus === "tutStepGuard")
                         ? "cw-coach-glow"
@@ -1323,6 +1379,11 @@ export function CwBattleArena({
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
                     } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""}`}
                   >
+                    {readyToStrike &&
+                      !selectedAttackerId &&
+                      (coachFocus === "tutStepAttack" || coachFocus === "tutStepGuard") && (
+                        <span className="cw-tut-pointer">{t("tutPointer.attack")}</span>
+                      )}
                     <CwCardVisual
                       card={card}
                       unit={unit}
@@ -1435,10 +1496,19 @@ export function CwBattleArena({
                           setDragPayload(null);
                           setOverTarget(null);
                         }}
-                        className={`cw-hand-card-wrap w-[92px] shrink-0 ${
-                          affordable && coachDeployPulse ? "cw-coach-glow" : ""
+                        className={`relative cw-hand-card-wrap w-[92px] shrink-0 ${
+                          affordable && coachDeployPulse && selectedHandIdx === null
+                            ? "cw-coach-glow"
+                            : ""
                         }`}
                       >
+                        {affordable &&
+                          coachDeployPulse &&
+                          selectedHandIdx === null &&
+                          idx ===
+                            me.hand.findIndex(
+                              (hid) => (CARD_BY_ID.get(hid)?.cost ?? 99) <= me.energy,
+                            ) && <span className="cw-tut-pointer">{t("tutPointer.playCard")}</span>}
                         <CwCardVisual
                           card={card}
                           size="sm"
@@ -1487,8 +1557,11 @@ export function CwBattleArena({
                           setDragPayload(null);
                           setOverTarget(null);
                         }}
-                        className={`shrink-0 ${canSp && coachFocus === "tutStepSp" ? "cw-coach-glow" : ""}`}
+                        className={`relative shrink-0 ${canSp && coachFocus === "tutStepSp" ? "cw-coach-glow" : ""}`}
                       >
+                        {canSp && coachFocus === "tutStepSp" && (
+                          <span className="cw-tut-pointer">{t("tutPointer.spSummon")}</span>
+                        )}
                         <CwCardVisual
                           card={spCard}
                           size="xs"

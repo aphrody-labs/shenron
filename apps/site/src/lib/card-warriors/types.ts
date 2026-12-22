@@ -534,8 +534,21 @@ export type AdminCheatCommand =
   | { type: "instant_win" }
   | { type: "instant_lose" };
 
+export type PvpMatchMode = "ranked" | "casual" | "private";
+
+export interface MatchmakingStatus {
+  queued: boolean;
+  mode: "ranked" | "casual" | null;
+  deckId: string | null;
+  joinedAt: string | null;
+  matchedRoomCode: string | null;
+  counts: { ranked: number; casual: number };
+}
+
 export interface PvpRoomView {
   code: string;
+  matchMode: PvpMatchMode;
+  prepDeadlineAt: string | null;
   host: RoomParticipant;
   guest: RoomParticipant | null;
   wager: WagerConfig;

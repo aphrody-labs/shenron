@@ -1,4 +1,5 @@
 -- Rollback Dragon Ball Card Warriors tables.
+DROP TABLE IF EXISTS public.card_warriors_matchmaking_queue;
 DROP TABLE IF EXISTS public.card_warriors_card_overrides;
 DROP TABLE IF EXISTS public.card_warriors_audio_assets;
 DROP TABLE IF EXISTS public.card_warriors_settings;

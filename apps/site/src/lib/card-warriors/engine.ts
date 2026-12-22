@@ -918,8 +918,13 @@ function executeStructuredCustomSpec(
     case "recover_graveyard": {
       const n = Math.max(1, Math.min(3, amount || 1));
       let recovered = 0;
-      for (let i = 0; i < n && p.graveyard.length > 0 && p.hand.length < MAX_HAND_SIZE; i++) {
-        p.hand.push(p.graveyard.pop()!);
+      const maxIdx =
+        sourceUnit === null && p.graveyard[p.graveyard.length - 1] === card.id
+          ? p.graveyard.length - 1
+          : p.graveyard.length;
+      for (let i = maxIdx - 1; i >= 0 && recovered < n && p.hand.length < MAX_HAND_SIZE; i--) {
+        const picked = p.graveyard.splice(i, 1)[0]!;
+        p.hand.push(picked);
         recovered++;
       }
       if (recovered > 0) {
@@ -1382,9 +1387,49 @@ function executeCardEffects(
           break;
         }
         case "Return From Graveyard": {
-          if (p.graveyard.length > 0 && p.hand.length < MAX_HAND_SIZE) {
-            const recovered = p.graveyard.pop()!;
+          // Exclude the currently-cast Event card at the tail of the graveyard so 0-cost recovery
+          // cards like #3073 "No Problem" can NEVER return themselves in an infinite loop!
+          const maxIdx =
+            sourceUnit === null && p.graveyard[p.graveyard.length - 1] === card.id
+              ? p.graveyard.length - 1
+              : p.graveyard.length;
+          const wantsSp =
+            descLower.includes("sp character") ||
+            descLower.includes("sp deck") ||
+            descLower.includes("special");
+          const wantsAll = descLower.includes("all");
+          if (wantsSp) {
+            let moved = 0;
+            for (let i = maxIdx - 1; i >= 0; i--) {
+              const gid = p.graveyard[i]!;
+              if (CARD_BY_ID.get(gid)?.type === "Special") {
+                p.graveyard.splice(i, 1);
+                p.spDeck.push(gid);
+                moved++;
+                if (!wantsAll) break;
+              }
+            }
+            if (moved > 0) {
+              pushEvent(state, {
+                kind: "effect",
+                vfx: "draw",
+                actor: playerIdx,
+                cardId: card.id,
+                amount: moved,
+                summary: `${card.name}: +${moved} SP recovered`,
+              });
+            }
+          } else if (maxIdx > 0 && p.hand.length < MAX_HAND_SIZE) {
+            const recovered = p.graveyard.splice(maxIdx - 1, 1)[0]!;
             p.hand.push(recovered);
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "draw",
+              actor: playerIdx,
+              cardId: card.id,
+              amount: 1,
+              summary: `${card.name}: recovered 1 card`,
+            });
           }
           break;
         }
@@ -1809,8 +1854,34 @@ export function chooseNextAiAction(state: BattleState, difficulty: AiDifficultyT
   for (let i = 0; i < ai.hand.length; i++) {
     const c = CARD_BY_ID.get(ai.hand[i]!);
     if (!c || c.cost > ai.energy) continue;
-    if (c.type === "Character" && ai.field.length >= MAX_FIELD_SLOTS) continue;
-    if (c.type === "Event" && player.field.length === 0 && ai.field.length === 0) continue;
+    if (c.type !== "Event" && ai.field.length >= MAX_FIELD_SLOTS) continue;
+    if (c.type === "Event") {
+      if (player.field.length === 0 && ai.field.length === 0) continue;
+      const isRecovery = c.effects.some(
+        (e) => e.types.includes("Return From Graveyard") || e.spec?.kind === "recover_graveyard",
+      );
+      if (isRecovery) {
+        const needsSp = c.effects.some((e) => /sp character|sp deck|special/i.test(e.description));
+        const hasValid = needsSp
+          ? ai.graveyard.some((id) => CARD_BY_ID.get(id)?.type === "Special")
+          : ai.graveyard.some((id) => id !== c.id);
+        if (!hasValid) continue;
+      }
+      const isSelfKill = c.effects.some(
+        (e) => e.types.includes("Kill Character") && /your side/i.test(e.description),
+      );
+      if (isSelfKill) continue;
+      const isConsumeBank = c.effects.some((e) => e.types.includes("Consume Bank"));
+      if (isConsumeBank && (ai.bankEnergy <= 0 || ai.spDeck.length === 0)) continue;
+      const isRemoveEffects = c.effects.some((e) => e.types.includes("Remove Effects"));
+      if (isRemoveEffects && player.field.length === 0) continue;
+      const isOwnHeal = c.effects.some((e) => e.types.includes("Recover Life Points"));
+      if (isOwnHeal && ai.hp >= ai.maxHp) continue;
+      const isSelfBounce = c.effects.some(
+        (e) => e.types.includes("Return Character") && /your side/i.test(e.description),
+      );
+      if (isSelfBounce && !ai.field.some((u) => u.hp < u.maxHp)) continue;
+    }
 
     let score =
       (c.type === "Character" ? (c.attack ?? 0) + (c.hp ?? 0) * 0.7 : 3800) +

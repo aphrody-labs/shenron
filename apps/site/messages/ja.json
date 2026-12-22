@@ -17338,15 +17338,15 @@
     "dragDropHint": "ヒント：カードを盤面や敵へドラッグ＆ドロップできます！",
     "dropSlotLabel": "ここに配置",
     "tutorial": {
-      "tutWaitOpp": "相手のターンです…エネルギーとユニットを観察して、もうすぐあなたの番です！",
-      "tutStep1Deploy": "ステップ1：手札の光るカードをスロット（#1〜#5）にドラッグするか、カードをクリックしてから好きなスロットをクリックして配置しよう！",
-      "tutStepMoreCards": "まだエネルギーが残っています！追加で出すかターン終了で余剰をバンクに貯めよう。",
-      "tutStepEndTurn": "ステップ2：出した直後は攻撃できません（速攻除く）。ターン終了を押すと余ったエネルギーが緑のバンクへ！",
-      "tutStepGuard": "ステップ3：ガード持ちの敵が立ちはだかっています！先にガードへドラッグして撃破しよう。",
-      "tutStepAttack": "ステップ3：戦士の準備完了！敵カードか、上の相手ポートレートにドラッグして直接攻撃しよう！",
-      "tutStepSp": "ステップ4：右下のSPカードが光っています！盤面へドラッグしてSP召喚しよう！",
-      "tutStepBank": "ステップ4：緑のエネルギーバンクが貯まりました！クリックで一気にエネルギー解放！",
-      "tutStepPickTarget": "登場時効果：対象はあなたが選びます！赤く脈打つ敵キャラをクリックして効果を与えましょう。"
+      "tutWaitOpp": "相手のターン — エナジーと場を見て次の手に備えよう。",
+      "tutStep1Deploy": "1. 光っている手札を空いている枠へドラッグ（またはクリック選択）して出そう。",
+      "tutStepMoreCards": "まだエナジーがあります。もう1枚出すかターン終了しよう。",
+      "tutStepEndTurn": "2. 「ターン終了」を押そう。余ったエナジーは緑のバンクに貯まる。",
+      "tutStepGuard": "3. ガード持ちが立ちふさがる。準備完了の戦士をドラッグして倒そう。",
+      "tutStepAttack": "3. 準備完了の戦士を敵ユニットか相手のリーダーへドラッグして攻撃！",
+      "tutStepSp": "4. 右下のSPカードが光っている。場へドラッグして特殊召喚しよう。",
+      "tutStepBank": "4. 緑のバンクをクリックして貯めたエナジーを解放しよう。",
+      "tutStepPickTarget": "効果発動：赤く点滅している敵カードを選んでください。"
     },
     "hudTimerSeconds": "{seconds}秒",
     "btnClaimTimeoutWin": "不戦勝を確定 (放置/切断)",
@@ -18373,6 +18373,53 @@
       "instantLose": "即座に敗北",
       "errFailed": "管理者テスト操作に失敗しました。",
       "soloNoRewardToast": "管理者テスト試合が終了しました（報酬なし）。"
-    }
+    },
+    "tutChecklist": {
+      "deploy": "召喚",
+      "attack": "攻撃",
+      "sp": "SP",
+      "bank": "バンク",
+      "end": "終了"
+    },
+    "tutPointer": {
+      "playCard": "ここを出す",
+      "placeHere": "ここへ配置",
+      "attack": "攻撃する",
+      "spSummon": "SP召喚",
+      "endTurn": "ターン終了"
+    },
+    "pvpMatchMode": {
+      "ranked": "ランク",
+      "casual": "カジュアル",
+      "private": "プライベートルーム"
+    },
+    "pvpHeroKicker": "オンライン天下一武道会",
+    "pvpHeroTitle": "カードウォリアーズ PvPアリーナ",
+    "pvpHeroSubtitle": "事前にデッキを選択し、ランクまたはカジュアルで対戦。マッチング後は30秒の準備カウントダウンで素早く開始。",
+    "pvpDeckSelectTitle": "1. マッチング前にデッキを選択",
+    "pvpDeckValidBadge": "使用可能",
+    "pvpDeckInvalidBadge": "未完成デッキ",
+    "pvpDeckExclusiveWarn": "限定カード含む（カジュアル／個人戦のみ）",
+    "pvpTabPrivate": "プライベートルーム・招待コード・賭け対戦",
+    "mmRankedTitle": "ランクマッチ",
+    "mmRankedDesc": "近いレートの相手と対戦してランキングを上げよう。公式カードのみ使用可能。",
+    "mmRankedBtn": "対戦相手を探す（ランク）",
+    "mmCasualTitle": "カジュアルマッチ",
+    "mmCasualDesc": "レート変動なしの気軽な対戦。限定カードも使用可能。",
+    "mmCasualBtn": "対戦相手を探す（カジュアル）",
+    "mmQueueCount": "{count}人待機中",
+    "mmSearchingTitle": "対戦相手を検索中…",
+    "mmSearchingDesc": "ドラゴンレーダーがアリーナを探索中。見つかり次第自動で入室します。",
+    "mmElapsed": "経過時間：{seconds}秒",
+    "mmCancelBtn": "検索をキャンセル",
+    "mmMatchFoundToast": "対戦相手が見つかりました。カウントダウン内に準備しよう。",
+    "mmExclusiveBlockedToast": "限定カードはランク戦では使用できません。標準デッキを選ぶかカジュアルで対戦してください。",
+    "mmInvalidDeckToast": "マッチング前に有効なデッキ（25枚）を選択してください。",
+    "prepCountdownLabel": "準備時間",
+    "prepAutoStartHint": "カウントが0になるか、両者が準備完了すると自動開始します。",
+    "prepSecondsValue": "{seconds}秒",
+    "pvpVsBadge": "VS",
+    "pvpDeckCountLabel": "{main}/{mainMax} · SP {sp}/{spMax}",
+    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}"
   }
 }

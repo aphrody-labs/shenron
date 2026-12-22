@@ -17338,15 +17338,15 @@
     "dragDropHint": "Tip: Drag & drop cards onto the field or enemy targets!",
     "dropSlotLabel": "Drop here",
     "tutorial": {
-      "tutWaitOpp": "Your opponent is taking their turn... Watch their energy and units: it's almost your turn!",
-      "tutStep1Deploy": "Step 1: Drag a glowing card from your hand onto a slot (#1 to #5), or click the card then the slot of your choice, to deploy it!",
-      "tutStepMoreCards": "You still have Energy! Deploy another card or press End Turn to bank leftover energy.",
-      "tutStepEndTurn": "Step 2: Newly played units rest 1 turn (unless Swift). Click End Turn — leftover energy fills your green Bank!",
-      "tutStepGuard": "Step 3: An enemy with Guard is blocking! Drag your ready unit onto the Guard unit first.",
-      "tutStepAttack": "Step 3: Your fighter is ready! Drag it onto an enemy card, or onto the enemy portrait at the top to strike directly!",
-      "tutStepSp": "Step 4: An SP card is glowing bottom-right! Drag it onto the field for a Special Summon!",
-      "tutStepBank": "Step 4: Your green Energy Bank is charged! Click it once per match for a huge energy burst.",
-      "tutStepPickTarget": "On-deployment effect: you choose the target! Click an enemy character pulsing in red to apply the effect."
+      "tutWaitOpp": "Opponent turn — watch their energy and units, yours is next!",
+      "tutStep1Deploy": "1. Drag the highlighted card in your hand onto an empty slot (or click card then slot).",
+      "tutStepMoreCards": "You still have energy! Play another card or end your turn.",
+      "tutStepEndTurn": "2. Click End Turn: unused energy is stored inside your green Bank.",
+      "tutStepGuard": "3. This enemy has Guard! Drag your ready warrior onto them to clear the way.",
+      "tutStepAttack": "3. Drag your ready warrior onto an enemy unit, or onto the opponent leader!",
+      "tutStepSp": "4. Your SP card glows at bottom right: drag it onto the board to summon!",
+      "tutStepBank": "4. Click your green Bank to unleash stored energy!",
+      "tutStepPickTarget": "Effect active: click a red pulsing enemy card to target it."
     },
     "hudTimerSeconds": "{seconds}s",
     "btnClaimTimeoutWin": "Claim Win (AFK / Ragequit)",
@@ -18373,6 +18373,53 @@
       "instantLose": "Instant lose",
       "errFailed": "Admin test action failed.",
       "soloNoRewardToast": "Admin test match finished: no rewards granted."
-    }
+    },
+    "tutChecklist": {
+      "deploy": "Deploy",
+      "attack": "Attack",
+      "sp": "SP",
+      "bank": "Bank",
+      "end": "End turn"
+    },
+    "tutPointer": {
+      "playCard": "Play this",
+      "placeHere": "Drop here",
+      "attack": "Attack",
+      "spSummon": "Summon SP",
+      "endTurn": "End turn"
+    },
+    "pvpMatchMode": {
+      "ranked": "Ranked",
+      "casual": "Casual",
+      "private": "Private room"
+    },
+    "pvpHeroKicker": "Online Tenkaichi Budokai",
+    "pvpHeroTitle": "Card Warriors PvP Arena",
+    "pvpHeroSubtitle": "Pick your deck upfront, queue for Ranked or Casual duels, and get ready during the fast 30-second countdown once matched.",
+    "pvpDeckSelectTitle": "1. Select your deck before matchmaking",
+    "pvpDeckValidBadge": "Valid deck",
+    "pvpDeckInvalidBadge": "Incomplete deck",
+    "pvpDeckExclusiveWarn": "Exclusive cards (Casual / private only)",
+    "pvpTabPrivate": "Private rooms, invite codes & wagers",
+    "mmRankedTitle": "Ranked Matchmaking",
+    "mmRankedDesc": "Face players near your rank to climb the ELO leaderboard. Official standard cards only.",
+    "mmRankedBtn": "Find Match (Ranked)",
+    "mmCasualTitle": "Casual Matchmaking",
+    "mmCasualDesc": "Quick friendly duels with zero ELO risk and no leaderboard impact. Exclusive cards allowed.",
+    "mmCasualBtn": "Find Match (Casual)",
+    "mmQueueCount": "{count, plural, =0 {0 queued} =1 {1 queued} other {# queued}}",
+    "mmSearchingTitle": "Searching for an opponent…",
+    "mmSearchingDesc": "The Dragon Radar is scanning the arena. You will enter the room automatically when matched.",
+    "mmElapsed": "Elapsed: {seconds}s",
+    "mmCancelBtn": "Cancel search",
+    "mmMatchFoundToast": "Opponent found! Get ready before the countdown hits zero.",
+    "mmExclusiveBlockedToast": "Exclusive cards are banned in Ranked. Pick a standard deck or queue Casual.",
+    "mmInvalidDeckToast": "Select a complete valid deck (25 cards) before queueing.",
+    "prepCountdownLabel": "Prep timer",
+    "prepAutoStartHint": "The duel starts automatically at zero (or as soon as both players confirm ready).",
+    "prepSecondsValue": "{seconds}s",
+    "pvpVsBadge": "VS",
+    "pvpDeckCountLabel": "{main}/{mainMax} · SP {sp}/{spMax}",
+    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}"
   }
 }

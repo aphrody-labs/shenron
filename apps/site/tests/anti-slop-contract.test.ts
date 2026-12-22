@@ -1687,5 +1687,25 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(cwDbPvpSrc).toContain("pvp_wins = pvp_wins + 1");
     expect(cwDbPvpSrc).toContain("pvp_losses = pvp_losses + 1");
+
+    // Card Warriors v12 guards: graveyard recovery events exclude self (prevents #3073 infinite
+    // AI loop + looping SFX), interactive tutorial pointers exist, rarity save casts integers
+    // explicitly without CASE WHEN, and Ranked/Casual matchmaking queue is auth-gated.
+    const cwEngineSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "engine.ts"), "utf8");
+    const cwMmRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "matchmaking", "route.ts"),
+      "utf8",
+    );
+    const cwDbSchemaSrc = readFileSync(
+      join(REPO_ROOT, "packages", "db", "src", "schema.ts"),
+      "utf8",
+    );
+    expect(cwEngineSrc).toContain("p.graveyard[p.graveyard.length - 1] === card.id");
+    expect(cwArenaSrc).toContain("cw-tut-pointer");
+    expect(cwDbExtrasSrc).toContain("::integer");
+    expect(cwMmRouteSrc).toContain("status: 401");
+    expect(cwMmRouteSrc).toContain("joinMatchmakingQueue");
+    expect(cwDbSchemaSrc).toContain("card_warriors_matchmaking_queue");
+    expect(cwDbPvpSrc).toContain("autoLaunchExpiredPrep(");
   });
 });

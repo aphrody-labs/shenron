@@ -1005,23 +1005,24 @@ export async function updateCustomCardAdmin(
           name = ${s.name},
           sub_name = ${s.subName},
           groups = ${JSON.stringify(s.groups)}::jsonb,
-          rarity = ${s.rarity},
-          cost = ${s.cost},
+          rarity = ${s.rarity}::integer,
+          cost = ${s.cost}::integer,
           card_type = ${s.cardType},
           icon = ${s.icon},
-          attack = ${s.attack},
-          hp = ${s.hp},
+          attack = ${s.attack === null ? sql`NULL` : sql`${s.attack}::integer`},
+          hp = ${s.hp === null ? sql`NULL` : sql`${s.hp}::integer`},
           abilities = ${JSON.stringify(s.abilities)}::jsonb,
           effects = ${JSON.stringify(s.effects)}::jsonb,
           image_url = ${nextImageUrl},
           image_data = ${nextImageData},
-          is_exclusive = ${s.isExclusive},
+          is_exclusive = ${s.isExclusive}::boolean,
           description_note = ${s.descriptionNote},
           updated_at = CURRENT_TIMESTAMP
-      WHERE id = ${id}
+      WHERE id = ${id}::integer
     `);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "db_update_failed";
+    console.error("[card-warriors:updateCustomCardAdmin]", msg);
     return { ok: false, error: msg.slice(0, 140) };
   }
 
@@ -1472,19 +1473,28 @@ export async function saveCardOverrideAdmin(input: {
   const clear = Boolean(input.clearImage);
   const hasNewArt = s.imageData !== null;
 
-  await db.execute(sql`
-    INSERT INTO public.card_warriors_card_overrides (card_id, patch, image_data, updated_by)
-    VALUES (${cardId}, ${JSON.stringify(patch)}::jsonb, ${clear ? null : s.imageData}, ${input.updatedBy})
-    ON CONFLICT (card_id) DO UPDATE
-      SET patch = EXCLUDED.patch,
-          image_data = CASE
-            WHEN ${clear}::boolean THEN NULL
-            WHEN ${hasNewArt}::boolean THEN EXCLUDED.image_data
-            ELSE public.card_warriors_card_overrides.image_data
-          END,
-          updated_by = EXCLUDED.updated_by,
-          updated_at = CURRENT_TIMESTAMP
+  // Read existing override art first to avoid untyped CASE parameters in Postgres/Hyperdrive
+  const prevRes = await db.execute(sql`
+    SELECT image_data FROM public.card_warriors_card_overrides WHERE card_id = ${cardId}::integer LIMIT 1
   `);
+  const prevArt = rowsOf<{ image_data: string | null }>(prevRes)[0]?.image_data ?? null;
+  const nextImageData = clear ? null : hasNewArt ? s.imageData : prevArt;
+
+  try {
+    await db.execute(sql`
+      INSERT INTO public.card_warriors_card_overrides (card_id, patch, image_data, updated_by)
+      VALUES (${cardId}::integer, ${JSON.stringify(patch)}::jsonb, ${nextImageData}, ${input.updatedBy})
+      ON CONFLICT (card_id) DO UPDATE
+        SET patch = EXCLUDED.patch,
+            image_data = EXCLUDED.image_data,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = CURRENT_TIMESTAMP
+    `);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "db_override_failed";
+    console.error("[card-warriors:saveCardOverrideAdmin]", msg);
+    return { ok: false, error: msg.slice(0, 140) };
+  }
 
   const all = await listCardOverrides();
   applyCardOverrides(all);
