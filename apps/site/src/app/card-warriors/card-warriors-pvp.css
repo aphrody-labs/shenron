@@ -1021,3 +1021,145 @@
     animation: none;
   }
 }
+
+/* --- v19 Enhanced Phone Ergonomics & Mobile 60fps Optimizations (<= 900px) --- */
+.cw-mobile-inspect-sheet {
+  position: fixed;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 70;
+  max-height: 76dvh;
+  overflow-y: auto;
+  border-radius: 1.25rem;
+  border: 2.5px solid #ff7b1c;
+  background: rgba(11, 15, 27, 0.98);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.85);
+  padding: 0.9rem;
+}
+
+.cw-hand-scroll-track {
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.cw-hand-scroll-track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Performance: pause expensive full-screen spinning conic gradients & blurs on phones */
+  .cw-gacha-rays,
+  .cw-gacha-orbit-ring {
+    animation: none !important;
+  }
+
+  .cw-hmap-zone-label {
+    backdrop-filter: none;
+  }
+
+  .cw-hmap-viewport {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .cw-hmap-canvas {
+    min-height: 222px;
+  }
+
+  .cw-hmap-node {
+    height: 40px;
+    width: 40px;
+    font-size: 12px;
+    scroll-snap-align: center;
+  }
+
+  .cw-hmap-node-boss {
+    height: 46px;
+    width: 46px;
+  }
+
+  .cw-hmap-zone-pill {
+    min-height: 36px;
+    padding: 0.3rem 0.75rem;
+    font-size: 11px;
+  }
+
+  /* Battle Arena phone polish: larger readable cards, crisp tap targets, zero vertical scroll */
+  .cw-board-mobile-fit {
+    max-height: calc(100dvh - 82px) !important;
+    min-height: min(590px, calc(100dvh - 82px)) !important;
+    gap: 0.3rem !important;
+    padding: 0.45rem !important;
+  }
+
+  .cw-board-mobile-fit .cw-field-grid {
+    max-height: 20.5dvh !important;
+    gap: 0.25rem !important;
+    padding: 0.3rem !important;
+  }
+
+  .cw-board-mobile-fit .cw-field-grid .cw-card,
+  .cw-board-mobile-fit .cw-field-slot-empty {
+    max-width: 72px !important;
+    max-height: 19dvh !important;
+  }
+
+  .cw-board-mobile-fit .cw-hand-card-wrap {
+    width: 64px !important;
+    min-width: 64px !important;
+    scroll-snap-align: start;
+  }
+
+  .cw-board-mobile-fit .cw-hand-card-wrap .cw-card {
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+  }
+
+  .cw-board-mobile-fit .cw-energy-wheel {
+    width: 50px !important;
+    height: 50px !important;
+  }
+
+  .cw-board-mobile-fit .cw-bank-diamond {
+    width: 48px !important;
+    height: 42px !important;
+  }
+
+  .cw-board-mobile-fit .cw-end-turn-btn {
+    min-width: 88px !important;
+    height: 38px !important;
+    padding: 0 0.75rem !important;
+    font-size: 0.68rem !important;
+  }
+
+  .cw-board-mobile-fit .cw-custom-profile-card-frame {
+    width: 112px !important;
+  }
+}
+
+/* Compact horizontal scrollable 5-tile Home Hub navigation on narrow phones (<= 640px) */
+@media (max-width: 640px) {
+  .cw-hub-nav-grid {
+    display: flex !important;
+    overflow-x: auto;
+    gap: 0.5rem !important;
+    padding-bottom: 0.25rem;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .cw-hub-nav-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cw-hub-nav-grid .cw-arcade-tile {
+    flex: 0 0 auto;
+    min-width: 126px;
+    min-height: 48px;
+    scroll-snap-align: start;
+  }
+}

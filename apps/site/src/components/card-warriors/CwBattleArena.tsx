@@ -215,6 +215,7 @@ export function CwBattleArena({
   const [dragPayload, setDragPayload] = useState<DragPayload | null>(null);
   const [overTarget, setOverTarget] = useState<string | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CwCard | null>(null);
+  const [mobileInspectOpen, setMobileInspectOpen] = useState(false);
   const [zoomProfileCard, setZoomProfileCard] = useState<{ username: string; url: string } | null>(
     null,
   );
@@ -301,7 +302,9 @@ export function CwBattleArena({
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "Escape") {
-        if (zoomProfileCard) {
+        if (mobileInspectOpen) {
+          setMobileInspectOpen(false);
+        } else if (zoomProfileCard) {
           setZoomProfileCard(null);
         } else if (replayOpen) {
           setReplayOpen(false);
@@ -333,6 +336,7 @@ export function CwBattleArena({
     isMyTurn,
     me.bankEnergy,
     me.bankUsed,
+    mobileInspectOpen,
     onAction,
     replayOpen,
     selectedAttackerId,
@@ -934,10 +938,21 @@ export function CwBattleArena({
               <div key={`genki-${genkidamaId}`} className="cw-vfx-genkidama-orb" />
             )}
             {impactShock !== null && (
-              <div
-                key={`shock-${impactShock.id}`}
-                className={`cw-impact-shockwave ${shockRingExtra}`}
-              />
+              <>
+                <div
+                  key={`shock-${impactShock.id}`}
+                  className={`cw-impact-shockwave ${shockRingExtra}`}
+                />
+                {impactShock.vfx &&
+                  impactShock.vfx !== "regen" &&
+                  impactShock.vfx !== "buff_power" && (
+                    <div
+                      key={`slash-${impactShock.id}`}
+                      className="cw-slash-streak"
+                      aria-hidden="true"
+                    />
+                  )}
+              </>
             )}
             {effectCallout && (
               <div
@@ -1542,7 +1557,7 @@ export function CwBattleArena({
                   />
                 </div>
 
-                <div className="flex w-full max-w-full items-end justify-start gap-1 overflow-x-auto px-0.5 pb-0.5 pt-1 sm:justify-center sm:gap-1.5 sm:px-1 sm:pt-2">
+                <div className="cw-hand-scroll-track flex w-full max-w-full items-end justify-start gap-1 overflow-x-auto px-0.5 pb-0.5 pt-1 sm:justify-center sm:gap-1.5 sm:px-1 sm:pt-2">
                   {me.hand.map((cardId, idx) => {
                     const card = CARD_BY_ID.get(cardId);
                     if (!card) return null;
@@ -1627,7 +1642,9 @@ export function CwBattleArena({
                           setDragPayload(null);
                           setOverTarget(null);
                         }}
-                        className={`relative shrink-0 ${canSp && coachFocus === "tutStepSp" ? "cw-coach-glow" : ""}`}
+                        className={`relative shrink-0 ${
+                          canSp ? "cw-sp-ready-halo" : ""
+                        } ${canSp && coachFocus === "tutStepSp" ? "cw-coach-glow" : ""}`}
                       >
                         {canSp && coachFocus === "tutStepSp" && (
                           <span className="cw-tut-pointer">{t("tutPointer.spSummon")}</span>
@@ -1680,6 +1697,17 @@ export function CwBattleArena({
                     )}
                     <button
                       type="button"
+                      disabled={!inspectedCard}
+                      onClick={() => {
+                        cwAudio.playClick();
+                        setMobileInspectOpen(true);
+                      }}
+                      className="cw-btn-sky inline-flex px-2 py-1 text-[10px] sm:hidden"
+                    >
+                      {t("mobileInspectBtn")}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         cwAudio.playClick();
                         setWideBoard((v) => !v);
@@ -1730,8 +1758,11 @@ export function CwBattleArena({
 
             {/* VICTORY / DEFEAT OVERLAY WITH REPLAY BUTTON */}
             {battle.phase === "finished" && (
-              <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/82 p-4 backdrop-blur-sm">
-                <div className="max-w-md rounded-2xl border-2 border-amber-400 bg-slate-900 p-6 text-center shadow-2xl">
+              <div className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-slate-950/82 p-4 backdrop-blur-sm">
+                {battle.winner === viewerIndex && (
+                  <div className="cw-victory-rays" aria-hidden="true" />
+                )}
+                <div className="cw-modal-pop relative z-10 max-w-md rounded-2xl border-2 border-amber-400 bg-slate-900 p-6 text-center shadow-2xl">
                   <div className="cw-comic-title text-4xl text-amber-300">
                     {battle.winner === viewerIndex ? t("hudVictory") : t("hudDefeat")}
                   </div>
@@ -1904,6 +1935,117 @@ export function CwBattleArena({
           )}
         </div>
 
+        {/* Mobile Card Quick-Inspect Bottom Sheet (phone parity with desktop inspector) */}
+        {mobileInspectOpen && inspectedCard && localizedInspected && (
+          <div
+            className="fixed inset-0 z-[65] bg-slate-950/75 sm:hidden"
+            onClick={() => setMobileInspectOpen(false)}
+          >
+            <div
+              className="cw-mobile-inspect-sheet cw-modal-pop space-y-2.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2">
+                <h3 className="cw-comic-title text-base text-amber-300">
+                  {t("mobileInspectSheetTitle")}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setMobileInspectOpen(false)}
+                  className="cw-btn-ghost px-3 py-1 text-[11px]"
+                >
+                  {t("close")}
+                </button>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <CwCardVisual card={inspectedCard} size="sm" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="rounded-lg bg-[#ff7b1c] px-2.5 py-1 text-center font-black text-slate-950">
+                    <div className="text-xs leading-tight">{localizedInspected.name}</div>
+                  </div>
+                  <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                    <span
+                      className="rounded px-1.5 py-0.5 text-slate-950"
+                      style={{ backgroundColor: rarityMeta(inspectedCard.rarity).color }}
+                    >
+                      {t(`rarity.${inspectedCard.rarity}`)}
+                    </span>
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
+                      {`${t("costShort")} ${inspectedCard.cost}`}
+                    </span>
+                    {inspectedCard.abilities.map((ab) => (
+                      <CwAbilityPill key={ab} ability={ab} size="xs" />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {localizedInspected.spSummonPills.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200">
+                  <span>{t("spSummonGuideLabel")}</span>
+                  {localizedInspected.spSummonPills.map((pill, idx) => (
+                    <CwSymbolPill key={`msp-pill-${idx}`} pill={pill} size="sm" />
+                  ))}
+                  <span className="text-amber-300">
+                    {t("spSummonCostHint", { cost: inspectedCard.cost })}
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-1.5 text-[11px] text-slate-200">
+                {localizedInspected.effects.length > 0 ? (
+                  localizedInspected.effects.map((eff, i) => (
+                    <div
+                      key={`m-${inspectedCard.id}-eff-${i}`}
+                      className="space-y-1 rounded bg-white/5 p-2"
+                    >
+                      <div className="flex flex-wrap items-center gap-1">
+                        {eff.trigger && (
+                          <span className="rounded bg-orange-500/90 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
+                            {eff.trigger}
+                          </span>
+                        )}
+                        {eff.symbolPills.map((pill, pIdx) => (
+                          <CwSymbolPill key={`meff-pill-${i}-${pIdx}`} pill={pill} size="sm" />
+                        ))}
+                        {eff.requirements && (
+                          <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
+                            {eff.requirements}
+                          </span>
+                        )}
+                      </div>
+                      <p className="leading-snug text-slate-100">{eff.description}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-slate-400">{t("noSpecialEffect")}</p>
+                )}
+              </div>
+
+              {inspectedTactics && (
+                <div className="space-y-1 rounded-lg border border-emerald-400/35 bg-emerald-950/35 p-2 text-[10px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black uppercase text-emerald-300">
+                      {t("tacticsStrengthLabel")}
+                    </span>
+                    <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-black text-amber-300">
+                      {t("tacticsRatingBadge", { score: inspectedTactics.powerRating })}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-emerald-100">
+                    {t(inspectedTactics.strengthKey)}
+                  </p>
+                  <div className="font-black uppercase text-sky-300">
+                    {t("tacticsUtilityLabel")}
+                  </div>
+                  <p className="font-semibold text-sky-100">{t(inspectedTactics.utilityKey)}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Official DBFR Custom Profile Card Full-Size Lightbox */}
         {zoomProfileCard && (
           <div
@@ -1911,7 +2053,7 @@ export function CwBattleArena({
             onClick={() => setZoomProfileCard(null)}
           >
             <div
-              className="cw-panel-accent max-w-2xl space-y-3 p-4"
+              className="cw-panel-accent cw-modal-pop max-w-2xl space-y-3 p-4"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1944,7 +2086,7 @@ export function CwBattleArena({
             onClick={() => setReplayOpen(false)}
           >
             <div
-              className="cw-panel-accent flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 p-5"
+              className="cw-panel-accent cw-modal-pop flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 p-5"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">

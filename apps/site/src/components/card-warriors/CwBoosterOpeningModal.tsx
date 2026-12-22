@@ -108,9 +108,9 @@ export function CwBoosterOpeningModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/92 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/92 p-2.5 sm:p-4">
       <div
-        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border-2 border-amber-400/80 p-5 shadow-2xl sm:p-6"
+        className="cw-modal-pop relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border-2 border-amber-400/80 p-3.5 shadow-2xl sm:p-6"
         style={{ background: auraGradient }}
       >
         {stage === "slashing" && (
@@ -219,7 +219,7 @@ export function CwBoosterOpeningModal({
             )}
 
             <div
-              className={`grid place-items-center gap-4 ${
+              className={`grid place-items-center gap-2.5 sm:gap-4 ${
                 pulls.length === 1 ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-5"
               }`}
             >
@@ -233,7 +233,12 @@ export function CwBoosterOpeningModal({
                     className="flex flex-col items-center gap-1.5"
                   >
                     {isOpen ? (
-                      <div className="cw-reveal-pop flex flex-col items-center">
+                      <div
+                        className={`${
+                          item.card.rarity >= 3 ? "cw-reveal-pop-rare" : "cw-reveal-pop"
+                        } flex flex-col items-center`}
+                        style={{ animationDelay: `${Math.min(idx * 65, 520)}ms` }}
+                      >
                         <CwCardVisual
                           card={item.card}
                           size={pulls.length === 1 ? "lg" : "md"}

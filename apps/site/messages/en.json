@@ -18868,6 +18868,8 @@
     "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} HP",
     "profileLevelHpBadge": "Profile Card Lv. {level} → +{hp} Leader HP",
     "hudTargetAllyBadge": "BOOST",
-    "hudMandatoryAllyTargetPrompt": "Choose an ally on your field ({summary})"
+    "hudMandatoryAllyTargetPrompt": "Choose an ally on your field ({summary})",
+    "mobileInspectBtn": "Info",
+    "mobileInspectSheetTitle": "Card Details"
   }
 }

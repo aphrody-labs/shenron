@@ -18868,6 +18868,8 @@
     "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} HP",
     "profileLevelHpBadge": "プロフィールLv.{level} → リーダーHP +{hp}",
     "hudTargetAllyBadge": "強化対象",
-    "hudMandatoryAllyTargetPrompt": "自分の場の対象を選択（{summary}）"
+    "hudMandatoryAllyTargetPrompt": "自分の場の対象を選択（{summary}）",
+    "mobileInspectBtn": "詳細",
+    "mobileInspectSheetTitle": "カード詳細"
   }
 }

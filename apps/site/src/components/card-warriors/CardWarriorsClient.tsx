@@ -928,7 +928,7 @@ export function CardWarriorsClient() {
           </div>
 
           {/* GLOSSY ARCADE NAVIGATION TILES */}
-          <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <div className="cw-hub-nav-grid relative z-10 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {(
               [
                 {

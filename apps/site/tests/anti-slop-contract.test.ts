@@ -1820,5 +1820,38 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwArenaSrc).toContain("handleDropOnPlayerUnit");
     expect(cwArenaSrc).toContain("cw-target-mandatory-ally");
     expect(cwArenaSrc).toContain("onDoubleClick");
+
+    // Card Warriors v19 guards: GPU-composited combat/UI animations with reduced-motion
+    // parity, phone 60fps throttling, horizontal hub nav strip, and mobile quick-inspect
+    // bottom sheet so players on narrow screens can read full card stats/effects mid-duel.
+    const cwCssSrc = readFileSync(
+      join(SITE_SRC, "app", "card-warriors", "card-warriors.css"),
+      "utf8",
+    );
+    const cwPvpCssSrc = readFileSync(
+      join(SITE_SRC, "app", "card-warriors", "card-warriors-pvp.css"),
+      "utf8",
+    );
+    const cwBoosterModalSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwBoosterOpeningModal.tsx"),
+      "utf8",
+    );
+    expect(cwCssSrc).toContain("cwHorizonDrift");
+    expect(cwCssSrc).toContain("cwVictoryRaysSpin");
+    expect(cwCssSrc).toContain("cwModalPop");
+    expect(cwCssSrc).toContain("cwSpReadyHalo");
+    expect(cwCssSrc).toContain("cwSlashStreak");
+    expect(cwCssSrc).toContain("prefers-reduced-motion");
+    expect(cwPvpCssSrc).toContain("cw-mobile-inspect-sheet");
+    expect(cwPvpCssSrc).toContain("cw-hand-scroll-track");
+    expect(cwPvpCssSrc).toContain("cw-hub-nav-grid");
+    expect(cwArenaSrc).toContain("mobileInspectOpen");
+    expect(cwArenaSrc).toContain("cw-mobile-inspect-sheet");
+    expect(cwArenaSrc).toContain("cw-victory-rays");
+    expect(cwArenaSrc).toContain("cw-sp-ready-halo");
+    expect(cwArenaSrc).toContain("cw-hand-scroll-track");
+    expect(cwArenaSrc).toContain("cw-slash-streak");
+    expect(cwBoosterModalSrc).toContain("cw-reveal-pop-rare");
+    expect(cwClientSrc).toContain("cw-hub-nav-grid");
   });
 });
