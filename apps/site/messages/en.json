@@ -16988,7 +16988,12 @@
       "guard": "G",
       "swift": "S",
       "pierce": "P",
-      "shield": "N"
+      "shield": "N",
+      "regen": "REGEN",
+      "rush": "RUSH×2",
+      "overpower": "OVERPWR",
+      "surge": "SURGE",
+      "locked": "LOCKED"
     },
     "rarity": {
       "1": "Normal",
@@ -17139,6 +17144,18 @@
       "god_pack": {
         "name": "God Pack — Ultra Instinct",
         "desc": "Elite prestige booster: 100% Super Rare (3★) & Legendary (4★) guaranteed on every pull!"
+      },
+      "namek_fury": {
+        "name": "Namek Fury Booster",
+        "desc": "Namek Saga focus: Frieza, Ginyu Force, Piccolo, Nail, Krillin & Gohan."
+      },
+      "fusion_potara": {
+        "name": "Fusion & Potara Booster",
+        "desc": "Vegito, Gotenks, Supreme Kai & Buu Saga focus with boosted SR/Legendary rates."
+      },
+      "android_cell": {
+        "name": "Androids & Cell Booster",
+        "desc": "Perfect Cell, Androids 16/17/18, Teen Gohan & Future Trunks focus."
       }
     },
     "tabPublicMarket": "Public Market ({count})",
@@ -17524,7 +17541,168 @@
         "goku_eogt_conqueror": {
           "title": "Goku EoGT Legend",
           "desc": "Defeat Goku EoGT, the ultimate AI tier in Free Training."
+        },
+        "campaign_half": {
+          "title": "Mid-Campaign Hero",
+          "desc": "Clear Campaign Stage 4."
+        },
+        "campaign_complete": {
+          "title": "Campaign Conqueror",
+          "desc": "Clear all 8 Campaign Stages."
+        },
+        "first_victory": {
+          "title": "First Victory",
+          "desc": "Win your very first Card Warriors duel."
+        },
+        "wins_15": {
+          "title": "Seasoned Fighter",
+          "desc": "Win 15 Solo or PvP matches."
+        },
+        "wins_35": {
+          "title": "Ring Master",
+          "desc": "Win 35 Solo or PvP matches."
+        },
+        "wins_100": {
+          "title": "Saiyan Centurion",
+          "desc": "Win 100 total matches."
+        },
+        "battle_veteran_50": {
+          "title": "Tireless Warrior",
+          "desc": "Complete 50 full battles."
+        },
+        "train_easy": {
+          "title": "Warm-Up Complete",
+          "desc": "Defeat Krillin in Easy Training."
+        },
+        "train_medium": {
+          "title": "Saiyan Rivals",
+          "desc": "Defeat Vegeta in Medium Training."
+        },
+        "train_hard": {
+          "title": "Fall of the Tyrant",
+          "desc": "Defeat Frieza in Hard Training."
+        },
+        "train_hardcore": {
+          "title": "Shattered Perfection",
+          "desc": "Defeat Perfect Cell on Hardcore."
+        },
+        "all_bosses_clear": {
+          "title": "Training Sovereign",
+          "desc": "Defeat all 6 Free Training tiers."
+        },
+        "level_10_warrior": {
+          "title": "Battle Level 10",
+          "desc": "Reach battle level 10."
+        },
+        "collector_25": {
+          "title": "Starter Binder",
+          "desc": "Collect 25 unique cards."
+        },
+        "collector_100": {
+          "title": "Binder Centurion",
+          "desc": "Collect 100 unique cards."
+        },
+        "collector_250": {
+          "title": "Supreme Curator",
+          "desc": "Collect 250 unique cards."
+        },
+        "collector_400": {
+          "title": "Guardian of 400",
+          "desc": "Collect 400 unique cards."
+        },
+        "collector_508": {
+          "title": "Ultimate 508",
+          "desc": "Collect all 508 official cards!"
+        },
+        "hoarder_300": {
+          "title": "Overflowing Vault",
+          "desc": "Own 300 total card copies."
+        },
+        "rare_25": {
+          "title": "Rare Hunter",
+          "desc": "Collect 25 Rare (2★) cards."
+        },
+        "sr_15": {
+          "title": "Super Rare Shine",
+          "desc": "Collect 15 Super Rare (3★) cards."
+        },
+        "legend_10": {
+          "title": "Legendary Pantheon",
+          "desc": "Collect 10 Legendary (4★) cards."
+        },
+        "packs_10": {
+          "title": "Pack Ripper",
+          "desc": "Open 10 booster packs."
+        },
+        "packs_30": {
+          "title": "Foil Addict",
+          "desc": "Open 30 booster packs."
+        },
+        "packs_100": {
+          "title": "Booster Tycoon",
+          "desc": "Open 100 booster packs."
+        },
+        "shards_500": {
+          "title": "Apprentice Smith",
+          "desc": "Accumulate 500 Ki Shards."
+        },
+        "shards_2500": {
+          "title": "Master Forger",
+          "desc": "Accumulate 2,500 Ki Shards."
+        },
+        "zeni_100k": {
+          "title": "Capsule Corp Vault",
+          "desc": "Hold 100,000 Zeni."
+        },
+        "zeni_500k": {
+          "title": "Bulma's Fortune",
+          "desc": "Hold 500,000 Zeni."
+        },
+        "deck_master_5": {
+          "title": "Full Arsenal",
+          "desc": "Save 5 custom decks."
+        },
+        "all_symbols_master": {
+          "title": "4-Symbol Master",
+          "desc": "Own 10+ cards of each color symbol."
+        },
+        "ability_arsenal": {
+          "title": "Complete Tactician",
+          "desc": "Own Guard, Swift, Pierce & Event staples."
+        },
+        "saga_archivist": {
+          "title": "Saga Archivist",
+          "desc": "Collect broadly across BS, C1, C2 & C3."
+        },
+        "z_fighter_rank": {
+          "title": "Z-Fighter League",
+          "desc": "Reach 1,100 PvP rank points."
+        },
+        "ssj_god_rank": {
+          "title": "Super Saiyan God",
+          "desc": "Reach 1,700 PvP rank points."
+        },
+        "ultra_instinct_rank": {
+          "title": "Ultra Instinct",
+          "desc": "Reach 2,200 PvP rank points."
+        },
+        "saiyan_bloodline": {
+          "title": "Saiyan Bloodline",
+          "desc": "Collect 20 Saiyan cards."
+        },
+        "empire_of_evil": {
+          "title": "Empire of Evil",
+          "desc": "Collect 20 major villain cards."
         }
+      },
+      "categories": {
+        "all": "All (50)",
+        "combat": "Combat",
+        "bosses": "AI Bosses",
+        "collection": "Collection",
+        "economy": "Economy",
+        "decks": "Decks",
+        "pvp": "PvP"
       }
     },
     "profileCardZoomHint": "Click to inspect",
@@ -17533,6 +17711,95 @@
     "btcRange36h": "36H",
     "marketPickCardHint": "Pick a card to list ({count} available in your collection):",
     "marketNoSellableCards": "No matching cards available.",
-    "errMarketSelectCard": "Select a card to list first."
+    "errMarketSelectCard": "Select a card to list first.",
+    "kiShardsAmount": "{amount} Ki Shards",
+    "spectatorBadge": "Live Spectator Mode",
+    "spectatorBannerDesc": "You are watching this PvP match live in read-only mode.",
+    "hudBgmOn": "Music ON",
+    "hudBgmOff": "Music OFF",
+    "btnWatchReplay": "Watch Replay",
+    "replayModalTitle": "Match Replay — Step by Step",
+    "inspectorEmptyHint": "Hover or tap any card to inspect its effects and colored symbol pills.",
+    "tabCapsuleForge": "Forge ({shards} Shards)",
+    "forgeTitle": "Capsule Corp Forge — Recycle & Craft",
+    "forgeSubtitle": "Recycle spare copies into Ki Shards. Saving enough shards to craft your exact target card takes real dedication!",
+    "forgeRateLine": "{rarity}: +{recycle} recycle / {craft} craft",
+    "forgeBalanceLabel": "Ki Shards",
+    "forgeBtnRecycleSurplus": "Recycle >3 Surplus ({count} cards -> +{shards})",
+    "forgeBtnCraft": "Craft ({cost} Shards)",
+    "forgeBtnRecycleOne": "Recycle (+{yield} Shards)",
+    "forgeCraftSuccess": "Card forged (-{spent} Ki Shards)!",
+    "forgeRecycleSuccess": "Recycled (+{earned} Ki Shards)!",
+    "forgeErrNoShards": "Not enough Ki Shards to forge this card.",
+    "forgeErrNoSurplus": "No surplus copies above 3 to recycle.",
+    "forgeErrGeneric": "Forge action failed.",
+    "btnClearDeck": "Clear",
+    "deckAutoPresetsTitle": "Auto-Compose by Strategy",
+    "deckArchetype": {
+      "balanced": "Auto Balanced",
+      "aggro": "Auto Aggro (Swift)",
+      "guard": "Auto Defense (Guard)",
+      "sp_synergy": "Auto SP Synergy"
+    },
+    "deckAvgCost": "Avg Cost {cost}",
+    "deckSpReadyCount": "SP Ready: {ready}/{total}",
+    "priceHistoryTitle": "Market Sale Price History",
+    "priceHistoryAvg": "Average: {avg} Z ({count} sales)",
+    "priceHistoryNone": "No sales recorded yet",
+    "tabAuctions24h": "24h Auctions ({count})",
+    "auctionCreateTitle": "Start a 24h Auction",
+    "auctionDurationLabel": "Auction duration",
+    "auctionHours": "{hours} hours",
+    "btnStartAuction": "Launch Auction",
+    "auctionEmpty": "No live auctions right now.",
+    "auctionMetaLine": "{bids} bid(s) · {hours}h left",
+    "btnPlaceBid": "Bid",
+    "auctionCreatedSuccess": "Auction posted!",
+    "auctionBidSuccess": "Bid placed at {amount} Zeni!",
+    "auctionBidFailed": "Bid too low or outbid.",
+    "btnCopySpectateLink": "Spectate Link",
+    "spectateLinkCopied": "Spectator link copied!",
+    "pvpTabTournament": "Tenkaichi Tournament ({count}/{max})",
+    "tournamentWeekBadge": "Week {week}",
+    "tournamentTitle": "Weekly Tenkaichi Tournament",
+    "tournamentSubtitle": "Entry: {fee} Zeni · Shared Prize Pool: {prize} Zeni · 8-player knockout bracket.",
+    "tournamentPrizePoolLabel": "Prize Pool",
+    "tournamentJoinBtn": "Enter ({fee} Z)",
+    "tournamentRegisteredBtn": "Registered",
+    "tournamentJoinedSuccess": "Entered the Tenkaichi Tournament!",
+    "tournamentAlreadyIn": "You are already registered.",
+    "tournamentJoinFailed": "Could not join tournament.",
+    "tournamentSlotOpen": "Open slot...",
+    "tournamentRound": {
+      "1": "Quarter-Finals",
+      "2": "Semi-Finals",
+      "3": "Grand Final"
+    },
+    "btnClaimMission": "Claim",
+    "dailyMissionRewardLine": "{progress}/{target} · +{zeni} Z · +{shards} Shards",
+    "missionClaimedToast": "Mission claimed: +{zeni} Zeni & +{shards} Ki Shards!",
+    "dailyMissions": {
+      "daily_win_2": "Daily Quest: Win 2 battles",
+      "daily_open_1": "Daily Quest: Open 1 booster (+1 free Pack)",
+      "daily_recycle_3": "Daily Quest: Recycle 3 duplicates at the Forge"
+    },
+    "vfx": {
+      "kamehameha": "KAMEHAMEHA!",
+      "final_flash": "FINAL FLASH!",
+      "supernova": "SUPERNOVA!",
+      "genkidama": "ULTIMATE SPIRIT BOMB!",
+      "pierce": "PIERCING STRIKE!",
+      "regen": "NATURAL RECOVERY!",
+      "shield_block": "ENERGY BARRIER!",
+      "draw": "TACTICAL DRAW!",
+      "destroy_ko": "INSTANT K.O.!",
+      "return_bounce": "INSTANT TRANSMISSION!",
+      "freeze_lock": "KI LOCK!",
+      "bank_surge": "ENERGY BANK SURGE!",
+      "buff_power": "POWER UP!",
+      "debuff_strip": "EFFECTS DISPELLED!",
+      "sp_pillar": "SP SUMMON!",
+      "ki_blast": "KI BLAST!"
+    }
   }
 }

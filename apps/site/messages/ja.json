@@ -16988,7 +16988,12 @@
       "guard": "防",
       "swift": "速",
       "pierce": "貫",
-      "shield": "盾"
+      "shield": "盾",
+      "regen": "回復",
+      "rush": "連撃×2",
+      "overpower": "圧倒",
+      "surge": "奔流",
+      "locked": "封鎖"
     },
     "rarity": {
       "1": "ノーマル",
@@ -17139,6 +17144,18 @@
       "god_pack": {
         "name": "ゴッドパック — 身勝手の極意",
         "desc": "超高額エリートパック：全枠スーパーレア（★3）以上・レジェンド（★4）超高確率確定！"
+      },
+      "namek_fury": {
+        "name": "ナメック星の激闘パック",
+        "desc": "フリーザ・ギニュー特戦隊・ピッコロ・クリリン・悟飯特化。"
+      },
+      "fusion_potara": {
+        "name": "フュージョン＆ポタラパック",
+        "desc": "ベジット・ゴテンクス・魔人ブウ編特化。SR・レジェンド率アップ。"
+      },
+      "android_cell": {
+        "name": "人造人間＆セル編パック",
+        "desc": "完全体セル・16/17/18号・少年悟飯・未来トランクス特化。"
       }
     },
     "tabPublicMarket": "マーケット ({count})",
@@ -17524,7 +17541,168 @@
         "goku_eogt_conqueror": {
           "title": "悟空EoGT制覇",
           "desc": "究極AIの悟空EoGTをフリートレーニングで撃破する。"
+        },
+        "campaign_half": {
+          "title": "中盤突破",
+          "desc": "キャンペーン4をクリア。"
+        },
+        "campaign_complete": {
+          "title": "キャンペーン制覇",
+          "desc": "全8ステージをクリア。"
+        },
+        "first_victory": {
+          "title": "初勝利",
+          "desc": "カードウォリアーズで初勝利。"
+        },
+        "wins_15": {
+          "title": "熟練戦士",
+          "desc": "累計15勝を達成。"
+        },
+        "wins_35": {
+          "title": "武道会の達人",
+          "desc": "累計35勝を達成。"
+        },
+        "wins_100": {
+          "title": "百戦錬磨",
+          "desc": "累計100勝を達成。"
+        },
+        "battle_veteran_50": {
+          "title": "不屈の戦士",
+          "desc": "50試合を完走。"
+        },
+        "train_easy": {
+          "title": "基礎突破",
+          "desc": "イージーのクリリンに勝利。"
+        },
+        "train_medium": {
+          "title": "宿敵対決",
+          "desc": "ノーマルのベジータに勝利。"
+        },
+        "train_hard": {
+          "title": "帝王撃破",
+          "desc": "ハードのフリーザに勝利。"
+        },
+        "train_hardcore": {
+          "title": "完全体粉砕",
+          "desc": "ハードコアのセルに勝利。"
+        },
+        "all_bosses_clear": {
+          "title": "修行の覇者",
+          "desc": "全6段階のトレーニングを制覇。"
+        },
+        "level_10_warrior": {
+          "title": "バトルレベル10",
+          "desc": "バトルレベル10に到達。"
+        },
+        "collector_25": {
+          "title": "収集開始",
+          "desc": "25種類のカードを収集。"
+        },
+        "collector_100": {
+          "title": "百枚収集",
+          "desc": "100種類のカードを収集。"
+        },
+        "collector_250": {
+          "title": "大コレクター",
+          "desc": "250種類のカードを収集。"
+        },
+        "collector_400": {
+          "title": "四百の守護者",
+          "desc": "400種類のカードを収集。"
+        },
+        "collector_508": {
+          "title": "完全制覇508",
+          "desc": "全508種類のカードを完全収集！"
+        },
+        "hoarder_300": {
+          "title": "満杯の保管庫",
+          "desc": "合計300枚のカードを所持。"
+        },
+        "rare_25": {
+          "title": "レアハンター",
+          "desc": "レア（★2）を25種類収集。"
+        },
+        "sr_15": {
+          "title": "SRコレクター",
+          "desc": "スーパーレア（★3）を15種類収集。"
+        },
+        "legend_10": {
+          "title": "伝説の殿堂",
+          "desc": "レジェンド（★4）を10種類収集。"
+        },
+        "packs_10": {
+          "title": "パック開封家",
+          "desc": "10パックを開封。"
+        },
+        "packs_30": {
+          "title": "フォイル愛好家",
+          "desc": "30パックを開封。"
+        },
+        "packs_100": {
+          "title": "パック大富豪",
+          "desc": "100パックを開封。"
+        },
+        "shards_500": {
+          "title": "見習い鍛冶師",
+          "desc": "気の欠片を500個所持。"
+        },
+        "shards_2500": {
+          "title": "熟練鍛冶師",
+          "desc": "気の欠片を2,500個所持。"
+        },
+        "zeni_100k": {
+          "title": "カプセル金庫",
+          "desc": "100,000ゼニーを所持。"
+        },
+        "zeni_500k": {
+          "title": "ブルマの資産",
+          "desc": "500,000ゼニーを所持。"
+        },
+        "deck_master_5": {
+          "title": "五大デッキ",
+          "desc": "カスタムデッキを5つ保存。"
+        },
+        "all_symbols_master": {
+          "title": "四色マスター",
+          "desc": "全4色のカードを各10枚以上所持。"
+        },
+        "ability_arsenal": {
+          "title": "万能戦術家",
+          "desc": "ガード・迅速・貫通・イベントを網羅。"
+        },
+        "saga_archivist": {
+          "title": "全弾コレクター",
+          "desc": "BS・C1・C2・C3を幅広く収集。"
+        },
+        "z_fighter_rank": {
+          "title": "Z戦士リーグ",
+          "desc": "PvPポイント1,100到達。"
+        },
+        "ssj_god_rank": {
+          "title": "超サイヤ人ゴッド",
+          "desc": "PvPポイント1,700到達。"
+        },
+        "ultra_instinct_rank": {
+          "title": "身勝手の極意",
+          "desc": "PvPポイント2,200到達。"
+        },
+        "saiyan_bloodline": {
+          "title": "サイヤの血族",
+          "desc": "サイヤ人カードを20種類収集。"
+        },
+        "empire_of_evil": {
+          "title": "悪の帝国",
+          "desc": "強敵カードを20種類収集。"
         }
+      },
+      "categories": {
+        "all": "すべて（50）",
+        "combat": "バトル",
+        "bosses": "ボス",
+        "collection": "収集",
+        "economy": "経済",
+        "decks": "デッキ",
+        "pvp": "PvP"
       }
     },
     "profileCardZoomHint": "クリックで拡大",
@@ -17533,6 +17711,95 @@
     "btcRange36h": "36時間",
     "marketPickCardHint": "出品するカードを選択（所持 {count} 種類）：",
     "marketNoSellableCards": "該当するカードがありません。",
-    "errMarketSelectCard": "出品するカードを選択してください。"
+    "errMarketSelectCard": "出品するカードを選択してください。",
+    "kiShardsAmount": "{amount} 気の欠片",
+    "spectatorBadge": "ライブ観戦モード",
+    "spectatorBannerDesc": "このPvP対戦をリアルタイムで観戦中です。",
+    "hudBgmOn": "BGM ON",
+    "hudBgmOff": "BGM OFF",
+    "btnWatchReplay": "リプレイを見る",
+    "replayModalTitle": "バトルリプレイ — ステップ再生",
+    "inspectorEmptyHint": "カードにカーソルを合わせるかタップすると効果と色シンボルを確認できます。",
+    "tabCapsuleForge": "フォージ（{shards}欠片）",
+    "forgeTitle": "カプセルコーポ・フォージ — 分解＆生成",
+    "forgeSubtitle": "余剰カードを気の欠片に分解。狙いのカードを生成するには計画的な貯蓄が必要です！",
+    "forgeRateLine": "{rarity}：分解+{recycle} / 生成{craft}",
+    "forgeBalanceLabel": "気の欠片",
+    "forgeBtnRecycleSurplus": "4枚目以降を一括分解（{count}枚 -> +{shards}）",
+    "forgeBtnCraft": "生成（{cost}欠片）",
+    "forgeBtnRecycleOne": "分解（+{yield}欠片）",
+    "forgeCraftSuccess": "カードを生成しました（-{spent} 気の欠片）！",
+    "forgeRecycleSuccess": "分解完了（+{earned} 気の欠片）！",
+    "forgeErrNoShards": "気の欠片が不足しています。",
+    "forgeErrNoSurplus": "4枚以上の余剰カードがありません。",
+    "forgeErrGeneric": "フォージ操作に失敗しました。",
+    "btnClearDeck": "クリア",
+    "deckAutoPresetsTitle": "スタイル別自動編成",
+    "deckArchetype": {
+      "balanced": "バランス自動",
+      "aggro": "速攻（迅速）",
+      "guard": "鉄壁（ガード）",
+      "sp_synergy": "SPシナジー"
+    },
+    "deckAvgCost": "平均コスト {cost}",
+    "deckSpReadyCount": "SP準備完了：{ready}/{total}",
+    "priceHistoryTitle": "マーケット取引相場",
+    "priceHistoryAvg": "平均：{avg} Z（{count}件）",
+    "priceHistoryNone": "取引履歴なし",
+    "tabAuctions24h": "24時間オークション（{count}）",
+    "auctionCreateTitle": "24時間オークション出品",
+    "auctionDurationLabel": "開催時間",
+    "auctionHours": "{hours}時間",
+    "btnStartAuction": "オークション開始",
+    "auctionEmpty": "開催中のオークションはありません。",
+    "auctionMetaLine": "入札 {bids}件 · 残り {hours}時間",
+    "btnPlaceBid": "入札",
+    "auctionCreatedSuccess": "オークションを開始しました！",
+    "auctionBidSuccess": "{amount} ゼニーで入札しました！",
+    "auctionBidFailed": "入札額が不足しているか上回られました。",
+    "btnCopySpectateLink": "観戦リンク",
+    "spectateLinkCopied": "観戦リンクをコピーしました！",
+    "pvpTabTournament": "天下一武道会（{count}/{max}）",
+    "tournamentWeekBadge": "第{week}週",
+    "tournamentTitle": "週間・天下一武道会",
+    "tournamentSubtitle": "参加費：{fee} Z · 賞金プール：{prize} Z · 8名トーナメント。",
+    "tournamentPrizePoolLabel": "賞金プール",
+    "tournamentJoinBtn": "エントリー（{fee} Z）",
+    "tournamentRegisteredBtn": "エントリー済み",
+    "tournamentJoinedSuccess": "天下一武道会にエントリーしました！",
+    "tournamentAlreadyIn": "すでにエントリー済みです。",
+    "tournamentJoinFailed": "エントリーに失敗しました。",
+    "tournamentSlotOpen": "空き枠...",
+    "tournamentRound": {
+      "1": "準々決勝",
+      "2": "準決勝",
+      "3": "決勝戦"
+    },
+    "btnClaimMission": "受取",
+    "dailyMissionRewardLine": "{progress}/{target} · +{zeni} Z · +{shards} 欠片",
+    "missionClaimedToast": "ミッション報酬：+{zeni} Z ＆ +{shards} 気の欠片！",
+    "dailyMissions": {
+      "daily_win_2": "デイリー：バトルで2勝する",
+      "daily_open_1": "デイリー：パックを1回開封（無料パック付）",
+      "daily_recycle_3": "デイリー：フォージでカードを3枚分解"
+    },
+    "vfx": {
+      "kamehameha": "かめはめ波！",
+      "final_flash": "ファイナルフラッシュ！",
+      "supernova": "スーパーノヴァ！",
+      "genkidama": "究極・元気玉！",
+      "pierce": "貫通攻撃！",
+      "regen": "自然回復！",
+      "shield_block": "ダメージ無効バリア！",
+      "draw": "ドロー効果！",
+      "destroy_ko": "一撃K.O.！",
+      "return_bounce": "瞬間移動バウンス！",
+      "freeze_lock": "攻撃封じ！",
+      "bank_surge": "バンク解放！",
+      "buff_power": "パワーアップ！",
+      "debuff_strip": "効果解除！",
+      "sp_pillar": "SP召喚！",
+      "ki_blast": "気功波！"
+    }
   }
 }

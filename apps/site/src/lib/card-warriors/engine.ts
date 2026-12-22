@@ -5,11 +5,21 @@ import type {
   BattleEvent,
   BattlePlayerState,
   BattleState,
+  BattleVfxKind,
   CardIcon,
   CwCard,
   FieldUnit,
   SymbolPool,
 } from "./types";
+
+function resolveSignatureAttackVfx(card: CwCard | undefined, isLethalLeader = false): BattleVfxKind {
+  if (isLethalLeader) return "genkidama";
+  const name = card?.name ?? "";
+  if (/\b(goku|gohan|goten|krillin|roshi|cell)\b/i.test(name)) return "kamehameha";
+  if (/\b(vegeta|trunks|vegito|gotenks)\b/i.test(name)) return "final_flash";
+  if (/\b(frieza|buu|cooler|android|ginyu|dabura|babidi)\b/i.test(name)) return "supernova";
+  return "ki_blast";
+}
 
 export const MAX_FIELD_SLOTS = 5;
 export const MAX_HAND_SIZE = 8;
@@ -299,6 +309,7 @@ function destroyUnit(state: BattleState, ownerIdx: 0 | 1, instanceId: string): v
   owner.graveyard.push(removed.cardId);
   pushEvent(state, {
     kind: "destroy",
+    vfx: "destroy_ko",
     actor: ownerIdx,
     cardId: removed.cardId,
     targetInstanceId: removed.instanceId,
@@ -318,6 +329,7 @@ function applyDamageToUnit(
     unit.shieldActive = false;
     pushEvent(state, {
       kind: "effect",
+      vfx: "shield_block",
       actor: ownerIdx,
       targetInstanceId: unit.instanceId,
       summary: "Negate Damage blocked the hit",
@@ -397,6 +409,7 @@ function executeCardEffects(
           drawCards(state, playerIdx, n);
           pushEvent(state, {
             kind: "effect",
+            vfx: "draw",
             actor: playerIdx,
             cardId: card.id,
             amount: n,
@@ -429,6 +442,7 @@ function executeCardEffects(
             u.attack += actual;
             pushEvent(state, {
               kind: "buff",
+              vfx: "buff_power",
               actor: playerIdx,
               targetInstanceId: u.instanceId,
               amount: actual,
@@ -451,6 +465,7 @@ function executeCardEffects(
             }
             pushEvent(state, {
               kind: "heal",
+              vfx: "regen",
               actor: playerIdx,
               targetInstanceId: u.instanceId,
               amount: actual,
@@ -465,6 +480,7 @@ function executeCardEffects(
           p.hp = Math.min(p.maxHp, p.hp + actual);
           pushEvent(state, {
             kind: "heal",
+            vfx: "regen",
             actor: playerIdx,
             targetPlayer: playerIdx,
             amount: actual,
@@ -536,6 +552,14 @@ function executeCardEffects(
               } else {
                 opp.graveyard.push(targetEnemy.cardId);
               }
+              pushEvent(state, {
+                kind: "effect",
+                vfx: "return_bounce",
+                actor: playerIdx,
+                cardId: card.id,
+                targetInstanceId: targetEnemy.instanceId,
+                summary: `${CARD_BY_ID.get(targetEnemy.cardId)?.name ?? "Unit"} returned`,
+              });
             }
           }
           break;
@@ -543,28 +567,61 @@ function executeCardEffects(
         case "Add Bank Energy": {
           const n = Math.min(5, extractFirstNumber(eff.description, 1));
           p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + n);
+          pushEvent(state, {
+            kind: "effect",
+            vfx: "bank_surge",
+            actor: playerIdx,
+            amount: n,
+            summary: `+${n} Bank Energy`,
+          });
           break;
         }
         case "Unlock Bank":
         case "Restore Bank": {
           p.bankUsed = false;
+          pushEvent(state, {
+            kind: "effect",
+            vfx: "bank_surge",
+            actor: playerIdx,
+            summary: "Energy Bank Restored",
+          });
           break;
         }
         case "Increase Energy Limit": {
           p.maxEnergy = Math.min(MAX_ENERGY_CAP, p.maxEnergy + 1);
           p.energy = Math.min(MAX_ENERGY_CAP + MAX_BANK_ENERGY, p.energy + 1);
+          pushEvent(state, {
+            kind: "effect",
+            vfx: "bank_surge",
+            actor: playerIdx,
+            summary: "+1 Max Energy",
+          });
           break;
         }
         case "Unable To Attack": {
           if (targetEnemy) {
             targetEnemy.cannotAttackTurns = Math.max(targetEnemy.cannotAttackTurns, 1);
             targetEnemy.canAttack = false;
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "freeze_lock",
+              actor: playerIdx,
+              targetInstanceId: targetEnemy.instanceId,
+              summary: "Target unable to attack",
+            });
           }
           break;
         }
         case "Unable To Attack Leader": {
           if (targetEnemy) {
             targetEnemy.cannotAttackLeaderTurns = Math.max(targetEnemy.cannotAttackLeaderTurns, 1);
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "freeze_lock",
+              actor: playerIdx,
+              targetInstanceId: targetEnemy.instanceId,
+              summary: "Target unable to attack Leader",
+            });
           }
           break;
         }
@@ -573,6 +630,13 @@ function executeCardEffects(
             targetEnemy.abilities = [];
             targetEnemy.shieldActive = false;
             targetEnemy.attack = targetEnemy.baseAttack;
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "debuff_strip",
+              actor: playerIdx,
+              targetInstanceId: targetEnemy.instanceId,
+              summary: "Effects removed",
+            });
           }
           break;
         }
@@ -730,6 +794,7 @@ export function applyBattleAction(
       addSymbol(p, card.icon);
       pushEvent(state, {
         kind: "summon_sp",
+        vfx: "sp_pillar",
         actor: actorIdx,
         cardId: card.id,
         sourceInstanceId: unit?.instanceId,
@@ -748,6 +813,7 @@ export function applyBattleAction(
       p.bankUsed = true;
       pushEvent(state, {
         kind: "bank_release",
+        vfx: "bank_surge",
         actor: actorIdx,
         amount: gained,
         summary: `${p.username} releases Energy Bank (+${gained} Energy)`,
@@ -772,22 +838,37 @@ export function applyBattleAction(
       attacker.attacksRemaining -= 1;
       if (attacker.attacksRemaining <= 0) attacker.canAttack = false;
 
+      const hasSurge = attacker.abilities.includes("Surge");
+      if (hasSurge) {
+        attacker.attack += 1000;
+        p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + 1);
+      }
       const bonusDmg = attacker.abilities.includes("Overpower") ? 1000 : 0;
       const strikePower = attacker.attack + bonusDmg;
       const counterPower = target.attack;
+      const attackerCard = CARD_BY_ID.get(attacker.cardId);
 
       pushEvent(state, {
         kind: "attack",
+        vfx: resolveSignatureAttackVfx(attackerCard, false),
         actor: actorIdx,
         cardId: attacker.cardId,
         sourceInstanceId: attacker.instanceId,
         targetInstanceId: target.instanceId,
         amount: strikePower,
-        summary: `${CARD_BY_ID.get(attacker.cardId)?.name ?? "Unit"} attacks ${CARD_BY_ID.get(target.cardId)?.name ?? "Unit"} (${strikePower})`,
+        summary: `${attackerCard?.name ?? "Unit"} attacks ${CARD_BY_ID.get(target.cardId)?.name ?? "Unit"} (${strikePower})`,
       });
 
       const excess = applyDamageToUnit(state, actorIdx, oppIdx, target, strikePower);
       if (excess > 0 && attacker.abilities.includes("Piercing Strike")) {
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "pierce",
+          actor: actorIdx,
+          targetPlayer: oppIdx,
+          amount: excess,
+          summary: `Piercing Strike deals ${excess} overflow damage`,
+        });
         applyDamageToLeader(state, actorIdx, oppIdx, excess);
       }
       if (state.phase === "main") {
@@ -813,15 +894,22 @@ export function applyBattleAction(
       attacker.attacksRemaining -= 1;
       if (attacker.attacksRemaining <= 0) attacker.canAttack = false;
 
+      if (attacker.abilities.includes("Surge")) {
+        attacker.attack += 1000;
+        p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + 1);
+      }
       const strikePower = attacker.attack + (attacker.abilities.includes("Overpower") ? 1000 : 0);
+      const attackerCard = CARD_BY_ID.get(attacker.cardId);
+      const isLethal = strikePower >= opp.hp;
       pushEvent(state, {
         kind: "direct_attack",
+        vfx: resolveSignatureAttackVfx(attackerCard, isLethal),
         actor: actorIdx,
         cardId: attacker.cardId,
         sourceInstanceId: attacker.instanceId,
         targetPlayer: oppIdx,
         amount: strikePower,
-        summary: `${CARD_BY_ID.get(attacker.cardId)?.name ?? "Unit"} strikes ${opp.username} for ${strikePower}`,
+        summary: `${attackerCard?.name ?? "Unit"} strikes ${opp.username} for ${strikePower}`,
       });
       applyDamageToLeader(state, actorIdx, oppIdx, strikePower);
       return { ok: true, state };
@@ -835,6 +923,7 @@ export function applyBattleAction(
           u.hp += heal;
           pushEvent(state, {
             kind: "heal",
+            vfx: "regen",
             actor: actorIdx,
             targetInstanceId: u.instanceId,
             amount: heal,

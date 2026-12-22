@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { CARD_BY_ID } from "@/lib/card-warriors/catalog";
 import { getCardOwners } from "@/lib/card-warriors/db-core";
+import { getCardPriceHistory } from "@/lib/card-warriors/db-extras";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,9 @@ export async function GET(
     return NextResponse.json({ ok: false, error: "invalid_card_id" }, { status: 400 });
   }
   const summary = await getCardOwners(id);
-  return NextResponse.json({ ok: true, ...summary }, { headers: { "cache-control": "no-store" } });
+  const priceStats = await getCardPriceHistory(id);
+  return NextResponse.json(
+    { ok: true, ...summary, priceStats },
+    { headers: { "cache-control": "no-store" } },
+  );
 }

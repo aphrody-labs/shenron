@@ -13,6 +13,12 @@ import {
   listKnownMembers,
   listMemberTrades,
 } from "@/lib/card-warriors/db-core";
+import {
+  getCurrentTenkaichiTournament,
+  getMemberDailyMissions,
+  settleExpiredAuctions,
+} from "@/lib/card-warriors/db-extras";
+import { buildDailyMissionsState } from "@/lib/card-warriors/economy-extras";
 import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
 import { listOpenPvpRooms } from "@/lib/card-warriors/db-pvp";
 
@@ -23,6 +29,7 @@ export async function GET(): Promise<Response> {
     const session = await getSessionUser().catch(() => null);
     const actor = actorFromSession(session);
 
+    await settleExpiredAuctions().catch(() => {});
     const season = getCurrentSeasonInfo();
     const quotes = await getDynamicPackQuotes();
     const zeniIndex = computeZeniMarketIndex(quotes);
@@ -30,6 +37,7 @@ export async function GET(): Promise<Response> {
     const market = await listActiveMarketListings();
     const openRooms = await listOpenPvpRooms();
     const leaderboard = await getPvpLeaderboard(50);
+    const tournament = await getCurrentTenkaichiTournament();
 
     if (!actor) {
       const members = await listKnownMembers();
@@ -49,6 +57,8 @@ export async function GET(): Promise<Response> {
           members,
           openRooms,
           leaderboard,
+          missions: buildDailyMissionsState(null),
+          tournament,
         },
         { headers: { "cache-control": "no-store" } },
       );
@@ -59,6 +69,7 @@ export async function GET(): Promise<Response> {
     const decks = await getMemberDecks(actor.userId);
     const trades = await listMemberTrades(actor.userId);
     const members = await listKnownMembers(actor.userId);
+    const missions = await getMemberDailyMissions(actor.userId);
 
     return NextResponse.json(
       {
@@ -76,6 +87,8 @@ export async function GET(): Promise<Response> {
         members,
         openRooms,
         leaderboard,
+        missions,
+        tournament,
       },
       { headers: { "cache-control": "no-store" } },
     );

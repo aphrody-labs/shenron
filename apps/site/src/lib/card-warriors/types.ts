@@ -50,7 +50,10 @@ export type PackId =
   | "saiyan_blood"
   | "villains_chaos"
   | "god_pack"
-  | "event_tactics";
+  | "event_tactics"
+  | "namek_fury"
+  | "fusion_potara"
+  | "android_cell";
 
 export type PackSize = 1 | 5 | 10;
 
@@ -67,7 +70,14 @@ export interface PackDefinition {
   setFilter: string[] | null;
   spFocus?: boolean;
   /** Optional thematic pool filter for specialized boosters (Saiyans, Villains, Events, God Pack). */
-  themeFilter?: "saiyan" | "villains" | "events" | "god_pack";
+  themeFilter?:
+    | "saiyan"
+    | "villains"
+    | "events"
+    | "god_pack"
+    | "namek"
+    | "fusion"
+    | "androids";
   cardsPerPack: number;
   basePrice: number;
   minPrice: number;
@@ -173,8 +183,71 @@ export interface MarketListing {
   packId: PackId | null;
   quantity: number;
   priceZeni: number;
+  listingType: "fixed" | "auction";
+  auctionEndsAt: string | null;
+  highestBidZeni: number;
+  highestBidderId: string | null;
+  highestBidderName: string | null;
+  bidCount: number;
   status: "active" | "sold" | "cancelled";
   createdAt: string;
+}
+
+export interface CardPriceStats {
+  cardId: number;
+  avgPrice: number;
+  minPrice: number;
+  maxPrice: number;
+  lastPrice: number;
+  salesCount: number;
+  recentPrices: number[];
+}
+
+export interface DailyMissionItem {
+  id: string;
+  metric: "battles_won" | "packs_opened" | "cards_recycled";
+  target: number;
+  progress: number;
+  rewardZeni: number;
+  rewardShards: number;
+  rewardPackId: PackId | null;
+  claimed: boolean;
+}
+
+export interface DailyMissionsState {
+  dateKey: string;
+  streak: number;
+  missions: DailyMissionItem[];
+}
+
+export interface TournamentEntrant {
+  userId: string;
+  username: string;
+  avatar: string | null;
+  rankPoints: number;
+  seed: number;
+}
+
+export interface TournamentMatchSlot {
+  matchId: string;
+  round: 1 | 2 | 3;
+  playerA: TournamentEntrant | null;
+  playerB: TournamentEntrant | null;
+  winnerId: string | null;
+}
+
+export interface TenkaichiTournamentView {
+  id: string;
+  weekNumber: number;
+  status: "open" | "running" | "finished";
+  entryFeeZeni: number;
+  prizePoolZeni: number;
+  maxPlayers: number;
+  entrants: TournamentEntrant[];
+  bracket: TournamentMatchSlot[];
+  championId: string | null;
+  championName: string | null;
+  startsAt: string;
 }
 
 export interface TradeBundle {
@@ -272,6 +345,24 @@ export interface BattlePlayerState {
   sleeve: string;
 }
 
+export type BattleVfxKind =
+  | "kamehameha"
+  | "final_flash"
+  | "supernova"
+  | "genkidama"
+  | "pierce"
+  | "regen"
+  | "shield_block"
+  | "draw"
+  | "destroy_ko"
+  | "return_bounce"
+  | "freeze_lock"
+  | "bank_surge"
+  | "buff_power"
+  | "debuff_strip"
+  | "sp_pillar"
+  | "ki_blast";
+
 export interface BattleEvent {
   seq: number;
   kind:
@@ -288,6 +379,7 @@ export interface BattleEvent {
     | "bank_release"
     | "effect"
     | "victory";
+  vfx?: BattleVfxKind;
   actor: 0 | 1;
   cardId?: number;
   sourceInstanceId?: string;
@@ -390,6 +482,7 @@ export interface CwProfileSummary {
   pvpCooldownUntil: string | null;
   aiLevelCleared: number;
   defeatedBosses: string[];
+  kiShards: number;
   packsOpened: number;
   uniqueCards: number;
   totalCardsOwned: number;

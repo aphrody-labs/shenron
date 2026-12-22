@@ -7,6 +7,7 @@ import {
   getDynamicPackQuotes,
   openSealedBoosterPack,
 } from "@/lib/card-warriors/db-core";
+import { incrementDailyMissionProgress } from "@/lib/card-warriors/db-extras";
 import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
 import type { PackId, PackSize } from "@/lib/card-warriors/types";
 
@@ -39,17 +40,24 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   if (body.action === "open_sealed") {
     const res = await openSealedBoosterPack(actor, body.packId as PackId);
+    if (res.ok) {
+      await incrementDailyMissionProgress(actor.userId, "packs_opened", 1).catch(() => {});
+    }
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
   }
 
   const packSize: PackSize = body.packSize === 1 ? 1 : body.packSize === 10 ? 10 : 5;
+  const openImmediately = body.openImmediately !== false;
 
   const res = await buyBoosterPack({
     actor,
     packId: body.packId as PackId,
     packSize,
     quantity: Number(body.quantity ?? 1),
-    openImmediately: body.openImmediately !== false,
+    openImmediately,
   });
+  if (res.ok && openImmediately) {
+    await incrementDailyMissionProgress(actor.userId, "packs_opened", 1).catch(() => {});
+  }
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });
 }

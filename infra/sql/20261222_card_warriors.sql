@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_profiles (
   pvp_cooldown_until TIMESTAMP(3),
   ai_level_cleared INTEGER NOT NULL DEFAULT 0,
   defeated_bosses JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ki_shards INTEGER NOT NULL DEFAULT 0,
+  daily_missions JSONB NOT NULL DEFAULT '{}'::jsonb,
   packs_opened INTEGER NOT NULL DEFAULT 0,
   starter_claimed BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -73,6 +75,12 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_market (
   pack_id TEXT,
   quantity INTEGER NOT NULL DEFAULT 1,
   price_zeni INTEGER NOT NULL,
+  listing_type TEXT NOT NULL DEFAULT 'fixed',
+  auction_ends_at TIMESTAMP(3),
+  highest_bid_zeni INTEGER NOT NULL DEFAULT 0,
+  highest_bidder_id TEXT,
+  highest_bidder_name TEXT,
+  bid_count INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'active',
   buyer_id TEXT,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -146,3 +154,17 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_room_messages (
 );
 CREATE INDEX IF NOT EXISTS cw_room_messages_code_created_idx
   ON public.card_warriors_room_messages (room_code, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_tournaments (
+  id TEXT PRIMARY KEY,
+  week_number INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  entry_fee_zeni INTEGER NOT NULL DEFAULT 15000,
+  prize_pool_zeni INTEGER NOT NULL DEFAULT 0,
+  entrants JSONB NOT NULL DEFAULT '[]'::jsonb,
+  bracket JSONB NOT NULL DEFAULT '[]'::jsonb,
+  champion_id TEXT,
+  champion_name TEXT,
+  starts_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

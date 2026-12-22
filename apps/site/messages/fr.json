@@ -16988,7 +16988,12 @@
       "guard": "G",
       "swift": "R",
       "pierce": "P",
-      "shield": "B"
+      "shield": "B",
+      "regen": "RÉGÉN",
+      "rush": "ASSAUT×2",
+      "overpower": "SURPUISS",
+      "surge": "DÉFERL",
+      "locked": "GELÉ"
     },
     "rarity": {
       "1": "Normal",
@@ -17139,6 +17144,18 @@
       "god_pack": {
         "name": "God Pack — Ultra Instinct",
         "desc": "Booster d'élite légendaire : 100% Super Rare (3★) et Légendaire (4★) garanties à chaque tirage !"
+      },
+      "namek_fury": {
+        "name": "Booster Fureur de Namek",
+        "desc": "Focus Saga Namek : Freezer, Commando Ginyu, Piccolo, Nail, Krilin et Gohan."
+      },
+      "fusion_potara": {
+        "name": "Booster Fusion & Potara",
+        "desc": "Focus Vegetto, Gotenks, Kaio Shin et Saga Buu avec taux SR/Légendaire élevés."
+      },
+      "android_cell": {
+        "name": "Booster Cyborgs & Cell",
+        "desc": "Focus Cell Parfait, C-16, C-17, C-18, Gohan Ado et Trunks du Futur."
       }
     },
     "tabPublicMarket": "Marché Public ({count})",
@@ -17524,7 +17541,168 @@
         "goku_eogt_conqueror": {
           "title": "Légende Goku EoGT",
           "desc": "Vaincs Goku EoGT, le niveau d'IA ultime en Entraînement Libre."
+        },
+        "campaign_half": {
+          "title": "Milieu de Campagne",
+          "desc": "Termine le niveau 4 de la Campagne IA."
+        },
+        "campaign_complete": {
+          "title": "Héros de la Campagne",
+          "desc": "Termine les 8 niveaux de la Campagne IA."
+        },
+        "first_victory": {
+          "title": "Première Victoire",
+          "desc": "Remporte ton tout premier duel Card Warriors."
+        },
+        "wins_15": {
+          "title": "Combattant Aguerri",
+          "desc": "Remporte 15 victoires en Solo ou PvP."
+        },
+        "wins_35": {
+          "title": "Maître du Ring",
+          "desc": "Remporte 35 victoires en Solo ou PvP."
+        },
+        "wins_100": {
+          "title": "Centurion Saiyan",
+          "desc": "Remporte 100 victoires au total."
+        },
+        "battle_veteran_50": {
+          "title": "Infatigable Guerrier",
+          "desc": "Dispute 50 combats complets."
+        },
+        "train_easy": {
+          "title": "Échauffement Validé",
+          "desc": "Vaincs Krilin en Entraînement Facile."
+        },
+        "train_medium": {
+          "title": "Rivaux Saiyans",
+          "desc": "Vaincs Vegeta en Entraînement Moyen."
+        },
+        "train_hard": {
+          "title": "Chute du Tyran",
+          "desc": "Vaincs Freezer en Entraînement Difficile."
+        },
+        "train_hardcore": {
+          "title": "Perfection Brisée",
+          "desc": "Vaincs Cell Parfait en mode Hardcore."
+        },
+        "all_bosses_clear": {
+          "title": "Roi de l'Entraînement",
+          "desc": "Vaincs les 6 niveaux d'Entraînement Libre."
+        },
+        "level_10_warrior": {
+          "title": "Rang Guerrier 10",
+          "desc": "Atteins le niveau de combat 10."
+        },
+        "collector_25": {
+          "title": "Premier Classeur",
+          "desc": "Collectionne 25 cartes différentes."
+        },
+        "collector_100": {
+          "title": "Centenaire du Classeur",
+          "desc": "Collectionne 100 cartes différentes."
+        },
+        "collector_250": {
+          "title": "Conservateur Suprême",
+          "desc": "Collectionne 250 cartes différentes."
+        },
+        "collector_400": {
+          "title": "Gardien des 400",
+          "desc": "Collectionne 400 cartes différentes."
+        },
+        "collector_508": {
+          "title": "Collection Ultime 508",
+          "desc": "Réunis les 508 cartes officielles !"
+        },
+        "hoarder_300": {
+          "title": "Coffre Débordant",
+          "desc": "Possède 300 exemplaires de cartes au total."
+        },
+        "rare_25": {
+          "title": "Chasseur de Rares",
+          "desc": "Collectionne 25 cartes Rares (2★)."
+        },
+        "sr_15": {
+          "title": "Brillance Super Rare",
+          "desc": "Collectionne 15 cartes Super Rares (3★)."
+        },
+        "legend_10": {
+          "title": "Panthéon Légendaire",
+          "desc": "Collectionne 10 cartes Légendaires (4★)."
+        },
+        "packs_10": {
+          "title": "Amateur de Boosters",
+          "desc": "Ouvre 10 boosters Card Warriors."
+        },
+        "packs_30": {
+          "title": "Addict du Foil",
+          "desc": "Ouvre 30 boosters Card Warriors."
+        },
+        "packs_100": {
+          "title": "Magnat des Boosters",
+          "desc": "Ouvre 100 boosters Card Warriors."
+        },
+        "shards_500": {
+          "title": "Apprenti Forgeron",
+          "desc": "Accumule 500 Éclats de Ki."
+        },
+        "shards_2500": {
+          "title": "Maître Forgeron",
+          "desc": "Accumule 2 500 Éclats de Ki."
+        },
+        "zeni_100k": {
+          "title": "Trésor Capsule Corp",
+          "desc": "Détiens 100 000 Zénis sur ton compte."
+        },
+        "zeni_500k": {
+          "title": "Fortune de Bulma",
+          "desc": "Détiens 500 000 Zénis sur ton compte."
+        },
+        "deck_master_5": {
+          "title": "Arsenal Complet",
+          "desc": "Sauvegarde 5 decks personnalisés."
+        },
+        "all_symbols_master": {
+          "title": "Maître des 4 Symboles",
+          "desc": "Possède 10 cartes de chaque couleur (Bleu/Violet/Vert/Jaune)."
+        },
+        "ability_arsenal": {
+          "title": "Tacticien Complet",
+          "desc": "Réunis cartes Garde, Vif, Percée et Événements."
+        },
+        "saga_archivist": {
+          "title": "Archiviste des Sagas",
+          "desc": "Collectionne largement dans BS, C1, C2 et C3."
+        },
+        "z_fighter_rank": {
+          "title": "Ligue Guerrier Z",
+          "desc": "Atteins 1 100 points de classement PvP."
+        },
+        "ssj_god_rank": {
+          "title": "Ligue Super Saiyan God",
+          "desc": "Atteins 1 700 points de classement PvP."
+        },
+        "ultra_instinct_rank": {
+          "title": "Ligue Ultra Instinct",
+          "desc": "Atteins 2 200 points de classement PvP."
+        },
+        "saiyan_bloodline": {
+          "title": "Lignée Saiyan",
+          "desc": "Collectionne 20 cartes de Saiyans."
+        },
+        "empire_of_evil": {
+          "title": "Empire du Mal",
+          "desc": "Collectionne 20 cartes d'antagonistes majeurs."
         }
+      },
+      "categories": {
+        "all": "Tous (50)",
+        "combat": "Combat",
+        "bosses": "Boss IA",
+        "collection": "Collection",
+        "economy": "Économie",
+        "decks": "Decks",
+        "pvp": "PvP"
       }
     },
     "profileCardZoomHint": "Cliquer pour agrandir",
@@ -17533,6 +17711,95 @@
     "btcRange36h": "36H",
     "marketPickCardHint": "Choisis une carte à vendre ({count} disponibles dans ta collection) :",
     "marketNoSellableCards": "Aucune carte correspondante disponible.",
-    "errMarketSelectCard": "Sélectionne d'abord une carte à mettre en vente."
+    "errMarketSelectCard": "Sélectionne d'abord une carte à mettre en vente.",
+    "kiShardsAmount": "{amount} Éclats de Ki",
+    "spectatorBadge": "Mode Spectateur en direct",
+    "spectatorBannerDesc": "Tu observes ce combat PvP en temps réel sans pouvoir intervenir.",
+    "hudBgmOn": "Musique ON",
+    "hudBgmOff": "Musique OFF",
+    "btnWatchReplay": "Revoir le combat (Replay)",
+    "replayModalTitle": "Rediffusion du combat — Tour par tour",
+    "inspectorEmptyHint": "Survole ou clique une carte pour voir ses effets et ses pastilles colorées.",
+    "tabCapsuleForge": "Forge ({shards} Éclats)",
+    "forgeTitle": "Forge Capsule Corp — Recyclage & Création",
+    "forgeSubtitle": "Recycle tes doublons en Éclats de Ki. Économiser pour forger la carte exacte de ton choix demande de la patience !",
+    "forgeRateLine": "{rarity} : +{recycle} recycl. / {craft} forge",
+    "forgeBalanceLabel": "Éclats de Ki",
+    "forgeBtnRecycleSurplus": "Recycler surplus >3 ({count} cartes -> +{shards})",
+    "forgeBtnCraft": "Forger ({cost} Éclats)",
+    "forgeBtnRecycleOne": "Recycler (+{yield} Éclats)",
+    "forgeCraftSuccess": "Carte forgée avec succès (-{spent} Éclats de Ki) !",
+    "forgeRecycleSuccess": "Recyclage réussi (+{earned} Éclats de Ki) !",
+    "forgeErrNoShards": "Pas assez d'Éclats de Ki pour forger cette carte.",
+    "forgeErrNoSurplus": "Aucun doublon au-delà de 3 exemplaires à recycler.",
+    "forgeErrGeneric": "Action de forge impossible.",
+    "btnClearDeck": "Vider",
+    "deckAutoPresetsTitle": "Composition Automatique par Style",
+    "deckArchetype": {
+      "balanced": "Auto Équilibré",
+      "aggro": "Auto Aggro (Vif)",
+      "guard": "Auto Défense (Garde)",
+      "sp_synergy": "Auto Synergie SP"
+    },
+    "deckAvgCost": "Coût moy. {cost}",
+    "deckSpReadyCount": "SP prêts : {ready}/{total}",
+    "priceHistoryTitle": "Historique des ventes Marché",
+    "priceHistoryAvg": "Moyenne : {avg} Z ({count} ventes)",
+    "priceHistoryNone": "Aucune vente enregistrée",
+    "tabAuctions24h": "Enchères 24h ({count})",
+    "auctionCreateTitle": "Lancer une Enchère (24h)",
+    "auctionDurationLabel": "Durée de l'enchère",
+    "auctionHours": "{hours} heures",
+    "btnStartAuction": "Lancer l'enchère",
+    "auctionEmpty": "Aucune enchère en cours pour le moment.",
+    "auctionMetaLine": "{bids} offre(s) · {hours}h restantes",
+    "btnPlaceBid": "Enchérir",
+    "auctionCreatedSuccess": "Enchère publiée avec succès !",
+    "auctionBidSuccess": "Offre enregistrée à {amount} Zénis !",
+    "auctionBidFailed": "Enchère trop basse ou déjà dépassée.",
+    "btnCopySpectateLink": "Lien Spectateur",
+    "spectateLinkCopied": "Lien Spectateur copié !",
+    "pvpTabTournament": "Tournoi Tenkaichi ({count}/{max})",
+    "tournamentWeekBadge": "Semaine {week}",
+    "tournamentTitle": "Tournoi Tenkaichi Hebdomadaire",
+    "tournamentSubtitle": "Inscription : {fee} Zénis · Cagnotte partagée : {prize} Zénis · Bracket à 8 guerriers.",
+    "tournamentPrizePoolLabel": "Cagnotte totale",
+    "tournamentJoinBtn": "S'inscrire ({fee} Z)",
+    "tournamentRegisteredBtn": "Inscrit au Tournoi",
+    "tournamentJoinedSuccess": "Inscription confirmée au Tournoi Tenkaichi !",
+    "tournamentAlreadyIn": "Tu es déjà inscrit à ce tournoi.",
+    "tournamentJoinFailed": "Inscription impossible.",
+    "tournamentSlotOpen": "Place libre...",
+    "tournamentRound": {
+      "1": "Quarts de finale",
+      "2": "Demi-finales",
+      "3": "Grande Finale"
+    },
+    "btnClaimMission": "Réclamer",
+    "dailyMissionRewardLine": "{progress}/{target} · +{zeni} Z · +{shards} Éclats",
+    "missionClaimedToast": "Mission réclamée : +{zeni} Zénis et +{shards} Éclats de Ki !",
+    "dailyMissions": {
+      "daily_win_2": "Quête du jour : Remporter 2 combats",
+      "daily_open_1": "Quête du jour : Ouvrir 1 booster (+1 Pack offert)",
+      "daily_recycle_3": "Quête du jour : Recycler 3 doublons à la Forge"
+    },
+    "vfx": {
+      "kamehameha": "KAMEHAMEHA !",
+      "final_flash": "FINAL FLASH !",
+      "supernova": "SUPERNOVA !",
+      "genkidama": "GENKIDAMA ULTIME !",
+      "pierce": "FRAPPE PERÇANTE !",
+      "regen": "RÉGÉNÉRATION !",
+      "shield_block": "BOUCLIER D'ÉNERGIE !",
+      "draw": "PIOCHE TACTIQUE !",
+      "destroy_ko": "K.O. INSTANTANÉ !",
+      "return_bounce": "TÉLÉPORTATION — RENVOI !",
+      "freeze_lock": "VERROUILLAGE KI !",
+      "bank_surge": "SURCHARGE BANQUE !",
+      "buff_power": "MONTÉE EN PUISSANCE !",
+      "debuff_strip": "DISSIPATION D'EFFETS !",
+      "sp_pillar": "INVOCATION SP !",
+      "ki_blast": "RAFALE DE KI !"
+    }
   }
 }

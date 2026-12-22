@@ -8,7 +8,10 @@
 class CardWarriorsAudio {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private bgmTimer: ReturnType<typeof setInterval> | null = null;
+  private bgmStep = 0;
   public muted = false;
+  public bgmEnabled = false;
 
   private ensure(): AudioContext | null {
     if (this.muted || typeof window === "undefined") return null;
@@ -204,6 +207,69 @@ class CardWarriorsAudio {
   playDefeat(): void {
     this.tone(330, 260, 0.24, "sawtooth", 0.11, 0);
     this.tone(240, 140, 0.4, "sawtooth", 0.11, 0.22);
+  }
+
+  /** Card draw flick shimmer. */
+  playDraw(): void {
+    this.noiseBurst(0.08, "highpass", 2400, 4800, 0.09, 0);
+    this.tone(580, 920, 0.08, "triangle", 0.08, 0.02);
+  }
+
+  /** Energy Barrier Negate Damage deflect chime. */
+  playShieldBlock(): void {
+    this.tone(1120, 1680, 0.14, "sine", 0.13, 0);
+    this.tone(840, 420, 0.18, "triangle", 0.11, 0.05);
+  }
+
+  /** Piercing Strike razor laser overflow. */
+  playPierce(): void {
+    this.tone(1480, 320, 0.22, "sawtooth", 0.13, 0);
+    this.noiseBurst(0.16, "bandpass", 3600, 900, 0.13, 0.02);
+  }
+
+  /** Freeze / Unable-to-attack electric bind. */
+  playFreezeLock(): void {
+    this.tone(920, 280, 0.18, "square", 0.09, 0);
+    this.tone(640, 210, 0.22, "sawtooth", 0.08, 0.07);
+  }
+
+  /** Teleport bounce return effect. */
+  playBounce(): void {
+    this.tone(320, 1240, 0.18, "sine", 0.11, 0);
+    this.tone(1240, 420, 0.16, "triangle", 0.09, 0.08);
+  }
+
+  /** Optional energetic Dragon Ball synthesized Arena BGM (132 BPM heroic loop). */
+  toggleArenaBgm(): boolean {
+    if (this.bgmEnabled) {
+      this.stopArenaBgm();
+      return false;
+    }
+    this.bgmEnabled = true;
+    this.bgmStep = 0;
+    const bassLine = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+    const leadLine = [440, 523.25, 659.25, 587.33, 440, 659.25, 783.99, 659.25];
+    const stepMs = 227; // ~132 BPM eighth notes
+    this.bgmTimer = setInterval(() => {
+      if (this.muted || !this.bgmEnabled) return;
+      const idx = this.bgmStep % bassLine.length;
+      const bass = bassLine[idx]!;
+      const lead = leadLine[idx]!;
+      this.tone(bass, bass * 0.98, 0.17, "sawtooth", 0.032, 0);
+      if (this.bgmStep % 2 === 0) {
+        this.tone(lead, lead * 1.01, 0.14, "triangle", 0.028, 0);
+      }
+      this.bgmStep++;
+    }, stepMs);
+    return true;
+  }
+
+  stopArenaBgm(): void {
+    this.bgmEnabled = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
   }
 }
 

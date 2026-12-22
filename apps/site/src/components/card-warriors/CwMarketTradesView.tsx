@@ -146,8 +146,10 @@ export function CwMarketTradesView({
 }: CwMarketTradesViewProps) {
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
-  const [tab, setTab] = useState<"market" | "trades">("market");
+  const [tab, setTab] = useState<"market" | "auctions" | "trades">("market");
   const [busy, setBusy] = useState(false);
+  const [bidAmounts, setBidAmounts] = useState<Record<string, number>>({});
+  const [auctionDuration, setAuctionDuration] = useState<number>(24);
 
   // Market sell form
   const [sellKind, setSellKind] = useState<"card" | "pack">("card");
@@ -202,7 +204,7 @@ export function CwMarketTradesView({
   const selectedOfferCard = offerCardId > 0 ? (CARD_BY_ID.get(offerCardId) ?? null) : null;
   const selectedReqCard = reqCardId > 0 ? (CARD_BY_ID.get(reqCardId) ?? null) : null;
 
-  const handleCreateListing = async () => {
+  const handleCreateListing = async (asAuction = false) => {
     if (!authenticated) {
       onNotify(t("errSignInRequired"), true);
       return;
@@ -217,12 +219,13 @@ export function CwMarketTradesView({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "list",
+          action: asAuction ? "create_auction" : "list",
           itemKind: sellKind,
           cardId: sellKind === "card" ? sellCardId : undefined,
           packId: sellKind === "pack" ? sellPackId : undefined,
           quantity: sellQty,
           priceZeni: sellPrice,
+          durationHours: auctionDuration,
         }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
@@ -231,7 +234,36 @@ export function CwMarketTradesView({
         return;
       }
       cwAudio.playHealBuff();
-      onNotify(t("marketListedSuccess"));
+      onNotify(asAuction ? t("auctionCreatedSuccess") : t("marketListedSuccess"));
+      await onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePlaceBid = async (listingId: string, minBid: number) => {
+    if (!authenticated) {
+      onNotify(t("errSignInRequired"), true);
+      return;
+    }
+    const bidZeni = Math.max(minBid, bidAmounts[listingId] ?? minBid);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/card-warriors/market", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "bid", listingId, bidZeni }),
+      });
+      const data = (await res.json()) as { ok: boolean; error?: string };
+      if (!data.ok) {
+        onNotify(
+          data.error === "insufficient_zeni" ? t("errInsufficientZeni") : t("auctionBidFailed"),
+          true,
+        );
+        return;
+      }
+      cwAudio.playBankRelease();
+      onNotify(t("auctionBidSuccess", { amount: bidZeni.toLocaleString(locale) }));
       await onRefresh();
     } finally {
       setBusy(false);
@@ -331,9 +363,12 @@ export function CwMarketTradesView({
     }
   };
 
+  const fixedListings = listings.filter((l) => l.listingType !== "auction");
+  const auctionListings = listings.filter((l) => l.listingType === "auction");
+
   return (
     <div className="space-y-4">
-      {/* Sub-tabs */}
+      {/* Sub-tabs: Public Market / 24h Auctions / Direct P2P Trades */}
       <div className="cw-panel-card flex flex-wrap gap-2 p-3">
         <button
           type="button"
@@ -343,7 +378,17 @@ export function CwMarketTradesView({
           }}
           className={`px-4 py-2 text-xs ${tab === "market" ? "cw-btn-gold" : "cw-btn-ghost"}`}
         >
-          {t("tabPublicMarket", { count: listings.length })}
+          {t("tabPublicMarket", { count: fixedListings.length })}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            cwAudio.playClick();
+            setTab("auctions");
+          }}
+          className={`px-4 py-2 text-xs ${tab === "auctions" ? "cw-btn-rose" : "cw-btn-ghost"}`}
+        >
+          {t("tabAuctions24h", { count: auctionListings.length })}
         </button>
         <button
           type="button"
@@ -357,11 +402,13 @@ export function CwMarketTradesView({
         </button>
       </div>
 
-      {tab === "market" ? (
+      {tab === "market" || tab === "auctions" ? (
         <div className="flex flex-col items-start gap-4 lg:flex-row">
-          {/* Sell Form with Visual Card Gallery */}
+          {/* Sell / Auction Form with Visual Card Gallery */}
           <div className="cw-panel-accent w-full shrink-0 space-y-3 p-4 lg:w-[410px]">
-            <h3 className="cw-comic-title text-xl text-amber-300">{t("marketSellTitle")}</h3>
+            <h3 className="cw-comic-title text-xl text-amber-300">
+              {tab === "auctions" ? t("auctionCreateTitle") : t("marketSellTitle")}
+            </h3>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -456,26 +503,56 @@ export function CwMarketTradesView({
               </label>
             </div>
 
+            {tab === "auctions" && (
+              <label className="block text-[11px] font-bold text-slate-300">
+                {t("auctionDurationLabel")}
+                <select
+                  value={auctionDuration}
+                  onChange={(e) => setAuctionDuration(Number(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                >
+                  <option value={6}>{t("auctionHours", { hours: 6 })}</option>
+                  <option value={12}>{t("auctionHours", { hours: 12 })}</option>
+                  <option value={24}>{t("auctionHours", { hours: 24 })}</option>
+                  <option value={48}>{t("auctionHours", { hours: 48 })}</option>
+                </select>
+              </label>
+            )}
+
             <button
               type="button"
               disabled={busy || !authenticated || (sellKind === "card" && sellCardId <= 0)}
-              onClick={handleCreateListing}
-              className="cw-btn-gold w-full py-2.5 text-xs"
+              onClick={() => handleCreateListing(tab === "auctions")}
+              className={`w-full py-2.5 text-xs ${tab === "auctions" ? "cw-btn-rose" : "cw-btn-gold"}`}
             >
-              {t("btnPostListing")}
+              {tab === "auctions" ? t("btnStartAuction") : t("btnPostListing")}
             </button>
           </div>
 
-          {/* Active Market Listings */}
+          {/* Active Market Listings OR 24h Auctions */}
           <div className="grid w-full min-w-0 flex-1 grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {listings.length === 0 ? (
+            {(tab === "auctions" ? auctionListings : fixedListings).length === 0 ? (
               <div className="cw-panel-card col-span-full p-8 text-center text-sm text-slate-300">
-                {t("marketEmpty")}
+                {tab === "auctions" ? t("auctionEmpty") : t("marketEmpty")}
               </div>
             ) : (
-              listings.map((item) => {
+              (tab === "auctions" ? auctionListings : fixedListings).map((item) => {
                 const card = item.cardId ? CARD_BY_ID.get(item.cardId) : null;
                 const isMine = item.sellerId === myUserId;
+                const isAuction = item.listingType === "auction";
+                const minNextBid =
+                  item.highestBidZeni > 0
+                    ? Math.max(
+                        item.highestBidZeni + 500,
+                        Math.ceil((item.highestBidZeni * 1.1) / 100) * 100,
+                      )
+                    : item.priceZeni;
+                const remHours = item.auctionEndsAt
+                  ? Math.max(
+                      0,
+                      Math.ceil((new Date(item.auctionEndsAt).getTime() - Date.now()) / 3_600_000),
+                    )
+                  : 0;
                 return (
                   <div
                     key={item.id}
@@ -511,9 +588,27 @@ export function CwMarketTradesView({
                         <div className="mt-1 text-xs font-bold text-sky-300">
                           {t("qtyBadge", { count: item.quantity })}
                         </div>
-                        <div className="mt-2 text-base font-black text-amber-300">
-                          {t("zeniAmount", { amount: item.priceZeni.toLocaleString(locale) })}
-                        </div>
+                        {isAuction ? (
+                          <div className="mt-1.5 space-y-0.5">
+                            <div className="text-sm font-black text-rose-300">
+                              {t("zeniAmount", {
+                                amount: (item.highestBidZeni || item.priceZeni).toLocaleString(
+                                  locale,
+                                ),
+                              })}
+                            </div>
+                            <div className="text-[10px] font-bold text-slate-300">
+                              {t("auctionMetaLine", {
+                                bids: item.bidCount,
+                                hours: remHours,
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mt-2 text-base font-black text-amber-300">
+                            {t("zeniAmount", { amount: item.priceZeni.toLocaleString(locale) })}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -521,12 +616,36 @@ export function CwMarketTradesView({
                       {isMine ? (
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || (isAuction && item.bidCount > 0)}
                           onClick={() => handleMarketAction("cancel", item.id)}
                           className="cw-btn-rose w-full py-1.5 text-xs"
                         >
                           {t("btnCancelListing")}
                         </button>
+                      ) : isAuction ? (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="number"
+                            min={minNextBid}
+                            step={500}
+                            value={bidAmounts[item.id] ?? minNextBid}
+                            onChange={(e) =>
+                              setBidAmounts((prev) => ({
+                                ...prev,
+                                [item.id]: Number(e.target.value),
+                              }))
+                            }
+                            className="w-24 rounded-lg border border-white/15 bg-slate-950 px-2 py-1 text-xs font-bold text-white"
+                          />
+                          <button
+                            type="button"
+                            disabled={busy || !authenticated}
+                            onClick={() => handlePlaceBid(item.id, minNextBid)}
+                            className="cw-btn-gold flex-1 py-1.5 text-xs"
+                          >
+                            {t("btnPlaceBid")}
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"

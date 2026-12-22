@@ -233,12 +233,79 @@ export function countPlayableMainCopies(ownedQuantities: ReadonlyMap<number, num
   return total;
 }
 
+export type DeckArchetype = "balanced" | "aggro" | "guard" | "sp_synergy";
+
+export interface DeckSynergyReport {
+  characters: number;
+  events: number;
+  guards: number;
+  swifts: number;
+  piercers: number;
+  regens: number;
+  symbols: Record<"Blue" | "Purple" | "Green" | "Yellow", number>;
+  spReadyCount: number;
+  avgCost: number;
+}
+
+export function analyzeDeckSynergy(mainCards: number[], spCards: number[]): DeckSynergyReport {
+  const symbols: Record<"Blue" | "Purple" | "Green" | "Yellow", number> = {
+    Blue: 0,
+    Purple: 0,
+    Green: 0,
+    Yellow: 0,
+  };
+  let characters = 0;
+  let events = 0;
+  let guards = 0;
+  let swifts = 0;
+  let piercers = 0;
+  let regens = 0;
+  let costSum = 0;
+
+  for (const cid of mainCards) {
+    const c = CARD_BY_ID.get(cid);
+    if (!c) continue;
+    costSum += c.cost;
+    if (c.type === "Character") characters++;
+    if (c.type === "Event") events++;
+    if (c.abilities.includes("Guard")) guards++;
+    if (c.abilities.includes("Swift") || c.abilities.includes("Rush")) swifts++;
+    if (c.abilities.includes("Piercing Strike")) piercers++;
+    if (c.abilities.includes("Natural Recovery")) regens++;
+    if (c.icon && c.icon in symbols) {
+      symbols[c.icon as keyof typeof symbols]++;
+    }
+  }
+
+  let spReadyCount = 0;
+  for (const sid of spCards) {
+    const sp = CARD_BY_ID.get(sid);
+    if (!sp) continue;
+    if (!sp.icon || symbols[sp.icon as keyof typeof symbols] >= 3) {
+      spReadyCount++;
+    }
+  }
+
+  return {
+    characters,
+    events,
+    guards,
+    swifts,
+    piercers,
+    regens,
+    symbols,
+    spReadyCount,
+    avgCost: mainCards.length > 0 ? Number((costSum / mainCards.length).toFixed(1)) : 0,
+  };
+}
+
 /**
  * Automatically composes an optimized 25-card Main Deck + up to 5 SP Deck from the member's
- * owned collection (balanced curve 1-7, dominant symbol synergy, Guard/Swift priority, matching SPs).
+ * owned collection according to the chosen strategy archetype (balanced / aggro / guard / sp_synergy).
  */
 export function autoBuildDeckFromCollection(
   ownedQuantities: ReadonlyMap<number, number>,
+  archetype: DeckArchetype = "balanced",
 ):
   | { ok: true; mainCards: number[]; spCards: number[]; dominantIcon: CardIcon }
   | { ok: false; ownedMainCount: number; required: number } {
@@ -247,7 +314,6 @@ export function autoBuildDeckFromCollection(
     return { ok: false, ownedMainCount, required: MAIN_DECK_SIZE };
   }
 
-  // Pick dominant symbol color among owned high-rarity characters & SPs
   const iconScore: Record<string, number> = { Blue: 0, Purple: 0, Green: 0, Yellow: 0 };
   const ownedMainCards: { card: (typeof CARD_LIST)[number]; copies: number }[] = [];
   const ownedSpCards: { card: (typeof CARD_LIST)[number]; copies: number }[] = [];
@@ -258,7 +324,8 @@ export function autoBuildDeckFromCollection(
     const card = CARD_BY_ID.get(cardId);
     if (!card || card.type === "Support") continue;
     if (card.icon && card.icon in iconScore) {
-      iconScore[card.icon] = (iconScore[card.icon] ?? 0) + card.rarity * copies;
+      const spWeight = card.type === "Special" && archetype === "sp_synergy" ? 4 : 1;
+      iconScore[card.icon] = (iconScore[card.icon] ?? 0) + card.rarity * copies * spWeight;
     }
     if (card.type === "Special") {
       ownedSpCards.push({ card, copies });
@@ -270,13 +337,30 @@ export function autoBuildDeckFromCollection(
   const dominantIcon = (Object.entries(iconScore).toSorted((a, b) => b[1] - a[1])[0]?.[0] ??
     "Blue") as CardIcon;
 
-  const scoreCard = (c: (typeof CARD_LIST)[number]) =>
-    c.rarity * 18 +
-    (c.icon === dominantIcon ? 14 : 0) +
-    (c.abilities.includes("Guard") ? 8 : 0) +
-    (c.abilities.includes("Swift") ? 8 : 0) +
-    (c.abilities.includes("Piercing Strike") ? 6 : 0) +
-    ((c.attack ?? 0) + (c.hp ?? 0)) / 1000;
+  const scoreCard = (c: (typeof CARD_LIST)[number]) => {
+    let base =
+      c.rarity * 18 +
+      (c.icon === dominantIcon ? (archetype === "sp_synergy" ? 30 : 14) : 0) +
+      ((c.attack ?? 0) + (c.hp ?? 0)) / 1000;
+    if (archetype === "aggro") {
+      base +=
+        (c.abilities.includes("Swift") ? 24 : 0) +
+        (c.abilities.includes("Rush") ? 24 : 0) +
+        (c.abilities.includes("Piercing Strike") ? 18 : 0) +
+        (c.cost <= 3 ? 10 : 0);
+    } else if (archetype === "guard") {
+      base +=
+        (c.abilities.includes("Guard") ? 28 : 0) +
+        (c.abilities.includes("Natural Recovery") ? 22 : 0) +
+        (c.abilities.includes("Negate Damage") ? 20 : 0);
+    } else {
+      base +=
+        (c.abilities.includes("Guard") ? 8 : 0) +
+        (c.abilities.includes("Swift") ? 8 : 0) +
+        (c.abilities.includes("Piercing Strike") ? 6 : 0);
+    }
+    return base;
+  };
 
   const mainCards: number[] = [];
   const used = new Map<number, number>();

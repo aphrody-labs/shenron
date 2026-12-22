@@ -229,7 +229,33 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS ragequits INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS pvp_cooldown_until TIMESTAMP(3),
         ADD COLUMN IF NOT EXISTS ai_level_cleared INTEGER NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS defeated_bosses JSONB NOT NULL DEFAULT '[]'::jsonb
+        ADD COLUMN IF NOT EXISTS defeated_bosses JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS ki_shards INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS daily_missions JSONB NOT NULL DEFAULT '{}'::jsonb
+    `);
+    await db.execute(sql`
+      ALTER TABLE public.card_warriors_market
+        ADD COLUMN IF NOT EXISTS listing_type TEXT NOT NULL DEFAULT 'fixed',
+        ADD COLUMN IF NOT EXISTS auction_ends_at TIMESTAMP(3),
+        ADD COLUMN IF NOT EXISTS highest_bid_zeni INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS highest_bidder_id TEXT,
+        ADD COLUMN IF NOT EXISTS highest_bidder_name TEXT,
+        ADD COLUMN IF NOT EXISTS bid_count INTEGER NOT NULL DEFAULT 0
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_tournaments (
+        id TEXT PRIMARY KEY,
+        week_number INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        entry_fee_zeni INTEGER NOT NULL DEFAULT 15000,
+        prize_pool_zeni INTEGER NOT NULL DEFAULT 0,
+        entrants JSONB NOT NULL DEFAULT '[]'::jsonb,
+        bracket JSONB NOT NULL DEFAULT '[]'::jsonb,
+        champion_id TEXT,
+        champion_name TEXT,
+        starts_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
     `);
     await db.execute(sql`
       ALTER TABLE public.card_warriors_rooms
@@ -554,7 +580,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   const profRes = await db.execute(sql`
     SELECT user_id, discord_id, username, avatar, battle_level, battle_xp,
            rank_points, wins, losses, ragequits, pvp_cooldown_until, ai_level_cleared,
-           defeated_bosses, packs_opened, starter_claimed
+           defeated_bosses, ki_shards, packs_opened, starter_claimed
     FROM public.card_warriors_profiles
     WHERE user_id = ${actor.userId}
     LIMIT 1
@@ -573,6 +599,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     pvp_cooldown_until: string | Date | null;
     ai_level_cleared: number;
     defeated_bosses: unknown;
+    ki_shards: number;
     packs_opened: number;
     starter_claimed: boolean;
   }>(profRes)[0];
@@ -632,6 +659,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
       : null,
     aiLevelCleared: num(prof?.ai_level_cleared, 0),
     defeatedBosses: parseJson<string[]>(prof?.defeated_bosses, []),
+    kiShards: num(prof?.ki_shards, 0),
     packsOpened: num(prof?.packs_opened, 0),
     uniqueCards: num(invStats?.unique_cards, 0),
     totalCardsOwned: num(invStats?.total_cards, 0),
@@ -1060,7 +1088,8 @@ export async function listActiveMarketListings(): Promise<MarketListing[]> {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
     SELECT id, seller_id, seller_name, seller_avatar, item_kind, card_id, pack_id,
-           quantity, price_zeni, status, created_at
+           quantity, price_zeni, listing_type, auction_ends_at, highest_bid_zeni,
+           highest_bidder_id, highest_bidder_name, bid_count, status, created_at
     FROM public.card_warriors_market
     WHERE status = 'active'
     ORDER BY created_at DESC
@@ -1076,6 +1105,12 @@ export async function listActiveMarketListings(): Promise<MarketListing[]> {
     pack_id: PackId | null;
     quantity: number;
     price_zeni: number;
+    listing_type: string | null;
+    auction_ends_at: string | Date | null;
+    highest_bid_zeni: number | null;
+    highest_bidder_id: string | null;
+    highest_bidder_name: string | null;
+    bid_count: number | null;
     status: "active" | "sold" | "cancelled";
     created_at: string | Date;
   }>(res).map((r) => ({
@@ -1088,6 +1123,12 @@ export async function listActiveMarketListings(): Promise<MarketListing[]> {
     packId: r.pack_id,
     quantity: num(r.quantity, 1),
     priceZeni: num(r.price_zeni),
+    listingType: r.listing_type === "auction" ? "auction" : "fixed",
+    auctionEndsAt: r.auction_ends_at ? new Date(r.auction_ends_at).toISOString() : null,
+    highestBidZeni: num(r.highest_bid_zeni, 0),
+    highestBidderId: r.highest_bidder_id ?? null,
+    highestBidderName: r.highest_bidder_name ?? null,
+    bidCount: num(r.bid_count, 0),
     status: r.status,
     createdAt: new Date(r.created_at).toISOString(),
   }));

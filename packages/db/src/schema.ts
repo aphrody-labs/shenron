@@ -1821,6 +1821,8 @@ export const cardWarriorsProfiles = pgTable(
     pvpCooldownUntil: timestamp("pvp_cooldown_until", { precision: 3, mode: "date" }),
     aiLevelCleared: integer("ai_level_cleared").notNull().default(0),
     defeatedBosses: jsonb("defeated_bosses").$type<string[]>().notNull().default([]),
+    kiShards: integer("ki_shards").notNull().default(0),
+    dailyMissions: jsonb("daily_missions").notNull().default({}),
     packsOpened: integer("packs_opened").notNull().default(0),
     starterClaimed: boolean("starter_claimed").notNull().default(false),
     createdAt: timestamp("created_at", { precision: 3, mode: "date" })
@@ -1907,6 +1909,12 @@ export const cardWarriorsMarket = pgTable(
     packId: text("pack_id"),
     quantity: integer("quantity").notNull().default(1),
     priceZeni: integer("price_zeni").notNull(),
+    listingType: text("listing_type").notNull().default("fixed"),
+    auctionEndsAt: timestamp("auction_ends_at", { precision: 3, mode: "date" }),
+    highestBidZeni: integer("highest_bid_zeni").notNull().default(0),
+    highestBidderId: text("highest_bidder_id"),
+    highestBidderName: text("highest_bidder_name"),
+    bidCount: integer("bid_count").notNull().default(0),
     status: text("status").notNull().default("active"),
     buyerId: text("buyer_id"),
     createdAt: timestamp("created_at", { precision: 3, mode: "date" })
@@ -2003,3 +2011,21 @@ export const cardWarriorsRoomMessages = pgTable(
   },
   (t) => [index("cw_room_messages_code_created_idx").on(t.roomCode, t.createdAt)],
 );
+
+export const cardWarriorsTournaments = pgTable("card_warriors_tournaments", {
+  id: text("id").primaryKey(),
+  weekNumber: integer("week_number").notNull(),
+  status: text("status").notNull().default("open"),
+  entryFeeZeni: integer("entry_fee_zeni").notNull().default(15000),
+  prizePoolZeni: integer("prize_pool_zeni").notNull().default(0),
+  entrants: jsonb("entrants").notNull().default([]),
+  bracket: jsonb("bracket").notNull().default([]),
+  championId: text("champion_id"),
+  championName: text("champion_name"),
+  startsAt: timestamp("starts_at", { precision: 3, mode: "date" })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});

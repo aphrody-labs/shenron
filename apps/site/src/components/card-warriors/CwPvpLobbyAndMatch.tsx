@@ -2,7 +2,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { cwAudio } from "@/lib/card-warriors/audio";
 import { CARD_BY_ID } from "@/lib/card-warriors/catalog";
 import type {
   BattleAction,
@@ -10,6 +11,7 @@ import type {
   LeaderboardEntry,
   OwnedCardRecord,
   PvpRoomView,
+  TenkaichiTournamentView,
   WagerConfig,
   WagerMode,
 } from "@/lib/card-warriors/types";
@@ -33,7 +35,9 @@ interface CwPvpLobbyAndMatchProps {
   inventory: OwnedCardRecord[];
   openRooms: OpenRoomSummary[];
   leaderboard: LeaderboardEntry[];
+  tournament: TenkaichiTournamentView | null;
   initialInviteCode?: string | null;
+  initialSpectateCode?: string | null;
   onRefreshGlobal: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
@@ -46,14 +50,17 @@ export function CwPvpLobbyAndMatch({
   inventory,
   openRooms,
   leaderboard,
+  tournament,
   initialInviteCode,
+  initialSpectateCode,
   onRefreshGlobal,
   onNotify,
 }: CwPvpLobbyAndMatchProps) {
   const t = useTranslations("cardWarriors");
-  const [pvpSubTab, setPvpSubTab] = useState<"arena" | "leaderboard">("arena");
+  const locale = useLocale();
+  const [pvpSubTab, setPvpSubTab] = useState<"arena" | "tournament" | "leaderboard">("arena");
   const [room, setRoom] = useState<PvpRoomView | null>(null);
-  const [joinCodeInput, setJoinCodeInput] = useState(initialInviteCode ?? "");
+  const [joinCodeInput, setJoinCodeInput] = useState(initialInviteCode ?? initialSpectateCode ?? "");
   const [busy, setBusy] = useState(false);
 
   // Room creation options
@@ -113,6 +120,52 @@ export function CwPvpLobbyAndMatch({
       pollRoom(code);
     }
   }, [initialInviteCode, authenticated, room, selectedDeckId, pollRoom]);
+
+  // Auto-open spectator room when `?spectate=CODE` is present
+  useEffect(() => {
+    if (!initialSpectateCode || room) return;
+    const code = initialSpectateCode.trim().toUpperCase();
+    if (code) void pollRoom(code);
+  }, [initialSpectateCode, room, pollRoom]);
+
+  const handleJoinTournament = async () => {
+    if (!authenticated) {
+      onNotify(t("errSignInRequired"), true);
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/card-warriors/tournaments", { method: "POST" });
+      const data = (await res.json()) as { ok: boolean; error?: string };
+      if (!data.ok) {
+        onNotify(
+          data.error === "insufficient_zeni"
+            ? t("errInsufficientZeni")
+            : data.error === "already_registered"
+              ? t("tournamentAlreadyIn")
+              : t("tournamentJoinFailed"),
+          true,
+        );
+        return;
+      }
+      cwAudio.playSpSummon();
+      onNotify(t("tournamentJoinedSuccess"));
+      await onRefreshGlobal();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCopySpectate = async () => {
+    if (!room || typeof window === "undefined") return;
+    const url = `${window.location.origin}/card-warriors?spectate=${encodeURIComponent(room.code)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      onNotify(t("spectateLinkCopied"));
+    } catch {
+      onNotify(url);
+    }
+  };
 
   // Fast 1.2s polling while inside a room
   useEffect(() => {
@@ -366,9 +419,16 @@ export function CwPvpLobbyAndMatch({
             <button
               type="button"
               onClick={handleCopyInvite}
-              className="rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-200 hover:bg-sky-500/30"
+              className="cw-btn-sky px-3 py-1 text-xs"
             >
               {t("btnCopyInviteLink")}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySpectate}
+              className="cw-btn-ghost px-3 py-1 text-xs"
+            >
+              {t("btnCopySpectateLink")}
             </button>
             <span className="hidden max-w-[260px] truncate text-[11px] text-slate-400 md:inline">
               {inviteLink}
@@ -540,6 +600,7 @@ export function CwPvpLobbyAndMatch({
               <CwBattleArena
                 battle={room.battle}
                 viewerIndex={viewerIdx}
+                readOnly={!isHost && !isGuest}
                 busy={busy}
                 turnDeadlineAt={room.turnDeadlineAt}
                 timeoutClaimable={room.timeoutClaimable}
@@ -735,23 +796,42 @@ export function CwPvpLobbyAndMatch({
 
   return (
     <div className="space-y-4">
-      {/* Sub-tabs: Arena Rooms vs PvP Leaderboard */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-slate-900/90 p-3">
-        <div className="flex gap-2">
+      {/* Sub-tabs: Arena Rooms vs Weekly Tenkaichi Tournament vs PvP Leaderboard */}
+      <div className="cw-panel-card flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setPvpSubTab("arena")}
-            className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
-              pvpSubTab === "arena" ? "cw-btn-gold" : "cw-btn-ghost"
-            }`}
+            onClick={() => {
+              cwAudio.playClick();
+              setPvpSubTab("arena");
+            }}
+            className={`px-4 py-2 text-xs ${pvpSubTab === "arena" ? "cw-btn-gold" : "cw-btn-ghost"}`}
           >
             {t("pvpTabRooms")}
           </button>
           <button
             type="button"
-            onClick={() => setPvpSubTab("leaderboard")}
-            className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
-              pvpSubTab === "leaderboard" ? "cw-btn-gold" : "cw-btn-ghost"
+            onClick={() => {
+              cwAudio.playClick();
+              setPvpSubTab("tournament");
+            }}
+            className={`px-4 py-2 text-xs ${
+              pvpSubTab === "tournament" ? "cw-btn-rose" : "cw-btn-ghost"
+            }`}
+          >
+            {t("pvpTabTournament", {
+              count: tournament?.entrants.length ?? 0,
+              max: tournament?.maxPlayers ?? 8,
+            })}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              cwAudio.playClick();
+              setPvpSubTab("leaderboard");
+            }}
+            className={`px-4 py-2 text-xs ${
+              pvpSubTab === "leaderboard" ? "cw-btn-sky" : "cw-btn-ghost"
             }`}
           >
             {t("pvpTabLeaderboard", { count: leaderboard.length })}
@@ -767,7 +847,92 @@ export function CwPvpLobbyAndMatch({
         </div>
       )}
 
-      {pvpSubTab === "leaderboard" ? (
+      {pvpSubTab === "tournament" ? (
+        <div className="space-y-4">
+          <div className="cw-panel-accent flex flex-wrap items-center justify-between gap-4 p-4">
+            <div>
+              <span className="cw-badge-lime px-2.5 py-0.5 text-[10px] uppercase">
+                {t("tournamentWeekBadge", { week: tournament?.weekNumber ?? 1 })}
+              </span>
+              <h3 className="cw-comic-title mt-1 text-2xl text-amber-300">
+                {t("tournamentTitle")}
+              </h3>
+              <p className="text-xs text-slate-300">
+                {t("tournamentSubtitle", {
+                  fee: (tournament?.entryFeeZeni ?? 15000).toLocaleString(locale),
+                  prize: (tournament?.prizePoolZeni ?? 30000).toLocaleString(locale),
+                })}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-xl border border-amber-400/50 bg-slate-950 px-4 py-2 text-right">
+                <div className="text-[10px] font-bold uppercase text-slate-400">
+                  {t("tournamentPrizePoolLabel")}
+                </div>
+                <div className="text-lg font-black text-amber-300">
+                  {t("zeniAmount", {
+                    amount: (tournament?.prizePoolZeni ?? 30000).toLocaleString(locale),
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={
+                  busy ||
+                  !authenticated ||
+                  tournament?.status !== "open" ||
+                  Boolean(tournament?.entrants.some((e) => e.userId === myUserId))
+                }
+                onClick={handleJoinTournament}
+                className="cw-btn-gold px-4 py-2.5 text-xs"
+              >
+                {tournament?.entrants.some((e) => e.userId === myUserId)
+                  ? t("tournamentRegisteredBtn")
+                  : t("tournamentJoinBtn", {
+                      fee: (tournament?.entryFeeZeni ?? 15000).toLocaleString(locale),
+                    })}
+              </button>
+            </div>
+          </div>
+
+          {/* 8-Player Elimination Bracket Grid (QF -> SF -> Final) */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {([1, 2, 3] as const).map((roundNum) => {
+              const matches = (tournament?.bracket ?? []).filter((m) => m.round === roundNum);
+              return (
+                <div key={`round-${roundNum}`} className="cw-panel-card space-y-2.5 p-3.5">
+                  <div className="cw-comic-title text-base text-amber-300">
+                    {t(`tournamentRound.${roundNum}`)}
+                  </div>
+                  {matches.map((m) => (
+                    <div
+                      key={m.matchId}
+                      className="space-y-1.5 rounded-xl border border-white/15 bg-slate-950/90 p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between rounded bg-white/5 px-2.5 py-1.5 font-bold text-white">
+                        <span className="truncate">
+                          {m.playerA ? m.playerA.username : t("tournamentSlotOpen")}
+                        </span>
+                        {m.playerA && (
+                          <span className="text-[10px] text-amber-300">{m.playerA.rankPoints}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between rounded bg-white/5 px-2.5 py-1.5 font-bold text-white">
+                        <span className="truncate">
+                          {m.playerB ? m.playerB.username : t("tournamentSlotOpen")}
+                        </span>
+                        {m.playerB && (
+                          <span className="text-[10px] text-amber-300">{m.playerB.rankPoints}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : pvpSubTab === "leaderboard" ? (
         <div className="cw-panel-card overflow-x-auto p-4">
           <h3 className="cw-comic-title mb-3 text-2xl text-amber-300">{t("leaderboardTitle")}</h3>
           {leaderboard.length === 0 ? (

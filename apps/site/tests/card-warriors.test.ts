@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
 import {
+  analyzeDeckSynergy,
   autoBuildDeckFromCollection,
   buildAiDeck,
   buildStarterGrant,
@@ -13,11 +14,18 @@ import {
 } from "../src/lib/card-warriors/catalog";
 import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
 import {
+  buildDailyMissionsState,
+  buildTenkaichiBracket,
+  getCraftCost,
+  getRecycleYield,
+} from "../src/lib/card-warriors/economy-extras";
+import {
   computeAllPackQuotes,
   computeDynamicPackQuote,
   computeZeniMarketIndex,
   getCurrentSeasonInfo,
   getPackEligiblePool,
+  MAX_ACTIVE_PACKS_PER_SEASON,
   PACK_DEFINITIONS,
   rollBoosterPack,
 } from "../src/lib/card-warriors/packs";
@@ -133,8 +141,13 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
     expect(idx.candles.length).toBe(36);
     expect(idx.high24h).toBeGreaterThanOrEqual(idx.low24h);
 
-    // Verify all 4 new themed booster types (11 total)
-    expect(PACK_DEFINITIONS.length).toBe(11);
+    // Verify 14 total booster types with strictly max 6 available per weekly season
+    expect(PACK_DEFINITIONS.length).toBe(14);
+    for (let w = 0; w < 4; w++) {
+      const sw = getCurrentSeasonInfo(Date.UTC(2026, 0, 6 + w * 7, 12, 0, 0));
+      expect(sw.availablePackIds.length).toBeLessThanOrEqual(MAX_ACTIVE_PACKS_PER_SEASON);
+      expect(sw.availablePackIds.length).toBe(6);
+    }
     const godPack = PACK_DEFINITIONS.find((p) => p.id === "god_pack")!;
     const godPulls = rollBoosterPack(godPack, 5, seasonW1);
     expect(godPulls.every((c) => c.rarity >= 3)).toBe(true);
@@ -145,6 +158,12 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
     expect(getPackEligiblePool(saiyanPack, seasonW1).length).toBeGreaterThan(40);
     const villainsPack = PACK_DEFINITIONS.find((p) => p.id === "villains_chaos")!;
     expect(getPackEligiblePool(villainsPack, seasonW1).length).toBeGreaterThan(40);
+    const namekPack = PACK_DEFINITIONS.find((p) => p.id === "namek_fury")!;
+    expect(getPackEligiblePool(namekPack, seasonW1).length).toBeGreaterThan(20);
+    const fusionPack = PACK_DEFINITIONS.find((p) => p.id === "fusion_potara")!;
+    expect(getPackEligiblePool(fusionPack, seasonW1).length).toBeGreaterThan(20);
+    const cellPack = PACK_DEFINITIONS.find((p) => p.id === "android_cell")!;
+    expect(getPackEligiblePool(cellPack, seasonW1).length).toBeGreaterThan(20);
 
     expect(AI_CAMPAIGN_LEVELS.length).toBe(8);
     expect(AI_CAMPAIGN_LEVELS[0]!.isTutorial).toBe(true);
@@ -405,7 +424,7 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       expect(applied.ok).toBe(true);
     }
 
-    // 4. 12 Achievement badges calculation
+    // 4. 50 Achievement badges, demanding Forge rates, Daily Missions, Deck Synergy & Tenkaichi Bracket
     const badges = computeCardWarriorsAchievements({
       profile: {
         userId: "u0",
@@ -424,6 +443,7 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
         pvpCooldownUntil: null,
         aiLevelCleared: 8,
         defeatedBosses: ["majin_buu", "goku_eogt"],
+        kiShards: 600,
         packsOpened: 3,
         uniqueCards: 60,
         totalCardsOwned: 90,
@@ -438,9 +458,30 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       decks: [],
       defeatedBosses: ["majin_buu", "goku_eogt"],
     });
-    expect(badges.length).toBe(12);
+    expect(badges.length).toBe(50);
     expect(badges.find((b) => b.id === "goku_eogt_conqueror")?.unlocked).toBe(true);
     expect(badges.find((b) => b.id === "majin_buu_slayer")?.unlocked).toBe(true);
     expect(badges.find((b) => b.id === "super_saiyan_rank")?.unlocked).toBe(true);
+
+    // Demanding Ki-Shard Forge ratio (at least 24x same-rarity recycles to craft)
+    for (const r of [1, 2, 3, 4] as const) {
+      expect(getCraftCost(r) / getRecycleYield(r)).toBeGreaterThanOrEqual(24);
+    }
+
+    // Deck synergy report + all 4 archetypes
+    const syn = analyzeDeckSynergy(starter.mainCards, starter.spCards);
+    expect(syn.characters + syn.events).toBe(MAIN_DECK_SIZE);
+    for (const arch of ["balanced", "aggro", "guard", "sp_synergy"] as const) {
+      expect(autoBuildDeckFromCollection(starter.inventory, arch).ok).toBe(true);
+    }
+
+    // Daily Missions & Tenkaichi 8-player bracket
+    const dm = buildDailyMissionsState(null);
+    expect(dm.missions.length).toBe(3);
+    const bracket = buildTenkaichiBracket([
+      { userId: "u1", username: "Goku", avatar: null, rankPoints: 1500, seed: 1 },
+      { userId: "u2", username: "Vegeta", avatar: null, rankPoints: 1450, seed: 2 },
+    ]);
+    expect(bracket.length).toBe(7); // 4 QF + 2 SF + 1 Final
   });
 });

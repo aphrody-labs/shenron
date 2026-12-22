@@ -195,9 +195,59 @@ export const PACK_DEFINITIONS: readonly PackDefinition[] = [
     accentColor: "#38bdf8",
     badgeKey: "packBadgeGod",
     coverCardIds: [3046, 1127, 2034],
-    seasonSlots: null,
+    seasonSlots: [0, 2],
+  },
+  {
+    id: "namek_fury",
+    code: "CW-NMK",
+    setFilter: null,
+    themeFilter: "namek",
+    cardsPerPack: 5,
+    basePrice: 39_000,
+    minPrice: 28_000,
+    maxPrice: 56_000,
+    standardRates: { normal: 56, rare: 31, superRare: 10, legendary: 3 },
+    guaranteedLastRates: { normal: 0, rare: 70, superRare: 23, legendary: 7 },
+    accentColor: "#10b981",
+    badgeKey: "packBadgeNamek",
+    coverCardIds: [1057, 2027, 1035],
+    seasonSlots: [1],
+  },
+  {
+    id: "fusion_potara",
+    code: "CW-FUS",
+    setFilter: null,
+    themeFilter: "fusion",
+    cardsPerPack: 5,
+    basePrice: 58_000,
+    minPrice: 42_000,
+    maxPrice: 82_000,
+    standardRates: { normal: 46, rare: 36, superRare: 14, legendary: 4 },
+    guaranteedLastRates: { normal: 0, rare: 62, superRare: 28, legendary: 10 },
+    accentColor: "#eab308",
+    badgeKey: "packBadgeFusion",
+    coverCardIds: [1127, 3046, 1074],
+    seasonSlots: [3],
+  },
+  {
+    id: "android_cell",
+    code: "CW-CEL",
+    setFilter: null,
+    themeFilter: "androids",
+    cardsPerPack: 5,
+    basePrice: 41_000,
+    minPrice: 29_000,
+    maxPrice: 59_000,
+    standardRates: { normal: 55, rare: 31, superRare: 11, legendary: 3 },
+    guaranteedLastRates: { normal: 0, rare: 68, superRare: 24, legendary: 8 },
+    accentColor: "#84cc16",
+    badgeKey: "packBadgeCell",
+    coverCardIds: [2034, 2030, 1010],
+    seasonSlots: [2],
   },
 ];
+
+export const MAX_ACTIVE_PACKS_PER_SEASON = 6;
 
 export const PACK_BY_ID: ReadonlyMap<PackId, PackDefinition> = new Map(
   PACK_DEFINITIONS.map((p) => [p.id, p]),
@@ -208,8 +258,19 @@ export function getPackDefinition(packId: string): PackDefinition | undefined {
 }
 
 /**
+ * Strictly 6 rotating booster packs available per weekly season (out of 14 total types):
+ * guarantees meaningful seasonal scarcity and drives marketplace + auction trading!
+ */
+const SEASON_PACK_SLATES: Record<0 | 1 | 2 | 3, readonly PackId[]> = {
+  0: ["standard", "premium", "set_c1", "sp_legends", "saiyan_blood", "god_pack"],
+  1: ["standard", "rare", "set_c2", "villains_chaos", "namek_fury", "event_tactics"],
+  2: ["standard", "premium", "set_c3", "android_cell", "saiyan_blood", "god_pack"],
+  3: ["standard", "rare", "sp_legends", "fusion_potara", "villains_chaos", "event_tactics"],
+};
+
+/**
  * Weekly seasonal rotation: every Monday UTC switches to the next season,
- * rotating featured boosters and vaulting 25% of high-rarity cards to sustain rarity & trading demand.
+ * exposing strictly at most 6 active boosters and vaulting 25% of high-rarity cards.
  */
 export function getCurrentSeasonInfo(nowMs = Date.now()): SeasonInfo {
   const weeksElapsed = Math.max(0, Math.floor((nowMs - SEASON_ANCHOR_MS) / WEEK_MS));
@@ -218,9 +279,10 @@ export function getCurrentSeasonInfo(nowMs = Date.now()): SeasonInfo {
   const startsMs = SEASON_ANCHOR_MS + weeksElapsed * WEEK_MS;
   const endsMs = startsMs + WEEK_MS;
 
-  const availablePackIds = PACK_DEFINITIONS.filter(
-    (p) => p.seasonSlots === null || p.seasonSlots.includes(cycleIndex),
-  ).map((p) => p.id);
+  const availablePackIds = [...SEASON_PACK_SLATES[cycleIndex]].slice(
+    0,
+    MAX_ACTIVE_PACKS_PER_SEASON,
+  );
 
   // Vault 1 in 4 high-rarity (SR/L) cards each week deterministically so cards become seasonally rare
   const vaultedCardIds: number[] = [];
@@ -248,9 +310,15 @@ export function getCurrentSeasonInfo(nowMs = Date.now()): SeasonInfo {
   };
 }
 
-const SAIYAN_RE = /\b(goku|vegeta|gohan|goten|trunks|gotenks|vegito|bardock|raditz|nappa|saiyan|broly)\b/i;
+const SAIYAN_RE =
+  /\b(goku|vegeta|gohan|goten|trunks|gotenks|vegito|bardock|raditz|nappa|saiyan|broly)\b/i;
 const VILLAIN_RE =
   /\b(frieza|cell|buu|android|ginyu|recoome|burter|jeice|guldo|dodoria|zarbon|raditz|nappa|babidi|dabura|spopovich|yakon|pui|saibaman|villain|evil)\b/i;
+const NAMEK_RE =
+  /\b(frieza|ginyu|recoome|burter|jeice|guldo|dodoria|zarbon|piccolo|nail|dende|krillin|gohan|vegeta|namek)\b/i;
+const FUSION_RE =
+  /\b(vegito|gotenks|gogeta|potara|fusion|buu|goku|vegeta|goten|trunks|supreme kai|kibito)\b/i;
+const ANDROID_RE = /\b(cell|android|16|17|18|19|20|gero|gohan|trunks|vegeta|piccolo|krillin)\b/i;
 
 /** Exact pool of cards obtainable from a booster in the current weekly season. */
 export function getPackEligiblePool(pack: PackDefinition, season: SeasonInfo): CwCard[] {
@@ -261,14 +329,12 @@ export function getPackEligiblePool(pack: PackDefinition, season: SeasonInfo): C
     if (pack.setFilter && !pack.setFilter.includes(card.set)) return false;
     if (pack.themeFilter === "events" && card.type !== "Event") return false;
     if (pack.themeFilter === "god_pack" && card.rarity < 3) return false;
-    if (pack.themeFilter === "saiyan") {
-      const hay = `${card.name} ${card.subName} ${card.groups.join(" ")}`;
-      if (!SAIYAN_RE.test(hay)) return false;
-    }
-    if (pack.themeFilter === "villains") {
-      const hay = `${card.name} ${card.subName} ${card.groups.join(" ")}`;
-      if (!VILLAIN_RE.test(hay)) return false;
-    }
+    const hay = `${card.name} ${card.subName} ${card.groups.join(" ")}`;
+    if (pack.themeFilter === "saiyan" && !SAIYAN_RE.test(hay)) return false;
+    if (pack.themeFilter === "villains" && !VILLAIN_RE.test(hay)) return false;
+    if (pack.themeFilter === "namek" && !NAMEK_RE.test(hay)) return false;
+    if (pack.themeFilter === "fusion" && !FUSION_RE.test(hay)) return false;
+    if (pack.themeFilter === "androids" && !ANDROID_RE.test(hay)) return false;
     if (vaultedSet.has(card.id) && pack.themeFilter !== "god_pack") return false;
     return true;
   });

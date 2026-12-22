@@ -49,12 +49,14 @@ export function CwCardVisual({
   const displayAtk = unit ? unit.attack : card.attack;
   const displayHp = unit ? unit.hp : card.hp;
   const abilities = unit ? unit.abilities : card.abilities;
+  const isFieldGuard = Boolean(unit && abilities.includes("Guard"));
   const imgSrc = highRes ? cardFullUrl(card.id) : cardThumbUrl(card.id);
 
   const classes = [
     "cw-card",
     `cw-card-r${card.rarity}`,
     SIZE_CLASSES[size],
+    isFieldGuard ? "cw-unit-guard-aura" : "",
     playable ? "cw-card-playable" : "",
     selected ? "cw-card-selected" : "",
     guardTarget ? "cw-card-guard-target" : "",
@@ -105,7 +107,7 @@ export function CwCardVisual({
         </div>
       )}
 
-      {/* Fallback overlays ONLY when official artwork fails to load (official artwork already renders cost, rarity, symbol & base ATK/HP) */}
+      {/* Fallback overlays ONLY when official artwork fails to load */}
       {imgFailed && (
         <>
           <span className="cw-cost-orb">{card.cost}</span>
@@ -132,13 +134,13 @@ export function CwCardVisual({
         </>
       )}
 
-      {/* Dynamic live ATK / HP badge ONLY when a unit on the field has modified stats (buffed or damaged) */}
+      {/* Dynamic live ATK / HP badge when a unit on the field has modified stats */}
       {!imgFailed &&
         unit &&
         (unit.attack !== card.attack || unit.hp !== card.hp) &&
         displayAtk !== null &&
         displayHp !== null && (
-          <div className="cw-stats-pill text-[10px]">
+          <div className={`cw-stats-pill text-[10px] ${isFieldGuard ? "!bottom-5" : ""}`}>
             <span
               className={unit.attack > (card.attack ?? 0) ? "text-lime-300" : "text-violet-200"}
             >
@@ -157,34 +159,64 @@ export function CwCardVisual({
         </span>
       )}
 
-      {/* Active Keyword Indicators for Field Units */}
-      {unit && abilities.length > 0 && (
-        <div className="absolute inset-x-1 top-7 z-10 flex flex-wrap gap-0.5">
-          {abilities.includes("Guard") && (
-            <span className="rounded bg-sky-500/90 px-1 text-[8px] font-black text-slate-950">
-              {t("kwShort.guard")}
-            </span>
-          )}
+      {/* All 8 Official Special Ability Badges on Field Units */}
+      {unit && (abilities.length > 0 || unit.shieldActive || unit.cannotAttackTurns > 0) && (
+        <div className="absolute inset-x-1 top-1 z-10 flex flex-wrap justify-end gap-0.5">
           {abilities.includes("Swift") && (
-            <span className="rounded bg-amber-400/90 px-1 text-[8px] font-black text-slate-950">
+            <span className="rounded bg-amber-400 px-1 py-0.5 text-[8px] font-black text-slate-950 shadow">
               {t("kwShort.swift")}
             </span>
           )}
           {abilities.includes("Piercing Strike") && (
-            <span className="rounded bg-rose-500/90 px-1 text-[8px] font-black text-white">
+            <span className="rounded bg-rose-500 px-1 py-0.5 text-[8px] font-black text-white shadow">
               {t("kwShort.pierce")}
             </span>
           )}
+          {abilities.includes("Natural Recovery") && (
+            <span className="rounded bg-emerald-400 px-1 py-0.5 text-[8px] font-black text-slate-950 shadow">
+              {t("kwShort.regen")}
+            </span>
+          )}
           {unit.shieldActive && (
-            <span className="rounded bg-emerald-400/90 px-1 text-[8px] font-black text-slate-950">
+            <span className="rounded bg-cyan-300 px-1 py-0.5 text-[8px] font-black text-slate-950 shadow">
               {t("kwShort.shield")}
+            </span>
+          )}
+          {abilities.includes("Rush") && (
+            <span className="rounded bg-orange-500 px-1 py-0.5 text-[8px] font-black text-slate-950 shadow">
+              {t("kwShort.rush")}
+            </span>
+          )}
+          {abilities.includes("Overpower") && (
+            <span className="rounded bg-fuchsia-500 px-1 py-0.5 text-[8px] font-black text-white shadow">
+              {t("kwShort.overpower")}
+            </span>
+          )}
+          {abilities.includes("Surge") && (
+            <span className="rounded bg-indigo-400 px-1 py-0.5 text-[8px] font-black text-slate-950 shadow">
+              {t("kwShort.surge")}
+            </span>
+          )}
+          {unit.cannotAttackTurns > 0 && (
+            <span className="rounded bg-blue-900 px-1 py-0.5 text-[8px] font-black text-sky-200 ring-1 ring-sky-400">
+              {t("kwShort.locked")}
             </span>
           )}
         </div>
       )}
 
+      {/* Unmistakable GUARD Energy Shield Banner at bottom of Guard Units */}
+      {isFieldGuard && (
+        <div className="cw-guard-banner">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z" />
+          </svg>
+          <span>{t("kwShort.guard")}</span>
+        </div>
+      )}
+
       {/* Optional bottom sub-badge (e.g. circulation count) */}
-      {subBadgeText && (
+      {subBadgeText && !isFieldGuard && (
         <span className="absolute bottom-7 left-1 z-10 rounded bg-slate-950/85 px-1 py-0.5 text-[9px] font-bold text-sky-300">
           {subBadgeText}
         </span>
