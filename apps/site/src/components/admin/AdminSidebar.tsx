@@ -333,6 +333,13 @@ const ADMIN_LINKS: AdminLink[] = [
     section: "encyclopedie",
   },
   {
+    href: "/admin/card-warriors",
+    label: "Card Warriors — Codes",
+    description: "Créer et gérer des codes cadeaux (cartes, boosters, Zénis, éclats)",
+    icon: <Gamepad2 className="h-4 w-4" />,
+    section: "encyclopedie",
+  },
+  {
     href: "/admin/dbxv2",
     label: "Ressources DBXV2",
     description: "Explorateur des textures, modèles et médias DBXV2",

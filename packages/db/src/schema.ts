@@ -2029,3 +2029,38 @@ export const cardWarriorsTournaments = pgTable("card_warriors_tournaments", {
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
 });
+
+export const cardWarriorsPromoCodes = pgTable(
+  "card_warriors_promo_codes",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    description: text("description").notNull().default(""),
+    rewardZeni: integer("reward_zeni").notNull().default(0),
+    rewardShards: integer("reward_shards").notNull().default(0),
+    rewardPackId: text("reward_pack_id"),
+    rewardPackQty: integer("reward_pack_qty").notNull().default(0),
+    rewardCardIds: jsonb("reward_card_ids").$type<number[]>().notNull().default([]),
+    maxUses: integer("max_uses"),
+    usesCount: integer("uses_count").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    expiresAt: timestamp("expires_at", { precision: 3, mode: "date" }),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_promo_codes_active_idx").on(t.active, t.createdAt)],
+);
+
+export const cardWarriorsPromoRedemptions = pgTable(
+  "card_warriors_promo_redemptions",
+  {
+    codeId: text("code_id").notNull(),
+    userId: text("user_id").notNull(),
+    redeemedAt: timestamp("redeemed_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.codeId, t.userId] })],
+);

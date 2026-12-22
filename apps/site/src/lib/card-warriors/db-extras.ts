@@ -9,8 +9,11 @@ import {
   currentUtcDateKey,
   getCraftCost,
   getRecycleYield,
+  normalizePromoCode,
   TENKAICHI_ENTRY_FEE,
   TENKAICHI_MAX_PLAYERS,
+  type PromoCodeSummary,
+  type PromoRedeemGrant,
   type StoredDailyState,
 } from "./economy-extras";
 import {
@@ -612,4 +615,255 @@ export async function joinTenkaichiTournament(
   `);
 
   return { ok: true, tournament: await getCurrentTenkaichiTournament() };
+}
+
+// --- Gift / Promo Codes System (Admin Dashboard creation + Player Menu redemption) ---
+
+interface PromoRow {
+  id: string;
+  code: string;
+  description: string;
+  reward_zeni: number;
+  reward_shards: number;
+  reward_pack_id: string | null;
+  reward_pack_qty: number;
+  reward_card_ids: unknown;
+  max_uses: number | null;
+  uses_count: number;
+  active: boolean;
+  expires_at: string | Date | null;
+  created_by: string | null;
+  created_at: string | Date;
+}
+
+function mapPromoRow(r: PromoRow): PromoCodeSummary {
+  const rawCards = parseJson<unknown[]>(r.reward_card_ids, []);
+  const cardIds = rawCards
+    .map((x) => Math.trunc(Number(x)))
+    .filter((n) => Number.isFinite(n) && CARD_BY_ID.has(n));
+  return {
+    id: r.id,
+    code: r.code,
+    description: r.description ?? "",
+    rewardZeni: Math.max(0, num(r.reward_zeni, 0)),
+    rewardShards: Math.max(0, num(r.reward_shards, 0)),
+    rewardPackId:
+      r.reward_pack_id && getPackDefinition(r.reward_pack_id) ? (r.reward_pack_id as PackId) : null,
+    rewardPackQty: Math.max(0, num(r.reward_pack_qty, 0)),
+    rewardCardIds: cardIds,
+    maxUses:
+      r.max_uses === null || r.max_uses === undefined ? null : Math.max(1, num(r.max_uses, 1)),
+    usesCount: Math.max(0, num(r.uses_count, 0)),
+    active: Boolean(r.active),
+    expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+    createdBy: r.created_by ?? null,
+    createdAt: new Date(r.created_at).toISOString(),
+  };
+}
+
+export async function listPromoCodesAdmin(): Promise<PromoCodeSummary[]> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    SELECT id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
+           reward_card_ids, max_uses, uses_count, active, expires_at, created_by, created_at
+    FROM public.card_warriors_promo_codes
+    ORDER BY created_at DESC
+    LIMIT 200
+  `);
+  return rowsOf<PromoRow>(res).map(mapPromoRow);
+}
+
+export async function createPromoCodeAdmin(input: {
+  code: string;
+  description?: string;
+  rewardZeni?: number;
+  rewardShards?: number;
+  rewardPackId?: string | null;
+  rewardPackQty?: number;
+  rewardCardIds?: number[];
+  maxUses?: number | null;
+  expiresAt?: string | null;
+  createdBy?: string | null;
+}): Promise<{ ok: true; promo: PromoCodeSummary } | { ok: false; error: string }> {
+  await ensureCardWarriorsSchema();
+  const code = normalizePromoCode(input.code);
+  if (code.length < 3) return { ok: false, error: "invalid_code" };
+
+  const rewardZeni = Math.max(0, Math.min(10_000_000, Math.trunc(Number(input.rewardZeni) || 0)));
+  const rewardShards = Math.max(0, Math.min(500_000, Math.trunc(Number(input.rewardShards) || 0)));
+  const packDef = input.rewardPackId ? getPackDefinition(input.rewardPackId) : undefined;
+  const rewardPackId = packDef ? packDef.id : null;
+  const rewardPackQty = rewardPackId
+    ? Math.max(1, Math.min(50, Math.trunc(Number(input.rewardPackQty) || 1)))
+    : 0;
+  const rewardCardIds = Array.isArray(input.rewardCardIds)
+    ? input.rewardCardIds
+        .map((n) => Math.trunc(Number(n)))
+        .filter((n) => Number.isFinite(n) && CARD_BY_ID.has(n))
+        .slice(0, 30)
+    : [];
+
+  if (rewardZeni === 0 && rewardShards === 0 && rewardPackQty === 0 && rewardCardIds.length === 0) {
+    return { ok: false, error: "empty_rewards" };
+  }
+
+  const maxUses =
+    input.maxUses === null || input.maxUses === undefined || Number(input.maxUses) <= 0
+      ? null
+      : Math.max(1, Math.min(1_000_000, Math.trunc(Number(input.maxUses))));
+  const expiresIso =
+    input.expiresAt && !Number.isNaN(Date.parse(input.expiresAt))
+      ? new Date(input.expiresAt).toISOString()
+      : null;
+  const desc = (input.description ?? "").trim().slice(0, 180);
+  const id = crypto.randomUUID();
+
+  try {
+    await db.execute(sql`
+      INSERT INTO public.card_warriors_promo_codes
+        (id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
+         reward_card_ids, max_uses, active, expires_at, created_by)
+      VALUES (
+        ${id},
+        ${code},
+        ${desc},
+        ${rewardZeni},
+        ${rewardShards},
+        ${rewardPackId},
+        ${rewardPackQty},
+        ${JSON.stringify(rewardCardIds)}::jsonb,
+        ${maxUses},
+        TRUE,
+        ${expiresIso ? sql`${expiresIso}::timestamp` : sql`NULL`},
+        ${input.createdBy ?? null}
+      )
+    `);
+  } catch {
+    return { ok: false, error: "code_already_exists" };
+  }
+
+  const fetched = await db.execute(sql`
+    SELECT id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
+           reward_card_ids, max_uses, uses_count, active, expires_at, created_by, created_at
+    FROM public.card_warriors_promo_codes
+    WHERE id = ${id}
+    LIMIT 1
+  `);
+  const row = rowsOf<PromoRow>(fetched)[0];
+  if (!row) return { ok: false, error: "create_failed" };
+  return { ok: true, promo: mapPromoRow(row) };
+}
+
+export async function togglePromoCodeAdmin(id: string, active: boolean): Promise<boolean> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    UPDATE public.card_warriors_promo_codes
+    SET active = ${active}
+    WHERE id = ${id}
+    RETURNING id
+  `);
+  return rowsOf<{ id: string }>(res).length > 0;
+}
+
+export async function deletePromoCodeAdmin(id: string): Promise<boolean> {
+  await ensureCardWarriorsSchema();
+  await db.execute(sql`
+    DELETE FROM public.card_warriors_promo_redemptions WHERE code_id = ${id}
+  `);
+  const res = await db.execute(sql`
+    DELETE FROM public.card_warriors_promo_codes WHERE id = ${id} RETURNING id
+  `);
+  return rowsOf<{ id: string }>(res).length > 0;
+}
+
+export async function redeemPromoCode(
+  actor: CwActor,
+  rawCode: string,
+): Promise<{ ok: true; grant: PromoRedeemGrant } | { ok: false; error: string }> {
+  await ensureMemberProfile(actor);
+  const code = normalizePromoCode(rawCode);
+  if (code.length < 3) return { ok: false, error: "invalid_code" };
+
+  const foundRes = await db.execute(sql`
+    SELECT id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
+           reward_card_ids, max_uses, uses_count, active, expires_at, created_by, created_at
+    FROM public.card_warriors_promo_codes
+    WHERE code = ${code}
+    LIMIT 1
+  `);
+  const row = rowsOf<PromoRow>(foundRes)[0];
+  if (!row) return { ok: false, error: "code_not_found" };
+
+  const promo = mapPromoRow(row);
+  if (!promo.active) return { ok: false, error: "code_inactive" };
+  if (promo.expiresAt && new Date(promo.expiresAt).getTime() <= Date.now()) {
+    return { ok: false, error: "code_expired" };
+  }
+  if (promo.maxUses !== null && promo.usesCount >= promo.maxUses) {
+    return { ok: false, error: "code_exhausted" };
+  }
+
+  // Atomic 1-per-user claim guard
+  const claimRes = await db.execute(sql`
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id)
+    VALUES (${promo.id}, ${actor.userId})
+    ON CONFLICT (code_id, user_id) DO NOTHING
+    RETURNING code_id
+  `);
+  if (rowsOf<{ code_id: string }>(claimRes).length === 0) {
+    return { ok: false, error: "already_redeemed" };
+  }
+
+  // Atomic global usage cap increment
+  const incRes = await db.execute(sql`
+    UPDATE public.card_warriors_promo_codes
+    SET uses_count = uses_count + 1
+    WHERE id = ${promo.id}
+      AND active = TRUE
+      AND (max_uses IS NULL OR uses_count < max_uses)
+    RETURNING id
+  `);
+  if (rowsOf<{ id: string }>(incRes).length === 0) {
+    await db.execute(sql`
+      DELETE FROM public.card_warriors_promo_redemptions
+      WHERE code_id = ${promo.id} AND user_id = ${actor.userId}
+    `);
+    return { ok: false, error: "code_exhausted" };
+  }
+
+  // Deliver all configured rewards
+  if (promo.rewardZeni > 0) {
+    await creditMemberZeni(
+      actor.userId,
+      actor.discordId,
+      promo.rewardZeni,
+      `promo-code:${promo.code}`,
+    );
+  }
+  if (promo.rewardShards > 0) {
+    await db.execute(sql`
+      UPDATE public.card_warriors_profiles
+      SET ki_shards = ki_shards + ${promo.rewardShards}, updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ${actor.userId}
+    `);
+  }
+  if (promo.rewardPackId && promo.rewardPackQty > 0) {
+    await addPackToInventory(actor.userId, promo.rewardPackId, promo.rewardPackQty);
+  }
+  for (const cardId of promo.rewardCardIds) {
+    await addCardToInventory(actor.userId, cardId, 1);
+  }
+
+  return {
+    ok: true,
+    grant: {
+      code: promo.code,
+      description: promo.description,
+      rewardZeni: promo.rewardZeni,
+      rewardShards: promo.rewardShards,
+      rewardPackId: promo.rewardPackId,
+      rewardPackQty: promo.rewardPackQty,
+      grantedCardIds: promo.rewardCardIds,
+    },
+  };
 }

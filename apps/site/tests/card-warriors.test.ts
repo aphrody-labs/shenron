@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
 import {
+  analyzeCardTactics,
   analyzeDeckSynergy,
   autoBuildDeckFromCollection,
   buildAiDeck,
@@ -8,6 +9,8 @@ import {
   CARD_BY_ID,
   CARD_LIST,
   countPlayableMainCopies,
+  extractDiscordId,
+  getOfficialProfileCardUrl,
   MAIN_DECK_SIZE,
   MAX_SP_DECK_SIZE,
   validateDeck,
@@ -18,6 +21,7 @@ import {
   buildTenkaichiBracket,
   getCraftCost,
   getRecycleYield,
+  normalizePromoCode,
 } from "../src/lib/card-warriors/economy-extras";
 import {
   computeAllPackQuotes,
@@ -123,8 +127,8 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
   });
 
   it("supports 1/5/10 booster formats, weekly seasonal rotations, BTC Zeni index, campaign levels, ELO anti-ragequit and FR translations", () => {
-    const seasonW1 = getCurrentSeasonInfo(Date.UTC(2026, 0, 6, 12, 0, 0));
-    const seasonW2 = getCurrentSeasonInfo(Date.UTC(2026, 0, 13, 12, 0, 0));
+    const seasonW1 = getCurrentSeasonInfo(Date.UTC(2026, 11, 22, 12, 0, 0));
+    const seasonW2 = getCurrentSeasonInfo(Date.UTC(2026, 11, 29, 12, 0, 0));
     expect(seasonW2.seasonNumber).toBe(seasonW1.seasonNumber + 1);
     expect(seasonW1.vaultedCardIds.length).toBeGreaterThan(10);
     expect(seasonW1.availablePackIds.length).toBeGreaterThanOrEqual(4);
@@ -483,5 +487,25 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       { userId: "u2", username: "Vegeta", avatar: null, rankPoints: 1450, seed: 2 },
     ]);
     expect(bracket.length).toBe(7); // 4 QF + 2 SF + 1 Final
+
+    // 5. v6 contracts: Season 1 launch anchor, official /api/profile-card URL, card tactics & promo codes
+    const launchSeason = getCurrentSeasonInfo(Date.UTC(2026, 11, 22, 12, 0, 0));
+    expect(launchSeason.seasonNumber).toBe(1);
+    expect(launchSeason.availablePackIds.length).toBeLessThanOrEqual(MAX_ACTIVE_PACKS_PER_SEASON);
+
+    expect(extractDiscordId(null, "d:1527405876695142620")).toBe("1527405876695142620");
+    const cardUrl = getOfficialProfileCardUrl(null, "d:1527405876695142620");
+    expect(cardUrl).toContain("/api/profile-card/1527405876695142620");
+    expect(cardUrl).not.toContain("/api/public/profile/");
+
+    for (const card of CARD_LIST) {
+      const tact = analyzeCardTactics(card);
+      expect(tact.strengthKey.startsWith("tactics.")).toBe(true);
+      expect(tact.utilityKey.startsWith("tactics.")).toBe(true);
+      expect(tact.powerRating).toBeGreaterThanOrEqual(20);
+      expect(tact.powerRating).toBeLessThanOrEqual(99);
+    }
+
+    expect(normalizePromoCode("  shenron-2026!! ")).toBe("SHENRON-2026");
   });
 });

@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { cardThumbUrl, rarityMeta } from "@/lib/card-warriors/catalog";
+import { CARD_BY_ID, cardThumbUrl, rarityMeta } from "@/lib/card-warriors/catalog";
 import { getPackEligiblePool, PACK_BY_ID } from "@/lib/card-warriors/packs";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import type {
@@ -17,7 +17,9 @@ import type {
   ZeniMarketIndex,
 } from "@/lib/card-warriors/types";
 import { CwBoosterOpeningModal } from "./CwBoosterOpeningModal";
+import { CwCardQuickInspect } from "./CwCardQuickInspect";
 import { CwCardVisual } from "./CwCardVisual";
+import { CwInfoGuideModal } from "./CwInfoGuideModal";
 import { CwZeniMarketChart } from "./CwZeniMarketChart";
 
 interface CwBoosterShopViewProps {
@@ -36,10 +38,14 @@ function IllustratedPackThumb({
   pack,
   spLabel,
   allLabel,
+  onHoverCard,
+  onTapCard,
 }: {
   pack: PackDefinition;
   spLabel: string;
   allLabel: string;
+  onHoverCard?: (card: CwCard | null) => void;
+  onTapCard?: (card: CwCard) => void;
 }) {
   return (
     <div
@@ -55,21 +61,32 @@ function IllustratedPackThumb({
       </span>
 
       <div className="relative z-10 flex items-center justify-center">
-        {pack.coverCardIds.map((cid, idx) => (
-          <img
-            key={cid}
-            src={cardThumbUrl(cid)}
-            alt=""
-            loading="lazy"
-            className={`h-16 w-11 rounded border border-black object-cover shadow-md ${
-              idx === 0
-                ? "-mr-4 -rotate-12 opacity-80"
-                : idx === 2
-                  ? "-ml-4 rotate-12 opacity-80"
-                  : "z-10 scale-110 ring-1 ring-amber-300"
-            }`}
-          />
-        ))}
+        {pack.coverCardIds.map((cid, idx) => {
+          const cObj = CARD_BY_ID.get(cid);
+          return (
+            <img
+              key={cid}
+              src={cardThumbUrl(cid)}
+              alt=""
+              loading="lazy"
+              onMouseEnter={() => cObj && onHoverCard?.(cObj)}
+              onMouseLeave={() => onHoverCard?.(null)}
+              onClick={(e) => {
+                if (cObj && onTapCard) {
+                  e.stopPropagation();
+                  onTapCard(cObj);
+                }
+              }}
+              className={`h-16 w-11 cursor-pointer rounded border border-black object-cover shadow-md transition hover:scale-115 ${
+                idx === 0
+                  ? "-mr-4 -rotate-12 opacity-85"
+                  : idx === 2
+                    ? "-ml-4 rotate-12 opacity-85"
+                    : "z-10 scale-110 ring-1 ring-amber-300"
+              }`}
+            />
+          );
+        })}
       </div>
 
       <span
@@ -106,6 +123,15 @@ export function CwBoosterShopView({
   const [countdownText, setCountdownText] = useState("");
   const [inspectPoolPack, setInspectPoolPack] = useState<PackDefinition | null>(null);
   const [poolRarityFilter, setPoolRarityFilter] = useState<string>("all");
+  const [hoverCard, setHoverCard] = useState<CwCard | null>(null);
+  const [pinnedCard, setPinnedCard] = useState<CwCard | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const ownedQtyMap = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const r of inventory) m.set(r.cardId, r.quantity);
+    return m;
+  }, [inventory]);
 
   const [openingSession, setOpeningSession] = useState<{
     pack: PackDefinition;
@@ -253,10 +279,21 @@ export function CwBoosterShopView({
           </p>
         </div>
 
-        <div className="rounded-xl border border-amber-400/50 bg-slate-950 px-4 py-2 text-right">
-          <div className="text-[10px] font-bold uppercase text-slate-400">{t("yourZeniLabel")}</div>
-          <div className="text-xl font-black text-amber-300">
-            {t("zeniAmount", { amount: zeni.toLocaleString(locale) })}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="cw-btn-sky px-3.5 py-2 text-xs"
+          >
+            {t("btnGuideInfo")}
+          </button>
+          <div className="rounded-xl border border-amber-400/50 bg-slate-950 px-4 py-2 text-right">
+            <div className="text-[10px] font-bold uppercase text-slate-400">
+              {t("yourZeniLabel")}
+            </div>
+            <div className="text-xl font-black text-amber-300">
+              {t("zeniAmount", { amount: zeni.toLocaleString(locale) })}
+            </div>
           </div>
         </div>
       </div>
@@ -321,6 +358,8 @@ export function CwBoosterShopView({
                     pack={def}
                     spLabel={t("spBadge")}
                     allLabel={t("allSetsShort")}
+                    onHoverCard={setHoverCard}
+                    onTapCard={(c) => setPinnedCard(c)}
                   />
                   <button
                     type="button"
@@ -458,6 +497,8 @@ export function CwBoosterShopView({
                   pack={q.definition}
                   spLabel={t("spBadge")}
                   allLabel={t("allSetsShort")}
+                  onHoverCard={setHoverCard}
+                  onTapCard={(c) => setPinnedCard(c)}
                 />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-black uppercase text-slate-300">
@@ -506,6 +547,13 @@ export function CwBoosterShopView({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  className="cw-btn-sky px-2.5 py-1 text-xs"
+                >
+                  {t("btnGuideInfo")}
+                </button>
                 {(["all", "4", "3", "2", "1"] as const).map((r) => (
                   <button
                     key={r}
@@ -533,11 +581,17 @@ export function CwBoosterShopView({
                 const rm = rarityMeta(card.rarity);
                 const owned = ownedSet.has(card.id);
                 return (
-                  <div key={card.id} className="flex flex-col items-center gap-1">
+                  <div
+                    key={card.id}
+                    className="flex flex-col items-center gap-1"
+                    onMouseEnter={() => setHoverCard(card)}
+                    onMouseLeave={() => setHoverCard(null)}
+                  >
                     <CwCardVisual
                       card={card}
                       size="sm"
                       badgeText={owned ? t("poolOwnedBadge") : null}
+                      onClick={() => setPinnedCard(card)}
                     />
                     <span className="max-w-[96px] truncate text-[11px] font-bold text-white">
                       {translateCardName(card.name, locale)}
@@ -549,9 +603,25 @@ export function CwBoosterShopView({
                 );
               })}
             </div>
+            <p className="mt-2 text-center text-[11px] font-bold text-sky-300">
+              {t("hoverCardPreviewHint")}
+            </p>
           </div>
         </div>
       )}
+
+      {/* Hover / Touch Tactical Card Quick-Inspect Popover */}
+      <CwCardQuickInspect
+        card={pinnedCard ?? hoverCard}
+        ownedQty={
+          (pinnedCard ?? hoverCard) ? (ownedQtyMap.get((pinnedCard ?? hoverCard)!.id) ?? 0) : 0
+        }
+        pinned={pinnedCard !== null}
+        onClose={() => setPinnedCard(null)}
+      />
+
+      {/* Effects & Colored Symbols Guide Modal */}
+      <CwInfoGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       {/* Enhanced Booster Opening Theatre with Spam Reopen Button */}
       {openingSession && (

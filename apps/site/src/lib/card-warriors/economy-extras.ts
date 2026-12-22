@@ -3,6 +3,7 @@ import type {
   CardRarity,
   DailyMissionItem,
   DailyMissionsState,
+  PackId,
   TournamentEntrant,
   TournamentMatchSlot,
 } from "./types";
@@ -163,3 +164,39 @@ export function buildTenkaichiBracket(
 
 export const TENKAICHI_ENTRY_FEE = 15_000;
 export const TENKAICHI_MAX_PLAYERS = 8;
+
+/** Normalizes a promo/gift code to uppercase alphanumeric + hyphens (max 32 chars). */
+export function normalizePromoCode(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "")
+    .slice(0, 32);
+}
+
+export interface PromoCodeSummary {
+  id: string;
+  code: string;
+  description: string;
+  rewardZeni: number;
+  rewardShards: number;
+  rewardPackId: PackId | null;
+  rewardPackQty: number;
+  rewardCardIds: number[];
+  maxUses: number | null;
+  usesCount: number;
+  active: boolean;
+  expiresAt: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface PromoRedeemGrant {
+  code: string;
+  description: string;
+  rewardZeni: number;
+  rewardShards: number;
+  rewardPackId: PackId | null;
+  rewardPackQty: number;
+  grantedCardIds: number[];
+}

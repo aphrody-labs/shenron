@@ -168,3 +168,27 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_tournaments (
   starts_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_promo_codes (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  reward_zeni INTEGER NOT NULL DEFAULT 0,
+  reward_shards INTEGER NOT NULL DEFAULT 0,
+  reward_pack_id TEXT,
+  reward_pack_qty INTEGER NOT NULL DEFAULT 0,
+  reward_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  max_uses INTEGER,
+  uses_count INTEGER NOT NULL DEFAULT 0,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  expires_at TIMESTAMP(3),
+  created_by TEXT,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_promo_redemptions (
+  code_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  redeemed_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (code_id, user_id)
+);

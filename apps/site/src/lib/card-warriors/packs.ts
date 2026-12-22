@@ -14,8 +14,8 @@ import type {
 } from "./types";
 
 const WEEK_MS = 7 * 24 * 3_600_000;
-// Monday 2026-01-05 00:00:00 UTC epoch anchor for clean weekly season boundaries
-const SEASON_ANCHOR_MS = Date.UTC(2026, 0, 5, 0, 0, 0);
+// Monday 2026-12-21 00:00:00 UTC launch epoch anchor so Season 1 starts at launch week
+const SEASON_ANCHOR_MS = Date.UTC(2026, 11, 21, 0, 0, 0);
 
 const SEASON_THEMES: readonly SeasonInfo["themeKey"][] = ["saiyan", "namek", "cell", "buu"];
 

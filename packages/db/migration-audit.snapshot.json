@@ -312,7 +312,7 @@
   ],
   "tablesFilter": {
     "filtered": 40,
-    "schemaTables": 75,
+    "schemaTables": 77,
     "uncovered": [
       "ba_subscription",
       "site_subscription_checkout_reservations",
@@ -348,7 +348,9 @@
       "card_warriors_trades",
       "card_warriors_rooms",
       "card_warriors_room_messages",
-      "card_warriors_tournaments"
+      "card_warriors_tournaments",
+      "card_warriors_promo_codes",
+      "card_warriors_promo_redemptions"
     ],
     "unknown": []
   },

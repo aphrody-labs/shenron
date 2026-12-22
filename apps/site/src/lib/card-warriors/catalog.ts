@@ -504,3 +504,176 @@ export function buildAiDeck(difficulty: "easy" | "normal" | "hard"): {
     sleeve: difficulty === "normal" ? "0004" : "0008",
   };
 }
+
+const DISCORD_SNOWFLAKE_RE = /^\d{5,25}$/;
+
+/** Extracts a valid Discord snowflake either directly or from a `d:<snowflake>` Card Warriors userId. */
+export function extractDiscordId(
+  discordId: string | null | undefined,
+  userId?: string | null,
+): string | null {
+  const direct = discordId?.trim();
+  if (direct && DISCORD_SNOWFLAKE_RE.test(direct)) return direct;
+  const fromUid = userId?.trim().match(/^d:(\d{5,25})$/)?.[1];
+  return fromUid ?? null;
+}
+
+/**
+ * Canonical DBFR customized 1000x360 profile card endpoint (identical to `/profile`).
+ * Uses `/api/profile-card/<discordId>` (never `/api/public/profile/` which bypasses the site Worker).
+ */
+export function getOfficialProfileCardUrl(
+  discordId: string | null | undefined,
+  userId?: string | null,
+  cacheBucketMs = 60_000,
+): string | null {
+  const id = extractDiscordId(discordId, userId);
+  if (!id) return null;
+  const bucket = Math.floor(Date.now() / Math.max(1000, cacheBucketMs));
+  return `/api/profile-card/${encodeURIComponent(id)}?v=${bucket}`;
+}
+
+export interface CardTacticalProfile {
+  roleKey:
+    | "guard_wall"
+    | "swift_striker"
+    | "piercing_breaker"
+    | "sustain_tank"
+    | "sp_finisher"
+    | "tactical_event"
+    | "tempo_fighter"
+    | "heavy_boss";
+  strengthKey: string;
+  utilityKey: string;
+  powerRating: number;
+}
+
+/**
+ * Computes an authentic tactical breakdown (Strength + Utility + Role + Power Score)
+ * for any of the 508 official cards directly from its real stats, keywords, and effect text.
+ */
+export function analyzeCardTactics(card: CwCard): CardTacticalProfile {
+  const atk = card.attack ?? 0;
+  const hp = card.hp ?? 0;
+  const eff = card.effects
+    .map((e) => e.description)
+    .join(" ")
+    .toLowerCase();
+  const has = (kw: CwCard["abilities"][number]) => card.abilities.includes(kw);
+
+  const statTotal = atk + hp;
+  const costDiv = Math.max(1, card.cost);
+  const ratio = statTotal / (costDiv * 1000);
+  const abilityBonus =
+    card.abilities.length * 8 + (card.effects.length > 0 ? 10 : 0) + card.rarity * 9;
+  const powerRating = Math.max(20, Math.min(99, Math.round(ratio * 11 + abilityBonus)));
+
+  if (card.type === "Special") {
+    const strengthKey =
+      atk >= 12_000
+        ? "tactics.strSpNuke"
+        : eff.includes("destroy") || eff.includes("damage")
+          ? "tactics.strSpBoardWipe"
+          : eff.includes("draw") || eff.includes("energy")
+            ? "tactics.strSpTempo"
+            : "tactics.strSpBoss";
+    const utilityKey = card.icon ? "tactics.utilSpSymbolPayoff" : "tactics.utilSpUniversal";
+    return { roleKey: "sp_finisher", strengthKey, utilityKey, powerRating };
+  }
+
+  if (card.type === "Event") {
+    if (eff.includes("destroy") || eff.includes("ko") || eff.includes("damage")) {
+      return {
+        roleKey: "tactical_event",
+        strengthKey: "tactics.strEventRemoval",
+        utilityKey: "tactics.utilEventRemoval",
+        powerRating,
+      };
+    }
+    if (eff.includes("draw") || eff.includes("search") || eff.includes("deck")) {
+      return {
+        roleKey: "tactical_event",
+        strengthKey: "tactics.strEventDraw",
+        utilityKey: "tactics.utilEventDraw",
+        powerRating,
+      };
+    }
+    if (eff.includes("energy") || eff.includes("bank")) {
+      return {
+        roleKey: "tactical_event",
+        strengthKey: "tactics.strEventRamp",
+        utilityKey: "tactics.utilEventRamp",
+        powerRating,
+      };
+    }
+    if (eff.includes("recover") || eff.includes("heal") || eff.includes("hp")) {
+      return {
+        roleKey: "tactical_event",
+        strengthKey: "tactics.strEventHeal",
+        utilityKey: "tactics.utilEventHeal",
+        powerRating,
+      };
+    }
+    return {
+      roleKey: "tactical_event",
+      strengthKey: "tactics.strEventBuff",
+      utilityKey: "tactics.utilEventBuff",
+      powerRating,
+    };
+  }
+
+  if (has("Guard")) {
+    return {
+      roleKey: "guard_wall",
+      strengthKey: hp >= 7000 ? "tactics.strGuardFortress" : "tactics.strGuardShield",
+      utilityKey: card.cost <= 3 ? "tactics.utilGuardEarly" : "tactics.utilGuardLate",
+      powerRating,
+    };
+  }
+  if (has("Piercing Strike") || has("Overpower")) {
+    return {
+      roleKey: "piercing_breaker",
+      strengthKey: "tactics.strPiercing",
+      utilityKey: "tactics.utilPiercing",
+      powerRating,
+    };
+  }
+  if (has("Swift") || has("Rush")) {
+    return {
+      roleKey: "swift_striker",
+      strengthKey: "tactics.strSwift",
+      utilityKey: card.cost <= 3 ? "tactics.utilSwiftAggro" : "tactics.utilSwiftFinisher",
+      powerRating,
+    };
+  }
+  if (has("Natural Recovery") || has("Negate Damage")) {
+    return {
+      roleKey: "sustain_tank",
+      strengthKey: "tactics.strSustain",
+      utilityKey: "tactics.utilSustain",
+      powerRating,
+    };
+  }
+  if (has("Surge") || eff.includes("energy") || eff.includes("draw")) {
+    return {
+      roleKey: "tempo_fighter",
+      strengthKey: "tactics.strEngineValue",
+      utilityKey: "tactics.utilEngineValue",
+      powerRating,
+    };
+  }
+  if (card.cost >= 6 || atk >= 8000) {
+    return {
+      roleKey: "heavy_boss",
+      strengthKey: "tactics.strHeavyBoss",
+      utilityKey: "tactics.utilHeavyBoss",
+      powerRating,
+    };
+  }
+  return {
+    roleKey: "tempo_fighter",
+    strengthKey: card.cost <= 2 ? "tactics.strEarlyCurve" : "tactics.strBalancedStats",
+    utilityKey: card.icon ? "tactics.utilSymbolFuel" : "tactics.utilFlexibleFill",
+    powerRating,
+  };
+}

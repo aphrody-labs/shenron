@@ -21,12 +21,16 @@ import {
 } from "@/lib/card-warriors/campaign";
 import {
   buildStarterGrant,
+  CARD_BY_ID,
   CARD_LIST,
   cardThumbUrl,
   countPlayableMainCopies,
+  getOfficialProfileCardUrl,
   MAIN_DECK_SIZE,
+  validateDeck,
 } from "@/lib/card-warriors/catalog";
-import { buildDailyMissionsState } from "@/lib/card-warriors/economy-extras";
+import { buildDailyMissionsState, type PromoRedeemGrant } from "@/lib/card-warriors/economy-extras";
+import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import {
   applyBattleAction,
   chooseNextAiAction,
@@ -148,6 +152,10 @@ export function CardWarriorsClient() {
   const [achCategory, setAchCategory] = useState<"all" | AchievementCategory>("all");
   const [claimingMissionId, setClaimingMissionId] = useState<string | null>(null);
   const [hubCardFailed, setHubCardFailed] = useState(false);
+  const [promoCodeInput, setPromoCodeInput] = useState("");
+  const [redeemingPromo, setRedeemingPromo] = useState(false);
+  const [promoGrant, setPromoGrant] = useState<PromoRedeemGrant | null>(null);
+  const [switchingDeck, setSwitchingDeck] = useState(false);
   const [state, setState] = useState<StateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
@@ -396,10 +404,80 @@ export function CardWarriorsClient() {
   const fallbackSeason = state?.season ?? getCurrentSeasonInfo();
   const fallbackQuotes = state?.quotes ?? computeAllPackQuotes({});
   const fallbackZeniIndex = state?.zeniIndex ?? computeZeniMarketIndex(fallbackQuotes);
-  const customProfileCardSrc =
-    profile?.discordId && /^\d{15,22}$/.test(profile.discordId)
-      ? `/api/public/profile/${profile.discordId}/card.png`
-      : null;
+  const customProfileCardSrc = useMemo(
+    () => getOfficialProfileCardUrl(profile?.discordId, profile?.userId),
+    [profile?.discordId, profile?.userId],
+  );
+
+  const handleRedeemPromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authenticated) {
+      notify(t("errSignInRequired"), true);
+      return;
+    }
+    const clean = promoCodeInput.trim();
+    if (!clean) return;
+    setRedeemingPromo(true);
+    try {
+      const res = await fetch("/api/card-warriors/redeem", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: clean }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        grant?: PromoRedeemGrant;
+      };
+      if (!data.ok || !data.grant) {
+        const errKey =
+          data.error === "already_redeemed"
+            ? "promoErrAlreadyRedeemed"
+            : data.error === "code_expired"
+              ? "promoErrExpired"
+              : data.error === "code_exhausted"
+                ? "promoErrExhausted"
+                : data.error === "code_inactive"
+                  ? "promoErrInactive"
+                  : "promoErrNotFound";
+        notify(t(errKey), true);
+        return;
+      }
+      cwAudio.playVictory();
+      setPromoCodeInput("");
+      setPromoGrant(data.grant);
+      await refreshState();
+    } finally {
+      setRedeemingPromo(false);
+    }
+  };
+
+  const handleQuickSwitchDeck = async (deckId: string) => {
+    const target = state?.decks.find((d) => d.id === deckId);
+    if (!target || !authenticated) return;
+    setSwitchingDeck(true);
+    try {
+      const res = await fetch("/api/card-warriors/decks", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          deckId: target.id,
+          name: target.name,
+          mainCards: target.mainCards,
+          spCards: target.spCards,
+          sleeve: target.sleeve,
+          setActive: true,
+        }),
+      });
+      if (res.ok) {
+        cwAudio.playCard();
+        notify(t("deckActivatedSuccess", { name: target.name }));
+        await refreshState();
+      }
+    } finally {
+      setSwitchingDeck(false);
+    }
+  };
 
   return (
     <div className="cw-root space-y-4 pb-10">
@@ -418,14 +496,14 @@ export function CardWarriorsClient() {
 
       {/* REDESIGNED HOME HUB (Hidden during active Solo Battle for Zero-Scroll PC immersion!) */}
       {!soloBattle && (
-        <section className="cw-hero-v5 p-4 sm:p-5">
+        <section className="cw-hero-v5 p-3.5 sm:p-4">
           <div className="cw-hub-speedlines" />
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,360px)]">
-            {/* Left: Official Dragon Ball Card Warriors Logo + Season/Badges Strip */}
-            <div className="space-y-2.5">
+          <div className="relative z-10 grid grid-cols-1 items-center gap-3.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,350px)]">
+            {/* Left: Compact Official Logo + Season/Badges Strip + Promo Code Input */}
+            <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="cw-badge-lime px-3 py-0.5 text-[11px] uppercase tracking-wider shadow">
+                <span className="cw-badge-lime px-2.5 py-0.5 text-[11px] uppercase tracking-wider shadow">
                   {t("heroBadge", { count: CARD_LIST.length })}
                 </span>
                 <span className="cw-badge-gold px-2.5 py-0.5 text-[11px] uppercase">
@@ -449,22 +527,41 @@ export function CardWarriorsClient() {
                 </button>
               </div>
 
-              <div className="pt-1">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                 <img
                   src="/images/card-warriors-logo.png"
                   alt=""
-                  className="cw-logo-glow h-auto w-full max-w-[430px]"
+                  className="cw-logo-glow h-auto max-h-[82px] w-auto max-w-[240px] object-contain sm:max-h-[96px] sm:max-w-[270px]"
                 />
-                <h1 className="sr-only">{t("heroTitle")}</h1>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <h1 className="sr-only">{t("heroTitle")}</h1>
+                  <p className="text-xs font-semibold leading-snug text-amber-50/90">
+                    {t("heroSubtitle")}
+                  </p>
+                  {/* Gift / Promo Code Redeem Form directly in Game Menu */}
+                  <form onSubmit={handleRedeemPromo} className="flex max-w-sm items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={promoCodeInput}
+                      onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                      placeholder={t("promoCodePlaceholder")}
+                      maxLength={32}
+                      className="min-w-0 flex-1 rounded-lg border border-amber-400/45 bg-slate-950/90 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={redeemingPromo || !promoCodeInput.trim()}
+                      className="cw-btn-gold shrink-0 px-3 py-1.5 text-[11px]"
+                    >
+                      {t("promoCodeBtnRedeem")}
+                    </button>
+                  </form>
+                </div>
               </div>
-
-              <p className="max-w-2xl text-xs font-semibold text-amber-50/90 sm:text-sm">
-                {t("heroSubtitle")}
-              </p>
             </div>
 
-            {/* Right: Uncropped Official Custom DBFR Profile Card + Live Wallet Strip */}
-            <div className="cw-panel-accent space-y-2.5 p-3 backdrop-blur-sm">
+            {/* Right: Uncropped Official Custom DBFR Profile Card (/api/profile-card) + Live Wallet Strip */}
+            <div className="cw-panel-accent space-y-2 p-2.5 backdrop-blur-sm">
               {authenticated && profile ? (
                 <>
                   {customProfileCardSrc && !hubCardFailed ? (
@@ -476,6 +573,8 @@ export function CardWarriorsClient() {
                       <img
                         src={customProfileCardSrc}
                         alt=""
+                        width={1000}
+                        height={360}
                         onError={() => setHubCardFailed(true)}
                       />
                     </Link>
@@ -579,15 +678,15 @@ export function CardWarriorsClient() {
                   tab === nav.id ? "cw-arcade-tile-active" : ""
                 }`}
               >
-                <div className="flex items-center gap-2 text-white">
+                <div className="flex items-center gap-2.5 text-white">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-950/35 shadow-inner">
                     <HubTileIcon tab={nav.id} />
                   </span>
                   <div className="min-w-0">
-                    <div className="cw-comic-title truncate text-sm text-white sm:text-base">
+                    <div className="cw-menu-btn-title truncate text-xs uppercase text-white sm:text-sm">
                       {t(`nav.${nav.id}.title`)}
                     </div>
-                    <div className="truncate text-[10px] font-bold text-white/85">
+                    <div className="cw-menu-btn-sub truncate text-[10px] text-white/85">
                       {t(`nav.${nav.id}.sub`)}
                     </div>
                   </div>
@@ -702,19 +801,43 @@ export function CardWarriorsClient() {
                         {t("battleTabTraining")}
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        cwAudio.playClick();
-                        setShowAchievements(true);
-                      }}
-                      className="cw-btn-sky px-3.5 py-2 text-xs"
-                    >
-                      {t("achievementsPillBtn", {
-                        unlocked: unlockedBadgesCount,
-                        total: achievements.length,
-                      })}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {authenticated && (state?.decks.length ?? 0) > 0 && (
+                        <div className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/85 px-2.5 py-1 text-xs">
+                          <span className="text-[10px] font-black uppercase text-slate-400">
+                            {t("quickDeckLabel")}
+                          </span>
+                          <select
+                            disabled={switchingDeck}
+                            value={activeDeck?.id ?? ""}
+                            onChange={(e) => void handleQuickSwitchDeck(e.target.value)}
+                            className="bg-transparent text-xs font-bold text-amber-300 outline-none"
+                          >
+                            {(state?.decks ?? []).map((d) => {
+                              const ok = validateDeck(d.mainCards, d.spCards, ownedQtyMap).valid;
+                              return (
+                                <option key={d.id} value={d.id} className="bg-slate-900 text-white">
+                                  {`${d.name} (${d.mainCards.length}/${MAIN_DECK_SIZE}${ok ? " ✓" : " !"})`}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cwAudio.playClick();
+                          setShowAchievements(true);
+                        }}
+                        className="cw-btn-sky px-3.5 py-2 text-xs"
+                      >
+                        {t("achievementsPillBtn", {
+                          unlocked: unlockedBadgesCount,
+                          total: achievements.length,
+                        })}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Minimum 25-Card Deck Requirement Gate Notice */}
@@ -1103,6 +1226,76 @@ export function CardWarriorsClient() {
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+      {/* Gift / Promo Code Reward Celebration Modal */}
+      {promoGrant && (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm"
+          onClick={() => setPromoGrant(null)}
+        >
+          <div
+            className="cw-panel-accent w-full max-w-lg space-y-4 p-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="cw-badge-lime mx-auto inline-block px-3 py-0.5 text-[11px] uppercase">
+              {promoGrant.code}
+            </div>
+            <h3 className="cw-menu-btn-title text-2xl uppercase text-amber-300">
+              {t("promoGrantModalTitle")}
+            </h3>
+            {promoGrant.description && (
+              <p className="text-xs font-semibold text-slate-300">{promoGrant.description}</p>
+            )}
+
+            <div className="flex flex-wrap justify-center gap-2 text-xs font-black">
+              {promoGrant.rewardZeni > 0 && (
+                <span className="rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-amber-300">
+                  {`+${t("zeniAmount", { amount: promoGrant.rewardZeni.toLocaleString(locale) })}`}
+                </span>
+              )}
+              {promoGrant.rewardShards > 0 && (
+                <span className="rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-1.5 text-sky-200">
+                  {`+${t("kiShardsAmount", { amount: promoGrant.rewardShards.toLocaleString(locale) })}`}
+                </span>
+              )}
+              {promoGrant.rewardPackId && promoGrant.rewardPackQty > 0 && (
+                <span className="rounded-lg border border-purple-400/50 bg-purple-500/20 px-3 py-1.5 text-purple-200">
+                  {`+${promoGrant.rewardPackQty}× ${t(`packs.${promoGrant.rewardPackId}.name`)}`}
+                </span>
+              )}
+            </div>
+
+            {promoGrant.grantedCardIds.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                {promoGrant.grantedCardIds.map((cid, idx) => {
+                  const c = CARD_BY_ID.get(cid);
+                  return (
+                    <div key={`${cid}-${idx}`} className="flex flex-col items-center gap-1">
+                      <img
+                        src={cardThumbUrl(cid)}
+                        alt=""
+                        className="h-24 w-16 rounded-lg border-2 border-amber-400 object-cover shadow-lg"
+                      />
+                      {c && (
+                        <span className="max-w-[72px] truncate text-[10px] font-bold text-slate-200">
+                          {translateCardName(c.name, locale)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setPromoGrant(null)}
+              className="cw-btn-gold w-full py-2 text-xs"
+            >
+              {t("close")}
+            </button>
           </div>
         </div>
       )}

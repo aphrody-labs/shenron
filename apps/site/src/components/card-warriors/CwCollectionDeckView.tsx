@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
 import {
+  analyzeCardTactics,
   analyzeDeckSynergy,
   autoBuildDeckFromCollection,
   CARD_BY_ID,
@@ -30,7 +31,9 @@ import type {
   CwDeck,
   OwnedCardRecord,
 } from "@/lib/card-warriors/types";
+import { CwCardQuickInspect } from "./CwCardQuickInspect";
 import { CwCardVisual } from "./CwCardVisual";
+import { CwInfoGuideModal } from "./CwInfoGuideModal";
 import { CwSymbolPill } from "./CwSymbolPill";
 
 interface CwCollectionDeckViewProps {
@@ -82,6 +85,9 @@ export function CwCollectionDeckView({
   const [ownersData, setOwnersData] = useState<CardCirculationSummary | null>(null);
   const [priceStats, setPriceStats] = useState<CardPriceStats | null>(null);
   const [loadingOwners, setLoadingOwners] = useState(false);
+  const [hoverCard, setHoverCard] = useState<CwCard | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [inspectDeck, setInspectDeck] = useState<CwDeck | null>(null);
 
   // Deck builder state
   const activeInitial = decks.find((d) => d.isActive) ?? decks[0];
@@ -293,7 +299,7 @@ export function CwCollectionDeckView({
     }
   };
 
-  const handleSaveDeck = async (setActive: boolean) => {
+  const handleSaveDeck = async (setActive: boolean, forceNew = false) => {
     if (!authenticated) {
       onNotify(t("errSignInRequired"), true);
       return;
@@ -308,8 +314,8 @@ export function CwCollectionDeckView({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          deckId: editingDeckId,
-          name: deckName || t("newDeckDefaultName"),
+          deckId: forceNew ? undefined : editingDeckId,
+          name: deckName.trim() || t("newDeckDefaultName"),
           mainCards,
           spCards,
           sleeve,
@@ -328,6 +334,43 @@ export function CwCollectionDeckView({
     } finally {
       setSavingDeck(false);
     }
+  };
+
+  const handleActivateDeck = async (deck: CwDeck) => {
+    if (!authenticated) return;
+    setSavingDeck(true);
+    try {
+      const res = await fetch("/api/card-warriors/decks", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          deckId: deck.id,
+          name: deck.name,
+          mainCards: deck.mainCards,
+          spCards: deck.spCards,
+          sleeve: deck.sleeve,
+          setActive: true,
+        }),
+      });
+      const data = (await res.json()) as { ok: boolean };
+      if (data.ok) {
+        cwAudio.playCard();
+        onNotify(t("deckActivatedSuccess", { name: deck.name }));
+        await onRefresh();
+      }
+    } finally {
+      setSavingDeck(false);
+    }
+  };
+
+  const handleDuplicateDeck = (deck: CwDeck) => {
+    cwAudio.playClick();
+    setEditingDeckId(undefined);
+    setDeckName(`${deck.name} (2)`);
+    setMainCards([...deck.mainCards]);
+    setSpCards([...deck.spCards]);
+    setSleeve(deck.sleeve || "0000");
+    setSubMode("deckbuilder");
   };
 
   const handleDeleteDeck = async (id: string) => {
@@ -402,6 +445,10 @@ export function CwCollectionDeckView({
     () => (inspectCard ? localizeCardForDisplay(inspectCard, locale) : null),
     [inspectCard, locale],
   );
+  const inspectedTactics = useMemo(
+    () => (inspectCard ? analyzeCardTactics(inspectCard) : null),
+    [inspectCard],
+  );
 
   const renderPocketCard = (card: CwCard) => {
     const owned = ownedMap.get(card.id);
@@ -410,7 +457,12 @@ export function CwCollectionDeckView({
     const inDeck = countInDeck(card.id);
 
     return (
-      <div key={card.id} className="cw-binder-pocket flex flex-col">
+      <div
+        key={card.id}
+        className="cw-binder-pocket flex flex-col"
+        onMouseEnter={() => setHoverCard(card)}
+        onMouseLeave={() => setHoverCard(null)}
+      >
         <div className="relative w-full">
           <CwCardVisual
             card={card}
@@ -498,6 +550,16 @@ export function CwCollectionDeckView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              cwAudio.playClick();
+              setGuideOpen(true);
+            }}
+            className="cw-btn-sky px-3 py-1.5 text-[11px]"
+          >
+            {t("btnGuideInfo")}
+          </button>
           {subMode !== "forge" && (
             <div className="flex rounded-lg border border-white/15 bg-slate-950/90 p-0.5">
               <button
@@ -533,6 +595,151 @@ export function CwCollectionDeckView({
           </span>
         </div>
       </div>
+
+      {/* Saved Multi-Decks Manager & Live Verification Strip */}
+      {authenticated && subMode !== "forge" && (
+        <div className="cw-panel-card space-y-2.5 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="cw-menu-btn-title text-sm uppercase text-amber-300">
+                {t("savedDecksTitle", { count: decks.length })}
+              </h3>
+              <p className="text-[11px] text-slate-400">{t("savedDecksSubtitle")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={startNewDeck}
+              className="cw-btn-gold px-3 py-1.5 text-[11px]"
+            >
+              {t("btnCreateNewDeck")}
+            </button>
+          </div>
+
+          {decks.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+              {decks.map((d) => {
+                const check = validateDeck(d.mainCards, d.spCards, ownedQtyMap);
+                const syn = analyzeDeckSynergy(d.mainCards, d.spCards);
+                return (
+                  <div
+                    key={d.id}
+                    className={`flex flex-col justify-between gap-2 rounded-xl border p-2.5 ${
+                      d.isActive
+                        ? "border-lime-400/75 bg-lime-950/20"
+                        : "border-white/15 bg-slate-950/75"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <img
+                          src={sleeveUrl(d.sleeve || "0000")}
+                          alt=""
+                          className="h-11 w-8 shrink-0 rounded border border-amber-400/50 object-cover"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs font-black text-white">{d.name}</span>
+                            {d.isActive && (
+                              <span className="rounded bg-lime-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
+                                {t("deckActiveTag")}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] font-bold">
+                            <span
+                              className={`rounded px-1.5 py-0.5 ${
+                                check.valid
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-rose-500/25 text-rose-200"
+                              }`}
+                            >
+                              {check.valid
+                                ? t("deckVerifiedOk")
+                                : t("deckVerifiedIssues", { count: check.errors.length })}
+                            </span>
+                            <span className="text-slate-300">
+                              {`${d.mainCards.length}/${MAIN_DECK_SIZE} | ${d.spCards.length}/${MAX_SP_DECK_SIZE}`}
+                            </span>
+                            <span className="text-sky-300">
+                              {t("deckAvgCost", { cost: syn.avgCost })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold text-slate-300">
+                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-200">
+                        {`${t("kwShort.guard")} ${syn.guards}`}
+                      </span>
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-200">
+                        {`${t("kwShort.swift")} ${syn.swifts}`}
+                      </span>
+                      <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-200">
+                        {`${t("kwShort.pierce")} ${syn.piercers}`}
+                      </span>
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-200">
+                        {t("deckSpReadyCount", {
+                          ready: syn.spReadyCount,
+                          total: d.spCards.length,
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cwAudio.playClick();
+                          setInspectDeck(d);
+                        }}
+                        className="cw-btn-sky flex-1 px-2 py-1 text-[10px]"
+                      >
+                        {t("btnInspectDeckStats")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => loadDeckIntoEditor(d)}
+                        className="cw-btn-ghost px-2 py-1 text-[10px]"
+                      >
+                        {t("btnEditDeck")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicateDeck(d)}
+                        className="cw-btn-ghost px-2 py-1 text-[10px]"
+                      >
+                        {t("btnDuplicateDeck")}
+                      </button>
+                      {!d.isActive && check.valid && (
+                        <button
+                          type="button"
+                          disabled={savingDeck}
+                          onClick={() => handleActivateDeck(d)}
+                          className="cw-btn-lime px-2 py-1 text-[10px]"
+                        >
+                          {t("btnActivateDeck")}
+                        </button>
+                      )}
+                      {decks.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDeck(d.id)}
+                          className="cw-btn-rose px-2 py-1 text-[10px]"
+                        >
+                          {t("btnDeleteDeck")}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">{t("savedDecksEmpty")}</p>
+          )}
+        </div>
+      )}
 
       {/* Minimum 25 Cards Warning Banner */}
       {authenticated && !meetsMinCards && subMode !== "forge" && (
@@ -1168,22 +1375,34 @@ export function CwCollectionDeckView({
                 </div>
               </div>
 
-              <div className="flex gap-1.5 pt-1">
-                <button
-                  type="button"
-                  disabled={savingDeck || !validation.valid || !meetsMinCards}
-                  onClick={() => handleSaveDeck(true)}
-                  className="cw-btn-gold flex-1 py-2 text-xs"
-                >
-                  {t("btnSaveActiveDeck")}
-                </button>
-                {editingDeckId && decks.length > 1 && (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex gap-1.5">
                   <button
                     type="button"
-                    onClick={() => handleDeleteDeck(editingDeckId)}
-                    className="cw-btn-rose px-2.5 py-2 text-xs"
+                    disabled={savingDeck || !validation.valid || !meetsMinCards}
+                    onClick={() => handleSaveDeck(true, false)}
+                    className="cw-btn-gold flex-1 py-2 text-xs"
                   >
-                    {t("btnDeleteDeck")}
+                    {t("btnSaveActiveDeck")}
+                  </button>
+                  {editingDeckId && decks.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDeck(editingDeckId)}
+                      className="cw-btn-rose px-2.5 py-2 text-xs"
+                    >
+                      {t("btnDeleteDeck")}
+                    </button>
+                  )}
+                </div>
+                {editingDeckId && (
+                  <button
+                    type="button"
+                    disabled={savingDeck || !validation.valid || !meetsMinCards}
+                    onClick={() => handleSaveDeck(false, true)}
+                    className="cw-btn-ghost w-full py-1.5 text-[11px]"
+                  >
+                    {t("btnSaveAsNewDeck")}
                   </button>
                 )}
               </div>
@@ -1288,6 +1507,27 @@ export function CwCollectionDeckView({
                   )}
                 </div>
 
+                {/* Tactical Strength & Utility Analysis */}
+                {inspectedTactics && (
+                  <div className="space-y-1 rounded-xl border border-emerald-400/40 bg-emerald-950/35 p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-black uppercase text-emerald-300">
+                        {t("tacticsStrengthLabel")}
+                      </span>
+                      <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[11px] font-black text-amber-300">
+                        {t("tacticsRatingBadge", { score: inspectedTactics.powerRating })}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-emerald-100">
+                      {t(inspectedTactics.strengthKey)}
+                    </p>
+                    <div className="pt-1 font-black uppercase text-sky-300">
+                      {t("tacticsUtilityLabel")}
+                    </div>
+                    <p className="font-semibold text-sky-100">{t(inspectedTactics.utilityKey)}</p>
+                  </div>
+                )}
+
                 {/* Market Sale Price History Box */}
                 <div className="rounded-xl border border-sky-400/35 bg-slate-950/90 p-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
@@ -1359,6 +1599,258 @@ export function CwCollectionDeckView({
           </div>
         </div>
       )}
+      {/* Deck Full Content & Stats Inspector Modal */}
+      {inspectDeck &&
+        (() => {
+          const check = validateDeck(
+            inspectDeck.mainCards,
+            inspectDeck.spCards,
+            authenticated ? ownedQtyMap : undefined,
+          );
+          const syn = analyzeDeckSynergy(inspectDeck.mainCards, inspectDeck.spCards);
+          const counts = new Map<number, number>();
+          for (const cid of inspectDeck.mainCards) counts.set(cid, (counts.get(cid) ?? 0) + 1);
+          const mainEntries = [...counts.entries()].toSorted((a, b) => {
+            const ca = CARD_BY_ID.get(a[0]);
+            const cb = CARD_BY_ID.get(b[0]);
+            return (ca?.cost ?? 0) - (cb?.cost ?? 0) || a[0] - b[0];
+          });
+          const rarityDist = [1, 2, 3, 4].map((r) => ({
+            rarity: r,
+            count: [...inspectDeck.mainCards, ...inspectDeck.spCards].filter(
+              (cid) => CARD_BY_ID.get(cid)?.rarity === r,
+            ).length,
+          }));
+
+          return (
+            <div
+              className="fixed inset-0 z-[72] flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm"
+              onClick={() => setInspectDeck(null)}
+            >
+              <div
+                className="cw-panel-accent flex max-h-[90vh] w-full max-w-5xl flex-col gap-4 overflow-hidden p-5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={sleeveUrl(inspectDeck.sleeve || "0000")}
+                      alt=""
+                      className="h-14 w-10 rounded-lg border-2 border-amber-400/70 object-cover"
+                    />
+                    <div>
+                      <h3 className="cw-menu-btn-title text-xl uppercase text-amber-300">
+                        {inspectDeck.name}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <span
+                          className={`rounded px-2 py-0.5 ${
+                            check.valid
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-rose-500/25 text-rose-200"
+                          }`}
+                        >
+                          {check.valid
+                            ? t("deckVerifiedOk")
+                            : t("deckVerifiedIssues", { count: check.errors.length })}
+                        </span>
+                        <span className="text-sky-300">
+                          {t("deckAvgCost", { cost: syn.avgCost })}
+                        </span>
+                        <span className="text-slate-300">
+                          {t("deckStatsBreakdown", {
+                            chars: syn.characters,
+                            events: syn.events,
+                            sp: inspectDeck.spCards.length,
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        loadDeckIntoEditor(inspectDeck);
+                        setInspectDeck(null);
+                      }}
+                      className="cw-btn-gold px-3 py-1.5 text-xs"
+                    >
+                      {t("btnEditDeck")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectDeck(null)}
+                      className="cw-btn-ghost px-3 py-1.5 text-xs"
+                    >
+                      {t("close")}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Stats Summary Row */}
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  {/* Energy Curve */}
+                  <div className="rounded-xl border border-white/10 bg-slate-950/85 p-3">
+                    <div className="mb-2 text-[10px] font-black uppercase text-amber-300">
+                      {t("deckCurveTitle")}
+                    </div>
+                    <div className="grid h-16 grid-cols-8 items-end gap-1.5">
+                      {check.energyCurve.map((cnt, cost) => (
+                        <div key={cost} className="flex flex-col items-center">
+                          <span className="text-[9px] font-black text-amber-200">
+                            {cnt > 0 ? cnt : ""}
+                          </span>
+                          <div
+                            className="w-full rounded-t bg-gradient-to-t from-amber-500 to-yellow-300"
+                            style={{
+                              height: `${Math.min(40, Math.max(cnt > 0 ? 6 : 2, cnt * 6))}px`,
+                            }}
+                          />
+                          <span className="text-[9px] font-bold text-slate-400">
+                            {cost === 7 ? "7+" : String(cost)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Symbols & Keywords */}
+                  <div className="space-y-2 rounded-xl border border-white/10 bg-slate-950/85 p-3">
+                    <div className="text-[10px] font-black uppercase text-sky-300">
+                      {t("deckSymbolsKeywordsTitle")}
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {SYM_KEYS.map((sk) => {
+                        const iconSrc = symbolIconUrl(sk);
+                        return (
+                          <div
+                            key={sk}
+                            className="flex items-center justify-center gap-1 rounded bg-white/5 py-1 text-xs font-black text-white"
+                          >
+                            {iconSrc && <img src={iconSrc} alt="" className="h-4 w-4" />}
+                            <span>{syn.symbols[sk]}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                      <span className="rounded bg-sky-500/20 px-2 py-0.5 text-sky-200">
+                        {`${t("kwShort.guard")} ${syn.guards}`}
+                      </span>
+                      <span className="rounded bg-amber-500/20 px-2 py-0.5 text-amber-200">
+                        {`${t("kwShort.swift")} ${syn.swifts}`}
+                      </span>
+                      <span className="rounded bg-rose-500/20 px-2 py-0.5 text-rose-200">
+                        {`${t("kwShort.pierce")} ${syn.piercers}`}
+                      </span>
+                      <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-200">
+                        {`${t("kwShort.regen")} ${syn.regens}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Rarity & Verification Issues */}
+                  <div className="space-y-2 rounded-xl border border-white/10 bg-slate-950/85 p-3">
+                    <div className="text-[10px] font-black uppercase text-emerald-300">
+                      {t("deckRaritySummaryTitle")}
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 text-center text-xs font-black">
+                      {rarityDist.map((item) => (
+                        <div key={item.rarity} className="rounded bg-white/5 py-1">
+                          <div style={{ color: rarityMeta(item.rarity as 1 | 2 | 3 | 4).color }}>
+                            {rarityMeta(item.rarity as 1 | 2 | 3 | 4).stars}
+                          </div>
+                          <div className="text-white">{item.count}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {!check.valid && (
+                      <div className="rounded-lg bg-rose-950/60 px-2 py-1 text-[10px] font-bold text-rose-200">
+                        {t("deckValidationWarningHint", { count: check.errors.length })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Visual Roster */}
+                <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+                  {inspectDeck.spCards.length > 0 && (
+                    <div>
+                      <div className="mb-1.5 text-xs font-black uppercase text-amber-300">
+                        {t("spDeckHeading", {
+                          count: inspectDeck.spCards.length,
+                          max: MAX_SP_DECK_SIZE,
+                        })}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {inspectDeck.spCards.map((cid, i) => {
+                          const c = CARD_BY_ID.get(cid);
+                          if (!c) return null;
+                          return (
+                            <div
+                              key={`insp-sp-${cid}-${i}`}
+                              onMouseEnter={() => setHoverCard(c)}
+                              onMouseLeave={() => setHoverCard(null)}
+                            >
+                              <CwCardVisual
+                                card={c}
+                                size="sm"
+                                onClick={() => openOwnersInspector(c)}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="mb-1.5 text-xs font-black uppercase text-sky-300">
+                      {t("mainDeckHeading", {
+                        count: inspectDeck.mainCards.length,
+                        max: MAIN_DECK_SIZE,
+                      })}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-7">
+                      {mainEntries.map(([cid, qty]) => {
+                        const c = CARD_BY_ID.get(cid);
+                        if (!c) return null;
+                        return (
+                          <div
+                            key={`insp-main-${cid}`}
+                            className="flex flex-col items-center gap-1"
+                            onMouseEnter={() => setHoverCard(c)}
+                            onMouseLeave={() => setHoverCard(null)}
+                          >
+                            <CwCardVisual
+                              card={c}
+                              size="sm"
+                              badgeText={t("qtyBadge", { count: qty })}
+                              onClick={() => openOwnersInspector(c)}
+                            />
+                            <span className="max-w-[84px] truncate text-[10px] font-bold text-slate-200">
+                              {translateCardName(c.name, locale)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* Hover Tactical Card Quick-Inspect Popover */}
+      <CwCardQuickInspect
+        card={inspectCard ? null : hoverCard}
+        ownedQty={hoverCard ? (ownedQtyMap.get(hoverCard.id) ?? 0) : 0}
+      />
+
+      {/* Effects & Colored Symbols Guide Modal */}
+      <CwInfoGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }
