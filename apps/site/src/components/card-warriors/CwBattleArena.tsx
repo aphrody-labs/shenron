@@ -31,6 +31,8 @@ interface CwBattleArenaProps {
   busy?: boolean;
   readOnly?: boolean;
   isTutorial?: boolean;
+  /** Shows contextual beginner hints (early campaign levels) even outside the tutorial. */
+  coachHints?: boolean;
   turnDeadlineAt?: string | null;
   timeoutClaimable?: boolean;
   onClaimTimeout?: () => void;
@@ -165,6 +167,7 @@ export function CwBattleArena({
   busy = false,
   readOnly = false,
   isTutorial = false,
+  coachHints = false,
   turnDeadlineAt = null,
   timeoutClaimable = false,
   onClaimTimeout,
@@ -192,6 +195,7 @@ export function CwBattleArena({
   const [replayStep, setReplayStep] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [wideBoard, setWideBoard] = useState(false);
+  const [coachHidden, setCoachHidden] = useState(false);
   const [muted, setMuted] = useState(cwAudio.muted);
   const [bgmOn, setBgmOn] = useState(cwAudio.bgmEnabled);
   const [boardShake, setBoardShake] = useState(false);
@@ -468,10 +472,12 @@ export function CwBattleArena({
     oppHasGuard,
   ]);
 
-  // Interactive Tutorial Step Computation
+  // Interactive Tutorial / Beginner Coach Step Computation
+  const coachActive = (isTutorial || coachHints) && !readOnly;
   const tutorialStepKey = useMemo(() => {
-    if (!isTutorial || battle.phase === "finished" || readOnly) return null;
+    if (!coachActive || battle.phase === "finished") return null;
     if (!isMyTurn) return "tutWaitOpp";
+    if (activePendingTarget) return "tutStepPickTarget";
     const hasPlayableHand = me.hand.some((id) => {
       const c = CARD_BY_ID.get(id);
       return c && c.cost <= me.energy;
@@ -487,7 +493,9 @@ export function CwBattleArena({
     if (!me.bankUsed && me.bankEnergy >= 2) return "tutStepBank";
     if (hasPlayableHand && me.field.length < 5) return "tutStepMoreCards";
     return "tutStepEndTurn";
-  }, [isTutorial, battle.phase, battle.turn, isMyTurn, me, oppHasGuard, readOnly]);
+  }, [coachActive, battle.phase, battle.turn, isMyTurn, me, oppHasGuard, activePendingTarget]);
+  const coachFocus = coachHidden ? null : tutorialStepKey;
+  const coachDeployPulse = coachFocus === "tutStep1Deploy" || coachFocus === "tutStepMoreCards";
 
   const selectedHandCard =
     selectedHandIdx !== null ? (CARD_BY_ID.get(me.hand[selectedHandIdx] ?? -1) ?? null) : null;
@@ -707,16 +715,38 @@ export function CwBattleArena({
           </div>
         )}
 
-        {/* Guided Tutorial Coach Banner */}
-        {tutorialStepKey && (
+        {/* Beginner Coach Banner (guided tutorial + early campaign levels) */}
+        {coachActive && coachHidden && battle.phase !== "finished" && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setCoachHidden(false)}
+              className="cw-btn-ghost px-2.5 py-1 text-[10px]"
+            >
+              {t("coachShow")}
+            </button>
+          </div>
+        )}
+        {tutorialStepKey && !coachHidden && (
           <div className="cw-tutorial-banner flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="cw-badge-lime px-2.5 py-0.5 text-[10px] uppercase">
-                {t("tutorialBadge")}
+                {isTutorial ? t("tutorialBadge") : t("coachBadge")}
               </span>
               <p className="text-xs font-bold text-white">{t(`tutorial.${tutorialStepKey}`)}</p>
             </div>
-            <span className="text-[11px] font-bold text-lime-300">{t("dragDropHint")}</span>
+            <div className="flex items-center gap-2">
+              <span className="hidden text-[11px] font-bold text-lime-300 sm:inline">
+                {t("dragDropHint")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCoachHidden(true)}
+                className="cw-btn-ghost px-2 py-0.5 text-[10px]"
+              >
+                {t("coachHide")}
+              </button>
+            </div>
           </div>
         )}
 
@@ -919,6 +949,10 @@ export function CwBattleArena({
                     onDragLeave={() => setOverTarget(null)}
                     onDrop={(e) => handleDropOnEnemyUnit(e, unit.instanceId)}
                     className={`relative flex w-full justify-center ${
+                      coachFocus === "tutStepGuard" && unit.abilities.includes("Guard")
+                        ? "cw-coach-glow"
+                        : ""
+                    } ${
                       lungingId === unit.instanceId ? "cw-anim-lunge-down" : ""
                     } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
@@ -1041,7 +1075,7 @@ export function CwBattleArena({
                       onAction({ type: "end_turn" });
                     }}
                     disabled={!isMyTurn || busy || Boolean(activePendingTarget)}
-                    className={`cw-end-turn-btn text-xs ${
+                    className={`cw-end-turn-btn text-xs ${coachFocus === "tutStepEndTurn" ? "cw-coach-glow" : ""} ${
                       isMyTurn &&
                       !busy &&
                       !activePendingTarget &&
@@ -1104,7 +1138,11 @@ export function CwBattleArena({
                         }
                       }}
                       className={`cw-field-slot-empty flex aspect-[5/7] w-[82px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-sky-200/30 bg-white/[0.04] text-center text-[10px] font-bold text-sky-100/60 transition ${
-                        canPlaceHere ? "cw-slot-selectable cursor-pointer" : ""
+                        canPlaceHere
+                          ? "cw-slot-selectable cursor-pointer"
+                          : coachDeployPulse && isMyTurn && !busy
+                            ? "cw-coach-slot"
+                            : ""
                       } ${isSlotHovered ? "cw-slot-drop-hover" : ""}`}
                     >
                       {canPlaceHere && (
@@ -1139,6 +1177,11 @@ export function CwBattleArena({
                       setOverTarget(null);
                     }}
                     className={`flex w-full justify-center ${
+                      readyToStrike &&
+                      (coachFocus === "tutStepAttack" || coachFocus === "tutStepGuard")
+                        ? "cw-coach-glow"
+                        : ""
+                    } ${
                       lungingId === unit.instanceId ? "cw-anim-lunge-up" : ""
                     } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
                       hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
@@ -1213,7 +1256,7 @@ export function CwBattleArena({
                       me.bankEnergy <= 0
                     }
                     onClick={() => onAction({ type: "release_bank" })}
-                    className={`cw-bank-diamond flex h-12 w-14 flex-col items-center justify-center p-1 ${
+                    className={`cw-bank-diamond ${coachFocus === "tutStepBank" ? "cw-coach-glow" : ""} flex h-12 w-14 flex-col items-center justify-center p-1 ${
                       isMyTurn && !busy && !activePendingTarget && !me.bankUsed && me.bankEnergy > 0
                         ? "cw-bank-ready"
                         : ""
@@ -1256,7 +1299,9 @@ export function CwBattleArena({
                           setDragPayload(null);
                           setOverTarget(null);
                         }}
-                        className="cw-hand-card-wrap w-[92px] shrink-0"
+                        className={`cw-hand-card-wrap w-[92px] shrink-0 ${
+                          affordable && coachDeployPulse ? "cw-coach-glow" : ""
+                        }`}
                       >
                         <CwCardVisual
                           card={card}
@@ -1306,7 +1351,7 @@ export function CwBattleArena({
                           setDragPayload(null);
                           setOverTarget(null);
                         }}
-                        className="shrink-0"
+                        className={`shrink-0 ${canSp && coachFocus === "tutStepSp" ? "cw-coach-glow" : ""}`}
                       >
                         <CwCardVisual
                           card={spCard}

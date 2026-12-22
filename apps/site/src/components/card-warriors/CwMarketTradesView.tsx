@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
-import { CARD_BY_ID, CARD_LIST, rarityMeta } from "@/lib/card-warriors/catalog";
+import { CARD_BY_ID, getAllCatalogCards, rarityMeta } from "@/lib/card-warriors/catalog";
 import { PACK_DEFINITIONS } from "@/lib/card-warriors/packs";
 import { translateCardName } from "@/lib/card-warriors/translate-fr";
 import type {
@@ -14,6 +14,7 @@ import type {
   PackId,
   TradeOffer,
 } from "@/lib/card-warriors/types";
+import { CwCardOwnersModal } from "./CwCardOwnersModal";
 import { CwCardVisual } from "./CwCardVisual";
 
 interface KnownMember {
@@ -32,6 +33,9 @@ interface CwMarketTradesViewProps {
   listings: MarketListing[];
   trades: TradeOffer[];
   members: KnownMember[];
+  /** Card whose holders/price panel should open immediately (coming from the Collection). */
+  focusCardId?: number | null;
+  onFocusConsumed?: () => void;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
@@ -86,6 +90,7 @@ function VisualCardPicker({
           className="rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
         >
           <option value="all">{t("filterAllRarities")}</option>
+          <option value="5">{t("rarity.5")}</option>
           <option value="4">{t("rarity.4")}</option>
           <option value="3">{t("rarity.3")}</option>
           <option value="2">{t("rarity.2")}</option>
@@ -141,11 +146,21 @@ export function CwMarketTradesView({
   listings,
   trades,
   members,
+  focusCardId = null,
+  onFocusConsumed,
   onRefresh,
   onNotify,
 }: CwMarketTradesViewProps) {
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
+  const [ownersCard, setOwnersCard] = useState<CwCard | null>(null);
+
+  useEffect(() => {
+    if (focusCardId === null) return;
+    const found = CARD_BY_ID.get(focusCardId);
+    if (found) setOwnersCard(found);
+    onFocusConsumed?.();
+  }, [focusCardId, onFocusConsumed]);
   const [tab, setTab] = useState<"market" | "auctions" | "trades">("market");
   const [busy, setBusy] = useState(false);
   const [bidAmounts, setBidAmounts] = useState<Record<string, number>>({});
@@ -189,9 +204,9 @@ export function CwMarketTradesView({
 
   const allCatalogSorted = useMemo(
     () =>
-      CARD_LIST.filter((c) => c.type !== "Support").toSorted(
-        (a, b) => b.rarity - a.rarity || a.cost - b.cost,
-      ),
+      getAllCatalogCards()
+        .filter((c) => c.type !== "Support")
+        .toSorted((a, b) => b.rarity - a.rarity || a.cost - b.cost),
     [],
   );
 
@@ -368,6 +383,7 @@ export function CwMarketTradesView({
 
   return (
     <div className="space-y-4">
+      <CwCardOwnersModal card={ownersCard} onClose={() => setOwnersCard(null)} />
       {/* Sub-tabs: Public Market / 24h Auctions / Direct P2P Trades */}
       <div className="cw-panel-card flex flex-wrap gap-2 p-3">
         <button
@@ -557,7 +573,7 @@ export function CwMarketTradesView({
                   <div key={item.id} className="cw-panel-card flex flex-col justify-between p-3">
                     <div className="flex gap-3">
                       {card ? (
-                        <CwCardVisual card={card} size="sm" />
+                        <CwCardVisual card={card} size="sm" onClick={() => setOwnersCard(card)} />
                       ) : (
                         <div className="flex h-[128px] w-[90px] shrink-0 items-center justify-center rounded-lg border-2 border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-slate-950 p-2 text-center text-[10px] font-black uppercase text-amber-300">
                           {item.packId ? t(`packs.${item.packId}.name`) : t("kindPack")}
@@ -582,6 +598,15 @@ export function CwMarketTradesView({
                         <div className="mt-1 text-[11px] text-slate-400">
                           {t("sellerBy", { name: item.sellerName })}
                         </div>
+                        {card && (
+                          <button
+                            type="button"
+                            onClick={() => setOwnersCard(card)}
+                            className="mt-1 rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-black text-sky-200 hover:bg-sky-500/35"
+                          >
+                            {t("marketOwnersBtn")}
+                          </button>
+                        )}
                         <div className="mt-1 text-xs font-bold text-sky-300">
                           {t("qtyBadge", { count: item.quantity })}
                         </div>

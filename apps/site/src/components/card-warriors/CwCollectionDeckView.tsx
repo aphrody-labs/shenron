@@ -25,13 +25,7 @@ import {
 } from "@/lib/card-warriors/catalog";
 import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extras";
 import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
-import type {
-  CardCirculationSummary,
-  CardPriceStats,
-  CwCard,
-  CwDeck,
-  OwnedCardRecord,
-} from "@/lib/card-warriors/types";
+import type { CardPriceStats, CwCard, CwDeck, OwnedCardRecord } from "@/lib/card-warriors/types";
 import { CwCardQuickInspect } from "./CwCardQuickInspect";
 import { CwCardVisual } from "./CwCardVisual";
 import { CwInfoGuideModal } from "./CwInfoGuideModal";
@@ -47,6 +41,8 @@ interface CwCollectionDeckViewProps {
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
   onGoToShop?: () => void;
+  /** Opens the Market tab on the owners/price panel of a given card (owners are market-only). */
+  onViewOnMarket?: (cardId: number) => void;
 }
 
 const POCKETS_PER_LEAF = 12;
@@ -68,6 +64,7 @@ export function CwCollectionDeckView({
   onRefresh,
   onNotify,
   onGoToShop,
+  onViewOnMarket,
 }: CwCollectionDeckViewProps) {
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
@@ -89,9 +86,7 @@ export function CwCollectionDeckView({
 
   // Owners + Price History Detail modal
   const [inspectCard, setInspectCard] = useState<CwCard | null>(null);
-  const [ownersData, setOwnersData] = useState<CardCirculationSummary | null>(null);
   const [priceStats, setPriceStats] = useState<CardPriceStats | null>(null);
-  const [loadingOwners, setLoadingOwners] = useState(false);
   const [hoverCard, setHoverCard] = useState<CwCard | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [inspectDeck, setInspectDeck] = useState<CwDeck | null>(null);
@@ -143,6 +138,12 @@ export function CwCollectionDeckView({
       ? [...base, ...customCards]
       : base;
   }, [customCards]);
+
+  const supremeCards = useMemo(() => catalogCards.filter((c) => c.rarity === 5), [catalogCards]);
+  const supremeOwned = useMemo(
+    () => supremeCards.filter((c) => (ownedQtyMap.get(c.id) ?? 0) > 0).length,
+    [supremeCards, ownedQtyMap],
+  );
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -207,25 +208,15 @@ export function CwCollectionDeckView({
     setPage(clamped);
   };
 
-  const openOwnersInspector = async (card: CwCard) => {
+  const openCardInspector = async (card: CwCard) => {
     setInspectCard(card);
-    setOwnersData(null);
     setPriceStats(null);
-    setLoadingOwners(true);
     try {
       const res = await fetch(`/api/card-warriors/owners/${card.id}`, { cache: "no-store" });
-      const data = (await res.json()) as {
-        ok: boolean;
-        priceStats?: CardPriceStats;
-      } & CardCirculationSummary;
-      if (data.ok) {
-        setOwnersData(data);
-        if (data.priceStats) setPriceStats(data.priceStats);
-      }
+      const data = (await res.json()) as { ok: boolean; priceStats?: CardPriceStats };
+      if (data.ok && data.priceStats) setPriceStats(data.priceStats);
     } catch {
-      // keep fallback
-    } finally {
-      setLoadingOwners(false);
+      // price history is optional; keep the compact modal usable
     }
   };
 
@@ -487,7 +478,7 @@ export function CwCollectionDeckView({
     return (
       <div
         key={card.id}
-        className="cw-binder-pocket flex flex-col"
+        className={`cw-binder-pocket flex flex-col ${card.rarity === 5 ? "cw-binder-pocket-sup" : ""}`}
         onMouseEnter={() => setHoverCard(card)}
         onMouseLeave={() => setHoverCard(null)}
       >
@@ -501,7 +492,7 @@ export function CwCollectionDeckView({
               circ ? t("ownersShort", { count: circ.ownerCount }) : t("ownersShort", { count: 0 })
             }
             onClick={() =>
-              subMode === "deckbuilder" ? addCardToDeck(card) : openOwnersInspector(card)
+              subMode === "deckbuilder" ? addCardToDeck(card) : openCardInspector(card)
             }
           />
           {subMode === "deckbuilder" && inDeck > 0 && (
@@ -513,7 +504,7 @@ export function CwCollectionDeckView({
         <div className="mt-1 flex items-center gap-1">
           <button
             type="button"
-            onClick={() => openOwnersInspector(card)}
+            onClick={() => openCardInspector(card)}
             className="min-w-0 flex-1 truncate rounded bg-white/10 px-1 py-0.5 text-left text-[9px] font-bold text-slate-100 hover:bg-white/20"
             title={translateCardName(card.name, locale)}
           >
@@ -921,6 +912,59 @@ export function CwCollectionDeckView({
         )}
       </div>
 
+      {/* SUPRÊMATIQUE SHOWCASE — dedicated 5-star vitrine above the binder */}
+      {subMode !== "forge" && supremeCards.length > 0 && (
+        <div className="cw-supreme-vitrine space-y-2 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="cw-menu-btn-title text-sm uppercase text-fuchsia-100">
+                {t("supremeVitrineTitle")}
+              </h3>
+              <p className="text-[11px] text-fuchsia-100/80">{t("supremeVitrineSubtitle")}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-fuchsia-300/60 bg-fuchsia-950/70 px-2.5 py-0.5 text-[11px] font-black text-fuchsia-100">
+                {t("supremeVitrineCount", { owned: supremeOwned, total: supremeCards.length })}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setFilterRarity(filterRarity === "5" ? "all" : "5");
+                  setPage(0);
+                }}
+                className={`px-2.5 py-1 text-[10px] ${
+                  filterRarity === "5" ? "cw-btn-gold" : "cw-btn-ghost"
+                }`}
+              >
+                {filterRarity === "5" ? t("quickFilterReset") : t("supremeVitrineFilterBtn")}
+              </button>
+            </div>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {supremeCards.map((card) => {
+              const qty = ownedQtyMap.get(card.id) ?? 0;
+              return (
+                <div
+                  key={`sup-${card.id}`}
+                  className="shrink-0"
+                  onMouseEnter={() => setHoverCard(card)}
+                  onMouseLeave={() => setHoverCard(null)}
+                >
+                  <CwCardVisual
+                    card={card}
+                    size="sm"
+                    dimmed={authenticated && qty === 0}
+                    badgeText={qty > 0 ? t("qtyBadge", { count: qty }) : null}
+                    onClick={() => openCardInspector(card)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* CAPSULE CORP KI-SHARD FORGE VIEW (Demanding Recycling & Target Crafting Economy) */}
       {subMode === "forge" ? (
         <div className="space-y-3">
@@ -1010,7 +1054,7 @@ export function CwCollectionDeckView({
                       size="sm"
                       dimmed={authenticated && avail === 0}
                       badgeText={avail > 0 ? t("qtyBadge", { count: avail }) : null}
-                      onClick={() => openOwnersInspector(card)}
+                      onClick={() => openCardInspector(card)}
                     />
                     <div className="mt-1.5 w-full truncate text-center text-[11px] font-bold text-white">
                       {translateCardName(card.name, locale)}
@@ -1491,35 +1535,67 @@ export function CwCollectionDeckView({
         </div>
       )}
 
-      {/* Card Detail, Colored Symbol Pills, Sale Price History & Exact Owners Modal */}
+      {/* Compact card detail modal — owners are deliberately NOT shown here (Market only) */}
       {inspectCard && inspectedLocalized && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm"
           onClick={() => setInspectCard(null)}
         >
           <div
-            className="cw-inspector-panel max-h-[90vh] w-full max-w-2xl overflow-y-auto p-5"
+            className="cw-inspector-panel max-h-[88vh] w-full max-w-3xl overflow-y-auto p-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-col gap-4 sm:flex-row">
-              <div className="flex shrink-0 flex-col items-center">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+              <div className="flex flex-col items-center gap-2 sm:sticky sm:top-0 sm:self-start">
                 <CwCardVisual card={inspectCard} size="lg" highRes />
+                {authenticated && (
+                  <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-0.5 text-[11px] font-black text-emerald-200">
+                    {t("ownedCopiesTag", { count: ownedQtyMap.get(inspectCard.id) ?? 0 })}
+                  </span>
+                )}
+                <div className="flex w-full flex-col gap-1.5">
+                  {subMode === "deckbuilder" && inspectCard.type !== "Support" && (
+                    <button
+                      type="button"
+                      onClick={() => addCardToDeck(inspectCard)}
+                      className="cw-btn-lime w-full py-1.5 text-xs"
+                    >
+                      {t("cardModalAddToDeck")}
+                    </button>
+                  )}
+                  {onViewOnMarket && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = inspectCard.id;
+                        cwAudio.playClick();
+                        setInspectCard(null);
+                        onViewOnMarket(id);
+                      }}
+                      className="cw-btn-sky w-full py-1.5 text-xs"
+                    >
+                      {t("cardModalViewOnMarket")}
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1 space-y-3">
+              <div className="min-w-0 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="cw-comic-title text-2xl text-amber-300">
+                  <div className="min-w-0">
+                    <h3 className="cw-comic-title truncate text-2xl text-amber-300">
                       {inspectedLocalized.name}
                     </h3>
                     {inspectCard.subName && (
-                      <p className="text-xs font-bold text-slate-300">{inspectCard.subName}</p>
+                      <p className="truncate text-xs font-bold text-slate-300">
+                        {inspectCard.subName}
+                      </p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setInspectCard(null)}
-                    className="cw-btn-ghost px-2.5 py-1 text-xs"
+                    className="cw-btn-ghost shrink-0 px-2.5 py-1 text-xs"
                   >
                     {t("close")}
                   </button>
@@ -1541,6 +1617,11 @@ export function CwCollectionDeckView({
                   <span className="rounded bg-white/10 px-2 py-0.5 text-sky-300">
                     {`${t("setShort")} ${inspectCard.set}`}
                   </span>
+                  {inspectCard.attack !== null && inspectCard.hp !== null && (
+                    <span className="rounded bg-white/10 px-2 py-0.5 text-slate-100">
+                      {`${inspectCard.attack} / ${inspectCard.hp}`}
+                    </span>
+                  )}
                   {inspectedLocalized.abilities.map((ab) => (
                     <span key={ab} className="rounded bg-amber-400/20 px-2 py-0.5 text-amber-300">
                       {ab}
@@ -1549,7 +1630,7 @@ export function CwCollectionDeckView({
                 </div>
 
                 {inspectedLocalized.spSummonPills.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200">
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200">
                     <span>{t("spSummonGuideLabel")}</span>
                     {inspectedLocalized.spSummonPills.map((pill, pIdx) => (
                       <CwSymbolPill key={`modal-sp-${pIdx}`} pill={pill} size="md" />
@@ -1563,7 +1644,7 @@ export function CwCollectionDeckView({
                 <div className="space-y-1.5 text-xs">
                   {inspectedLocalized.effects.length > 0 ? (
                     inspectedLocalized.effects.map((e, i) => (
-                      <div key={i} className="space-y-1 rounded-lg bg-white/5 p-2.5 text-slate-200">
+                      <div key={i} className="space-y-1 rounded-lg bg-white/5 p-2 text-slate-200">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {e.trigger && (
                             <span className="rounded bg-orange-500 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
@@ -1588,7 +1669,7 @@ export function CwCollectionDeckView({
                 </div>
 
                 {inspectCard.customNote && (
-                  <div className="rounded-xl border border-fuchsia-400/40 bg-fuchsia-950/30 p-3 text-xs text-fuchsia-100">
+                  <div className="rounded-xl border border-fuchsia-400/40 bg-fuchsia-950/30 p-2.5 text-xs text-fuchsia-100">
                     <div className="mb-0.5 text-[10px] font-black uppercase text-fuchsia-300">
                       {t("exclusiveCardNoteLabel")}
                     </div>
@@ -1596,92 +1677,42 @@ export function CwCollectionDeckView({
                   </div>
                 )}
 
-                {/* Tactical Strength & Utility Analysis */}
                 {inspectedTactics && (
-                  <div className="space-y-1 rounded-xl border border-emerald-400/40 bg-emerald-950/35 p-3 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-black uppercase text-emerald-300">
-                        {t("tacticsStrengthLabel")}
-                      </span>
-                      <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[11px] font-black text-amber-300">
-                        {t("tacticsRatingBadge", { score: inspectedTactics.powerRating })}
-                      </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="space-y-1 rounded-xl border border-emerald-400/40 bg-emerald-950/35 p-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-black uppercase text-emerald-300">
+                          {t("tacticsStrengthLabel")}
+                        </span>
+                        <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[11px] font-black text-amber-300">
+                          {t("tacticsRatingBadge", { score: inspectedTactics.powerRating })}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-emerald-100">
+                        {t(inspectedTactics.strengthKey)}
+                      </p>
                     </div>
-                    <p className="font-semibold text-emerald-100">
-                      {t(inspectedTactics.strengthKey)}
-                    </p>
-                    <div className="pt-1 font-black uppercase text-sky-300">
-                      {t("tacticsUtilityLabel")}
+                    <div className="space-y-1 rounded-xl border border-sky-400/40 bg-sky-950/35 p-2.5 text-xs">
+                      <div className="font-black uppercase text-sky-300">
+                        {t("tacticsUtilityLabel")}
+                      </div>
+                      <p className="font-semibold text-sky-100">{t(inspectedTactics.utilityKey)}</p>
                     </div>
-                    <p className="font-semibold text-sky-100">{t(inspectedTactics.utilityKey)}</p>
                   </div>
                 )}
 
-                {/* Market Sale Price History Box */}
-                <div className="rounded-xl border border-sky-400/35 bg-slate-950/90 p-3 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-black uppercase text-sky-300">
-                      {t("priceHistoryTitle")}
-                    </span>
-                    <span className="font-bold text-amber-300">
-                      {priceStats && priceStats.salesCount > 0
-                        ? t("priceHistoryAvg", {
-                            avg: priceStats.avgPrice.toLocaleString(locale),
-                            count: priceStats.salesCount,
-                          })
-                        : t("priceHistoryNone")}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Exact Owners & Circulation Section */}
-                <div className="rounded-xl border border-amber-400/35 bg-slate-950/90 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black uppercase text-amber-300">
-                      {t("ownersSectionTitle")}
-                    </span>
-                    <span className="text-xs font-bold text-sky-300">
-                      {t("ownersSummaryLine", {
-                        owners:
-                          ownersData?.ownerCount ?? circulation[inspectCard.id]?.ownerCount ?? 0,
-                        copies:
-                          ownersData?.totalCopies ?? circulation[inspectCard.id]?.totalCopies ?? 0,
-                      })}
-                    </span>
-                  </div>
-
-                  {loadingOwners ? (
-                    <p className="mt-2 text-xs text-slate-400">{t("loading")}</p>
-                  ) : ownersData && ownersData.owners.length > 0 ? (
-                    <div className="mt-2 grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
-                      {ownersData.owners.map((owner) => (
-                        <div
-                          key={owner.userId}
-                          className="flex items-center justify-between rounded-lg bg-white/5 px-2.5 py-1.5 text-xs"
-                        >
-                          <div className="flex items-center gap-2 truncate">
-                            <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-[10px] font-black text-amber-300">
-                              {owner.avatar ? (
-                                <img
-                                  src={owner.avatar}
-                                  alt=""
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                owner.username.slice(0, 2).toUpperCase()
-                              )}
-                            </div>
-                            <span className="truncate font-bold text-white">{owner.username}</span>
-                          </div>
-                          <span className="ml-2 shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
-                            {t("qtyBadge", { count: owner.quantity })}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-slate-400">{t("ownersNoneYet")}</p>
-                  )}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-400/35 bg-slate-950/90 px-3 py-2 text-xs">
+                  <span className="font-black uppercase text-sky-300">
+                    {t("priceHistoryTitle")}
+                  </span>
+                  <span className="font-bold text-amber-300">
+                    {priceStats && priceStats.salesCount > 0
+                      ? t("priceHistoryAvg", {
+                          avg: priceStats.avgPrice.toLocaleString(locale),
+                          count: priceStats.salesCount,
+                        })
+                      : t("priceHistoryNone")}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1975,7 +2006,7 @@ export function CwCollectionDeckView({
                               <CwCardVisual
                                 card={c}
                                 size="sm"
-                                onClick={() => openOwnersInspector(c)}
+                                onClick={() => openCardInspector(c)}
                               />
                             </div>
                           );
@@ -2006,7 +2037,7 @@ export function CwCollectionDeckView({
                               card={c}
                               size="sm"
                               badgeText={t("qtyBadge", { count: qty })}
-                              onClick={() => openOwnersInspector(c)}
+                              onClick={() => openCardInspector(c)}
                             />
                             <span className="max-w-[84px] truncate text-[10px] font-bold text-slate-200">
                               {translateCardName(c.name, locale)}

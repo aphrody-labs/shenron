@@ -1612,5 +1612,26 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(rustBotRpcSrc).toContain("&amount_f64");
     expect(rustBotRpcSrc).toContain("WHERE id <> $2");
+
+    // Card Warriors v9 guards: card holders are Market-only (the Collection card window stays compact),
+    // Suprematique cards get a dedicated showcase, and every member is guaranteed a playable starter.
+    const cwCollectionSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwCollectionDeckView.tsx"),
+      "utf8",
+    );
+    const cwMarketSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwMarketTradesView.tsx"),
+      "utf8",
+    );
+    const cwDbCoreSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "db-core.ts"), "utf8");
+    expect(cwCollectionSrc).not.toContain("ownersSectionTitle");
+    expect(cwCollectionSrc).not.toContain("ownersData");
+    expect(cwCollectionSrc).toContain("supremeVitrineTitle");
+    expect(cwMarketSrc).toContain("CwCardOwnersModal");
+    expect(cwMarketSrc).toContain('<option value="5">');
+    expect(cwDbCoreSrc).toContain("applyStarterSafetyNet");
+    expect(cwClientSrc).toContain("CwHowToPlayModal");
+    expect(cwClientSrc).toContain("CwFirstStepsPanel");
+    expect(cwArenaSrc).toContain("tutStepPickTarget");
   });
 });

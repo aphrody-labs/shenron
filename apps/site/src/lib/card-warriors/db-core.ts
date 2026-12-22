@@ -4,7 +4,14 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { ensureBotUserRow, notifyBotProfileSync } from "@/lib/profile-card-studio-db";
 import type { CurrentUser } from "@/lib/current-user-cache";
-import { buildStarterGrant, CARD_BY_ID, CARD_SLEEVES, validateDeck } from "./catalog";
+import {
+  buildStarterGrant,
+  CARD_BY_ID,
+  CARD_SLEEVES,
+  countPlayableMainCopies,
+  MAIN_DECK_SIZE,
+  validateDeck,
+} from "./catalog";
 import { computeLeague } from "./campaign";
 import {
   computeAllPackQuotes,
@@ -619,6 +626,70 @@ export async function transferUnlockedPacks(
   return true;
 }
 
+/** One-shot per-account marker (stored in the promo redemption ledger, no schema change). */
+const STARTER_SAFETY_MARKER = "system:starter-safety-v2";
+
+async function markStarterSafetyApplied(userId: string): Promise<void> {
+  await db.execute(sql`
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id, redeem_count)
+    VALUES (${STARTER_SAFETY_MARKER}, ${userId}, 1)
+    ON CONFLICT (code_id, user_id) DO NOTHING
+  `);
+}
+
+/**
+ * Guarantees every member can play without spending a single Zeni: if an existing account
+ * (created before the full starter grant) has fewer than 25 playable main-deck copies or no
+ * valid deck, the official starter collection and deck are topped up exactly once.
+ */
+async function applyStarterSafetyNet(actor: CwActor): Promise<void> {
+  const doneRes = await db.execute(sql`
+    SELECT 1 AS ok FROM public.card_warriors_promo_redemptions
+    WHERE code_id = ${STARTER_SAFETY_MARKER} AND user_id = ${actor.userId}
+    LIMIT 1
+  `);
+  if (rowsOf(doneRes).length > 0) return;
+
+  const { cards } = await getMemberInventory(actor.userId);
+  const owned = new Map<number, number>(cards.map((c) => [c.cardId, c.quantity]));
+  const decks = await getMemberDecks(actor.userId);
+  const deckIsUsable = (d: CwDeck): boolean =>
+    validateDeck(d.mainCards, d.spCards, owned).errors.every((e) =>
+      e.startsWith("unknown_card:"),
+    ) && d.mainCards.length === MAIN_DECK_SIZE;
+  const hasUsableDeck = decks.some(deckIsUsable);
+
+  if (countPlayableMainCopies(owned) >= MAIN_DECK_SIZE && hasUsableDeck) {
+    await markStarterSafetyApplied(actor.userId);
+    return;
+  }
+
+  const starter = buildStarterGrant();
+  for (const [cardId, qty] of starter.inventory.entries()) {
+    const have = owned.get(cardId) ?? 0;
+    if (have < qty) await addCardToInventory(actor.userId, cardId, qty - have);
+  }
+
+  if (!hasUsableDeck) {
+    await db.execute(sql`
+      UPDATE public.card_warriors_decks SET is_active = FALSE WHERE user_id = ${actor.userId}
+    `);
+    await db.execute(sql`
+      INSERT INTO public.card_warriors_decks (id, user_id, name, main_cards, sp_cards, sleeve, is_active)
+      VALUES (
+        ${crypto.randomUUID()},
+        ${actor.userId},
+        ${"Deck Départ — Guerriers Z"},
+        ${JSON.stringify(starter.mainCards)}::jsonb,
+        ${JSON.stringify(starter.spCards)}::jsonb,
+        ${"0000"},
+        TRUE
+      )
+    `);
+  }
+  await markStarterSafetyApplied(actor.userId);
+}
+
 /**
  * Ensures the signed-in member has a Card Warriors profile, authentic starter deck (25+5),
  * and 1 complimentary Standard Booster Pack on first login.
@@ -688,6 +759,9 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
       SET starter_claimed = TRUE, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${actor.userId}
     `);
+    await markStarterSafetyApplied(actor.userId);
+  } else if (prof) {
+    await applyStarterSafetyNet(actor);
   }
 
   const invStatsRes = await db.execute(sql`

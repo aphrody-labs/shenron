@@ -17338,14 +17338,15 @@
     "dragDropHint": "Astuce : glisse-dépose tes cartes sur le terrain ou sur une cible !",
     "dropSlotLabel": "Déposer ici",
     "tutorial": {
-      "tutWaitOpp": "Tortue Géniale prépare son coup... Observe son énergie et ses unités.",
-      "tutStep1Deploy": "Étape 1 : Glisse une carte brillante de ta main vers un emplacement bleu (ou clique 2 fois dessus) pour la déployer !",
+      "tutWaitOpp": "L'adversaire joue son tour... Observe son énergie et ses unités : c'est bientôt à toi !",
+      "tutStep1Deploy": "Étape 1 : Glisse une carte brillante de ta main sur un emplacement (#1 à #5), ou clique la carte puis l'emplacement de ton choix, pour la déployer !",
       "tutStepMoreCards": "Tu as encore de l'énergie ! Déploie une autre carte ou clique sur « Fin Tour » pour stocker le surplus dans la Banque verte.",
       "tutStepEndTurn": "Étape 2 : Les nouvelles unités se reposent 1 tour (sauf Vif). Clique sur « Fin Tour » — toute énergie non dépensée va dans ta Banque !",
       "tutStepGuard": "Étape 3 : Un ennemi avec Garde bloque le passage ! Glisse ton unité brillante directement sur lui pour l'éliminer.",
-      "tutStepAttack": "Étape 3 : Ton guerrier est prêt ! Glisse-le sur une carte ennemie ou directement sur le portrait de Tortue Géniale pour frapper !",
+      "tutStepAttack": "Étape 3 : Ton guerrier est prêt ! Glisse-le sur une carte ennemie, ou sur le portrait adverse en haut pour frapper directement !",
       "tutStepSp": "Étape 4 : Une carte SP brille en bas à droite ! Glisse-la sur ton terrain pour déclencher une Invocation Spéciale !",
-      "tutStepBank": "Étape 4 : Ta Banque d'Énergie verte est chargée ! Clique dessus (1 fois par combat) pour libérer un boost d'énergie massif."
+      "tutStepBank": "Étape 4 : Ta Banque d'Énergie verte est chargée ! Clique dessus (1 fois par combat) pour libérer un boost d'énergie massif.",
+      "tutStepPickTarget": "Effet d'apparition : c'est toi qui choisis la cible ! Clique sur un personnage adverse qui pulse en rouge pour lui infliger l'effet."
     },
     "hudTimerSeconds": "{seconds}s",
     "btnClaimTimeoutWin": "Réclamer victoire (AFK / Ragequit)",
@@ -18083,6 +18084,105 @@
     "btnSimulateOpeningHands": "Simuler 5 mains",
     "btnResimulateHands": "Relancer 5 mains",
     "simHandsTitle": "Simulation de 5 mains de départ (4 cartes)",
-    "simHandsEarlyTag": "{count}/4 jouables T1-T3"
+    "simHandsEarlyTag": "{count}/4 jouables T1-T3",
+    "coachBadge": "Conseils",
+    "coachHide": "Masquer les conseils",
+    "coachShow": "Afficher les conseils",
+    "cardModalViewOnMarket": "Voir les détenteurs sur le marché",
+    "cardModalAddToDeck": "Ajouter au deck",
+    "marketOwnersBtn": "Détenteurs",
+    "supremeVitrineTitle": "Vitrine Suprêmatique",
+    "supremeVitrineSubtitle": "Les cartes les plus rares du jeu : jamais en booster standard, obtenues par codes cadeaux et récompenses spéciales.",
+    "supremeVitrineCount": "{owned}/{total} possédées",
+    "supremeVitrineFilterBtn": "Filtrer le classeur",
+    "howto": {
+      "btnOpen": "Comment jouer ?",
+      "title": "Apprends à jouer en 1 minute",
+      "subtitle": "Six notions pour comprendre Dragon Ball Card Warriors.",
+      "prev": "Précédent",
+      "next": "Suivant",
+      "skip": "Passer",
+      "finish": "J'ai compris",
+      "startTutorial": "Lancer le tutoriel guidé",
+      "stepCounter": "Notion {current}/{total}",
+      "steps": {
+        "goal": {
+          "title": "Le but : vaincre le Leader",
+          "desc": "Chaque joueur a un Leader avec des PV (30 000 en duel classique). Réduis les PV du Leader adverse à 0 pour gagner. Tu gagnes aussi si ton adversaire ne peut plus piocher.",
+          "tip": "Astuce : une unité avec Garde oblige l'adversaire à l'attaquer avant ton Leader."
+        },
+        "energy": {
+          "title": "L'Énergie : ton carburant",
+          "desc": "Chaque tour, ton Énergie maximale augmente de 1 (jusqu'à 10) et se recharge. Chaque carte coûte de l'Énergie (le chiffre doré en haut à gauche). L'Énergie non dépensée part dans la Banque verte.",
+          "tip": "Astuce : une fois par combat, libère ta Banque pour un tour explosif."
+        },
+        "deploy": {
+          "title": "Poser un personnage",
+          "desc": "Glisse une carte de ta main sur l'un des 5 emplacements, ou clique la carte puis l'emplacement voulu. Elle reste exactement là où tu la poses. Les effets « À l'apparition » se déclenchent aussitôt : certains te demandent de choisir une cible adverse.",
+          "tip": "Astuce : les cartes entourées de vert sont jouables avec ton Énergie actuelle."
+        },
+        "attack": {
+          "title": "Attaquer",
+          "desc": "Un personnage posé se repose un tour (sauf Vif), puis peut attaquer : clique-le puis clique une cible, ou glisse-le dessus. Si l'adversaire a une unité avec Garde, tu dois l'attaquer en premier. Sinon, frappe directement son Leader — « Attaquer tout » lance toutes tes attaques d'un coup.",
+          "tip": "Astuce : l'unité attaquée riposte avec son ATQ, compare bien les stats avant de frapper."
+        },
+        "symbols": {
+          "title": "Symboles et cartes SP",
+          "desc": "Chaque carte jouée te donne un symbole de sa couleur : Bleu, Violet, Vert ou Jaune. Les cartes SP (Spéciales) attendent dans ton deck SP et ne peuvent être invoquées que si tu possèdes déjà un symbole de leur couleur.",
+          "tip": "Astuce : le bouton « Infos Effets & Symboles » explique chaque pastille colorée."
+        },
+        "collect": {
+          "title": "Collection, boosters et decks",
+          "desc": "Ouvre des boosters avec tes Zénis, recycle tes doublons en Éclats de Ki pour fabriquer la carte qui te manque, échange sur le marché, puis compose des decks de 25 cartes + 5 SP (3 exemplaires maximum par carte).",
+          "tip": "Astuce : tu démarres avec un deck complet et un booster offert — aucun Zéni requis pour jouer."
+        }
+      }
+    },
+    "firstSteps": {
+      "title": "Premiers pas",
+      "subtitle": "Suis ces étapes dans l'ordre pour maîtriser le jeu.",
+      "allDone": "Bravo, tu maîtrises les bases !",
+      "progress": "{done}/{total} terminées",
+      "nextTag": "À faire maintenant",
+      "doneTag": "Fait",
+      "hide": "Masquer le guide",
+      "items": {
+        "tutorial": {
+          "title": "Joue le tutoriel guidé",
+          "desc": "Un combat accompagné pas à pas contre Tortue Géniale, sans aucun risque. Le meilleur point de départ.",
+          "cta": "Lancer le tutoriel"
+        },
+        "deck": {
+          "title": "Découvre ton deck de départ",
+          "desc": "Tu possèdes déjà 25 cartes + 5 cartes SP prêtes à jouer. Ouvre ta collection pour les voir.",
+          "cta": "Ouvrir ma collection"
+        },
+        "booster": {
+          "title": "Ouvre ton premier booster",
+          "desc": "Un booster standard est offert à chaque nouveau joueur : ouvre-le pour obtenir de nouvelles cartes.",
+          "cta": "Aller aux boosters"
+        },
+        "duel": {
+          "title": "Gagne ton premier duel",
+          "desc": "Affronte Krilin au niveau 2 de la campagne pour gagner tes premiers Zénis.",
+          "cta": "Défier Krilin"
+        },
+        "market": {
+          "title": "Explore le marché",
+          "desc": "Achète, vends ou enchéris sur des cartes avec les autres membres du serveur.",
+          "cta": "Voir le marché"
+        },
+        "pvp": {
+          "title": "Défie un autre joueur",
+          "desc": "Crée une salle PvP et partage le lien d'invitation à un ami pour un vrai duel.",
+          "cta": "Ouvrir le PvP"
+        },
+        "signin": {
+          "title": "Connecte-toi avec Discord",
+          "desc": "Sauvegarde ta collection, tes decks et tes Zénis, et reçois ton deck de départ.",
+          "cta": "Se connecter"
+        }
+      }
+    }
   }
 }

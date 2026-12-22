@@ -66,6 +66,7 @@ import { CwBattleArena } from "./CwBattleArena";
 import { CwBoosterShopView } from "./CwBoosterShopView";
 import { CwCollectionDeckView } from "./CwCollectionDeckView";
 import { CwMarketTradesView } from "./CwMarketTradesView";
+import { CwFirstStepsPanel, CwHowToPlayModal, type FirstStepItem } from "./CwOnboarding";
 import { CwPvpLobbyAndMatch } from "./CwPvpLobbyAndMatch";
 
 type HubTab = "battle" | "pvp" | "collection" | "shop" | "market";
@@ -159,6 +160,10 @@ export function CardWarriorsClient() {
   const [redeemingPromo, setRedeemingPromo] = useState(false);
   const [promoGrant, setPromoGrant] = useState<PromoRedeemGrant | null>(null);
   const [switchingDeck, setSwitchingDeck] = useState(false);
+  const [howToOpen, setHowToOpen] = useState(false);
+  const [firstStepsHidden, setFirstStepsHidden] = useState(false);
+  const [visitedTabs, setVisitedTabs] = useState<string[]>([]);
+  const [marketFocusCardId, setMarketFocusCardId] = useState<number | null>(null);
   const [state, setState] = useState<StateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
@@ -196,6 +201,60 @@ export function CardWarriorsClient() {
   useEffect(() => {
     void refreshState();
   }, [refreshState]);
+
+  // Beginner onboarding persistence (first-visit walkthrough, checklist, visited sections)
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("cw-howto-seen-v1") && !inviteParam && !spectateParam) {
+        setHowToOpen(true);
+      }
+      setFirstStepsHidden(localStorage.getItem("cw-first-steps-hidden-v1") === "1");
+      const raw = localStorage.getItem("cw-visited-tabs-v1");
+      if (raw) {
+        const stored = JSON.parse(raw) as unknown;
+        if (Array.isArray(stored)) {
+          setVisitedTabs((prev) => [
+            ...new Set([...prev, ...stored.filter((x): x is string => typeof x === "string")]),
+          ]);
+        }
+      }
+    } catch {
+      // storage unavailable (private mode): onboarding simply restarts next visit
+    }
+  }, [inviteParam, spectateParam]);
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.includes(tab)) return prev;
+      const next = [...prev, tab];
+      try {
+        localStorage.setItem("cw-visited-tabs-v1", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, [tab]);
+
+  const closeHowTo = useCallback(() => {
+    setHowToOpen(false);
+    try {
+      localStorage.setItem("cw-howto-seen-v1", "1");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const dismissFirstSteps = useCallback(() => {
+    setFirstStepsHidden(true);
+    try {
+      localStorage.setItem("cw-first-steps-hidden-v1", "1");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const consumeMarketFocus = useCallback(() => setMarketFocusCardId(null), []);
 
   const activeAiDifficulty: AiDifficultyTier =
     activeTrainingTier?.aiDifficulty ?? activeLevel?.aiDifficulty ?? "easy";
@@ -364,8 +423,9 @@ export function CardWarriorsClient() {
         discordId: profile?.discordId ?? null,
         username: profile?.username ?? t("guestWarriorName"),
         avatar: profile?.avatar ?? null,
-        mainCards: activeDeck ? activeDeck.mainCards : fallback.mainCards,
-        spCards: activeDeck ? activeDeck.spCards : fallback.spCards,
+        // The guided tutorial always uses the official starter deck so every coached step is predictable
+        mainCards: activeDeck && !levelDef.isTutorial ? activeDeck.mainCards : fallback.mainCards,
+        spCards: activeDeck && !levelDef.isTutorial ? activeDeck.spCards : fallback.spCards,
         sleeve: activeDeck?.sleeve ?? "0000",
       },
       p1: {
@@ -508,6 +568,43 @@ export function CardWarriorsClient() {
     }
   };
 
+  const startTutorialFromGuide = () => {
+    closeHowTo();
+    setBattleSubMode("campaign");
+    setTab("battle");
+    startCampaignLevel(1);
+  };
+
+  const firstSteps: FirstStepItem[] = authenticated
+    ? [
+        { id: "tutorial", done: clearedLevel >= 1, onAction: startTutorialFromGuide },
+        {
+          id: "deck",
+          done: visitedTabs.includes("collection"),
+          onAction: () => setTab("collection"),
+        },
+        { id: "booster", done: (profile?.packsOpened ?? 0) >= 1, onAction: () => setTab("shop") },
+        {
+          id: "duel",
+          done: clearedLevel >= 2,
+          onAction: () => {
+            if (clearedLevel < 1) {
+              startTutorialFromGuide();
+              return;
+            }
+            setBattleSubMode("campaign");
+            setTab("battle");
+            startCampaignLevel(2);
+          },
+        },
+        { id: "market", done: visitedTabs.includes("market"), onAction: () => setTab("market") },
+        { id: "pvp", done: visitedTabs.includes("pvp"), onAction: () => setTab("pvp") },
+      ]
+    : [
+        { id: "tutorial", done: false, onAction: startTutorialFromGuide },
+        { id: "signin", done: false, href: "/signin?callbackURL=%2Fcard-warriors" },
+      ];
+
   return (
     <div className="cw-root space-y-4 pb-10">
       {/* Toast Notification */}
@@ -553,6 +650,16 @@ export function CardWarriorsClient() {
                     unlocked: unlockedBadgesCount,
                     total: achievements.length,
                   })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cwAudio.playClick();
+                    setHowToOpen(true);
+                  }}
+                  className="cw-btn-lime px-3 py-0.5 text-[11px]"
+                >
+                  {t("howto.btnOpen")}
                 </button>
               </div>
 
@@ -767,6 +874,15 @@ export function CardWarriorsClient() {
         </section>
       )}
 
+      {/* GUIDED FIRST STEPS CHECKLIST (auto-hides once every step is done) */}
+      {!soloBattle && state && !firstStepsHidden && firstSteps.some((s) => !s.done) && (
+        <CwFirstStepsPanel
+          steps={firstSteps}
+          onDismiss={dismissFirstSteps}
+          onOpenHowTo={() => setHowToOpen(true)}
+        />
+      )}
+
       {/* ACTIVE VIEW */}
       {loading && !state ? (
         <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-12 text-center text-sm font-bold text-slate-300">
@@ -796,6 +912,7 @@ export function CardWarriorsClient() {
                     battle={soloBattle}
                     viewerIndex={0}
                     isTutorial={Boolean(activeLevel?.isTutorial)}
+                    coachHints={!activeTrainingTier && clearedLevel < 3}
                     onAction={handleSoloAction}
                     onExit={() => setSoloBattle(null)}
                   />
@@ -971,7 +1088,7 @@ export function CardWarriorsClient() {
                                 onClick={() => startCampaignLevel(lvl.level)}
                                 className={`mt-4 w-full py-2 text-xs ${
                                   lvl.isTutorial ? "cw-btn-lime" : "cw-btn-gold"
-                                }`}
+                                } ${lvl.isTutorial && clearedLevel < 1 ? "cw-coach-glow" : ""}`}
                               >
                                 {!unlocked
                                   ? t("campaignLockedBtn")
@@ -1116,6 +1233,10 @@ export function CardWarriorsClient() {
               onRefresh={refreshState}
               onNotify={notify}
               onGoToShop={() => setTab("shop")}
+              onViewOnMarket={(cardId) => {
+                setMarketFocusCardId(cardId);
+                setTab("market");
+              }}
             />
           )}
 
@@ -1148,12 +1269,21 @@ export function CardWarriorsClient() {
               listings={state?.market ?? []}
               trades={state?.trades ?? []}
               members={state?.members ?? []}
+              focusCardId={marketFocusCardId}
+              onFocusConsumed={consumeMarketFocus}
               onRefresh={refreshState}
               onNotify={notify}
             />
           )}
         </>
       )}
+
+      {/* First-visit "How to play" walkthrough (re-openable from the hub) */}
+      <CwHowToPlayModal
+        open={howToOpen}
+        onClose={closeHowTo}
+        onStartTutorial={startTutorialFromGuide}
+      />
 
       {/* 50-BADGE CATEGORIZED ACHIEVEMENTS MODAL */}
       {showAchievements && (

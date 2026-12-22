@@ -17338,14 +17338,15 @@
     "dragDropHint": "Tip: Drag & drop cards onto the field or enemy targets!",
     "dropSlotLabel": "Drop here",
     "tutorial": {
-      "tutWaitOpp": "Master Roshi is taking his turn... Watch his energy and units.",
-      "tutStep1Deploy": "Step 1: Drag a glowing card from your hand onto a blue slot (or click it twice) to deploy!",
+      "tutWaitOpp": "Your opponent is taking their turn... Watch their energy and units: it's almost your turn!",
+      "tutStep1Deploy": "Step 1: Drag a glowing card from your hand onto a slot (#1 to #5), or click the card then the slot of your choice, to deploy it!",
       "tutStepMoreCards": "You still have Energy! Deploy another card or press End Turn to bank leftover energy.",
       "tutStepEndTurn": "Step 2: Newly played units rest 1 turn (unless Swift). Click End Turn — leftover energy fills your green Bank!",
       "tutStepGuard": "Step 3: An enemy with Guard is blocking! Drag your ready unit onto the Guard unit first.",
-      "tutStepAttack": "Step 3: Your fighter is ready! Drag it onto an enemy card or directly onto Master Roshi's avatar to strike!",
+      "tutStepAttack": "Step 3: Your fighter is ready! Drag it onto an enemy card, or onto the enemy portrait at the top to strike directly!",
       "tutStepSp": "Step 4: An SP card is glowing bottom-right! Drag it onto the field for a Special Summon!",
-      "tutStepBank": "Step 4: Your green Energy Bank is charged! Click it once per match for a huge energy burst."
+      "tutStepBank": "Step 4: Your green Energy Bank is charged! Click it once per match for a huge energy burst.",
+      "tutStepPickTarget": "On-deployment effect: you choose the target! Click an enemy character pulsing in red to apply the effect."
     },
     "hudTimerSeconds": "{seconds}s",
     "btnClaimTimeoutWin": "Claim Win (AFK / Ragequit)",
@@ -18083,6 +18084,105 @@
     "btnSimulateOpeningHands": "Simulate 5 Hands",
     "btnResimulateHands": "Re-roll 5 Hands",
     "simHandsTitle": "Opening Hand Simulator (5x 4-card draws)",
-    "simHandsEarlyTag": "{count}/4 playable T1-T3"
+    "simHandsEarlyTag": "{count}/4 playable T1-T3",
+    "coachBadge": "Hints",
+    "coachHide": "Hide hints",
+    "coachShow": "Show hints",
+    "cardModalViewOnMarket": "See holders on the Market",
+    "cardModalAddToDeck": "Add to deck",
+    "marketOwnersBtn": "Holders",
+    "supremeVitrineTitle": "Suprematic Showcase",
+    "supremeVitrineSubtitle": "The rarest cards in the game: never in standard boosters, earned through gift codes and special rewards.",
+    "supremeVitrineCount": "{owned}/{total} owned",
+    "supremeVitrineFilterBtn": "Filter binder",
+    "howto": {
+      "btnOpen": "How to play?",
+      "title": "Learn to play in 1 minute",
+      "subtitle": "Six key ideas to understand Dragon Ball Card Warriors.",
+      "prev": "Previous",
+      "next": "Next",
+      "skip": "Skip",
+      "finish": "Got it",
+      "startTutorial": "Start the guided tutorial",
+      "stepCounter": "Idea {current}/{total}",
+      "steps": {
+        "goal": {
+          "title": "The goal: defeat the Leader",
+          "desc": "Each player has a Leader with HP (30,000 in a classic duel). Bring the enemy Leader to 0 HP to win. You also win if your opponent can no longer draw.",
+          "tip": "Tip: a unit with Guard forces the enemy to attack it before your Leader."
+        },
+        "energy": {
+          "title": "Energy: your fuel",
+          "desc": "Each turn your maximum Energy grows by 1 (up to 10) and refills. Every card costs Energy (the golden number at the top left). Unspent Energy goes into the green Bank.",
+          "tip": "Tip: once per match, release your Bank for an explosive turn."
+        },
+        "deploy": {
+          "title": "Deploying a character",
+          "desc": "Drag a card from your hand onto one of the 5 slots, or click the card then the slot you want. It stays exactly where you drop it. \"On Deployment\" effects trigger immediately: some ask you to choose an enemy target.",
+          "tip": "Tip: cards outlined in green are playable with your current Energy."
+        },
+        "attack": {
+          "title": "Attacking",
+          "desc": "A deployed character rests one turn (except Swift), then can attack: click it then click a target, or drag it onto one. If the enemy has a Guard unit, you must attack it first. Otherwise hit their Leader directly — \"Attack All\" launches every attack at once.",
+          "tip": "Tip: the attacked unit strikes back with its ATK, so compare stats before attacking."
+        },
+        "symbols": {
+          "title": "Symbols and SP cards",
+          "desc": "Every card you play gives you a symbol of its color: Blue, Purple, Green or Yellow. SP (Special) cards wait in your SP deck and can only be summoned if you already own a symbol of their color.",
+          "tip": "Tip: the \"Effects & Symbols Info\" button explains every colored pill."
+        },
+        "collect": {
+          "title": "Collection, boosters and decks",
+          "desc": "Open boosters with your Zeni, recycle duplicates into Ki Shards to craft the card you miss, trade on the market, then build decks of 25 cards + 5 SP (max 3 copies per card).",
+          "tip": "Tip: you start with a full deck and a free booster — no Zeni needed to play."
+        }
+      }
+    },
+    "firstSteps": {
+      "title": "First steps",
+      "subtitle": "Follow these steps in order to master the game.",
+      "allDone": "Well done, you know the basics!",
+      "progress": "{done}/{total} done",
+      "nextTag": "Do this now",
+      "doneTag": "Done",
+      "hide": "Hide guide",
+      "items": {
+        "tutorial": {
+          "title": "Play the guided tutorial",
+          "desc": "A step-by-step coached match against Master Roshi, with zero risk. The best place to start.",
+          "cta": "Start tutorial"
+        },
+        "deck": {
+          "title": "Discover your starter deck",
+          "desc": "You already own 25 cards + 5 SP cards ready to play. Open your collection to see them.",
+          "cta": "Open my collection"
+        },
+        "booster": {
+          "title": "Open your first booster",
+          "desc": "A standard booster is gifted to every new player: open it to get new cards.",
+          "cta": "Go to boosters"
+        },
+        "duel": {
+          "title": "Win your first duel",
+          "desc": "Face Krillin at campaign level 2 to earn your first Zeni.",
+          "cta": "Challenge Krillin"
+        },
+        "market": {
+          "title": "Explore the market",
+          "desc": "Buy, sell or bid on cards with the other server members.",
+          "cta": "See the market"
+        },
+        "pvp": {
+          "title": "Challenge another player",
+          "desc": "Create a PvP room and share the invite link with a friend for a real duel.",
+          "cta": "Open PvP"
+        },
+        "signin": {
+          "title": "Sign in with Discord",
+          "desc": "Save your collection, decks and Zeni, and receive your starter deck.",
+          "cta": "Sign in"
+        }
+      }
+    }
   }
 }
