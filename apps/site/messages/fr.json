@@ -17765,7 +17765,8 @@
         "economy": "Économie",
         "decks": "Decks",
         "pvp": "PvP"
-      }
+      },
+      "unlocksPerkTag": "Avantage : {perk}"
     },
     "profileCardZoomHint": "Cliquer pour agrandir",
     "scouterEnemyTag": "Adversaire",
@@ -18507,6 +18508,106 @@
     "roomBanEventsBadge": "Sans Évén.",
     "roomPrivateOnlyLabel": "Salon privé (code requis)",
     "errEventsBannedInRoom": "Ce salon interdit les cartes Événement. Choisis un deck composé de personnages.",
-    "errRarityCapExceeded": "Ton deck dépasse la rareté maximale autorisée dans ce salon."
+    "errRarityCapExceeded": "Ton deck dépasse la rareté maximale autorisée dans ce salon.",
+    "roomBanPerksLabel": "Sans Avantages d'équipe",
+    "shopMarketToggleBadge": "Marché live",
+    "shopMarketIndexSummary": "Indice Zéni {value} ({pct}%)",
+    "shopMarketShowBtn": "Afficher le graphique",
+    "shopMarketHideBtn": "Masquer le graphique",
+    "perkSelectorTitle": "Avantage d'équipe",
+    "perkOneMaxBadge": "1 max / deck",
+    "perkNoneOption": "Aucun avantage équipé",
+    "perkLockedTag": "verrouillé",
+    "perkChooseCardLabel": "Carte garantie en main de départ :",
+    "perkChooseCardPlaceholder": "Choisir une carte de ce deck…",
+    "perkErrLocked": "Cet avantage est encore verrouillé : débloque le succès correspondant d'abord.",
+    "perkErrPickCard": "Sélectionne une carte présente dans ton deck pour cet avantage.",
+    "perks": {
+      "hp_1500": {
+        "title": "Vitalité de la Tortue (+1 500 PV)",
+        "desc": "Débute le duel avec +1 500 PV leader."
+      },
+      "bank_1": {
+        "title": "Réserve de Ki (+1 Banque)",
+        "desc": "Débute le duel avec 1 énergie en Banque."
+      },
+      "guard_hp_1000": {
+        "title": "Mur Protecteur (+1 000 PV Garde)",
+        "desc": "Ta 1re unité avec Garde gagne +1 000 PV."
+      },
+      "hp_3000": {
+        "title": "Endurance Saiyan (+3 000 PV)",
+        "desc": "Débute le duel avec +3 000 PV leader."
+      },
+      "bank_2": {
+        "title": "Accumulateur (+2 Banque)",
+        "desc": "Débute le duel avec 2 énergies en Banque."
+      },
+      "draw_plus_1": {
+        "title": "Main Tactique (+1 carte)",
+        "desc": "Pioche 1 carte supplémentaire dans ta main de départ."
+      },
+      "symbol_duo_bp": {
+        "title": "Résonance Bleu/Violet (+1/+1)",
+        "desc": "Débute avec +1 symbole Bleu et +1 symbole Violet."
+      },
+      "hp_5000": {
+        "title": "Aura Dorée (+5 000 PV)",
+        "desc": "Débute le duel avec +5 000 PV leader."
+      },
+      "energy_start_2": {
+        "title": "Départ Rapide (2 Énergies)",
+        "desc": "Commence le tour 1 avec 2 d'énergie."
+      },
+      "opening_card": {
+        "title": "Tirage Maîtrisé (Carte au choix)",
+        "desc": "Tire dès le tour 1 la carte choisie dans ton deck."
+      },
+      "energy_start_3": {
+        "title": "Éveil Ultime (3 Énergies)",
+        "desc": "Commence le tour 1 avec 3 d'énergie."
+      },
+      "supreme_tactician": {
+        "title": "Stratège Légendaire",
+        "desc": "Carte choisie dès le tour 1, +2 Banque et +2 000 PV."
+      },
+      "ultra_symbols": {
+        "title": "Harmonie Ultra Instinct",
+        "desc": "+1 symbole dans les 4 couleurs et +1 d'énergie au départ."
+      }
+    },
+    "playerModal": {
+      "badge": "Profil Joueur",
+      "notFound": "Impossible de charger ce profil joueur.",
+      "cardsOwned": "Cartes uniques",
+      "totalCopies": "{count} exemplaires",
+      "badges": "Succès",
+      "campaignProgress": "Campagne IA",
+      "activePerk": "Avantage actif",
+      "noPerk": "Aucun avantage",
+      "searchCardsPlaceholder": "Rechercher une carte ou un ID…",
+      "noCardsMatch": "Aucune carte ne correspond à ce filtre.",
+      "qtyBadge": "x{count}"
+    },
+    "adminPlayers": {
+      "tabLabel": "Joueurs",
+      "listTitle": "Gestion des joueurs",
+      "searchPlaceholder": "Pseudo ou ID…",
+      "btnSearch": "Chercher",
+      "cardCountBadge": "{count} cartes",
+      "selectPrompt": "Sélectionne un joueur à gauche pour gérer ses Zénis, éclats, boosters et cartes.",
+      "zeniTitle": "Zénis (donner / retirer)",
+      "shardsTitle": "Éclats de Ki",
+      "packTitle": "Boosters scellés",
+      "cardTitle": "Cartes (officielles & exclusives)",
+      "cardSearchPlaceholder": "Rechercher carte ou ID…",
+      "btnGive": "Donner",
+      "btnRemove": "Retirer",
+      "ownedTitle": "Collection du joueur ({count} cartes uniques)",
+      "savedToast": "Inventaire mis à jour pour {name}.",
+      "errInvalidDelta": "Indique une quantité strictement non nulle.",
+      "errAction": "Action admin impossible",
+      "ownedCardPill": "#{id} {name} ×{qty}"
+    }
   }
 }

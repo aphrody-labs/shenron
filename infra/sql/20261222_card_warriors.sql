@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_decks (
   main_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
   sp_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
   sleeve TEXT NOT NULL DEFAULT '0000',
+  perk_id TEXT,
+  perk_card_id INTEGER,
   is_active BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP

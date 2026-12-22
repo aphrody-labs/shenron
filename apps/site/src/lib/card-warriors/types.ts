@@ -234,6 +234,8 @@ export interface CwDeck {
   mainCards: number[];
   spCards: number[];
   sleeve: string;
+  perkId?: string | null;
+  perkCardId?: number | null;
   isActive: boolean;
   updatedAt: string;
 }
@@ -359,6 +361,8 @@ export interface WagerConfig {
   banSpDeck?: boolean;
   /** When true, Event cards are forbidden for the entire match. */
   banEvents?: boolean;
+  /** When true, achievement Deck Perks are disabled for this match. */
+  banPerks?: boolean;
   /** When true, room is hidden from the public open-rooms list (invite code required). */
   isPrivate?: boolean;
   /** When true, decks containing exclusive / custom off-gameplay cards are allowed in this PvP room. */
@@ -512,8 +516,13 @@ export interface BattleState {
     drawPerTurn?: 1 | 2;
     banSpDeck?: boolean;
     banEvents?: boolean;
+    banPerks?: boolean;
     maxRarity?: 0 | 2 | 3 | 4;
   };
+  /** Equipped achievement perk IDs per seat (display + combat triggers). */
+  equippedPerks?: [string | null, string | null];
+  /** Remaining first-Guard HP bonus per seat (consumed when that player summons their first Guard). */
+  firstGuardHpBonus?: [number, number];
   events: BattleEvent[];
   nextEventSeq: number;
   nextInstanceSeq: number;

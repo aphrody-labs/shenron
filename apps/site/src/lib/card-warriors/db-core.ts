@@ -13,6 +13,7 @@ import {
   validateDeck,
 } from "./catalog";
 import { computeLeague } from "./campaign";
+import { getUnlockedPerkIds, sanitizeDeckPerkSelection } from "./perks";
 import {
   computeAllPackQuotes,
   computeDynamicPackQuote,
@@ -367,6 +368,11 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
       ALTER TABLE public.card_warriors_rooms
         ADD COLUMN IF NOT EXISTS match_mode TEXT NOT NULL DEFAULT 'private',
         ADD COLUMN IF NOT EXISTS prep_deadline_at TIMESTAMP(3)
+    `);
+    await db.execute(sql`
+      ALTER TABLE public.card_warriors_decks
+        ADD COLUMN IF NOT EXISTS perk_id TEXT,
+        ADD COLUMN IF NOT EXISTS perk_card_id INTEGER
     `);
     await db.execute(sql`
       CREATE TABLE IF NOT EXISTS public.card_warriors_matchmaking_queue (
@@ -1194,7 +1200,7 @@ export async function openSealedBoosterPack(
 export async function getMemberDecks(userId: string): Promise<CwDeck[]> {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
-    SELECT id, name, main_cards, sp_cards, sleeve, is_active, updated_at
+    SELECT id, name, main_cards, sp_cards, sleeve, perk_id, perk_card_id, is_active, updated_at
     FROM public.card_warriors_decks
     WHERE user_id = ${userId}
     ORDER BY is_active DESC, updated_at DESC
@@ -1205,6 +1211,8 @@ export async function getMemberDecks(userId: string): Promise<CwDeck[]> {
     main_cards: unknown;
     sp_cards: unknown;
     sleeve: string;
+    perk_id: string | null;
+    perk_card_id: number | null;
     is_active: boolean;
     updated_at: string | Date;
   }>(res).map((r) => ({
@@ -1213,6 +1221,9 @@ export async function getMemberDecks(userId: string): Promise<CwDeck[]> {
     mainCards: parseJson<number[]>(r.main_cards, []),
     spCards: parseJson<number[]>(r.sp_cards, []),
     sleeve: r.sleeve || "0000",
+    perkId: r.perk_id ?? null,
+    perkCardId:
+      r.perk_card_id !== null && r.perk_card_id !== undefined ? num(r.perk_card_id) : null,
     isActive: Boolean(r.is_active),
     updatedAt: new Date(r.updated_at).toISOString(),
   }));
@@ -1225,14 +1236,34 @@ export async function saveMemberDeck(params: {
   mainCards: number[];
   spCards: number[];
   sleeve?: string;
+  perkId?: string | null;
+  perkCardId?: number | null;
   setActive?: boolean;
 }): Promise<{ ok: true; deck: CwDeck } | { ok: false; error: string; details?: string[] }> {
-  await ensureMemberProfile(params.actor);
+  const prof = await ensureMemberProfile(params.actor);
   const { cards } = await getMemberInventory(params.actor.userId);
   const ownedMap = new Map<number, number>(cards.map((c) => [c.cardId, c.quantity]));
   const check = validateDeck(params.mainCards, params.spCards, ownedMap);
   if (!check.valid) {
     return { ok: false, error: "invalid_deck", details: check.errors };
+  }
+
+  // Strictly validate equipped achievement perk server-side (1 max per deck, never trust client)
+  const existingDecks = await getMemberDecks(params.actor.userId);
+  const unlockedPerks = getUnlockedPerkIds({
+    profile: prof,
+    inventory: cards,
+    decks: existingDecks,
+    defeatedBosses: prof.defeatedBosses,
+  });
+  const perkRes = sanitizeDeckPerkSelection({
+    perkId: params.perkId,
+    perkCardId: params.perkCardId,
+    mainCards: params.mainCards,
+    unlockedPerkIds: unlockedPerks,
+  });
+  if (perkRes.error) {
+    return { ok: false, error: perkRes.error };
   }
 
   const safeName = params.name.trim().slice(0, 40) || "Deck Guerrier";
@@ -1264,6 +1295,8 @@ export async function saveMemberDeck(params: {
           main_cards = ${JSON.stringify(params.mainCards)}::jsonb,
           sp_cards = ${JSON.stringify(params.spCards)}::jsonb,
           sleeve = ${safeSleeve},
+          perk_id = ${perkRes.perkId},
+          perk_card_id = ${perkRes.perkCardId}::integer,
           is_active = COALESCE(${params.setActive ?? null}, is_active),
           updated_at = CURRENT_TIMESTAMP
       WHERE id = ${deckId} AND user_id = ${params.actor.userId}
@@ -1276,7 +1309,9 @@ export async function saveMemberDeck(params: {
       return { ok: false, error: "max_decks_reached" };
     }
     await db.execute(sql`
-      INSERT INTO public.card_warriors_decks (id, user_id, name, main_cards, sp_cards, sleeve, is_active)
+      INSERT INTO public.card_warriors_decks (
+        id, user_id, name, main_cards, sp_cards, sleeve, perk_id, perk_card_id, is_active
+      )
       VALUES (
         ${deckId},
         ${params.actor.userId},
@@ -1284,6 +1319,8 @@ export async function saveMemberDeck(params: {
         ${JSON.stringify(params.mainCards)}::jsonb,
         ${JSON.stringify(params.spCards)}::jsonb,
         ${safeSleeve},
+        ${perkRes.perkId},
+        ${perkRes.perkCardId}::integer,
         ${Boolean(params.setActive)}
       )
     `);
@@ -1428,11 +1465,13 @@ export async function buyMarketListing(
   if (!row || row.status !== "active") return { ok: false, error: "listing_unavailable" };
   if (row.seller_id === actor.userId) return { ok: false, error: "cannot_buy_own_listing" };
 
-  // Claim listing atomically before moving funds
+  // Claim fixed-price listing atomically before moving funds (never lets fixed-buy steal an auction!)
   const claimRes = await db.execute(sql`
     UPDATE public.card_warriors_market
     SET status = 'sold', buyer_id = ${actor.userId}, sold_at = CURRENT_TIMESTAMP
-    WHERE id = ${listingId} AND status = 'active'
+    WHERE id = ${listingId}
+      AND status = 'active'
+      AND COALESCE(listing_type, 'fixed') = 'fixed'
     RETURNING id
   `);
   if (rowsOf(claimRes).length === 0) return { ok: false, error: "listing_unavailable" };

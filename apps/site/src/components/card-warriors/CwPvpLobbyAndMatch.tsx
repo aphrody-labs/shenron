@@ -25,6 +25,7 @@ import type {
 } from "@/lib/card-warriors/types";
 import { CwBattleArena } from "./CwBattleArena";
 import { CwCardVisual } from "./CwCardVisual";
+import { CwPlayerProfileModal } from "./CwPlayerProfileModal";
 
 interface OpenRoomSummary {
   code: string;
@@ -96,7 +97,9 @@ export function CwPvpLobbyAndMatch({
   const [maxRarity, setMaxRarity] = useState<0 | 2 | 3 | 4>(0);
   const [banSpDeck, setBanSpDeck] = useState<boolean>(false);
   const [banEvents, setBanEvents] = useState<boolean>(false);
+  const [banPerks, setBanPerks] = useState<boolean>(false);
   const [isPrivateRoom, setIsPrivateRoom] = useState<boolean>(false);
+  const [inspectPlayerId, setInspectPlayerId] = useState<string | null>(null);
   const [selectedDeckId, setSelectedDeckId] = useState<string>(
     decks.find((d) => d.isActive)?.id ?? decks[0]?.id ?? "",
   );
@@ -125,6 +128,10 @@ export function CwPvpLobbyAndMatch({
   const [mmBusy, setMmBusy] = useState(false);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const serverOffsetRef = useRef(0);
+  // Continuous matchmaking intent: never silently drops unless player explicitly cancels or matches.
+  const mmIntentRef = useRef<{ mode: "ranked" | "casual"; deckId: string } | null>(null);
+  const mmCancellingRef = useRef(false);
+  const mmReqSeqRef = useRef(0);
 
   const ownedMap = useMemo(
     () => new Map<number, number>(inventory.map((c) => [c.cardId, c.quantity])),
@@ -169,9 +176,27 @@ export function CwPvpLobbyAndMatch({
     }
   }, []);
 
+  const persistMmIntent = useCallback(
+    (intent: { mode: "ranked" | "casual"; deckId: string } | null) => {
+      mmIntentRef.current = intent;
+      try {
+        if (intent) {
+          localStorage.setItem("cw-mm-queue-v1", JSON.stringify(intent));
+        } else {
+          localStorage.removeItem("cw-mm-queue-v1");
+        }
+      } catch {
+        // ignore storage quota / privacy mode
+      }
+    },
+    [],
+  );
+
   const pollMatchmaking = useCallback(async () => {
+    const seq = ++mmReqSeqRef.current;
     try {
       const res = await fetch("/api/card-warriors/matchmaking", { cache: "no-store" });
+      if (seq !== mmReqSeqRef.current) return;
       const data = (await res.json()) as { ok?: boolean } & Partial<MatchmakingStatus>;
       if (!data.ok) return;
       const next: MatchmakingStatus = {
@@ -185,16 +210,78 @@ export function CwPvpLobbyAndMatch({
           casual: Number(data.counts?.casual ?? 0),
         },
       };
-      setMmStatus(next);
       if (next.matchedRoomCode) {
+        persistMmIntent(null);
+        setMmStatus(next);
         cwAudio.playSpSummon();
         onNotify(t("mmMatchFoundToast"));
         await pollRoom(next.matchedRoomCode);
+        return;
+      }
+      // If the player explicitly intended to search and did NOT cancel, never stop searching silently:
+      // automatically re-register their ticket if a transient lag/cold-start dropped it.
+      if (!next.queued && mmIntentRef.current && !mmCancellingRef.current && authenticated) {
+        const intent = mmIntentRef.current;
+        const rejoinRes = await fetch("/api/card-warriors/matchmaking", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "join", mode: intent.mode, deckId: intent.deckId }),
+        }).catch(() => null);
+        if (rejoinRes?.ok) {
+          const rejoined = (await rejoinRes.json()) as {
+            ok?: boolean;
+            status?: MatchmakingStatus;
+          };
+          if (rejoined.ok && rejoined.status) {
+            if (rejoined.status.matchedRoomCode) {
+              persistMmIntent(null);
+              setMmStatus(rejoined.status);
+              cwAudio.playSpSummon();
+              onNotify(t("mmMatchFoundToast"));
+              await pollRoom(rejoined.status.matchedRoomCode);
+              return;
+            }
+            setMmStatus(rejoined.status);
+            return;
+          }
+        }
+        // Keep searching UI active even if network hiccup occurred
+        setMmStatus((prev) => ({
+          ...prev,
+          queued: true,
+          mode: intent.mode,
+          deckId: intent.deckId,
+          counts: next.counts,
+        }));
+        return;
+      }
+      setMmStatus(next);
+    } catch {
+      // Never drop search on transient network hiccup
+    }
+  }, [authenticated, onNotify, persistMmIntent, pollRoom, t]);
+
+  // Resume active matchmaking search across page reloads or tab switches
+  useEffect(() => {
+    if (!authenticated || room) return;
+    try {
+      const saved = localStorage.getItem("cw-mm-queue-v1");
+      if (saved && !mmIntentRef.current) {
+        const parsed = JSON.parse(saved) as { mode?: string; deckId?: string };
+        if ((parsed.mode === "ranked" || parsed.mode === "casual") && parsed.deckId) {
+          mmIntentRef.current = { mode: parsed.mode, deckId: parsed.deckId };
+          setMmStatus((prev) => ({
+            ...prev,
+            queued: true,
+            mode: parsed.mode === "casual" ? "casual" : "ranked",
+            deckId: parsed.deckId ?? null,
+          }));
+        }
       }
     } catch {
-      // ignore transient network hiccup
+      // ignore
     }
-  }, [onNotify, pollRoom, t]);
+  }, [authenticated, room]);
 
   // Poll matchmaking status & live queue counts while in lobby
   useEffect(() => {
@@ -237,6 +324,9 @@ export function CwPvpLobbyAndMatch({
         return;
       }
       setPvpSubTab("arena");
+      mmCancellingRef.current = false;
+      ++mmReqSeqRef.current;
+      persistMmIntent({ mode, deckId: selectedDeck.id });
       setMmBusy(true);
       try {
         cwAudio.playClick();
@@ -251,6 +341,7 @@ export function CwPvpLobbyAndMatch({
           error?: string;
         };
         if (!data.ok || !data.status) {
+          persistMmIntent(null);
           onNotify(
             data.error === "ragequit_cooldown_active"
               ? t("errRagequitCooldown")
@@ -263,6 +354,7 @@ export function CwPvpLobbyAndMatch({
         }
         setMmStatus(data.status);
         if (data.status.matchedRoomCode) {
+          persistMmIntent(null);
           cwAudio.playSpSummon();
           onNotify(t("mmMatchFoundToast"));
           await pollRoom(data.status.matchedRoomCode);
@@ -274,6 +366,7 @@ export function CwPvpLobbyAndMatch({
     [
       authenticated,
       onNotify,
+      persistMmIntent,
       pollRoom,
       pvpCooldownUntil,
       selectedDeck,
@@ -291,6 +384,9 @@ export function CwPvpLobbyAndMatch({
   }, [quickQueueMode, room, onConsumeQuickQueue, handleJoinMatchmaking]);
 
   const handleLeaveMatchmaking = async () => {
+    mmCancellingRef.current = true;
+    ++mmReqSeqRef.current;
+    persistMmIntent(null);
     setMmBusy(true);
     try {
       const res = await fetch("/api/card-warriors/matchmaking", {
@@ -301,6 +397,7 @@ export function CwPvpLobbyAndMatch({
       const data = (await res.json()) as { ok: boolean; status?: MatchmakingStatus };
       if (data.ok && data.status) setMmStatus(data.status);
     } finally {
+      mmCancellingRef.current = false;
       setMmBusy(false);
     }
   };
@@ -412,6 +509,7 @@ export function CwPvpLobbyAndMatch({
             maxRarity,
             banSpDeck,
             banEvents,
+            banPerks,
             isPrivate: isPrivateRoom,
             allowExclusiveCards,
           },
@@ -1435,7 +1533,14 @@ export function CwPvpLobbyAndMatch({
                   >
                     <td className="py-2.5 pr-3 font-black text-amber-300">{`#${entry.rank}`}</td>
                     <td className="py-2.5 pr-3">
-                      <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cwAudio.playClick();
+                          setInspectPlayerId(entry.userId);
+                        }}
+                        className="flex items-center gap-2 text-left transition hover:text-amber-300"
+                      >
                         <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-[10px] font-black text-amber-300">
                           {entry.avatar ? (
                             <img src={entry.avatar} alt="" className="h-full w-full object-cover" />
@@ -1443,8 +1548,10 @@ export function CwPvpLobbyAndMatch({
                             entry.username.slice(0, 2).toUpperCase()
                           )}
                         </div>
-                        <span className="font-black text-white">{entry.username}</span>
-                      </div>
+                        <span className="font-black text-white underline decoration-amber-400/50 underline-offset-2">
+                          {entry.username}
+                        </span>
+                      </button>
                     </td>
                     <td className="py-2.5 pr-3">
                       <span className="cw-badge-gold px-2 py-0.5 text-[10px]">
@@ -1802,7 +1909,7 @@ export function CwPvpLobbyAndMatch({
               </div>
 
               {/* Extra Duel Rules Checkboxes */}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
                   <input
                     type="checkbox"
@@ -1820,6 +1927,15 @@ export function CwPvpLobbyAndMatch({
                     className="h-4 w-4 accent-amber-400"
                   />
                   <span>{t("roomBanEventsLabel")}</span>
+                </label>
+                <label className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={banPerks}
+                    onChange={(e) => setBanPerks(e.target.checked)}
+                    className="h-4 w-4 accent-fuchsia-400"
+                  />
+                  <span>{t("roomBanPerksLabel")}</span>
                 </label>
                 <label className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
                   <input
@@ -1996,6 +2112,10 @@ export function CwPvpLobbyAndMatch({
             </div>
           </div>
         </div>
+      )}
+
+      {inspectPlayerId && (
+        <CwPlayerProfileModal userId={inspectPlayerId} onClose={() => setInspectPlayerId(null)} />
       )}
     </div>
   );

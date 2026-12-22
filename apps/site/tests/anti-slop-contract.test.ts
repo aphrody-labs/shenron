@@ -1721,5 +1721,30 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwEngineSrc).toContain("sp_banned_in_room");
     expect(cwClientSrc).toContain("cw-saga-path");
     expect(cwArenaSrc).toContain("cw-board-mobile-fit");
+
+    // Card Warriors v14 guards: continuous matchmaking (900s server TTL + persistent client intent),
+    // fixed-only market buy guard (cannot steal active auctions), balanced deck perks validated
+    // server-side, public player profile route, and admin-only player grant/deduct API (`403`).
+    const cwPvpLobbySrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwPvpLobbyAndMatch.tsx"),
+      "utf8",
+    );
+    const cwAdminPlayersRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "admin", "card-warriors", "players", "route.ts"),
+      "utf8",
+    );
+    const cwPublicPlayerRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "player", "[userId]", "route.ts"),
+      "utf8",
+    );
+    expect(cwDbPvpSrc).toContain("const MM_QUEUE_ACTIVE_SECONDS = 900;");
+    expect(cwPvpLobbySrc).toContain("cw-mm-queue-v1");
+    expect(cwPvpLobbySrc).toContain("CwPlayerProfileModal");
+    expect(cwDbCoreSrc).toContain("COALESCE(listing_type, 'fixed') = 'fixed'");
+    expect(cwDbCoreSrc).toContain("sanitizeDeckPerkSelection(");
+    expect(cwAdminPlayersRouteSrc).toContain("session?.user?.roleAdmin !== true");
+    expect(cwAdminPlayersRouteSrc).toContain("status: 403");
+    expect(cwPublicPlayerRouteSrc).toContain("getPublicPlayerProfile");
+    expect(cwAdminStudioSrc).toContain("CwAdminPlayersTab");
   });
 });

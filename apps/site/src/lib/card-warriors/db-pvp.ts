@@ -110,6 +110,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
     : 0;
   const banSpDeck = Boolean(raw?.banSpDeck);
   const banEvents = Boolean(raw?.banEvents);
+  const banPerks = Boolean(raw?.banPerks);
   const isPrivate = Boolean(raw?.isPrivate);
   const allowExclusiveCards = Boolean(raw?.allowExclusiveCards);
 
@@ -125,6 +126,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
     maxRarity,
     banSpDeck,
     banEvents,
+    banPerks,
     isPrivate,
     allowExclusiveCards,
   };
@@ -192,8 +194,10 @@ const CHAT_RATE_WINDOW_SECONDS = 10;
 /** A heartbeat older than this (capped by the forfeit delay) is surfaced as "disconnected" in the UI. */
 const DISCONNECT_WARN_SECONDS = 12;
 const PREP_COUNTDOWN_SECONDS = 30;
-const MM_QUEUE_ACTIVE_SECONDS = 30;
-const MM_QUEUE_STALE_SECONDS = 45;
+// Keep queued tickets alive continuously for 15 minutes so background tab throttling or
+// momentary network blips never silently drop a player out of matchmaking.
+const MM_QUEUE_ACTIVE_SECONDS = 900;
+const MM_QUEUE_STALE_SECONDS = 900;
 
 function sanitizeMatchMode(raw: unknown): PvpMatchMode {
   if (raw === "ranked" || raw === "casual") return raw;
@@ -833,8 +837,11 @@ async function launchPvpMatch(
       drawPerTurn: wager.drawPerTurn ?? 1,
       banSpDeck: Boolean(wager.banSpDeck),
       banEvents: Boolean(wager.banEvents),
+      banPerks: Boolean(wager.banPerks),
       maxRarity: wager.maxRarity ?? 0,
     },
+    p0Perk: { perkId: hostDeck.perkId ?? null, perkCardId: hostDeck.perkCardId ?? null },
+    p1Perk: { perkId: guestDeck.perkId ?? null, perkCardId: guestDeck.perkCardId ?? null },
     p0: {
       userId: hostId,
       discordId: hostDiscord,

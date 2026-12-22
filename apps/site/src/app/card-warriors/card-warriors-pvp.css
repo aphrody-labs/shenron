@@ -571,3 +571,106 @@
     animation: none;
   }
 }
+
+/* --- Booster Shop v14 Ultra-Glossy Gacha Showcase --- */
+.cw-gacha-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.4rem !important;
+  border: 2.5px solid rgba(251, 191, 36, 0.72) !important;
+  background:
+    radial-gradient(circle at 75% 42%, rgba(250, 204, 21, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 18% 15%, rgba(244, 63, 94, 0.22) 0%, transparent 48%),
+    linear-gradient(135deg, #0b1024 0%, #1d1033 48%, #091529 100%) !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 38px rgba(251, 191, 36, 0.16) !important;
+}
+
+.cw-gacha-pack-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.2rem !important;
+  border: 2px solid color-mix(in srgb, var(--pack-accent, #fbbf24) 65%, rgba(255, 255, 255, 0.15)) !important;
+  background:
+    radial-gradient(
+      circle at 8% 0%,
+      var(--pack-accent-soft, rgba(251, 191, 36, 0.22)) 0%,
+      transparent 52%
+    ),
+    radial-gradient(circle at 95% 100%, rgba(15, 23, 42, 0.85) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(16, 22, 42, 0.96) 0%, rgba(7, 10, 20, 0.98) 100%) !important;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease !important;
+}
+
+.cw-gacha-pack-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.08) 46%,
+    rgba(255, 255, 255, 0.02) 54%,
+    transparent 72%
+  );
+  transform: translateX(-100%);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-gacha-pack-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--pack-accent, #fbbf24) !important;
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.68),
+    0 0 28px var(--pack-accent-soft, rgba(251, 191, 36, 0.32)) !important;
+}
+
+.cw-gacha-pack-card:hover::after {
+  transform: translateX(100%);
+}
+
+.cw-gacha-banner-art {
+  border-radius: 0.95rem;
+  border: 1.5px solid color-mix(in srgb, var(--pack-accent, #fbbf24) 55%, rgba(255, 255, 255, 0.14));
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--pack-accent-soft, rgba(251, 191, 36, 0.3)) 0%,
+    rgba(2, 6, 23, 0.95) 78%
+  );
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.55);
+}
+
+.cw-gacha-odds-bar {
+  display: flex;
+  height: 7px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cw-shop-vault-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(6, 9, 18, 0.95));
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.cw-shop-vault-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(251, 191, 36, 0.45);
+}

@@ -30,6 +30,7 @@ import {
 } from "../src/lib/card-warriors/game-settings";
 import { applyGameSettingsRuntime } from "../src/lib/card-warriors/game-settings-runtime";
 import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
+import { DECK_PERKS, sanitizeDeckPerkSelection } from "../src/lib/card-warriors/perks";
 import {
   buildDailyMissionsState,
   buildTenkaichiBracket,
@@ -1031,5 +1032,88 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     const spBanRes = applyBattleAction(bannedState, 0, { type: "summon_sp", spIndex: 0 });
     expect(spBanRes.ok).toBe(false);
     if (!spBanRes.ok) expect(spBanRes.error).toBe("sp_banned_in_room");
+  });
+
+  it("enforces balanced achievement perks (1 max, no card duplication, locked rejection, banPerks)", () => {
+    const filler = buildAiDeck("normal");
+    const chosenCardId = filler.mainCards[0]!;
+    expect(DECK_PERKS.length).toBeGreaterThanOrEqual(12);
+
+    // Locked perk must be rejected server-side.
+    const lockedRes = sanitizeDeckPerkSelection({
+      perkId: "energy_start_3",
+      perkCardId: null,
+      mainCards: filler.mainCards,
+      unlockedPerkIds: new Set(["hp_1500"]),
+    });
+    expect(lockedRes.error).toBe("perk_locked");
+
+    // Chosen-card perk must reject a card outside the deck.
+    const outsideRes = sanitizeDeckPerkSelection({
+      perkId: "opening_card",
+      perkCardId: 99999,
+      mainCards: filler.mainCards,
+      unlockedPerkIds: new Set(["opening_card"]),
+    });
+    expect(outsideRes.error).toBe("perk_card_not_in_deck");
+
+    // Opening-card perk moves card from deck -> hand WITHOUT duplicating total card count!
+    const perkState = createBattleState({
+      id: "perk-open-card",
+      p0Perk: { perkId: "opening_card", perkCardId: chosenCardId },
+      p1Perk: { perkId: "energy_start_3" },
+      p0: {
+        userId: "p0",
+        username: "P0",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "p1",
+        username: "P1",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+    });
+    expect(perkState.players[0].hand).toContain(chosenCardId);
+    const totalP0 = perkState.players[0].hand.length + perkState.players[0].deck.length;
+    expect(totalP0).toBe(MAIN_DECK_SIZE);
+    // p1 gets +2 bonus energy pre-turn, so when p1's Turn 1 begins (+1), p1 has exactly 3 Energy.
+    expect(perkState.players[1].maxEnergy).toBe(2);
+    const afterP0End = applyBattleAction(perkState, 0, { type: "end_turn" });
+    expect(afterP0End.ok).toBe(true);
+    if (afterP0End.ok) {
+      expect(afterP0End.state.players[1].maxEnergy).toBe(3);
+      expect(afterP0End.state.players[1].energy).toBe(3);
+    }
+
+    // banPerks disables all perks cleanly.
+    const noPerkState = createBattleState({
+      id: "perk-banned",
+      roomRules: { banPerks: true },
+      p0Perk: { perkId: "energy_start_3" },
+      p0: {
+        userId: "p0",
+        username: "P0",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "p1",
+        username: "P1",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+    });
+    expect(noPerkState.players[0].maxEnergy).toBe(1);
+    expect(noPerkState.equippedPerks).toEqual([null, null]);
   });
 });

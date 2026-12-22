@@ -141,6 +141,7 @@ export function CwBoosterShopView({
   const [guideOpen, setGuideOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
+  const [showMarketChart, setShowMarketChart] = useState(false);
 
   const ownedQtyMap = useMemo(() => {
     const m = new Map<number, number>();
@@ -493,8 +494,36 @@ export function CwBoosterShopView({
         </section>
       )}
 
-      {/* Full-Width Bitcoin-Style Live Zeni Booster Market Chart */}
-      <CwZeniMarketChart zeniIndex={zeniIndex} quotes={quotes} />
+      {/* Collapsible Live Zeni Booster Market Chart (keeps the Booster Showcase front & center!) */}
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            cwAudio.playClick();
+            setShowMarketChart((v) => !v);
+          }}
+          className="cw-panel-card flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:border-amber-400/50"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="cw-badge-gold px-2 py-0.5 text-[10px] uppercase">
+              {t("shopMarketToggleBadge")}
+            </span>
+            <span className="text-xs font-black text-white">
+              {t("shopMarketIndexSummary", {
+                value: zeniIndex.currentIndex.toLocaleString(locale),
+                pct:
+                  zeniIndex.change24hPct > 0
+                    ? `+${zeniIndex.change24hPct}`
+                    : `${zeniIndex.change24hPct}`,
+              })}
+            </span>
+          </div>
+          <span className="text-[11px] font-black text-sky-300">
+            {showMarketChart ? t("shopMarketHideBtn") : t("shopMarketShowBtn")}
+          </span>
+        </button>
+        {showMarketChart && <CwZeniMarketChart zeniIndex={zeniIndex} quotes={quotes} />}
+      </div>
 
       {/* Sealed Packs Inventory Banner */}
       {authenticated && ownedSealedList.length > 0 && (
@@ -650,23 +679,29 @@ export function CwBoosterShopView({
                       </span>
                     </div>
 
-                    {/* Drop Rates Summary */}
-                    <div className="space-y-1 rounded-xl border border-white/10 bg-slate-950/65 p-2 text-[10px]">
+                    {/* Drop Rates Visual Bar + Summary */}
+                    <div className="space-y-1.5 rounded-xl border border-white/10 bg-slate-950/75 p-2.5 text-[10px]">
                       <div className="font-black uppercase text-slate-300">
                         {t("dropRatesStandard", { count: packSize })}
                       </div>
+                      <div className="cw-gacha-odds-bar" aria-hidden="true">
+                        <div style={{ width: `${rates.normal}%`, backgroundColor: "#a6a3cf" }} />
+                        <div style={{ width: `${rates.rare}%`, backgroundColor: "#e5a076" }} />
+                        <div style={{ width: `${rates.superRare}%`, backgroundColor: "#9ee8ff" }} />
+                        <div style={{ width: `${rates.legendary}%`, backgroundColor: "#f2d63a" }} />
+                      </div>
                       <div className="grid grid-cols-4 gap-1 text-center font-bold">
-                        <span className="rounded bg-slate-800 py-0.5 text-[#a6a3cf]">{`${rates.normal}%`}</span>
-                        <span className="rounded bg-slate-800 py-0.5 text-[#e5a076]">{`${rates.rare}%`}</span>
-                        <span className="rounded bg-slate-800 py-0.5 text-[#9ee8ff]">{`${rates.superRare}%`}</span>
-                        <span className="rounded bg-slate-800 py-0.5 text-[#f2d63a]">{`${rates.legendary}%`}</span>
+                        <span className="rounded bg-slate-800/90 py-0.5 text-[#a6a3cf]">{`${rates.normal}%`}</span>
+                        <span className="rounded bg-slate-800/90 py-0.5 text-[#e5a076]">{`${rates.rare}%`}</span>
+                        <span className="rounded bg-slate-800/90 py-0.5 text-[#9ee8ff]">{`${rates.superRare}%`}</span>
+                        <span className="rounded bg-amber-500/20 py-0.5 text-[#f2d63a]">{`${rates.legendary}%`}</span>
                       </div>
                       {guar && packSize >= 5 && (
                         <div className="grid grid-cols-4 gap-1 pt-0.5 text-center font-bold">
-                          <span className="rounded bg-slate-800/70 py-0.5 text-slate-500">{`${guar.normal}%`}</span>
-                          <span className="rounded bg-slate-800 py-0.5 text-[#e5a076]">{`${guar.rare}%`}</span>
-                          <span className="rounded bg-slate-800 py-0.5 text-[#9ee8ff]">{`${guar.superRare}%`}</span>
-                          <span className="rounded bg-slate-800 py-0.5 text-[#f2d63a]">{`${guar.legendary}%`}</span>
+                          <span className="rounded bg-slate-800/60 py-0.5 text-slate-500">{`${guar.normal}%`}</span>
+                          <span className="rounded bg-slate-800/90 py-0.5 text-[#e5a076]">{`${guar.rare}%`}</span>
+                          <span className="rounded bg-slate-800/90 py-0.5 text-[#9ee8ff]">{`${guar.superRare}%`}</span>
+                          <span className="rounded bg-amber-500/25 py-0.5 text-[#f2d63a]">{`${guar.legendary}%`}</span>
                         </div>
                       )}
                     </div>
@@ -709,7 +744,7 @@ export function CwBoosterShopView({
             {vaultedQuotes.map((q) => (
               <div
                 key={`vault-${q.id}`}
-                className="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-900/70 p-3 opacity-80"
+                className="cw-shop-vault-card flex items-center gap-3 p-3 opacity-85"
               >
                 <IllustratedPackThumb
                   pack={q.definition}

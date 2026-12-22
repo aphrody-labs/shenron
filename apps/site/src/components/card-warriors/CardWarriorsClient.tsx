@@ -9,6 +9,7 @@ import {
   computeCardWarriorsAchievements,
   type AchievementCategory,
 } from "@/lib/card-warriors/achievements";
+import { PERK_BY_ACHIEVEMENT_ID } from "@/lib/card-warriors/perks";
 import { cwAudio } from "@/lib/card-warriors/audio";
 import {
   AI_CAMPAIGN_LEVELS,
@@ -422,6 +423,15 @@ export function CardWarriorsClient() {
     () => achievements.filter((a) => a.unlocked).length,
     [achievements],
   );
+  const unlockedPerkIds = useMemo(() => {
+    const out = new Set<string>();
+    for (const a of achievements) {
+      if (!a.unlocked) continue;
+      const perk = PERK_BY_ACHIEVEMENT_ID.get(a.id);
+      if (perk) out.add(perk.id);
+    }
+    return out;
+  }, [achievements]);
   const filteredAchievements = useMemo(
     () =>
       achCategory === "all" ? achievements : achievements.filter((a) => a.category === achCategory),
@@ -495,6 +505,10 @@ export function CardWarriorsClient() {
       p0StartingHp: levelDef.playerStartingHp ?? levelDef.startingHp,
       p1StartingHp: levelDef.startingHp,
       p0BonusEnergy: levelDef.playerBonusEnergy ?? 0,
+      p0Perk:
+        activeDeck && !levelDef.isTutorial
+          ? { perkId: activeDeck.perkId ?? null, perkCardId: activeDeck.perkCardId ?? null }
+          : undefined,
       p0: {
         userId: profile?.userId ?? "guest",
         discordId: profile?.discordId ?? null,
@@ -550,6 +564,9 @@ export function CardWarriorsClient() {
       p0StartingHp: Math.min(30000, tier.startingHp),
       p1StartingHp: tier.startingHp,
       p1BonusEnergy: tier.bonusEnergyStart,
+      p0Perk: activeDeck
+        ? { perkId: activeDeck.perkId ?? null, perkCardId: activeDeck.perkCardId ?? null }
+        : undefined,
       p0: {
         userId: profile?.userId ?? "guest",
         discordId: profile?.discordId ?? null,
@@ -1388,6 +1405,7 @@ export function CardWarriorsClient() {
               decks={state?.decks ?? []}
               customCards={state?.customCards ?? []}
               circulation={state?.circulation ?? {}}
+              unlockedPerkIds={unlockedPerkIds}
               onRefresh={refreshState}
               onNotify={notify}
               onGoToShop={() => setTab("shop")}
@@ -1538,6 +1556,13 @@ export function CardWarriorsClient() {
                             style={{ width: `${pct}%` }}
                           />
                         </div>
+                        {PERK_BY_ACHIEVEMENT_ID.has(badge.id) && (
+                          <div className="mt-2 rounded-lg border border-fuchsia-400/45 bg-fuchsia-950/35 px-2 py-1 text-[10px] font-bold text-fuchsia-200">
+                            {t("achievements.unlocksPerkTag", {
+                              perk: t(`perks.${PERK_BY_ACHIEVEMENT_ID.get(badge.id)!.id}.title`),
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

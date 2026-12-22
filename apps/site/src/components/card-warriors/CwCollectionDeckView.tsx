@@ -25,6 +25,7 @@ import {
   type DeckArchetype,
 } from "@/lib/card-warriors/catalog";
 import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extras";
+import { DECK_PERKS, PERK_BY_ID } from "@/lib/card-warriors/perks";
 import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
 import type { CardPriceStats, CwCard, CwDeck, OwnedCardRecord } from "@/lib/card-warriors/types";
 import { CwCardQuickInspect } from "./CwCardQuickInspect";
@@ -40,6 +41,7 @@ interface CwCollectionDeckViewProps {
   decks: CwDeck[];
   customCards?: CwCard[];
   circulation: Record<number, { ownerCount: number; totalCopies: number }>;
+  unlockedPerkIds?: Set<string>;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
   onGoToShop?: () => void;
@@ -63,6 +65,7 @@ export function CwCollectionDeckView({
   decks,
   customCards = [],
   circulation,
+  unlockedPerkIds,
   onRefresh,
   onNotify,
   onGoToShop,
@@ -100,6 +103,8 @@ export function CwCollectionDeckView({
   const [mainCards, setMainCards] = useState<number[]>(activeInitial?.mainCards ?? []);
   const [spCards, setSpCards] = useState<number[]>(activeInitial?.spCards ?? []);
   const [sleeve, setSleeve] = useState<string>(activeInitial?.sleeve ?? "0000");
+  const [perkId, setPerkId] = useState<string>(activeInitial?.perkId ?? "");
+  const [perkCardId, setPerkCardId] = useState<number>(activeInitial?.perkCardId ?? 0);
   const [savingDeck, setSavingDeck] = useState(false);
 
   const ownedMap = useMemo(() => {
@@ -229,6 +234,8 @@ export function CwCollectionDeckView({
     setMainCards([...deck.mainCards]);
     setSpCards([...deck.spCards]);
     setSleeve(deck.sleeve || "0000");
+    setPerkId(deck.perkId ?? "");
+    setPerkCardId(deck.perkCardId ?? 0);
     setSubMode("deckbuilder");
   };
 
@@ -239,6 +246,8 @@ export function CwCollectionDeckView({
     setMainCards([]);
     setSpCards([]);
     setSleeve("0000");
+    setPerkId("");
+    setPerkCardId(0);
     setSubMode("deckbuilder");
   };
 
@@ -340,12 +349,24 @@ export function CwCollectionDeckView({
           mainCards,
           spCards,
           sleeve,
+          perkId: perkId || null,
+          perkCardId:
+            perkId && PERK_BY_ID.get(perkId)?.requiresChosenCard && perkCardId > 0
+              ? perkCardId
+              : null,
           setActive,
         }),
       });
       const data = (await res.json()) as { ok: boolean; deck?: CwDeck; error?: string };
       if (!data.ok) {
-        onNotify(t("errDeckSaveFailed"), true);
+        onNotify(
+          data.error === "perk_locked"
+            ? t("perkErrLocked")
+            : data.error === "perk_card_not_in_deck"
+              ? t("perkErrPickCard")
+              : t("errDeckSaveFailed"),
+          true,
+        );
         return;
       }
       cwAudio.playHealBuff();
@@ -370,6 +391,8 @@ export function CwCollectionDeckView({
           mainCards: deck.mainCards,
           spCards: deck.spCards,
           sleeve: deck.sleeve,
+          perkId: deck.perkId ?? null,
+          perkCardId: deck.perkCardId ?? null,
           setActive: true,
         }),
       });
@@ -1502,6 +1525,69 @@ export function CwCollectionDeckView({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Equipped Achievement Deck Perk (Strictly 1 max per deck) */}
+              <div className="space-y-1.5 rounded-xl border border-fuchsia-400/35 bg-fuchsia-950/20 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-fuchsia-200">
+                    {t("perkSelectorTitle")}
+                  </span>
+                  <span className="rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
+                    {t("perkOneMaxBadge")}
+                  </span>
+                </div>
+                <select
+                  value={perkId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setPerkId(nextId);
+                    if (
+                      nextId &&
+                      PERK_BY_ID.get(nextId)?.requiresChosenCard &&
+                      (!perkCardId || !mainCards.includes(perkCardId))
+                    ) {
+                      setPerkCardId(mainCards[0] ?? 0);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                >
+                  <option value="">{t("perkNoneOption")}</option>
+                  {DECK_PERKS.map((p) => {
+                    const isUnlocked = unlockedPerkIds ? unlockedPerkIds.has(p.id) : false;
+                    return (
+                      <option key={p.id} value={p.id} disabled={!isUnlocked}>
+                        {`${t(`achievements.tiers.${p.tier}`)} — ${t(`perks.${p.id}.title`)}${isUnlocked ? "" : ` (${t("perkLockedTag")})`}`}
+                      </option>
+                    );
+                  })}
+                </select>
+                {perkId && PERK_BY_ID.has(perkId) && (
+                  <p className="text-[10px] font-semibold text-fuchsia-100/90">
+                    {t(`perks.${perkId}.desc`)}
+                  </p>
+                )}
+                {perkId && PERK_BY_ID.get(perkId)?.requiresChosenCard && (
+                  <label className="block text-[10px] font-bold text-amber-200">
+                    {t("perkChooseCardLabel")}
+                    <select
+                      value={perkCardId}
+                      onChange={(e) => setPerkCardId(Number(e.target.value))}
+                      className="mt-1 w-full rounded-lg border border-amber-400/40 bg-slate-950 px-2 py-1 text-[11px] text-white"
+                    >
+                      <option value={0}>{t("perkChooseCardPlaceholder")}</option>
+                      {[...new Set(mainCards)].map((cid) => {
+                        const cObj = CARD_BY_ID.get(cid);
+                        if (!cObj) return null;
+                        return (
+                          <option key={cid} value={cid}>
+                            {`${translateCardName(cObj.name, locale)} (#${cid})`}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                )}
               </div>
 
               <div className="space-y-1.5 pt-1">

@@ -34,6 +34,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     mainCards?: number[];
     spCards?: number[];
     sleeve?: string;
+    perkId?: string | null;
+    perkCardId?: number | null;
     setActive?: boolean;
   };
 
@@ -45,6 +47,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     mainCards: Array.isArray(body.mainCards) ? body.mainCards.map(Number) : [],
     spCards: Array.isArray(body.spCards) ? body.spCards.map(Number) : [],
     sleeve: typeof body.sleeve === "string" ? body.sleeve : "0000",
+    perkId: body.perkId ?? null,
+    perkCardId:
+      body.perkCardId !== null && body.perkCardId !== undefined ? Number(body.perkCardId) : null,
     setActive: typeof body.setActive === "boolean" ? body.setActive : undefined,
   });
 

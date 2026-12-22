@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { CARD_BY_ID, CARD_LIST } from "./catalog";
+import { PERK_BY_ID } from "./perks";
 import type {
   BattleAction,
   BattleEvent,
@@ -234,8 +235,11 @@ export function createBattleState(params: {
     drawPerTurn?: 1 | 2;
     banSpDeck?: boolean;
     banEvents?: boolean;
+    banPerks?: boolean;
     maxRarity?: 0 | 2 | 3 | 4;
   };
+  p0Perk?: { perkId?: string | null; perkCardId?: number | null };
+  p1Perk?: { perkId?: string | null; perkCardId?: number | null };
   p0: {
     userId: string;
     discordId?: string | null;
@@ -264,6 +268,8 @@ export function createBattleState(params: {
     winner: null,
     winReason: null,
     roomRules: params.roomRules,
+    equippedPerks: [null, null],
+    firstGuardHpBonus: [0, 0],
     players: [
       createPlayer({
         ...params.p0,
@@ -282,6 +288,64 @@ export function createBattleState(params: {
     nextEventSeq: 1,
     nextInstanceSeq: 1,
   };
+
+  if (!params.roomRules?.banPerks) {
+    for (const [seat, perkInput] of [
+      [0, params.p0Perk],
+      [1, params.p1Perk],
+    ] as const) {
+      const pid = perkInput?.perkId;
+      if (!pid) continue;
+      const perk = PERK_BY_ID.get(pid);
+      if (!perk) continue;
+      const pl = state.players[seat];
+      state.equippedPerks![seat] = perk.id;
+      if (perk.bonusHp) {
+        pl.maxHp += perk.bonusHp;
+        pl.hp += perk.bonusHp;
+      }
+      if (perk.bonusEnergy) {
+        pl.maxEnergy = Math.min(MAX_ENERGY_CAP, pl.maxEnergy + perk.bonusEnergy);
+        pl.energy = pl.maxEnergy;
+      }
+      if (perk.bonusBank) {
+        pl.bankEnergy = Math.min(MAX_BANK_ENERGY, pl.bankEnergy + perk.bonusBank);
+      }
+      if (perk.bonusSymbols) {
+        for (const sym of SYMBOL_KEYS) {
+          const add = perk.bonusSymbols[sym] ?? 0;
+          if (add > 0) pl.symbols[sym] += add;
+        }
+      }
+      if (perk.firstGuardHpBonus) {
+        state.firstGuardHpBonus![seat] = perk.firstGuardHpBonus;
+      }
+      if (perk.requiresChosenCard && perkInput?.perkCardId) {
+        const wantId = perkInput.perkCardId;
+        if (!pl.hand.includes(wantId)) {
+          const idxInDeck = pl.deck.indexOf(wantId);
+          if (idxInDeck !== -1) {
+            pl.deck.splice(idxInDeck, 1);
+            if (pl.hand.length >= MAX_HAND_SIZE && pl.hand.length > 0) {
+              const swapped = pl.hand.pop()!;
+              pl.deck.push(swapped);
+            }
+            pl.hand.unshift(wantId);
+          }
+        }
+      }
+      if (perk.bonusOpeningDraw && perk.bonusOpeningDraw > 0) {
+        drawCards(state, seat, perk.bonusOpeningDraw);
+      }
+      pushEvent(state, {
+        kind: "effect",
+        vfx: "buff_power",
+        actor: seat,
+        summary: `Perk: ${perk.id}`,
+      });
+    }
+  }
+
   beginTurn(state, 0, true);
   return state;
 }
@@ -424,7 +488,11 @@ function spawnUnit(
   if (slotIndex === null) return null;
   const abilities = [...card.abilities];
   const atk = Math.max(0, card.attack ?? 1000);
-  const hp = Math.max(1000, card.hp ?? 1000);
+  let hp = Math.max(1000, card.hp ?? 1000);
+  if (abilities.includes("Guard") && (state.firstGuardHpBonus?.[playerIdx] ?? 0) > 0) {
+    hp += state.firstGuardHpBonus![playerIdx]!;
+    state.firstGuardHpBonus![playerIdx] = 0;
+  }
   const swift = abilities.includes("Swift");
   const unit: FieldUnit = {
     instanceId: `u_${state.nextInstanceSeq++}`,

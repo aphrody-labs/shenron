@@ -1888,6 +1888,8 @@ export const cardWarriorsDecks = pgTable(
     mainCards: jsonb("main_cards").$type<number[]>().notNull().default([]),
     spCards: jsonb("sp_cards").$type<number[]>().notNull().default([]),
     sleeve: text("sleeve").notNull().default("0000"),
+    perkId: text("perk_id"),
+    perkCardId: integer("perk_card_id"),
     isActive: boolean("is_active").notNull().default(false),
     createdAt: timestamp("created_at", { precision: 3, mode: "date" })
       .notNull()

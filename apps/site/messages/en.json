@@ -17765,7 +17765,8 @@
         "economy": "Economy",
         "decks": "Decks",
         "pvp": "PvP"
-      }
+      },
+      "unlocksPerkTag": "Perk: {perk}"
     },
     "profileCardZoomHint": "Click to inspect",
     "scouterEnemyTag": "Opponent",
@@ -18507,6 +18508,106 @@
     "roomBanEventsBadge": "No Events",
     "roomPrivateOnlyLabel": "Private room (code only)",
     "errEventsBannedInRoom": "This room bans Event cards. Pick a character-only deck.",
-    "errRarityCapExceeded": "Your deck exceeds this room's maximum allowed rarity."
+    "errRarityCapExceeded": "Your deck exceeds this room's maximum allowed rarity.",
+    "roomBanPerksLabel": "No Deck Perks",
+    "shopMarketToggleBadge": "Live market",
+    "shopMarketIndexSummary": "Zeni Index {value} ({pct}%)",
+    "shopMarketShowBtn": "Show chart",
+    "shopMarketHideBtn": "Hide chart",
+    "perkSelectorTitle": "Team Perk",
+    "perkOneMaxBadge": "1 max / deck",
+    "perkNoneOption": "No perk equipped",
+    "perkLockedTag": "locked",
+    "perkChooseCardLabel": "Guaranteed opening card:",
+    "perkChooseCardPlaceholder": "Pick a card from this deck…",
+    "perkErrLocked": "This perk is still locked: unlock its achievement first.",
+    "perkErrPickCard": "Choose a card currently inside your deck for this perk.",
+    "perks": {
+      "hp_1500": {
+        "title": "Turtle Vitality (+1,500 HP)",
+        "desc": "Start duels with +1,500 leader HP."
+      },
+      "bank_1": {
+        "title": "Ki Reserve (+1 Bank)",
+        "desc": "Start duels with 1 Bank energy."
+      },
+      "guard_hp_1000": {
+        "title": "Shield Wall (+1,000 Guard HP)",
+        "desc": "Your first Guard unit gains +1,000 HP."
+      },
+      "hp_3000": {
+        "title": "Saiyan Endurance (+3,000 HP)",
+        "desc": "Start duels with +3,000 leader HP."
+      },
+      "bank_2": {
+        "title": "Accumulator (+2 Bank)",
+        "desc": "Start duels with 2 Bank energy."
+      },
+      "draw_plus_1": {
+        "title": "Tactical Hand (+1 card)",
+        "desc": "Draw 1 extra card in your opening hand."
+      },
+      "symbol_duo_bp": {
+        "title": "Blue/Purple Resonance (+1/+1)",
+        "desc": "Start with +1 Blue and +1 Purple symbol."
+      },
+      "hp_5000": {
+        "title": "Golden Aura (+5,000 HP)",
+        "desc": "Start duels with +5,000 leader HP."
+      },
+      "energy_start_2": {
+        "title": "Fast Start (2 Energy)",
+        "desc": "Start Turn 1 with 2 Energy."
+      },
+      "opening_card": {
+        "title": "Master Draw (Chosen Card)",
+        "desc": "Guarantee your chosen deck card in your opening hand."
+      },
+      "energy_start_3": {
+        "title": "Ultimate Awakening (3 Energy)",
+        "desc": "Start Turn 1 with 3 Energy."
+      },
+      "supreme_tactician": {
+        "title": "Legendary Tactician",
+        "desc": "Chosen opening card, +2 Bank energy, and +2,000 HP."
+      },
+      "ultra_symbols": {
+        "title": "Ultra Instinct Harmony",
+        "desc": "+1 symbol of every color and +1 starting Energy."
+      }
+    },
+    "playerModal": {
+      "badge": "Player Profile",
+      "notFound": "Could not load this player profile.",
+      "cardsOwned": "Unique cards",
+      "totalCopies": "{count} copies",
+      "badges": "Achievements",
+      "campaignProgress": "AI Campaign",
+      "activePerk": "Active perk",
+      "noPerk": "No perk",
+      "searchCardsPlaceholder": "Search card or ID…",
+      "noCardsMatch": "No cards match this filter.",
+      "qtyBadge": "x{count}"
+    },
+    "adminPlayers": {
+      "tabLabel": "Players",
+      "listTitle": "Player Manager",
+      "searchPlaceholder": "Username or ID…",
+      "btnSearch": "Search",
+      "cardCountBadge": "{count} cards",
+      "selectPrompt": "Select a player on the left to manage Zeni, shards, boosters, and cards.",
+      "zeniTitle": "Zeni (grant / deduct)",
+      "shardsTitle": "Ki Shards",
+      "packTitle": "Sealed Boosters",
+      "cardTitle": "Cards (official & exclusive)",
+      "cardSearchPlaceholder": "Search card or ID…",
+      "btnGive": "Give",
+      "btnRemove": "Remove",
+      "ownedTitle": "Player Collection ({count} unique cards)",
+      "savedToast": "Updated inventory for {name}.",
+      "errInvalidDelta": "Enter a non-zero quantity.",
+      "errAction": "Admin action failed",
+      "ownedCardPill": "#{id} {name} ×{qty}"
+    }
   }
 }

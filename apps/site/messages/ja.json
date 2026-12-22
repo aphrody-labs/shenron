@@ -17765,7 +17765,8 @@
         "economy": "経済",
         "decks": "デッキ",
         "pvp": "PvP"
-      }
+      },
+      "unlocksPerkTag": "特典：{perk}"
     },
     "profileCardZoomHint": "クリックで拡大",
     "scouterEnemyTag": "対戦相手",
@@ -18507,6 +18508,106 @@
     "roomBanEventsBadge": "イベント禁止",
     "roomPrivateOnlyLabel": "非公開（コードのみ）",
     "errEventsBannedInRoom": "このルームではイベントカードは使用できません。",
-    "errRarityCapExceeded": "デッキがこのルームのレアリティ上限を超えています。"
+    "errRarityCapExceeded": "デッキがこのルームのレアリティ上限を超えています。",
+    "roomBanPerksLabel": "デッキ特典なし",
+    "shopMarketToggleBadge": "ライブ相場",
+    "shopMarketIndexSummary": "ゼニー指数 {value} ({pct}%)",
+    "shopMarketShowBtn": "チャート表示",
+    "shopMarketHideBtn": "チャート非表示",
+    "perkSelectorTitle": "デッキ特典",
+    "perkOneMaxBadge": "1デッキ1つ",
+    "perkNoneOption": "特典なし",
+    "perkLockedTag": "未解放",
+    "perkChooseCardLabel": "初手に確定するカード：",
+    "perkChooseCardPlaceholder": "デッキから1枚選択…",
+    "perkErrLocked": "この特典は未解放です。先に対応する実績を解除してください。",
+    "perkErrPickCard": "この特典にはデッキ内のカードを選んでください。",
+    "perks": {
+      "hp_1500": {
+        "title": "亀仙流の活力 (+1,500 HP)",
+        "desc": "開始時のリーダーHPが+1,500。"
+      },
+      "bank_1": {
+        "title": "気の蓄え (バンク+1)",
+        "desc": "開始時のバンクエナジーが+1。"
+      },
+      "guard_hp_1000": {
+        "title": "鉄壁ガード (+1,000 HP)",
+        "desc": "最初に出すガード持ちのHPが+1,000。"
+      },
+      "hp_3000": {
+        "title": "サイヤの耐久 (+3,000 HP)",
+        "desc": "開始時のリーダーHPが+3,000。"
+      },
+      "bank_2": {
+        "title": "エネルギー蓄積 (バンク+2)",
+        "desc": "開始時のバンクエナジーが+2。"
+      },
+      "draw_plus_1": {
+        "title": "戦術ドロー (初手+1枚)",
+        "desc": "開始時の手札が1枚増える。"
+      },
+      "symbol_duo_bp": {
+        "title": "青・紫共鳴 (+1/+1)",
+        "desc": "開始時に青と紫のシンボルを1つずつ獲得。"
+      },
+      "hp_5000": {
+        "title": "黄金のオーラ (+5,000 HP)",
+        "desc": "開始時のリーダーHPが+5,000。"
+      },
+      "energy_start_2": {
+        "title": "高速スタート (エナジー2)",
+        "desc": "1ターン目をエナジー2で開始。"
+      },
+      "opening_card": {
+        "title": "確定ドロー (指定カード)",
+        "desc": "デッキから選んだ1枚を初手に確定。"
+      },
+      "energy_start_3": {
+        "title": "究極覚醒 (エナジー3)",
+        "desc": "1ターン目をエナジー3で開始。"
+      },
+      "supreme_tactician": {
+        "title": "伝説の軍師",
+        "desc": "指定カード初手、バンク+2、HP+2,000。"
+      },
+      "ultra_symbols": {
+        "title": "身勝手の調和",
+        "desc": "全4色シンボル+1、開始エナジー+1。"
+      }
+    },
+    "playerModal": {
+      "badge": "プレイヤープロフィール",
+      "notFound": "プロフィールを読み込めませんでした。",
+      "cardsOwned": "所持種類",
+      "totalCopies": "合計{count}枚",
+      "badges": "実績",
+      "campaignProgress": "AIキャンペーン",
+      "activePerk": "装備中の特典",
+      "noPerk": "なし",
+      "searchCardsPlaceholder": "カード名またはIDで検索…",
+      "noCardsMatch": "該当するカードがありません。",
+      "qtyBadge": "x{count}"
+    },
+    "adminPlayers": {
+      "tabLabel": "プレイヤー管理",
+      "listTitle": "プレイヤー一覧",
+      "searchPlaceholder": "名前またはID…",
+      "btnSearch": "検索",
+      "cardCountBadge": "{count}種",
+      "selectPrompt": "左からプレイヤーを選択して所持品を管理。",
+      "zeniTitle": "ゼニー（付与／削除）",
+      "shardsTitle": "気のかけら",
+      "packTitle": "未開封ブースター",
+      "cardTitle": "カード（公式・限定）",
+      "cardSearchPlaceholder": "カード名またはID…",
+      "btnGive": "付与",
+      "btnRemove": "削除",
+      "ownedTitle": "所持コレクション（{count}種）",
+      "savedToast": "{name} の所持品を更新しました。",
+      "errInvalidDelta": "0以外の数値を入力してください。",
+      "errAction": "管理操作に失敗しました",
+      "ownedCardPill": "#{id} {name} ×{qty}"
+    }
   }
 }
