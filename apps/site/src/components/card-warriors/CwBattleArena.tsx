@@ -629,7 +629,7 @@ export function CwBattleArena({
                 onDragLeave={() => setOverTarget(null)}
                 onDrop={handleDropOnEnemyLeader}
                 disabled={!activeAttacker && !isDraggingDeployable}
-                className={`flex items-center gap-2 rounded-full border-2 px-2.5 py-1 transition ${
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-2.5 py-1 transition disabled:cursor-default disabled:opacity-100 ${
                   overTarget === "enemy-leader"
                     ? "cw-drop-zone-over"
                     : activeAttacker && !oppHasGuard && isMyTurn
@@ -637,7 +637,7 @@ export function CwBattleArena({
                       : "border-white/30 bg-slate-950/65"
                 }`}
               >
-                <div className="cw-hp-hex cw-hp-hex-enemy px-3.5 py-0.5 text-sm">{opp.hp}</div>
+                <div className="cw-hp-hex cw-hp-hex-enemy shrink-0 px-4 py-0.5 text-sm">{opp.hp}</div>
                 {oppHasGuard && (
                   <span className="rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
                     {t("kwShort.guard")}
