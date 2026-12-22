@@ -17123,6 +17123,22 @@
       "sp_legends": {
         "name": "Pack Légendes SP",
         "desc": "5 cartes exclusivement Spéciales (SP) pour sublimer ton Deck SP."
+      },
+      "saiyan_blood": {
+        "name": "Booster Sang Saiyan",
+        "desc": "Focus exclusif Goku, Vegeta, Gohan, Gotenks, Vegetto & Saiyans avec taux SR/Légendaire boostés."
+      },
+      "villains_chaos": {
+        "name": "Booster Forces du Mal",
+        "desc": "Focus Freezer, Cell, Majin Buu, Cyborgs et Commando Ginyu avec taux SR/Légendaire boostés."
+      },
+      "event_tactics": {
+        "name": "Booster Tactique & Événements",
+        "desc": "100% cartes Événement stratégiques pour muscler la pioche, le soin et les combos de ton deck."
+      },
+      "god_pack": {
+        "name": "God Pack — Ultra Instinct",
+        "desc": "Booster d'élite légendaire : 100% Super Rare (3★) et Légendaire (4★) garanties à chaque tirage !"
       }
     },
     "tabPublicMarket": "Marché Public ({count})",
@@ -17510,6 +17526,13 @@
           "desc": "Vaincs Goku EoGT, le niveau d'IA ultime en Entraînement Libre."
         }
       }
-    }
+    },
+    "profileCardZoomHint": "Cliquer pour agrandir",
+    "scouterEnemyTag": "Adversaire",
+    "scouterPlayerTag": "Joueur",
+    "btcRange36h": "36H",
+    "marketPickCardHint": "Choisis une carte à vendre ({count} disponibles dans ta collection) :",
+    "marketNoSellableCards": "Aucune carte correspondante disponible.",
+    "errMarketSelectCard": "Sélectionne d'abord une carte à mettre en vente."
   }
 }

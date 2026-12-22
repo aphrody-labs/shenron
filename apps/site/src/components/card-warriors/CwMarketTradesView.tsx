@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { CARD_BY_ID, CARD_LIST } from "@/lib/card-warriors/catalog";
+import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { cwAudio } from "@/lib/card-warriors/audio";
+import { CARD_BY_ID, CARD_LIST, rarityMeta } from "@/lib/card-warriors/catalog";
 import { PACK_DEFINITIONS } from "@/lib/card-warriors/packs";
-import type { MarketListing, OwnedCardRecord, PackId, TradeOffer } from "@/lib/card-warriors/types";
+import { translateCardName } from "@/lib/card-warriors/translate-fr";
+import type {
+  CwCard,
+  MarketListing,
+  OwnedCardRecord,
+  PackId,
+  TradeOffer,
+} from "@/lib/card-warriors/types";
 import { CwCardVisual } from "./CwCardVisual";
 
 interface KnownMember {
@@ -28,6 +36,103 @@ interface CwMarketTradesViewProps {
   onNotify: (msg: string, isError?: boolean) => void;
 }
 
+function VisualCardPicker({
+  cards,
+  selectedCardId,
+  qtyById,
+  searchPlaceholder,
+  emptyLabel,
+  onSelect,
+}: {
+  cards: CwCard[];
+  selectedCardId: number;
+  qtyById?: Map<number, number>;
+  searchPlaceholder: string;
+  emptyLabel: string;
+  onSelect: (cardId: number) => void;
+}) {
+  const t = useTranslations("cardWarriors");
+  const locale = useLocale();
+  const [query, setQuery] = useState("");
+  const [rarity, setRarity] = useState("all");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return cards
+      .filter((c) => {
+        if (rarity !== "all" && String(c.rarity) !== rarity) return false;
+        if (q) {
+          const fr = translateCardName(c.name, locale);
+          if (!`${c.name} ${fr} ${c.set}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      })
+      .slice(0, 60);
+  }, [cards, query, rarity, locale]);
+
+  return (
+    <div className="space-y-2 rounded-xl border border-white/15 bg-slate-950/90 p-2.5">
+      <div className="flex gap-1.5">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={searchPlaceholder}
+          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-400"
+        />
+        <select
+          value={rarity}
+          onChange={(e) => setRarity(e.target.value)}
+          className="rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
+        >
+          <option value="all">{t("filterAllRarities")}</option>
+          <option value="4">{t("rarity.4")}</option>
+          <option value="3">{t("rarity.3")}</option>
+          <option value="2">{t("rarity.2")}</option>
+          <option value="1">{t("rarity.1")}</option>
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="py-4 text-center text-xs text-slate-400">{emptyLabel}</p>
+      ) : (
+        <div className="grid max-h-56 grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-4">
+          {filtered.map((card) => {
+            const isSel = selectedCardId === card.id;
+            const availQty = qtyById?.get(card.id);
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => {
+                  cwAudio.playCard();
+                  onSelect(isSel ? 0 : card.id);
+                }}
+                className={`flex flex-col items-center rounded-lg border p-1 transition ${
+                  isSel
+                    ? "border-amber-400 bg-amber-400/20 ring-2 ring-amber-400/70"
+                    : "border-white/10 bg-slate-900/75 hover:border-amber-400/50"
+                }`}
+              >
+                <CwCardVisual
+                  card={card}
+                  size="xs"
+                  badgeText={
+                    typeof availQty === "number" ? t("qtyBadge", { count: availQty }) : null
+                  }
+                />
+                <span className="mt-1 w-full truncate text-center text-[9px] font-bold text-slate-100">
+                  {translateCardName(card.name, locale)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CwMarketTradesView({
   authenticated,
   myUserId,
@@ -40,15 +145,16 @@ export function CwMarketTradesView({
   onNotify,
 }: CwMarketTradesViewProps) {
   const t = useTranslations("cardWarriors");
+  const locale = useLocale();
   const [tab, setTab] = useState<"market" | "trades">("market");
   const [busy, setBusy] = useState(false);
 
   // Market sell form
   const [sellKind, setSellKind] = useState<"card" | "pack">("card");
-  const [sellCardId, setSellCardId] = useState<number>(inventory[0]?.cardId ?? CARD_LIST[0]!.id);
+  const [sellCardId, setSellCardId] = useState<number>(inventory[0]?.cardId ?? 0);
   const [sellPackId, setSellPackId] = useState<PackId>("standard");
   const [sellQty, setSellQty] = useState<number>(1);
-  const [sellPrice, setSellPrice] = useState<number>(150);
+  const [sellPrice, setSellPrice] = useState<number>(15_000);
 
   // Direct Trade form
   const [recipientId, setRecipientId] = useState<string>(members[0]?.userId ?? "");
@@ -60,15 +166,49 @@ export function CwMarketTradesView({
   const [reqZeni, setReqZeni] = useState<number>(0);
   const [tradeNote, setTradeNote] = useState<string>("");
 
-  const availableCards = inventory.filter((c) => c.quantity - c.lockedQuantity > 0);
+  const availableCards = useMemo(
+    () => inventory.filter((c) => c.quantity - c.lockedQuantity > 0),
+    [inventory],
+  );
+  const availableCardQtyMap = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const r of availableCards) m.set(r.cardId, r.quantity - r.lockedQuantity);
+    return m;
+  }, [availableCards]);
+
+  const availableCardObjects = useMemo(
+    () =>
+      availableCards
+        .map((r) => CARD_BY_ID.get(r.cardId))
+        .filter((c): c is CwCard => Boolean(c))
+        .toSorted((a, b) => b.rarity - a.rarity || a.cost - b.cost),
+    [availableCards],
+  );
+
+  const allCatalogSorted = useMemo(
+    () =>
+      CARD_LIST.filter((c) => c.type !== "Support").toSorted(
+        (a, b) => b.rarity - a.rarity || a.cost - b.cost,
+      ),
+    [],
+  );
+
   const availablePacks = PACK_DEFINITIONS.filter((p) => {
     const e = sealedPacks[p.id];
     return e && e.quantity - e.lockedQuantity > 0;
   });
 
+  const selectedSellCard = sellCardId > 0 ? (CARD_BY_ID.get(sellCardId) ?? null) : null;
+  const selectedOfferCard = offerCardId > 0 ? (CARD_BY_ID.get(offerCardId) ?? null) : null;
+  const selectedReqCard = reqCardId > 0 ? (CARD_BY_ID.get(reqCardId) ?? null) : null;
+
   const handleCreateListing = async () => {
     if (!authenticated) {
       onNotify(t("errSignInRequired"), true);
+      return;
+    }
+    if (sellKind === "card" && sellCardId <= 0) {
+      onNotify(t("errMarketSelectCard"), true);
       return;
     }
     setBusy(true);
@@ -90,6 +230,7 @@ export function CwMarketTradesView({
         onNotify(t("errMarketListFailed"), true);
         return;
       }
+      cwAudio.playHealBuff();
       onNotify(t("marketListedSuccess"));
       await onRefresh();
     } finally {
@@ -119,6 +260,8 @@ export function CwMarketTradesView({
         );
         return;
       }
+      if (action === "buy") cwAudio.playLegendaryPull();
+      else cwAudio.playClick();
       onNotify(action === "buy" ? t("marketBoughtSuccess") : t("marketCancelledSuccess"));
       await onRefresh();
     } finally {
@@ -157,6 +300,7 @@ export function CwMarketTradesView({
         onNotify(t("errTradeFailed"), true);
         return;
       }
+      cwAudio.playHealBuff();
       onNotify(t("tradeSentSuccess"));
       setTradeNote("");
       await onRefresh();
@@ -178,6 +322,8 @@ export function CwMarketTradesView({
         onNotify(t("errTradeFailed"), true);
         return;
       }
+      if (action === "accept") cwAudio.playLegendaryPull();
+      else cwAudio.playClick();
       onNotify(t("tradeUpdatedSuccess"));
       await onRefresh();
     } finally {
@@ -188,84 +334,99 @@ export function CwMarketTradesView({
   return (
     <div className="space-y-4">
       {/* Sub-tabs */}
-      <div className="flex gap-2 rounded-xl border border-white/15 bg-slate-900/85 p-3">
+      <div className="cw-panel-card flex flex-wrap gap-2 p-3">
         <button
           type="button"
-          onClick={() => setTab("market")}
-          className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
-            tab === "market"
-              ? "bg-amber-400 text-slate-950"
-              : "bg-white/10 text-slate-200 hover:bg-white/20"
-          }`}
+          onClick={() => {
+            cwAudio.playClick();
+            setTab("market");
+          }}
+          className={`px-4 py-2 text-xs ${tab === "market" ? "cw-btn-gold" : "cw-btn-ghost"}`}
         >
           {t("tabPublicMarket", { count: listings.length })}
         </button>
         <button
           type="button"
-          onClick={() => setTab("trades")}
-          className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
-            tab === "trades"
-              ? "bg-amber-400 text-slate-950"
-              : "bg-white/10 text-slate-200 hover:bg-white/20"
-          }`}
+          onClick={() => {
+            cwAudio.playClick();
+            setTab("trades");
+          }}
+          className={`px-4 py-2 text-xs ${tab === "trades" ? "cw-btn-sky" : "cw-btn-ghost"}`}
         >
           {t("tabDirectTrades", { count: trades.filter((tr) => tr.status === "pending").length })}
         </button>
       </div>
 
       {tab === "market" ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
-          {/* Sell Form */}
-          <div className="space-y-3 rounded-2xl border border-amber-400/40 bg-slate-900/90 p-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[410px_1fr]">
+          {/* Sell Form with Visual Card Gallery */}
+          <div className="cw-panel-accent space-y-3 p-4">
             <h3 className="cw-comic-title text-xl text-amber-300">{t("marketSellTitle")}</h3>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setSellKind("card")}
-                className={`rounded-lg py-1.5 text-xs font-black uppercase ${
-                  sellKind === "card" ? "bg-amber-400 text-slate-950" : "bg-white/10 text-slate-300"
-                }`}
+                onClick={() => {
+                  cwAudio.playClick();
+                  setSellKind("card");
+                }}
+                className={`py-1.5 text-xs ${sellKind === "card" ? "cw-btn-gold" : "cw-btn-ghost"}`}
               >
                 {t("kindCard")}
               </button>
               <button
                 type="button"
-                onClick={() => setSellKind("pack")}
-                className={`rounded-lg py-1.5 text-xs font-black uppercase ${
-                  sellKind === "pack" ? "bg-amber-400 text-slate-950" : "bg-white/10 text-slate-300"
-                }`}
+                onClick={() => {
+                  cwAudio.playClick();
+                  setSellKind("pack");
+                }}
+                className={`py-1.5 text-xs ${sellKind === "pack" ? "cw-btn-gold" : "cw-btn-ghost"}`}
               >
                 {t("kindPack")}
               </button>
             </div>
 
             {sellKind === "card" ? (
-              <select
-                value={sellCardId}
-                onChange={(e) => setSellCardId(Number(e.target.value))}
-                className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-              >
-                {availableCards.map((rec) => {
-                  const c = CARD_BY_ID.get(rec.cardId);
-                  if (!c) return null;
-                  return (
-                    <option key={rec.cardId} value={rec.cardId}>
-                      {`${c.name} (${rec.quantity - rec.lockedQuantity})`}
-                    </option>
-                  );
-                })}
-              </select>
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold text-slate-300">
+                  {t("marketPickCardHint", { count: availableCardObjects.length })}
+                </div>
+                <VisualCardPicker
+                  cards={authenticated ? availableCardObjects : allCatalogSorted}
+                  selectedCardId={sellCardId}
+                  qtyById={authenticated ? availableCardQtyMap : undefined}
+                  searchPlaceholder={t("searchCardPlaceholder")}
+                  emptyLabel={t("marketNoSellableCards")}
+                  onSelect={(cid) => setSellCardId(cid)}
+                />
+                {selectedSellCard && (
+                  <div className="flex items-center gap-3 rounded-xl border border-amber-400/50 bg-amber-950/35 p-2.5">
+                    <CwCardVisual card={selectedSellCard} size="xs" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-black text-amber-200">
+                        {translateCardName(selectedSellCard.name, locale)}
+                      </div>
+                      <div className="mt-0.5 text-[10px] font-bold text-slate-300">
+                        {`${t(`rarity.${selectedSellCard.rarity}`)} · ${selectedSellCard.set}`}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <select
                 value={sellPackId}
                 onChange={(e) => setSellPackId(e.target.value as PackId)}
                 className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
               >
-                {availablePacks.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {`${t(`packs.${p.id}.name`)} (${(sealedPacks[p.id]?.quantity ?? 0) - (sealedPacks[p.id]?.lockedQuantity ?? 0)})`}
-                  </option>
-                ))}
+                {availablePacks.length === 0 ? (
+                  <option value="">{t("noPackOption")}</option>
+                ) : (
+                  availablePacks.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {`${t(`packs.${p.id}.name`)} (${(sealedPacks[p.id]?.quantity ?? 0) - (sealedPacks[p.id]?.lockedQuantity ?? 0)})`}
+                    </option>
+                  ))
+                )}
               </select>
             )}
 
@@ -285,10 +446,11 @@ export function CwMarketTradesView({
                 {t("priceZeniLabel")}
                 <input
                   type="number"
-                  min={10}
+                  min={100}
                   max={500000}
+                  step={500}
                   value={sellPrice}
-                  onChange={(e) => setSellPrice(Math.max(10, Number(e.target.value)))}
+                  onChange={(e) => setSellPrice(Math.max(100, Number(e.target.value)))}
                   className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                 />
               </label>
@@ -296,18 +458,18 @@ export function CwMarketTradesView({
 
             <button
               type="button"
-              disabled={busy || !authenticated}
+              disabled={busy || !authenticated || (sellKind === "card" && sellCardId <= 0)}
               onClick={handleCreateListing}
-              className="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-black uppercase text-slate-950 hover:bg-amber-300 disabled:opacity-40"
+              className="cw-btn-gold w-full py-2.5 text-xs"
             >
               {t("btnPostListing")}
             </button>
           </div>
 
-          {/* Active Listings */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {/* Active Market Listings */}
+          <div className="grid grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {listings.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-white/10 bg-slate-900/70 p-8 text-center text-sm text-slate-400">
+              <div className="cw-panel-card col-span-full p-8 text-center text-sm text-slate-300">
                 {t("marketEmpty")}
               </div>
             ) : (
@@ -317,28 +479,40 @@ export function CwMarketTradesView({
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between rounded-2xl border border-white/15 bg-slate-900/90 p-3"
+                    className="cw-panel-card flex flex-col justify-between p-3"
                   >
                     <div className="flex gap-3">
                       {card ? (
-                        <CwCardVisual card={card} size="xs" />
+                        <CwCardVisual card={card} size="sm" />
                       ) : (
-                        <div className="flex h-[104px] w-[74px] shrink-0 items-center justify-center rounded-lg border-2 border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-slate-950 text-center text-[10px] font-black uppercase text-amber-300">
+                        <div className="flex h-[128px] w-[90px] shrink-0 items-center justify-center rounded-lg border-2 border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-slate-950 p-2 text-center text-[10px] font-black uppercase text-amber-300">
                           {item.packId ? t(`packs.${item.packId}.name`) : t("kindPack")}
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-black text-white">
-                          {card ? card.name : item.packId ? t(`packs.${item.packId}.name`) : ""}
+                          {card
+                            ? translateCardName(card.name, locale)
+                            : item.packId
+                              ? t(`packs.${item.packId}.name`)
+                              : ""}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-400">
+                        {card && (
+                          <span
+                            className="mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-black text-slate-950"
+                            style={{ backgroundColor: rarityMeta(card.rarity).color }}
+                          >
+                            {t(`rarity.${card.rarity}`)}
+                          </span>
+                        )}
+                        <div className="mt-1 text-[11px] text-slate-400">
                           {t("sellerBy", { name: item.sellerName })}
                         </div>
                         <div className="mt-1 text-xs font-bold text-sky-300">
                           {t("qtyBadge", { count: item.quantity })}
                         </div>
                         <div className="mt-2 text-base font-black text-amber-300">
-                          {t("zeniAmount", { amount: item.priceZeni })}
+                          {t("zeniAmount", { amount: item.priceZeni.toLocaleString(locale) })}
                         </div>
                       </div>
                     </div>
@@ -349,7 +523,7 @@ export function CwMarketTradesView({
                           type="button"
                           disabled={busy}
                           onClick={() => handleMarketAction("cancel", item.id)}
-                          className="w-full rounded-lg border border-rose-400/40 bg-rose-950/60 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-900"
+                          className="cw-btn-rose w-full py-1.5 text-xs"
                         >
                           {t("btnCancelListing")}
                         </button>
@@ -358,7 +532,7 @@ export function CwMarketTradesView({
                           type="button"
                           disabled={busy || !authenticated}
                           onClick={() => handleMarketAction("buy", item.id)}
-                          className="w-full rounded-lg bg-lime-400 py-1.5 text-xs font-black uppercase text-slate-950 hover:bg-lime-300 disabled:opacity-40"
+                          className="cw-btn-lime w-full py-1.5 text-xs"
                         >
                           {t("btnBuyNow")}
                         </button>
@@ -371,9 +545,9 @@ export function CwMarketTradesView({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
-          {/* Propose P2P Trade */}
-          <div className="space-y-3 rounded-2xl border border-sky-400/40 bg-slate-900/90 p-4">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[440px_1fr]">
+          {/* Propose P2P Trade with Visual Card Pickers */}
+          <div className="cw-panel-accent space-y-3 p-4">
             <h3 className="cw-comic-title text-xl text-sky-300">{t("tradeProposeTitle")}</h3>
 
             <label className="block text-[11px] font-bold text-slate-300">
@@ -392,83 +566,115 @@ export function CwMarketTradesView({
               </select>
             </label>
 
-            <div className="rounded-xl border border-emerald-400/25 bg-slate-950/80 p-3 space-y-2">
+            {/* Visual Preview Summary of Offer vs Request */}
+            {(selectedOfferCard || selectedReqCard) && (
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-amber-400/40 bg-slate-950/90 p-2.5 text-center">
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-[10px] font-black uppercase text-emerald-300">
+                    {t("tradeYouOffer")}
+                  </span>
+                  {selectedOfferCard ? (
+                    <>
+                      <CwCardVisual card={selectedOfferCard} size="xs" />
+                      <span className="max-w-full truncate text-[10px] font-bold text-white">
+                        {translateCardName(selectedOfferCard.name, locale)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="py-5 text-[10px] text-slate-500">{t("noneOption")}</span>
+                  )}
+                </div>
+                <div className="flex flex-col items-center gap-1 border-l border-white/10 pl-2">
+                  <span className="text-[10px] font-black uppercase text-amber-300">
+                    {t("tradeYouRequest")}
+                  </span>
+                  {selectedReqCard ? (
+                    <>
+                      <CwCardVisual card={selectedReqCard} size="xs" />
+                      <span className="max-w-full truncate text-[10px] font-bold text-white">
+                        {translateCardName(selectedReqCard.name, locale)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="py-5 text-[10px] text-slate-500">{t("noneOption")}</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* What You Offer (Visual Owned Cards + Pack + Zeni) */}
+            <div className="space-y-2 rounded-xl border border-emerald-400/30 bg-slate-950/80 p-3">
               <div className="text-xs font-black uppercase text-emerald-300">
                 {t("tradeYouOffer")}
               </div>
-              <select
-                value={offerCardId}
-                onChange={(e) => setOfferCardId(Number(e.target.value))}
-                className="w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
-              >
-                <option value={0}>{t("noneOption")}</option>
-                {availableCards.map((rec) => {
-                  const c = CARD_BY_ID.get(rec.cardId);
-                  return c ? (
-                    <option key={rec.cardId} value={rec.cardId}>
-                      {`${c.name} (${rec.quantity - rec.lockedQuantity})`}
-                    </option>
-                  ) : null;
-                })}
-              </select>
-              <select
-                value={offerPackId}
-                onChange={(e) => setOfferPackId(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
-              >
-                <option value="">{t("noPackOption")}</option>
-                {availablePacks.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {t(`packs.${p.id}.name`)}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min={0}
-                value={offerZeni}
-                onChange={(e) => setOfferZeni(Math.max(0, Number(e.target.value)))}
-                placeholder={t("zeniOfferPlaceholder")}
-                className="w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+              <VisualCardPicker
+                cards={authenticated ? availableCardObjects : allCatalogSorted}
+                selectedCardId={offerCardId}
+                qtyById={authenticated ? availableCardQtyMap : undefined}
+                searchPlaceholder={t("searchCardPlaceholder")}
+                emptyLabel={t("marketNoSellableCards")}
+                onSelect={(cid) => setOfferCardId(cid)}
               />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={offerPackId}
+                  onChange={(e) => setOfferPackId(e.target.value)}
+                  className="rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="">{t("noPackOption")}</option>
+                  {availablePacks.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {t(`packs.${p.id}.name`)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={offerZeni}
+                  onChange={(e) => setOfferZeni(Math.max(0, Number(e.target.value)))}
+                  placeholder={t("zeniOfferPlaceholder")}
+                  className="rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
             </div>
 
-            <div className="rounded-xl border border-amber-400/25 bg-slate-950/80 p-3 space-y-2">
+            {/* What You Request (Visual Full Catalog + Pack + Zeni) */}
+            <div className="space-y-2 rounded-xl border border-amber-400/30 bg-slate-950/80 p-3">
               <div className="text-xs font-black uppercase text-amber-300">
                 {t("tradeYouRequest")}
               </div>
-              <select
-                value={reqCardId}
-                onChange={(e) => setReqCardId(Number(e.target.value))}
-                className="w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
-              >
-                <option value={0}>{t("noneOption")}</option>
-                {CARD_LIST.slice(0, 200).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {`${c.name} (${c.set})`}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={reqPackId}
-                onChange={(e) => setReqPackId(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
-              >
-                <option value="">{t("noPackOption")}</option>
-                {PACK_DEFINITIONS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {t(`packs.${p.id}.name`)}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min={0}
-                value={reqZeni}
-                onChange={(e) => setReqZeni(Math.max(0, Number(e.target.value)))}
-                placeholder={t("zeniRequestPlaceholder")}
-                className="w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+              <VisualCardPicker
+                cards={allCatalogSorted}
+                selectedCardId={reqCardId}
+                searchPlaceholder={t("searchCardPlaceholder")}
+                emptyLabel={t("marketNoSellableCards")}
+                onSelect={(cid) => setReqCardId(cid)}
               />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={reqPackId}
+                  onChange={(e) => setReqPackId(e.target.value)}
+                  className="rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="">{t("noPackOption")}</option>
+                  {PACK_DEFINITIONS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {t(`packs.${p.id}.name`)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={reqZeni}
+                  onChange={(e) => setReqZeni(Math.max(0, Number(e.target.value)))}
+                  placeholder={t("zeniRequestPlaceholder")}
+                  className="rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
             </div>
 
             <input
@@ -483,46 +689,52 @@ export function CwMarketTradesView({
               type="button"
               disabled={busy || !authenticated || !recipientId}
               onClick={handleProposeTrade}
-              className="w-full rounded-xl bg-sky-400 py-2.5 text-xs font-black uppercase text-slate-950 hover:bg-sky-300 disabled:opacity-40"
+              className="cw-btn-sky w-full py-2.5 text-xs"
             >
               {t("btnSendTrade")}
             </button>
           </div>
 
-          {/* Active & Historical Trades List */}
+          {/* Active & Historical Trades List with Card Visuals */}
           <div className="space-y-3">
             {trades.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-8 text-center text-sm text-slate-400">
+              <div className="cw-panel-card p-8 text-center text-sm text-slate-300">
                 {t("tradesEmpty")}
               </div>
             ) : (
               trades.map((tr) => {
                 const isIncoming = tr.recipientId === myUserId;
                 return (
-                  <div
-                    key={tr.id}
-                    className="rounded-2xl border border-white/15 bg-slate-900/90 p-4"
-                  >
+                  <div key={tr.id} className="cw-panel-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-black text-white">
                         {`${tr.proposerName} -> ${tr.recipientName}`}
                       </span>
-                      <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-black uppercase text-amber-300">
+                      <span className="cw-badge-gold px-2 py-0.5 text-[11px] uppercase">
                         {t(`tradeStatus.${tr.status}`)}
                       </span>
                     </div>
 
                     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl bg-slate-950/75 p-2.5 text-xs">
+                      <div className="space-y-2 rounded-xl bg-slate-950/75 p-2.5 text-xs">
                         <div className="font-black text-emerald-300">{t("tradeOfferedBox")}</div>
-                        {tr.offered.cards.map((c) => (
-                          <div key={`oc-${c.cardId}`} className="text-slate-200">
-                            {t("itemWithQty", {
-                              name: CARD_BY_ID.get(c.cardId)?.name ?? String(c.cardId),
-                              count: c.quantity,
-                            })}
-                          </div>
-                        ))}
+                        <div className="flex flex-wrap gap-2">
+                          {tr.offered.cards.map((c) => {
+                            const cardObj = CARD_BY_ID.get(c.cardId);
+                            return cardObj ? (
+                              <div key={`oc-${c.cardId}`} className="flex items-center gap-2">
+                                <CwCardVisual
+                                  card={cardObj}
+                                  size="xs"
+                                  badgeText={t("qtyBadge", { count: c.quantity })}
+                                />
+                                <span className="text-slate-100">
+                                  {translateCardName(cardObj.name, locale)}
+                                </span>
+                              </div>
+                            ) : null;
+                          })}
+                        </div>
                         {tr.offered.packs.map((p) => (
                           <div key={`op-${p.packId}`} className="text-amber-200">
                             {t("itemWithQty", {
@@ -533,21 +745,30 @@ export function CwMarketTradesView({
                         ))}
                         {tr.offered.zeni > 0 && (
                           <div className="font-bold text-amber-300">
-                            {t("zeniAmount", { amount: tr.offered.zeni })}
+                            {t("zeniAmount", { amount: tr.offered.zeni.toLocaleString(locale) })}
                           </div>
                         )}
                       </div>
 
-                      <div className="rounded-xl bg-slate-950/75 p-2.5 text-xs">
+                      <div className="space-y-2 rounded-xl bg-slate-950/75 p-2.5 text-xs">
                         <div className="font-black text-amber-300">{t("tradeRequestedBox")}</div>
-                        {tr.requested.cards.map((c) => (
-                          <div key={`rc-${c.cardId}`} className="text-slate-200">
-                            {t("itemWithQty", {
-                              name: CARD_BY_ID.get(c.cardId)?.name ?? String(c.cardId),
-                              count: c.quantity,
-                            })}
-                          </div>
-                        ))}
+                        <div className="flex flex-wrap gap-2">
+                          {tr.requested.cards.map((c) => {
+                            const cardObj = CARD_BY_ID.get(c.cardId);
+                            return cardObj ? (
+                              <div key={`rc-${c.cardId}`} className="flex items-center gap-2">
+                                <CwCardVisual
+                                  card={cardObj}
+                                  size="xs"
+                                  badgeText={t("qtyBadge", { count: c.quantity })}
+                                />
+                                <span className="text-slate-100">
+                                  {translateCardName(cardObj.name, locale)}
+                                </span>
+                              </div>
+                            ) : null;
+                          })}
+                        </div>
                         {tr.requested.packs.map((p) => (
                           <div key={`rp-${p.packId}`} className="text-amber-200">
                             {t("itemWithQty", {
@@ -558,7 +779,7 @@ export function CwMarketTradesView({
                         ))}
                         {tr.requested.zeni > 0 && (
                           <div className="font-bold text-amber-300">
-                            {t("zeniAmount", { amount: tr.requested.zeni })}
+                            {t("zeniAmount", { amount: tr.requested.zeni.toLocaleString(locale) })}
                           </div>
                         )}
                       </div>
@@ -574,7 +795,7 @@ export function CwMarketTradesView({
                               type="button"
                               disabled={busy}
                               onClick={() => handleTradeAction(tr.id, "accept")}
-                              className="rounded-lg bg-emerald-400 px-4 py-1.5 text-xs font-black uppercase text-slate-950"
+                              className="cw-btn-lime px-4 py-1.5 text-xs"
                             >
                               {t("btnAcceptTrade")}
                             </button>
@@ -582,7 +803,7 @@ export function CwMarketTradesView({
                               type="button"
                               disabled={busy}
                               onClick={() => handleTradeAction(tr.id, "decline")}
-                              className="rounded-lg bg-rose-500/20 px-4 py-1.5 text-xs font-bold text-rose-200"
+                              className="cw-btn-rose px-4 py-1.5 text-xs"
                             >
                               {t("btnDeclineTrade")}
                             </button>
@@ -592,7 +813,7 @@ export function CwMarketTradesView({
                             type="button"
                             disabled={busy}
                             onClick={() => handleTradeAction(tr.id, "cancel")}
-                            className="rounded-lg bg-white/10 px-4 py-1.5 text-xs font-bold text-slate-200"
+                            className="cw-btn-ghost px-4 py-1.5 text-xs"
                           >
                             {t("btnCancelTrade")}
                           </button>

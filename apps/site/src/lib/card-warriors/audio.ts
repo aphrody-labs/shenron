@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
-/** Lightweight zero-dependency Web Audio synthesizer for Dragon Ball Card Warriors SFX. */
+/**
+ * Rich zero-dependency Web Audio synthesizer for Dragon Ball Card Warriors SFX.
+ * Synthesizes authentic DBZ-inspired Ki blasts, clash impacts, Scouter beeps,
+ * Super Saiyan SP summon auras, Energy Bank surges, card snaps, and Legendary fanfares.
+ */
 class CardWarriorsAudio {
   private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   public muted = false;
 
   private ensure(): AudioContext | null {
@@ -20,6 +25,20 @@ class CardWarriorsAudio {
     return this.ctx;
   }
 
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const len = Math.floor(ctx.sampleRate * 0.6);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buf;
+    return buf;
+  }
+
   private tone(
     freq: number,
     endFreq: number,
@@ -35,57 +54,142 @@ class CardWarriorsAudio {
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(32, endFreq), now + durationSec);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + durationSec + 0.02);
+    osc.stop(now + durationSec + 0.025);
   }
 
+  private noiseBurst(
+    durationSec: number,
+    filterType: BiquadFilterType,
+    startFreq: number,
+    endFreq: number,
+    gainPeak = 0.16,
+    delaySec = 0,
+  ): void {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime + delaySec;
+    const src = ctx.createBufferSource();
+    src.buffer = this.getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(startFreq, now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(60, endFreq), now + durationSec);
+    filter.Q.value = 2.2;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + durationSec + 0.03);
+  }
+
+  /** Crisp arcade UI tap for buttons & filters. */
+  playClick(): void {
+    this.tone(720, 960, 0.045, "triangle", 0.06, 0);
+  }
+
+  /** Card swoosh + crisp tabletop snap on play/deploy. */
   playCard(): void {
-    this.tone(240, 520, 0.12, "triangle", 0.12);
+    this.noiseBurst(0.09, "bandpass", 1800, 520, 0.12, 0);
+    this.tone(240, 620, 0.08, "triangle", 0.11, 0.02);
+    this.tone(140, 75, 0.07, "sine", 0.13, 0.055);
   }
 
-  playSpSummon(): void {
-    this.tone(330, 880, 0.22, "sawtooth", 0.14, 0);
-    this.tone(440, 1320, 0.28, "triangle", 0.14, 0.1);
+  /** Dragon Ball Scouter double-beep on Turn Start. */
+  playTurnStart(isMyTurn = true): void {
+    if (isMyTurn) {
+      this.tone(880, 1180, 0.065, "square", 0.06, 0);
+      this.tone(1180, 1560, 0.09, "square", 0.07, 0.075);
+    } else {
+      this.tone(620, 440, 0.08, "triangle", 0.06, 0);
+    }
   }
 
+  /** DBZ Ki Blast + Sub-bass physical clash impact. */
   playAttack(): void {
-    this.tone(480, 95, 0.18, "sawtooth", 0.16, 0);
-    this.tone(160, 55, 0.22, "square", 0.12, 0.06);
+    // Ki beam fire sweep
+    this.tone(760, 160, 0.19, "sawtooth", 0.13, 0);
+    this.noiseBurst(0.2, "bandpass", 2400, 380, 0.17, 0);
+    // Heavy kinetic punch impact
+    this.tone(150, 42, 0.22, "sine", 0.22, 0.08);
+    this.noiseBurst(0.14, "lowpass", 900, 180, 0.19, 0.08);
   }
 
+  /** Heavy direct Kamehameha / Leader strike. */
+  playDirectAttack(): void {
+    this.tone(360, 920, 0.12, "sawtooth", 0.11, 0);
+    this.tone(920, 110, 0.28, "sawtooth", 0.16, 0.1);
+    this.noiseBurst(0.32, "bandpass", 3200, 260, 0.2, 0.09);
+    this.tone(125, 36, 0.3, "sine", 0.24, 0.14);
+  }
+
+  /** KO Shatter explosion when a unit is destroyed. */
+  playKo(): void {
+    this.noiseBurst(0.28, "highpass", 1400, 280, 0.18, 0);
+    this.tone(220, 48, 0.26, "sawtooth", 0.16, 0.02);
+    this.tone(980, 240, 0.16, "triangle", 0.09, 0.04);
+  }
+
+  /** Healing / ATK+HP Buff ascending chime. */
+  playHealBuff(): void {
+    this.tone(523.25, 659.25, 0.11, "sine", 0.1, 0);
+    this.tone(659.25, 1046.5, 0.16, "triangle", 0.11, 0.08);
+  }
+
+  /** Super Saiyan SP Summon power-up chord + shimmering aura. */
+  playSpSummon(): void {
+    this.noiseBurst(0.38, "bandpass", 600, 3600, 0.16, 0);
+    this.tone(220, 660, 0.24, "sawtooth", 0.13, 0);
+    this.tone(330, 990, 0.28, "triangle", 0.14, 0.07);
+    this.tone(440, 1320, 0.34, "sawtooth", 0.13, 0.14);
+    this.tone(880, 1760, 0.26, "sine", 0.1, 0.22);
+  }
+
+  /** Crystalline Energy Bank surge unlock. */
   playBankRelease(): void {
-    this.tone(260, 780, 0.26, "sine", 0.15, 0);
-    this.tone(520, 1040, 0.24, "triangle", 0.12, 0.08);
+    this.tone(330, 660, 0.14, "sine", 0.12, 0);
+    this.tone(493.88, 987.77, 0.16, "triangle", 0.13, 0.06);
+    this.tone(659.25, 1318.5, 0.24, "sine", 0.14, 0.12);
+    this.noiseBurst(0.18, "highpass", 2200, 4800, 0.09, 0.1);
   }
 
+  /** Booster Foil Ki Slash & burst. */
   playPackTear(): void {
-    this.tone(180, 720, 0.25, "sawtooth", 0.13, 0);
-    this.tone(540, 1080, 0.3, "triangle", 0.12, 0.12);
+    this.noiseBurst(0.28, "bandpass", 900, 4200, 0.18, 0);
+    this.tone(180, 880, 0.24, "sawtooth", 0.13, 0);
+    this.tone(540, 1480, 0.28, "triangle", 0.13, 0.12);
   }
 
+  /** Golden Legendary pull fanfare. */
   playLegendaryPull(): void {
-    this.tone(523.25, 523.25, 0.18, "triangle", 0.14, 0);
-    this.tone(659.25, 659.25, 0.18, "triangle", 0.14, 0.12);
-    this.tone(783.99, 783.99, 0.2, "triangle", 0.15, 0.24);
-    this.tone(1046.5, 1046.5, 0.45, "sawtooth", 0.16, 0.36);
+    this.tone(523.25, 523.25, 0.16, "triangle", 0.14, 0);
+    this.tone(659.25, 659.25, 0.16, "triangle", 0.14, 0.11);
+    this.tone(783.99, 783.99, 0.18, "triangle", 0.15, 0.22);
+    this.tone(1046.5, 1046.5, 0.45, "sawtooth", 0.16, 0.33);
+    this.tone(1567.98, 1567.98, 0.42, "sine", 0.1, 0.35);
   }
 
   playVictory(): void {
-    this.tone(392, 392, 0.15, "triangle", 0.14, 0);
-    this.tone(523.25, 523.25, 0.15, "triangle", 0.14, 0.14);
-    this.tone(659.25, 659.25, 0.15, "triangle", 0.14, 0.28);
-    this.tone(783.99, 1046.5, 0.42, "triangle", 0.16, 0.42);
+    this.tone(392, 392, 0.14, "triangle", 0.14, 0);
+    this.tone(523.25, 523.25, 0.14, "triangle", 0.14, 0.13);
+    this.tone(659.25, 659.25, 0.14, "triangle", 0.14, 0.26);
+    this.tone(783.99, 1046.5, 0.46, "triangle", 0.17, 0.39);
+    this.tone(523.25, 1046.5, 0.46, "sine", 0.11, 0.39);
   }
 
   playDefeat(): void {
     this.tone(330, 260, 0.24, "sawtooth", 0.11, 0);
-    this.tone(240, 140, 0.38, "sawtooth", 0.11, 0.22);
+    this.tone(240, 140, 0.4, "sawtooth", 0.11, 0.22);
   }
 }
 

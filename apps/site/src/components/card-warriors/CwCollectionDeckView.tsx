@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { cwAudio } from "@/lib/card-warriors/audio";
 import {
   autoBuildDeckFromCollection,
   CARD_BY_ID,
@@ -37,8 +38,8 @@ interface CwCollectionDeckViewProps {
   onGoToShop?: () => void;
 }
 
-const POCKETS_PER_LEAF = 9;
-const CARDS_PER_SPREAD = POCKETS_PER_LEAF * 2; // 18 cards per double-page spread (3x3 left + 3x3 right)
+const POCKETS_PER_LEAF = 12;
+const CARDS_PER_SPREAD = POCKETS_PER_LEAF * 2; // 24 cards per double-page spread (4x3 left + 4x3 right — zero dead space)
 
 export function CwCollectionDeckView({
   authenticated,
@@ -127,6 +128,7 @@ export function CwCollectionDeckView({
 
   const goPage = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(totalPages - 1, nextIdx));
+    cwAudio.playClick();
     setTurnDir(clamped >= safePage ? "next" : "prev");
     setPage(clamped);
   };
@@ -211,12 +213,14 @@ export function CwCollectionDeckView({
         onNotify(t("errSpDeckFull"), true);
         return;
       }
+      cwAudio.playCard();
       setSpCards((prev) => [...prev, card.id]);
     } else if (card.type === "Character" || card.type === "Event") {
       if (mainCards.length >= MAIN_DECK_SIZE) {
         onNotify(t("errMainDeckFull"), true);
         return;
       }
+      cwAudio.playCard();
       setMainCards((prev) => [...prev, card.id]);
     }
   };
@@ -312,8 +316,8 @@ export function CwCollectionDeckView({
     const inDeck = countInDeck(card.id);
 
     return (
-      <div key={card.id} className="cw-binder-pocket flex flex-col items-center">
-        <div className="relative flex w-full justify-center">
+      <div key={card.id} className="cw-binder-pocket flex flex-col">
+        <div className="relative w-full">
           <CwCardVisual
             card={card}
             size="sm"
@@ -332,22 +336,20 @@ export function CwCollectionDeckView({
             </span>
           )}
         </div>
-        <div className="mt-1 w-full truncate text-center text-[10px] font-bold text-slate-100 sm:text-[11px]">
-          {translateCardName(card.name, locale)}
-        </div>
-        <div className="mt-1 flex w-full items-center gap-1">
+        <div className="mt-1 flex items-center gap-1">
           <button
             type="button"
             onClick={() => openOwnersInspector(card)}
-            className="flex-1 rounded bg-white/10 px-1 py-0.5 text-[9px] font-bold text-sky-300 hover:bg-white/20"
+            className="min-w-0 flex-1 truncate rounded bg-white/10 px-1 py-0.5 text-left text-[9px] font-bold text-slate-100 hover:bg-white/20"
+            title={translateCardName(card.name, locale)}
           >
-            {t("btnInspectOwners")}
+            {translateCardName(card.name, locale)}
           </button>
           {subMode === "deckbuilder" && (
             <button
               type="button"
               onClick={() => addCardToDeck(card)}
-              className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950 hover:bg-amber-300"
+              className="shrink-0 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950 hover:bg-amber-300"
             >
               {"+"}
             </button>
@@ -358,9 +360,9 @@ export function CwCollectionDeckView({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Top Mode & Layout Controls */}
-      <div className="cw-panel-card flex flex-wrap items-center justify-between gap-2.5 p-3">
+      <div className="cw-panel-card flex flex-wrap items-center justify-between gap-2 p-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -718,9 +720,9 @@ export function CwCollectionDeckView({
 
       {/* OPEN COLLECTOR BOOK BINDER (modeled on /wiki/cards) OR COMPACT GRID */}
       {viewLayout === "binder" ? (
-        <div className="cw-binder-cover p-3 sm:p-5">
+        <div className="cw-binder-cover p-2.5 sm:p-3.5">
           {/* Binder Header Strip: Chapter Set Tabs + Page Counter */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/20 pb-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/20 pb-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -771,20 +773,20 @@ export function CwCollectionDeckView({
               turnDir === "next" ? "cw-binder-spread-next" : "cw-binder-spread-prev"
             }`}
           >
-            {/* Left Binder Leaf (3x3 = 9 plastic pocket sleeves) */}
-            <div className="cw-binder-leaf-left p-2.5 sm:p-4">
-              <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+            {/* Left Binder Leaf (4x3 = 12 full-bleed plastic pocket sleeves — zero wasted whitespace) */}
+            <div className="cw-binder-leaf-left p-2 sm:p-3">
+              <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
                 <span>{t("binderBookTitle")}</span>
                 <span>{safePage * 2 + 1}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                 {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
                   const card = leftLeafCards[idx];
                   if (!card) {
                     return (
                       <div
                         key={`empty-l-${idx}`}
-                        className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-30"
+                        className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-25"
                       />
                     );
                   }
@@ -794,27 +796,27 @@ export function CwCollectionDeckView({
             </div>
 
             {/* Central Metallic-Ringed Leather Spine (Desktop) */}
-            <div className="cw-binder-spine hidden flex-col items-center justify-around py-10 lg:flex">
+            <div className="cw-binder-spine hidden flex-col items-center justify-around py-8 lg:flex">
               <div className="cw-binder-ring" />
               <div className="cw-binder-ring" />
               <div className="cw-binder-ring" />
               <div className="cw-binder-ring" />
             </div>
 
-            {/* Right Binder Leaf (3x3 = 9 plastic pocket sleeves) */}
-            <div className="cw-binder-leaf-right border-t border-amber-400/20 p-2.5 sm:p-4 lg:border-t-0">
-              <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+            {/* Right Binder Leaf (4x3 = 12 full-bleed plastic pocket sleeves) */}
+            <div className="cw-binder-leaf-right border-t border-amber-400/20 p-2 sm:p-3 lg:border-t-0">
+              <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
                 <span>{t("binderChapterCount", { count: filteredCards.length })}</span>
                 <span>{safePage * 2 + 2}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                 {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
                   const card = rightLeafCards[idx];
                   if (!card) {
                     return (
                       <div
                         key={`empty-r-${idx}`}
-                        className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-30"
+                        className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-25"
                       />
                     );
                   }

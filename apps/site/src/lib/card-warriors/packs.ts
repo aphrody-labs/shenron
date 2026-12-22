@@ -133,6 +133,70 @@ export const PACK_DEFINITIONS: readonly PackDefinition[] = [
     coverCardIds: [1162, 1157, 1203],
     seasonSlots: [0, 3],
   },
+  {
+    id: "saiyan_blood",
+    code: "CW-SYN",
+    setFilter: null,
+    themeFilter: "saiyan",
+    cardsPerPack: 5,
+    basePrice: 44_000,
+    minPrice: 31_000,
+    maxPrice: 64_000,
+    standardRates: { normal: 54, rare: 32, superRare: 11, legendary: 3 },
+    guaranteedLastRates: { normal: 0, rare: 68, superRare: 24, legendary: 8 },
+    accentColor: "#f59e0b",
+    badgeKey: "packBadgeSaiyan",
+    coverCardIds: [1003, 1017, 1132],
+    seasonSlots: null,
+  },
+  {
+    id: "villains_chaos",
+    code: "CW-EVL",
+    setFilter: null,
+    themeFilter: "villains",
+    cardsPerPack: 5,
+    basePrice: 44_000,
+    minPrice: 31_000,
+    maxPrice: 64_000,
+    standardRates: { normal: 54, rare: 32, superRare: 11, legendary: 3 },
+    guaranteedLastRates: { normal: 0, rare: 68, superRare: 24, legendary: 8 },
+    accentColor: "#c026d3",
+    badgeKey: "packBadgeVillains",
+    coverCardIds: [1057, 2034, 1074],
+    seasonSlots: null,
+  },
+  {
+    id: "event_tactics",
+    code: "CW-EVT",
+    setFilter: null,
+    themeFilter: "events",
+    cardsPerPack: 5,
+    basePrice: 26_000,
+    minPrice: 18_000,
+    maxPrice: 38_000,
+    standardRates: { normal: 60, rare: 29, superRare: 8.5, legendary: 2.5 },
+    guaranteedLastRates: { normal: 0, rare: 76, superRare: 19, legendary: 5 },
+    accentColor: "#06b6d4",
+    badgeKey: "packBadgeEvents",
+    coverCardIds: [1106, 1111, 2090],
+    seasonSlots: null,
+  },
+  {
+    id: "god_pack",
+    code: "CW-GOD",
+    setFilter: null,
+    themeFilter: "god_pack",
+    cardsPerPack: 5,
+    basePrice: 165_000,
+    minPrice: 125_000,
+    maxPrice: 230_000,
+    standardRates: { normal: 0, rare: 0, superRare: 75, legendary: 25 },
+    guaranteedLastRates: { normal: 0, rare: 0, superRare: 55, legendary: 45 },
+    accentColor: "#38bdf8",
+    badgeKey: "packBadgeGod",
+    coverCardIds: [3046, 1127, 2034],
+    seasonSlots: null,
+  },
 ];
 
 export const PACK_BY_ID: ReadonlyMap<PackId, PackDefinition> = new Map(
@@ -184,6 +248,10 @@ export function getCurrentSeasonInfo(nowMs = Date.now()): SeasonInfo {
   };
 }
 
+const SAIYAN_RE = /\b(goku|vegeta|gohan|goten|trunks|gotenks|vegito|bardock|raditz|nappa|saiyan|broly)\b/i;
+const VILLAIN_RE =
+  /\b(frieza|cell|buu|android|ginyu|recoome|burter|jeice|guldo|dodoria|zarbon|raditz|nappa|babidi|dabura|spopovich|yakon|pui|saibaman|villain|evil)\b/i;
+
 /** Exact pool of cards obtainable from a booster in the current weekly season. */
 export function getPackEligiblePool(pack: PackDefinition, season: SeasonInfo): CwCard[] {
   const vaultedSet = new Set(season.vaultedCardIds);
@@ -191,7 +259,17 @@ export function getPackEligiblePool(pack: PackDefinition, season: SeasonInfo): C
     if (card.type === "Support") return false;
     if (pack.spFocus && card.type !== "Special") return false;
     if (pack.setFilter && !pack.setFilter.includes(card.set)) return false;
-    if (vaultedSet.has(card.id)) return false;
+    if (pack.themeFilter === "events" && card.type !== "Event") return false;
+    if (pack.themeFilter === "god_pack" && card.rarity < 3) return false;
+    if (pack.themeFilter === "saiyan") {
+      const hay = `${card.name} ${card.subName} ${card.groups.join(" ")}`;
+      if (!SAIYAN_RE.test(hay)) return false;
+    }
+    if (pack.themeFilter === "villains") {
+      const hay = `${card.name} ${card.subName} ${card.groups.join(" ")}`;
+      if (!VILLAIN_RE.test(hay)) return false;
+    }
+    if (vaultedSet.has(card.id) && pack.themeFilter !== "god_pack") return false;
     return true;
   });
   return filtered.length > 0 ? filtered : CARD_LIST.filter((c) => c.type !== "Support");
@@ -253,7 +331,7 @@ export function computeDynamicPackQuote(
 
   const candles: MarketCandle[] = [];
   const history: number[] = [];
-  for (let offset = 23; offset >= 0; offset--) {
+  for (let offset = 35; offset >= 0; offset--) {
     const b = hourBucket - offset;
     const f =
       availableList.length > 0 &&

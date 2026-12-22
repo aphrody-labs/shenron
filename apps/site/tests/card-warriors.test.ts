@@ -111,7 +111,7 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
     expect(customQuote.currentPrice).toBeGreaterThanOrEqual(8_000);
     expect(customQuote.sizePrices[1]).toBeLessThan(customQuote.sizePrices[5]);
     expect(customQuote.sizePrices[10]).toBeGreaterThan(customQuote.sizePrices[5]);
-    expect(customQuote.candles.length).toBe(24);
+    expect(customQuote.candles.length).toBe(36);
   });
 
   it("supports 1/5/10 booster formats, weekly seasonal rotations, BTC Zeni index, campaign levels, ELO anti-ragequit and FR translations", () => {
@@ -130,8 +130,21 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
 
     const quotes = computeAllPackQuotes({});
     const idx = computeZeniMarketIndex(quotes);
-    expect(idx.candles.length).toBe(24);
+    expect(idx.candles.length).toBe(36);
     expect(idx.high24h).toBeGreaterThanOrEqual(idx.low24h);
+
+    // Verify all 4 new themed booster types (11 total)
+    expect(PACK_DEFINITIONS.length).toBe(11);
+    const godPack = PACK_DEFINITIONS.find((p) => p.id === "god_pack")!;
+    const godPulls = rollBoosterPack(godPack, 5, seasonW1);
+    expect(godPulls.every((c) => c.rarity >= 3)).toBe(true);
+    const eventPack = PACK_DEFINITIONS.find((p) => p.id === "event_tactics")!;
+    const eventPulls = rollBoosterPack(eventPack, 5, seasonW1);
+    expect(eventPulls.every((c) => c.type === "Event")).toBe(true);
+    const saiyanPack = PACK_DEFINITIONS.find((p) => p.id === "saiyan_blood")!;
+    expect(getPackEligiblePool(saiyanPack, seasonW1).length).toBeGreaterThan(40);
+    const villainsPack = PACK_DEFINITIONS.find((p) => p.id === "villains_chaos")!;
+    expect(getPackEligiblePool(villainsPack, seasonW1).length).toBeGreaterThan(40);
 
     expect(AI_CAMPAIGN_LEVELS.length).toBe(8);
     expect(AI_CAMPAIGN_LEVELS[0]!.isTutorial).toBe(true);

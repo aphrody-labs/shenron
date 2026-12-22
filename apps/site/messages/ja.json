@@ -17123,6 +17123,22 @@
       "sp_legends": {
         "name": "SPレジェンドパック",
         "desc": "SPカードのみ5枚入りの特別パック。"
+      },
+      "saiyan_blood": {
+        "name": "サイヤ人の血統パック",
+        "desc": "悟空・ベジータ・悟飯・ベジットなどサイヤ人特化。SR・レジェンド排出率アップ！"
+      },
+      "villains_chaos": {
+        "name": "悪の帝国パック",
+        "desc": "フリーザ・セル・魔人ブウ・人造人間・ギニュー特戦隊特化。SR・レジェンド率アップ！"
+      },
+      "event_tactics": {
+        "name": "戦術＆イベントパック",
+        "desc": "ドロー・回復・コンボを強化するイベントカード100%収録パック。"
+      },
+      "god_pack": {
+        "name": "ゴッドパック — 身勝手の極意",
+        "desc": "超高額エリートパック：全枠スーパーレア（★3）以上・レジェンド（★4）超高確率確定！"
       }
     },
     "tabPublicMarket": "マーケット ({count})",
@@ -17510,6 +17526,13 @@
           "desc": "究極AIの悟空EoGTをフリートレーニングで撃破する。"
         }
       }
-    }
+    },
+    "profileCardZoomHint": "クリックで拡大",
+    "scouterEnemyTag": "対戦相手",
+    "scouterPlayerTag": "プレイヤー",
+    "btcRange36h": "36時間",
+    "marketPickCardHint": "出品するカードを選択（所持 {count} 種類）：",
+    "marketNoSellableCards": "該当するカードがありません。",
+    "errMarketSelectCard": "出品するカードを選択してください。"
   }
 }

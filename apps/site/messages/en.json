@@ -17123,6 +17123,22 @@
       "sp_legends": {
         "name": "SP Legends Pack",
         "desc": "5 Special (SP) cards exclusively to power up your SP Deck."
+      },
+      "saiyan_blood": {
+        "name": "Saiyan Blood Booster",
+        "desc": "Exclusive Goku, Vegeta, Gohan, Gotenks, Vegito & Saiyan focus with boosted SR/Legendary rates."
+      },
+      "villains_chaos": {
+        "name": "Forces of Evil Booster",
+        "desc": "Exclusive Frieza, Cell, Majin Buu, Androids & Ginyu Force focus with boosted SR/Legendary rates."
+      },
+      "event_tactics": {
+        "name": "Tactics & Events Booster",
+        "desc": "100% strategic Event cards to supercharge draw power, healing, and deck combos."
+      },
+      "god_pack": {
+        "name": "God Pack — Ultra Instinct",
+        "desc": "Elite prestige booster: 100% Super Rare (3★) & Legendary (4★) guaranteed on every pull!"
       }
     },
     "tabPublicMarket": "Public Market ({count})",
@@ -17510,6 +17526,13 @@
           "desc": "Defeat Goku EoGT, the ultimate AI tier in Free Training."
         }
       }
-    }
+    },
+    "profileCardZoomHint": "Click to inspect",
+    "scouterEnemyTag": "Opponent",
+    "scouterPlayerTag": "Player",
+    "btcRange36h": "36H",
+    "marketPickCardHint": "Pick a card to list ({count} available in your collection):",
+    "marketNoSellableCards": "No matching cards available.",
+    "errMarketSelectCard": "Select a card to list first."
   }
 }

@@ -76,7 +76,13 @@ function IllustratedPackThumb({
         className="relative z-10 mb-2 rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950"
         style={{ backgroundColor: pack.accentColor }}
       >
-        {pack.spFocus ? spLabel : pack.setFilter ? pack.setFilter.join("/") : allLabel}
+        {pack.spFocus
+          ? spLabel
+          : pack.themeFilter
+            ? pack.code
+            : pack.setFilter
+              ? pack.setFilter.join("/")
+              : allLabel}
       </span>
     </div>
   );

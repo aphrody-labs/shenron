@@ -46,7 +46,11 @@ export type PackId =
   | "set_c1"
   | "set_c2"
   | "set_c3"
-  | "sp_legends";
+  | "sp_legends"
+  | "saiyan_blood"
+  | "villains_chaos"
+  | "god_pack"
+  | "event_tactics";
 
 export type PackSize = 1 | 5 | 10;
 
@@ -62,6 +66,8 @@ export interface PackDefinition {
   code: string;
   setFilter: string[] | null;
   spFocus?: boolean;
+  /** Optional thematic pool filter for specialized boosters (Saiyans, Villains, Events, God Pack). */
+  themeFilter?: "saiyan" | "villains" | "events" | "god_pack";
   cardsPerPack: number;
   basePrice: number;
   minPrice: number;

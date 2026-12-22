@@ -53,39 +53,80 @@ function profileCardImageUrl(discordId: string | null | undefined): string | nul
 
 function BoardProfileCardPreview({
   player,
+  isOpponent,
   onZoom,
 }: {
   player: BattlePlayerState;
+  isOpponent: boolean;
   onZoom: (info: { username: string; url: string }) => void;
 }) {
   const t = useTranslations("cardWarriors");
   const [imgFailed, setImgFailed] = useState(false);
   const cardUrl = profileCardImageUrl(player.discordId);
+  const hpPct = Math.max(0, Math.min(100, Math.round((player.hp / Math.max(1, player.maxHp)) * 100)));
 
-  if (!cardUrl || imgFailed) {
-    return null;
+  if (cardUrl && !imgFailed) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          cwAudio.playClick();
+          onZoom({ username: player.username, url: cardUrl });
+        }}
+        className="cw-board-profile-card group text-left"
+        aria-label={t("profileCardInspectLabel", { name: player.username })}
+      >
+        <img
+          src={cardUrl}
+          alt=""
+          onError={() => setImgFailed(true)}
+          className="cw-board-profile-img"
+        />
+        <div className="hidden flex-col justify-center sm:flex">
+          <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 group-hover:text-amber-200">
+            {t("profileCardChipLabel")}
+          </span>
+          <span className="mt-0.5 text-[10px] font-bold text-slate-300">
+            {t("profileCardZoomHint")}
+          </span>
+        </div>
+      </button>
+    );
   }
 
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        onZoom({ username: player.username, url: cardUrl });
-      }}
-      className="cw-profile-card-chip group text-left"
-      aria-label={t("profileCardInspectLabel", { name: player.username })}
+    <div
+      className={`cw-board-scouter-card ${isOpponent ? "cw-board-scouter-card-enemy" : ""}`}
     >
-      <img
-        src={cardUrl}
-        alt=""
-        onError={() => setImgFailed(true)}
-        className="cw-profile-card-thumb"
-      />
-      <span className="hidden text-[10px] font-black uppercase tracking-wide text-amber-300 group-hover:text-amber-200 sm:inline">
-        {t("profileCardChipLabel")}
-      </span>
-    </button>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-amber-300/80 bg-slate-900 text-xs font-black text-amber-300 shadow">
+        {player.avatar ? (
+          <img src={player.avatar} alt="" className="h-full w-full object-cover" />
+        ) : (
+          player.username.slice(0, 2).toUpperCase()
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-[11px] font-black uppercase tracking-wide text-white">
+            {player.username}
+          </span>
+          <span className="shrink-0 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-300">
+            {isOpponent ? t("scouterEnemyTag") : t("scouterPlayerTag")}
+          </span>
+        </div>
+        <div className="mt-1 h-2 w-full overflow-hidden rounded-full border border-white/20 bg-slate-950/90">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              isOpponent
+                ? "bg-gradient-to-r from-rose-600 via-rose-400 to-amber-300"
+                : "bg-gradient-to-r from-sky-500 via-cyan-400 to-lime-300"
+            }`}
+            style={{ width: `${hpPct}%` }}
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -128,6 +169,8 @@ export function CwBattleArena({
   const [spBanner, setSpBanner] = useState<{ id: number; cardName: string } | null>(null);
   const [popup, setPopup] = useState<{ id: number; text: string; color: string } | null>(null);
   const [lungingId, setLungingId] = useState<string | null>(null);
+  const [hitFlashId, setHitFlashId] = useState<string | null>(null);
+  const [buffFlashId, setBuffFlashId] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const lastSeqRef = useRef(0);
 
@@ -154,22 +197,35 @@ export function CwBattleArena({
 
     for (const ev of fresh) {
       if (ev.kind === "attack" || ev.kind === "direct_attack") {
-        cwAudio.playAttack();
+        if (ev.kind === "direct_attack") cwAudio.playDirectAttack();
+        else cwAudio.playAttack();
         setBoardShake(true);
         setKiBeam({ id: ev.seq, dir: ev.actor === viewerIndex ? "up" : "down" });
         setImpactShock(ev.seq);
         if (ev.sourceInstanceId) setLungingId(ev.sourceInstanceId);
+        if (ev.targetInstanceId) setHitFlashId(ev.targetInstanceId);
         setTimeout(() => {
           setBoardShake(false);
           setLungingId(null);
+          setHitFlashId(null);
           setKiBeam((cur) => (cur?.id === ev.seq ? null : cur));
           setImpactShock((cur) => (cur === ev.seq ? null : cur));
         }, 520);
       } else if (ev.kind === "damage" && ev.amount) {
         setPopup({ id: ev.seq, text: `-${ev.amount}`, color: "#fb7185" });
-      } else if (ev.kind === "heal" && ev.amount) {
+        if (ev.targetInstanceId) {
+          setHitFlashId(ev.targetInstanceId);
+          setTimeout(() => setHitFlashId(null), 420);
+        }
+      } else if ((ev.kind === "heal" || ev.kind === "buff") && ev.amount) {
+        cwAudio.playHealBuff();
         setPopup({ id: ev.seq, text: `+${ev.amount}`, color: "#4ade80" });
+        if (ev.targetInstanceId) {
+          setBuffFlashId(ev.targetInstanceId);
+          setTimeout(() => setBuffFlashId(null), 620);
+        }
       } else if (ev.kind === "destroy") {
+        cwAudio.playKo();
         setImpactShock(ev.seq);
         setTimeout(() => setImpactShock((cur) => (cur === ev.seq ? null : cur)), 520);
       } else if (ev.kind === "summon_sp") {
@@ -196,7 +252,9 @@ export function CwBattleArena({
           setTimeout(() => setDeployedId(null), 380);
         }
       } else if (ev.kind === "turn_start") {
-        setTurnBanner({ id: ev.seq, isMe: ev.actor === viewerIndex, turn: battle.turn });
+        const isMe = ev.actor === viewerIndex;
+        cwAudio.playTurnStart(isMe);
+        setTurnBanner({ id: ev.seq, isMe, turn: battle.turn });
         setTimeout(() => {
           setTurnBanner((cur) => (cur?.id === ev.seq ? null : cur));
         }, 1150);
@@ -459,7 +517,7 @@ export function CwBattleArena({
               </div>
             </button>
 
-            <BoardProfileCardPreview player={opp} onZoom={setZoomProfileCard} />
+            <BoardProfileCardPreview player={opp} isOpponent onZoom={setZoomProfileCard} />
           </div>
 
           {/* Turn + Countdown + Anti-Ragequit Timeout Claim */}
@@ -527,9 +585,11 @@ export function CwBattleArena({
                 }}
                 onDragLeave={() => setOverTarget(null)}
                 onDrop={(e) => handleDropOnEnemyUnit(e, unit.instanceId)}
-                className={`w-full flex justify-center ${
+                className={`flex w-full justify-center ${
                   lungingId === unit.instanceId ? "cw-anim-lunge-down" : ""
                 } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
+                  hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
+                } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""} ${
                   overTarget === unit.instanceId ? "scale-105 rounded-lg ring-2 ring-amber-300" : ""
                 }`}
               >
@@ -596,12 +656,20 @@ export function CwBattleArena({
             <button
               type="button"
               onClick={() => {
+                cwAudio.playClick();
                 setSelectedAttackerId(null);
                 setSelectedHandIdx(null);
                 onAction({ type: "end_turn" });
               }}
               disabled={!isMyTurn || busy}
-              className="cw-end-turn-btn text-xs"
+              className={`cw-end-turn-btn text-xs ${
+                isMyTurn &&
+                !busy &&
+                !me.field.some((u) => u.canAttack && u.attacksRemaining > 0) &&
+                !me.hand.some((cid) => (CARD_BY_ID.get(cid)?.cost ?? 99) <= me.energy)
+                  ? "cw-end-turn-btn-ready"
+                  : ""
+              }`}
             >
               {t("hudEndTurn")}
             </button>
@@ -664,9 +732,11 @@ export function CwBattleArena({
                   setDragPayload(null);
                   setOverTarget(null);
                 }}
-                className={`w-full flex justify-center ${
+                className={`flex w-full justify-center ${
                   lungingId === unit.instanceId ? "cw-anim-lunge-up" : ""
-                } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""}`}
+                } ${deployedId === unit.instanceId ? "cw-anim-deploy" : ""} ${
+                  hitFlashId === unit.instanceId ? "cw-anim-hit-flash" : ""
+                } ${buffFlashId === unit.instanceId ? "cw-anim-buff-aura" : ""}`}
               >
                 <CwCardVisual
                   card={card}
@@ -731,7 +801,9 @@ export function CwBattleArena({
                 type="button"
                 disabled={!isMyTurn || busy || me.bankUsed || me.bankEnergy <= 0}
                 onClick={() => onAction({ type: "release_bank" })}
-                className="cw-bank-diamond flex h-12 w-14 flex-col items-center justify-center p-1 sm:h-14 sm:w-16"
+                className={`cw-bank-diamond flex h-12 w-14 flex-col items-center justify-center p-1 sm:h-14 sm:w-16 ${
+                  isMyTurn && !busy && !me.bankUsed && me.bankEnergy > 0 ? "cw-bank-ready" : ""
+                }`}
               >
                 <span className="text-lg font-black leading-none sm:text-xl">{me.bankEnergy}</span>
                 <span className="text-[9px] font-black uppercase">{t("hudBank")}</span>
@@ -746,7 +818,7 @@ export function CwBattleArena({
               <span className="text-xs font-black uppercase tracking-wide text-white">
                 {me.username}
               </span>
-              <BoardProfileCardPreview player={me} onZoom={setZoomProfileCard} />
+              <BoardProfileCardPreview player={me} isOpponent={false} onZoom={setZoomProfileCard} />
             </div>
 
             <div className="flex w-full max-w-full items-end justify-start gap-2 overflow-x-auto px-2 pb-1 pt-3 sm:justify-center">

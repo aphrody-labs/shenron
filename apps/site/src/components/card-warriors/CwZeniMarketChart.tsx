@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { cwAudio } from "@/lib/card-warriors/audio";
 import type { DynamicPackQuote, PackId, ZeniMarketIndex } from "@/lib/card-warriors/types";
 
 interface CwZeniMarketChartProps {
@@ -14,7 +15,7 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
   const [selectedSeries, setSelectedSeries] = useState<"index" | PackId>("index");
-  const [range, setRange] = useState<"12h" | "24h">("24h");
+  const [range, setRange] = useState<"12h" | "24h" | "36h">("36h");
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const activeData = useMemo(() => {
@@ -58,22 +59,32 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
     };
   }, [selectedSeries, zeniIndex, quotes]);
 
-  const candles = range === "12h" ? activeData.candles.slice(-12) : activeData.candles;
+  const candles =
+    range === "12h"
+      ? activeData.candles.slice(-12)
+      : range === "24h"
+        ? activeData.candles.slice(-24)
+        : activeData.candles;
+
   const minVal = candles.reduce((m, c) => Math.min(m, c.low), Number.POSITIVE_INFINITY);
   const maxVal = candles.reduce((m, c) => Math.max(m, c.high), 0);
-  const pad = Math.max(500, Math.round((maxVal - minVal) * 0.12));
+  const pad = Math.max(500, Math.round((maxVal - minVal) * 0.1));
   const yMin = Math.max(0, minVal - pad);
   const yMax = maxVal + pad;
   const ySpan = Math.max(1, yMax - yMin);
   const maxVol = Math.max(1, ...candles.map((c) => c.volume));
 
-  const W = 760;
-  const H = 220;
-  const CHART_H = 172;
+  // Wide full-bleed SVG canvas so candles span 100% of the terminal width edge-to-edge
+  const W = 1200;
+  const H = 260;
+  const CHART_H = 204;
+  const PAD_LEFT = 16;
+  const PAD_RIGHT = 68;
+  const plotW = W - PAD_LEFT - PAD_RIGHT;
+  const slotW = plotW / Math.max(1, candles.length);
 
-  const yOf = (v: number) => CHART_H - ((v - yMin) / ySpan) * (CHART_H - 18) - 6;
-  const xOf = (i: number) =>
-    candles.length <= 1 ? W / 2 : 26 + (i / (candles.length - 1)) * (W - 52);
+  const yOf = (v: number) => CHART_H - ((v - yMin) / ySpan) * (CHART_H - 22) - 8;
+  const xOf = (i: number) => PAD_LEFT + slotW * (i + 0.5);
 
   const areaLine = candles
     .map((c, i) => `${xOf(i).toFixed(1)},${yOf(c.close).toFixed(1)}`)
@@ -84,6 +95,7 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
       : "";
 
   const hovered = hoverIdx !== null ? (candles[hoverIdx] ?? null) : null;
+  const lastCandle = candles[candles.length - 1] ?? null;
   const isUp = activeData.changePct >= 0;
 
   return (
@@ -143,7 +155,10 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => setSelectedSeries("index")}
+            onClick={() => {
+              cwAudio.playClick();
+              setSelectedSeries("index");
+            }}
             className={`rounded-lg px-2.5 py-1 text-[11px] font-black ${
               selectedSeries === "index" ? "cw-btn-gold" : "cw-btn-ghost"
             }`}
@@ -156,7 +171,10 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
               <button
                 key={q.id}
                 type="button"
-                onClick={() => setSelectedSeries(q.id)}
+                onClick={() => {
+                  cwAudio.playClick();
+                  setSelectedSeries(q.id);
+                }}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
                   selectedSeries === q.id ? "cw-btn-gold" : "cw-btn-ghost"
                 }`}
@@ -167,65 +185,97 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
         </div>
 
         <div className="flex gap-1">
-          {(["12h", "24h"] as const).map((tf) => (
+          {(["12h", "24h", "36h"] as const).map((tf) => (
             <button
               key={tf}
               type="button"
-              onClick={() => setRange(tf)}
+              onClick={() => {
+                cwAudio.playClick();
+                setRange(tf);
+              }}
               className={`rounded-md px-2.5 py-1 text-[11px] font-black uppercase ${
                 range === tf ? "cw-btn-sky" : "cw-btn-ghost"
               }`}
             >
-              {tf === "12h" ? t("btcRange12h") : t("btcRange24h")}
+              {tf === "12h"
+                ? t("btcRange12h")
+                : tf === "24h"
+                  ? t("btcRange24h")
+                  : t("btcRange36h")}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Candlestick + Area Gradient SVG Chart */}
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-slate-950/90 p-2">
-        {hovered && (
-          <div className="mb-1 flex flex-wrap items-center gap-3 px-2 text-[11px] font-bold text-slate-300">
-            <span className="text-amber-300">{hovered.label}</span>
-            <span>{`${t("btcOpen")} ${hovered.open.toLocaleString(locale)}`}</span>
-            <span className="text-emerald-300">{`${t("btcHigh")} ${hovered.high.toLocaleString(locale)}`}</span>
-            <span className="text-rose-300">{`${t("btcLow")} ${hovered.low.toLocaleString(locale)}`}</span>
-            <span className="text-white">{`${t("btcClose")} ${hovered.close.toLocaleString(locale)}`}</span>
-          </div>
-        )}
+      {/* Full-Width Candlestick + Area Gradient SVG Chart */}
+      <div className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/95 p-2">
+        <div className="mb-1 flex min-h-[18px] flex-wrap items-center gap-3 px-2 text-[11px] font-bold text-slate-300">
+          {hovered ? (
+            <>
+              <span className="text-amber-300">{hovered.label}</span>
+              <span>{`${t("btcOpen")} ${hovered.open.toLocaleString(locale)}`}</span>
+              <span className="text-emerald-300">{`${t("btcHigh")} ${hovered.high.toLocaleString(locale)}`}</span>
+              <span className="text-rose-300">{`${t("btcLow")} ${hovered.low.toLocaleString(locale)}`}</span>
+              <span className="text-white">{`${t("btcClose")} ${hovered.close.toLocaleString(locale)}`}</span>
+            </>
+          ) : lastCandle ? (
+            <>
+              <span className="text-amber-300">{lastCandle.label}</span>
+              <span>{`${t("btcOpen")} ${lastCandle.open.toLocaleString(locale)}`}</span>
+              <span className="text-emerald-300">{`${t("btcHigh")} ${lastCandle.high.toLocaleString(locale)}`}</span>
+              <span className="text-rose-300">{`${t("btcLow")} ${lastCandle.low.toLocaleString(locale)}`}</span>
+              <span className="text-white">{`${t("btcClose")} ${lastCandle.close.toLocaleString(locale)}`}</span>
+            </>
+          ) : null}
+        </div>
 
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="h-52 w-full select-none"
+          preserveAspectRatio="none"
+          className="h-60 w-full select-none sm:h-72"
           onMouseLeave={() => setHoverIdx(null)}
         >
           <defs>
             <linearGradient id="cwBtcGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isUp ? "#22c55e" : "#f43f5e"} stopOpacity="0.32" />
+              <stop offset="0%" stopColor={isUp ? "#22c55e" : "#f43f5e"} stopOpacity="0.34" />
               <stop offset="100%" stopColor={isUp ? "#22c55e" : "#f43f5e"} stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
-          {/* Horizontal Price Gridlines */}
-          {[0.15, 0.45, 0.75].map((ratio) => {
+          {/* Horizontal Price Gridlines spanning full width */}
+          {[0.12, 0.36, 0.62, 0.86].map((ratio) => {
             const y = Math.round(CHART_H * ratio);
             const priceLabel = Math.round(yMax - ratio * ySpan);
             return (
               <g key={ratio}>
                 <line
-                  x1="18"
+                  x1={PAD_LEFT}
                   y1={y}
-                  x2={W - 18}
+                  x2={W - PAD_RIGHT + 6}
                   y2={y}
                   stroke="rgba(148,163,184,0.16)"
                   strokeDasharray="4 4"
                 />
-                <text x={W - 20} y={y - 3} textAnchor="end" fill="#94a3b8" fontSize="10">
+                <text x={W - 4} y={y + 3} textAnchor="end" fill="#94a3b8" fontSize="11">
                   {priceLabel.toLocaleString(locale)}
                 </text>
               </g>
             );
           })}
+
+          {/* Live current price dashed guide line */}
+          {lastCandle && (
+            <line
+              x1={PAD_LEFT}
+              y1={yOf(lastCandle.close)}
+              x2={W - PAD_RIGHT + 6}
+              y2={yOf(lastCandle.close)}
+              stroke={activeData.accent}
+              strokeOpacity="0.45"
+              strokeDasharray="6 3"
+              strokeWidth="1.2"
+            />
+          )}
 
           {/* Area under close line */}
           {areaPolygon && <polygon points={areaPolygon} fill="url(#cwBtcGrad)" />}
@@ -233,13 +283,13 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
             <polyline
               fill="none"
               stroke={activeData.accent}
-              strokeWidth="1.8"
-              strokeOpacity="0.85"
+              strokeWidth="2.2"
+              strokeOpacity="0.9"
               points={areaLine}
             />
           )}
 
-          {/* OHLC Candlesticks + Volume Bars */}
+          {/* OHLC Candlesticks + Volume Bars filling 100% width */}
           {candles.map((c, i) => {
             const cx = xOf(i);
             const bull = c.close >= c.open;
@@ -250,30 +300,42 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
             const yClose = yOf(c.close);
             const bodyTop = Math.min(yOpen, yClose);
             const bodyH = Math.max(3, Math.abs(yClose - yOpen));
-            const volH = Math.max(3, Math.round((c.volume / maxVol) * 32));
-            const candleW = candles.length > 16 ? 12 : 20;
+            const volH = Math.max(4, Math.round((c.volume / maxVol) * 38));
+            const candleW = Math.max(10, Math.min(34, Math.floor(slotW * 0.62)));
+            const labelStride = candles.length > 26 ? 4 : candles.length > 14 ? 3 : 2;
 
             return (
               <g key={c.ts} onMouseEnter={() => setHoverIdx(i)} className="cursor-crosshair">
-                {/* Invisible hit column */}
+                {/* Full-slot hit & hover highlight column */}
                 <rect
-                  x={cx - candleW}
+                  x={cx - slotW / 2}
                   y={0}
-                  width={candleW * 2}
+                  width={slotW}
                   height={H}
-                  fill={hoverIdx === i ? "rgba(255,255,255,0.05)" : "transparent"}
+                  fill={hoverIdx === i ? "rgba(255,255,255,0.06)" : "transparent"}
                 />
+                {hoverIdx === i && (
+                  <line
+                    x1={cx}
+                    y1={4}
+                    x2={cx}
+                    y2={CHART_H}
+                    stroke="rgba(253,224,71,0.45)"
+                    strokeDasharray="3 3"
+                    strokeWidth="1.2"
+                  />
+                )}
                 {/* Volume bar */}
                 <rect
                   x={cx - candleW / 2}
-                  y={H - 14 - volH}
+                  y={H - 16 - volH}
                   width={candleW}
                   height={volH}
-                  fill={bull ? "rgba(34,197,94,0.32)" : "rgba(251,113,133,0.32)"}
+                  fill={bull ? "rgba(34,197,94,0.34)" : "rgba(251,113,133,0.34)"}
                   rx="2"
                 />
                 {/* Wick */}
-                <line x1={cx} y1={yHigh} x2={cx} y2={yLow} stroke={col} strokeWidth="1.8" />
+                <line x1={cx} y1={yHigh} x2={cx} y2={yLow} stroke={col} strokeWidth="2" />
                 {/* Candle body */}
                 <rect
                   x={cx - candleW / 2}
@@ -283,8 +345,8 @@ export function CwZeniMarketChart({ zeniIndex, quotes }: CwZeniMarketChartProps)
                   fill={col}
                   rx="2"
                 />
-                {i % 3 === 0 && (
-                  <text x={cx} y={H - 2} textAnchor="middle" fill="#94a3b8" fontSize="9">
+                {i % labelStride === 0 && (
+                  <text x={cx} y={H - 3} textAnchor="middle" fill="#94a3b8" fontSize="10">
                     {c.label}
                   </text>
                 )}
