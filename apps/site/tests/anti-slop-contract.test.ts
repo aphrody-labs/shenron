@@ -1041,8 +1041,13 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cardRoute).toContain("readFreshEquippedFromDb");
     expect(cardRoute).not.toContain("Promise.all([\n    resolveColorHexFromDb");
 
-    // Client editor guards unsaved drafts against late initial fetches.
+    // Client editor guards unsaved drafts against late initial fetches, and portals its
+    // `fixed inset-0` Studio modal to `document.body` so `.profile-card-holo:hover`'s 3D
+    // `transform` never traps or flickers the modal window.
     expect(customizer).toContain("userDirtyRef");
+    expect(customizer).toContain("createPortal(");
+    expect(customizer).toContain("document.body");
+    expect(customizer).toContain("data-studio-open");
 
     // Profile characters persistence uses exact camelCase columns on public.user_preferences
     // and bypasses Hyperdrive SELECT caching via `clock_timestamp()` so Top 5 edits never overwrite each other.

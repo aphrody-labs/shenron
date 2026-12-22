@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { Chargement, Coche, Crayon, Croix, Etincelle, Sac } from "@aphrody/shenron-ui/icones";
 import Link from "next/link";
@@ -342,6 +343,21 @@ export function ProfileCardCustomizer({
     }, 220);
     return () => clearTimeout(t);
   }, [isOpen, isOwner, bgFilter, mediaSeries, mediaSearch, loadStudioData]);
+
+  // Lock background scroll & support Escape close while the portaled studio modal is open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
 
   const isOwned = (type: string, key: string) => {
     if (type === "card" && (key === "card_default" || key === "default")) return true;
@@ -741,7 +757,10 @@ export function ProfileCardCustomizer({
   const draftColorItem = colorItems.find((c) => c.key === draftEquipped.color) ?? null;
 
   return (
-    <figure className="relative rounded-2xl border border-white/10 bg-black/25 p-3 md:p-4">
+    <figure
+      data-studio-open={isOpen ? "true" : undefined}
+      className="relative rounded-2xl border border-white/10 bg-black/25 p-3 md:p-4"
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <figcaption className="font-scouter text-[11px] uppercase tracking-[.18em] text-white/55">
           {fusionView ? t("fusionViewTitle") : t("officialCardTitle")}
@@ -938,1039 +957,826 @@ export function ProfileCardCustomizer({
 
       <p className="mt-3 text-center text-xs text-white/40">{t("discordModelFooter")}</p>
 
-      {/* MODAL / STUDIO INTERACTIF COMPLET */}
-      {isOpen && isOwner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/85 p-3 backdrop-blur-md sm:p-6">
-          <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-dbz-orange/40 bg-[#14120e] shadow-2xl">
-            {/* En-tête Modal */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
-              <div className="flex items-center gap-2">
-                <Etincelle className="h-5 w-5 text-dbz-orange" />
-                <h2 className="font-saiyan text-2xl text-white">{t("officialStudioTitle")}</h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDiscordPreviewMode((v) => !v)}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                    discordPreviewMode
-                      ? "border-indigo-400 bg-indigo-500/25 text-indigo-200"
-                      : "border-white/15 bg-white/5 text-white/70 hover:text-white"
-                  }`}
-                >
-                  {discordPreviewMode ? t("viewStudio") : t("viewDiscord")}
-                </button>
-                {balance !== null && (
-                  <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-200">
-                    {t("balanceLabel", { amount: formatZ(balance) })}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
-                  aria-label={t("closeAria")}
-                >
-                  <Croix className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Corps de l'éditeur */}
-            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-              {/* 1. Aperçu Temps Réel (Studio ou Simulation Discord #313338) */}
-              <div
-                className={`rounded-xl border p-3 sm:p-4 ${
-                  discordPreviewMode
-                    ? "border-indigo-500/35 bg-[#313338]"
-                    : "border-white/10 bg-black/50"
-                }`}
-              >
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  {discordPreviewMode ? (
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="rounded bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        {t("discordAppBadge")}
-                      </span>
-                      <span className="font-bold text-amber-300">Shenron</span>
-                      <span className="text-zinc-400">
-                        {t.rich("discordPreviewUsage", {
-                          username,
-                          code: (chunks) => <code className="text-indigo-300">{chunks}</code>,
-                          user: (chunks) => (
-                            <strong
-                              style={{
-                                color: draftColorItem
-                                  ? resolveShopColorVisual(
-                                      draftColorItem.key,
-                                      draftColorItem.name,
-                                      draftColorItem.roleColor,
-                                    ).hex
-                                  : "#ffffff",
-                              }}
-                            >
-                              {chunks}
-                            </strong>
-                          ),
-                        })}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="font-scouter text-[10px] uppercase tracking-widest text-dbz-orange">
-                      {t("officialPreviewLabel")}
-                    </span>
-                  )}
-                  {previewLoading && (
-                    <span className="flex items-center gap-1 text-[11px] text-zinc-400">
-                      <Chargement className="h-3 w-3 animate-spin text-dbz-orange" />
-                      {t("kiRendering")}
-                    </span>
-                  )}
+      {/* MODAL / STUDIO INTERACTIF COMPLET (portaled to document.body to escape .profile-card-holo 3D transform containing block) */}
+      {isOpen &&
+        isOwner &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsOpen(false);
+            }}
+            className="fixed inset-0 z-[999] flex items-center justify-center overflow-y-auto bg-black/88 p-3 sm:p-6"
+          >
+            <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-dbz-orange/40 bg-[#14120e] shadow-2xl">
+              {/* En-tête Modal */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <Etincelle className="h-5 w-5 text-dbz-orange" />
+                  <h2 className="font-saiyan text-2xl text-white">{t("officialStudioTitle")}</h2>
                 </div>
-
-                <div className="relative aspect-[1000/360] w-full overflow-hidden rounded-lg border border-dbz-orange/30 bg-black">
-                  <img
-                    src={getLivePreviewUrl()}
-                    alt={t("previewAlt")}
-                    onLoad={() => setPreviewLoading(false)}
-                    onError={() => setPreviewLoading(false)}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-
-                {/* Barre rapide des 3 Présets (Loadouts) */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
-                  <span className="font-scouter text-[10px] uppercase tracking-wider text-white/50">
-                    {t("presetsLabel")}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {([1, 2, 3] as const).map((slot) => {
-                      const existing = presets.find((p) => p.slot === slot);
-                      return (
-                        <div
-                          key={slot}
-                          className="inline-flex items-center overflow-hidden rounded-lg border border-white/15 bg-black/40"
-                        >
-                          {existing && (
-                            <button
-                              type="button"
-                              onClick={() => handleLoadPreset(existing)}
-                              className="px-2 py-1 text-[11px] text-cyan-200 hover:bg-cyan-500/20"
-                              title={t("loadPresetTitle", { name: existing.name })}
-                            >
-                              {t("presetSlotName", { slot, name: existing.name })}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => void handleSavePreset(slot)}
-                            className="border-l border-white/10 px-2 py-1 text-[10px] text-white/65 hover:bg-white/10 hover:text-white"
-                            title={t("savePresetTitle", { slot })}
-                          >
-                            {existing ? t("updatePreset") : t("savePresetSlot", { slot })}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {statusMsg && (
-                <div
-                  className={`flex items-center gap-2 rounded-xl p-3 text-sm font-medium ${
-                    statusMsg.ok
-                      ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                      : "border border-red-500/40 bg-red-500/10 text-red-300"
-                  }`}
-                >
-                  {statusMsg.ok && <Coche className="h-4 w-4 shrink-0" />}
-                  <span>{statusMsg.text}</span>
-                </div>
-              )}
-
-              {loading && (
-                <div className="flex items-center justify-center gap-2 rounded-lg border border-white/5 bg-black/30 py-3 text-xs text-zinc-400">
-                  <Chargement className="h-4 w-4 animate-spin text-dbz-orange" />
-                  {t("loadingInventory")}
-                </div>
-              )}
-
-              {/* 2. Onglets (Fond de carte unifié : Thèmes + Bannières + Épisodes + Databooks + Manga) */}
-              <div className="flex gap-2 overflow-x-auto border-b border-white/10 pb-2">
-                {(
-                  [
-                    ["background", t("tabBackground")],
-                    ["style", t("tabStyle")],
-                    ["color", t("tabColorsCount", { count: colorItems.length })],
-                    ["badge", t("tabBadgesCount", { count: catalogByType("badge").length })],
-                    ["title", t("tabTitlesCount", { count: catalogByType("title").length })],
-                  ] as const
-                ).map(([tabKey, label]) => (
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={tabKey}
                     type="button"
-                    onClick={() => setActiveTab(tabKey)}
-                    className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      activeTab === tabKey
-                        ? "border border-dbz-orange/60 bg-dbz-orange/20 text-yellow-200"
-                        : "text-zinc-400 hover:bg-zinc-800/50 hover:text-white"
+                    onClick={() => setDiscordPreviewMode((v) => !v)}
+                    className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                      discordPreviewMode
+                        ? "border-indigo-400 bg-indigo-500/25 text-indigo-200"
+                        : "border-white/15 bg-white/5 text-white/70 hover:text-white"
                     }`}
                   >
-                    {label}
+                    {discordPreviewMode ? t("viewStudio") : t("viewDiscord")}
                   </button>
-                ))}
+                  {balance !== null && (
+                    <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-200">
+                      {t("balanceLabel", { amount: formatZ(balance) })}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+                    aria-label={t("closeAria")}
+                  >
+                    <Croix className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
-              {/* --- ONGLET STYLE & MISE EN PAGE --- */}
-              {activeTab === "style" && (
-                <div className="space-y-5">
-                  {/* Layouts */}
-                  <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-200">
-                      {t("styleSec1")}
-                    </p>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:grid-cols-5">
-                      {CARD_LAYOUT_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => updateDraftStyle({ layout: opt.id })}
-                          className={`rounded-xl border p-2.5 text-left transition ${
-                            draftStyle.layout === opt.id
-                              ? "border-dbz-orange bg-dbz-orange/20 text-white"
-                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
-                          }`}
-                        >
-                          <p className="text-xs font-bold">{opt.label}</p>
-                          <p className="mt-0.5 text-[10px] text-zinc-400">{opt.description}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Cadres d'avatar */}
-                  <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-cyan-200">
-                      {t("styleSec2")}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {AVATAR_FRAME_OPTIONS.map((fr) => (
-                        <button
-                          key={fr.id}
-                          type="button"
-                          onClick={() => updateDraftStyle({ avatarFrame: fr.id })}
-                          className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                            draftStyle.avatarFrame === fr.id
-                              ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
-                          }`}
-                        >
-                          {fr.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Voile / Filtre par-dessus la bannière */}
-                  <div>
-                    <p className="mb-1 text-xs font-bold uppercase tracking-wider text-amber-200">
-                      {t("styleBannerOverlay")}
-                    </p>
-                    <p className="mb-2 text-[11px] text-zinc-400">{t("styleBannerOverlayHelp")}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {BANNER_OVERLAY_OPTIONS.map((ov) => (
-                        <button
-                          key={ov.id}
-                          type="button"
-                          onClick={() => updateDraftStyle({ bannerOverlay: ov.id })}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                            draftStyle.bannerOverlay === ov.id
-                              ? "border-amber-400 bg-amber-500/20 text-white"
-                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
-                          }`}
-                        >
-                          <span
-                            className="h-2.5 w-2.5 rounded-full border border-white/25"
-                            style={{ background: ov.swatch }}
-                          />
-                          {ov.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Jauge XP Kikoha */}
-                  <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-sky-200">
-                      {t("styleSec3")}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {XP_GAUGE_OPTIONS.map((g) => (
-                        <button
-                          key={g.id}
-                          type="button"
-                          onClick={() => updateDraftStyle({ xpGauge: g.id })}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                            draftStyle.xpGauge === g.id
-                              ? "border-sky-400 bg-sky-500/20 text-white"
-                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
-                          }`}
-                        >
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ background: g.color }}
-                          />
-                          {g.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Stickers / Kanjis (max 2) */}
-                  <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fuchsia-200">
-                      {t("styleSec4")}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {CARD_STICKER_OPTIONS.map((st) => {
-                        const active = draftStyle.stickers.includes(st.id);
-                        return (
-                          <button
-                            key={st.id}
-                            type="button"
-                            onClick={() => toggleSticker(st.id)}
-                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-                              active
-                                ? "border-fuchsia-400 bg-fuchsia-500/20 text-white"
-                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
-                            }`}
-                          >
-                            <span style={{ color: st.color }}>{st.glyph}</span>
-                            {st.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 4 Statistiques affichées */}
-                  <div>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-200">
-                      {t("styleSec5")}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {([0, 1, 2, 3] as const).map((idx) => (
-                        <label key={idx} className="space-y-1 text-[11px] text-zinc-400">
-                          <span>{t("styleColumnN", { index: idx + 1 })}</span>
-                          <select
-                            value={draftStyle.stats[idx]}
-                            onChange={(e) => setStatSlot(idx, e.target.value as CardStatKey)}
-                            className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                          >
-                            {CARD_STAT_OPTIONS.map((opt) => (
-                              <option key={opt.id} value={opt.id}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Devise canonique du manga (payante en boutique) */}
-                  <div>
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
-                        {t("styleSec6")}
-                      </p>
-                      <Link
-                        href="/shop"
-                        className="text-[11px] font-semibold text-dbz-orange hover:text-dbz-yellow hover:underline"
-                      >
-                        {t("fullShopLink")}
-                      </Link>
-                    </div>
-                    <select
-                      aria-label={tUi("a11y_select_field")}
-                      value={draftStyle.quoteId ?? ""}
-                      onChange={(e) => {
-                        const nextQuote = e.target.value || null;
-                        if (
-                          nextQuote &&
-                          nextQuote !== savedStyle.quoteId &&
-                          !isOwned("quote", `quote_${nextQuote}`)
-                        ) {
-                          setStatusMsg({
-                            ok: false,
-                            text: "Cette citation s'achète dans la Boutique lors de sa rotation quotidienne.",
-                          });
-                          return;
-                        }
-                        setStatusMsg(null);
-                        updateDraftStyle({ quoteId: nextQuote });
-                      }}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
-                    >
-                      <option value="">{t("defaultXpProgress")}</option>
-                      {CANON_CARD_QUOTES.map((q) => {
-                        const unlocked = q.id === savedStyle.quoteId || isOwned("quote", q.key);
-                        return (
-                          <option key={q.id} value={q.id} disabled={!unlocked}>
-                            {unlocked ? "" : `[${formatZ(q.price)}] `}
-                            {q.text} — {q.source}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {/* --- ONGLET UNIFIÉ : FOND DE CARTE (THÈMES + BANNIÈRES + ÉPISODES + DATABOOKS + MANGA + ROGNAGE) --- */}
-              {activeTab === "background" && (
-                <div className="space-y-4">
-                  {draftBg ? (
-                    <div className="space-y-3 rounded-xl border border-cyan-500/35 bg-black/50 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-bold text-cyan-200">
-                            {t("interactiveCropTitle", {
-                              name: draftBg.title || draftBg.mediaKey,
-                            })}
-                          </p>
-                          <p className="text-[11px] text-zinc-400">{t("interactiveCropHelp")}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              userDirtyRef.current = true;
-                              setDraftBg((prev) => (prev ? { ...prev, flipX: !prev.flipX } : prev));
-                              bumpPreview();
-                            }}
-                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                              draftBg.flipX
-                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                                : "border-white/15 text-white/80 hover:bg-white/10"
-                            }`}
-                          >
-                            {t("mirrorBtn")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDraftBg((prev) =>
-                                prev ? { ...prev, cropX: 50, cropY: 50, zoom: 1.15 } : prev,
-                              );
-                              bumpPreview();
-                            }}
-                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
-                          >
-                            {t("centerBtn")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDraftBg((prev) =>
-                                prev ? { ...prev, cropX: 80, cropY: 35, zoom: 1.45 } : prev,
-                              );
-                              bumpPreview();
-                            }}
-                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
-                          >
-                            {t("focusRightBtn")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              userDirtyRef.current = true;
-                              setDraftBg(null);
-                              bumpPreview();
-                            }}
-                            className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-300 hover:bg-red-500/20"
-                          >
-                            {t("removeBtn")}
-                          </button>
-                        </div>
+              {/* Corps de l'éditeur */}
+              <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+                {/* 1. Aperçu Temps Réel (Studio ou Simulation Discord #313338) */}
+                <div
+                  className={`rounded-xl border p-3 sm:p-4 ${
+                    discordPreviewMode
+                      ? "border-indigo-500/35 bg-[#313338]"
+                      : "border-white/10 bg-black/50"
+                  }`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    {discordPreviewMode ? (
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="rounded bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {t("discordAppBadge")}
+                        </span>
+                        <span className="font-bold text-amber-300">Shenron</span>
+                        <span className="text-zinc-400">
+                          {t.rich("discordPreviewUsage", {
+                            username,
+                            code: (chunks) => <code className="text-indigo-300">{chunks}</code>,
+                            user: (chunks) => (
+                              <strong
+                                style={{
+                                  color: draftColorItem
+                                    ? resolveShopColorVisual(
+                                        draftColorItem.key,
+                                        draftColorItem.name,
+                                        draftColorItem.roleColor,
+                                      ).hex
+                                    : "#ffffff",
+                                }}
+                              >
+                                {chunks}
+                              </strong>
+                            ),
+                          })}
+                        </span>
                       </div>
-
-                      <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-                        <div
-                          ref={cropBoxRef}
-                          onPointerDown={onCropPointerDown}
-                          onPointerMove={onCropPointerMove}
-                          onPointerUp={onCropPointerUp}
-                          onPointerCancel={onCropPointerUp}
-                          className="relative aspect-[1000/360] w-full cursor-grab select-none overflow-hidden rounded-lg border-2 border-cyan-400/60 bg-black active:cursor-grabbing touch-none"
-                        >
-                          <img
-                            src={draftBg.imageUrl}
-                            alt={draftBg.title || "Rognage"}
-                            draggable={false}
-                            className="pointer-events-none h-full w-full object-cover"
-                            style={{
-                              objectPosition: `${draftBg.cropX}% ${draftBg.cropY}%`,
-                              transform: `scale(${draftBg.zoom}) scaleX(${draftBg.flipX ? -1 : 1})`,
-                              transformOrigin: `${draftBg.cropX}% ${draftBg.cropY}%`,
-                              opacity: draftBg.opacity,
-                              filter: cssFilterForBg(draftBg.filter),
-                            }}
-                          />
-                          <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
-                            {Array.from({ length: 9 }).map((_, idx) => (
-                              <div key={idx} className="border border-white/10" />
-                            ))}
-                          </div>
-                          <div
-                            className="pointer-events-none absolute rounded-full border-2 border-dashed border-amber-300/60 bg-black/20"
-                            style={{ left: "4.4%", top: "16.1%", width: "16%", height: "44.4%" }}
-                          />
-                          <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
-                            {t("cropCoords", {
-                              x: draftBg.cropX,
-                              y: draftBg.cropY,
-                              zoom: draftBg.zoom.toFixed(2),
-                            })}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-col justify-center space-y-3">
-                          <label className="block space-y-1 text-xs">
-                            <div className="flex justify-between text-zinc-300">
-                              <span>{t("zoomLabel")}</span>
-                              <span className="font-mono text-cyan-300">
-                                {draftBg.zoom.toFixed(2)}×
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min={1}
-                              max={3}
-                              step={0.05}
-                              value={draftBg.zoom}
-                              onChange={(e) => {
-                                userDirtyRef.current = true;
-                                setDraftBg((prev) =>
-                                  prev ? { ...prev, zoom: Number(e.target.value) } : prev,
-                                );
-                              }}
-                              onMouseUp={bumpPreview}
-                              onTouchEnd={bumpPreview}
-                              className="w-full accent-cyan-400"
-                            />
-                          </label>
-
-                          <label className="block space-y-1 text-xs">
-                            <div className="flex justify-between text-zinc-300">
-                              <span>{t("opacityLabel")}</span>
-                              <span className="font-mono text-cyan-300">
-                                {Math.round(draftBg.opacity * 100)}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min={0.2}
-                              max={0.85}
-                              step={0.05}
-                              value={draftBg.opacity}
-                              onChange={(e) => {
-                                userDirtyRef.current = true;
-                                setDraftBg((prev) =>
-                                  prev ? { ...prev, opacity: Number(e.target.value) } : prev,
-                                );
-                              }}
-                              onMouseUp={bumpPreview}
-                              onTouchEnd={bumpPreview}
-                              className="w-full accent-cyan-400"
-                            />
-                          </label>
-
-                          <div className="space-y-1">
-                            <span className="text-[11px] text-zinc-300">
-                              {t("visualFilterLabel")}
-                            </span>
-                            <div className="flex flex-wrap gap-1">
-                              {BG_FILTER_OPTIONS.map((fx) => (
-                                <button
-                                  key={fx.id}
-                                  type="button"
-                                  onClick={() => {
-                                    userDirtyRef.current = true;
-                                    setDraftBg((prev) =>
-                                      prev ? { ...prev, filter: fx.id } : prev,
-                                    );
-                                    bumpPreview();
-                                  }}
-                                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
-                                    (draftBg.filter ?? "none") === fx.id
-                                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                                      : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
-                                  }`}
-                                >
-                                  {fx.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="rounded-xl border border-white/10 bg-black/30 p-3 text-xs text-zinc-400">
-                      {t("emptyBgHelp")}
-                    </p>
-                  )}
-
-                  {/* Voile / Teinte par-dessus la bannière (accessible aussi depuis Arrière-plan) */}
-                  <div className="rounded-xl border border-white/10 bg-black/35 p-3">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
-                        {t("styleBannerOverlay")}
+                    ) : (
+                      <span className="font-scouter text-[10px] uppercase tracking-widest text-dbz-orange">
+                        {t("officialPreviewLabel")}
                       </span>
-                      <span className="text-[10px] text-zinc-400">
-                        {t("styleBannerOverlayHelp")}
+                    )}
+                    {previewLoading && (
+                      <span className="flex items-center gap-1 text-[11px] text-zinc-400">
+                        <Chargement className="h-3 w-3 animate-spin text-dbz-orange" />
+                        {t("kiRendering")}
                       </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {BANNER_OVERLAY_OPTIONS.map((ov) => (
-                        <button
-                          key={ov.id}
-                          type="button"
-                          onClick={() => updateDraftStyle({ bannerOverlay: ov.id })}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                            draftStyle.bannerOverlay === ov.id
-                              ? "border-amber-400 bg-amber-500/20 text-white"
-                              : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
-                          }`}
-                        >
-                          <span
-                            className="h-2.5 w-2.5 rounded-full border border-white/25"
-                            style={{ background: ov.swatch }}
-                          />
-                          {ov.label}
-                        </button>
-                      ))}
-                    </div>
+                    )}
                   </div>
 
-                  {/* Filtres unifiés & recherche catalogue */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      {(
-                        [
-                          ["all", t("bgFilterAll")],
-                          ["theme", t("bgFilterTheme")],
-                          ["banner", t("bgFilterBanner")],
-                          ["episode", t("bgFilterEpisode")],
-                          ["databook", t("bgFilterDatabook")],
-                          ["manga", t("bgFilterManga")],
-                          ["owned", t("bgFilterOwned")],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setBgFilter(k)}
-                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                            bgFilter === k
-                              ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                              : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      aria-label={t("mediaSearchPlaceholder")}
-                      type="search"
-                      value={mediaSearch}
-                      onChange={(e) => setMediaSearch(e.target.value)}
-                      placeholder={t("mediaSearchPlaceholder")}
-                      className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:w-72"
+                  <div className="relative aspect-[1000/360] w-full overflow-hidden rounded-lg border border-dbz-orange/30 bg-black">
+                    <img
+                      src={getLivePreviewUrl()}
+                      alt={t("previewAlt")}
+                      onLoad={() => setPreviewLoading(false)}
+                      onError={() => setPreviewLoading(false)}
+                      className="h-full w-full object-cover"
                     />
                   </div>
 
-                  {/* Filtre par série (épisodes & manga) */}
-                  {(bgFilter === "all" || bgFilter === "episode" || bgFilter === "manga") && (
-                    <div className="flex flex-wrap gap-1">
-                      {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
-                        <button
-                          key={ser || "ALL"}
-                          type="button"
-                          onClick={() => setMediaSeries(ser)}
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
-                            mediaSeries === ser
-                              ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
-                              : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
-                          }`}
-                        >
-                          {ser === ""
-                            ? t("allSeries")
-                            : ser === "DB_DAIMA"
-                              ? t("seriesDaima")
-                              : ser}
-                        </button>
-                      ))}
+                  {/* Barre rapide des 3 Présets (Loadouts) */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+                    <span className="font-scouter text-[10px] uppercase tracking-wider text-white/50">
+                      {t("presetsLabel")}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {([1, 2, 3] as const).map((slot) => {
+                        const existing = presets.find((p) => p.slot === slot);
+                        return (
+                          <div
+                            key={slot}
+                            className="inline-flex items-center overflow-hidden rounded-lg border border-white/15 bg-black/40"
+                          >
+                            {existing && (
+                              <button
+                                type="button"
+                                onClick={() => handleLoadPreset(existing)}
+                                className="px-2 py-1 text-[11px] text-cyan-200 hover:bg-cyan-500/20"
+                                title={t("loadPresetTitle", { name: existing.name })}
+                              >
+                                {t("presetSlotName", { slot, name: existing.name })}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleSavePreset(slot)}
+                              className="border-l border-white/10 px-2 py-1 text-[10px] text-white/65 hover:bg-white/10 hover:text-white"
+                              title={t("savePresetTitle", { slot })}
+                            >
+                              {existing ? t("updatePreset") : t("savePresetSlot", { slot })}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
-                  )}
+                  </div>
+                </div>
 
-                  {/* Section 1 : Thèmes officiels (DB Classic, Goku, Vegeta, SSJ, Blue, Rosé, Ultra) */}
-                  {(bgFilter === "all" || bgFilter === "theme" || bgFilter === "owned") && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
-                        {t("officialThemesCount", { count: DEFAULT_CARD_THEMES.length })}
+                {statusMsg && (
+                  <div
+                    className={`flex items-center gap-2 rounded-xl p-3 text-sm font-medium ${
+                      statusMsg.ok
+                        ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                        : "border border-red-500/40 bg-red-500/10 text-red-300"
+                    }`}
+                  >
+                    {statusMsg.ok && <Coche className="h-4 w-4 shrink-0" />}
+                    <span>{statusMsg.text}</span>
+                  </div>
+                )}
+
+                {loading && (
+                  <div className="flex items-center justify-center gap-2 rounded-lg border border-white/5 bg-black/30 py-3 text-xs text-zinc-400">
+                    <Chargement className="h-4 w-4 animate-spin text-dbz-orange" />
+                    {t("loadingInventory")}
+                  </div>
+                )}
+
+                {/* 2. Onglets (Fond de carte unifié : Thèmes + Bannières + Épisodes + Databooks + Manga) */}
+                <div className="flex gap-2 overflow-x-auto border-b border-white/10 pb-2">
+                  {(
+                    [
+                      ["background", t("tabBackground")],
+                      ["style", t("tabStyle")],
+                      ["color", t("tabColorsCount", { count: colorItems.length })],
+                      ["badge", t("tabBadgesCount", { count: catalogByType("badge").length })],
+                      ["title", t("tabTitlesCount", { count: catalogByType("title").length })],
+                    ] as const
+                  ).map(([tabKey, label]) => (
+                    <button
+                      key={tabKey}
+                      type="button"
+                      onClick={() => setActiveTab(tabKey)}
+                      className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        activeTab === tabKey
+                          ? "border border-dbz-orange/60 bg-dbz-orange/20 text-yellow-200"
+                          : "text-zinc-400 hover:bg-zinc-800/50 hover:text-white"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* --- ONGLET STYLE & MISE EN PAGE --- */}
+                {activeTab === "style" && (
+                  <div className="space-y-5">
+                    {/* Layouts */}
+                    <div>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-200">
+                        {t("styleSec1")}
                       </p>
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                        {DEFAULT_CARD_THEMES.filter((th) => {
-                          const owned = isOwned("card", th.key) || isOwned("card", th.id);
-                          if (bgFilter === "owned" && !owned) return false;
-                          if (
-                            mediaSearch.trim() &&
-                            !th.name.toLowerCase().includes(mediaSearch.trim().toLowerCase())
-                          ) {
-                            return false;
-                          }
-                          return true;
-                        }).map((theme) => {
-                          const owned = isOwned("card", theme.key) || isOwned("card", theme.id);
-                          const shopEntry = catalog.find(
-                            (c) => c.type === "card" && (c.key === theme.key || c.key === theme.id),
-                          );
-                          const hasNonThemeBg =
-                            Boolean(draftBg && !draftBg.mediaKey.startsWith("theme:")) ||
-                            Boolean(draftEquipped.banner);
-                          const isSelected =
-                            draftBg?.mediaKey === `theme:${theme.id}` ||
-                            (!hasNonThemeBg &&
-                              (draftEquipped.card === theme.id ||
-                                draftEquipped.card === theme.key ||
-                                (!draftEquipped.card && theme.id === "default")));
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:grid-cols-5">
+                        {CARD_LAYOUT_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateDraftStyle({ layout: opt.id })}
+                            className={`rounded-xl border p-2.5 text-left transition ${
+                              draftStyle.layout === opt.id
+                                ? "border-dbz-orange bg-dbz-orange/20 text-white"
+                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                            }`}
+                          >
+                            <p className="text-xs font-bold">{opt.label}</p>
+                            <p className="mt-0.5 text-[10px] text-zinc-400">{opt.description}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
+                    {/* Cadres d'avatar */}
+                    <div>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-cyan-200">
+                        {t("styleSec2")}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {AVATAR_FRAME_OPTIONS.map((fr) => (
+                          <button
+                            key={fr.id}
+                            type="button"
+                            onClick={() => updateDraftStyle({ avatarFrame: fr.id })}
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              draftStyle.avatarFrame === fr.id
+                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                            }`}
+                          >
+                            {fr.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Voile / Filtre par-dessus la bannière */}
+                    <div>
+                      <p className="mb-1 text-xs font-bold uppercase tracking-wider text-amber-200">
+                        {t("styleBannerOverlay")}
+                      </p>
+                      <p className="mb-2 text-[11px] text-zinc-400">
+                        {t("styleBannerOverlayHelp")}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {BANNER_OVERLAY_OPTIONS.map((ov) => (
+                          <button
+                            key={ov.id}
+                            type="button"
+                            onClick={() => updateDraftStyle({ bannerOverlay: ov.id })}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              draftStyle.bannerOverlay === ov.id
+                                ? "border-amber-400 bg-amber-500/20 text-white"
+                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                            }`}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full border border-white/25"
+                              style={{ background: ov.swatch }}
+                            />
+                            {ov.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Jauge XP Kikoha */}
+                    <div>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-sky-200">
+                        {t("styleSec3")}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {XP_GAUGE_OPTIONS.map((g) => (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => updateDraftStyle({ xpGauge: g.id })}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              draftStyle.xpGauge === g.id
+                                ? "border-sky-400 bg-sky-500/20 text-white"
+                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                            }`}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{ background: g.color }}
+                            />
+                            {g.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Stickers / Kanjis (max 2) */}
+                    <div>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fuchsia-200">
+                        {t("styleSec4")}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {CARD_STICKER_OPTIONS.map((st) => {
+                          const active = draftStyle.stickers.includes(st.id);
                           return (
-                            <div
-                              key={theme.id}
-                              onClick={() => {
-                                if (!owned) {
-                                  setStatusMsg({
-                                    ok: false,
-                                    text: `Le thème « ${theme.name} » doit être acheté dans la Boutique avant d'être équipé.`,
-                                  });
-                                  return;
-                                }
-                                userDirtyRef.current = true;
-                                setStatusMsg(null);
-                                // Un seul fond actif par carte : choisir un thème officiel retire toute bannière ou image personnalisée.
-                                setDraftEquipped((prev) => ({
-                                  ...prev,
-                                  card: theme.id === "default" ? null : theme.id,
-                                  banner: null,
-                                }));
-                                setDraftBg(null);
-                                bumpPreview();
-                              }}
-                              className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
-                                isSelected
-                                  ? "border-amber-400 bg-amber-500/10"
-                                  : owned
-                                    ? "border-white/10 bg-black/40 hover:border-white/30"
-                                    : "border-dashed border-zinc-700 bg-black/25 hover:border-amber-400/50"
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => toggleSticker(st.id)}
+                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                                active
+                                  ? "border-fuchsia-400 bg-fuchsia-500/20 text-white"
+                                  : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
                               }`}
                             >
-                              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/60">
-                                <img
-                                  src={theme.preview}
-                                  alt={theme.name}
-                                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                                <span
-                                  className="absolute bottom-1.5 left-2 text-[10px] font-bold"
-                                  style={{ color: theme.accent }}
-                                >
-                                  {theme.name}
-                                </span>
-                              </div>
-                              <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
-                                {isSelected ? (
-                                  <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400">
-                                    <Coche className="h-3 w-3" />{" "}
-                                    {owned ? t("active") : t("preview")}
-                                  </span>
-                                ) : owned ? (
-                                  <span className="text-[10px] text-zinc-400">{t("owned")}</span>
-                                ) : shopEntry ? (
-                                  <button
-                                    type="button"
-                                    disabled={buyingKey === shopEntry.key}
-                                    onClick={(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      void handleBuyShopItem(shopEntry);
-                                    }}
-                                    className="text-[10px] font-semibold text-dbz-orange hover:text-yellow-200"
-                                  >
-                                    {buyingKey === shopEntry.key ? "…" : formatZ(shopEntry.price)}
-                                  </button>
-                                ) : (
-                                  <span className="text-[10px] text-zinc-500">{t("shopTag")}</span>
-                                )}
-                                {owned && (
-                                  <button
-                                    type="button"
-                                    onClick={(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      userDirtyRef.current = true;
-                                      setDraftEquipped((prev) => ({
-                                        ...prev,
-                                        card: theme.id === "default" ? null : theme.id,
-                                        banner: null,
-                                      }));
-                                      setDraftBg({
-                                        mediaKey: `theme:${theme.id}`,
-                                        imageUrl: theme.preview,
-                                        title: `Thème ${theme.name}`,
-                                        cropX: 50,
-                                        cropY: 50,
-                                        zoom: 1.05,
-                                        opacity: 0.55,
-                                        flipX: false,
-                                        filter: "none",
-                                      });
-                                      bumpPreview();
-                                    }}
-                                    className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
-                                  >
-                                    {t("cropBtn")}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
+                              <span style={{ color: st.color }}>{st.glyph}</span>
+                              {st.label}
+                            </button>
                           );
                         })}
                       </div>
                     </div>
-                  )}
 
-                  {/* Section 2 : Bannières boutique */}
-                  {(bgFilter === "all" || bgFilter === "banner" || bgFilter === "owned") &&
-                    catalogByType("banner").length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/90">
-                          {t("shopBannersCount", { count: catalogByType("banner").length })}
+                    {/* 4 Statistiques affichées */}
+                    <div>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-200">
+                        {t("styleSec5")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {([0, 1, 2, 3] as const).map((idx) => (
+                          <label key={idx} className="space-y-1 text-[11px] text-zinc-400">
+                            <span>{t("styleColumnN", { index: idx + 1 })}</span>
+                            <select
+                              value={draftStyle.stats[idx]}
+                              onChange={(e) => setStatSlot(idx, e.target.value as CardStatKey)}
+                              className="w-full rounded-lg border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                            >
+                              {CARD_STAT_OPTIONS.map((opt) => (
+                                <option key={opt.id} value={opt.id}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Devise canonique du manga (payante en boutique) */}
+                    <div>
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                          {t("styleSec6")}
                         </p>
-                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                          {catalogByType("banner")
-                            .filter((ban) => {
-                              const owned = isOwned("banner", ban.key);
-                              if (bgFilter === "owned" && !owned) return false;
-                              if (
-                                mediaSearch.trim() &&
-                                !ban.name.toLowerCase().includes(mediaSearch.trim().toLowerCase())
-                              ) {
-                                return false;
-                              }
-                              return true;
-                            })
-                            .map((ban) => {
-                              const owned = isOwned("banner", ban.key);
-                              const isSelected =
-                                draftBg?.mediaKey === `banner:${ban.key}` ||
-                                (!draftBg && draftEquipped.banner === ban.key);
-                              return (
-                                <div
-                                  key={ban.key}
-                                  onClick={() => {
-                                    if (!owned) {
-                                      setStatusMsg({
-                                        ok: false,
-                                        text: `La bannière « ${ban.name} » doit être achetée dans la Boutique avant d'être équipée.`,
-                                      });
-                                      return;
-                                    }
-                                    userDirtyRef.current = true;
-                                    setStatusMsg(null);
-                                    // Un seul fond actif par carte : choisir une bannière remplace le thème officiel et tout autre fond.
-                                    setDraftEquipped((prev) => ({
-                                      ...prev,
-                                      card: null,
-                                      banner: ban.key,
-                                    }));
-                                    if (ban.preview) {
-                                      setDraftBg({
-                                        mediaKey: `banner:${ban.key}`,
-                                        imageUrl: ban.preview,
-                                        title: ban.name,
-                                        cropX: 50,
-                                        cropY: 50,
-                                        zoom: 1.05,
-                                        opacity: 0.55,
-                                        flipX: false,
-                                        filter: "none",
-                                      });
-                                    } else {
-                                      setDraftBg(null);
-                                    }
-                                    bumpPreview();
-                                  }}
-                                  className={`cursor-pointer rounded-xl border p-2 transition ${
-                                    isSelected
-                                      ? "border-emerald-400 bg-emerald-500/15"
-                                      : owned
-                                        ? "border-white/10 bg-black/40 hover:border-white/30"
-                                        : "border-dashed border-zinc-700 bg-black/25 hover:border-emerald-400/50"
-                                  }`}
-                                >
-                                  <div className="aspect-[16/9] overflow-hidden rounded-lg bg-black/60">
-                                    {ban.preview ? (
-                                      <img
-                                        src={ban.preview}
-                                        alt={ban.name}
-                                        className="h-full w-full object-cover"
-                                      />
-                                    ) : (
-                                      <div className="flex h-full items-center justify-center text-xs text-zinc-600">
-                                        {t("bannerFallback")}
-                                      </div>
-                                    )}
-                                  </div>
-                                  <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
-                                    <span className="truncate text-[11px] font-medium text-white">
-                                      {ban.name}
-                                    </span>
-                                    {isSelected ? (
-                                      <span className="text-[10px] font-bold text-emerald-400">
-                                        {t("activeFeminine")}
-                                      </span>
-                                    ) : owned ? (
-                                      <span className="text-[10px] text-cyan-200">
-                                        {t("cropArrow")}
-                                      </span>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        disabled={buyingKey === ban.key}
-                                        onClick={(e: MouseEvent) => {
-                                          e.stopPropagation();
-                                          void handleBuyShopItem(ban);
-                                        }}
-                                        className="text-[10px] font-semibold text-dbz-orange hover:underline"
-                                      >
-                                        {buyingKey === ban.key ? "…" : formatZ(ban.price)}
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
+                        <Link
+                          href="/shop"
+                          className="text-[11px] font-semibold text-dbz-orange hover:text-dbz-yellow hover:underline"
+                        >
+                          {t("fullShopLink")}
+                        </Link>
+                      </div>
+                      <select
+                        aria-label={tUi("a11y_select_field")}
+                        value={draftStyle.quoteId ?? ""}
+                        onChange={(e) => {
+                          const nextQuote = e.target.value || null;
+                          if (
+                            nextQuote &&
+                            nextQuote !== savedStyle.quoteId &&
+                            !isOwned("quote", `quote_${nextQuote}`)
+                          ) {
+                            setStatusMsg({
+                              ok: false,
+                              text: "Cette citation s'achète dans la Boutique lors de sa rotation quotidienne.",
+                            });
+                            return;
+                          }
+                          setStatusMsg(null);
+                          updateDraftStyle({ quoteId: nextQuote });
+                        }}
+                        className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                      >
+                        <option value="">{t("defaultXpProgress")}</option>
+                        {CANON_CARD_QUOTES.map((q) => {
+                          const unlocked = q.id === savedStyle.quoteId || isOwned("quote", q.key);
+                          return (
+                            <option key={q.id} value={q.id} disabled={!unlocked}>
+                              {unlocked ? "" : `[${formatZ(q.price)}] `}
+                              {q.text} — {q.source}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* --- ONGLET UNIFIÉ : FOND DE CARTE (THÈMES + BANNIÈRES + ÉPISODES + DATABOOKS + MANGA + ROGNAGE) --- */}
+                {activeTab === "background" && (
+                  <div className="space-y-4">
+                    {draftBg ? (
+                      <div className="space-y-3 rounded-xl border border-cyan-500/35 bg-black/50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-cyan-200">
+                              {t("interactiveCropTitle", {
+                                name: draftBg.title || draftBg.mediaKey,
+                              })}
+                            </p>
+                            <p className="text-[11px] text-zinc-400">{t("interactiveCropHelp")}</p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                userDirtyRef.current = true;
+                                setDraftBg((prev) =>
+                                  prev ? { ...prev, flipX: !prev.flipX } : prev,
+                                );
+                                bumpPreview();
+                              }}
+                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                draftBg.flipX
+                                  ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                  : "border-white/15 text-white/80 hover:bg-white/10"
+                              }`}
+                            >
+                              {t("mirrorBtn")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftBg((prev) =>
+                                  prev ? { ...prev, cropX: 50, cropY: 50, zoom: 1.15 } : prev,
+                                );
+                                bumpPreview();
+                              }}
+                              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
+                            >
+                              {t("centerBtn")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftBg((prev) =>
+                                  prev ? { ...prev, cropX: 80, cropY: 35, zoom: 1.45 } : prev,
+                                );
+                                bumpPreview();
+                              }}
+                              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
+                            >
+                              {t("focusRightBtn")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                userDirtyRef.current = true;
+                                setDraftBg(null);
+                                bumpPreview();
+                              }}
+                              className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-300 hover:bg-red-500/20"
+                            >
+                              {t("removeBtn")}
+                            </button>
+                          </div>
                         </div>
+
+                        <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+                          <div
+                            ref={cropBoxRef}
+                            onPointerDown={onCropPointerDown}
+                            onPointerMove={onCropPointerMove}
+                            onPointerUp={onCropPointerUp}
+                            onPointerCancel={onCropPointerUp}
+                            className="relative aspect-[1000/360] w-full cursor-grab select-none overflow-hidden rounded-lg border-2 border-cyan-400/60 bg-black active:cursor-grabbing touch-none"
+                          >
+                            <img
+                              src={draftBg.imageUrl}
+                              alt={draftBg.title || "Rognage"}
+                              draggable={false}
+                              className="pointer-events-none h-full w-full object-cover"
+                              style={{
+                                objectPosition: `${draftBg.cropX}% ${draftBg.cropY}%`,
+                                transform: `scale(${draftBg.zoom}) scaleX(${draftBg.flipX ? -1 : 1})`,
+                                transformOrigin: `${draftBg.cropX}% ${draftBg.cropY}%`,
+                                opacity: draftBg.opacity,
+                                filter: cssFilterForBg(draftBg.filter),
+                              }}
+                            />
+                            <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                              {Array.from({ length: 9 }).map((_, idx) => (
+                                <div key={idx} className="border border-white/10" />
+                              ))}
+                            </div>
+                            <div
+                              className="pointer-events-none absolute rounded-full border-2 border-dashed border-amber-300/60 bg-black/20"
+                              style={{ left: "4.4%", top: "16.1%", width: "16%", height: "44.4%" }}
+                            />
+                            <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                              {t("cropCoords", {
+                                x: draftBg.cropX,
+                                y: draftBg.cropY,
+                                zoom: draftBg.zoom.toFixed(2),
+                              })}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-col justify-center space-y-3">
+                            <label className="block space-y-1 text-xs">
+                              <div className="flex justify-between text-zinc-300">
+                                <span>{t("zoomLabel")}</span>
+                                <span className="font-mono text-cyan-300">
+                                  {draftBg.zoom.toFixed(2)}×
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min={1}
+                                max={3}
+                                step={0.05}
+                                value={draftBg.zoom}
+                                onChange={(e) => {
+                                  userDirtyRef.current = true;
+                                  setDraftBg((prev) =>
+                                    prev ? { ...prev, zoom: Number(e.target.value) } : prev,
+                                  );
+                                }}
+                                onMouseUp={bumpPreview}
+                                onTouchEnd={bumpPreview}
+                                className="w-full accent-cyan-400"
+                              />
+                            </label>
+
+                            <label className="block space-y-1 text-xs">
+                              <div className="flex justify-between text-zinc-300">
+                                <span>{t("opacityLabel")}</span>
+                                <span className="font-mono text-cyan-300">
+                                  {Math.round(draftBg.opacity * 100)}%
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0.2}
+                                max={0.85}
+                                step={0.05}
+                                value={draftBg.opacity}
+                                onChange={(e) => {
+                                  userDirtyRef.current = true;
+                                  setDraftBg((prev) =>
+                                    prev ? { ...prev, opacity: Number(e.target.value) } : prev,
+                                  );
+                                }}
+                                onMouseUp={bumpPreview}
+                                onTouchEnd={bumpPreview}
+                                className="w-full accent-cyan-400"
+                              />
+                            </label>
+
+                            <div className="space-y-1">
+                              <span className="text-[11px] text-zinc-300">
+                                {t("visualFilterLabel")}
+                              </span>
+                              <div className="flex flex-wrap gap-1">
+                                {BG_FILTER_OPTIONS.map((fx) => (
+                                  <button
+                                    key={fx.id}
+                                    type="button"
+                                    onClick={() => {
+                                      userDirtyRef.current = true;
+                                      setDraftBg((prev) =>
+                                        prev ? { ...prev, filter: fx.id } : prev,
+                                      );
+                                      bumpPreview();
+                                    }}
+                                    className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                                      (draftBg.filter ?? "none") === fx.id
+                                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                        : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
+                                    }`}
+                                  >
+                                    {fx.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-white/10 bg-black/30 p-3 text-xs text-zinc-400">
+                        {t("emptyBgHelp")}
+                      </p>
+                    )}
+
+                    {/* Voile / Teinte par-dessus la bannière (accessible aussi depuis Arrière-plan) */}
+                    <div className="rounded-xl border border-white/10 bg-black/35 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                          {t("styleBannerOverlay")}
+                        </span>
+                        <span className="text-[10px] text-zinc-400">
+                          {t("styleBannerOverlayHelp")}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {BANNER_OVERLAY_OPTIONS.map((ov) => (
+                          <button
+                            key={ov.id}
+                            type="button"
+                            onClick={() => updateDraftStyle({ bannerOverlay: ov.id })}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                              draftStyle.bannerOverlay === ov.id
+                                ? "border-amber-400 bg-amber-500/20 text-white"
+                                : "border-white/10 bg-black/40 text-zinc-300 hover:border-white/30"
+                            }`}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full border border-white/25"
+                              style={{ background: ov.swatch }}
+                            />
+                            {ov.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Filtres unifiés & recherche catalogue */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            ["all", t("bgFilterAll")],
+                            ["theme", t("bgFilterTheme")],
+                            ["banner", t("bgFilterBanner")],
+                            ["episode", t("bgFilterEpisode")],
+                            ["databook", t("bgFilterDatabook")],
+                            ["manga", t("bgFilterManga")],
+                            ["owned", t("bgFilterOwned")],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setBgFilter(k)}
+                            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                              bgFilter === k
+                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                                : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        aria-label={t("mediaSearchPlaceholder")}
+                        type="search"
+                        value={mediaSearch}
+                        onChange={(e) => setMediaSearch(e.target.value)}
+                        placeholder={t("mediaSearchPlaceholder")}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-cyan-400 focus:outline-none sm:w-72"
+                      />
+                    </div>
+
+                    {/* Filtre par série (épisodes & manga) */}
+                    {(bgFilter === "all" || bgFilter === "episode" || bgFilter === "manga") && (
+                      <div className="flex flex-wrap gap-1">
+                        {["", "DB", "DBZ", "DBS", "DBGT", "DB_DAIMA"].map((ser) => (
+                          <button
+                            key={ser || "ALL"}
+                            type="button"
+                            onClick={() => setMediaSeries(ser)}
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                              mediaSeries === ser
+                                ? "border-dbz-orange bg-dbz-orange/20 text-yellow-200"
+                                : "border-white/10 bg-black/30 text-zinc-400 hover:text-white"
+                            }`}
+                          >
+                            {ser === ""
+                              ? t("allSeries")
+                              : ser === "DB_DAIMA"
+                                ? t("seriesDaima")
+                                : ser}
+                          </button>
+                        ))}
                       </div>
                     )}
 
-                  {/* Section 3 : Scènes d'épisodes, Couvertures Databooks & Tomes Manga */}
-                  {bgFilter !== "theme" && bgFilter !== "banner" && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-200/90">
-                        {t("mediaArchiveHeading")}
-                      </p>
-                      {mediaLoading ? (
-                        <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
-                          <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
-                          {t("searchingArchives")}
-                        </div>
-                      ) : mediaCatalog.length === 0 ? (
-                        <p className="py-6 text-center text-xs text-zinc-500">
-                          {t("noMediaFound")}
+                    {/* Section 1 : Thèmes officiels (DB Classic, Goku, Vegeta, SSJ, Blue, Rosé, Ultra) */}
+                    {(bgFilter === "all" || bgFilter === "theme" || bgFilter === "owned") && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
+                          {t("officialThemesCount", { count: DEFAULT_CARD_THEMES.length })}
                         </p>
-                      ) : (
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-                          {mediaCatalog.map((item) => {
-                            const rarity = RARITY_META[item.rarity ?? "common"];
-                            const owned = item.owned || isOwned("card_media", item.key);
-                            const selected = draftBg?.mediaKey === item.key;
-                            const busy = buyingKey === item.key;
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                          {DEFAULT_CARD_THEMES.filter((th) => {
+                            const owned = isOwned("card", th.key) || isOwned("card", th.id);
+                            if (bgFilter === "owned" && !owned) return false;
+                            if (
+                              mediaSearch.trim() &&
+                              !th.name.toLowerCase().includes(mediaSearch.trim().toLowerCase())
+                            ) {
+                              return false;
+                            }
+                            return true;
+                          }).map((theme) => {
+                            const owned = isOwned("card", theme.key) || isOwned("card", theme.id);
+                            const shopEntry = catalog.find(
+                              (c) =>
+                                c.type === "card" && (c.key === theme.key || c.key === theme.id),
+                            );
+                            const hasNonThemeBg =
+                              Boolean(draftBg && !draftBg.mediaKey.startsWith("theme:")) ||
+                              Boolean(draftEquipped.banner);
+                            const isSelected =
+                              draftBg?.mediaKey === `theme:${theme.id}` ||
+                              (!hasNonThemeBg &&
+                                (draftEquipped.card === theme.id ||
+                                  draftEquipped.card === theme.key ||
+                                  (!draftEquipped.card && theme.id === "default")));
+
                             return (
                               <div
-                                key={item.key}
-                                className={`flex flex-col overflow-hidden rounded-xl border p-2 transition ${
-                                  selected
-                                    ? "border-cyan-400 bg-cyan-500/10"
-                                    : `${rarity.border} bg-black/40 hover:border-white/30`
+                                key={theme.id}
+                                onClick={() => {
+                                  if (!owned) {
+                                    setStatusMsg({
+                                      ok: false,
+                                      text: `Le thème « ${theme.name} » doit être acheté dans la Boutique avant d'être équipé.`,
+                                    });
+                                    return;
+                                  }
+                                  userDirtyRef.current = true;
+                                  setStatusMsg(null);
+                                  // Un seul fond actif par carte : choisir un thème officiel retire toute bannière ou image personnalisée.
+                                  setDraftEquipped((prev) => ({
+                                    ...prev,
+                                    card: theme.id === "default" ? null : theme.id,
+                                    banner: null,
+                                  }));
+                                  setDraftBg(null);
+                                  bumpPreview();
+                                }}
+                                className={`group relative cursor-pointer overflow-hidden rounded-xl border p-2 transition-all ${
+                                  isSelected
+                                    ? "border-amber-400 bg-amber-500/10"
+                                    : owned
+                                      ? "border-white/10 bg-black/40 hover:border-white/30"
+                                      : "border-dashed border-zinc-700 bg-black/25 hover:border-amber-400/50"
                                 }`}
                               >
-                                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black">
+                                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black/60">
                                   <img
-                                    src={item.imageUrl}
-                                    alt={item.title}
-                                    loading="lazy"
-                                    className="h-full w-full object-cover"
+                                    src={theme.preview}
+                                    alt={theme.name}
+                                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
                                   />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                                   <span
-                                    className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold ${rarity.badge}`}
+                                    className="absolute bottom-1.5 left-2 text-[10px] font-bold"
+                                    style={{ color: theme.accent }}
                                   >
-                                    {rarity.label}
-                                  </span>
-                                  <span className="absolute right-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
-                                    {item.kind === "databook_cover"
-                                      ? t("kindDatabook")
-                                      : item.kind === "manga_cover"
-                                        ? t("kindManga")
-                                        : t("kindEpisode")}
+                                    {theme.name}
                                   </span>
                                 </div>
-                                <p
-                                  className="mt-2 truncate text-xs font-semibold text-white"
-                                  title={item.title}
-                                >
-                                  {item.title}
-                                </p>
-                                <p className="truncate text-[10px] text-zinc-400">
-                                  {item.subtitle}
-                                </p>
-                                <div className="mt-2">
-                                  {owned ? (
+                                <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
+                                  {isSelected ? (
+                                    <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400">
+                                      <Coche className="h-3 w-3" />{" "}
+                                      {owned ? t("active") : t("preview")}
+                                    </span>
+                                  ) : owned ? (
+                                    <span className="text-[10px] text-zinc-400">{t("owned")}</span>
+                                  ) : shopEntry ? (
                                     <button
                                       type="button"
-                                      onClick={() => {
+                                      disabled={buyingKey === shopEntry.key}
+                                      onClick={(e: MouseEvent) => {
+                                        e.stopPropagation();
+                                        void handleBuyShopItem(shopEntry);
+                                      }}
+                                      className="text-[10px] font-semibold text-dbz-orange hover:text-yellow-200"
+                                    >
+                                      {buyingKey === shopEntry.key ? "…" : formatZ(shopEntry.price)}
+                                    </button>
+                                  ) : (
+                                    <span className="text-[10px] text-zinc-500">
+                                      {t("shopTag")}
+                                    </span>
+                                  )}
+                                  {owned && (
+                                    <button
+                                      type="button"
+                                      onClick={(e: MouseEvent) => {
+                                        e.stopPropagation();
                                         userDirtyRef.current = true;
-                                        // Un seul fond actif par carte : choisir un épisode/databook/manga retire thème et bannière.
                                         setDraftEquipped((prev) => ({
                                           ...prev,
-                                          card: null,
+                                          card: theme.id === "default" ? null : theme.id,
                                           banner: null,
                                         }));
                                         setDraftBg({
-                                          mediaKey: item.key,
-                                          imageUrl: item.imageUrl,
-                                          title: item.title,
+                                          mediaKey: `theme:${theme.id}`,
+                                          imageUrl: theme.preview,
+                                          title: `Thème ${theme.name}`,
                                           cropX: 50,
                                           cropY: 50,
-                                          zoom: 1.15,
+                                          zoom: 1.05,
                                           opacity: 0.55,
                                           flipX: false,
                                           filter: "none",
                                         });
                                         bumpPreview();
                                       }}
-                                      className={`w-full rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                                        selected
-                                          ? "border border-cyan-400/50 bg-cyan-500/25 text-cyan-200"
-                                          : "bg-white/10 text-white hover:bg-cyan-500/20 hover:text-cyan-200"
-                                      }`}
+                                      className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-500/20"
                                     >
-                                      {selected ? t("selectedCropArrow") : t("useAndCrop")}
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      disabled={busy || (balance !== null && balance < item.price)}
-                                      onClick={() => void handleBuyMedia(item)}
-                                      className="w-full rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-2.5 py-1 text-[11px] font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:opacity-40"
-                                    >
-                                      {busy
-                                        ? t("buying")
-                                        : t("buyWithPrice", { price: formatZ(item.price) })}
+                                      {t("cropBtn")}
                                     </button>
                                   )}
                                 </div>
@@ -1978,307 +1784,538 @@ export function ProfileCardCustomizer({
                             );
                           })}
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
+                      </div>
+                    )}
 
-              {/* --- COULEURS DE PSEUDO DISCORD & AURA --- */}
-              {activeTab === "color" && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3">
-                    <div>
-                      <p className="text-xs font-semibold text-blue-200">
-                        {t("discordPreviewLine")}{" "}
-                        <span
-                          className="ml-1 font-bold"
-                          style={{
-                            color: draftColorItem
-                              ? resolveShopColorVisual(
-                                  draftColorItem.key,
-                                  draftColorItem.name,
-                                  draftColorItem.roleColor,
-                                ).hex
-                              : "#ffffff",
-                          }}
-                        >
-                          @{username}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-zinc-400">{t("discordColorHint")}</p>
-                    </div>
-                    {draftEquipped.color && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectDraft("color", null)}
-                        className="text-xs text-red-400 underline hover:text-red-300"
-                      >
-                        {t("removeColor")}
-                      </button>
+                    {/* Section 2 : Bannières boutique */}
+                    {(bgFilter === "all" || bgFilter === "banner" || bgFilter === "owned") &&
+                      catalogByType("banner").length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/90">
+                            {t("shopBannersCount", { count: catalogByType("banner").length })}
+                          </p>
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                            {catalogByType("banner")
+                              .filter((ban) => {
+                                const owned = isOwned("banner", ban.key);
+                                if (bgFilter === "owned" && !owned) return false;
+                                if (
+                                  mediaSearch.trim() &&
+                                  !ban.name.toLowerCase().includes(mediaSearch.trim().toLowerCase())
+                                ) {
+                                  return false;
+                                }
+                                return true;
+                              })
+                              .map((ban) => {
+                                const owned = isOwned("banner", ban.key);
+                                const isSelected =
+                                  draftBg?.mediaKey === `banner:${ban.key}` ||
+                                  (!draftBg && draftEquipped.banner === ban.key);
+                                return (
+                                  <div
+                                    key={ban.key}
+                                    onClick={() => {
+                                      if (!owned) {
+                                        setStatusMsg({
+                                          ok: false,
+                                          text: `La bannière « ${ban.name} » doit être achetée dans la Boutique avant d'être équipée.`,
+                                        });
+                                        return;
+                                      }
+                                      userDirtyRef.current = true;
+                                      setStatusMsg(null);
+                                      // Un seul fond actif par carte : choisir une bannière remplace le thème officiel et tout autre fond.
+                                      setDraftEquipped((prev) => ({
+                                        ...prev,
+                                        card: null,
+                                        banner: ban.key,
+                                      }));
+                                      if (ban.preview) {
+                                        setDraftBg({
+                                          mediaKey: `banner:${ban.key}`,
+                                          imageUrl: ban.preview,
+                                          title: ban.name,
+                                          cropX: 50,
+                                          cropY: 50,
+                                          zoom: 1.05,
+                                          opacity: 0.55,
+                                          flipX: false,
+                                          filter: "none",
+                                        });
+                                      } else {
+                                        setDraftBg(null);
+                                      }
+                                      bumpPreview();
+                                    }}
+                                    className={`cursor-pointer rounded-xl border p-2 transition ${
+                                      isSelected
+                                        ? "border-emerald-400 bg-emerald-500/15"
+                                        : owned
+                                          ? "border-white/10 bg-black/40 hover:border-white/30"
+                                          : "border-dashed border-zinc-700 bg-black/25 hover:border-emerald-400/50"
+                                    }`}
+                                  >
+                                    <div className="aspect-[16/9] overflow-hidden rounded-lg bg-black/60">
+                                      {ban.preview ? (
+                                        <img
+                                          src={ban.preview}
+                                          alt={ban.name}
+                                          className="h-full w-full object-cover"
+                                        />
+                                      ) : (
+                                        <div className="flex h-full items-center justify-center text-xs text-zinc-600">
+                                          {t("bannerFallback")}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="mt-1.5 flex items-center justify-between gap-1 text-xs">
+                                      <span className="truncate text-[11px] font-medium text-white">
+                                        {ban.name}
+                                      </span>
+                                      {isSelected ? (
+                                        <span className="text-[10px] font-bold text-emerald-400">
+                                          {t("activeFeminine")}
+                                        </span>
+                                      ) : owned ? (
+                                        <span className="text-[10px] text-cyan-200">
+                                          {t("cropArrow")}
+                                        </span>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          disabled={buyingKey === ban.key}
+                                          onClick={(e: MouseEvent) => {
+                                            e.stopPropagation();
+                                            void handleBuyShopItem(ban);
+                                          }}
+                                          className="text-[10px] font-semibold text-dbz-orange hover:underline"
+                                        >
+                                          {buyingKey === ban.key ? "…" : formatZ(ban.price)}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Section 3 : Scènes d'épisodes, Couvertures Databooks & Tomes Manga */}
+                    {bgFilter !== "theme" && bgFilter !== "banner" && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-200/90">
+                          {t("mediaArchiveHeading")}
+                        </p>
+                        {mediaLoading ? (
+                          <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
+                            <Chargement className="h-4 w-4 animate-spin text-cyan-400" />
+                            {t("searchingArchives")}
+                          </div>
+                        ) : mediaCatalog.length === 0 ? (
+                          <p className="py-6 text-center text-xs text-zinc-500">
+                            {t("noMediaFound")}
+                          </p>
+                        ) : (
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                            {mediaCatalog.map((item) => {
+                              const rarity = RARITY_META[item.rarity ?? "common"];
+                              const owned = item.owned || isOwned("card_media", item.key);
+                              const selected = draftBg?.mediaKey === item.key;
+                              const busy = buyingKey === item.key;
+                              return (
+                                <div
+                                  key={item.key}
+                                  className={`flex flex-col overflow-hidden rounded-xl border p-2 transition ${
+                                    selected
+                                      ? "border-cyan-400 bg-cyan-500/10"
+                                      : `${rarity.border} bg-black/40 hover:border-white/30`
+                                  }`}
+                                >
+                                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-black">
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.title}
+                                      loading="lazy"
+                                      className="h-full w-full object-cover"
+                                    />
+                                    <span
+                                      className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold ${rarity.badge}`}
+                                    >
+                                      {rarity.label}
+                                    </span>
+                                    <span className="absolute right-1.5 top-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white/85">
+                                      {item.kind === "databook_cover"
+                                        ? t("kindDatabook")
+                                        : item.kind === "manga_cover"
+                                          ? t("kindManga")
+                                          : t("kindEpisode")}
+                                    </span>
+                                  </div>
+                                  <p
+                                    className="mt-2 truncate text-xs font-semibold text-white"
+                                    title={item.title}
+                                  >
+                                    {item.title}
+                                  </p>
+                                  <p className="truncate text-[10px] text-zinc-400">
+                                    {item.subtitle}
+                                  </p>
+                                  <div className="mt-2">
+                                    {owned ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          userDirtyRef.current = true;
+                                          // Un seul fond actif par carte : choisir un épisode/databook/manga retire thème et bannière.
+                                          setDraftEquipped((prev) => ({
+                                            ...prev,
+                                            card: null,
+                                            banner: null,
+                                          }));
+                                          setDraftBg({
+                                            mediaKey: item.key,
+                                            imageUrl: item.imageUrl,
+                                            title: item.title,
+                                            cropX: 50,
+                                            cropY: 50,
+                                            zoom: 1.15,
+                                            opacity: 0.55,
+                                            flipX: false,
+                                            filter: "none",
+                                          });
+                                          bumpPreview();
+                                        }}
+                                        className={`w-full rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                                          selected
+                                            ? "border border-cyan-400/50 bg-cyan-500/25 text-cyan-200"
+                                            : "bg-white/10 text-white hover:bg-cyan-500/20 hover:text-cyan-200"
+                                        }`}
+                                      >
+                                        {selected ? t("selectedCropArrow") : t("useAndCrop")}
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={
+                                          busy || (balance !== null && balance < item.price)
+                                        }
+                                        onClick={() => void handleBuyMedia(item)}
+                                        className="w-full rounded-lg border border-dbz-orange/50 bg-dbz-orange/15 px-2.5 py-1 text-[11px] font-semibold text-dbz-orange transition hover:bg-dbz-orange/25 hover:text-yellow-200 disabled:opacity-40"
+                                      >
+                                        {busy
+                                          ? t("buying")
+                                          : t("buyWithPrice", { price: formatZ(item.price) })}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
+                )}
 
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                {/* --- COULEURS DE PSEUDO DISCORD & AURA --- */}
+                {activeTab === "color" && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3">
+                      <div>
+                        <p className="text-xs font-semibold text-blue-200">
+                          {t("discordPreviewLine")}{" "}
+                          <span
+                            className="ml-1 font-bold"
+                            style={{
+                              color: draftColorItem
+                                ? resolveShopColorVisual(
+                                    draftColorItem.key,
+                                    draftColorItem.name,
+                                    draftColorItem.roleColor,
+                                  ).hex
+                                : "#ffffff",
+                            }}
+                          >
+                            @{username}
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-zinc-400">{t("discordColorHint")}</p>
+                      </div>
+                      {draftEquipped.color && (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectDraft("color", null)}
+                          className="text-xs text-red-400 underline hover:text-red-300"
+                        >
+                          {t("removeColor")}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                      <div
+                        onClick={() => handleSelectDraft("color", null)}
+                        className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 transition ${
+                          !draftEquipped.color
+                            ? "border-blue-400 bg-blue-500/10"
+                            : "border-white/10 bg-black/40 hover:border-white/25"
+                        }`}
+                      >
+                        <span className="h-4 w-4 rounded-full border border-white/30 bg-zinc-700" />
+                        <span className="text-xs font-semibold text-white">{t("themeColor")}</span>
+                      </div>
+
+                      {colorItems.map((col) => {
+                        const owned = isOwned("color", col.key);
+                        const isSelected = draftEquipped.color === col.key;
+                        return (
+                          <div
+                            key={col.key}
+                            onClick={() => {
+                              if (owned) handleSelectDraft("color", col.key);
+                            }}
+                            className={`flex items-center justify-between gap-2 rounded-xl border p-3 transition ${
+                              isSelected
+                                ? "border-blue-400 bg-blue-500/15"
+                                : owned
+                                  ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
+                                  : "border-dashed border-zinc-700 bg-black/25"
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="h-4 w-4 shrink-0 rounded-full border border-white/25"
+                                style={{
+                                  background:
+                                    resolveShopColorVisual(col.key, col.name, col.roleColor)
+                                      .gradient ??
+                                    resolveShopColorVisual(col.key, col.name, col.roleColor).hex,
+                                }}
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-white">
+                                  {col.name}
+                                </p>
+                                {col.roleName && (
+                                  <p className="truncate text-[10px] text-zinc-400">
+                                    {t("roleLabel", { name: col.roleName })}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            {isSelected ? (
+                              <Coche className="h-4 w-4 shrink-0 text-blue-400" />
+                            ) : owned ? (
+                              <span className="text-[10px] text-zinc-400">{t("owned")}</span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={buyingKey === col.key}
+                                onClick={(e: MouseEvent) => {
+                                  e.stopPropagation();
+                                  void handleBuyShopItem(col);
+                                }}
+                                className="shrink-0 rounded-md border border-dbz-orange/50 bg-dbz-orange/15 px-2 py-0.5 text-[10px] font-semibold text-dbz-orange hover:bg-dbz-orange/25"
+                              >
+                                {buyingKey === col.key ? "…" : formatZ(col.price)}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* --- BADGES --- */}
+                {activeTab === "badge" && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div
-                      onClick={() => handleSelectDraft("color", null)}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 transition ${
-                        !draftEquipped.color
-                          ? "border-blue-400 bg-blue-500/10"
+                      onClick={() => handleSelectDraft("badge", null)}
+                      className={`cursor-pointer rounded-xl border p-4 text-center transition ${
+                        !draftEquipped.badge
+                          ? "border-fuchsia-400 bg-fuchsia-500/10"
                           : "border-white/10 bg-black/40 hover:border-white/25"
                       }`}
                     >
-                      <span className="h-4 w-4 rounded-full border border-white/30 bg-zinc-700" />
-                      <span className="text-xs font-semibold text-white">{t("themeColor")}</span>
+                      <div className="flex h-12 items-center justify-center text-sm text-zinc-500">
+                        {t("noneOption")}
+                      </div>
+                      <p className="text-xs font-semibold text-white">{t("noBadge")}</p>
                     </div>
 
-                    {colorItems.map((col) => {
-                      const owned = isOwned("color", col.key);
-                      const isSelected = draftEquipped.color === col.key;
+                    {catalogByType("badge").map((badge) => {
+                      const owned = isOwned("badge", badge.key);
+                      const isSelected = draftEquipped.badge === badge.key;
                       return (
                         <div
-                          key={col.key}
+                          key={badge.key}
                           onClick={() => {
-                            if (owned) handleSelectDraft("color", col.key);
+                            if (owned) handleSelectDraft("badge", badge.key);
                           }}
-                          className={`flex items-center justify-between gap-2 rounded-xl border p-3 transition ${
+                          className={`rounded-xl border p-3 text-center transition ${
                             isSelected
-                              ? "border-blue-400 bg-blue-500/15"
+                              ? "border-fuchsia-400 bg-fuchsia-500/15"
                               : owned
                                 ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
                                 : "border-dashed border-zinc-700 bg-black/25"
                           }`}
                         >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span
-                              className="h-4 w-4 shrink-0 rounded-full border border-white/25"
-                              style={{
-                                background:
-                                  resolveShopColorVisual(col.key, col.name, col.roleColor)
-                                    .gradient ??
-                                  resolveShopColorVisual(col.key, col.name, col.roleColor).hex,
-                              }}
-                            />
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-white">
-                                {col.name}
-                              </p>
-                              {col.roleName && (
-                                <p className="truncate text-[10px] text-zinc-400">
-                                  {t("roleLabel", { name: col.roleName })}
-                                </p>
-                              )}
-                            </div>
+                          <div className="flex h-12 items-center justify-center">
+                            {badge.preview ? (
+                              <img
+                                src={badge.preview}
+                                alt={badge.name}
+                                className="h-10 w-10 object-contain"
+                              />
+                            ) : (
+                              <span className="font-saiyan text-2xl text-fuchsia-400">
+                                {Array.from(badge.name)[0] || "章"}
+                              </span>
+                            )}
                           </div>
-                          {isSelected ? (
-                            <Coche className="h-4 w-4 shrink-0 text-blue-400" />
-                          ) : owned ? (
-                            <span className="text-[10px] text-zinc-400">{t("owned")}</span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={buyingKey === col.key}
-                              onClick={(e: MouseEvent) => {
-                                e.stopPropagation();
-                                void handleBuyShopItem(col);
-                              }}
-                              className="shrink-0 rounded-md border border-dbz-orange/50 bg-dbz-orange/15 px-2 py-0.5 text-[10px] font-semibold text-dbz-orange hover:bg-dbz-orange/25"
-                            >
-                              {buyingKey === col.key ? "…" : formatZ(col.price)}
-                            </button>
-                          )}
+                          <p className="mt-1 truncate text-xs font-semibold text-white">
+                            {badge.name}
+                          </p>
+                          <div className="mt-1.5">
+                            {isSelected ? (
+                              <span className="text-[10px] font-bold text-fuchsia-400">
+                                {t("equipped")}
+                              </span>
+                            ) : owned ? (
+                              <span className="text-[10px] text-zinc-400">{t("owned")}</span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={buyingKey === badge.key}
+                                onClick={(e: MouseEvent) => {
+                                  e.stopPropagation();
+                                  void handleBuyShopItem(badge);
+                                }}
+                                className="text-[10px] font-semibold text-dbz-orange hover:underline"
+                              >
+                                {buyingKey === badge.key ? t("buying") : formatZ(badge.price)}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       );
                     })}
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* --- BADGES --- */}
-              {activeTab === "badge" && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div
-                    onClick={() => handleSelectDraft("badge", null)}
-                    className={`cursor-pointer rounded-xl border p-4 text-center transition ${
-                      !draftEquipped.badge
-                        ? "border-fuchsia-400 bg-fuchsia-500/10"
-                        : "border-white/10 bg-black/40 hover:border-white/25"
-                    }`}
-                  >
-                    <div className="flex h-12 items-center justify-center text-sm text-zinc-500">
-                      {t("noneOption")}
+                {/* --- TITRES --- */}
+                {activeTab === "title" && (
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                    <div
+                      onClick={() => handleSelectDraft("title", null)}
+                      className={`cursor-pointer rounded-xl border p-3 text-center transition ${
+                        !draftEquipped.title
+                          ? "border-purple-400 bg-purple-500/10"
+                          : "border-white/10 bg-black/40 hover:border-white/25"
+                      }`}
+                    >
+                      <p className="text-xs font-semibold text-zinc-400">{t("noTitle")}</p>
                     </div>
-                    <p className="text-xs font-semibold text-white">{t("noBadge")}</p>
+
+                    {catalogByType("title").map((title) => {
+                      const owned = isOwned("title", title.key);
+                      const isSelected = draftEquipped.title === title.key;
+                      return (
+                        <div
+                          key={title.key}
+                          onClick={() => {
+                            if (owned) handleSelectDraft("title", title.key);
+                          }}
+                          className={`rounded-xl border p-3 transition ${
+                            isSelected
+                              ? "border-purple-400 bg-purple-500/15"
+                              : owned
+                                ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
+                                : "border-dashed border-zinc-700 bg-black/25"
+                          }`}
+                        >
+                          <p className="font-serif text-xs font-bold italic text-amber-200">
+                            « {title.name} »
+                          </p>
+                          <div className="mt-1.5 flex items-center justify-between text-[10px]">
+                            {isSelected ? (
+                              <span className="font-bold text-purple-300">{t("equipped")}</span>
+                            ) : owned ? (
+                              <span className="text-zinc-400">{t("owned")}</span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={buyingKey === title.key}
+                                onClick={(e: MouseEvent) => {
+                                  e.stopPropagation();
+                                  void handleBuyShopItem(title);
+                                }}
+                                className="font-mono font-semibold text-dbz-orange hover:underline"
+                              >
+                                {buyingKey === title.key ? t("buying") : formatZ(title.price)}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
+                )}
+              </div>
 
-                  {catalogByType("badge").map((badge) => {
-                    const owned = isOwned("badge", badge.key);
-                    const isSelected = draftEquipped.badge === badge.key;
-                    return (
-                      <div
-                        key={badge.key}
-                        onClick={() => {
-                          if (owned) handleSelectDraft("badge", badge.key);
-                        }}
-                        className={`rounded-xl border p-3 text-center transition ${
-                          isSelected
-                            ? "border-fuchsia-400 bg-fuchsia-500/15"
-                            : owned
-                              ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
-                              : "border-dashed border-zinc-700 bg-black/25"
-                        }`}
-                      >
-                        <div className="flex h-12 items-center justify-center">
-                          {badge.preview ? (
-                            <img
-                              src={badge.preview}
-                              alt={badge.name}
-                              className="h-10 w-10 object-contain"
-                            />
-                          ) : (
-                            <span className="font-saiyan text-2xl text-fuchsia-400">
-                              {Array.from(badge.name)[0] || "章"}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 truncate text-xs font-semibold text-white">
-                          {badge.name}
-                        </p>
-                        <div className="mt-1.5">
-                          {isSelected ? (
-                            <span className="text-[10px] font-bold text-fuchsia-400">
-                              {t("equipped")}
-                            </span>
-                          ) : owned ? (
-                            <span className="text-[10px] text-zinc-400">{t("owned")}</span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={buyingKey === badge.key}
-                              onClick={(e: MouseEvent) => {
-                                e.stopPropagation();
-                                void handleBuyShopItem(badge);
-                              }}
-                              className="text-[10px] font-semibold text-dbz-orange hover:underline"
-                            >
-                              {buyingKey === badge.key ? t("buying") : formatZ(badge.price)}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {/* Pied de Modal */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/40 px-5 py-3.5">
+                <Link
+                  href="/shop"
+                  className="inline-flex items-center gap-1.5 text-xs text-dbz-orange hover:text-yellow-200"
+                >
+                  <Sac className="h-3.5 w-3.5" />
+                  {t("fullShopLink")}
+                </Link>
 
-              {/* --- TITRES --- */}
-              {activeTab === "title" && (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-                  <div
-                    onClick={() => handleSelectDraft("title", null)}
-                    className={`cursor-pointer rounded-xl border p-3 text-center transition ${
-                      !draftEquipped.title
-                        ? "border-purple-400 bg-purple-500/10"
-                        : "border-white/10 bg-black/40 hover:border-white/25"
-                    }`}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      userDirtyRef.current = false;
+                      setDraftEquipped({ ...currentEquipped });
+                      setDraftBg(savedBg);
+                      setDraftStyle(savedStyle);
+                      setStatusMsg(null);
+                      setIsOpen(false);
+                    }}
+                    className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
                   >
-                    <p className="text-xs font-semibold text-zinc-400">{t("noTitle")}</p>
-                  </div>
-
-                  {catalogByType("title").map((title) => {
-                    const owned = isOwned("title", title.key);
-                    const isSelected = draftEquipped.title === title.key;
-                    return (
-                      <div
-                        key={title.key}
-                        onClick={() => {
-                          if (owned) handleSelectDraft("title", title.key);
-                        }}
-                        className={`rounded-xl border p-3 transition ${
-                          isSelected
-                            ? "border-purple-400 bg-purple-500/15"
-                            : owned
-                              ? "cursor-pointer border-white/10 bg-black/40 hover:border-white/30"
-                              : "border-dashed border-zinc-700 bg-black/25"
-                        }`}
-                      >
-                        <p className="font-serif text-xs font-bold italic text-amber-200">
-                          « {title.name} »
-                        </p>
-                        <div className="mt-1.5 flex items-center justify-between text-[10px]">
-                          {isSelected ? (
-                            <span className="font-bold text-purple-300">{t("equipped")}</span>
-                          ) : owned ? (
-                            <span className="text-zinc-400">{t("owned")}</span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={buyingKey === title.key}
-                              onClick={(e: MouseEvent) => {
-                                e.stopPropagation();
-                                void handleBuyShopItem(title);
-                              }}
-                              className="font-mono font-semibold text-dbz-orange hover:underline"
-                            >
-                              {buyingKey === title.key ? t("buying") : formatZ(title.price)}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                    {t("cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving || !hasChanges}
+                    onClick={handleSaveAll}
+                    className="dbz-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {saving ? (
+                      <>
+                        <Chargement className="h-3.5 w-3.5 animate-spin" />
+                        {t("saving")}
+                      </>
+                    ) : (
+                      <>
+                        <Coche className="h-3.5 w-3.5" />
+                        {t("saveMyCard")}
+                      </>
+                    )}
+                  </button>
                 </div>
-              )}
-            </div>
-
-            {/* Pied de Modal */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/40 px-5 py-3.5">
-              <Link
-                href="/shop"
-                className="inline-flex items-center gap-1.5 text-xs text-dbz-orange hover:text-yellow-200"
-              >
-                <Sac className="h-3.5 w-3.5" />
-                {t("fullShopLink")}
-              </Link>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    userDirtyRef.current = false;
-                    setDraftEquipped({ ...currentEquipped });
-                    setDraftBg(savedBg);
-                    setDraftStyle(savedStyle);
-                    setStatusMsg(null);
-                    setIsOpen(false);
-                  }}
-                  className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
-                >
-                  {t("cancel")}
-                </button>
-                <button
-                  type="button"
-                  disabled={saving || !hasChanges}
-                  onClick={handleSaveAll}
-                  className="dbz-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {saving ? (
-                    <>
-                      <Chargement className="h-3.5 w-3.5 animate-spin" />
-                      {t("saving")}
-                    </>
-                  ) : (
-                    <>
-                      <Coche className="h-3.5 w-3.5" />
-                      {t("saveMyCard")}
-                    </>
-                  )}
-                </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </figure>
   );
 }
