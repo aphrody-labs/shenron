@@ -358,6 +358,33 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    await db.execute(sql`
+      ALTER TABLE public.card_warriors_profiles
+        ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0
+    `);
+    // One-time backfill: strictly recount player-vs-player wins/losses from finished PvP rooms
+    const backfillRes = await db.execute(sql`
+      INSERT INTO public.card_warriors_settings (key, value, updated_by)
+      VALUES ('pvp_stats_backfill_v1', '{"done":true}'::jsonb, 'system')
+      ON CONFLICT (key) DO NOTHING
+      RETURNING key
+    `);
+    if (rowsOf(backfillRes).length > 0) {
+      await db.execute(sql`
+        UPDATE public.card_warriors_profiles p
+        SET pvp_wins = COALESCE((
+          SELECT COUNT(*)::int FROM public.card_warriors_rooms r
+          WHERE r.status IN ('finished', 'trophy_pending')
+            AND r.winner_id = p.user_id AND r.loser_id IS NOT NULL
+        ), 0),
+        pvp_losses = COALESCE((
+          SELECT COUNT(*)::int FROM public.card_warriors_rooms r
+          WHERE r.status IN ('finished', 'trophy_pending')
+            AND r.loser_id = p.user_id AND r.winner_id IS NOT NULL
+        ), 0)
+      `);
+    }
   })().catch((err) => {
     schemaReadyPromise = null;
     throw err;
@@ -848,9 +875,9 @@ export async function getPvpLeaderboard(limit = 50): Promise<LeaderboardEntry[]>
   await ensureCardWarriorsSchema();
   const safeLimit = Math.max(5, Math.min(100, limit));
   const res = await db.execute(sql`
-    SELECT user_id, username, avatar, rank_points, wins, losses, battle_level, ragequits
+    SELECT user_id, username, avatar, rank_points, pvp_wins, pvp_losses, battle_level, ragequits
     FROM public.card_warriors_profiles
-    ORDER BY rank_points DESC, wins DESC, battle_level DESC
+    ORDER BY rank_points DESC, pvp_wins DESC, battle_level DESC
     LIMIT ${safeLimit}
   `);
   return rowsOf<{
@@ -858,13 +885,13 @@ export async function getPvpLeaderboard(limit = 50): Promise<LeaderboardEntry[]>
     username: string;
     avatar: string | null;
     rank_points: number;
-    wins: number;
-    losses: number;
+    pvp_wins: number;
+    pvp_losses: number;
     battle_level: number;
     ragequits: number;
   }>(res).map((r, idx) => {
-    const wins = num(r.wins, 0);
-    const losses = num(r.losses, 0);
+    const wins = num(r.pvp_wins, 0);
+    const losses = num(r.pvp_losses, 0);
     const total = wins + losses;
     const rankPoints = num(r.rank_points, 1000);
     return {

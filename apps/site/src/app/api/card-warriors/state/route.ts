@@ -51,6 +51,7 @@ export async function GET(): Promise<Response> {
         {
           ok: true,
           authenticated: false,
+          isAdmin: false,
           profile: null,
           inventory: { cards: [], packs: {} },
           decks: [],
@@ -84,6 +85,7 @@ export async function GET(): Promise<Response> {
       {
         ok: true,
         authenticated: true,
+        isAdmin: session?.user?.roleAdmin === true,
         profile,
         inventory,
         decks,

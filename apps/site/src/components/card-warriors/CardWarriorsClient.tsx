@@ -46,7 +46,9 @@ import {
   computeZeniMarketIndex,
   getCurrentSeasonInfo,
 } from "@/lib/card-warriors/packs";
+import { applyAdminCheat } from "@/lib/card-warriors/pvp-guard";
 import type {
+  AdminCheatCommand,
   AiCampaignLevel,
   BattleAction,
   BattleState,
@@ -79,6 +81,7 @@ type BattleSubMode = "campaign" | "training";
 interface StateResponse {
   ok: boolean;
   authenticated: boolean;
+  isAdmin?: boolean;
   profile: CwProfileSummary | null;
   inventory: {
     cards: OwnedCardRecord[];
@@ -180,6 +183,7 @@ export function CardWarriorsClient() {
   const [soloBattle, setSoloBattle] = useState<BattleState | null>(null);
   const [soloRecorded, setSoloRecorded] = useState(false);
   const soloTokenRef = useRef<string | null>(null);
+  const soloCheatedRef = useRef(false);
 
   const notify = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -289,6 +293,11 @@ export function CardWarriorsClient() {
     if (!soloBattle || soloBattle.phase !== "finished" || soloRecorded) return;
     setSoloRecorded(true);
     if (!state?.authenticated) return;
+    if (soloCheatedRef.current) {
+      soloTokenRef.current = null;
+      notify(t("adminCheat.soloNoRewardToast"));
+      return;
+    }
     const token = soloTokenRef.current;
     if (!token) return;
     soloTokenRef.current = null;
@@ -424,6 +433,7 @@ export function CardWarriorsClient() {
     setActiveLevel(levelDef);
     setSoloRecorded(false);
     soloTokenRef.current = null;
+    soloCheatedRef.current = false;
     if (authenticated) {
       void fetch("/api/card-warriors/solo", {
         method: "POST",
@@ -476,6 +486,7 @@ export function CardWarriorsClient() {
     setActiveTrainingTier(tier);
     setSoloRecorded(false);
     soloTokenRef.current = null;
+    soloCheatedRef.current = false;
     if (authenticated) {
       void fetch("/api/card-warriors/solo", {
         method: "POST",
@@ -524,6 +535,17 @@ export function CardWarriorsClient() {
       setSoloBattle(res.state);
     } else {
       notify(t("errBattleActionInvalid"), true);
+    }
+  };
+
+  const handleSoloAdminCheat = (cheat: AdminCheatCommand) => {
+    if (!soloBattle || !state?.isAdmin) return;
+    const res = applyAdminCheat(soloBattle, 0, cheat);
+    if (res.ok) {
+      soloCheatedRef.current = true;
+      setSoloBattle(res.state);
+    } else {
+      notify(t("adminCheat.errFailed"), true);
     }
   };
 
@@ -948,8 +970,10 @@ export function CardWarriorsClient() {
                   <CwBattleArena
                     battle={soloBattle}
                     viewerIndex={0}
+                    isAdmin={Boolean(state?.isAdmin)}
                     isTutorial={Boolean(activeLevel?.isTutorial)}
                     coachHints={!activeTrainingTier && clearedLevel < 3}
+                    onAdminCheat={state?.isAdmin ? handleSoloAdminCheat : undefined}
                     onAction={handleSoloAction}
                     onExit={() => setSoloBattle(null)}
                   />
@@ -1245,6 +1269,7 @@ export function CardWarriorsClient() {
           {tab === "pvp" && (
             <CwPvpLobbyAndMatch
               authenticated={authenticated}
+              isAdmin={Boolean(state?.isAdmin)}
               myUserId={profile?.userId ?? null}
               pvpCooldownUntil={profile?.pvpCooldownUntil ?? null}
               afkStrikesToForfeit={state?.settings?.battle.afkStrikesToForfeit ?? 2}

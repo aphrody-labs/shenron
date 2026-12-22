@@ -109,6 +109,7 @@ export function CardWarriorsAdminStudio({
   const [feedback, setFeedback] = useState<{ msg: string; isError?: boolean } | null>(null);
 
   const cardFormRef = useRef<HTMLFormElement | null>(null);
+  const codeFormRef = useRef<HTMLFormElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // --- CUSTOM EXCLUSIVE CARD EDITOR STATE ---
@@ -131,6 +132,7 @@ export function CardWarriorsAdminStudio({
   const [cardNote, setCardNote] = useState("");
   const [cardImageData, setCardImageData] = useState<string | null>(null);
   const [cardImageUrl, setCardImageUrl] = useState("");
+  const [editingCardExistingArt, setEditingCardExistingArt] = useState<string | null>(null);
   const [clearCardImage, setClearCardImage] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
 
@@ -197,7 +199,9 @@ export function CardWarriorsAdminStudio({
           description: e.description.trim(),
           ...(e.spec ? { spec: e.spec } : {}),
         })),
-      imageUrl: clearCardImage ? null : cardImageData || cardImageUrl.trim() || null,
+      imageUrl: clearCardImage
+        ? null
+        : cardImageData || cardImageUrl.trim() || editingCardExistingArt || null,
       isCustom: true,
       isExclusive: cardIsExclusive,
       customNote: cardNote.trim(),
@@ -221,6 +225,7 @@ export function CardWarriorsAdminStudio({
       cardType,
       clearCardImage,
       editingCardId,
+      editingCardExistingArt,
       t,
     ],
   );
@@ -259,6 +264,7 @@ export function CardWarriorsAdminStudio({
     setCardNote("");
     setCardImageData(null);
     setCardImageUrl("");
+    setEditingCardExistingArt(null);
     setClearCardImage(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -292,7 +298,14 @@ export function CardWarriorsAdminStudio({
     setCardIsExclusive(c.isExclusive !== false);
     setCardNote(c.customNote ?? "");
     setCardImageData(null);
-    setCardImageUrl(c.imageUrl ?? "");
+    // Keep uploaded proxy art in preview only so relative paths never trigger URL input errors
+    if (c.imageUrl?.startsWith("/api/card-warriors/custom-art/")) {
+      setEditingCardExistingArt(c.imageUrl);
+      setCardImageUrl("");
+    } else {
+      setEditingCardExistingArt(null);
+      setCardImageUrl(c.imageUrl ?? "");
+    }
     setClearCardImage(false);
     setStudioTab("cards");
     setFeedback(null);
@@ -423,6 +436,9 @@ export function CardWarriorsAdminStudio({
     setCodeActive(item.active);
     setStudioTab("codes");
     setFeedback(null);
+    setTimeout(() => {
+      codeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
   };
 
   const startCodeForExclusiveCard = (card: CwCard) => {
@@ -435,6 +451,10 @@ export function CardWarriorsAdminStudio({
 
   const handleSaveCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (code.trim().length < 3) {
+      setFeedback({ msg: t("adminCodesErrInvalid"), isError: true });
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -457,18 +477,34 @@ export function CardWarriorsAdminStudio({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { ok: boolean; error?: string };
-      if (!data.ok) {
+      const data = (await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }))) as {
+        ok: boolean;
+        promo?: PromoCodeSummary;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        const baseMsg =
+          data.error === "code_already_exists"
+            ? t("adminCodesErrDuplicate")
+            : data.error === "empty_rewards"
+              ? t("adminCodesErrEmptyRewards")
+              : t("adminCodesErrInvalid");
         setFeedback({
           msg:
-            data.error === "code_already_exists"
-              ? t("adminCodesErrDuplicate")
-              : data.error === "empty_rewards"
-                ? t("adminCodesErrEmptyRewards")
-                : t("adminCodesErrInvalid"),
+            data.error && data.error !== "code_already_exists" && data.error !== "empty_rewards"
+              ? `${baseMsg} (${data.error})`
+              : baseMsg,
           isError: true,
         });
         return;
+      }
+      if (data.promo) {
+        const saved = data.promo;
+        setCodes((prev) =>
+          prev.some((x) => x.id === saved.id)
+            ? prev.map((x) => (x.id === saved.id ? saved : x))
+            : [saved, ...prev],
+        );
       }
       setFeedback({ msg: editingCodeId ? t("adminCodesUpdated") : t("adminCodesCreated") });
       resetCodeForm();
@@ -566,6 +602,7 @@ export function CardWarriorsAdminStudio({
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <form
               ref={cardFormRef}
+              noValidate
               onSubmit={handleSaveCard}
               className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
             >
@@ -613,24 +650,27 @@ export function CardWarriorsAdminStudio({
                     >
                       {uploadingImg ? t("loading") : t("adminCardBtnPickImage")}
                     </button>
-                    {(cardImageData || cardImageUrl) && !clearCardImage && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCardImageData(null);
-                          setCardImageUrl("");
-                          setClearCardImage(true);
-                          if (fileInputRef.current) fileInputRef.current.value = "";
-                        }}
-                        className="rounded-lg border border-destructive/50 px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10"
-                      >
-                        {t("adminCardBtnClearImage")}
-                      </button>
-                    )}
+                    {(cardImageData || cardImageUrl || editingCardExistingArt) &&
+                      !clearCardImage && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCardImageData(null);
+                            setCardImageUrl("");
+                            setEditingCardExistingArt(null);
+                            setClearCardImage(true);
+                            if (fileInputRef.current) fileInputRef.current.value = "";
+                          }}
+                          className="rounded-lg border border-destructive/50 px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10"
+                        >
+                          {t("adminCardBtnClearImage")}
+                        </button>
+                      )}
                   </div>
                 </div>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={cardImageUrl}
                   onChange={(e) => {
                     setCardImageUrl(e.target.value);
@@ -739,7 +779,7 @@ export function CardWarriorsAdminStudio({
                     type="number"
                     min={0}
                     max={99999}
-                    step={500}
+                    step={1}
                     disabled={cardType === "Event"}
                     value={cardAttack}
                     onChange={(e) => setCardAttack(e.target.value)}
@@ -753,7 +793,7 @@ export function CardWarriorsAdminStudio({
                     type="number"
                     min={0}
                     max={99999}
-                    step={500}
+                    step={1}
                     disabled={cardType === "Event"}
                     value={cardHp}
                     onChange={(e) => setCardHp(e.target.value)}
@@ -939,9 +979,9 @@ export function CardWarriorsAdminStudio({
                             ) : (
                               <input
                                 type="number"
-                                min={meta.min ?? 0}
+                                min={0}
                                 max={meta.max ?? 30000}
-                                step={meta.step ?? 1}
+                                step={1}
                                 value={ef.amount}
                                 onChange={(e) => {
                                   const raw = e.target.value;
@@ -976,7 +1016,7 @@ export function CardWarriorsAdminStudio({
                                 type="number"
                                 min={0}
                                 max={25000}
-                                step={500}
+                                step={1}
                                 value={ef.hpAmount}
                                 onChange={(e) => {
                                   const raw = e.target.value;
@@ -1229,6 +1269,8 @@ export function CardWarriorsAdminStudio({
       {studioTab === "codes" && (
         <div className="space-y-6">
           <form
+            ref={codeFormRef}
+            noValidate
             onSubmit={handleSaveCode}
             className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
           >

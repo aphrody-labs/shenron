@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
 import { CARD_BY_ID } from "@/lib/card-warriors/catalog";
 import type {
+  AdminCheatCommand,
   BattleAction,
   CwDeck,
   LeaderboardEntry,
@@ -29,6 +30,7 @@ interface OpenRoomSummary {
 
 interface CwPvpLobbyAndMatchProps {
   authenticated: boolean;
+  isAdmin?: boolean;
   myUserId: string | null;
   pvpCooldownUntil?: string | null;
   afkStrikesToForfeit?: number;
@@ -45,6 +47,7 @@ interface CwPvpLobbyAndMatchProps {
 
 export function CwPvpLobbyAndMatch({
   authenticated,
+  isAdmin = false,
   myUserId,
   pvpCooldownUntil = null,
   afkStrikesToForfeit = 2,
@@ -329,6 +332,29 @@ export function CwPvpLobbyAndMatch({
               : "errBattleActionInvalid";
         onNotify(t(msgKey), true);
         await pollRoom(room.code);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAdminCheat = async (cheat: AdminCheatCommand) => {
+    if (!room || !isAdmin) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/card-warriors/rooms/${encodeURIComponent(room.code)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "cheat", cheat }),
+      });
+      const data = (await res.json()) as { ok: boolean; room?: PvpRoomView; error?: string };
+      if (data.ok && data.room) {
+        setRoom(data.room);
+        if (data.room.status === "finished" || data.room.status === "trophy_pending") {
+          await onRefreshGlobal();
+        }
+      } else {
+        onNotify(t("adminCheat.errFailed"), true);
       }
     } finally {
       setBusy(false);
@@ -635,6 +661,7 @@ export function CwPvpLobbyAndMatch({
                 battle={room.battle}
                 viewerIndex={viewerIdx}
                 readOnly={!isHost && !isGuest}
+                isAdmin={isAdmin}
                 busy={busy}
                 turnDeadlineAt={room.turnDeadlineAt}
                 serverNow={room.serverNow}
@@ -645,6 +672,7 @@ export function CwPvpLobbyAndMatch({
                 disconnectSeconds={room.disconnectSeconds}
                 timeoutClaimable={room.timeoutClaimable}
                 onClaimTimeout={handleClaimTimeout}
+                onAdminCheat={isAdmin ? handleAdminCheat : undefined}
                 onAction={handleBattleAction}
                 onExit={() => setRoom(null)}
               />

@@ -18334,6 +18334,45 @@
         "bounce": "Return to Hand",
         "arenaBgm": "Arena Music (loop)"
       }
+    },
+    "adminCheat": {
+      "btnOpen": "Admin Test",
+      "title": "Admin Test Panel",
+      "subtitle": "Strictly restricted to administrators for testing cards, effects, and mechanics.",
+      "tabs": {
+        "energy": "Energy & Symbols",
+        "cards": "Cards",
+        "board": "HP & Board"
+      },
+      "energyLabel": "Energy",
+      "plusEnergy": "+{n} Energy",
+      "fillEnergy": "Refill",
+      "maxEnergy": "Max {n}",
+      "bankLabel": "Energy Bank",
+      "plusBank": "+{n} Bank",
+      "unlockBank": "Unlock Bank",
+      "symbolsLabel": "Coloured symbols",
+      "plusAllSymbols": "+{n} all colours",
+      "drawCards": "Draw {n}",
+      "searchCardPlaceholder": "Search any card (508 + exclusives)...",
+      "btnToHand": "Hand",
+      "btnToSp": "SP",
+      "btnSummon": "Field",
+      "selfHpLabel": "My HP",
+      "oppHpLabel": "Opponent HP",
+      "setHp": "Set to {hp} HP",
+      "deltaHp": "{sign}{hp} HP",
+      "boardLabel": "Board control",
+      "readyAll": "Ready all allies",
+      "buffAll": "+3000/+3000 allies",
+      "shieldAll": "Shield all allies",
+      "clearOppField": "Wipe enemy field",
+      "clearTarget": "Clear stuck target",
+      "matchLabel": "Test outcome",
+      "instantWin": "Instant win",
+      "instantLose": "Instant lose",
+      "errFailed": "Admin test action failed.",
+      "soloNoRewardToast": "Admin test match finished: no rewards granted."
     }
   }
 }

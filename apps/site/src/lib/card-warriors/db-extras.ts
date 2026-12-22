@@ -970,38 +970,60 @@ export async function updateCustomCardAdmin(
   const s = sanitizeCustomCardPayload(input);
   if (s.name.length < 2) return { ok: false, error: "invalid_name" };
 
-  const res = await db.execute(sql`
-    UPDATE public.card_warriors_custom_cards
-    SET set_code = ${s.setCode},
-        name = ${s.name},
-        sub_name = ${s.subName},
-        groups = ${JSON.stringify(s.groups)}::jsonb,
-        rarity = ${s.rarity},
-        cost = ${s.cost},
-        card_type = ${s.cardType},
-        icon = ${s.icon},
-        attack = ${s.attack},
-        hp = ${s.hp},
-        abilities = ${JSON.stringify(s.abilities)}::jsonb,
-        effects = ${JSON.stringify(s.effects)}::jsonb,
-        image_url = CASE
-          WHEN ${Boolean(input.clearImage)} THEN NULL
-          WHEN ${s.imageData !== null} THEN NULL
-          WHEN ${s.imageUrl !== null} THEN ${s.imageUrl}
-          ELSE image_url
-        END,
-        image_data = CASE
-          WHEN ${Boolean(input.clearImage)} THEN NULL
-          WHEN ${s.imageData !== null} THEN ${s.imageData}
-          ELSE image_data
-        END,
-        is_exclusive = ${s.isExclusive},
-        description_note = ${s.descriptionNote},
-        updated_at = CURRENT_TIMESTAMP
+  // Read existing media fields first so we issue a flat UPDATE without untyped CASE/NULL params
+  const existingRes = await db.execute(sql`
+    SELECT id, image_url, image_data
+    FROM public.card_warriors_custom_cards
     WHERE id = ${id}
-    RETURNING id
+    LIMIT 1
   `);
-  if (rowsOf<{ id: number }>(res).length === 0) return { ok: false, error: "not_found" };
+  const existing = rowsOf<{ id: number; image_url: string | null; image_data: string | null }>(
+    existingRes,
+  )[0];
+  if (!existing) return { ok: false, error: "not_found" };
+
+  const incomingExternalUrl =
+    s.imageUrl && !s.imageUrl.startsWith("/api/card-warriors/custom-art/") ? s.imageUrl : null;
+
+  let nextImageUrl: string | null = existing.image_url;
+  let nextImageData: string | null = existing.image_data;
+  if (input.clearImage) {
+    nextImageUrl = null;
+    nextImageData = null;
+  } else if (s.imageData !== null) {
+    nextImageUrl = null;
+    nextImageData = s.imageData;
+  } else if (incomingExternalUrl !== null) {
+    nextImageUrl = incomingExternalUrl;
+    nextImageData = null;
+  }
+
+  try {
+    await db.execute(sql`
+      UPDATE public.card_warriors_custom_cards
+      SET set_code = ${s.setCode},
+          name = ${s.name},
+          sub_name = ${s.subName},
+          groups = ${JSON.stringify(s.groups)}::jsonb,
+          rarity = ${s.rarity},
+          cost = ${s.cost},
+          card_type = ${s.cardType},
+          icon = ${s.icon},
+          attack = ${s.attack},
+          hp = ${s.hp},
+          abilities = ${JSON.stringify(s.abilities)}::jsonb,
+          effects = ${JSON.stringify(s.effects)}::jsonb,
+          image_url = ${nextImageUrl},
+          image_data = ${nextImageData},
+          is_exclusive = ${s.isExclusive},
+          description_note = ${s.descriptionNote},
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "db_update_failed";
+    return { ok: false, error: msg.slice(0, 140) };
+  }
 
   const all = await syncCustomCardsIntoCatalog();
   const updated = all.find((c) => c.id === id);
@@ -1222,10 +1244,19 @@ export async function updatePromoCodeAdmin(input: {
     return { ok: false, error: "invalid_code" };
   }
 
+  // Read existing row first so we issue a flat UPDATE without untyped COALESCE(NULL, ...) params
+  const existingRes = await db.execute(sql`
+    SELECT id, code, active FROM public.card_warriors_promo_codes WHERE id = ${input.id} LIMIT 1
+  `);
+  const existing = rowsOf<{ id: string; code: string; active: boolean }>(existingRes)[0];
+  if (!existing) return { ok: false, error: "not_found" };
+  const nextCode = normalizedCode ?? existing.code;
+  const nextActive = typeof input.active === "boolean" ? input.active : Boolean(existing.active);
+
   try {
     const res = await db.execute(sql`
       UPDATE public.card_warriors_promo_codes
-      SET code = COALESCE(${normalizedCode}, code),
+      SET code = ${nextCode},
           description = ${desc},
           reward_zeni = ${rewardZeni},
           reward_shards = ${rewardShards},
@@ -1234,7 +1265,7 @@ export async function updatePromoCodeAdmin(input: {
           reward_card_ids = ${JSON.stringify(rewardCardIds)}::jsonb,
           max_uses = ${maxUses},
           max_uses_per_user = ${maxUsesPerUser},
-          active = COALESCE(${typeof input.active === "boolean" ? input.active : null}, active),
+          active = ${nextActive},
           expires_at = ${expiresIso ? sql`${expiresIso}::timestamp` : sql`NULL`}
       WHERE id = ${input.id}
       RETURNING id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
@@ -1243,8 +1274,21 @@ export async function updatePromoCodeAdmin(input: {
     const row = rowsOf<PromoRow>(res)[0];
     if (!row) return { ok: false, error: "not_found" };
     return { ok: true, promo: mapPromoRow(row) };
-  } catch {
-    return { ok: false, error: "code_already_exists" };
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : "";
+    const causeMsg =
+      err && typeof err === "object" && "cause" in err && err.cause instanceof Error
+        ? err.cause.message
+        : "";
+    const pgCode =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
+    const combined = `${pgCode} ${rawMsg} ${causeMsg}`.toLowerCase();
+    if (pgCode === "23505" || combined.includes("duplicate key") || combined.includes("unique")) {
+      return { ok: false, error: "code_already_exists" };
+    }
+    return { ok: false, error: (rawMsg || "db_update_failed").slice(0, 140) };
   }
 }
 

@@ -8,6 +8,7 @@ import { syncCustomCardsIntoCatalog } from "./db-extras";
 import { getGameSettings } from "./db-settings";
 import { applyBattleAction, createBattleState } from "./engine";
 import {
+  applyAdminCheat,
   readAfkStrikes,
   redactBattleForViewer,
   resetAfkStrikes,
@@ -35,6 +36,7 @@ import {
   type CwActor,
 } from "./db-core";
 import type {
+  AdminCheatCommand,
   BattleAction,
   BattleState,
   PvpRoomView,
@@ -806,6 +808,7 @@ async function settleFinishedPvpMatch(params: {
   await db.execute(sql`
     UPDATE public.card_warriors_profiles
     SET wins = wins + 1,
+        pvp_wins = pvp_wins + 1,
         rank_points = rank_points + ${winnerGain},
         battle_xp = battle_xp + 160,
         battle_level = GREATEST(1, 1 + FLOOR((battle_xp + 160) / 200)::int),
@@ -820,6 +823,7 @@ async function settleFinishedPvpMatch(params: {
   await db.execute(sql`
     UPDATE public.card_warriors_profiles
     SET losses = losses + 1,
+        pvp_losses = pvp_losses + 1,
         rank_points = GREATEST(100, rank_points - ${loserLoss}),
         ragequits = ragequits + ${isRagequit ? 1 : 0},
         pvp_cooldown_until = CASE WHEN ${isRagequit} THEN ${cooldownIso}::timestamp ELSE pvp_cooldown_until END,
@@ -943,6 +947,58 @@ export async function performPvpBattleAction(params: {
     isRagequit: isEarlyRagequit,
   });
 
+  return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
+}
+
+/**
+ * Admin-only in-match cheat execution for live PvP testing.
+ * The caller MUST verify `session.user.roleAdmin === true` before invoking this.
+ */
+export async function performPvpAdminCheat(params: {
+  actor: CwActor;
+  code: string;
+  cheat: AdminCheatCommand;
+}): Promise<{ ok: true; room: PvpRoomView } | { ok: false; error: string }> {
+  await syncCustomCardsIntoCatalog().catch(() => {});
+  await ensureMemberProfile(params.actor);
+  const clean = params.code.trim().toUpperCase();
+  const row = await loadRoomRow(clean);
+  if (!row) return { ok: false, error: "room_not_found" };
+  if (row.status !== "playing") return { ok: false, error: "match_not_active" };
+
+  const actorIdx: 0 | 1 | null =
+    row.host_id === params.actor.userId ? 0 : row.guest_id === params.actor.userId ? 1 : null;
+  if (actorIdx === null) return { ok: false, error: "not_in_room" };
+
+  const currentBattle = parseJson<BattleState | null>(row.battle_state, null);
+  if (!currentBattle) return { ok: false, error: "missing_battle_state" };
+
+  const applied = applyAdminCheat(currentBattle, actorIdx, params.cheat);
+  if (!applied.ok) return { ok: false, error: applied.error };
+
+  const currentSeq = num(row.action_seq, 0);
+  if (applied.state.phase === "finished" && applied.state.winner !== null) {
+    if (!(await claimRoomTransition(clean, currentSeq))) {
+      return { ok: false, error: "stale_action_sequence" };
+    }
+    await settleFinishedPvpMatch({
+      row,
+      battle: applied.state,
+      winnerIdx: applied.state.winner,
+      isRagequit: false,
+    });
+    return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
+  }
+
+  const updated = await db.execute(sql`
+    UPDATE public.card_warriors_rooms
+    SET battle_state = ${JSON.stringify(applied.state)}::jsonb,
+        action_seq = action_seq + 1,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE code = ${clean} AND action_seq = ${currentSeq} AND status = 'playing'
+    RETURNING action_seq
+  `);
+  if (rowsOf(updated).length === 0) return { ok: false, error: "stale_action_sequence" };
   return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
 }
 

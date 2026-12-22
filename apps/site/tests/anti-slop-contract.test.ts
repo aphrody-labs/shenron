@@ -1668,5 +1668,24 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwArenaSrc).toContain("CwAbilityPill");
     expect(cwAdminStudioSrc).toContain("CwConditionBuilder");
     expect(cwShopSrc).not.toMatch(/<DragonBall\b[^>]*\b(?:etoiles|taille)=/);
+
+    // Card Warriors v11 guards: admin-only cheat route strictly checks roleAdmin,
+    // dashboard card editor never uses HTML5 type="url" (blocks relative custom-art paths),
+    // promo code & custom card updates use flat UPDATEs (no untyped COALESCE/CASE params),
+    // and leaderboard strictly counts player-vs-player pvp_wins / pvp_losses.
+    const cwDbExtrasSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "db-extras.ts"),
+      "utf8",
+    );
+    expect(cwRoomRouteSrc).toContain('case "cheat":');
+    expect(cwRoomRouteSrc).toContain("session?.user?.roleAdmin !== true");
+    expect(cwAdminStudioSrc).not.toContain('type="url"');
+    expect(cwDbExtrasSrc).not.toContain("COALESCE(${normalizedCode}");
+    expect(cwDbExtrasSrc).not.toContain("COALESCE(${typeof input.active");
+    expect(cwDbCoreSrc).toContain(
+      "SELECT user_id, username, avatar, rank_points, pvp_wins, pvp_losses",
+    );
+    expect(cwDbPvpSrc).toContain("pvp_wins = pvp_wins + 1");
+    expect(cwDbPvpSrc).toContain("pvp_losses = pvp_losses + 1");
   });
 });

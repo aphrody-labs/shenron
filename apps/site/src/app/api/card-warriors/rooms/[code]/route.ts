@@ -7,13 +7,14 @@ import {
   claimWinnerChoiceTrophy,
   getPvpRoom,
   joinPvpRoom,
+  performPvpAdminCheat,
   performPvpBattleAction,
   postRoomChatMessage,
   reportPvpOpponent,
   touchRoomHeartbeat,
   updatePvpRoomSetup,
 } from "@/lib/card-warriors/db-pvp";
-import type { BattleAction } from "@/lib/card-warriors/types";
+import type { AdminCheatCommand, BattleAction } from "@/lib/card-warriors/types";
 
 export const dynamic = "force-dynamic";
 
@@ -52,12 +53,21 @@ export async function POST(
 
   const { code } = await context.params;
   const body = (await req.json().catch(() => ({}))) as {
-    kind?: "join" | "setup" | "battle" | "claim_timeout" | "claim_trophy" | "chat" | "report";
+    kind?:
+      | "join"
+      | "setup"
+      | "battle"
+      | "cheat"
+      | "claim_timeout"
+      | "claim_trophy"
+      | "chat"
+      | "report";
     deckId?: string;
     stakedCardIds?: number[];
     acceptedWager?: boolean;
     ready?: boolean;
     battleAction?: BattleAction;
+    cheat?: AdminCheatCommand;
     expectedActionSeq?: number;
     cardId?: number;
     message?: string;
@@ -95,6 +105,16 @@ export async function POST(
         action: body.battleAction,
         expectedActionSeq: body.expectedActionSeq,
       });
+      return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
+    }
+    case "cheat": {
+      if (session?.user?.roleAdmin !== true) {
+        return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
+      }
+      if (!body.cheat || typeof body.cheat.type !== "string") {
+        return NextResponse.json({ ok: false, error: "missing_cheat" }, { status: 400 });
+      }
+      const res = await performPvpAdminCheat({ actor, code, cheat: body.cheat });
       return NextResponse.json(res, { status: res.ok ? 200 : errorStatus(res.error) });
     }
     case "claim_timeout": {

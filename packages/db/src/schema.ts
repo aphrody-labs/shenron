@@ -1817,6 +1817,8 @@ export const cardWarriorsProfiles = pgTable(
     rankPoints: integer("rank_points").notNull().default(1000),
     wins: integer("wins").notNull().default(0),
     losses: integer("losses").notNull().default(0),
+    pvpWins: integer("pvp_wins").notNull().default(0),
+    pvpLosses: integer("pvp_losses").notNull().default(0),
     ragequits: integer("ragequits").notNull().default(0),
     pvpCooldownUntil: timestamp("pvp_cooldown_until", { precision: 3, mode: "date" }),
     aiLevelCleared: integer("ai_level_cleared").notNull().default(0),

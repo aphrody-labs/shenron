@@ -508,6 +508,32 @@ export type BattleAction =
   | { type: "end_turn" }
   | { type: "forfeit" };
 
+export type AdminCheatCommand =
+  | { type: "gain_energy"; amount: number }
+  | { type: "fill_energy" }
+  | { type: "set_max_energy"; amount: number }
+  | { type: "add_bank"; amount: number }
+  | { type: "unlock_bank" }
+  | { type: "add_symbol"; symbol: "Blue" | "Purple" | "Green" | "Yellow"; amount: number }
+  | { type: "add_all_symbols"; amount: number }
+  | { type: "draw_cards"; amount: number }
+  | { type: "add_card_hand"; cardId: number }
+  | { type: "add_card_sp"; cardId: number }
+  | { type: "summon_card"; cardId: number; slotIndex?: number }
+  | { type: "heal_self"; amount: number }
+  | { type: "damage_self"; amount: number }
+  | { type: "set_self_hp"; amount: number }
+  | { type: "heal_opp"; amount: number }
+  | { type: "damage_opp"; amount: number }
+  | { type: "set_opp_hp"; amount: number }
+  | { type: "ready_all_units" }
+  | { type: "buff_all_allies"; attack: number; hp: number }
+  | { type: "shield_all_allies" }
+  | { type: "clear_opp_field" }
+  | { type: "clear_pending_target" }
+  | { type: "instant_win" }
+  | { type: "instant_lose" };
+
 export interface PvpRoomView {
   code: string;
   host: RoomParticipant;

@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_profiles (
   rank_points INTEGER NOT NULL DEFAULT 1000,
   wins INTEGER NOT NULL DEFAULT 0,
   losses INTEGER NOT NULL DEFAULT 0,
+  pvp_wins INTEGER NOT NULL DEFAULT 0,
+  pvp_losses INTEGER NOT NULL DEFAULT 0,
   ragequits INTEGER NOT NULL DEFAULT 0,
   pvp_cooldown_until TIMESTAMP(3),
   ai_level_cleared INTEGER NOT NULL DEFAULT 0,

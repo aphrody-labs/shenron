@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { buildStarterGrant } from "../src/lib/card-warriors/catalog";
 import { createBattleState } from "../src/lib/card-warriors/engine";
 import {
+  applyAdminCheat,
   checkSoloMinDuration,
   readAfkStrikes,
   redactBattleForViewer,
@@ -155,5 +156,41 @@ describe("Card Warriors PvP anti-cheat guard", () => {
       expect(tooShort.ok).toBe(false);
       expect(checkSoloMinDuration(fastCheck.payload, false, now, SOLO_MIN_WIN_MS).ok).toBe(true);
     }
+  });
+
+  test("applyAdminCheat grants energy, symbols, cards, board buffs, and instant win without mutating input", () => {
+    const b = makeSampleBattle();
+    const initialEnergy = b.players[0].energy;
+    const sampleCardId = b.players[0].deck[0]!;
+
+    const r1 = applyAdminCheat(b, 0, { type: "gain_energy", amount: 5 });
+    expect(r1.ok).toBe(true);
+    if (!r1.ok) return;
+    expect(r1.state.players[0].energy).toBe(initialEnergy + 5);
+    expect(b.players[0].energy).toBe(initialEnergy);
+
+    const r2 = applyAdminCheat(r1.state, 0, { type: "add_all_symbols", amount: 3 });
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    expect(r2.state.players[0].symbols.Blue).toBe(3);
+    expect(r2.state.players[0].symbols.Yellow).toBe(3);
+
+    const r3 = applyAdminCheat(r2.state, 0, { type: "add_card_hand", cardId: sampleCardId });
+    expect(r3.ok).toBe(true);
+    if (!r3.ok) return;
+    expect(r3.state.players[0].hand[r3.state.players[0].hand.length - 1]).toBe(sampleCardId);
+
+    const r4 = applyAdminCheat(r3.state, 0, { type: "summon_card", cardId: 1003, slotIndex: 3 });
+    expect(r4.ok).toBe(true);
+    if (!r4.ok) return;
+    expect(r4.state.players[0].field[0]?.slotIndex).toBe(3);
+    expect(r4.state.players[0].field[0]?.canAttack).toBe(true);
+
+    const r5 = applyAdminCheat(r4.state, 0, { type: "instant_win" });
+    expect(r5.ok).toBe(true);
+    if (!r5.ok) return;
+    expect(r5.state.phase).toBe("finished");
+    expect(r5.state.winner).toBe(0);
+    expect(r5.state.events[r5.state.events.length - 1]?.summary).toContain("[ADMIN TEST]");
   });
 });

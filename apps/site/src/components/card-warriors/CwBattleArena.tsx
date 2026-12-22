@@ -16,6 +16,7 @@ import {
 import { canSummonSpCard } from "@/lib/card-warriors/engine";
 import { localizeCardForDisplay } from "@/lib/card-warriors/translate-fr";
 import type {
+  AdminCheatCommand,
   BattleAction,
   BattlePlayerState,
   BattleState,
@@ -23,6 +24,7 @@ import type {
   CwCard,
 } from "@/lib/card-warriors/types";
 import { CwAbilityPill } from "./CwAbilityPill";
+import { CwAdminCheatDrawer } from "./CwAdminCheatDrawer";
 import { CwCardVisual } from "./CwCardVisual";
 import { CwSymbolPill } from "./CwSymbolPill";
 
@@ -31,6 +33,7 @@ interface CwBattleArenaProps {
   viewerIndex: 0 | 1;
   busy?: boolean;
   readOnly?: boolean;
+  isAdmin?: boolean;
   isTutorial?: boolean;
   /** Shows contextual beginner hints (early campaign levels) even outside the tutorial. */
   coachHints?: boolean;
@@ -43,6 +46,7 @@ interface CwBattleArenaProps {
   disconnectSeconds?: number;
   timeoutClaimable?: boolean;
   onClaimTimeout?: () => void;
+  onAdminCheat?: (cheat: AdminCheatCommand) => void;
   onAction: (action: BattleAction) => void;
   onExit?: () => void;
 }
@@ -173,6 +177,7 @@ export function CwBattleArena({
   viewerIndex,
   busy = false,
   readOnly = false,
+  isAdmin = false,
   isTutorial = false,
   coachHints = false,
   turnDeadlineAt = null,
@@ -184,6 +189,7 @@ export function CwBattleArena({
   disconnectSeconds = 35,
   timeoutClaimable = false,
   onClaimTimeout,
+  onAdminCheat,
   onAction,
   onExit,
 }: CwBattleArenaProps) {
@@ -1526,6 +1532,9 @@ export function CwBattleArena({
                   </div>
 
                   <div className="flex flex-wrap justify-end gap-1">
+                    {isAdmin && !readOnly && onAdminCheat && battle.phase === "main" && (
+                      <CwAdminCheatDrawer busy={busy} onCheat={onAdminCheat} />
+                    )}
                     <button
                       type="button"
                       onClick={() => {

@@ -18334,6 +18334,45 @@
         "bounce": "手札バウンス",
         "arenaBgm": "アリーナBGM（ループ）"
       }
+    },
+    "adminCheat": {
+      "btnOpen": "管理者テスト",
+      "title": "管理者テストパネル",
+      "subtitle": "カード・効果・挙動テストのため管理者のみ使用可能です。",
+      "tabs": {
+        "energy": "エナジー・シンボル",
+        "cards": "カード",
+        "board": "HP・盤面"
+      },
+      "energyLabel": "エナジー",
+      "plusEnergy": "エナジー +{n}",
+      "fillEnergy": "全回復",
+      "maxEnergy": "最大 {n}",
+      "bankLabel": "バンクエナジー",
+      "plusBank": "バンク +{n}",
+      "unlockBank": "バンク再使用可能",
+      "symbolsLabel": "カラーシンボル",
+      "plusAllSymbols": "全色 +{n}",
+      "drawCards": "{n}枚ドロー",
+      "searchCardPlaceholder": "全カード検索（508＋限定カード）...",
+      "btnToHand": "手札",
+      "btnToSp": "SP",
+      "btnSummon": "場に出す",
+      "selfHpLabel": "自分のHP",
+      "oppHpLabel": "相手のHP",
+      "setHp": "HP {hp} に設定",
+      "deltaHp": "HP {sign}{hp}",
+      "boardLabel": "盤面操作",
+      "readyAll": "味方全員攻撃可能",
+      "buffAll": "味方全員 +3000/+3000",
+      "shieldAll": "味方全員シールド",
+      "clearOppField": "敵盤面を全消去",
+      "clearTarget": "対象選択を解除",
+      "matchLabel": "テスト決着",
+      "instantWin": "即座に勝利",
+      "instantLose": "即座に敗北",
+      "errFailed": "管理者テスト操作に失敗しました。",
+      "soloNoRewardToast": "管理者テスト試合が終了しました（報酬なし）。"
     }
   }
 }

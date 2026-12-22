@@ -376,6 +376,7 @@ export function CwAdminBaseCardsTab({
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <form
             ref={editorRef}
+            noValidate
             onSubmit={handleSave}
             className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
           >
@@ -541,7 +542,7 @@ export function CwAdminBaseCardsTab({
                   type="number"
                   min={0}
                   max={99999}
-                  step={500}
+                  step={1}
                   disabled={type === "Event"}
                   value={attack}
                   onChange={(e) => setAttack(e.target.value)}
@@ -554,7 +555,7 @@ export function CwAdminBaseCardsTab({
                   type="number"
                   min={0}
                   max={99999}
-                  step={500}
+                  step={1}
                   disabled={type === "Event"}
                   value={hp}
                   onChange={(e) => setHp(e.target.value)}
@@ -681,9 +682,9 @@ export function CwAdminBaseCardsTab({
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <input
                           type="number"
-                          min={meta.min ?? 0}
+                          min={0}
                           max={meta.max ?? 30000}
-                          step={meta.step ?? 1}
+                          step={1}
                           value={ef.amount}
                           onChange={(e) => {
                             const raw = e.target.value;
@@ -712,7 +713,7 @@ export function CwAdminBaseCardsTab({
                             type="number"
                             min={0}
                             max={25000}
-                            step={500}
+                            step={1}
                             value={ef.hpAmount}
                             onChange={(e) => {
                               const raw = e.target.value;

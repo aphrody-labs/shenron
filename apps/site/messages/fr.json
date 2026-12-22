@@ -18334,6 +18334,45 @@
         "bounce": "Renvoi en main",
         "arenaBgm": "Musique d'arène (boucle)"
       }
+    },
+    "adminCheat": {
+      "btnOpen": "Test Admin",
+      "title": "Panneau de test Admin",
+      "subtitle": "Réservé aux administrateurs uniquement pour tester les cartes, effets et mécaniques.",
+      "tabs": {
+        "energy": "Énergie & Pastilles",
+        "cards": "Cartes",
+        "board": "PV & Plateau"
+      },
+      "energyLabel": "Énergie",
+      "plusEnergy": "+{n} Énergie",
+      "fillEnergy": "Remplir",
+      "maxEnergy": "Max {n}",
+      "bankLabel": "Banque d'énergie",
+      "plusBank": "+{n} Banque",
+      "unlockBank": "Réactiver la Banque",
+      "symbolsLabel": "Pastilles colorées",
+      "plusAllSymbols": "+{n} toutes couleurs",
+      "drawCards": "Piocher {n}",
+      "searchCardPlaceholder": "Rechercher n'importe quelle carte (508 + exclusives)...",
+      "btnToHand": "Main",
+      "btnToSp": "SP",
+      "btnSummon": "Terrain",
+      "selfHpLabel": "Mes PV",
+      "oppHpLabel": "PV adversaire",
+      "setHp": "Fixer à {hp} PV",
+      "deltaHp": "{sign}{hp} PV",
+      "boardLabel": "Contrôle du plateau",
+      "readyAll": "Prêts à attaquer",
+      "buffAll": "+3000/+3000 alliés",
+      "shieldAll": "Bouclier alliés",
+      "clearOppField": "Vider terrain adverse",
+      "clearTarget": "Effacer ciblage bloqué",
+      "matchLabel": "Issue de test",
+      "instantWin": "Victoire instantanée",
+      "instantLose": "Défaite instantanée",
+      "errFailed": "Action de test admin refusée.",
+      "soloNoRewardToast": "Partie de test admin terminée : aucune récompense créditée."
     }
   }
 }
