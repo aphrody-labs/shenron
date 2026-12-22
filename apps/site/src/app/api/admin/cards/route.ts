@@ -43,6 +43,20 @@ interface R2BucketLike {
   ): Promise<unknown>;
 }
 
+const DEFAULT_CARD_IMAGE_RIGHTS = "© Bird Studio / Shueisha, Toei Animation";
+
+function normalizeCardAssetUrl(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return null;
+  if (trimmed.startsWith("./assets/")) {
+    return `https://cdn.dragonballfr.com/${trimmed.slice(2)}`;
+  }
+  if (trimmed.startsWith("/assets/")) {
+    return `https://cdn.dragonballfr.com${trimmed}`;
+  }
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
@@ -294,7 +308,9 @@ const patchCardsSchema = z.object({
         frontImageUrl: z.string().trim().max(2048).nullable().optional(),
         frontImageWidth: z.number().int().positive().max(12_000).nullable().optional(),
         frontImageHeight: z.number().int().positive().max(12_000).nullable().optional(),
+        frontImageSourceUrl: z.string().url().max(2048).nullable().optional(),
         backImageUrl: z.string().trim().max(2048).nullable().optional(),
+        backImageSourceUrl: z.string().url().max(2048).nullable().optional(),
         sourceImageUrl: z.string().url().max(2048).optional(),
         frontImageRights: z.string().trim().max(400).nullable().optional(),
         backSourceImageUrl: z.string().url().max(2048).optional(),
@@ -498,22 +514,38 @@ export async function POST(request: Request) {
       if (item.sourceLabel !== undefined) patch.sourceLabel = item.sourceLabel;
       if (item.sourceUrl !== undefined) patch.sourceUrl = item.sourceUrl;
       if (item.frontImageRights !== undefined) {
-        patch.frontImageRights = item.frontImageRights || null;
+        patch.frontImageRights = item.frontImageRights?.trim() || null;
       }
       if (item.backImageRights !== undefined) {
-        patch.backImageRights = item.backImageRights || null;
+        patch.backImageRights = item.backImageRights?.trim() || null;
       }
 
       if (item.frontImageUrl !== undefined) {
-        patch.frontImageUrl = item.frontImageUrl || null;
-        if (!item.frontImageUrl) {
+        const normalizedFront = normalizeCardAssetUrl(item.frontImageUrl);
+        patch.frontImageUrl = normalizedFront;
+        if (!normalizedFront) {
+          patch.frontImageSourceUrl = null;
+          patch.frontImageRights = null;
           patch.frontImageWidth = null;
           patch.frontImageHeight = null;
+        } else {
+          patch.frontImageSourceUrl = item.frontImageSourceUrl?.trim() || normalizedFront;
+          patch.frontImageRights = item.frontImageRights?.trim() || DEFAULT_CARD_IMAGE_RIGHTS;
         }
       }
       if (item.frontImageWidth !== undefined) patch.frontImageWidth = item.frontImageWidth;
       if (item.frontImageHeight !== undefined) patch.frontImageHeight = item.frontImageHeight;
-      if (item.backImageUrl !== undefined) patch.backImageUrl = item.backImageUrl || null;
+      if (item.backImageUrl !== undefined) {
+        const normalizedBack = normalizeCardAssetUrl(item.backImageUrl);
+        patch.backImageUrl = normalizedBack;
+        if (!normalizedBack) {
+          patch.backImageSourceUrl = null;
+          patch.backImageRights = null;
+        } else {
+          patch.backImageSourceUrl = item.backImageSourceUrl?.trim() || normalizedBack;
+          patch.backImageRights = item.backImageRights?.trim() || DEFAULT_CARD_IMAGE_RIGHTS;
+        }
+      }
 
       if (item.sourceImageUrl) {
         if (!cdn) {
@@ -529,7 +561,7 @@ export async function POST(request: Request) {
         patch.frontImageWidth = mirrored.width;
         patch.frontImageHeight = mirrored.height;
         patch.frontImageSourceUrl = item.sourceImageUrl;
-        if (item.frontImageRights) patch.frontImageRights = item.frontImageRights;
+        patch.frontImageRights = item.frontImageRights?.trim() || DEFAULT_CARD_IMAGE_RIGHTS;
       }
 
       if (item.backSourceImageUrl) {
@@ -544,7 +576,7 @@ export async function POST(request: Request) {
         }
         patch.backImageUrl = mirroredBack.url;
         patch.backImageSourceUrl = item.backSourceImageUrl;
-        if (item.backImageRights) patch.backImageRights = item.backImageRights;
+        patch.backImageRights = item.backImageRights?.trim() || DEFAULT_CARD_IMAGE_RIGHTS;
       }
 
       try {
@@ -578,10 +610,10 @@ export async function POST(request: Request) {
       .limit(1);
     if (!targetSet) return json({ error: "set_not_found" }, 404);
 
-    let frontUrl = c.frontImageUrl?.trim() || null;
-    let frontW = c.frontImageWidth ?? null;
-    let frontH = c.frontImageHeight ?? null;
-    let frontSrcUrl: string | null = null;
+    let frontUrl = normalizeCardAssetUrl(c.frontImageUrl);
+    let frontW = frontUrl ? (c.frontImageWidth ?? null) : null;
+    let frontH = frontUrl ? (c.frontImageHeight ?? null) : null;
+    let frontSrcUrl: string | null = frontUrl;
     if (c.sourceImageUrl) {
       if (!cdn) return json({ error: "r2_binding_unavailable" }, 503);
       const mirrored = await mirrorImageToR2(cdn, c.sourceImageUrl);
@@ -592,8 +624,8 @@ export async function POST(request: Request) {
       frontSrcUrl = c.sourceImageUrl;
     }
 
-    let backUrl = c.backImageUrl?.trim() || null;
-    let backSrcUrl: string | null = null;
+    let backUrl = normalizeCardAssetUrl(c.backImageUrl);
+    let backSrcUrl: string | null = backUrl;
     if (c.backSourceImageUrl) {
       if (!cdn) return json({ error: "r2_binding_unavailable" }, 503);
       const mirroredBack = await mirrorImageToR2(cdn, c.backSourceImageUrl);
@@ -623,10 +655,10 @@ export async function POST(request: Request) {
         frontImageWidth: frontW,
         frontImageHeight: frontH,
         frontImageSourceUrl: frontSrcUrl,
-        frontImageRights: c.frontImageRights?.trim() || null,
+        frontImageRights: frontUrl ? c.frontImageRights?.trim() || DEFAULT_CARD_IMAGE_RIGHTS : null,
         backImageUrl: backUrl,
         backImageSourceUrl: backSrcUrl,
-        backImageRights: c.backImageRights?.trim() || null,
+        backImageRights: backUrl ? c.backImageRights?.trim() || DEFAULT_CARD_IMAGE_RIGHTS : null,
         sourceLabel: c.sourceLabel,
         sourceUrl: c.sourceUrl,
         sourceAccessedAt: c.sourceAccessedAt ?? today,
