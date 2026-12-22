@@ -81,7 +81,36 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
       : 0;
   const allowWinnerChoice =
     mode === "winner_choice" || (mode === "combined" && Boolean(raw?.allowWinnerChoice));
-  const startingHp: 15000 | 30000 = raw?.startingHp === 15000 ? 15000 : 30000;
+
+  const validHps: readonly (10000 | 15000 | 20000 | 30000 | 50000)[] = [
+    10000, 15000, 20000, 30000, 50000,
+  ];
+  const startingHp: WagerConfig["startingHp"] = validHps.includes(
+    Number(raw?.startingHp) as WagerConfig["startingHp"],
+  )
+    ? (Number(raw?.startingHp) as WagerConfig["startingHp"])
+    : 30000;
+
+  const validEnergies: readonly (1 | 2 | 3 | 5)[] = [1, 2, 3, 5];
+  const startingEnergy: 1 | 2 | 3 | 5 = validEnergies.includes(
+    Number(raw?.startingEnergy) as 1 | 2 | 3 | 5,
+  )
+    ? (Number(raw?.startingEnergy) as 1 | 2 | 3 | 5)
+    : 1;
+
+  const validTimers: readonly (20 | 30 | 45 | 60 | 90 | 120)[] = [20, 30, 45, 60, 90, 120];
+  const turnSeconds = validTimers.includes(Number(raw?.turnSeconds) as 20 | 30 | 45 | 60 | 90 | 120)
+    ? (Number(raw?.turnSeconds) as 20 | 30 | 45 | 60 | 90 | 120)
+    : undefined;
+
+  const drawPerTurn: 1 | 2 = Number(raw?.drawPerTurn) === 2 ? 2 : 1;
+  const validRarityCaps: readonly (0 | 2 | 3 | 4)[] = [0, 2, 3, 4];
+  const maxRarity: 0 | 2 | 3 | 4 = validRarityCaps.includes(Number(raw?.maxRarity) as 0 | 2 | 3 | 4)
+    ? (Number(raw?.maxRarity) as 0 | 2 | 3 | 4)
+    : 0;
+  const banSpDeck = Boolean(raw?.banSpDeck);
+  const banEvents = Boolean(raw?.banEvents);
+  const isPrivate = Boolean(raw?.isPrivate);
   const allowExclusiveCards = Boolean(raw?.allowExclusiveCards);
 
   return {
@@ -90,8 +119,35 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
     cardCount,
     allowWinnerChoice,
     startingHp,
+    startingEnergy,
+    turnSeconds,
+    drawPerTurn,
+    maxRarity,
+    banSpDeck,
+    banEvents,
+    isPrivate,
     allowExclusiveCards,
   };
+}
+
+function checkDeckAgainstRoomRules(
+  mainCards: number[],
+  spCards: number[],
+  wager: WagerConfig,
+): string | null {
+  if (!wager.allowExclusiveCards && deckHasExclusiveCards(mainCards, spCards)) {
+    return "exclusive_cards_not_allowed";
+  }
+  if (wager.banEvents && mainCards.some((id) => CARD_BY_ID.get(id)?.type === "Event")) {
+    return "events_banned_in_room";
+  }
+  if (wager.maxRarity && wager.maxRarity > 0) {
+    const checkIds = wager.banSpDeck ? mainCards : [...mainCards, ...spCards];
+    if (checkIds.some((id) => (CARD_BY_ID.get(id)?.rarity ?? 0) > wager.maxRarity!)) {
+      return "rarity_cap_exceeded";
+    }
+  }
+  return null;
 }
 
 interface RawRoomRow {
@@ -219,6 +275,10 @@ async function hydrateRoom(row: RawRoomRow, viewerUserId?: string | null): Promi
     playing && Boolean(row.guest_id) && now - guestSeenMs > warnMs,
   ];
 
+  const parsedWager = sanitizeWager(
+    parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined)),
+  );
+  const effectiveTurnSeconds = parsedWager.turnSeconds ?? settings.battle.turnSeconds;
   return {
     code: row.code,
     matchMode: sanitizeMatchMode(row.match_mode),
@@ -245,7 +305,7 @@ async function hydrateRoom(row: RawRoomRow, viewerUserId?: string | null): Promi
           acceptedWager: Boolean(row.guest_accepted_wager),
         }
       : null,
-    wager: parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined)),
+    wager: parsedWager,
     status: row.status,
     winnerUserId: row.winner_id,
     loserUserId: row.loser_id,
@@ -260,7 +320,7 @@ async function hydrateRoom(row: RawRoomRow, viewerUserId?: string | null): Promi
     ragequitDetected,
     updatedAt: new Date(row.updated_at).toISOString(),
     serverNow: new Date(now).toISOString(),
-    turnSeconds: settings.battle.turnSeconds,
+    turnSeconds: effectiveTurnSeconds,
     afkStrikes,
     disconnected,
     disconnectSeconds: settings.battle.disconnectSeconds,
@@ -294,6 +354,7 @@ export async function listOpenPvpRooms(): Promise<
     SELECT code, host_name, host_avatar, wager_config, status, created_at
     FROM public.card_warriors_rooms
     WHERE status = 'waiting' AND guest_id IS NULL
+      AND COALESCE((wager_config->>'isPrivate')::boolean, FALSE) = FALSE
       AND updated_at >= NOW() - INTERVAL '6 hours'
     ORDER BY created_at DESC
     LIMIT 30
@@ -396,7 +457,11 @@ async function resolveExpiredTurn(row: RawRoomRow): Promise<RawRoomRow> {
     return (await loadRoomRow(row.code)) ?? row;
   }
 
-  const nextDeadline = new Date(now + settings.battle.turnSeconds * 1000).toISOString();
+  const roomWager = sanitizeWager(
+    parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined)),
+  );
+  const effectiveTurnSec = roomWager.turnSeconds ?? settings.battle.turnSeconds;
+  const nextDeadline = new Date(now + effectiveTurnSec * 1000).toISOString();
   await db.execute(sql`
     UPDATE public.card_warriors_rooms
     SET battle_state = ${JSON.stringify(resolved.state)}::jsonb,
@@ -472,11 +537,9 @@ export async function createPvpRoom(params: {
 
   const code = generateRoomCode();
   const wager = sanitizeWager(params.wager);
-  if (
-    !wager.allowExclusiveCards &&
-    deckHasExclusiveCards(selectedDeck.mainCards, selectedDeck.spCards)
-  ) {
-    return { ok: false, error: "exclusive_cards_not_allowed" };
+  const ruleErr = checkDeckAgainstRoomRules(selectedDeck.mainCards, selectedDeck.spCards, wager);
+  if (ruleErr) {
+    return { ok: false, error: ruleErr };
   }
 
   await db.execute(sql`
@@ -563,15 +626,15 @@ export async function updatePvpRoomSetup(params: {
   if (params.deckId) {
     const found = decks.find((d) => d.id === params.deckId);
     if (!found) return { ok: false, error: "invalid_deck" };
-    if (!wager.allowExclusiveCards && deckHasExclusiveCards(found.mainCards, found.spCards)) {
-      return { ok: false, error: "exclusive_cards_not_allowed" };
-    }
+    const ruleErr = checkDeckAgainstRoomRules(found.mainCards, found.spCards, wager);
+    if (ruleErr) return { ok: false, error: ruleErr };
     nextDeckId = found.id;
     nextDeckName = found.name;
-  } else if (nextDeckId && !wager.allowExclusiveCards) {
+  } else if (nextDeckId) {
     const existing = decks.find((d) => d.id === nextDeckId);
-    if (existing && deckHasExclusiveCards(existing.mainCards, existing.spCards)) {
-      return { ok: false, error: "exclusive_cards_not_allowed" };
+    if (existing) {
+      const ruleErr = checkDeckAgainstRoomRules(existing.mainCards, existing.spCards, wager);
+      if (ruleErr) return { ok: false, error: ruleErr };
     }
   }
 
@@ -692,14 +755,12 @@ async function launchPvpMatch(
     if (!validateDeck(side.deck.mainCards, side.deck.spCards, owned).valid) {
       return { ok: false, error: side.error };
     }
-    if (
-      !wager.allowExclusiveCards &&
-      deckHasExclusiveCards(side.deck.mainCards, side.deck.spCards)
-    ) {
-      return { ok: false, error: "exclusive_cards_not_allowed" };
-    }
+    const ruleErr = checkDeckAgainstRoomRules(side.deck.mainCards, side.deck.spCards, wager);
+    if (ruleErr) return { ok: false, error: ruleErr };
   }
   const settings = await getGameSettings();
+  const effectiveTurnSec = wager.turnSeconds ?? settings.battle.turnSeconds;
+  const bonusEnergyStart = Math.max(0, (wager.startingEnergy ?? 1) - 1);
 
   const hostStaked = parseJson<number[]>(room.host_staked_cards, []);
   const guestStaked = parseJson<number[]>(room.guest_staked_cards, []);
@@ -766,13 +827,21 @@ async function launchPvpMatch(
   const battle = createBattleState({
     id: room.code,
     startingHp: wager.startingHp,
+    p0BonusEnergy: bonusEnergyStart,
+    p1BonusEnergy: bonusEnergyStart,
+    roomRules: {
+      drawPerTurn: wager.drawPerTurn ?? 1,
+      banSpDeck: Boolean(wager.banSpDeck),
+      banEvents: Boolean(wager.banEvents),
+      maxRarity: wager.maxRarity ?? 0,
+    },
     p0: {
       userId: hostId,
       discordId: hostDiscord,
       username: room.host_name,
       avatar: room.host_avatar,
       mainCards: hostDeck.mainCards,
-      spCards: hostDeck.spCards,
+      spCards: wager.banSpDeck ? [] : hostDeck.spCards,
       sleeve: hostDeck.sleeve,
     },
     p1: {
@@ -781,13 +850,13 @@ async function launchPvpMatch(
       username: room.guest_name ?? "Adversaire",
       avatar: room.guest_avatar,
       mainCards: guestDeck.mainCards,
-      spCards: guestDeck.spCards,
+      spCards: wager.banSpDeck ? [] : guestDeck.spCards,
       sleeve: guestDeck.sleeve,
     },
   });
 
   battle.afkStrikes = [0, 0];
-  const deadline = new Date(Date.now() + settings.battle.turnSeconds * 1000).toISOString();
+  const deadline = new Date(Date.now() + effectiveTurnSec * 1000).toISOString();
   await db.execute(sql`
     UPDATE public.card_warriors_rooms
     SET status = 'playing',
@@ -802,7 +871,7 @@ async function launchPvpMatch(
   `);
   await addSystemMessage(
     room.code,
-    `Le combat commence ! Tour limité à ${settings.battle.turnSeconds}s (anti-AFK et anti-ragequit actifs).`,
+    `Le combat commence ! Tour limité à ${effectiveTurnSec}s (anti-AFK et anti-ragequit actifs).`,
   );
   return { ok: true };
 }
@@ -987,14 +1056,18 @@ export async function performPvpBattleAction(params: {
   if (!applied.ok) return { ok: false, error: applied.error };
 
   const settings = await getGameSettings();
+  const roomWager = sanitizeWager(
+    parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined)),
+  );
+  const effectiveTurnSec = roomWager.turnSeconds ?? settings.battle.turnSeconds;
   // A successful action by the player clears their AFK strikes.
   const nextBattle = resetAfkStrikes(applied.state, actorIdx);
   const turnChanged = nextBattle.activePlayer !== currentBattle.activePlayer;
   const nextDeadline = turnChanged
-    ? new Date(Date.now() + settings.battle.turnSeconds * 1000).toISOString()
+    ? new Date(Date.now() + effectiveTurnSec * 1000).toISOString()
     : row.turn_deadline_at
       ? new Date(row.turn_deadline_at).toISOString()
-      : new Date(Date.now() + settings.battle.turnSeconds * 1000).toISOString();
+      : new Date(Date.now() + effectiveTurnSec * 1000).toISOString();
 
   if (nextBattle.phase !== "finished" || nextBattle.winner === null) {
     const updated = await db.execute(sql`

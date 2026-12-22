@@ -17363,8 +17363,8 @@
     "btnStartTutorial": "チュートリアル開始",
     "campaign": {
       "lvl1_tutorial": {
-        "title": "亀仙人",
-        "desc": "ドラッグ＆ドロップ、バンク、ガード、SP召喚を学ぶガイド戦。"
+        "title": "チュートリアル — 亀仙人",
+        "desc": "超簡単で必ず勝てる練習戦。配置・攻撃・ターン終了を学ぼう。"
       },
       "lvl2_krillin": {
         "title": "クリリン — 地球防衛",
@@ -17393,6 +17393,66 @@
       "lvl8_buu": {
         "title": "魔人ブウ — 最終試練",
         "desc": "報酬45,000ゼニーの最強ボス戦。"
+      },
+      "lvl2_yamcha": {
+        "title": "ヤムチャ — 荒野",
+        "desc": "スターターデッキを試す最初の実戦。"
+      },
+      "lvl3_krillin": {
+        "title": "クリリン — カメハウス",
+        "desc": "素早く堅実。反撃の練習に最適。"
+      },
+      "lvl4_piccolo": {
+        "title": "ピッコロ — 天下一",
+        "desc": "守りの固い緑の戦術家。"
+      },
+      "lvl5_raditz": {
+        "title": "ラディッツ — サイヤ人襲来",
+        "desc": "サイヤ人との戦いが始まる。"
+      },
+      "lvl6_nappa": {
+        "title": "ナッパ — 岩場",
+        "desc": "パワー押しにガードで対抗しよう。"
+      },
+      "lvl7_vegeta": {
+        "title": "ベジータ — サイヤ人の王子",
+        "desc": "強烈な一撃と攻めの召喚。"
+      },
+      "lvl8_recoome": {
+        "title": "リクーム — ギニュー特戦隊",
+        "desc": "高い耐久力で押し切る。"
+      },
+      "lvl9_ginyu": {
+        "title": "ギニュー隊長 — ナメック星",
+        "desc": "緑の連携とイベントを活用。"
+      },
+      "lvl10_frieza": {
+        "title": "フリーザ — 宇宙の帝王",
+        "desc": "紫エナジーによる連続除去。"
+      },
+      "lvl11_android18": {
+        "title": "人造人間18号 — 研究所への道",
+        "desc": "絶え間ない連続攻撃。"
+      },
+      "lvl12_android17": {
+        "title": "人造人間17号 — 南の島",
+        "desc": "盤面制圧と有利トレード。"
+      },
+      "lvl13_cell": {
+        "title": "セル — セルゲーム",
+        "desc": "再生とガードを駆使する強敵。"
+      },
+      "lvl14_dabura": {
+        "title": "ダーブラ — バビディの宇宙船",
+        "desc": "厄介なカードを早めに処理しよう。"
+      },
+      "lvl15_buu": {
+        "title": "魔人ブウ — 界王神界",
+        "desc": "HP 40,000の長期戦。"
+      },
+      "lvl16_goku_legend": {
+        "title": "伝説の悟空 — 蛇の道の頂",
+        "desc": "HP 45,000の最終試練。"
       }
     },
     "pvpTabRooms": "ルーム＆対戦",
@@ -18420,6 +18480,33 @@
     "prepSecondsValue": "{seconds}秒",
     "pvpVsBadge": "VS",
     "pvpDeckCountLabel": "{main}/{mainMax} · SP {sp}/{spMax}",
-    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}"
+    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}",
+    "hubQuickMmTitle": "クイックオンライン対戦",
+    "hubQuickMmSubtitle": "ランクまたはカジュアルの待機列へすぐ参加。",
+    "mmNeedSignInHint": "マッチングに参加するにはログインしてください。",
+    "roomHpOption": "HP {hp}",
+    "roomHpShort": "HP {hp}",
+    "roomEnergyLabel": "初期エナジー",
+    "roomEnergyOpt": "エナジー {n}",
+    "roomEnergyBadge": "E{n}",
+    "roomTimerLabel": "ターン制限時間",
+    "roomTimerOpt": "{sec}秒 / ターン",
+    "roomTimerBadge": "{sec}秒",
+    "roomDrawLabel": "毎ターンのドロー",
+    "roomDrawOpt": "{n}枚 / ターン",
+    "roomDrawBadge": "ドローx{n}",
+    "roomRarityCapLabel": "レアリティ上限",
+    "roomRarityAll": "制限なし",
+    "roomRarityNoSup": "スプリーム禁止（4★以下）",
+    "roomRarityMaxSr": "SR以下（3★以下）",
+    "roomRarityMaxRare": "R以下（2★以下）",
+    "roomRarityBadge": "{max}★以下",
+    "roomBanSpLabel": "SPカード禁止",
+    "roomBanSpBadge": "SP禁止",
+    "roomBanEventsLabel": "イベント禁止",
+    "roomBanEventsBadge": "イベント禁止",
+    "roomPrivateOnlyLabel": "非公開（コードのみ）",
+    "errEventsBannedInRoom": "このルームではイベントカードは使用できません。",
+    "errRarityCapExceeded": "デッキがこのルームのレアリティ上限を超えています。"
   }
 }

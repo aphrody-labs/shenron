@@ -124,6 +124,20 @@ export async function claimDailyMissionReward(
 
   const today = current.dateKey;
   const sameDay = stored.dateKey === today;
+
+  // Atomic one-time claim lock inside Postgres (prevents double-click / concurrent race exploits
+  // across Worker isolates without needing a multi-statement transaction over Hyperdrive).
+  const claimKey = `daily:${today}:${missionId}`;
+  const lockRes = await db.execute(sql`
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id, redeem_count)
+    VALUES (${claimKey}, ${actor.userId}, 1)
+    ON CONFLICT (code_id, user_id) DO NOTHING
+    RETURNING code_id
+  `);
+  if (rowsOf(lockRes).length === 0) {
+    return { ok: false, error: "already_claimed" };
+  }
+
   const claimedIds = [...new Set([...(sameDay ? (stored.claimedIds ?? []) : []), missionId])];
   const allClaimedNow = current.missions.every((m) => claimedIds.includes(m.id));
   const nextStreak = allClaimedNow ? (stored.streak ?? 0) + 1 : (stored.streak ?? 0);

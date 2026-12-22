@@ -173,6 +173,8 @@ export function CardWarriorsClient() {
   const [firstStepsHidden, setFirstStepsHidden] = useState(false);
   const [visitedTabs, setVisitedTabs] = useState<string[]>([]);
   const [marketFocusCardId, setMarketFocusCardId] = useState<number | null>(null);
+  const [quickQueueMode, setQuickQueueMode] = useState<"ranked" | "casual" | null>(null);
+  const consumeQuickQueue = useCallback(() => setQuickQueueMode(null), []);
   const [state, setState] = useState<StateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
@@ -490,7 +492,9 @@ export function CardWarriorsClient() {
 
     const match = createBattleState({
       id: `campaign-${levelDef.level}-${Date.now()}`,
-      startingHp: levelDef.startingHp,
+      p0StartingHp: levelDef.playerStartingHp ?? levelDef.startingHp,
+      p1StartingHp: levelDef.startingHp,
+      p0BonusEnergy: levelDef.playerBonusEnergy ?? 0,
       p0: {
         userId: profile?.userId ?? "guest",
         discordId: profile?.discordId ?? null,
@@ -929,6 +933,40 @@ export function CardWarriorsClient() {
             ))}
           </div>
 
+          {/* QUICK MATCHMAKING BAR (Direct one-click entry from Hub) */}
+          <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-gradient-to-r from-rose-950/75 via-slate-950/90 to-sky-950/75 px-3 py-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                {t("hubQuickMmTitle")}
+              </div>
+              <div className="truncate text-[10px] text-slate-300">{t("hubQuickMmSubtitle")}</div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setTab("pvp");
+                  setQuickQueueMode("ranked");
+                }}
+                className="cw-btn-gold px-3 py-1.5 text-[11px]"
+              >
+                {t("mmRankedBtn")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setTab("pvp");
+                  setQuickQueueMode("casual");
+                }}
+                className="cw-btn-sky px-3 py-1.5 text-[11px]"
+              >
+                {t("mmCasualBtn")}
+              </button>
+            </div>
+          </div>
+
           {/* DAILY MISSIONS INTERACTIVE STRIP (3 Objectives / Day) */}
           <div className="relative z-10 mt-3 grid grid-cols-1 gap-2 rounded-xl border border-white/15 bg-slate-950/70 p-2.5 md:grid-cols-3">
             {missionsState.missions.map((m) => {
@@ -1127,18 +1165,34 @@ export function CardWarriorsClient() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {AI_CAMPAIGN_LEVELS.map((lvl) => {
+                      <div className="cw-saga-path">
+                        <div className="cw-saga-path-line" aria-hidden="true" />
+                        {AI_CAMPAIGN_LEVELS.map((lvl, idx) => {
                           const unlocked = !authenticated || lvl.level <= clearedLevel + 1;
                           const cleared = lvl.level <= clearedLevel;
+                          const isCurrent = unlocked && !cleared;
+                          const alignRight = idx % 2 === 1;
                           return (
                             <div
                               key={lvl.level}
-                              className={`cw-panel-card flex flex-col justify-between p-4 ${
-                                !unlocked ? "opacity-55 grayscale-[45%]" : ""
-                              }`}
+                              className={`cw-saga-row ${alignRight ? "cw-saga-row-right" : "cw-saga-row-left"}`}
                             >
-                              <div>
+                              <div
+                                className={`cw-saga-node ${
+                                  cleared
+                                    ? "cw-saga-node-cleared"
+                                    : isCurrent
+                                      ? "cw-saga-node-current"
+                                      : "cw-saga-node-locked"
+                                }`}
+                              >
+                                <span className="text-xs font-black tabular-nums">{`${lvl.level}`}</span>
+                              </div>
+                              <div
+                                className={`cw-saga-card cw-panel-card flex flex-col justify-between gap-2.5 p-3 sm:p-4 ${
+                                  isCurrent ? "border-amber-400 shadow-lg shadow-amber-500/20" : ""
+                                } ${!unlocked ? "opacity-55 grayscale-[45%]" : ""}`}
+                              >
                                 <div className="flex items-center justify-between gap-2">
                                   <span
                                     className={
@@ -1158,14 +1212,14 @@ export function CardWarriorsClient() {
                                   )}
                                 </div>
 
-                                <div className="mt-3 flex items-center gap-3">
+                                <div className="flex items-center gap-3">
                                   <img
                                     src={cardThumbUrl(lvl.bossCardId)}
                                     alt=""
-                                    className="h-16 w-12 shrink-0 rounded-md border border-amber-400/60 object-cover shadow"
+                                    className="h-14 w-11 shrink-0 rounded-md border border-amber-400/60 object-cover shadow"
                                   />
-                                  <div className="min-w-0">
-                                    <h3 className="cw-comic-title truncate text-lg text-white">
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className="cw-comic-title truncate text-base text-white sm:text-lg">
                                       {t(`campaign.${lvl.key}.title`)}
                                     </h3>
                                     <div className="text-[11px] font-bold text-amber-300">
@@ -1174,28 +1228,27 @@ export function CardWarriorsClient() {
                                         hp: lvl.startingHp.toLocaleString(locale),
                                       })}
                                     </div>
+                                    <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-300">
+                                      {t(`campaign.${lvl.key}.desc`)}
+                                    </p>
                                   </div>
                                 </div>
 
-                                <p className="mt-2 text-xs text-slate-300">
-                                  {t(`campaign.${lvl.key}.desc`)}
-                                </p>
+                                <button
+                                  type="button"
+                                  disabled={!unlocked}
+                                  onClick={() => startCampaignLevel(lvl.level)}
+                                  className={`w-full py-2 text-xs ${
+                                    lvl.isTutorial ? "cw-btn-lime" : "cw-btn-gold"
+                                  } ${isCurrent && lvl.isTutorial ? "cw-coach-glow" : ""}`}
+                                >
+                                  {!unlocked
+                                    ? t("campaignLockedBtn")
+                                    : lvl.isTutorial
+                                      ? t("btnStartTutorial")
+                                      : t("btnStartSoloDuel")}
+                                </button>
                               </div>
-
-                              <button
-                                type="button"
-                                disabled={!unlocked}
-                                onClick={() => startCampaignLevel(lvl.level)}
-                                className={`mt-4 w-full py-2 text-xs ${
-                                  lvl.isTutorial ? "cw-btn-lime" : "cw-btn-gold"
-                                } ${lvl.isTutorial && clearedLevel < 1 ? "cw-coach-glow" : ""}`}
-                              >
-                                {!unlocked
-                                  ? t("campaignLockedBtn")
-                                  : lvl.isTutorial
-                                    ? t("btnStartTutorial")
-                                    : t("btnStartSoloDuel")}
-                              </button>
                             </div>
                           );
                         })}
@@ -1319,6 +1372,9 @@ export function CardWarriorsClient() {
               tournament={state?.tournament ?? null}
               initialInviteCode={inviteParam}
               initialSpectateCode={spectateParam}
+              quickQueueMode={quickQueueMode}
+              onConsumeQuickQueue={consumeQuickQueue}
+              onOpenCollection={() => setTab("collection")}
               onRefreshGlobal={refreshState}
               onNotify={notify}
             />

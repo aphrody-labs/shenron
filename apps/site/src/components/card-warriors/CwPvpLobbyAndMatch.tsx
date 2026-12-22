@@ -48,6 +48,9 @@ interface CwPvpLobbyAndMatchProps {
   tournament: TenkaichiTournamentView | null;
   initialInviteCode?: string | null;
   initialSpectateCode?: string | null;
+  quickQueueMode?: "ranked" | "casual" | null;
+  onConsumeQuickQueue?: () => void;
+  onOpenCollection?: () => void;
   onRefreshGlobal: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
@@ -65,6 +68,9 @@ export function CwPvpLobbyAndMatch({
   tournament,
   initialInviteCode,
   initialSpectateCode,
+  quickQueueMode = null,
+  onConsumeQuickQueue,
+  onOpenCollection,
   onRefreshGlobal,
   onNotify,
 }: CwPvpLobbyAndMatchProps) {
@@ -83,7 +89,14 @@ export function CwPvpLobbyAndMatch({
   const [wagerCardCount, setWagerCardCount] = useState<number>(1);
   const [wagerAllowChoice, setWagerAllowChoice] = useState<boolean>(false);
   const [allowExclusiveCards, setAllowExclusiveCards] = useState<boolean>(false);
-  const [startingHp, setStartingHp] = useState<15000 | 30000>(30000);
+  const [startingHp, setStartingHp] = useState<10000 | 15000 | 20000 | 30000 | 50000>(30000);
+  const [startingEnergy, setStartingEnergy] = useState<1 | 2 | 3 | 5>(1);
+  const [roomTurnSeconds, setRoomTurnSeconds] = useState<20 | 30 | 45 | 60 | 90 | 120>(45);
+  const [drawPerTurn, setDrawPerTurn] = useState<1 | 2>(1);
+  const [maxRarity, setMaxRarity] = useState<0 | 2 | 3 | 4>(0);
+  const [banSpDeck, setBanSpDeck] = useState<boolean>(false);
+  const [banEvents, setBanEvents] = useState<boolean>(false);
+  const [isPrivateRoom, setIsPrivateRoom] = useState<boolean>(false);
   const [selectedDeckId, setSelectedDeckId] = useState<string>(
     decks.find((d) => d.isActive)?.id ?? decks[0]?.id ?? "",
   );
@@ -205,53 +218,77 @@ export function CwPvpLobbyAndMatch({
     return () => clearInterval(id);
   }, [mmStatus.queued, room?.status, room?.prepDeadlineAt]);
 
-  const handleJoinMatchmaking = async (mode: "ranked" | "casual") => {
-    if (!authenticated) {
-      onNotify(t("errSignInRequired"), true);
-      return;
-    }
-    if (!selectedDeck || !selectedDeckCheck.valid) {
-      onNotify(t("mmInvalidDeckToast"), true);
-      return;
-    }
-    if (mode === "ranked" && selectedDeckCheck.hasExclusive) {
-      onNotify(t("mmExclusiveBlockedToast"), true);
-      return;
-    }
-    setMmBusy(true);
-    try {
-      cwAudio.playClick();
-      const res = await fetch("/api/card-warriors/matchmaking", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "join", mode, deckId: selectedDeck.id }),
-      });
-      const data = (await res.json()) as {
-        ok: boolean;
-        status?: MatchmakingStatus;
-        error?: string;
-      };
-      if (!data.ok || !data.status) {
-        onNotify(
-          data.error === "ragequit_cooldown_active"
-            ? t("errRagequitCooldown")
-            : data.error === "exclusive_cards_not_allowed"
-              ? t("mmExclusiveBlockedToast")
-              : t("mmInvalidDeckToast"),
-          true,
-        );
+  const handleJoinMatchmaking = useCallback(
+    async (mode: "ranked" | "casual") => {
+      if (!authenticated) {
+        onNotify(t("errSignInRequired"), true);
         return;
       }
-      setMmStatus(data.status);
-      if (data.status.matchedRoomCode) {
-        cwAudio.playSpSummon();
-        onNotify(t("mmMatchFoundToast"));
-        await pollRoom(data.status.matchedRoomCode);
+      if (pvpCooldownUntil && new Date(pvpCooldownUntil).getTime() > Date.now()) {
+        onNotify(t("errRagequitCooldown"), true);
+        return;
       }
-    } finally {
-      setMmBusy(false);
-    }
-  };
+      if (!selectedDeck || !selectedDeckCheck.valid) {
+        onNotify(t("mmInvalidDeckToast"), true);
+        return;
+      }
+      if (mode === "ranked" && selectedDeckCheck.hasExclusive) {
+        onNotify(t("mmExclusiveBlockedToast"), true);
+        return;
+      }
+      setPvpSubTab("arena");
+      setMmBusy(true);
+      try {
+        cwAudio.playClick();
+        const res = await fetch("/api/card-warriors/matchmaking", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "join", mode, deckId: selectedDeck.id }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          status?: MatchmakingStatus;
+          error?: string;
+        };
+        if (!data.ok || !data.status) {
+          onNotify(
+            data.error === "ragequit_cooldown_active"
+              ? t("errRagequitCooldown")
+              : data.error === "exclusive_cards_not_allowed"
+                ? t("mmExclusiveBlockedToast")
+                : t("mmInvalidDeckToast"),
+            true,
+          );
+          return;
+        }
+        setMmStatus(data.status);
+        if (data.status.matchedRoomCode) {
+          cwAudio.playSpSummon();
+          onNotify(t("mmMatchFoundToast"));
+          await pollRoom(data.status.matchedRoomCode);
+        }
+      } finally {
+        setMmBusy(false);
+      }
+    },
+    [
+      authenticated,
+      onNotify,
+      pollRoom,
+      pvpCooldownUntil,
+      selectedDeck,
+      selectedDeckCheck.hasExclusive,
+      selectedDeckCheck.valid,
+      t,
+    ],
+  );
+
+  // Quick-launch matchmaking straight from the Hub menu button
+  useEffect(() => {
+    if (!quickQueueMode || room) return;
+    onConsumeQuickQueue?.();
+    void handleJoinMatchmaking(quickQueueMode);
+  }, [quickQueueMode, room, onConsumeQuickQueue, handleJoinMatchmaking]);
 
   const handleLeaveMatchmaking = async () => {
     setMmBusy(true);
@@ -369,6 +406,13 @@ export function CwPvpLobbyAndMatch({
             allowWinnerChoice:
               wagerMode === "winner_choice" || (wagerMode === "combined" && wagerAllowChoice),
             startingHp,
+            startingEnergy,
+            turnSeconds: roomTurnSeconds,
+            drawPerTurn,
+            maxRarity,
+            banSpDeck,
+            banEvents,
+            isPrivate: isPrivateRoom,
             allowExclusiveCards,
           },
         }),
@@ -380,7 +424,11 @@ export function CwPvpLobbyAndMatch({
             ? t("errRagequitCooldown")
             : data.error === "exclusive_cards_not_allowed"
               ? t("errExclusiveCardsNotAllowed")
-              : t("errRoomCreateFailed"),
+              : data.error === "events_banned_in_room"
+                ? t("errEventsBannedInRoom")
+                : data.error === "rarity_cap_exceeded"
+                  ? t("errRarityCapExceeded")
+                  : t("errRoomCreateFailed"),
           true,
         );
         return;
@@ -452,9 +500,13 @@ export function CwPvpLobbyAndMatch({
         onNotify(
           data.error === "exclusive_cards_not_allowed"
             ? t("errExclusiveCardsNotAllowed")
-            : data.error === "host_invalid_deck" || data.error === "guest_invalid_deck"
-              ? t("errPvpInvalidDeck")
-              : t("errRoomSetupFailed"),
+            : data.error === "events_banned_in_room"
+              ? t("errEventsBannedInRoom")
+              : data.error === "rarity_cap_exceeded"
+                ? t("errRarityCapExceeded")
+                : data.error === "host_invalid_deck" || data.error === "guest_invalid_deck"
+                  ? t("errPvpInvalidDeck")
+                  : t("errRoomSetupFailed"),
           true,
         );
         return;
@@ -855,6 +907,36 @@ export function CwPvpLobbyAndMatch({
                       </div>
                       <div className="mt-1 flex flex-wrap gap-3 text-slate-200">
                         <span>{t("wagerHpSummary", { hp: room.wager.startingHp })}</span>
+                        {(room.wager.startingEnergy ?? 1) > 1 && (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-black text-amber-200">
+                            {t("roomEnergyBadge", { n: room.wager.startingEnergy ?? 1 })}
+                          </span>
+                        )}
+                        {room.wager.turnSeconds && (
+                          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-black text-sky-200">
+                            {t("roomTimerBadge", { sec: room.wager.turnSeconds })}
+                          </span>
+                        )}
+                        {room.wager.drawPerTurn === 2 && (
+                          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-black text-emerald-200">
+                            {t("roomDrawBadge", { n: 2 })}
+                          </span>
+                        )}
+                        {room.wager.maxRarity && room.wager.maxRarity > 0 && (
+                          <span className="rounded bg-orange-500/20 px-1.5 py-0.5 font-black text-orange-200">
+                            {t("roomRarityBadge", { max: room.wager.maxRarity })}
+                          </span>
+                        )}
+                        {room.wager.banSpDeck && (
+                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-black text-rose-200">
+                            {t("roomBanSpBadge")}
+                          </span>
+                        )}
+                        {room.wager.banEvents && (
+                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-black text-rose-200">
+                            {t("roomBanEventsBadge")}
+                          </span>
+                        )}
                         {room.wager.zeniAmount > 0 && (
                           <span className="font-bold text-amber-300">
                             {t("wagerZeniSummary", { amount: room.wager.zeniAmount })}
@@ -1441,6 +1523,31 @@ export function CwPvpLobbyAndMatch({
                 </div>
               )}
             </div>
+            {!authenticated && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-amber-950/35 px-3 py-2 text-xs font-bold text-amber-100">
+                <span>{t("mmNeedSignInHint")}</span>
+                <a
+                  href="/signin?callbackURL=%2Fcard-warriors"
+                  className="cw-btn-gold px-3 py-1 text-[10px]"
+                >
+                  {t("btnSignInToPlay")}
+                </a>
+              </div>
+            )}
+            {authenticated && !selectedDeckCheck.valid && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/40 px-3 py-2 text-xs font-bold text-rose-100">
+                <span>{t("mmInvalidDeckToast")}</span>
+                {onOpenCollection && (
+                  <button
+                    type="button"
+                    onClick={onOpenCollection}
+                    className="cw-btn-lime px-3 py-1 text-[10px]"
+                  >
+                    {t("btnGoDeckBuilder")}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {decks.map((d) => {
                 const check = deckChecks.get(d.id) ?? { valid: false, hasExclusive: false };
@@ -1541,13 +1648,7 @@ export function CwPvpLobbyAndMatch({
                 </div>
                 <button
                   type="button"
-                  disabled={
-                    mmBusy ||
-                    !authenticated ||
-                    hasCooldown ||
-                    !selectedDeckCheck.valid ||
-                    selectedDeckCheck.hasExclusive
-                  }
+                  disabled={mmBusy}
                   onClick={() => handleJoinMatchmaking("ranked")}
                   className="cw-btn-gold w-full py-3 text-xs uppercase disabled:opacity-40"
                 >
@@ -1571,7 +1672,7 @@ export function CwPvpLobbyAndMatch({
                 </div>
                 <button
                   type="button"
-                  disabled={mmBusy || !authenticated || hasCooldown || !selectedDeckCheck.valid}
+                  disabled={mmBusy}
                   onClick={() => handleJoinMatchmaking("casual")}
                   className="cw-btn-sky w-full py-3 text-xs uppercase disabled:opacity-40"
                 >
@@ -1616,14 +1717,118 @@ export function CwPvpLobbyAndMatch({
                   {t("startingHpLabel")}
                   <select
                     value={startingHp}
-                    onChange={(e) =>
-                      setStartingHp(Number(e.target.value) === 15000 ? 15000 : 30000)
-                    }
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setStartingHp(
+                        v === 10000 || v === 15000 || v === 20000 || v === 50000 ? v : 30000,
+                      );
+                    }}
                     className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
                   >
-                    <option value={30000}>{t("hpOption30k")}</option>
+                    <option value={10000}>{t("roomHpOption", { hp: "10 000" })}</option>
                     <option value={15000}>{t("hpOption15k")}</option>
+                    <option value={20000}>{t("roomHpOption", { hp: "20 000" })}</option>
+                    <option value={30000}>{t("hpOption30k")}</option>
+                    <option value={50000}>{t("roomHpOption", { hp: "50 000" })}</option>
                   </select>
+                </label>
+
+                <label className="text-xs font-bold text-slate-200">
+                  {t("roomEnergyLabel")}
+                  <select
+                    value={startingEnergy}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setStartingEnergy(v === 2 || v === 3 || v === 5 ? v : 1);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={1}>{t("roomEnergyOpt", { n: 1 })}</option>
+                    <option value={2}>{t("roomEnergyOpt", { n: 2 })}</option>
+                    <option value={3}>{t("roomEnergyOpt", { n: 3 })}</option>
+                    <option value={5}>{t("roomEnergyOpt", { n: 5 })}</option>
+                  </select>
+                </label>
+
+                <label className="text-xs font-bold text-slate-200">
+                  {t("roomTimerLabel")}
+                  <select
+                    value={roomTurnSeconds}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setRoomTurnSeconds(
+                        v === 20 || v === 30 || v === 60 || v === 90 || v === 120 ? v : 45,
+                      );
+                    }}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={20}>{t("roomTimerOpt", { sec: 20 })}</option>
+                    <option value={30}>{t("roomTimerOpt", { sec: 30 })}</option>
+                    <option value={45}>{t("roomTimerOpt", { sec: 45 })}</option>
+                    <option value={60}>{t("roomTimerOpt", { sec: 60 })}</option>
+                    <option value={90}>{t("roomTimerOpt", { sec: 90 })}</option>
+                    <option value={120}>{t("roomTimerOpt", { sec: 120 })}</option>
+                  </select>
+                </label>
+
+                <label className="text-xs font-bold text-slate-200">
+                  {t("roomDrawLabel")}
+                  <select
+                    value={drawPerTurn}
+                    onChange={(e) => setDrawPerTurn(Number(e.target.value) === 2 ? 2 : 1)}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={1}>{t("roomDrawOpt", { n: 1 })}</option>
+                    <option value={2}>{t("roomDrawOpt", { n: 2 })}</option>
+                  </select>
+                </label>
+
+                <label className="text-xs font-bold text-slate-200">
+                  {t("roomRarityCapLabel")}
+                  <select
+                    value={maxRarity}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setMaxRarity(v === 2 || v === 3 || v === 4 ? v : 0);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={0}>{t("roomRarityAll")}</option>
+                    <option value={4}>{t("roomRarityNoSup")}</option>
+                    <option value={3}>{t("roomRarityMaxSr")}</option>
+                    <option value={2}>{t("roomRarityMaxRare")}</option>
+                  </select>
+                </label>
+              </div>
+
+              {/* Extra Duel Rules Checkboxes */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <label className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={banSpDeck}
+                    onChange={(e) => setBanSpDeck(e.target.checked)}
+                    className="h-4 w-4 accent-amber-400"
+                  />
+                  <span>{t("roomBanSpLabel")}</span>
+                </label>
+                <label className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={banEvents}
+                    onChange={(e) => setBanEvents(e.target.checked)}
+                    className="h-4 w-4 accent-amber-400"
+                  />
+                  <span>{t("roomBanEventsLabel")}</span>
+                </label>
+                <label className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3 py-2 text-xs font-bold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={isPrivateRoom}
+                    onChange={(e) => setIsPrivateRoom(e.target.checked)}
+                    className="h-4 w-4 accent-sky-400"
+                  />
+                  <span>{t("roomPrivateOnlyLabel")}</span>
                 </label>
               </div>
 
@@ -1748,11 +1953,31 @@ export function CwPvpLobbyAndMatch({
                                 : t("pvpExclusiveStandardBadge")}
                             </span>
                           </div>
-                          <div className="text-[11px] text-amber-300">
-                            {t(`wagerMode.${r.wager.mode}`)}
-                            {r.wager.zeniAmount > 0
-                              ? ` — ${t("zeniAmount", { amount: r.wager.zeniAmount })}`
-                              : ""}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-amber-300">
+                            <span>
+                              {t(`wagerMode.${r.wager.mode}`)}
+                              {r.wager.zeniAmount > 0
+                                ? ` — ${t("zeniAmount", { amount: r.wager.zeniAmount })}`
+                                : ""}
+                            </span>
+                            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-black text-slate-200">
+                              {t("roomHpShort", { hp: r.wager.startingHp })}
+                            </span>
+                            {(r.wager.startingEnergy ?? 1) > 1 && (
+                              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black text-amber-200">
+                                {t("roomEnergyBadge", { n: r.wager.startingEnergy ?? 1 })}
+                              </span>
+                            )}
+                            {r.wager.banSpDeck && (
+                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-black text-rose-200">
+                                {t("roomBanSpBadge")}
+                              </span>
+                            )}
+                            {r.wager.banEvents && (
+                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-black text-rose-200">
+                                {t("roomBanEventsBadge")}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <button

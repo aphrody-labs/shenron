@@ -1707,5 +1707,19 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwMmRouteSrc).toContain("joinMatchmakingQueue");
     expect(cwDbSchemaSrc).toContain("card_warriors_matchmaking_queue");
     expect(cwDbPvpSrc).toContain("autoLaunchExpiredPrep(");
+
+    // Card Warriors v13 guards: atomic daily mission claim lock (prevents double-claim exploit),
+    // all core missing Event effect cases implemented, guaranteed-win tutorial AI difficulty,
+    // custom PvP room rules enforced server-side, winding Saga path & mobile zero-scroll board.
+    expect(cwDbExtrasSrc).toContain("const claimKey = `daily:${today}:${missionId}`;");
+    expect(cwDbExtrasSrc).toContain("ON CONFLICT (code_id, user_id) DO NOTHING");
+    expect(cwEngineSrc).toContain('case "Return Card To Deck":');
+    expect(cwEngineSrc).toContain('case "Sacrifice Character":');
+    expect(cwEngineSrc).toContain('case "Summon From Deck":');
+    expect(cwEngineSrc).toContain('if (difficulty === "tutorial")');
+    expect(cwEngineSrc).toContain("events_banned_in_room");
+    expect(cwEngineSrc).toContain("sp_banned_in_room");
+    expect(cwClientSrc).toContain("cw-saga-path");
+    expect(cwArenaSrc).toContain("cw-board-mobile-fit");
   });
 });

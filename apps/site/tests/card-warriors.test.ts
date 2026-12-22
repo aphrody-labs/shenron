@@ -183,7 +183,7 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
     const cellPack = PACK_DEFINITIONS.find((p) => p.id === "android_cell")!;
     expect(getPackEligiblePool(cellPack, seasonW1).length).toBeGreaterThan(20);
 
-    expect(AI_CAMPAIGN_LEVELS.length).toBe(8);
+    expect(AI_CAMPAIGN_LEVELS.length).toBe(16);
     expect(AI_CAMPAIGN_LEVELS[0]!.isTutorial).toBe(true);
     for (const lvl of AI_CAMPAIGN_LEVELS) {
       const deck = buildCampaignLevelDeck(lvl);
@@ -899,5 +899,137 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       expect(afterSp.state.players[1].hand).toEqual([]);
       expect(afterSp.state.players[1].graveyard).toEqual([3073]);
     }
+  });
+
+  it("supports 16-stage campaign, guaranteed-win tutorial AI, event effects, and custom room rules", () => {
+    expect(AI_CAMPAIGN_LEVELS.length).toBe(16);
+    for (const lvl of AI_CAMPAIGN_LEVELS) {
+      expect(CARD_BY_ID.has(lvl.bossCardId)).toBe(true);
+    }
+    const tut = AI_CAMPAIGN_LEVELS[0]!;
+    expect(tut.isTutorial).toBe(true);
+    expect(tut.aiDifficulty).toBe("tutorial");
+    expect(tut.startingHp).toBe(8000);
+    expect(tut.playerStartingHp).toBe(30000);
+    const tutDeck = buildCampaignLevelDeck(tut);
+    expect(tutDeck.spCards.length).toBe(0);
+    expect(
+      tutDeck.mainCards.every((id) => {
+        const c = CARD_BY_ID.get(id)!;
+        return c.type === "Character" && !c.abilities.includes("Guard");
+      }),
+    ).toBe(true);
+
+    // Tutorial AI never attacks leader or plays a 2nd unit.
+    const filler = buildAiDeck("normal");
+    const tutState = createBattleState({
+      id: "tut-ai-check",
+      p0StartingHp: 30000,
+      p1StartingHp: 8000,
+      p0BonusEnergy: 3,
+      p0: {
+        userId: "p0",
+        username: "P0",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "ai",
+        username: "Roshi",
+        avatar: null,
+        mainCards: tutDeck.mainCards,
+        spCards: [],
+        sleeve: "0000",
+      },
+    });
+    tutState.activePlayer = 1;
+    tutState.players[1].energy = 10;
+    tutState.players[1].bankEnergy = 5;
+    tutState.players[1].field = [
+      {
+        instanceId: "tut-u1",
+        cardId: tutDeck.mainCards[0]!,
+        owner: 1,
+        slotIndex: 0,
+        attack: 500,
+        baseAttack: 500,
+        hp: 500,
+        maxHp: 500,
+        cost: 1,
+        icon: "Blue",
+        abilities: [],
+        canAttack: true,
+        attacksRemaining: 1,
+        shieldActive: false,
+        cannotAttackTurns: 0,
+        cannotAttackLeaderTurns: 0,
+        summonedTurn: 0,
+      },
+    ];
+    expect(chooseNextAiAction(tutState, "tutorial").type).toBe("end_turn");
+
+    // #3098 Inert Dragon Balls: shuffles remaining hand back into deck and draws 2.
+    const evState = createBattleState({
+      id: "ev-3098",
+      roomRules: { drawPerTurn: 2, banEvents: false, banSpDeck: false },
+      p0: {
+        userId: "p0",
+        username: "P0",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "p1",
+        username: "P1",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+    });
+    evState.players[0].energy = 5;
+    evState.players[0].hand = [3098, 1001, 1002, 1003];
+    const deckBefore = evState.players[0].deck.length;
+    const after3098 = applyBattleAction(evState, 0, { type: "play_hand", handIndex: 0 });
+    expect(after3098.ok).toBe(true);
+    if (after3098.ok) {
+      expect(after3098.state.players[0].hand.length).toBe(2);
+      expect(after3098.state.players[0].deck.length).toBe(deckBefore + 3 - 2);
+    }
+
+    // Custom room bans: Events & SP Deck strictly rejected server-side.
+    const bannedState = createBattleState({
+      id: "room-bans",
+      roomRules: { banEvents: true, banSpDeck: true },
+      p0: {
+        userId: "p0",
+        username: "P0",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "p1",
+        username: "P1",
+        avatar: null,
+        mainCards: filler.mainCards,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+    });
+    bannedState.players[0].energy = 10;
+    bannedState.players[0].symbols = { Blue: 5, Purple: 5, Green: 5, Yellow: 5 };
+    bannedState.players[0].hand = [3098];
+    const evBanRes = applyBattleAction(bannedState, 0, { type: "play_hand", handIndex: 0 });
+    expect(evBanRes.ok).toBe(false);
+    if (!evBanRes.ok) expect(evBanRes.error).toBe("events_banned_in_room");
+    const spBanRes = applyBattleAction(bannedState, 0, { type: "summon_sp", spIndex: 0 });
+    expect(spBanRes.ok).toBe(false);
+    if (!spBanRes.ok) expect(spBanRes.error).toBe("sp_banned_in_room");
   });
 });

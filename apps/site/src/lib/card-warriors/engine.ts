@@ -228,7 +228,14 @@ export function createBattleState(params: {
   startingHp?: number;
   p0StartingHp?: number;
   p1StartingHp?: number;
+  p0BonusEnergy?: number;
   p1BonusEnergy?: number;
+  roomRules?: {
+    drawPerTurn?: 1 | 2;
+    banSpDeck?: boolean;
+    banEvents?: boolean;
+    maxRarity?: 0 | 2 | 3 | 4;
+  };
   p0: {
     userId: string;
     discordId?: string | null;
@@ -256,8 +263,13 @@ export function createBattleState(params: {
     phase: "main",
     winner: null,
     winReason: null,
+    roomRules: params.roomRules,
     players: [
-      createPlayer({ ...params.p0, startingHp: params.p0StartingHp ?? startingHp }),
+      createPlayer({
+        ...params.p0,
+        startingHp: params.p0StartingHp ?? startingHp,
+        bonusEnergy: params.p0BonusEnergy ?? 0,
+      }),
       createPlayer({
         ...params.p1,
         startingHp: params.p1StartingHp ?? startingHp,
@@ -329,7 +341,8 @@ function beginTurn(state: BattleState, playerIdx: 0 | 1, isVeryFirstTurn = false
   });
 
   if (!isVeryFirstTurn) {
-    drawCards(state, playerIdx, 1);
+    const drawCount = state.roomRules?.drawPerTurn === 2 ? 2 : 1;
+    drawCards(state, playerIdx, drawCount);
   }
 }
 
@@ -1032,7 +1045,12 @@ function executeCardEffects(
         case "Deal Damage": {
           const dmg = extractFirstNumber(eff.description, 2000);
           const actualDmg = dmg < 100 ? dmg * 1000 : dmg;
-          if (descLower.includes("all") && opp.field.length > 0) {
+          if (descLower.includes("both leaders")) {
+            applyDamageToLeader(state, playerIdx, oppIdx, actualDmg);
+            applyDamageToLeader(state, oppIdx, playerIdx, actualDmg);
+          } else if (descLower.includes("your leader") || descLower.includes("to yourself")) {
+            applyDamageToLeader(state, oppIdx, playerIdx, actualDmg);
+          } else if (descLower.includes("all") && opp.field.length > 0) {
             const snapshot = opp.field.slice();
             for (const u of snapshot) {
               applyDamageToUnit(state, playerIdx, oppIdx, u, actualDmg);
@@ -1164,7 +1182,16 @@ function executeCardEffects(
         }
         case "Kill Character":
         case "Destroy Character": {
-          if (descLower.includes("all") && opp.field.length > 0) {
+          const selfTargetOnly =
+            descLower.includes("your side of the field") && !descLower.includes("opponent");
+          if (selfTargetOnly) {
+            if (p.field.length > 0) {
+              const victim =
+                p.field.find((u) => u.instanceId === preferredTargetId) ??
+                [...p.field].sort((a, b) => a.attack - b.attack)[0]!;
+              destroyUnit(state, playerIdx, victim.instanceId);
+            }
+          } else if (descLower.includes("all") && opp.field.length > 0) {
             for (const u of opp.field.slice()) {
               destroyUnit(state, oppIdx, u.instanceId);
             }
@@ -1187,8 +1214,40 @@ function executeCardEffects(
           }
           break;
         }
+        case "Sacrifice Character": {
+          if (p.field.length > 0) {
+            const android = p.field.find((u) =>
+              (CARD_BY_ID.get(u.cardId)?.name ?? "").toLowerCase().includes("android"),
+            );
+            const victim = android ?? [...p.field].sort((a, b) => a.attack - b.attack)[0]!;
+            destroyUnit(state, playerIdx, victim.instanceId);
+          }
+          break;
+        }
         case "Return Character":
         case "Return Opponent Card To Deck": {
+          const selfBounce =
+            effType === "Return Character" &&
+            descLower.includes("your side of the field") &&
+            !descLower.includes("opponent");
+          if (selfBounce) {
+            if (p.field.length > 0) {
+              const ally =
+                p.field.find((u) => u.instanceId === preferredTargetId) ??
+                [...p.field].sort((a, b) => a.hp - b.hp)[0]!;
+              p.field = p.field.filter((u) => u.instanceId !== ally.instanceId);
+              if (p.hand.length < MAX_HAND_SIZE) p.hand.push(ally.cardId);
+              pushEvent(state, {
+                kind: "effect",
+                vfx: "return_bounce",
+                actor: playerIdx,
+                cardId: card.id,
+                targetInstanceId: ally.instanceId,
+                summary: `${card.name}: returned ally`,
+              });
+            }
+            break;
+          }
           const bounceKind =
             effType === "Return Opponent Card To Deck" ? "return_deck_unit" : "bounce_unit";
           if (opp.field.length > 0) {
@@ -1434,9 +1493,192 @@ function executeCardEffects(
           break;
         }
         case "Discard Card": {
-          if (opp.hand.length > 0 && descLower.includes("opponent")) {
+          if (descLower.includes("opponent") && opp.hand.length > 0) {
             const discarded = opp.hand.pop()!;
             opp.graveyard.push(discarded);
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "debuff_strip",
+              actor: playerIdx,
+              cardId: card.id,
+              amount: 1,
+              summary: `${card.name}: opponent discards 1`,
+            });
+          } else if (descLower.includes("your hand") && p.hand.length > 0) {
+            const discarded = p.hand.pop()!;
+            p.graveyard.push(discarded);
+          }
+          break;
+        }
+        case "Return Card To Deck": {
+          if (p.hand.length > 0) {
+            const moved = p.hand.length;
+            p.deck.push(...p.hand);
+            p.hand = [];
+            p.deck = shuffleIds(p.deck);
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "return_bounce",
+              actor: playerIdx,
+              cardId: card.id,
+              amount: moved,
+              summary: `${card.name}: returned ${moved} card(s) to deck`,
+            });
+          }
+          break;
+        }
+        case "Summon From Deck": {
+          if (p.field.length < MAX_FIELD_SLOTS && p.deck.length > 0) {
+            const wantCount = Math.min(2, extractFirstNumber(eff.description, 1));
+            const maxCostMatch = descLower.match(/cost(?: of)? (\d+)/);
+            const maxCost = maxCostMatch ? Number(maxCostMatch[1]) : 10;
+            const keywords = ["trunks", "goten", "goku", "gohan", "vegeta", "saiyan"].filter((kw) =>
+              descLower.includes(kw),
+            );
+            let spawnedCount = 0;
+            for (
+              let i = 0;
+              i < p.deck.length && spawnedCount < wantCount && p.field.length < MAX_FIELD_SLOTS;
+            ) {
+              const cand = CARD_BY_ID.get(p.deck[i]!);
+              const matchesName =
+                keywords.length === 0 ||
+                keywords.some(
+                  (kw) =>
+                    (cand?.name ?? "").toLowerCase().includes(kw) ||
+                    (cand?.groups ?? []).some((g) => g.toLowerCase().includes(kw)),
+                );
+              if (cand && cand.type === "Character" && cand.cost <= maxCost && matchesName) {
+                p.deck.splice(i, 1);
+                spawnUnit(state, playerIdx, cand);
+                spawnedCount++;
+              } else {
+                i++;
+              }
+            }
+            if (spawnedCount > 0) {
+              pushEvent(state, {
+                kind: "effect",
+                vfx: "buff_power",
+                actor: playerIdx,
+                cardId: card.id,
+                amount: spawnedCount,
+                summary: `${card.name}: summoned ${spawnedCount} from deck`,
+              });
+            }
+          }
+          break;
+        }
+        case "Summon From Hand": {
+          if (p.field.length < MAX_FIELD_SLOTS && p.hand.length > 0) {
+            const keywords = ["recoome", "burter", "jeice", "guldo", "gohan", "goku"].filter((kw) =>
+              descLower.includes(kw),
+            );
+            let spawnedCount = 0;
+            for (let i = 0; i < p.hand.length && p.field.length < MAX_FIELD_SLOTS;) {
+              const cand = CARD_BY_ID.get(p.hand[i]!);
+              const matchesName =
+                keywords.length === 0 ||
+                keywords.some((kw) => (cand?.name ?? "").toLowerCase().includes(kw));
+              if (cand && cand.type === "Character" && cand.cost <= p.maxEnergy && matchesName) {
+                p.hand.splice(i, 1);
+                spawnUnit(state, playerIdx, cand);
+                spawnedCount++;
+                if (keywords.length <= 1) break;
+              } else {
+                i++;
+              }
+            }
+            if (spawnedCount > 0) {
+              pushEvent(state, {
+                kind: "effect",
+                vfx: "buff_power",
+                actor: playerIdx,
+                cardId: card.id,
+                amount: spawnedCount,
+                summary: `${card.name}: summoned ${spawnedCount} from hand`,
+              });
+            }
+          }
+          break;
+        }
+        case "Summon Opponent Card": {
+          if (opp.field.length < MAX_FIELD_SLOTS && opp.hand.length > 0) {
+            const charIdx = opp.hand.findIndex((id) => CARD_BY_ID.get(id)?.type === "Character");
+            if (charIdx !== -1) {
+              const cid = opp.hand.splice(charIdx, 1)[0]!;
+              const cand = CARD_BY_ID.get(cid);
+              if (cand) {
+                spawnUnit(state, oppIdx, cand);
+                pushEvent(state, {
+                  kind: "effect",
+                  vfx: "return_bounce",
+                  actor: playerIdx,
+                  cardId: card.id,
+                  summary: `${card.name}: pulled ${cand.name}`,
+                });
+              }
+            }
+          }
+          break;
+        }
+        case "Surge Decrease": {
+          p.bankEnergy = Math.min(MAX_BANK_ENERGY, p.bankEnergy + 1);
+          pushEvent(state, {
+            kind: "effect",
+            vfx: "bank_surge",
+            actor: playerIdx,
+            cardId: card.id,
+            amount: 1,
+            summary: `${card.name}: +1 Bank Energy`,
+          });
+          break;
+        }
+        case "Other": {
+          if (
+            descLower.includes("takes control") &&
+            opp.field.length > 0 &&
+            p.field.length < MAX_FIELD_SLOTS
+          ) {
+            const stolen =
+              (explicitEnemy
+                ? opp.field.find((u) => u.instanceId === explicitEnemy.instanceId)
+                : undefined) ?? [...opp.field].sort((a, b) => b.attack - a.attack)[0]!;
+            opp.field = opp.field.filter((u) => u.instanceId !== stolen.instanceId);
+            stolen.owner = playerIdx;
+            stolen.canAttack = true;
+            stolen.attacksRemaining = Math.max(1, stolen.attacksRemaining);
+            if (!stolen.abilities.includes("Swift")) stolen.abilities.push("Swift");
+            const free = ([0, 1, 2, 3, 4] as const).find(
+              (slot) => !p.field.some((u) => u.slotIndex === slot),
+            );
+            stolen.slotIndex = free ?? 0;
+            p.field.push(stolen);
+            pushEvent(state, {
+              kind: "effect",
+              vfx: "return_bounce",
+              actor: playerIdx,
+              cardId: card.id,
+              targetInstanceId: stolen.instanceId,
+              summary: `${card.name}: stole control`,
+            });
+          } else if (descLower.includes("from your hand") && p.field.length < MAX_FIELD_SLOTS) {
+            const names = ["goku", "gohan", "goten", "chi-chi"].filter((n) =>
+              descLower.includes(n),
+            );
+            for (let i = 0; i < p.hand.length && p.field.length < MAX_FIELD_SLOTS;) {
+              const cand = CARD_BY_ID.get(p.hand[i]!);
+              if (
+                cand &&
+                cand.type === "Character" &&
+                (names.length === 0 || names.some((n) => cand.name.toLowerCase().includes(n)))
+              ) {
+                p.hand.splice(i, 1);
+                spawnUnit(state, playerIdx, cand);
+              } else {
+                i++;
+              }
+            }
           }
           break;
         }
@@ -1554,6 +1796,9 @@ export function applyBattleAction(
       }
 
       // Event Card
+      if (state.roomRules?.banEvents) {
+        return { ok: false, error: "events_banned_in_room" };
+      }
       p.energy -= card.cost;
       p.hand.splice(action.handIndex, 1);
       p.graveyard.push(card.id);
@@ -1570,6 +1815,9 @@ export function applyBattleAction(
     }
 
     case "summon_sp": {
+      if (state.roomRules?.banSpDeck) {
+        return { ok: false, error: "sp_banned_in_room" };
+      }
       if (action.spIndex < 0 || action.spIndex >= p.spDeck.length) {
         return { ok: false, error: "invalid_sp_index" };
       }
@@ -1746,16 +1994,49 @@ export function applyBattleAction(
   }
 }
 
-export type AiDifficultyTier = "easy" | "normal" | "hard" | "hardcore" | "majin_buu" | "goku_eogt";
+export type AiDifficultyTier =
+  | "tutorial"
+  | "easy"
+  | "normal"
+  | "hard"
+  | "hardcore"
+  | "majin_buu"
+  | "goku_eogt";
 
 /**
  * Tactical AI controller for Solo Campaign & 6-Tier Free Training (returns next best action for player 1).
+ * "tutorial" intentionally plays passively so new players are guaranteed to win while learning.
  * Higher tiers (hardcore, majin_buu, goku_eogt) calculate lethal lines, optimal SP combos,
  * energy-bank bursts, and threat-prioritized trades.
  */
 export function chooseNextAiAction(state: BattleState, difficulty: AiDifficultyTier): BattleAction {
   const ai = state.players[1];
   const player = state.players[0];
+
+  // Tutorial mode: guaranteed-win friendly AI (at most 1 weak unit on board, never hits leader, no Events/SP/Bank)
+  if (difficulty === "tutorial") {
+    if (state.pendingTarget && state.pendingTarget.player === 1) {
+      const tid = state.pendingTarget.validTargetIds[0];
+      if (tid) return { type: "select_effect_target", targetInstanceId: tid };
+    }
+    if (ai.field.length < 1) {
+      let weakestIdx = -1;
+      let weakestAtk = Infinity;
+      for (let i = 0; i < ai.hand.length; i++) {
+        const c = CARD_BY_ID.get(ai.hand[i]!);
+        if (!c || c.type !== "Character" || c.cost > ai.energy) continue;
+        const atk = c.attack ?? 0;
+        if (atk < weakestAtk) {
+          weakestAtk = atk;
+          weakestIdx = i;
+        }
+      }
+      if (weakestIdx !== -1) {
+        return { type: "play_hand", handIndex: weakestIdx };
+      }
+    }
+    return { type: "end_turn" };
+  }
 
   // -1. Resolve mandatory pending effect target immediately when active for AI
   if (state.pendingTarget && state.pendingTarget.player === 1) {

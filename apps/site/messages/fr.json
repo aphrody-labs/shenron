@@ -17363,8 +17363,8 @@
     "btnStartTutorial": "Lancer le Tutoriel",
     "campaign": {
       "lvl1_tutorial": {
-        "title": "Tortue Géniale",
-        "desc": "Tutoriel interactif : glisser-déposer, Banque d'Énergie, Garde et Invocations SP."
+        "title": "Tutoriel — Tortue Géniale",
+        "desc": "Duel ultra-simple et victoire garantie : apprends à poser, attaquer et finir ton tour."
       },
       "lvl2_krillin": {
         "title": "Krilin — Garde Terrestre",
@@ -17393,6 +17393,66 @@
       "lvl8_buu": {
         "title": "Majin Boo — Défi Ultime",
         "desc": "Le boss final ultime à 45 000 Zénis de récompense."
+      },
+      "lvl2_yamcha": {
+        "title": "Yamcha — Désert",
+        "desc": "Un premier vrai duel accessible pour tester ton deck de départ."
+      },
+      "lvl3_krillin": {
+        "title": "Krilin — Kame House",
+        "desc": "Rapide et malin, parfait pour maîtriser les contres."
+      },
+      "lvl4_piccolo": {
+        "title": "Piccolo — Tenkaichi",
+        "desc": "Un stratège vert qui défend solidement ses points de vie."
+      },
+      "lvl5_raditz": {
+        "title": "Raditz — Invasion Saiyan",
+        "desc": "L'offensive Saiyan commence : garde ton énergie pour riposter."
+      },
+      "lvl6_nappa": {
+        "title": "Nappa — Champs rocheux",
+        "desc": "Force brute constante : prépare tes Gardes et tes sorts."
+      },
+      "lvl7_vegeta": {
+        "title": "Vegeta — Prince des Saiyans",
+        "desc": "Des frappes puissantes et des invocations agressives."
+      },
+      "lvl8_recoome": {
+        "title": "Recoome — Commando Ginyu",
+        "desc": "Un colosse tenace qui encaisse lourd avant de frapper."
+      },
+      "lvl9_ginyu": {
+        "title": "Capitaine Ginyu — Namek",
+        "desc": "Enchaîne les synergies vertes et les cartes Événement."
+      },
+      "lvl10_frieza": {
+        "title": "Freezer — Tyran galactique",
+        "desc": "Énergie violette et destructions rapides en série."
+      },
+      "lvl11_android18": {
+        "title": "C-18 — Route du labo",
+        "desc": "Pression constante sans temps mort à chaque tour."
+      },
+      "lvl12_android17": {
+        "title": "C-17 — Île tropicale",
+        "desc": "Contrôle tactique et échanges favorables sur le plateau."
+      },
+      "lvl13_cell": {
+        "title": "Cell — Cell Games",
+        "desc": "Régénération, Garde et montées en puissance redoutables."
+      },
+      "lvl14_dabura": {
+        "title": "Dabura — Vaisseau de Babidi",
+        "desc": "Stratégie sombre : élimine ses menaces avant la saturation."
+      },
+      "lvl15_buu": {
+        "title": "Majin Buu — Monde Kaïoshin",
+        "desc": "Combat long à 40 000 PV contre un deck jaune explosif."
+      },
+      "lvl16_goku_legend": {
+        "title": "Goku Légendaire — Sommet",
+        "desc": "L'épreuve finale du Chemin du Serpent à 45 000 PV."
       }
     },
     "pvpTabRooms": "Salons & Duels",
@@ -18420,6 +18480,33 @@
     "prepSecondsValue": "{seconds}s",
     "pvpVsBadge": "VS",
     "pvpDeckCountLabel": "{main}/{mainMax} · SP {sp}/{spMax}",
-    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}"
+    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}",
+    "hubQuickMmTitle": "Matchmaking rapide en ligne",
+    "hubQuickMmSubtitle": "Entre directement en file pour affronter un joueur (Classé ou Amical).",
+    "mmNeedSignInHint": "Connecte-toi avec ton compte pour entrer dans la file de matchmaking.",
+    "roomHpOption": "{hp} PV",
+    "roomHpShort": "{hp} PV",
+    "roomEnergyLabel": "Énergie de départ",
+    "roomEnergyOpt": "{n} énergie",
+    "roomEnergyBadge": "Énergie {n}",
+    "roomTimerLabel": "Durée du tour",
+    "roomTimerOpt": "{sec}s / tour",
+    "roomTimerBadge": "{sec}s",
+    "roomDrawLabel": "Pioche par tour",
+    "roomDrawOpt": "{n} carte(s) / tour",
+    "roomDrawBadge": "Pioche x{n}",
+    "roomRarityCapLabel": "Limite de rareté",
+    "roomRarityAll": "Toutes raretés",
+    "roomRarityNoSup": "Sans Suprêmatique (4★ max)",
+    "roomRarityMaxSr": "Super Rare max (3★)",
+    "roomRarityMaxRare": "Rare max (2★)",
+    "roomRarityBadge": "{max}★ max",
+    "roomBanSpLabel": "Sans cartes SP",
+    "roomBanSpBadge": "Sans SP",
+    "roomBanEventsLabel": "Sans Événements",
+    "roomBanEventsBadge": "Sans Évén.",
+    "roomPrivateOnlyLabel": "Salon privé (code requis)",
+    "errEventsBannedInRoom": "Ce salon interdit les cartes Événement. Choisis un deck composé de personnages.",
+    "errRarityCapExceeded": "Ton deck dépasse la rareté maximale autorisée dans ce salon."
   }
 }

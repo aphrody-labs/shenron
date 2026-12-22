@@ -17363,8 +17363,8 @@
     "btnStartTutorial": "Start Tutorial",
     "campaign": {
       "lvl1_tutorial": {
-        "title": "Master Roshi",
-        "desc": "Guided tutorial: drag-and-drop, Energy Bank, Guard, and SP Summons."
+        "title": "Tutorial — Master Roshi",
+        "desc": "Ultra-easy guaranteed win: learn how to deploy, attack, and end your turn."
       },
       "lvl2_krillin": {
         "title": "Krillin — Earth Guard",
@@ -17393,6 +17393,66 @@
       "lvl8_buu": {
         "title": "Majin Buu — Final Boss",
         "desc": "Ultimate challenge awarding 45,000 Zeni."
+      },
+      "lvl2_yamcha": {
+        "title": "Yamcha — Desert",
+        "desc": "An approachable first duel to try your starter deck."
+      },
+      "lvl3_krillin": {
+        "title": "Krillin — Kame House",
+        "desc": "Quick and clever, ideal to practice counters."
+      },
+      "lvl4_piccolo": {
+        "title": "Piccolo — Tenkaichi",
+        "desc": "A solid green tactician guarding his leader HP."
+      },
+      "lvl5_raditz": {
+        "title": "Raditz — Saiyan Invasion",
+        "desc": "The Saiyan assault begins: save energy for counters."
+      },
+      "lvl6_nappa": {
+        "title": "Nappa — Rocky Fields",
+        "desc": "Relentless brute force: bring Guards and Events."
+      },
+      "lvl7_vegeta": {
+        "title": "Vegeta — Saiyan Prince",
+        "desc": "Heavy strikes and aggressive summons."
+      },
+      "lvl8_recoome": {
+        "title": "Recoome — Ginyu Force",
+        "desc": "A tough brawler absorbing hits before countering."
+      },
+      "lvl9_ginyu": {
+        "title": "Captain Ginyu — Namek",
+        "desc": "Green synergies paired with tactical Event cards."
+      },
+      "lvl10_frieza": {
+        "title": "Frieza — Galactic Tyrant",
+        "desc": "Purple energy with rapid removals."
+      },
+      "lvl11_android18": {
+        "title": "Android 18 — Lab Road",
+        "desc": "Steady pressure every single turn."
+      },
+      "lvl12_android17": {
+        "title": "Android 17 — Tropical Island",
+        "desc": "Sharp board control and favorable trades."
+      },
+      "lvl13_cell": {
+        "title": "Cell — Cell Games",
+        "desc": "Regeneration, Guards, and huge late swings."
+      },
+      "lvl14_dabura": {
+        "title": "Dabura — Babidi's Ship",
+        "desc": "Remove his key threats before he takes over."
+      },
+      "lvl15_buu": {
+        "title": "Majin Buu — Sacred World",
+        "desc": "40,000 HP endurance test against explosive yellow combos."
+      },
+      "lvl16_goku_legend": {
+        "title": "Legendary Goku — Summit",
+        "desc": "The final Snake Way challenge at 45,000 HP."
       }
     },
     "pvpTabRooms": "Rooms & Duels",
@@ -18420,6 +18480,33 @@
     "prepSecondsValue": "{seconds}s",
     "pvpVsBadge": "VS",
     "pvpDeckCountLabel": "{main}/{mainMax} · SP {sp}/{spMax}",
-    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}"
+    "pvpDeckOptionLabel": "{name} ({main}/{mainMax} · SP {sp}/{spMax}){exclusive, select, 1 { [EX]} other {}}",
+    "hubQuickMmTitle": "Quick online matchmaking",
+    "hubQuickMmSubtitle": "Jump straight into queue to face another player (Ranked or Casual).",
+    "mmNeedSignInHint": "Sign in to enter the matchmaking queue.",
+    "roomHpOption": "{hp} HP",
+    "roomHpShort": "{hp} HP",
+    "roomEnergyLabel": "Starting energy",
+    "roomEnergyOpt": "{n} energy",
+    "roomEnergyBadge": "Energy {n}",
+    "roomTimerLabel": "Turn timer",
+    "roomTimerOpt": "{sec}s / turn",
+    "roomTimerBadge": "{sec}s",
+    "roomDrawLabel": "Draw per turn",
+    "roomDrawOpt": "{n} card(s) / turn",
+    "roomDrawBadge": "Draw x{n}",
+    "roomRarityCapLabel": "Rarity cap",
+    "roomRarityAll": "All rarities",
+    "roomRarityNoSup": "No Supreme (4★ max)",
+    "roomRarityMaxSr": "Super Rare max (3★)",
+    "roomRarityMaxRare": "Rare max (2★)",
+    "roomRarityBadge": "{max}★ max",
+    "roomBanSpLabel": "No SP cards",
+    "roomBanSpBadge": "No SP",
+    "roomBanEventsLabel": "No Events",
+    "roomBanEventsBadge": "No Events",
+    "roomPrivateOnlyLabel": "Private room (code only)",
+    "errEventsBannedInRoom": "This room bans Event cards. Pick a character-only deck.",
+    "errRarityCapExceeded": "Your deck exceeds this room's maximum allowed rarity."
   }
 }

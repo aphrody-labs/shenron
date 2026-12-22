@@ -346,7 +346,21 @@ export interface WagerConfig {
   zeniAmount: number;
   cardCount: number;
   allowWinnerChoice: boolean;
-  startingHp: 15000 | 30000;
+  startingHp: 10000 | 15000 | 20000 | 30000 | 50000;
+  /** Starting energy bonus for both players (1 = standard, 2..5 = turbo duel). */
+  startingEnergy?: 1 | 2 | 3 | 5;
+  /** Per-turn timer enforced by the server (defaults to admin setting when omitted). */
+  turnSeconds?: 20 | 30 | 45 | 60 | 90 | 120;
+  /** Cards drawn at start of each turn (1 = classic, 2 = fast draw). */
+  drawPerTurn?: 1 | 2;
+  /** Optional rarity cap (0 = unrestricted, 2 = Rare max, 3 = no Legendary, 4 = no Suprêmatique). */
+  maxRarity?: 0 | 2 | 3 | 4;
+  /** When true, Special (SP) summons are forbidden for the entire match. */
+  banSpDeck?: boolean;
+  /** When true, Event cards are forbidden for the entire match. */
+  banEvents?: boolean;
+  /** When true, room is hidden from the public open-rooms list (invite code required). */
+  isPrivate?: boolean;
   /** When true, decks containing exclusive / custom off-gameplay cards are allowed in this PvP room. */
   allowExclusiveCards?: boolean;
 }
@@ -493,6 +507,13 @@ export interface BattleState {
   pendingTargetQueue?: PendingEffectTarget[];
   /** Consecutive server-skipped (AFK) turns per player; reset when that player acts. */
   afkStrikes?: [number, number];
+  /** Optional custom room rules enforced directly by the battle engine. */
+  roomRules?: {
+    drawPerTurn?: 1 | 2;
+    banSpDeck?: boolean;
+    banEvents?: boolean;
+    maxRarity?: 0 | 2 | 3 | 4;
+  };
   events: BattleEvent[];
   nextEventSeq: number;
   nextInstanceSeq: number;
@@ -604,7 +625,11 @@ export interface AiCampaignLevel {
   bossCardId: number;
   sleeve: string;
   startingHp: number;
-  aiDifficulty: "easy" | "normal" | "hard";
+  /** Optional override for the player's starting HP (e.g. tutorial gives player 30k vs 8k). */
+  playerStartingHp?: number;
+  /** Optional starting energy bonus for the player (e.g. tutorial starts strong). */
+  playerBonusEnergy?: number;
+  aiDifficulty: "tutorial" | "easy" | "normal" | "hard" | "hardcore" | "majin_buu" | "goku_eogt";
   rewardZeni: number;
   rewardXp: number;
   preferredIcon: CardIcon;

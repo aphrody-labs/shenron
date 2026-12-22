@@ -895,7 +895,7 @@ export function CwBattleArena({
         >
           {/* MAIN SPLIT CRIMSON / COBALT TABLETOP ARENA */}
           <div
-            className={`cw-board cw-board-desktop-fit p-2.5 sm:p-3 ${
+            className={`cw-board cw-board-desktop-fit cw-board-mobile-fit p-1.5 sm:p-3 ${
               boardShake ? "cw-board-shake" : ""
             }`}
           >
@@ -1198,7 +1198,7 @@ export function CwBattleArena({
                   !selectedHandCard &&
                   !selectedSpCard &&
                   isMyTurn && (
-                    <span className="rounded-lg bg-slate-950/65 px-2.5 py-1 text-[11px] text-slate-200">
+                    <span className="hidden rounded-lg bg-slate-950/65 px-2.5 py-1 text-[11px] text-slate-200 sm:inline">
                       {t("dragDropHint")}
                     </span>
                   )}
@@ -1476,7 +1476,7 @@ export function CwBattleArena({
                   />
                 </div>
 
-                <div className="flex w-full max-w-full items-end justify-start gap-1.5 overflow-x-auto px-1 pb-0.5 pt-2 sm:justify-center">
+                <div className="flex w-full max-w-full items-end justify-start gap-1 overflow-x-auto px-0.5 pb-0.5 pt-1 sm:justify-center sm:gap-1.5 sm:px-1 sm:pt-2">
                   {me.hand.map((cardId, idx) => {
                     const card = CARD_BY_ID.get(cardId);
                     if (!card) return null;
@@ -1704,7 +1704,7 @@ export function CwBattleArena({
 
           {/* DOCKED SIDEBAR ON XL+ (Card Inspector with Colored Symbol Pills + Live Battle Feed) */}
           {!wideBoard && (
-            <aside className="flex flex-col gap-2.5 xl:max-h-[calc(100dvh-108px)]">
+            <aside className="hidden flex-col gap-2.5 sm:flex xl:max-h-[calc(100dvh-108px)]">
               {/* Card Detail Inspector */}
               <div className="cw-inspector-panel flex flex-col gap-2.5 p-3">
                 {inspectedCard && localizedInspected ? (
