@@ -17382,6 +17382,134 @@
       "super_saiyan": "Super Saiyan",
       "ssj_god": "Super Saiyan Divin",
       "ultra_instinct": "Instinct Supérieur"
+    },
+    "profileCardChipLabel": "Carte Profil",
+    "profileCardInspectLabel": "Voir la carte de profil de {name}",
+    "profileCardModalTitle": "Carte de profil — {name}",
+    "spSummonVfxTitle": "INVOCATION SPÉCIALE",
+    "spSummonGuideLabel": "Pour invoquer cette SP :",
+    "spSummonCostHint": "+ {cost} Énergie",
+    "hudDirectAttackBtn": "Attaque directe Leader",
+    "btnAutoDeck": "Deck Auto",
+    "autoDeckDefaultName": "Deck Auto Guerriers Z",
+    "autoDeckSuccess": "Deck optimal 25+5 SP généré automatiquement depuis ta collection !",
+    "viewBinderBook": "Livre de collection",
+    "viewGridCompact": "Grille",
+    "binderBookTitle": "Classeur Card Warriors",
+    "binderSpreadIndicator": "Pages {left}-{right} / {total}",
+    "binderChapterCount": "{count} cartes",
+    "btnShowDeckList": "Voir le deck",
+    "btnHideDeckList": "Masquer le deck",
+    "deckMinCardsTitle": "Minimum de cartes requis",
+    "deckMinCardsDesc": "Il faut au moins {needed} cartes jouables dans ta collection pour créer un deck et combattre ({have}/{needed} actuellement).",
+    "deckMinCardsToast": "Il te faut au moins {needed} cartes jouables ({have}/{needed}). Ouvre des boosters !",
+    "deckMinCardsBattleLock": "Assemble d'abord un deck valide de {needed} cartes dans ta collection !",
+    "deckMinCardsBattleHint": "Collection actuelle : {have}/{needed} cartes jouables. Termine le tutoriel ou ouvre des boosters pour compléter ton deck.",
+    "btnOpenBoostersCta": "Ouvrir des boosters",
+    "btnGoDeckBuilder": "Composer mon deck",
+    "battleTabCampaign": "Campagne (8 Niveaux)",
+    "battleTabTraining": "Entraînement Libre (6 Niveaux)",
+    "achievementsPillBtn": "Succès {unlocked}/{total}",
+    "achievementsOpenLink": "Badges de succès ({unlocked}/{total})",
+    "training": {
+      "title": "Salle d'Entraînement — 6 Niveaux de Puissance",
+      "subtitle": "Choisis ton niveau de difficulté librement, de Facile jusqu'à Majin Buu puis l'ultime Goku EoGT.",
+      "tierCountBadge": "{count} niveaux IA",
+      "bonusEnergyTag": "Départ IA : +{bonus} Énergie & Banque",
+      "btnStartTier": "Lancer l'entraînement",
+      "tiers": {
+        "easy": {
+          "badge": "Facile",
+          "title": "Krilin — Échauffement",
+          "desc": "Adversaire accessible (15 000 PV) idéal pour tester un nouveau deck et les synergies de pastilles."
+        },
+        "medium": {
+          "badge": "Moyen",
+          "title": "Vegeta — Duel Tactique",
+          "desc": "Combattant équilibré (25 000 PV) qui exploite ses effets de soutien et sa Banque d'Énergie."
+        },
+        "hard": {
+          "badge": "Difficile",
+          "title": "Freezer — Pression Constante",
+          "desc": "IA agressive (30 000 PV) dotée de cartes Légendaires et d'invocations SP rapides."
+        },
+        "hardcore": {
+          "badge": "Hardcore",
+          "title": "Cell Parfait — Hardcore",
+          "desc": "IA d'élite (30 000 PV, +1 Énergie départ) qui calcule les létaux, brise tes Gardes et optimise chaque échange."
+        },
+        "majin_buu": {
+          "badge": "Au-dessus de Hardcore",
+          "title": "Majin Buu — Chaos Absolu",
+          "desc": "Boss surpuissant (35 000 PV, +2 Énergie départ) : deck Légendaire + combos SP implacables."
+        },
+        "goku_eogt": {
+          "badge": "Niveau IA Ultime",
+          "title": "Goku EoGT — Sommet Ultime",
+          "desc": "Le défi suprême du jeu (40 000 PV, +3 Énergie départ). Battez-le pour décrocher 50 000 Zénis et le badge Légendaire !"
+        }
+      }
+    },
+    "achievements": {
+      "title": "Badges de Succès Card Warriors",
+      "subtitle": "{unlocked} badges débloqués sur {total} défis Dragon Ball",
+      "unlockedLabel": "Débloqué",
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Argent",
+        "gold": "Or",
+        "legendary": "Légendaire"
+      },
+      "items": {
+        "tutorial_master": {
+          "title": "Disciple de Tortue Géniale",
+          "desc": "Termine le niveau 1 Tutoriel de la Campagne."
+        },
+        "first_booster": {
+          "title": "Premier Booster",
+          "desc": "Ouvre ton tout premier pack Card Warriors."
+        },
+        "collector_50": {
+          "title": "Archiviste Z",
+          "desc": "Collectionne 50 cartes différentes dans ton classeur."
+        },
+        "collector_150": {
+          "title": "Grand Maître du Classeur",
+          "desc": "Collectionne 150 cartes différentes dans ton classeur."
+        },
+        "golden_legend": {
+          "title": "Éclat Légendaire",
+          "desc": "Obtiens au moins une carte de rareté Légendaire (4 étoiles)."
+        },
+        "sp_awakening": {
+          "title": "Éveil Spécial (SP)",
+          "desc": "Possède 5 cartes Spéciales (SP) différentes."
+        },
+        "deck_architect": {
+          "title": "Stratège Capsule Corp",
+          "desc": "Sauvegarde au moins 2 decks personnalisés."
+        },
+        "arena_champion": {
+          "title": "Vétéran du Tenkaichi",
+          "desc": "Remporte 5 victoires en combat Solo ou PvP."
+        },
+        "super_saiyan_rank": {
+          "title": "Ligue Super Saiyan",
+          "desc": "Atteins 1 350 points de classement PvP."
+        },
+        "fair_play_gold": {
+          "title": "Honneur Saiyan",
+          "desc": "Enchaîne 5 victoires avec 0 ragequit."
+        },
+        "majin_buu_slayer": {
+          "title": "Vainqueur de Majin Buu",
+          "desc": "Triomphe de Majin Buu en Entraînement ou en fin de Campagne."
+        },
+        "goku_eogt_conqueror": {
+          "title": "Légende Goku EoGT",
+          "desc": "Vaincs Goku EoGT, le niveau d'IA ultime en Entraînement Libre."
+        }
+      }
     }
   }
 }

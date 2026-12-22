@@ -17382,6 +17382,134 @@
       "super_saiyan": "Super Saiyan",
       "ssj_god": "Super Saiyan God",
       "ultra_instinct": "Ultra Instinct"
+    },
+    "profileCardChipLabel": "Profile Card",
+    "profileCardInspectLabel": "Inspect {name}'s profile card",
+    "profileCardModalTitle": "Profile Card — {name}",
+    "spSummonVfxTitle": "SPECIAL SUMMON",
+    "spSummonGuideLabel": "To summon this SP:",
+    "spSummonCostHint": "+ {cost} Energy",
+    "hudDirectAttackBtn": "Direct Attack Leader",
+    "btnAutoDeck": "Auto Deck",
+    "autoDeckDefaultName": "Auto Z-Warriors Deck",
+    "autoDeckSuccess": "Optimal 25+5 SP deck automatically built from your collection!",
+    "viewBinderBook": "Collector Book",
+    "viewGridCompact": "Grid",
+    "binderBookTitle": "Card Warriors Binder",
+    "binderSpreadIndicator": "Pages {left}-{right} / {total}",
+    "binderChapterCount": "{count} cards",
+    "btnShowDeckList": "Show Deck",
+    "btnHideDeckList": "Hide Deck",
+    "deckMinCardsTitle": "Minimum cards required",
+    "deckMinCardsDesc": "You need at least {needed} playable cards in your collection to build a deck and battle ({have}/{needed} currently).",
+    "deckMinCardsToast": "You need at least {needed} playable cards ({have}/{needed}). Open boosters!",
+    "deckMinCardsBattleLock": "Build a valid {needed}-card deck in your collection first!",
+    "deckMinCardsBattleHint": "Current collection: {have}/{needed} playable cards. Play the tutorial or open boosters to complete your deck.",
+    "btnOpenBoostersCta": "Open Boosters",
+    "btnGoDeckBuilder": "Open Deck Builder",
+    "battleTabCampaign": "Campaign (8 Stages)",
+    "battleTabTraining": "Free Training (6 Tiers)",
+    "achievementsPillBtn": "Badges {unlocked}/{total}",
+    "achievementsOpenLink": "Achievement Badges ({unlocked}/{total})",
+    "training": {
+      "title": "Training Chamber — 6 Power Tiers",
+      "subtitle": "Pick any difficulty freely from Easy up to Majin Buu and the ultimate Goku EoGT boss.",
+      "tierCountBadge": "{count} AI Tiers",
+      "bonusEnergyTag": "AI Start: +{bonus} Energy & Bank",
+      "btnStartTier": "Start Training",
+      "tiers": {
+        "easy": {
+          "badge": "Easy",
+          "title": "Krillin — Warm-Up",
+          "desc": "Approachable opponent (15,000 HP) ideal to test a fresh deck and colored symbol combos."
+        },
+        "medium": {
+          "badge": "Medium",
+          "title": "Vegeta — Tactical Duel",
+          "desc": "Balanced rival (25,000 HP) using support effects and Energy Bank bursts."
+        },
+        "hard": {
+          "badge": "Hard",
+          "title": "Frieza — Relentless Pressure",
+          "desc": "Aggressive AI (30,000 HP) armed with Legendary cards and fast SP summons."
+        },
+        "hardcore": {
+          "badge": "Hardcore",
+          "title": "Perfect Cell — Hardcore",
+          "desc": "Elite AI (30,000 HP, +1 starting Energy) calculating lethals, Guard clears, and optimal trades."
+        },
+        "majin_buu": {
+          "badge": "Above Hardcore",
+          "title": "Majin Buu — Pure Chaos",
+          "desc": "Overwhelming boss (35,000 HP, +2 starting Energy) with Legendary curves and relentless SP combos."
+        },
+        "goku_eogt": {
+          "badge": "Ultimate AI Tier",
+          "title": "Goku EoGT — Ultimate Pinnacle",
+          "desc": "The supreme challenge (40,000 HP, +3 starting Energy). Defeat him for 50,000 Zeni and the Legendary badge!"
+        }
+      }
+    },
+    "achievements": {
+      "title": "Card Warriors Achievement Badges",
+      "subtitle": "{unlocked} badges unlocked out of {total} Dragon Ball milestones",
+      "unlockedLabel": "Unlocked",
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "legendary": "Legendary"
+      },
+      "items": {
+        "tutorial_master": {
+          "title": "Master Roshi's Disciple",
+          "desc": "Complete Campaign Stage 1 Tutorial."
+        },
+        "first_booster": {
+          "title": "First Booster",
+          "desc": "Open your very first Card Warriors booster pack."
+        },
+        "collector_50": {
+          "title": "Z Archivist",
+          "desc": "Collect 50 unique cards in your binder."
+        },
+        "collector_150": {
+          "title": "Grand Binder Master",
+          "desc": "Collect 150 unique cards in your binder."
+        },
+        "golden_legend": {
+          "title": "Golden Legend",
+          "desc": "Obtain at least one Legendary (4-star) card."
+        },
+        "sp_awakening": {
+          "title": "SP Awakening",
+          "desc": "Own 5 different Special (SP) cards."
+        },
+        "deck_architect": {
+          "title": "Capsule Corp Strategist",
+          "desc": "Save at least 2 custom decks."
+        },
+        "arena_champion": {
+          "title": "Tenkaichi Veteran",
+          "desc": "Win 5 Solo or PvP battles."
+        },
+        "super_saiyan_rank": {
+          "title": "Super Saiyan League",
+          "desc": "Reach 1,350 PvP rank points."
+        },
+        "fair_play_gold": {
+          "title": "Saiyan Honor",
+          "desc": "Earn 5 wins with 0 ragequits."
+        },
+        "majin_buu_slayer": {
+          "title": "Majin Buu Slayer",
+          "desc": "Defeat Majin Buu in Free Training or Campaign Stage 8."
+        },
+        "goku_eogt_conqueror": {
+          "title": "Goku EoGT Legend",
+          "desc": "Defeat Goku EoGT, the ultimate AI tier in Free Training."
+        }
+      }
     }
   }
 }

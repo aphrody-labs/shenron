@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "bun:test";
 import {
+  autoBuildDeckFromCollection,
   buildAiDeck,
   buildStarterGrant,
   CARD_BY_ID,
   CARD_LIST,
+  countPlayableMainCopies,
   MAIN_DECK_SIZE,
   MAX_SP_DECK_SIZE,
   validateDeck,
 } from "../src/lib/card-warriors/catalog";
+import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
 import {
   computeAllPackQuotes,
   computeDynamicPackQuote,
@@ -21,10 +24,17 @@ import {
 import {
   AI_CAMPAIGN_LEVELS,
   buildCampaignLevelDeck,
+  buildTrainingTierDeck,
   computeLeague,
   computePvpPointDeltas,
+  getTrainingTier,
+  TRAINING_TIERS,
 } from "../src/lib/card-warriors/campaign";
-import { localizeCardForDisplay } from "../src/lib/card-warriors/translate-fr";
+import {
+  extractSymbolPills,
+  getSpSummonPills,
+  localizeCardForDisplay,
+} from "../src/lib/card-warriors/translate-fr";
 import {
   applyBattleAction,
   canSummonSpCard,
@@ -305,5 +315,119 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       guardSteps++;
     }
     expect(state.activePlayer).toBe(0);
+  });
+
+  it("supports v3 colored symbol pills, auto-deck builder, 25-card minimum, 6-tier training (up to Goku EoGT) and 12 achievement badges", () => {
+    // 1. Colored symbol pills for SP cards & effect requirements
+    const spBlue = CARD_LIST.find((c) => c.type === "Special" && c.icon === "Blue")!;
+    expect(getSpSummonPills(spBlue)).toEqual([{ color: "Blue", mode: "sp" }]);
+    expect(extractSymbolPills("Purple Purple Consumed")).toEqual([
+      { color: "Purple", mode: "consumed" },
+      { color: "Purple", mode: "consumed" },
+    ]);
+
+    // 2. Minimum 25 playable main copies & Auto-Deck builder
+    const tooSmall = new Map<number, number>([[CARD_LIST[0]!.id, 3]]);
+    expect(countPlayableMainCopies(tooSmall)).toBeLessThan(MAIN_DECK_SIZE);
+    const failedBuild = autoBuildDeckFromCollection(tooSmall);
+    expect(failedBuild.ok).toBe(false);
+
+    const starter = buildStarterGrant();
+    expect(countPlayableMainCopies(starter.inventory)).toBeGreaterThanOrEqual(MAIN_DECK_SIZE);
+    const autoBuilt = autoBuildDeckFromCollection(starter.inventory);
+    expect(autoBuilt.ok).toBe(true);
+    if (autoBuilt.ok) {
+      expect(autoBuilt.mainCards.length).toBe(MAIN_DECK_SIZE);
+      expect(validateDeck(autoBuilt.mainCards, autoBuilt.spCards, starter.inventory).valid).toBe(
+        true,
+      );
+    }
+
+    // 3. 6-Tier Free Training including Majin Buu & Goku EoGT (ultimate AI)
+    expect(TRAINING_TIERS.map((t) => t.id)).toEqual([
+      "easy",
+      "medium",
+      "hard",
+      "hardcore",
+      "majin_buu",
+      "goku_eogt",
+    ]);
+    const gokuTier = getTrainingTier("goku_eogt");
+    expect(gokuTier.startingHp).toBe(40000);
+    expect(gokuTier.bonusEnergyStart).toBe(3);
+    const gokuDeck = buildTrainingTierDeck(gokuTier);
+    expect(gokuDeck.mainCards.length).toBe(MAIN_DECK_SIZE);
+
+    const bossMatch = createBattleState({
+      id: "boss-eogt",
+      p0StartingHp: 30000,
+      p1StartingHp: gokuTier.startingHp,
+      p1BonusEnergy: gokuTier.bonusEnergyStart,
+      p0: {
+        userId: "u0",
+        discordId: "123456789012345678",
+        username: "Omar",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "ai-goku-eogt",
+        username: "Goku EoGT",
+        avatar: null,
+        mainCards: gokuDeck.mainCards,
+        spCards: gokuDeck.spCards,
+        sleeve: gokuDeck.sleeve,
+      },
+    });
+    expect(bossMatch.players[0].discordId).toBe("123456789012345678");
+    expect(bossMatch.players[1].hp).toBe(40000);
+    expect(bossMatch.players[1].maxEnergy).toBe(3);
+    const endTurn = applyBattleAction(bossMatch, 0, { type: "end_turn" });
+    expect(endTurn.ok).toBe(true);
+    if (endTurn.ok) {
+      const eliteAction = chooseNextAiAction(endTurn.state, "goku_eogt");
+      const applied = applyBattleAction(endTurn.state, 1, eliteAction);
+      expect(applied.ok).toBe(true);
+    }
+
+    // 4. 12 Achievement badges calculation
+    const badges = computeCardWarriorsAchievements({
+      profile: {
+        userId: "u0",
+        discordId: "123456789012345678",
+        username: "Omar",
+        avatar: null,
+        zeni: 100000,
+        zeniSource: "server",
+        battleLevel: 5,
+        battleXp: 800,
+        rankPoints: 1400,
+        leagueKey: "super_saiyan",
+        wins: 6,
+        losses: 1,
+        ragequits: 0,
+        pvpCooldownUntil: null,
+        aiLevelCleared: 8,
+        defeatedBosses: ["majin_buu", "goku_eogt"],
+        packsOpened: 3,
+        uniqueCards: 60,
+        totalCardsOwned: 90,
+        starterClaimed: true,
+      },
+      inventory: [...starter.inventory.entries()].map(([cardId, quantity]) => ({
+        cardId,
+        quantity,
+        lockedQuantity: 0,
+        firstObtainedAt: new Date().toISOString(),
+      })),
+      decks: [],
+      defeatedBosses: ["majin_buu", "goku_eogt"],
+    });
+    expect(badges.length).toBe(12);
+    expect(badges.find((b) => b.id === "goku_eogt_conqueror")?.unlocked).toBe(true);
+    expect(badges.find((b) => b.id === "majin_buu_slayer")?.unlocked).toBe(true);
+    expect(badges.find((b) => b.id === "super_saiyan_rank")?.unlocked).toBe(true);
   });
 });

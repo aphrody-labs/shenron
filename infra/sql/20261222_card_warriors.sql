@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_profiles (
   ragequits INTEGER NOT NULL DEFAULT 0,
   pvp_cooldown_until TIMESTAMP(3),
   ai_level_cleared INTEGER NOT NULL DEFAULT 0,
+  defeated_bosses JSONB NOT NULL DEFAULT '[]'::jsonb,
   packs_opened INTEGER NOT NULL DEFAULT 0,
   starter_claimed BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

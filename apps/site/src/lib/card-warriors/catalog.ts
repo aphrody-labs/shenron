@@ -221,6 +221,133 @@ export function validateDeck(
   };
 }
 
+/** Counts how many valid main-deck card copies a member owns (counting max 3 per card ID). */
+export function countPlayableMainCopies(ownedQuantities: ReadonlyMap<number, number>): number {
+  let total = 0;
+  for (const [cardId, qty] of ownedQuantities.entries()) {
+    if (qty <= 0) continue;
+    const card = CARD_BY_ID.get(cardId);
+    if (!card || card.type === "Special" || card.type === "Support") continue;
+    total += Math.min(MAX_COPIES_PER_CARD, qty);
+  }
+  return total;
+}
+
+/**
+ * Automatically composes an optimized 25-card Main Deck + up to 5 SP Deck from the member's
+ * owned collection (balanced curve 1-7, dominant symbol synergy, Guard/Swift priority, matching SPs).
+ */
+export function autoBuildDeckFromCollection(
+  ownedQuantities: ReadonlyMap<number, number>,
+):
+  | { ok: true; mainCards: number[]; spCards: number[]; dominantIcon: CardIcon }
+  | { ok: false; ownedMainCount: number; required: number } {
+  const ownedMainCount = countPlayableMainCopies(ownedQuantities);
+  if (ownedMainCount < MAIN_DECK_SIZE) {
+    return { ok: false, ownedMainCount, required: MAIN_DECK_SIZE };
+  }
+
+  // Pick dominant symbol color among owned high-rarity characters & SPs
+  const iconScore: Record<string, number> = { Blue: 0, Purple: 0, Green: 0, Yellow: 0 };
+  const ownedMainCards: { card: (typeof CARD_LIST)[number]; copies: number }[] = [];
+  const ownedSpCards: { card: (typeof CARD_LIST)[number]; copies: number }[] = [];
+
+  for (const [cardId, rawQty] of ownedQuantities.entries()) {
+    const copies = Math.min(MAX_COPIES_PER_CARD, Math.max(0, rawQty));
+    if (copies <= 0) continue;
+    const card = CARD_BY_ID.get(cardId);
+    if (!card || card.type === "Support") continue;
+    if (card.icon && card.icon in iconScore) {
+      iconScore[card.icon] = (iconScore[card.icon] ?? 0) + card.rarity * copies;
+    }
+    if (card.type === "Special") {
+      ownedSpCards.push({ card, copies });
+    } else {
+      ownedMainCards.push({ card, copies });
+    }
+  }
+
+  const dominantIcon = (Object.entries(iconScore).toSorted((a, b) => b[1] - a[1])[0]?.[0] ??
+    "Blue") as CardIcon;
+
+  const scoreCard = (c: (typeof CARD_LIST)[number]) =>
+    c.rarity * 18 +
+    (c.icon === dominantIcon ? 14 : 0) +
+    (c.abilities.includes("Guard") ? 8 : 0) +
+    (c.abilities.includes("Swift") ? 8 : 0) +
+    (c.abilities.includes("Piercing Strike") ? 6 : 0) +
+    ((c.attack ?? 0) + (c.hp ?? 0)) / 1000;
+
+  const mainCards: number[] = [];
+  const used = new Map<number, number>();
+  const tryAdd = (cardId: number, maxAvail: number) => {
+    if (mainCards.length >= MAIN_DECK_SIZE) return false;
+    const cur = used.get(cardId) ?? 0;
+    if (cur >= maxAvail || cur >= MAX_COPIES_PER_CARD) return false;
+    used.set(cardId, cur + 1);
+    mainCards.push(cardId);
+    return true;
+  };
+
+  // Target balanced energy curve: 1-2 cost (8), 3-4 cost (9), 5+ cost (5), Events (3)
+  const sortedChars = ownedMainCards
+    .filter((x) => x.card.type === "Character")
+    .toSorted((a, b) => scoreCard(b.card) - scoreCard(a.card));
+  const sortedEvents = ownedMainCards
+    .filter((x) => x.card.type === "Event")
+    .toSorted((a, b) => scoreCard(b.card) - scoreCard(a.card));
+
+  const fillBucket = (
+    list: typeof sortedChars,
+    predicate: (c: (typeof CARD_LIST)[number]) => boolean,
+    targetCount: number,
+  ) => {
+    let added = 0;
+    for (let pass = 0; pass < MAX_COPIES_PER_CARD && added < targetCount; pass++) {
+      for (const item of list) {
+        if (added >= targetCount) break;
+        if (!predicate(item.card)) continue;
+        if (tryAdd(item.card.id, item.copies)) added++;
+      }
+    }
+  };
+
+  fillBucket(sortedChars, (c) => c.cost <= 2, 8);
+  fillBucket(sortedChars, (c) => c.cost >= 3 && c.cost <= 4, 9);
+  fillBucket(sortedChars, (c) => c.cost >= 5, 5);
+  fillBucket(sortedEvents, () => true, 3);
+
+  // Fill any remaining slots with best remaining owned main cards
+  const allSorted = [...sortedChars, ...sortedEvents].toSorted(
+    (a, b) => scoreCard(b.card) - scoreCard(a.card),
+  );
+  for (let pass = 0; pass < MAX_COPIES_PER_CARD && mainCards.length < MAIN_DECK_SIZE; pass++) {
+    for (const item of allSorted) {
+      if (mainCards.length >= MAIN_DECK_SIZE) break;
+      tryAdd(item.card.id, item.copies);
+    }
+  }
+
+  // Pick up to 5 best SP cards favoring symbols present in the built main deck
+  const deckSymbols = new Set<string>();
+  for (const id of mainCards) {
+    const ic = CARD_BY_ID.get(id)?.icon;
+    if (ic) deckSymbols.add(ic);
+  }
+  const spCards: number[] = [];
+  const sortedSp = ownedSpCards.toSorted((a, b) => {
+    const syA = !a.card.icon || deckSymbols.has(a.card.icon) ? 25 : 0;
+    const syB = !b.card.icon || deckSymbols.has(b.card.icon) ? 25 : 0;
+    return syB + scoreCard(b.card) - (syA + scoreCard(a.card));
+  });
+  for (const item of sortedSp) {
+    if (spCards.length >= MAX_SP_DECK_SIZE) break;
+    spCards.push(item.card.id);
+  }
+
+  return { ok: true, mainCards, spCards, dominantIcon };
+}
+
 /** Build themed AI decks from the official 508-card database. */
 export function buildAiDeck(difficulty: "easy" | "normal" | "hard"): {
   name: string;

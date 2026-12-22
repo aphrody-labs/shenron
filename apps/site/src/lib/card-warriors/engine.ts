@@ -53,24 +53,28 @@ function pushEvent(state: BattleState, event: Omit<BattleEvent, "seq">): void {
 
 function createPlayer(input: {
   userId: string;
+  discordId?: string | null;
   username: string;
   avatar: string | null;
   mainCards: number[];
   spCards: number[];
   sleeve: string;
   startingHp: number;
+  bonusEnergy?: number;
 }): BattlePlayerState {
   const deck = shuffleIds(input.mainCards);
   const hand = deck.splice(0, OPENING_HAND_SIZE);
+  const bonus = Math.max(0, Math.min(5, Math.trunc(input.bonusEnergy ?? 0)));
   return {
     userId: input.userId,
+    discordId: input.discordId ?? null,
     username: input.username,
     avatar: input.avatar,
     hp: input.startingHp,
     maxHp: input.startingHp,
-    energy: 0,
-    maxEnergy: 0,
-    bankEnergy: 0,
+    energy: bonus,
+    maxEnergy: bonus,
+    bankEnergy: bonus > 0 ? Math.min(MAX_BANK_ENERGY, bonus * 2) : 0,
     bankUsed: false,
     symbols: emptySymbols(),
     deck,
@@ -85,8 +89,12 @@ function createPlayer(input: {
 export function createBattleState(params: {
   id: string;
   startingHp?: number;
+  p0StartingHp?: number;
+  p1StartingHp?: number;
+  p1BonusEnergy?: number;
   p0: {
     userId: string;
+    discordId?: string | null;
     username: string;
     avatar: string | null;
     mainCards: number[];
@@ -95,6 +103,7 @@ export function createBattleState(params: {
   };
   p1: {
     userId: string;
+    discordId?: string | null;
     username: string;
     avatar: string | null;
     mainCards: number[];
@@ -111,8 +120,12 @@ export function createBattleState(params: {
     winner: null,
     winReason: null,
     players: [
-      createPlayer({ ...params.p0, startingHp }),
-      createPlayer({ ...params.p1, startingHp }),
+      createPlayer({ ...params.p0, startingHp: params.p0StartingHp ?? startingHp }),
+      createPlayer({
+        ...params.p1,
+        startingHp: params.p1StartingHp ?? startingHp,
+        bonusEnergy: params.p1BonusEnergy ?? 0,
+      }),
     ],
     events: [],
     nextEventSeq: 1,
@@ -842,18 +855,52 @@ export function applyBattleAction(
   }
 }
 
+export type AiDifficultyTier =
+  | "easy"
+  | "normal"
+  | "hard"
+  | "hardcore"
+  | "majin_buu"
+  | "goku_eogt";
+
 /**
- * Tactical AI controller for Solo vs IA mode (returns the next best action for player 1).
+ * Tactical AI controller for Solo Campaign & 6-Tier Free Training (returns next best action for player 1).
+ * Higher tiers (hardcore, majin_buu, goku_eogt) calculate lethal lines, optimal SP combos,
+ * energy-bank bursts, and threat-prioritized trades.
  */
 export function chooseNextAiAction(
   state: BattleState,
-  difficulty: "easy" | "normal" | "hard",
+  difficulty: AiDifficultyTier,
 ): BattleAction {
   const ai = state.players[1];
   const player = state.players[0];
+  const isElite =
+    difficulty === "hardcore" || difficulty === "majin_buu" || difficulty === "goku_eogt";
+  const isBoss = difficulty === "majin_buu" || difficulty === "goku_eogt";
 
-  // 1. Release Energy Bank when AI can unlock a high-cost power swing
-  if (!ai.bankUsed && ai.bankEnergy >= (difficulty === "easy" ? 5 : 3)) {
+  // 0. Elite/Boss AI checks immediate lethal on board before spending energy needlessly
+  const readyNow = ai.field.filter((u) => u.canAttack && u.attacksRemaining > 0);
+  const guardsNow = player.field.filter((u) => u.abilities.includes("Guard"));
+  if (isElite && guardsNow.length === 0 && readyNow.length > 0) {
+    const readyDamage = readyNow.reduce(
+      (sum, u) =>
+        sum +
+        (u.cannotAttackLeaderTurns === 0
+          ? (u.attack + (u.abilities.includes("Overpower") ? 1000 : 0)) * u.attacksRemaining
+          : 0),
+      0,
+    );
+    if (readyDamage >= player.hp) {
+      const striker = readyNow.find((u) => u.cannotAttackLeaderTurns === 0);
+      if (striker) {
+        return { type: "attack_leader", attackerInstanceId: striker.instanceId };
+      }
+    }
+  }
+
+  // 1. Release Energy Bank when AI can unlock a high-cost power swing or SP summon
+  const bankThreshold = difficulty === "easy" ? 5 : isBoss ? 1 : difficulty === "hardcore" ? 2 : 3;
+  if (!ai.bankUsed && ai.bankEnergy >= bankThreshold) {
     const highCostPlayable = ai.hand.some((id) => {
       const c = CARD_BY_ID.get(id);
       return c && c.cost > ai.energy && c.cost <= ai.energy + ai.bankEnergy;
@@ -872,14 +919,18 @@ export function chooseNextAiAction(
     }
   }
 
-  // 2. SP Summon if ready & strong
+  // 2. SP Summon if ready & strong (boss tiers strongly prioritize SP finishers)
   if (ai.field.length < MAX_FIELD_SLOTS) {
     let bestSpIdx = -1;
     let bestSpScore = -1;
     for (let i = 0; i < ai.spDeck.length; i++) {
       const c = CARD_BY_ID.get(ai.spDeck[i]!);
       if (c && canSummonSpCard(ai, c)) {
-        const score = (c.attack ?? 0) + (c.hp ?? 0) + c.rarity * 1500;
+        const keywordBonus =
+          (c.abilities.includes("Swift") ? 3000 : 0) +
+          (c.abilities.includes("Rush") ? 3200 : 0) +
+          (c.abilities.includes("Piercing Strike") ? 1800 : 0);
+        const score = (c.attack ?? 0) + (c.hp ?? 0) + c.rarity * 1800 + (isElite ? keywordBonus : 0);
         if (score > bestSpScore) {
           bestSpScore = score;
           bestSpIdx = i;
@@ -891,23 +942,50 @@ export function chooseNextAiAction(
     }
   }
 
-  // 3. Play highest-value affordable card from hand
+  // 3. Play highest-value affordable card from hand (symbol-aware for elite tiers)
   let bestHandIdx = -1;
   let bestScore = -1;
   let bestTarget: string | undefined;
+  const highestThreatEnemy = [...player.field].sort((a, b) => b.attack - a.attack)[0];
+  const strongestAlly = [...ai.field].sort((a, b) => b.attack - a.attack)[0];
+
   for (let i = 0; i < ai.hand.length; i++) {
     const c = CARD_BY_ID.get(ai.hand[i]!);
     if (!c || c.cost > ai.energy) continue;
     if (c.type === "Character" && ai.field.length >= MAX_FIELD_SLOTS) continue;
     if (c.type === "Event" && player.field.length === 0 && ai.field.length === 0) continue;
-    const score =
-      (c.type === "Character" ? (c.attack ?? 0) + (c.hp ?? 0) * 0.7 : 3500) +
-      c.cost * 800 +
-      c.rarity * 600;
+
+    let score =
+      (c.type === "Character" ? (c.attack ?? 0) + (c.hp ?? 0) * 0.7 : 3800) +
+      c.cost * 850 +
+      c.rarity * 650;
+
+    if (isElite) {
+      if (c.abilities.includes("Swift")) score += 2600;
+      if (c.abilities.includes("Rush")) score += 2800;
+      if (c.abilities.includes("Guard") && ai.hp <= ai.maxHp * 0.55) score += 2400;
+      // Bonus for unlocking SP Deck symbols
+      if (
+        c.icon &&
+        ai.symbols[c.icon] === 0 &&
+        ai.spDeck.some((spId) => CARD_BY_ID.get(spId)?.icon === c.icon)
+      ) {
+        score += 3200;
+      }
+      if (difficulty === "goku_eogt") {
+        score += c.effects.length * 1400;
+      }
+    }
+
     if (score > bestScore) {
       bestScore = score;
       bestHandIdx = i;
-      bestTarget = player.field[0]?.instanceId;
+      const isBuffEvent =
+        c.type === "Event" &&
+        c.effects.some((e) =>
+          e.types.some((t) => t === "Add Attack" || t === "Add Hit Points" || t === "Swift Attack"),
+        );
+      bestTarget = isBuffEvent ? strongestAlly?.instanceId : highestThreatEnemy?.instanceId;
     }
   }
   if (bestHandIdx !== -1) {
@@ -917,10 +995,17 @@ export function chooseNextAiAction(
   // 4. Attack with ready units
   const attackers = ai.field.filter((u) => u.canAttack && u.attacksRemaining > 0);
   if (attackers.length > 0) {
-    const attacker = attackers[0]!;
+    // Elite tiers pick optimal attacker order (lowest ATK to pop shields/weak guards first)
+    const orderedAttackers = isElite
+      ? [...attackers].sort((a, b) => a.attack - b.attack)
+      : attackers;
+    const attacker = orderedAttackers[0]!;
     const guards = player.field.filter((u) => u.abilities.includes("Guard"));
     if (guards.length > 0) {
-      const target = guards.sort((a, b) => a.hp - b.hp)[0]!;
+      const killableGuard = guards
+        .filter((g) => attacker.attack + (attacker.abilities.includes("Overpower") ? 1000 : 0) >= g.hp)
+        .sort((a, b) => b.attack - a.attack)[0];
+      const target = killableGuard ?? guards.sort((a, b) => a.hp - b.hp)[0]!;
       return {
         type: "attack_unit",
         attackerInstanceId: attacker.instanceId,
@@ -929,15 +1014,30 @@ export function chooseNextAiAction(
     }
 
     // Lethal check on leader
-    const totalReadyAtk = attackers.reduce((s, u) => s + u.attack, 0);
+    const totalReadyAtk = attackers.reduce(
+      (s, u) =>
+        s +
+        (u.cannotAttackLeaderTurns === 0
+          ? (u.attack + (u.abilities.includes("Overpower") ? 1000 : 0)) * u.attacksRemaining
+          : 0),
+      0,
+    );
     if (totalReadyAtk >= player.hp && attacker.cannotAttackLeaderTurns === 0) {
       return { type: "attack_leader", attackerInstanceId: attacker.instanceId };
     }
 
-    // Favorable trade on hard/normal
+    // Favorable trade on normal/hard/elite/boss
     if (difficulty !== "easy" && player.field.length > 0) {
+      const strikePow = attacker.attack + (attacker.abilities.includes("Overpower") ? 1000 : 0);
       const favorable = player.field
-        .filter((t) => attacker.attack >= t.hp && (t.attack < attacker.hp || t.attack >= 6000))
+        .filter((t) => {
+          const killsTarget = !t.shieldActive && strikePow >= t.hp;
+          const survives = attacker.shieldActive || t.attack < attacker.hp;
+          if (isBoss) {
+            return (killsTarget && survives) || (killsTarget && t.attack >= 5000);
+          }
+          return killsTarget && (survives || t.attack >= 6000);
+        })
         .sort((a, b) => b.attack - a.attack)[0];
       if (favorable) {
         return {
@@ -955,7 +1055,7 @@ export function chooseNextAiAction(
       return {
         type: "attack_unit",
         attackerInstanceId: attacker.instanceId,
-        targetInstanceId: player.field[0]!.instanceId,
+        targetInstanceId: highestThreatEnemy?.instanceId ?? player.field[0]!.instanceId,
       };
     }
   }

@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { CARD_BY_ID } from "./catalog";
-import { computePvpPointDeltas, getCampaignLevel } from "./campaign";
+import { computePvpPointDeltas, getCampaignLevel, getTrainingTier } from "./campaign";
 import { applyBattleAction, createBattleState } from "./engine";
 import {
   creditMemberZeni,
@@ -549,6 +549,7 @@ async function launchPvpMatch(
     startingHp: wager.startingHp,
     p0: {
       userId: hostId,
+      discordId: hostDiscord,
       username: room.host_name,
       avatar: room.host_avatar,
       mainCards: hostDeck.mainCards,
@@ -557,6 +558,7 @@ async function launchPvpMatch(
     },
     p1: {
       userId: guestId,
+      discordId: guestDiscord,
       username: room.guest_name ?? "Adversaire",
       avatar: room.guest_avatar,
       mainCards: guestDeck.mainCards,
@@ -946,10 +948,11 @@ export async function reportPvpOpponent(params: {
   return { ok: true, reportId };
 }
 
-/** Records a Progressive AI Campaign level outcome (Levels 1..8) and awards scaled Zeni + XP. */
+/** Records a Campaign (Levels 1..8) OR 6-Tier Free Training match outcome and awards Zeni + XP + Boss kills. */
 export async function recordSoloMatchResult(params: {
   actor: CwActor;
-  level: number;
+  level?: number;
+  trainingTier?: string;
   won: boolean;
 }): Promise<{
   ok: true;
@@ -957,32 +960,55 @@ export async function recordSoloMatchResult(params: {
   xpReward: number;
   newBalance: number;
   levelCleared: number;
+  defeatedBosses: string[];
 }> {
   const prof = await ensureMemberProfile(params.actor);
-  const lvl = getCampaignLevel(params.level);
+  const isTraining = Boolean(params.trainingTier);
+  const tier = isTraining ? getTrainingTier(params.trainingTier!) : null;
+  const lvl = !isTraining ? getCampaignLevel(params.level ?? 1) : null;
 
-  const zeniReward = params.won ? lvl.rewardZeni : Math.round(lvl.rewardZeni * 0.2);
-  const xpReward = params.won ? lvl.rewardXp : Math.round(lvl.rewardXp * 0.25);
+  const baseZeni = tier ? tier.rewardZeni : (lvl?.rewardZeni ?? 3500);
+  const baseXp = tier ? tier.rewardXp : (lvl?.rewardXp ?? 80);
+  const zeniReward = params.won ? baseZeni : Math.round(baseZeni * 0.2);
+  const xpReward = params.won ? baseXp : Math.round(baseXp * 0.25);
+
+  const reasonTag = tier
+    ? `training-${tier.id}-${params.won ? "win" : "loss"}`
+    : `campaign-lvl${lvl?.level ?? 1}-${params.won ? "win" : "loss"}`;
 
   const newBalance = await creditMemberZeni(
     params.actor.userId,
     params.actor.discordId,
     zeniReward,
-    `campaign-lvl${lvl.level}-${params.won ? "win" : "loss"}`,
+    reasonTag,
   );
 
-  const nextCleared = params.won ? Math.max(prof.aiLevelCleared, lvl.level) : prof.aiLevelCleared;
+  const nextCleared =
+    !isTraining && params.won && lvl
+      ? Math.max(prof.aiLevelCleared, lvl.level)
+      : prof.aiLevelCleared;
+
+  const bossSet = new Set(prof.defeatedBosses);
+  if (params.won) {
+    if (tier) {
+      bossSet.add(tier.id);
+    } else if (lvl && lvl.level === 8) {
+      bossSet.add("majin_buu");
+    }
+  }
+  const defeatedBosses = [...bossSet];
 
   await db.execute(sql`
     UPDATE public.card_warriors_profiles
     SET wins = wins + ${params.won ? 1 : 0},
         losses = losses + ${params.won ? 0 : 1},
         ai_level_cleared = GREATEST(ai_level_cleared, ${nextCleared}),
+        defeated_bosses = ${JSON.stringify(defeatedBosses)}::jsonb,
         battle_xp = battle_xp + ${xpReward},
         battle_level = GREATEST(1, 1 + FLOOR((battle_xp + ${xpReward}) / 200)::int),
         updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${params.actor.userId}
   `);
 
-  return { ok: true, zeniReward, xpReward, newBalance, levelCleared: nextCleared };
+  return { ok: true, zeniReward, xpReward, newBalance, levelCleared: nextCleared, defeatedBosses };
 }

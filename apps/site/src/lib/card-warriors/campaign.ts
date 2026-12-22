@@ -114,6 +114,130 @@ export const AI_CAMPAIGN_LEVELS: readonly AiCampaignLevel[] = [
   },
 ];
 
+export type TrainingTierId =
+  | "easy"
+  | "medium"
+  | "hard"
+  | "hardcore"
+  | "majin_buu"
+  | "goku_eogt";
+
+export interface TrainingTierConfig {
+  id: TrainingTierId;
+  bossCardId: number;
+  sleeve: string;
+  startingHp: number;
+  aiDifficulty: "easy" | "normal" | "hard" | "hardcore" | "majin_buu" | "goku_eogt";
+  rewardZeni: number;
+  rewardXp: number;
+  preferredIcon: "Blue" | "Purple" | "Green" | "Yellow";
+  maxRarity: 1 | 2 | 3 | 4;
+  bonusEnergyStart: number;
+}
+
+/**
+ * 6-Tier Free Training Mode:
+ * Facile -> Moyen -> Difficile -> Hardcore -> Majin Buu -> Goku EoGT (Ultimate AI).
+ */
+export const TRAINING_TIERS: readonly TrainingTierConfig[] = [
+  {
+    id: "easy",
+    bossCardId: 1035,
+    sleeve: "0001",
+    startingHp: 15000,
+    aiDifficulty: "easy",
+    rewardZeni: 2_500,
+    rewardXp: 40,
+    preferredIcon: "Blue",
+    maxRarity: 2,
+    bonusEnergyStart: 0,
+  },
+  {
+    id: "medium",
+    bossCardId: 1017,
+    sleeve: "0004",
+    startingHp: 25000,
+    aiDifficulty: "normal",
+    rewardZeni: 5_000,
+    rewardXp: 75,
+    preferredIcon: "Purple",
+    maxRarity: 3,
+    bonusEnergyStart: 0,
+  },
+  {
+    id: "hard",
+    bossCardId: 1057,
+    sleeve: "0008",
+    startingHp: 30000,
+    aiDifficulty: "hard",
+    rewardZeni: 9_000,
+    rewardXp: 120,
+    preferredIcon: "Purple",
+    maxRarity: 4,
+    bonusEnergyStart: 0,
+  },
+  {
+    id: "hardcore",
+    bossCardId: 2034,
+    sleeve: "0015",
+    startingHp: 30000,
+    aiDifficulty: "hardcore",
+    rewardZeni: 15_000,
+    rewardXp: 180,
+    preferredIcon: "Green",
+    maxRarity: 4,
+    bonusEnergyStart: 1,
+  },
+  {
+    id: "majin_buu",
+    bossCardId: 1074,
+    sleeve: "0025",
+    startingHp: 35000,
+    aiDifficulty: "majin_buu",
+    rewardZeni: 26_000,
+    rewardXp: 280,
+    preferredIcon: "Yellow",
+    maxRarity: 4,
+    bonusEnergyStart: 2,
+  },
+  {
+    id: "goku_eogt",
+    bossCardId: 1003,
+    sleeve: "0030",
+    startingHp: 40000,
+    aiDifficulty: "goku_eogt",
+    rewardZeni: 50_000,
+    rewardXp: 500,
+    preferredIcon: "Blue",
+    maxRarity: 4,
+    bonusEnergyStart: 3,
+  },
+];
+
+export function getTrainingTier(id: string): TrainingTierConfig {
+  return TRAINING_TIERS.find((t) => t.id === id) ?? TRAINING_TIERS[0]!;
+}
+
+export function buildTrainingTierDeck(tier: TrainingTierConfig): {
+  mainCards: number[];
+  spCards: number[];
+  sleeve: string;
+} {
+  return buildCampaignLevelDeck({
+    level: tier.id === "goku_eogt" ? 8 : tier.id === "majin_buu" ? 7 : tier.id === "hardcore" ? 6 : 4,
+    isTutorial: false,
+    key: tier.id,
+    bossCardId: tier.bossCardId,
+    sleeve: tier.sleeve,
+    startingHp: tier.startingHp,
+    aiDifficulty: tier.id === "easy" ? "easy" : tier.id === "medium" ? "normal" : "hard",
+    rewardZeni: tier.rewardZeni,
+    rewardXp: tier.rewardXp,
+    preferredIcon: tier.preferredIcon,
+    maxRarity: tier.maxRarity,
+  });
+}
+
 export function getCampaignLevel(level: number): AiCampaignLevel {
   return AI_CAMPAIGN_LEVELS.find((l) => l.level === level) ?? AI_CAMPAIGN_LEVELS[0]!;
 }

@@ -228,7 +228,8 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
       ALTER TABLE public.card_warriors_profiles
         ADD COLUMN IF NOT EXISTS ragequits INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS pvp_cooldown_until TIMESTAMP(3),
-        ADD COLUMN IF NOT EXISTS ai_level_cleared INTEGER NOT NULL DEFAULT 0
+        ADD COLUMN IF NOT EXISTS ai_level_cleared INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS defeated_bosses JSONB NOT NULL DEFAULT '[]'::jsonb
     `);
     await db.execute(sql`
       ALTER TABLE public.card_warriors_rooms
@@ -553,7 +554,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   const profRes = await db.execute(sql`
     SELECT user_id, discord_id, username, avatar, battle_level, battle_xp,
            rank_points, wins, losses, ragequits, pvp_cooldown_until, ai_level_cleared,
-           packs_opened, starter_claimed
+           defeated_bosses, packs_opened, starter_claimed
     FROM public.card_warriors_profiles
     WHERE user_id = ${actor.userId}
     LIMIT 1
@@ -571,6 +572,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     ragequits: number;
     pvp_cooldown_until: string | Date | null;
     ai_level_cleared: number;
+    defeated_bosses: unknown;
     packs_opened: number;
     starter_claimed: boolean;
   }>(profRes)[0];
@@ -629,6 +631,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
       ? new Date(prof.pvp_cooldown_until).toISOString()
       : null,
     aiLevelCleared: num(prof?.ai_level_cleared, 0),
+    defeatedBosses: parseJson<string[]>(prof?.defeated_bosses, []),
     packsOpened: num(prof?.packs_opened, 0),
     uniqueCards: num(invStats?.unique_cards, 0),
     totalCardsOwned: num(invStats?.total_cards, 0),

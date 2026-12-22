@@ -248,6 +248,7 @@ export type SymbolPool = Record<"Blue" | "Purple" | "Green" | "Yellow", number>;
 
 export interface BattlePlayerState {
   userId: string;
+  discordId?: string | null;
   username: string;
   avatar: string | null;
   hp: number;
@@ -382,6 +383,7 @@ export interface CwProfileSummary {
   ragequits: number;
   pvpCooldownUntil: string | null;
   aiLevelCleared: number;
+  defeatedBosses: string[];
   packsOpened: number;
   uniqueCards: number;
   totalCardsOwned: number;

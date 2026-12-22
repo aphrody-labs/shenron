@@ -1820,6 +1820,7 @@ export const cardWarriorsProfiles = pgTable(
     ragequits: integer("ragequits").notNull().default(0),
     pvpCooldownUntil: timestamp("pvp_cooldown_until", { precision: 3, mode: "date" }),
     aiLevelCleared: integer("ai_level_cleared").notNull().default(0),
+    defeatedBosses: jsonb("defeated_bosses").$type<string[]>().notNull().default([]),
     packsOpened: integer("packs_opened").notNull().default(0),
     starterClaimed: boolean("starter_claimed").notNull().default(false),
     createdAt: timestamp("created_at", { precision: 3, mode: "date" })

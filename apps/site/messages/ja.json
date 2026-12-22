@@ -17382,6 +17382,134 @@
       "super_saiyan": "超サイヤ人",
       "ssj_god": "超サイヤ人ゴッド",
       "ultra_instinct": "身勝手の極意"
+    },
+    "profileCardChipLabel": "プロフィール",
+    "profileCardInspectLabel": "{name}のプロフィールカードを見る",
+    "profileCardModalTitle": "プロフィールカード — {name}",
+    "spSummonVfxTitle": "SP召喚",
+    "spSummonGuideLabel": "SP召喚条件：",
+    "spSummonCostHint": "+ エネルギー{cost}",
+    "hudDirectAttackBtn": "リーダー直接攻撃",
+    "btnAutoDeck": "自動デッキ",
+    "autoDeckDefaultName": "自動Z戦士デッキ",
+    "autoDeckSuccess": "コレクションから最適な25+5 SPデッキを自動編成しました！",
+    "viewBinderBook": "コレクションブック",
+    "viewGridCompact": "グリッド",
+    "binderBookTitle": "カードウォリアーズ・バインダー",
+    "binderSpreadIndicator": "{left}-{right} / {total} ページ",
+    "binderChapterCount": "{count}枚",
+    "btnShowDeckList": "デッキ表示",
+    "btnHideDeckList": "デッキを隠す",
+    "deckMinCardsTitle": "最低カード枚数が必要",
+    "deckMinCardsDesc": "デッキ作成・対戦には最低{needed}枚の使用可能カードが必要です（現在 {have}/{needed}）。",
+    "deckMinCardsToast": "最低{needed}枚の使用可能カードが必要です（{have}/{needed}）。パックを開封しましょう！",
+    "deckMinCardsBattleLock": "先にコレクションで有効な{needed}枚デッキを編成してください！",
+    "deckMinCardsBattleHint": "現在 {have}/{needed} 枚。チュートリアルまたはパック開封でカードを集めましょう。",
+    "btnOpenBoostersCta": "パックを開封",
+    "btnGoDeckBuilder": "デッキ編成へ",
+    "battleTabCampaign": "キャンペーン（全8ステージ）",
+    "battleTabTraining": "フリートレーニング（6段階）",
+    "achievementsPillBtn": "実績 {unlocked}/{total}",
+    "achievementsOpenLink": "実績バッジ（{unlocked}/{total}）",
+    "training": {
+      "title": "トレーニングルーム — 6段階の難易度",
+      "subtitle": "イージーからハードコア超えの魔人ブウ、そして究極AIの悟空EoGTまで自由に挑戦。",
+      "tierCountBadge": "AI {count}段階",
+      "bonusEnergyTag": "AI初期ボーナス：+{bonus} エネルギー＆バンク",
+      "btnStartTier": "トレーニング開始",
+      "tiers": {
+        "easy": {
+          "badge": "イージー",
+          "title": "クリリン — 基礎練習",
+          "desc": "HP 15,000。新デッキや色シンボルの連携を試すのに最適。"
+        },
+        "medium": {
+          "badge": "ノーマル",
+          "title": "ベジータ — 戦術戦",
+          "desc": "HP 25,000。支援効果とエネルギーバンクを活用するバランスの取れた相手。"
+        },
+        "hard": {
+          "badge": "ハード",
+          "title": "フリーザ — 猛攻",
+          "desc": "HP 30,000。レジェンドカードと素早いSP召喚を駆使する攻撃的AI。"
+        },
+        "hardcore": {
+          "badge": "ハードコア",
+          "title": "完全体セル — ハードコア",
+          "desc": "HP 30,000・初期エネルギー+1。リーサル計算と最適トレードを行う上位AI。"
+        },
+        "majin_buu": {
+          "badge": "ハードコア超え",
+          "title": "魔人ブウ — 混沌の覇者",
+          "desc": "HP 35,000・初期エネルギー+2。圧倒的なレジェンド編成と連続SP召喚。"
+        },
+        "goku_eogt": {
+          "badge": "究極AIレベル",
+          "title": "悟空EoGT — 究極の頂点",
+          "desc": "HP 40,000・初期エネルギー+3の最終試練。撃破で50,000ゼニーと伝説バッジ獲得！"
+        }
+      }
+    },
+    "achievements": {
+      "title": "カードウォリアーズ実績バッジ",
+      "subtitle": "{total}個中 {unlocked}個の実績を解除済み",
+      "unlockedLabel": "解除済み",
+      "tiers": {
+        "bronze": "ブロンズ",
+        "silver": "シルバー",
+        "gold": "ゴールド",
+        "legendary": "レジェンド"
+      },
+      "items": {
+        "tutorial_master": {
+          "title": "亀仙流の弟子",
+          "desc": "キャンペーン・ステージ1（チュートリアル）をクリア。"
+        },
+        "first_booster": {
+          "title": "初開封",
+          "desc": "初めてブースターパックを開封する。"
+        },
+        "collector_50": {
+          "title": "Zコレクター",
+          "desc": "異なるカードを50種類集める。"
+        },
+        "collector_150": {
+          "title": "バインダーマスター",
+          "desc": "異なるカードを150種類集める。"
+        },
+        "golden_legend": {
+          "title": "黄金の伝説",
+          "desc": "レジェンド（星4）カードを1枚以上入手する。"
+        },
+        "sp_awakening": {
+          "title": "SP覚醒",
+          "desc": "異なるスペシャル（SP）カードを5種類所持する。"
+        },
+        "deck_architect": {
+          "title": "カプセルコーポ戦略家",
+          "desc": "カスタムデッキを2つ以上保存する。"
+        },
+        "arena_champion": {
+          "title": "天下一ベテラン",
+          "desc": "ソロまたはPvPで5勝する。"
+        },
+        "super_saiyan_rank": {
+          "title": "超サイヤ人リーグ",
+          "desc": "PvPランクポイント1,350に到達する。"
+        },
+        "fair_play_gold": {
+          "title": "サイヤ人の誇り",
+          "desc": "切断0回で5勝を達成する。"
+        },
+        "majin_buu_slayer": {
+          "title": "魔人ブウ撃破",
+          "desc": "トレーニングまたはキャンペーン8で魔人ブウに勝利する。"
+        },
+        "goku_eogt_conqueror": {
+          "title": "悟空EoGT制覇",
+          "desc": "究極AIの悟空EoGTをフリートレーニングで撃破する。"
+        }
+      }
     }
   }
 }

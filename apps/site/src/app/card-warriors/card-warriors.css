@@ -833,3 +833,374 @@
     linear-gradient(180deg, rgba(8, 12, 24, 0.98) 0%, rgba(11, 17, 32, 0.98) 100%);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
 }
+
+/* --- Enhanced Combat VFX (Ki Beam, Shockwave, Deploy Slam, KO Flash, SP Banner, Turn Banner) --- */
+@keyframes cwKiBeamUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 40%) scaleY(0.25) scaleX(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, 0%) scaleY(1.05) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scaleY(1.4) scaleX(0.35);
+  }
+}
+
+@keyframes cwKiBeamDown {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scaleY(0.25) scaleX(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, 0%) scaleY(1.05) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 60%) scaleY(1.4) scaleX(0.35);
+  }
+}
+
+.cw-ki-beam-up,
+.cw-ki-beam-down {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  width: 56px;
+  height: 60%;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 36;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.65) 18%,
+    #ffffff 50%,
+    rgba(253, 224, 71, 0.7) 82%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 28px rgba(56, 189, 248, 0.9),
+    0 0 56px rgba(253, 224, 71, 0.65);
+}
+
+.cw-ki-beam-up {
+  animation: cwKiBeamUp 460ms cubic-bezier(0.15, 0.85, 0.25, 1) forwards;
+}
+
+.cw-ki-beam-down {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 63, 94, 0.72) 18%,
+    #ffffff 50%,
+    rgba(192, 132, 252, 0.75) 82%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 28px rgba(244, 63, 94, 0.9),
+    0 0 56px rgba(192, 132, 252, 0.65);
+  animation: cwKiBeamDown 460ms cubic-bezier(0.15, 0.85, 0.25, 1) forwards;
+}
+
+@keyframes cwImpactShockwave {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  55% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.35);
+  }
+}
+
+.cw-impact-shockwave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 148px;
+  height: 148px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 37;
+  border: 5px solid #fef08a;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(251, 146, 60, 0.35) 55%, transparent 72%);
+  animation: cwImpactShockwave 520ms ease-out forwards;
+}
+
+@keyframes cwDeploySlam {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(1.25);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cw-anim-deploy {
+  animation: cwDeploySlam 340ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes cwTurnBannerSlide {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scaleX(0.45);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleX(1.03);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scaleX(1.12);
+  }
+}
+
+.cw-turn-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 38;
+  pointer-events: none;
+  min-width: 240px;
+  padding: 0.65rem 1.75rem;
+  border-radius: 9999px;
+  border: 2.5px solid #fef08a;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.94), rgba(180, 83, 9, 0.94), rgba(15, 23, 42, 0.94));
+  text-align: center;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72), 0 0 28px rgba(250, 204, 21, 0.55);
+  animation: cwTurnBannerSlide 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cw-sp-banner {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 39;
+  pointer-events: none;
+  padding: 0.7rem 1.6rem;
+  border-radius: 0.9rem;
+  border: 3px solid #fde047;
+  background: linear-gradient(135deg, rgba(124, 45, 18, 0.96), rgba(234, 88, 12, 0.96), rgba(202, 138, 4, 0.96));
+  box-shadow: 0 0 42px rgba(250, 204, 21, 0.85), 0 14px 36px rgba(0, 0, 0, 0.75);
+  animation: cwTurnBannerSlide 1300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- Board Profile Cards (Official DBFR Member Card + Scouter Fallback) --- */
+.cw-profile-card-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.8rem;
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  background: linear-gradient(135deg, rgba(10, 15, 30, 0.94) 0%, rgba(22, 30, 52, 0.94) 100%);
+  padding: 0.3rem 0.5rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.cw-profile-card-chip:hover {
+  transform: translateY(-1px);
+  border-color: #fde047;
+}
+
+.cw-profile-card-thumb {
+  width: 96px;
+  height: 36px;
+  border-radius: 0.45rem;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: #0b1120;
+  flex-shrink: 0;
+}
+
+/* --- Open Collector Book / Double-Page Binder (modeled on /wiki/cards) --- */
+@keyframes cwBinderTurnNext {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-8deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes cwBinderTurnPrev {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(8deg) translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translateX(0);
+  }
+}
+
+.cw-binder-cover {
+  border-radius: 1.5rem;
+  border: 2px solid rgba(251, 191, 36, 0.32);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(249, 115, 22, 0.2), transparent 44%),
+    radial-gradient(circle at 88% 100%, rgba(250, 204, 21, 0.16), transparent 44%),
+    linear-gradient(160deg, #16111c 0%, #0b0e18 50%, #17121e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 215, 100, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 28px 65px -20px rgba(0, 0, 0, 0.82);
+}
+
+.cw-binder-spread-next {
+  animation: cwBinderTurnNext 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cw-binder-spread-prev {
+  animation: cwBinderTurnPrev 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cw-binder-leaf-left {
+  background: linear-gradient(
+    90deg,
+    rgba(16, 19, 31, 0.96) 0%,
+    rgba(22, 26, 42, 0.98) 90%,
+    rgba(0, 0, 0, 0.68) 100%
+  );
+  box-shadow: inset -14px 0 22px -12px rgba(0, 0, 0, 0.85);
+}
+
+.cw-binder-leaf-right {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.68) 0%,
+    rgba(22, 26, 42, 0.98) 10%,
+    rgba(16, 19, 31, 0.96) 100%
+  );
+  box-shadow: inset 14px 0 22px -12px rgba(0, 0, 0, 0.85);
+}
+
+.cw-binder-spine {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(45, 36, 26, 0.95) 35%,
+    rgba(88, 66, 38, 0.92) 50%,
+    rgba(45, 36, 26, 0.95) 65%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+}
+
+.cw-binder-ring {
+  width: 24px;
+  height: 11px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #fde68a 0%, #d97706 48%, #78350f 100%);
+  border: 1.5px solid #1e140c;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+
+.cw-binder-pocket {
+  position: relative;
+  border-radius: 0.7rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(10, 14, 26, 0.55) 45%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  padding: 0.35rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.cw-binder-pocket:hover {
+  transform: translateY(-3px);
+  border-color: rgba(251, 191, 36, 0.65);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5), 0 0 16px rgba(251, 191, 36, 0.2);
+}
+
+/* --- Achievement Badge Tier Frames --- */
+.cw-ach-bronze {
+  border-color: rgba(217, 119, 6, 0.65);
+  background: linear-gradient(145deg, rgba(69, 26, 3, 0.55), rgba(15, 23, 42, 0.94));
+}
+
+.cw-ach-silver {
+  border-color: rgba(148, 163, 184, 0.7);
+  background: linear-gradient(145deg, rgba(51, 65, 85, 0.6), rgba(15, 23, 42, 0.94));
+}
+
+.cw-ach-gold {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: linear-gradient(145deg, rgba(113, 63, 18, 0.65), rgba(15, 23, 42, 0.95));
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.25);
+}
+
+.cw-ach-legendary {
+  border-color: rgba(56, 189, 248, 0.9);
+  background: linear-gradient(135deg, rgba(124, 45, 18, 0.72), rgba(30, 58, 138, 0.78), rgba(15, 23, 42, 0.96));
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.35), 0 0 18px rgba(250, 204, 21, 0.25);
+}
+
+/* --- Full Mobile / Phone Ergonomics (390px+ zero horizontal overflow) --- */
+@media (max-width: 768px) {
+  .cw-board {
+    padding: 0.55rem !important;
+    border-width: 2px;
+  }
+
+  .cw-board .cw-field-grid {
+    gap: 0.25rem;
+    padding: 0.35rem;
+    min-height: 108px;
+  }
+
+  .cw-board .cw-field-grid .cw-card {
+    width: 100% !important;
+    max-width: 68px;
+  }
+
+  .cw-board .cw-field-slot-empty {
+    width: 100% !important;
+    max-width: 68px;
+  }
+
+  .cw-energy-wheel {
+    width: 72px;
+    height: 72px;
+  }
+
+  .cw-end-turn-btn {
+    width: 68px;
+    height: 68px;
+    font-size: 0.65rem;
+  }
+
+  .cw-profile-card-thumb {
+    width: 68px;
+    height: 28px;
+  }
+
+  .cw-binder-cover {
+    border-radius: 1rem;
+  }
+}

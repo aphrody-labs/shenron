@@ -4,10 +4,12 @@
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  autoBuildDeckFromCollection,
   CARD_BY_ID,
   CARD_LIST,
   CARD_SETS,
   CARD_SLEEVES,
+  countPlayableMainCopies,
   MAIN_DECK_SIZE,
   MAX_COPIES_PER_CARD,
   MAX_SP_DECK_SIZE,
@@ -23,6 +25,7 @@ import type {
   OwnedCardRecord,
 } from "@/lib/card-warriors/types";
 import { CwCardVisual } from "./CwCardVisual";
+import { CwSymbolPill } from "./CwSymbolPill";
 
 interface CwCollectionDeckViewProps {
   authenticated: boolean;
@@ -31,7 +34,11 @@ interface CwCollectionDeckViewProps {
   circulation: Record<number, { ownerCount: number; totalCopies: number }>;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
+  onGoToShop?: () => void;
 }
+
+const POCKETS_PER_LEAF = 9;
+const CARDS_PER_SPREAD = POCKETS_PER_LEAF * 2; // 18 cards per double-page spread (3x3 left + 3x3 right)
 
 export function CwCollectionDeckView({
   authenticated,
@@ -40,10 +47,13 @@ export function CwCollectionDeckView({
   circulation,
   onRefresh,
   onNotify,
+  onGoToShop,
 }: CwCollectionDeckViewProps) {
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
   const [subMode, setSubMode] = useState<"collection" | "deckbuilder">("collection");
+  const [viewLayout, setViewLayout] = useState<"binder" | "grid">("binder");
+  const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
   const [search, setSearch] = useState("");
   const [filterOwnedOnly, setFilterOwnedOnly] = useState(false);
   const [filterRarity, setFilterRarity] = useState<string>("all");
@@ -51,8 +61,9 @@ export function CwCollectionDeckView({
   const [filterIcon, setFilterIcon] = useState<string>("all");
   const [filterSet, setFilterSet] = useState<string>("all");
   const [page, setPage] = useState(0);
+  const [deckDrawerOpen, setDeckDrawerOpen] = useState(false);
 
-  // Owners inspector modal
+  // Owners & Detail inspector modal
   const [inspectCard, setInspectCard] = useState<CwCard | null>(null);
   const [ownersData, setOwnersData] = useState<CardCirculationSummary | null>(null);
   const [loadingOwners, setLoadingOwners] = useState(false);
@@ -78,6 +89,12 @@ export function CwCollectionDeckView({
     return m;
   }, [inventory]);
 
+  const playableMainCopies = useMemo(
+    () => countPlayableMainCopies(ownedQtyMap),
+    [ownedQtyMap],
+  );
+  const meetsMinCards = !authenticated || playableMainCopies >= MAIN_DECK_SIZE;
+
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
     return CARD_LIST.filter((c) => {
@@ -87,22 +104,32 @@ export function CwCollectionDeckView({
       if (filterIcon !== "all" && (c.icon || "None") !== filterIcon) return false;
       if (filterSet !== "all" && c.set !== filterSet) return false;
       if (q) {
+        const frName = translateCardName(c.name, locale);
         const hay =
-          `${c.name} ${c.subName} ${c.groups.join(" ")} ${c.effects.map((e) => e.description).join(" ")}`.toLowerCase();
+          `${c.name} ${frName} ${c.subName} ${c.groups.join(" ")} ${c.effects.map((e) => e.description).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [search, filterOwnedOnly, filterRarity, filterType, filterIcon, filterSet, ownedQtyMap]);
+  }, [search, filterOwnedOnly, filterRarity, filterType, filterIcon, filterSet, ownedQtyMap, locale]);
 
-  const pageSize = 36;
+  const pageSize = viewLayout === "binder" ? CARDS_PER_SPREAD : 36;
   const totalPages = Math.max(1, Math.ceil(filteredCards.length / pageSize));
-  const pagedCards = filteredCards.slice(page * pageSize, (page + 1) * pageSize);
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedCards = filteredCards.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  const leftLeafCards = pagedCards.slice(0, POCKETS_PER_LEAF);
+  const rightLeafCards = pagedCards.slice(POCKETS_PER_LEAF, CARDS_PER_SPREAD);
 
   const validation = useMemo(
     () => validateDeck(mainCards, spCards, authenticated ? ownedQtyMap : undefined),
     [mainCards, spCards, authenticated, ownedQtyMap],
   );
+
+  const goPage = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(totalPages - 1, nextIdx));
+    setTurnDir(clamped >= safePage ? "next" : "prev");
+    setPage(clamped);
+  };
 
   const openOwnersInspector = async (card: CwCard) => {
     setInspectCard(card);
@@ -135,6 +162,34 @@ export function CwCollectionDeckView({
     setSpCards([]);
     setSleeve("0000");
     setSubMode("deckbuilder");
+  };
+
+  const handleAutoBuildDeck = () => {
+    if (!meetsMinCards) {
+      onNotify(
+        t("deckMinCardsToast", { have: playableMainCopies, needed: MAIN_DECK_SIZE }),
+        true,
+      );
+      return;
+    }
+    const pool = authenticated
+      ? ownedQtyMap
+      : new Map<number, number>(CARD_LIST.map((c) => [c.id, 3]));
+    const built = autoBuildDeckFromCollection(pool);
+    if (!built.ok) {
+      onNotify(
+        t("deckMinCardsToast", { have: built.ownedMainCount, needed: built.required }),
+        true,
+      );
+      return;
+    }
+    setMainCards(built.mainCards);
+    setSpCards(built.spCards);
+    if (!deckName.trim()) {
+      setDeckName(t("autoDeckDefaultName"));
+    }
+    setSubMode("deckbuilder");
+    onNotify(t("autoDeckSuccess"));
   };
 
   const countInDeck = (cardId: number): number =>
@@ -191,6 +246,13 @@ export function CwCollectionDeckView({
       onNotify(t("errSignInRequired"), true);
       return;
     }
+    if (!meetsMinCards) {
+      onNotify(
+        t("deckMinCardsToast", { have: playableMainCopies, needed: MAIN_DECK_SIZE }),
+        true,
+      );
+      return;
+    }
     setSavingDeck(true);
     try {
       const res = await fetch("/api/card-warriors/decks", {
@@ -238,18 +300,73 @@ export function CwCollectionDeckView({
     });
   }, [mainCards]);
 
+  const inspectedLocalized = useMemo(
+    () => (inspectCard ? localizeCardForDisplay(inspectCard, locale) : null),
+    [inspectCard, locale],
+  );
+
+  const renderPocketCard = (card: CwCard) => {
+    const owned = ownedMap.get(card.id);
+    const qty = owned?.quantity ?? 0;
+    const circ = circulation[card.id];
+    const inDeck = countInDeck(card.id);
+
+    return (
+      <div key={card.id} className="cw-binder-pocket flex flex-col items-center">
+        <div className="relative flex w-full justify-center">
+          <CwCardVisual
+            card={card}
+            size="sm"
+            dimmed={authenticated && qty === 0}
+            badgeText={qty > 0 ? t("qtyBadge", { count: qty }) : null}
+            subBadgeText={
+              circ ? t("ownersShort", { count: circ.ownerCount }) : t("ownersShort", { count: 0 })
+            }
+            onClick={() =>
+              subMode === "deckbuilder" ? addCardToDeck(card) : openOwnersInspector(card)
+            }
+          />
+          {subMode === "deckbuilder" && inDeck > 0 && (
+            <span className="absolute right-1 top-1 z-20 rounded-full border border-slate-950 bg-lime-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950 shadow">
+              {inDeck}
+            </span>
+          )}
+        </div>
+        <div className="mt-1 w-full truncate text-center text-[10px] font-bold text-slate-100 sm:text-[11px]">
+          {translateCardName(card.name, locale)}
+        </div>
+        <div className="mt-1 flex w-full items-center gap-1">
+          <button
+            type="button"
+            onClick={() => openOwnersInspector(card)}
+            className="flex-1 rounded bg-white/10 px-1 py-0.5 text-[9px] font-bold text-sky-300 hover:bg-white/20"
+          >
+            {t("btnInspectOwners")}
+          </button>
+          {subMode === "deckbuilder" && (
+            <button
+              type="button"
+              onClick={() => addCardToDeck(card)}
+              className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950 hover:bg-amber-300"
+            >
+              {"+"}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
-      {/* Sub-navigation: Collection / Deck Builder */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-slate-900/85 p-3">
-        <div className="flex flex-wrap gap-2">
+      {/* Top Mode & Layout Controls */}
+      <div className="cw-panel-card flex flex-wrap items-center justify-between gap-2.5 p-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSubMode("collection")}
-            className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
-              subMode === "collection"
-                ? "bg-amber-400 text-slate-950"
-                : "bg-white/10 text-slate-200 hover:bg-white/20"
+            className={`px-3.5 py-2 text-xs ${
+              subMode === "collection" ? "cw-btn-gold" : "cw-btn-ghost"
             }`}
           >
             {t("tabCollectionCatalog", { total: CARD_LIST.length })}
@@ -257,23 +374,266 @@ export function CwCollectionDeckView({
           <button
             type="button"
             onClick={() => setSubMode("deckbuilder")}
-            className={`rounded-lg px-4 py-2 text-xs font-black uppercase ${
-              subMode === "deckbuilder"
-                ? "bg-amber-400 text-slate-950"
-                : "bg-white/10 text-slate-200 hover:bg-white/20"
+            className={`px-3.5 py-2 text-xs ${
+              subMode === "deckbuilder" ? "cw-btn-lime" : "cw-btn-ghost"
             }`}
           >
             {t("tabDeckBuilder")}
           </button>
+          <button
+            type="button"
+            onClick={handleAutoBuildDeck}
+            className="cw-btn-sky px-3.5 py-2 text-xs"
+          >
+            {t("btnAutoDeck")}
+          </button>
         </div>
 
-        <div className="text-xs font-bold text-slate-300">
-          {t("collectionProgress", { owned: inventory.length, total: CARD_LIST.length })}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-white/15 bg-slate-950/90 p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setViewLayout("binder");
+                setPage(0);
+              }}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-black uppercase ${
+                viewLayout === "binder" ? "bg-amber-400 text-slate-950" : "text-slate-300"
+              }`}
+            >
+              {t("viewBinderBook")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewLayout("grid");
+                setPage(0);
+              }}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-black uppercase ${
+                viewLayout === "grid" ? "bg-amber-400 text-slate-950" : "text-slate-300"
+              }`}
+            >
+              {t("viewGridCompact")}
+            </button>
+          </div>
+          <span className="cw-badge-gold px-2.5 py-1 text-[11px]">
+            {t("collectionProgress", { owned: inventory.length, total: CARD_LIST.length })}
+          </span>
         </div>
       </div>
 
-      {/* Filters Bar */}
-      <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-slate-950/75 p-3 sm:grid-cols-3 lg:grid-cols-6">
+      {/* Minimum 25 Cards Warning Banner */}
+      {authenticated && !meetsMinCards && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-400/75 bg-amber-950/45 px-4 py-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-black uppercase text-amber-300">
+              {t("deckMinCardsTitle")}
+            </div>
+            <p className="text-xs text-amber-100/90">
+              {t("deckMinCardsDesc", { have: playableMainCopies, needed: MAIN_DECK_SIZE })}
+            </p>
+          </div>
+          {onGoToShop && (
+            <button
+              type="button"
+              onClick={onGoToShop}
+              className="cw-btn-gold px-3.5 py-1.5 text-xs"
+            >
+              {t("btnOpenBoostersCta")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* CONDENSED STICKY DECK EDITOR BAR (when in Deck Builder mode) */}
+      {subMode === "deckbuilder" && (
+        <div className="cw-panel-accent space-y-2.5 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Saved Deck Pills + New + Auto */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {decks.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => loadDeckIntoEditor(d)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                    editingDeckId === d.id
+                      ? "border-amber-400 bg-amber-400/25 text-amber-200"
+                      : "border-white/15 bg-slate-950 text-slate-300"
+                  }`}
+                >
+                  {d.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={startNewDeck}
+                className="cw-btn-ghost px-2.5 py-1 text-[11px]"
+              >
+                {t("btnNewDeck")}
+              </button>
+            </div>
+
+            {/* Compact Counters & Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded-lg px-2.5 py-1 text-xs font-black ${
+                  mainCards.length === MAIN_DECK_SIZE
+                    ? "bg-emerald-500/25 text-emerald-300"
+                    : "bg-amber-500/20 text-amber-300"
+                }`}
+              >
+                {t("mainDeckHeading", { count: mainCards.length, max: MAIN_DECK_SIZE })}
+              </span>
+              <span className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-xs font-black text-sky-300">
+                {t("spDeckHeading", { count: spCards.length, max: MAX_SP_DECK_SIZE })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDeckDrawerOpen((v) => !v)}
+                className="cw-btn-ghost px-2.5 py-1 text-[11px]"
+              >
+                {deckDrawerOpen ? t("btnHideDeckList") : t("btnShowDeckList")}
+              </button>
+              <button
+                type="button"
+                disabled={savingDeck || !validation.valid || !meetsMinCards}
+                onClick={() => handleSaveDeck(true)}
+                className="cw-btn-gold px-3 py-1.5 text-xs"
+              >
+                {t("btnSaveActiveDeck")}
+              </button>
+              {editingDeckId && decks.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteDeck(editingDeckId)}
+                  className="cw-btn-rose px-2.5 py-1.5 text-[11px]"
+                >
+                  {t("btnDeleteDeck")}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Second Compact Row: Deck Name + Mini Energy Curve + Mini Sleeve Picker */}
+          <div className="grid grid-cols-1 items-center gap-2.5 md:grid-cols-[200px_1fr_auto]">
+            <input
+              type="text"
+              value={deckName}
+              onChange={(e) => setDeckName(e.target.value)}
+              placeholder={t("deckNamePlaceholder")}
+              className="rounded-lg border border-white/20 bg-slate-950 px-3 py-1.5 text-xs font-bold text-white"
+            />
+
+            {/* Mini Inline Energy Curve */}
+            <div className="flex items-end gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1.5">
+              <span className="mr-2 self-center text-[10px] font-bold uppercase text-slate-400">
+                {t("energyCurveLabel")}
+              </span>
+              <div className="grid h-8 flex-1 grid-cols-8 items-end gap-1">
+                {validation.energyCurve.map((count, cost) => (
+                  <div key={cost} className="flex flex-col items-center">
+                    <div
+                      className="w-full rounded-t bg-gradient-to-t from-amber-500 to-yellow-300"
+                      style={{
+                        height: `${Math.min(20, Math.max(count > 0 ? 4 : 1, count * 3))}px`,
+                      }}
+                    />
+                    <span className="text-[8px] font-bold text-slate-400">
+                      {cost === 7 ? "7+" : String(cost)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Compact Sleeve Strip */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+              {CARD_SLEEVES.slice(0, 8).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSleeve(s)}
+                  className={`h-8 w-6 shrink-0 overflow-hidden rounded border-2 ${
+                    sleeve === s ? "scale-105 border-amber-400" : "border-white/15 opacity-70"
+                  }`}
+                >
+                  <img src={sleeveUrl(s)} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Expandable Condensed Deck Contents Chips */}
+          {deckDrawerOpen && (
+            <div className="grid grid-cols-1 gap-3 border-t border-white/10 pt-2.5 md:grid-cols-2">
+              <div>
+                <div className="mb-1 text-[11px] font-black text-sky-300">
+                  {t("mainDeckHeading", { count: mainCards.length, max: MAIN_DECK_SIZE })}
+                </div>
+                <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
+                  {groupedMain.map(([cid, count]) => {
+                    const c = CARD_BY_ID.get(cid);
+                    if (!c) return null;
+                    return (
+                      <div
+                        key={`main-chip-${cid}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/90 px-2 py-1 text-[11px]"
+                      >
+                        <span className="font-black text-amber-300">{c.cost}</span>
+                        <span className="max-w-[130px] truncate text-slate-100">
+                          {translateCardName(c.name, locale)}
+                        </span>
+                        <span className="font-black text-lime-300">{`(${count})`}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeCardFromDeck(cid, false)}
+                          className="rounded bg-rose-500/30 px-1 font-black text-rose-200"
+                        >
+                          {"-"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1 text-[11px] font-black text-amber-300">
+                  {t("spDeckHeading", { count: spCards.length, max: MAX_SP_DECK_SIZE })}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {spCards.map((cid, i) => {
+                    const c = CARD_BY_ID.get(cid);
+                    if (!c) return null;
+                    return (
+                      <div
+                        key={`sp-chip-${cid}-${i}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-950/50 px-2 py-1 text-[11px]"
+                      >
+                        <span className="font-black text-amber-300">{c.cost}</span>
+                        <span className="max-w-[130px] truncate text-amber-100">
+                          {translateCardName(c.name, locale)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeCardFromDeck(cid, true)}
+                          className="rounded bg-rose-500/30 px-1 font-black text-rose-200"
+                        >
+                          {"-"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Compact Filters Bar */}
+      <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-slate-950/75 p-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <input
           type="text"
           value={search}
@@ -356,270 +716,168 @@ export function CwCollectionDeckView({
         </button>
       </div>
 
-      {/* Main Content Layout */}
-      <div
-        className={
-          subMode === "deckbuilder" ? "grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]" : ""
-        }
-      >
-        {/* Card Grid */}
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 place-items-center gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-            {pagedCards.map((card) => {
-              const owned = ownedMap.get(card.id);
-              const qty = owned?.quantity ?? 0;
-              const circ = circulation[card.id];
-              const inDeck = countInDeck(card.id);
-
-              return (
-                <div
-                  key={card.id}
-                  className="flex w-full flex-col items-center rounded-xl border border-white/10 bg-slate-900/70 p-2"
+      {/* OPEN COLLECTOR BOOK BINDER (modeled on /wiki/cards) OR COMPACT GRID */}
+      {viewLayout === "binder" ? (
+        <div className="cw-binder-cover p-3 sm:p-5">
+          {/* Binder Header Strip: Chapter Set Tabs + Page Counter */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/20 pb-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterSet("all");
+                  setPage(0);
+                }}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-black uppercase ${
+                  filterSet === "all"
+                    ? "bg-amber-400 text-slate-950"
+                    : "bg-white/10 text-slate-300 hover:bg-white/20"
+                }`}
+              >
+                {t("filterAllSets")}
+              </button>
+              {CARD_SETS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => {
+                    setFilterSet(s);
+                    setPage(0);
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-black uppercase ${
+                    filterSet === s
+                      ? "bg-amber-400 text-slate-950"
+                      : "bg-white/10 text-slate-300 hover:bg-white/20"
+                  }`}
                 >
-                  <CwCardVisual
-                    card={card}
-                    size="md"
-                    dimmed={authenticated && qty === 0}
-                    badgeText={qty > 0 ? t("qtyBadge", { count: qty }) : null}
-                    subBadgeText={
-                      circ
-                        ? t("ownersShort", { count: circ.ownerCount })
-                        : t("ownersShort", { count: 0 })
-                    }
-                    onClick={() =>
-                      subMode === "deckbuilder" ? addCardToDeck(card) : openOwnersInspector(card)
-                    }
-                  />
-                  <div className="mt-1.5 w-full truncate text-center text-xs font-bold text-white">
-                    {translateCardName(card.name, locale)}
-                  </div>
-                  <div className="mt-1 flex w-full items-center justify-between gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openOwnersInspector(card)}
-                      className="flex-1 rounded bg-white/10 px-1.5 py-1 text-[10px] font-bold text-sky-300 hover:bg-white/20"
-                    >
-                      {t("btnInspectOwners")}
-                    </button>
-                    {subMode === "deckbuilder" && (
-                      <button
-                        type="button"
-                        onClick={() => addCardToDeck(card)}
-                        className="rounded bg-amber-400 px-2 py-1 text-[10px] font-black text-slate-950 hover:bg-amber-300"
-                      >
-                        {inDeck > 0 ? `+ (${inDeck})` : "+"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                  {s}
+                </button>
+              ))}
+            </div>
+
+            <div className="text-xs font-black text-amber-300">
+              {t("binderSpreadIndicator", {
+                left: safePage * 2 + 1,
+                right: safePage * 2 + 2,
+                total: totalPages * 2,
+              })}
+            </div>
           </div>
 
-          {/* Pagination */}
-          <div className="flex items-center justify-center gap-3 pt-2">
+          {/* Double-Page Open Spread with Central Ringed Leather Spine */}
+          <div
+            key={`spread-${safePage}`}
+            className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-amber-400/25 lg:grid-cols-[1fr_28px_1fr] ${
+              turnDir === "next" ? "cw-binder-spread-next" : "cw-binder-spread-prev"
+            }`}
+          >
+            {/* Left Binder Leaf (3x3 = 9 plastic pocket sleeves) */}
+            <div className="cw-binder-leaf-left p-2.5 sm:p-4">
+              <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+                <span>{t("binderBookTitle")}</span>
+                <span>{safePage * 2 + 1}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
+                  const card = leftLeafCards[idx];
+                  if (!card) {
+                    return (
+                      <div
+                        key={`empty-l-${idx}`}
+                        className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-30"
+                      />
+                    );
+                  }
+                  return renderPocketCard(card);
+                })}
+              </div>
+            </div>
+
+            {/* Central Metallic-Ringed Leather Spine (Desktop) */}
+            <div className="cw-binder-spine hidden flex-col items-center justify-around py-10 lg:flex">
+              <div className="cw-binder-ring" />
+              <div className="cw-binder-ring" />
+              <div className="cw-binder-ring" />
+              <div className="cw-binder-ring" />
+            </div>
+
+            {/* Right Binder Leaf (3x3 = 9 plastic pocket sleeves) */}
+            <div className="cw-binder-leaf-right border-t border-amber-400/20 p-2.5 sm:p-4 lg:border-t-0">
+              <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+                <span>{t("binderChapterCount", { count: filteredCards.length })}</span>
+                <span>{safePage * 2 + 2}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
+                  const card = rightLeafCards[idx];
+                  if (!card) {
+                    return (
+                      <div
+                        key={`empty-r-${idx}`}
+                        className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-30"
+                      />
+                    );
+                  }
+                  return renderPocketCard(card);
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Binder Page-Turn Footer */}
+          <div className="mt-4 flex items-center justify-between gap-3">
             <button
               type="button"
-              disabled={page <= 0}
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="rounded-lg border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+              disabled={safePage <= 0}
+              onClick={() => goPage(safePage - 1)}
+              className="cw-btn-ghost px-4 py-2 text-xs"
             >
               {t("prevPage")}
             </button>
-            <span className="text-xs font-bold text-slate-300">
-              {`${page + 1} / ${totalPages}`}
+            <span className="text-xs font-black text-amber-200">
+              {`${safePage + 1} / ${totalPages}`}
             </span>
             <button
               type="button"
-              disabled={page >= totalPages - 1}
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              className="rounded-lg border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+              disabled={safePage >= totalPages - 1}
+              onClick={() => goPage(safePage + 1)}
+              className="cw-btn-gold px-4 py-2 text-xs"
             >
               {t("nextPage")}
             </button>
           </div>
         </div>
-
-        {/* Right Sidebar: Deck Builder Panel */}
-        {subMode === "deckbuilder" && (
-          <div className="flex flex-col gap-3 rounded-2xl border-2 border-amber-400/50 bg-slate-900/95 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="cw-comic-title text-lg text-amber-300">{t("deckPanelTitle")}</h3>
-              <button
-                type="button"
-                onClick={startNewDeck}
-                className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/20"
-              >
-                {t("btnNewDeck")}
-              </button>
-            </div>
-
-            {/* Saved Decks Switcher */}
-            {decks.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {decks.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => loadDeckIntoEditor(d)}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
-                      editingDeckId === d.id
-                        ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                        : "border-white/15 bg-slate-950 text-slate-300"
-                    }`}
-                  >
-                    {d.name}
-                    {d.isActive ? ` *` : ""}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <input
-              type="text"
-              value={deckName}
-              onChange={(e) => setDeckName(e.target.value)}
-              placeholder={t("deckNamePlaceholder")}
-              className="rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs font-bold text-white"
-            />
-
-            {/* Sleeve Picker */}
-            <div>
-              <div className="mb-1 text-[11px] font-bold text-slate-300">
-                {t("deckSleeveLabel")}
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
-                {CARD_SLEEVES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSleeve(s)}
-                    className={`h-11 w-8 shrink-0 overflow-hidden rounded border-2 ${
-                      sleeve === s ? "border-amber-400 scale-105" : "border-white/15 opacity-70"
-                    }`}
-                  >
-                    <img src={sleeveUrl(s)} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Energy Curve Mini Chart */}
-            <div className="rounded-xl bg-slate-950/80 p-2.5">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-300">
-                <span>{t("energyCurveLabel")}</span>
-                <span className={validation.valid ? "text-emerald-400" : "text-amber-300"}>
-                  {`${mainCards.length}/${MAIN_DECK_SIZE} | ${spCards.length}/${MAX_SP_DECK_SIZE}`}
-                </span>
-              </div>
-              <div className="grid h-14 grid-cols-8 items-end gap-1">
-                {validation.energyCurve.map((count, cost) => (
-                  <div key={cost} className="flex flex-col items-center gap-0.5">
-                    <div
-                      className="w-full rounded-t bg-gradient-to-t from-amber-500 to-yellow-300"
-                      style={{
-                        height: `${Math.min(100, count * 14)}%`,
-                        minHeight: count > 0 ? 4 : 1,
-                      }}
-                    />
-                    <span className="text-[9px] font-bold text-slate-400">
-                      {cost === 7 ? "7+" : String(cost)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* SP Deck List */}
-            <div>
-              <div className="mb-1 text-xs font-black text-amber-300">
-                {t("spDeckHeading", { count: spCards.length, max: MAX_SP_DECK_SIZE })}
-              </div>
-              <div className="space-y-1">
-                {spCards.map((cid, i) => {
-                  const c = CARD_BY_ID.get(cid);
-                  if (!c) return null;
-                  return (
-                    <div
-                      key={`sp-item-${cid}-${i}`}
-                      className="flex items-center justify-between rounded bg-slate-950/80 px-2 py-1 text-xs"
-                    >
-                      <span className="truncate font-bold text-amber-200">{`${c.cost} - ${c.name}`}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeCardFromDeck(cid, true)}
-                        className="rounded bg-rose-500/20 px-1.5 text-xs font-black text-rose-300 hover:bg-rose-500/40"
-                      >
-                        {"-"}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Main Deck List */}
-            <div>
-              <div className="mb-1 text-xs font-black text-sky-300">
-                {t("mainDeckHeading", { count: mainCards.length, max: MAIN_DECK_SIZE })}
-              </div>
-              <div className="max-h-60 space-y-1 overflow-y-auto pr-1">
-                {groupedMain.map(([cid, count]) => {
-                  const c = CARD_BY_ID.get(cid);
-                  if (!c) return null;
-                  return (
-                    <div
-                      key={`main-item-${cid}`}
-                      className="flex items-center justify-between rounded bg-slate-950/80 px-2 py-1 text-xs"
-                    >
-                      <span className="truncate text-slate-100">{`${c.cost} - ${c.name} (${count})`}</span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => addCardToDeck(c)}
-                          className="rounded bg-emerald-500/20 px-1.5 font-black text-emerald-300"
-                        >
-                          {"+"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeCardFromDeck(cid, false)}
-                          className="rounded bg-rose-500/20 px-1.5 font-black text-rose-300"
-                        >
-                          {"-"}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-2">
-              <button
-                type="button"
-                disabled={savingDeck || !validation.valid}
-                onClick={() => handleSaveDeck(true)}
-                className="flex-1 rounded-xl bg-amber-400 px-3 py-2 text-xs font-black uppercase text-slate-950 hover:bg-amber-300 disabled:opacity-40"
-              >
-                {t("btnSaveActiveDeck")}
-              </button>
-              {editingDeckId && decks.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleDeleteDeck(editingDeckId)}
-                  className="rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs font-bold text-rose-300"
-                >
-                  {t("btnDeleteDeck")}
-                </button>
-              )}
-            </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+            {pagedCards.map((card) => renderPocketCard(card))}
           </div>
-        )}
-      </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              disabled={safePage <= 0}
+              onClick={() => goPage(safePage - 1)}
+              className="cw-btn-ghost px-3 py-1.5 text-xs"
+            >
+              {t("prevPage")}
+            </button>
+            <span className="text-xs font-bold text-slate-300">
+              {`${safePage + 1} / ${totalPages}`}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages - 1}
+              onClick={() => goPage(safePage + 1)}
+              className="cw-btn-gold px-3 py-1.5 text-xs"
+            >
+              {t("nextPage")}
+            </button>
+          </div>
+        </div>
+      )}
 
-      {/* Card Detail & Exact Owners Modal */}
-      {inspectCard && (
+      {/* Card Detail, Colored Symbol Pills & Exact Owners Modal */}
+      {inspectCard && inspectedLocalized && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
           onClick={() => setInspectCard(null)}
@@ -637,7 +895,7 @@ export function CwCollectionDeckView({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="cw-comic-title text-2xl text-amber-300">
-                      {translateCardName(inspectCard.name, locale)}
+                      {inspectedLocalized.name}
                     </h3>
                     {inspectCard.subName && (
                       <p className="text-xs font-bold text-slate-300">{inspectCard.subName}</p>
@@ -646,7 +904,7 @@ export function CwCollectionDeckView({
                   <button
                     type="button"
                     onClick={() => setInspectCard(null)}
-                    className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white"
+                    className="cw-btn-ghost px-2.5 py-1 text-xs"
                   >
                     {t("close")}
                   </button>
@@ -668,29 +926,47 @@ export function CwCollectionDeckView({
                   <span className="rounded bg-white/10 px-2 py-0.5 text-sky-300">
                     {`${t("setShort")} ${inspectCard.set}`}
                   </span>
-                  {localizeCardForDisplay(inspectCard, locale).abilities.map((ab) => (
+                  {inspectedLocalized.abilities.map((ab) => (
                     <span key={ab} className="rounded bg-amber-400/20 px-2 py-0.5 text-amber-300">
                       {ab}
                     </span>
                   ))}
                 </div>
 
-                {/* Translated Card Effects */}
+                {/* SP Summon Colored Symbol Pills Guide */}
+                {inspectedLocalized.spSummonPills.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200">
+                    <span>{t("spSummonGuideLabel")}</span>
+                    {inspectedLocalized.spSummonPills.map((pill, pIdx) => (
+                      <CwSymbolPill key={`modal-sp-${pIdx}`} pill={pill} size="md" />
+                    ))}
+                    <span className="text-amber-300">
+                      {t("spSummonCostHint", { cost: inspectCard.cost })}
+                    </span>
+                  </div>
+                )}
+
+                {/* Translated Card Effects + Colored Symbol Pills */}
                 <div className="space-y-1.5 text-xs">
-                  {localizeCardForDisplay(inspectCard, locale).effects.length > 0 ? (
-                    localizeCardForDisplay(inspectCard, locale).effects.map((e, i) => (
-                      <div key={i} className="rounded-lg bg-white/5 p-2 text-slate-200">
-                        {e.trigger && (
-                          <span className="mr-1.5 rounded bg-orange-500 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
-                            {e.trigger}
-                          </span>
-                        )}
-                        {e.requirements && (
-                          <span className="mr-1.5 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
-                            {e.requirements}
-                          </span>
-                        )}
-                        <span>{e.description}</span>
+                  {inspectedLocalized.effects.length > 0 ? (
+                    inspectedLocalized.effects.map((e, i) => (
+                      <div key={i} className="space-y-1 rounded-lg bg-white/5 p-2.5 text-slate-200">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {e.trigger && (
+                            <span className="rounded bg-orange-500 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                              {e.trigger}
+                            </span>
+                          )}
+                          {e.symbolPills.map((pill, pIdx) => (
+                            <CwSymbolPill key={`modal-eff-${i}-${pIdx}`} pill={pill} size="sm" />
+                          ))}
+                          {e.requirements && (
+                            <span className="rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+                              {e.requirements}
+                            </span>
+                          )}
+                        </div>
+                        <p className="leading-snug text-slate-100">{e.description}</p>
                       </div>
                     ))
                   ) : (
