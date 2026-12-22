@@ -17352,8 +17352,8 @@
     "btnClaimTimeoutWin": "Réclamer victoire (AFK / Ragequit)",
     "hudWinTimeout": "Victoire par dépassement du temps de tour (60s).",
     "hudWinRagequit": "Victoire par anti-ragequit (abandon prématuré ou déconnexion adverse).",
-    "campaignTitle": "Campagne IA — 8 Niveaux Progressifs",
-    "campaignSubtitle": "Commence par le Tutoriel guidé de Tortue Géniale puis débloque les boss emblématiques de Dragon Ball Z pour gagner des Zénis.",
+    "campaignTitle": "Campagne IA — 100 Niveaux",
+    "campaignSubtitle": "Parcours la carte horizontale en zig-zag à travers 8 zones emblématiques de Dragon Ball et gagne Zénis et XP de profil.",
     "campaignProgress": "Progression : {cleared} / {total}",
     "campaignTutorialBadge": "Niveau 1 · Tutoriel",
     "campaignLevelBadge": "Niveau {level}",
@@ -17453,6 +17453,98 @@
       "lvl16_goku_legend": {
         "title": "Goku Légendaire — Sommet",
         "desc": "L'épreuve finale du Chemin du Serpent à 45 000 PV."
+      },
+      "roshi": {
+        "title": "Tortue Géniale",
+        "desc": "Tutoriel guidé : victoire garantie pour maîtriser les bases."
+      },
+      "krillin": {
+        "title": "Krilin",
+        "desc": "Disciple de l'école de la Tortue rapide et malin."
+      },
+      "yamcha": {
+        "title": "Yamcha",
+        "desc": "Le bandit du désert et son Poing du Loup."
+      },
+      "piccolo": {
+        "title": "Piccolo",
+        "desc": "Tacticien Namek défendant solidement ses PV."
+      },
+      "raditz": {
+        "title": "Raditz",
+        "desc": "L'avant-garde Saiyan frappe vite et fort."
+      },
+      "nappa": {
+        "title": "Nappa",
+        "desc": "Colosse brutal à la pression physique constante."
+      },
+      "vegeta": {
+        "title": "Vegeta",
+        "desc": "Prince des Saiyans aux assauts offensifs."
+      },
+      "vegeta_elite": {
+        "title": "Vegeta Élite",
+        "desc": "Maîtrise du ki violet et combos agressifs."
+      },
+      "recoome": {
+        "title": "Recoome",
+        "desc": "Force brute du Commando Ginyu difficile à abattre."
+      },
+      "ginyu": {
+        "title": "Capitaine Ginyu",
+        "desc": "Synergies tactiques du Commando sur Namek."
+      },
+      "frieza_1": {
+        "title": "Freezer (1re Forme)",
+        "desc": "L'empereur prépare ses attaques sournoises."
+      },
+      "frieza_2": {
+        "title": "Freezer (Forme Finale)",
+        "desc": "Puissance impériale déchaînée et destructions."
+      },
+      "android18": {
+        "title": "C-18",
+        "desc": "Énergie inépuisable et cadence implacable."
+      },
+      "android17": {
+        "title": "C-17",
+        "desc": "Contrôle précis et échanges favorables."
+      },
+      "cell_1": {
+        "title": "Cell (Imparfait)",
+        "desc": "Chasseur sournois qui monte en puissance."
+      },
+      "cell_2": {
+        "title": "Cell Parfait",
+        "desc": "Régénération, Gardes massifs et finition SP."
+      },
+      "gohan_ssj": {
+        "title": "Gohan Super Saiyan",
+        "desc": "Fureur explosive capable de renverser le duel."
+      },
+      "goku_ssj": {
+        "title": "Goku Super Saiyan",
+        "desc": "Vagues de ki implacables et enchaînements SP."
+      },
+      "dabura": {
+        "title": "Dabura",
+        "desc": "Seigneur des ténèbres aux sorts dévastateurs."
+      },
+      "babidi": {
+        "title": "Babidi",
+        "desc": "Sorcier manipulant les énergies et boucliers."
+      },
+      "buu_innocent": {
+        "title": "Majin Boo",
+        "desc": "Endurance monstrueuse et régénération constante."
+      },
+      "buu_evil": {
+        "title": "Super Boo",
+        "desc": "Violence brute et destruction totale du plateau."
+      },
+      "goku_legend": {
+        "title": "Goku Ultime (EoGT)",
+        "desc": "Le boss suprême du Niveau 100 à 60 000 PV."
       }
     },
     "pvpTabRooms": "Salons & Duels",
@@ -18574,6 +18666,154 @@
       "ultra_symbols": {
         "title": "Harmonie Ultra Instinct",
         "desc": "+1 symbole dans les 4 couleurs et +1 d'énergie au départ."
+      },
+      "campaign_bank_2": {
+        "title": "Réserve du Guerrier (+2 Banque)",
+        "desc": "Débute le duel avec 2 énergies en Banque."
+      },
+      "wins15_atk_1500": {
+        "title": "Assaut Précoce (+1 500 ATK)",
+        "desc": "Ton 1er personnage invoqué gagne +1 500 ATK."
+      },
+      "wins35_shield": {
+        "title": "Barrière de Ki (Bouclier)",
+        "desc": "1er personnage avec Bouclier et +1 500 PV leader."
+      },
+      "veteran_hp_4000": {
+        "title": "Vétéran Endurci (+4 000 PV)",
+        "desc": "Débute avec +4 000 PV leader et +1 Banque."
+      },
+      "train_easy_hp": {
+        "title": "Échauffement (+1 000 PV)",
+        "desc": "Débute le duel avec +1 000 PV leader."
+      },
+      "train_med_atk": {
+        "title": "Frappe d'Entraînement (+500 ATK)",
+        "desc": "Ton 1er personnage invoqué gagne +500 ATK."
+      },
+      "train_hard_sym_p": {
+        "title": "Discipline Violette (+1 Violet)",
+        "desc": "Débute avec +1 symbole Violet et +1 000 PV."
+      },
+      "train_hc_shield": {
+        "title": "Garde Hardcore (Bouclier)",
+        "desc": "1er personnage avec Bouclier et +1 Banque."
+      },
+      "all_bosses_god": {
+        "title": "Fléau des Boss",
+        "desc": "+1 énergie T1, +4 000 PV et 1er personnage sous Bouclier."
+      },
+      "level10_combo": {
+        "title": "Éveil du Guerrier",
+        "desc": "+3 000 PV leader et +2 000 ATK sur ton 1er personnage."
+      },
+      "col25_hp": {
+        "title": "Archiviste Novice (+1 200 PV)",
+        "desc": "Débute le duel avec +1 200 PV leader."
+      },
+      "col100_sym_b": {
+        "title": "Résonance Bleue (+1 Bleu)",
+        "desc": "Débute avec +1 symbole Bleu et +1 500 PV."
+      },
+      "col150_bank_3": {
+        "title": "Coffre de Capsule (+3 Banque)",
+        "desc": "Débute avec +3 Banque et +1 000 PV leader."
+      },
+      "col250_draw_hp": {
+        "title": "Bibliothèque Z (+1 carte)",
+        "desc": "Pioche +1 carte au départ et gagne +2 500 PV leader."
+      },
+      "col400_pick_e": {
+        "title": "Maître du Grimoire",
+        "desc": "+1 énergie T1 et carte garantie au choix en main."
+      },
+      "col508_apex": {
+        "title": "Collection Ultime",
+        "desc": "Commence avec 3 énergies, +3 000 PV et +1 Banque."
+      },
+      "hoarder_guard": {
+        "title": "Rempart de Réserve (+2 000 PV Garde)",
+        "desc": "Ta 1re unité Garde gagne +2 000 PV."
+      },
+      "rare25_atk": {
+        "title": "Éclat Rare (+700 ATK)",
+        "desc": "Ton 1er personnage invoqué gagne +700 ATK."
+      },
+      "sr15_sym_g": {
+        "title": "Essence Verte (+1 Vert)",
+        "desc": "Débute avec +1 symbole Vert et +1 Banque."
+      },
+      "legend10_ult": {
+        "title": "Bastion Légendaire (+8 000 PV)",
+        "desc": "Débute avec +8 000 PV leader et +2 Banque."
+      },
+      "sp5_sym_y": {
+        "title": "Étincelle Jaune (+1 Jaune)",
+        "desc": "Débute avec +1 symbole Jaune et +1 000 PV."
+      },
+      "packs10_hp": {
+        "title": "Chance du Tirage (+1 200 PV)",
+        "desc": "Débute le duel avec +1 200 PV leader."
+      },
+      "packs100_e_bank": {
+        "title": "Flux de Boosters (+1 Énergie)",
+        "desc": "+1 énergie T1 et +2 Banque dès le départ."
+      },
+      "shards500_atk": {
+        "title": "Lame de Forge (+1 200 ATK)",
+        "desc": "1er personnage à +1 200 ATK et +500 PV leader."
+      },
+      "shards2500_guard": {
+        "title": "Bouclier Forgé (+3 500 PV Garde)",
+        "desc": "1re unité Garde à +3 500 PV et +2 000 PV leader."
+      },
+      "zeni100k_hp": {
+        "title": "Trésor de Satan (+2 500 PV)",
+        "desc": "Débute avec +2 500 PV leader et +1 Banque."
+      },
+      "zeni500k_king": {
+        "title": "Fortune Impériale",
+        "desc": "+1 énergie T1, +1 carte de départ et +3 000 PV leader."
+      },
+      "deck2_hp": {
+        "title": "Esprit Stratège (+1 000 PV)",
+        "desc": "Débute le duel avec +1 000 PV leader."
+      },
+      "deck5_pick": {
+        "title": "Main Maîtresse (Carte au choix)",
+        "desc": "Carte choisie en main T1 et +1 500 PV leader."
+      },
+      "ability_arsenal_p": {
+        "title": "Arsenal Polyvalent",
+        "desc": "1er personnage +1 000 ATK et 1re Garde +1 500 PV."
+      },
+      "archivist_sym": {
+        "title": "Harmonie Vert/Jaune (+1/+1)",
+        "desc": "+1 Vert, +1 Jaune et +1 carte de départ."
+      },
+      "zfighter_hp": {
+        "title": "Cœur de Guerrier Z (+1 500 PV)",
+        "desc": "Débute le duel avec +1 500 PV leader."
+      },
+      "ssj_rank_atk": {
+        "title": "Fureur Super Saiyan (+2 500 ATK)",
+        "desc": "1er personnage à +2 500 ATK et +1 Banque."
+      },
+      "ssj_god_e": {
+        "title": "Aura Divine (+1 Énergie)",
+        "desc": "+1 énergie T1 et Bouclier sur le 1er personnage."
+      },
+      "fairplay_hp": {
+        "title": "Honneur Martial (+2 800 PV)",
+        "desc": "Débute le duel avec +2 800 PV leader."
+      },
+      "saiyan_sym": {
+        "title": "Sang Saiyan (Bleu/Jaune)",
+        "desc": "Débute avec +1 symbole Bleu et +1 symbole Jaune."
+      },
+      "evil_sym": {
+        "title": "Empire du Mal (Violet/Vert)",
+        "desc": "Débute avec +1 symbole Violet et +1 symbole Vert."
       }
     },
     "playerModal": {
@@ -18608,6 +18848,24 @@
       "errInvalidDelta": "Indique une quantité strictement non nulle.",
       "errAction": "Action admin impossible",
       "ownedCardPill": "#{id} {name} ×{qty}"
-    }
+    },
+    "biomes": {
+      "kame_house": "Kame House",
+      "desert_wastes": "Terres Désertiques",
+      "namek": "Planète Namek",
+      "android_island": "Île des Cyborgs",
+      "cell_games": "Arène Cell Games",
+      "sacred_kai": "Monde des Kaio Shin",
+      "snake_way": "Route du Serpent",
+      "tournament_power": "Sommet Cosmique"
+    },
+    "btnNextLevel": "Niveau suivant",
+    "btnNextLevelNum": "Niveau {level}",
+    "btnGoCurrentLevel": "Niveau actuel",
+    "mapZoneRange": "{from}-{to}",
+    "mapThemeBadge": "Arène : {theme}",
+    "mapLevelTitle": "Niv. {level} — {boss}",
+    "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} PV",
+    "profileLevelHpBadge": "Carte de profil Niv. {level} → +{hp} PV leader"
   }
 }

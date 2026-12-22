@@ -1719,7 +1719,7 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwEngineSrc).toContain('if (difficulty === "tutorial")');
     expect(cwEngineSrc).toContain("events_banned_in_room");
     expect(cwEngineSrc).toContain("sp_banned_in_room");
-    expect(cwClientSrc).toContain("cw-saga-path");
+    expect(cwClientSrc).toContain("CwCampaignMap");
     expect(cwArenaSrc).toContain("cw-board-mobile-fit");
 
     // Card Warriors v14 guards: continuous matchmaking (900s server TTL + persistent client intent),
@@ -1758,5 +1758,28 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwEngineSrc).toContain('descLower.includes("with guard")');
     expect(cwEngineSrc).toContain("equal to your energy limit");
     expect(cwEngineSrc).toContain("consumes all yellow symbols");
+
+    // Card Warriors v16 guards: 100-level horizontal zig-zag biome map, dynamic arena themes,
+    // immediate next-level access on victory, all 50 unique achievement perks, and official
+    // Profile Card level/XP scaling via @aphrody/shenron-config/xp.
+    const cwMapSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwCampaignMap.tsx"),
+      "utf8",
+    );
+    const cwCampaignSrc = readFileSync(
+      join(SITE_SRC, "lib", "card-warriors", "campaign.ts"),
+      "utf8",
+    );
+    expect(cwCampaignSrc).toContain("{ length: 100 }");
+    expect(cwCampaignSrc).toContain("computeProfileLevelLeaderHpBonus");
+    expect(cwMapSrc).toContain("cw-hmap-viewport");
+    expect(cwMapSrc).toContain("cw-map-zone-");
+    expect(cwArenaSrc).toContain("data-arena-theme={arenaTheme}");
+    expect(cwArenaSrc).toContain("onNextLevel");
+    expect(cwClientSrc).toContain("localClearedLevel");
+    expect(cwClientSrc).toContain("p0LevelHpBonus");
+    expect(cwDbCoreSrc).toContain("calculateLevelForXP");
+    expect(cwDbCoreSrc).toContain("awardMemberSiteXp");
+    expect(cwDbPvpSrc).toContain("awardMemberSiteXp");
   });
 });

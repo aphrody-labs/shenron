@@ -52,7 +52,9 @@ import {
   AI_CAMPAIGN_LEVELS,
   buildCampaignLevelDeck,
   buildTrainingTierDeck,
+  CAMPAIGN_ZONES,
   computeLeague,
+  computeProfileLevelLeaderHpBonus,
   computePvpPointDeltas,
   getTrainingTier,
   TRAINING_TIERS,
@@ -185,7 +187,8 @@ describe("Dragon Ball Card Warriors — Authentic Drop Rates & Dynamic Pricing",
     const cellPack = PACK_DEFINITIONS.find((p) => p.id === "android_cell")!;
     expect(getPackEligiblePool(cellPack, seasonW1).length).toBeGreaterThan(20);
 
-    expect(AI_CAMPAIGN_LEVELS.length).toBe(16);
+    expect(AI_CAMPAIGN_LEVELS.length).toBe(100);
+    expect(CAMPAIGN_ZONES.length).toBe(8);
     expect(AI_CAMPAIGN_LEVELS[0]!.isTutorial).toBe(true);
     for (const lvl of AI_CAMPAIGN_LEVELS) {
       const deck = buildCampaignLevelDeck(lvl);
@@ -903,10 +906,11 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     }
   });
 
-  it("supports 16-stage campaign, guaranteed-win tutorial AI, event effects, and custom room rules", () => {
-    expect(AI_CAMPAIGN_LEVELS.length).toBe(16);
+  it("supports 100-stage campaign, guaranteed-win tutorial AI, event effects, and custom room rules", () => {
+    expect(AI_CAMPAIGN_LEVELS.length).toBe(100);
     for (const lvl of AI_CAMPAIGN_LEVELS) {
       expect(CARD_BY_ID.has(lvl.bossCardId)).toBe(true);
+      expect(lvl.biome.length).toBeGreaterThan(0);
     }
     const tut = AI_CAMPAIGN_LEVELS[0]!;
     expect(tut.isTutorial).toBe(true);
@@ -1035,10 +1039,92 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     if (!spBanRes.ok) expect(spBanRes.error).toBe("sp_banned_in_room");
   });
 
-  it("enforces balanced achievement perks (1 max, no card duplication, locked rejection, banPerks)", () => {
+  it("enforces all 50 balanced achievement perks, profile level HP bonus, and first-unit buffs", () => {
     const filler = buildAiDeck("normal");
     const chosenCardId = filler.mainCards[0]!;
-    expect(DECK_PERKS.length).toBeGreaterThanOrEqual(12);
+    expect(DECK_PERKS.length).toBe(50);
+    const achBadges = computeCardWarriorsAchievements({
+      profile: null,
+      inventory: [],
+      decks: [],
+      defeatedBosses: [],
+    });
+    expect(achBadges.length).toBe(50);
+    const achIds = new Set(achBadges.map((b) => b.id));
+    const perkAchIds = new Set(DECK_PERKS.map((p) => p.achievementId));
+    expect(perkAchIds.size).toBe(50);
+    for (const id of achIds) {
+      expect(perkAchIds.has(id)).toBe(true);
+    }
+    expect(new Set(DECK_PERKS.map((p) => p.id)).size).toBe(50);
+
+    // Profile Card level -> leader HP scaling (+250 HP/lvl, capped at +25,000 HP at lvl 100)
+    expect(computeProfileLevelLeaderHpBonus(0)).toBe(0);
+    expect(computeProfileLevelLeaderHpBonus(10)).toBe(2500);
+    expect(computeProfileLevelLeaderHpBonus(100)).toBe(25000);
+    expect(computeProfileLevelLeaderHpBonus(140)).toBe(25000);
+
+    // First-unit ATK + Shield perks + level HP bonus trigger once and respect banPerks
+    const lowChar = CARD_LIST.find(
+      (c) =>
+        c.type === "Character" &&
+        c.cost === 1 &&
+        !c.abilities.includes("Negate Damage") &&
+        (c.attack ?? 0) > 0,
+    )!;
+    const buffDeck = [lowChar.id, lowChar.id, ...filler.mainCards.slice(2)];
+    const unitPerkState = createBattleState({
+      id: "perk-first-unit-and-hp",
+      p0LevelHpBonus: computeProfileLevelLeaderHpBonus(12),
+      p0Perk: { perkId: "wins35_shield" },
+      p1Perk: { perkId: "wins15_atk_1500" },
+      p0: {
+        userId: "p0",
+        username: "P0",
+        avatar: null,
+        mainCards: buffDeck,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "p1",
+        username: "P1",
+        avatar: null,
+        mainCards: buffDeck,
+        spCards: filler.spCards,
+        sleeve: "0000",
+      },
+    });
+    // 30,000 base + 3,000 profile level bonus + 1,500 wins35_shield perk bonus = 34,500
+    expect(unitPerkState.players[0].maxHp).toBe(34500);
+    expect(unitPerkState.players[0].hp).toBe(34500);
+    expect(unitPerkState.firstUnitShield?.[0]).toBe(true);
+    expect(unitPerkState.firstUnitAtkBonus?.[1]).toBe(1500);
+    unitPerkState.players[0].hand = [lowChar.id, lowChar.id];
+    unitPerkState.players[0].energy = 4;
+    const sum1 = applyBattleAction(unitPerkState, 0, { type: "play_hand", handIndex: 0 });
+    expect(sum1.ok).toBe(true);
+    if (sum1.ok) {
+      expect(sum1.state.players[0].field[0]?.shieldActive).toBe(true);
+      expect(sum1.state.firstUnitShield?.[0]).toBe(false);
+      const sum2 = applyBattleAction(sum1.state, 0, { type: "play_hand", handIndex: 0 });
+      expect(sum2.ok).toBe(true);
+      if (sum2.ok) {
+        expect(sum2.state.players[0].field[1]?.shieldActive).toBe(false);
+      }
+    }
+    const endTurn = applyBattleAction(unitPerkState, 0, { type: "end_turn" });
+    expect(endTurn.ok).toBe(true);
+    if (endTurn.ok) {
+      endTurn.state.players[1].hand = [lowChar.id, lowChar.id];
+      endTurn.state.players[1].energy = 4;
+      const p1Sum1 = applyBattleAction(endTurn.state, 1, { type: "play_hand", handIndex: 0 });
+      expect(p1Sum1.ok).toBe(true);
+      if (p1Sum1.ok) {
+        expect(p1Sum1.state.players[1].field[0]?.attack).toBe((lowChar.attack ?? 1000) + 1500);
+        expect(p1Sum1.state.firstUnitAtkBonus?.[1]).toBe(0);
+      }
+    }
 
     // Locked perk must be rejected server-side.
     const lockedRes = sanitizeDeckPerkSelection({

@@ -172,7 +172,7 @@ export function CwPlayerProfileModal({ userId, onClose }: CwPlayerProfileModalPr
                   <div className="text-[10px] font-bold uppercase text-slate-400">
                     {t("playerModal.campaignProgress")}
                   </div>
-                  <div className="text-base font-black text-white">{`${data.aiLevelCleared}/16`}</div>
+                  <div className="text-base font-black text-white">{`${data.aiLevelCleared}/100`}</div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-slate-950/85 p-2.5">
                   <div className="text-[10px] font-bold uppercase text-slate-400">

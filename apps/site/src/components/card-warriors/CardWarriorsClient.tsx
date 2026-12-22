@@ -71,6 +71,7 @@ import type {
 } from "@/lib/card-warriors/types";
 import { CwBattleArena } from "./CwBattleArena";
 import { CwBoosterShopView } from "./CwBoosterShopView";
+import { CwCampaignMap } from "./CwCampaignMap";
 import { CwCollectionDeckView } from "./CwCollectionDeckView";
 import { CwMarketTradesView } from "./CwMarketTradesView";
 import { CwFirstStepsPanel, CwHowToPlayModal, type FirstStepItem } from "./CwOnboarding";
@@ -185,6 +186,7 @@ export function CardWarriorsClient() {
   const [activeTrainingTier, setActiveTrainingTier] = useState<TrainingTierConfig | null>(null);
   const [soloBattle, setSoloBattle] = useState<BattleState | null>(null);
   const [soloRecorded, setSoloRecorded] = useState(false);
+  const [localClearedLevel, setLocalClearedLevel] = useState(0);
   const soloTokenRef = useRef<string | null>(null);
   const soloCheatedRef = useRef(false);
   const aiTurnActionsRef = useRef<{ turn: number; count: number }>({ turn: 0, count: 0 });
@@ -334,6 +336,12 @@ export function CardWarriorsClient() {
   useEffect(() => {
     if (!soloBattle || soloBattle.phase !== "finished" || soloRecorded) return;
     setSoloRecorded(true);
+    const won = soloBattle.winner === 0;
+    // Optimistically unlock the next campaign stage immediately on victory so returning
+    // or clicking "Next Level" never sees a stale locked state while the API settles.
+    if (won && activeLevel && !soloCheatedRef.current) {
+      setLocalClearedLevel((prev) => Math.max(prev, activeLevel.level));
+    }
     if (!state?.authenticated) return;
     if (soloCheatedRef.current) {
       soloTokenRef.current = null;
@@ -343,7 +351,6 @@ export function CardWarriorsClient() {
     const token = soloTokenRef.current;
     if (!token) return;
     soloTokenRef.current = null;
-    const won = soloBattle.winner === 0;
     fetch("/api/card-warriors/solo", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -364,11 +371,20 @@ export function CardWarriorsClient() {
         },
       )
       .catch(() => {});
-  }, [soloBattle, soloRecorded, state?.authenticated, locale, notify, refreshState, t]);
+  }, [
+    soloBattle,
+    soloRecorded,
+    activeLevel,
+    state?.authenticated,
+    locale,
+    notify,
+    refreshState,
+    t,
+  ]);
 
   const profile = state?.profile ?? null;
   const authenticated = Boolean(state?.authenticated);
-  const clearedLevel = profile?.aiLevelCleared ?? 0;
+  const clearedLevel = Math.max(profile?.aiLevelCleared ?? 0, localClearedLevel);
   const defeatedBosses = useMemo(() => profile?.defeatedBosses ?? [], [profile?.defeatedBosses]);
   const missionsState = state?.missions ?? buildDailyMissionsState(null);
 
@@ -504,6 +520,7 @@ export function CardWarriorsClient() {
       id: `campaign-${levelDef.level}-${Date.now()}`,
       p0StartingHp: levelDef.playerStartingHp ?? levelDef.startingHp,
       p1StartingHp: levelDef.startingHp,
+      p0LevelHpBonus: levelDef.isTutorial ? 0 : (profile?.levelHpBonus ?? 0),
       p0BonusEnergy: levelDef.playerBonusEnergy ?? 0,
       p0Perk:
         activeDeck && !levelDef.isTutorial
@@ -563,6 +580,7 @@ export function CardWarriorsClient() {
       id: `training-${tier.id}-${Date.now()}`,
       p0StartingHp: Math.min(30000, tier.startingHp),
       p1StartingHp: tier.startingHp,
+      p0LevelHpBonus: profile?.levelHpBonus ?? 0,
       p1BonusEnergy: tier.bonusEnergyStart,
       p0Perk: activeDeck
         ? { perkId: activeDeck.perkId ?? null, perkCardId: activeDeck.perkCardId ?? null }
@@ -856,6 +874,17 @@ export function CardWarriorsClient() {
                     </div>
                   )}
 
+                  {(profile.siteLevel ?? 0) > 0 && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-400/35 bg-sky-950/55 px-2.5 py-1 text-[10px] font-black text-sky-200">
+                      <span>
+                        {t("profileLevelHpBadge", {
+                          level: profile.siteLevel ?? 0,
+                          hp: (profile.levelHpBonus ?? 0).toLocaleString(locale),
+                        })}
+                      </span>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-3 gap-1.5 text-center text-xs">
                     <div className="rounded-lg bg-white/5 px-2 py-1.5">
                       <div className="text-[9px] font-bold uppercase text-slate-400">
@@ -1066,9 +1095,20 @@ export function CardWarriorsClient() {
                     viewerIndex={0}
                     isAdmin={Boolean(state?.isAdmin)}
                     isTutorial={Boolean(activeLevel?.isTutorial)}
+                    arenaTheme={activeTrainingTier?.biome ?? activeLevel?.biome ?? "kame_house"}
                     coachHints={!activeTrainingTier && clearedLevel < 3}
                     onAdminCheat={state?.isAdmin ? handleSoloAdminCheat : undefined}
                     onAction={handleSoloAction}
+                    onNextLevel={
+                      activeLevel && activeLevel.level < AI_CAMPAIGN_LEVELS.length
+                        ? () => startCampaignLevel(activeLevel.level + 1)
+                        : undefined
+                    }
+                    nextLevelLabel={
+                      activeLevel && activeLevel.level < AI_CAMPAIGN_LEVELS.length
+                        ? t("btnNextLevelNum", { level: activeLevel.level + 1 })
+                        : undefined
+                    }
                     onExit={() => setSoloBattle(null)}
                   />
                 </div>
@@ -1166,111 +1206,12 @@ export function CardWarriorsClient() {
                   )}
 
                   {battleSubMode === "campaign" ? (
-                    <div className="space-y-4">
-                      <div className="cw-panel-accent flex flex-wrap items-center justify-between gap-3 p-4">
-                        <div>
-                          <h2 className="cw-comic-title text-2xl text-amber-300">
-                            {t("campaignTitle")}
-                          </h2>
-                          <p className="text-xs text-slate-300">{t("campaignSubtitle")}</p>
-                        </div>
-                        <span className="cw-badge-lime px-3 py-1 text-xs">
-                          {t("campaignProgress", {
-                            cleared: clearedLevel,
-                            total: AI_CAMPAIGN_LEVELS.length,
-                          })}
-                        </span>
-                      </div>
-
-                      <div className="cw-saga-path">
-                        <div className="cw-saga-path-line" aria-hidden="true" />
-                        {AI_CAMPAIGN_LEVELS.map((lvl, idx) => {
-                          const unlocked = !authenticated || lvl.level <= clearedLevel + 1;
-                          const cleared = lvl.level <= clearedLevel;
-                          const isCurrent = unlocked && !cleared;
-                          const alignRight = idx % 2 === 1;
-                          return (
-                            <div
-                              key={lvl.level}
-                              className={`cw-saga-row ${alignRight ? "cw-saga-row-right" : "cw-saga-row-left"}`}
-                            >
-                              <div
-                                className={`cw-saga-node ${
-                                  cleared
-                                    ? "cw-saga-node-cleared"
-                                    : isCurrent
-                                      ? "cw-saga-node-current"
-                                      : "cw-saga-node-locked"
-                                }`}
-                              >
-                                <span className="text-xs font-black tabular-nums">{`${lvl.level}`}</span>
-                              </div>
-                              <div
-                                className={`cw-saga-card cw-panel-card flex flex-col justify-between gap-2.5 p-3 sm:p-4 ${
-                                  isCurrent ? "border-amber-400 shadow-lg shadow-amber-500/20" : ""
-                                } ${!unlocked ? "opacity-55 grayscale-[45%]" : ""}`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span
-                                    className={
-                                      lvl.isTutorial
-                                        ? "cw-badge-lime px-2 py-0.5 text-[10px] uppercase"
-                                        : "cw-badge-gold px-2 py-0.5 text-[10px] uppercase"
-                                    }
-                                  >
-                                    {lvl.isTutorial
-                                      ? t("campaignTutorialBadge")
-                                      : t("campaignLevelBadge", { level: lvl.level })}
-                                  </span>
-                                  {cleared && (
-                                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-300">
-                                      {t("campaignClearedBadge")}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="flex items-center gap-3">
-                                  <img
-                                    src={cardThumbUrl(lvl.bossCardId)}
-                                    alt=""
-                                    className="h-14 w-11 shrink-0 rounded-md border border-amber-400/60 object-cover shadow"
-                                  />
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className="cw-comic-title truncate text-base text-white sm:text-lg">
-                                      {t(`campaign.${lvl.key}.title`)}
-                                    </h3>
-                                    <div className="text-[11px] font-bold text-amber-300">
-                                      {t("campaignRewardHp", {
-                                        zeni: lvl.rewardZeni.toLocaleString(locale),
-                                        hp: lvl.startingHp.toLocaleString(locale),
-                                      })}
-                                    </div>
-                                    <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-300">
-                                      {t(`campaign.${lvl.key}.desc`)}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  disabled={!unlocked}
-                                  onClick={() => startCampaignLevel(lvl.level)}
-                                  className={`w-full py-2 text-xs ${
-                                    lvl.isTutorial ? "cw-btn-lime" : "cw-btn-gold"
-                                  } ${isCurrent && lvl.isTutorial ? "cw-coach-glow" : ""}`}
-                                >
-                                  {!unlocked
-                                    ? t("campaignLockedBtn")
-                                    : lvl.isTutorial
-                                      ? t("btnStartTutorial")
-                                      : t("btnStartSoloDuel")}
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <CwCampaignMap
+                      levels={AI_CAMPAIGN_LEVELS}
+                      clearedLevel={clearedLevel}
+                      authenticated={authenticated}
+                      onStartLevel={startCampaignLevel}
+                    />
                   ) : (
                     <div className="space-y-4">
                       <div className="cw-panel-accent flex flex-wrap items-center justify-between gap-3 p-4">

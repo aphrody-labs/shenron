@@ -17,6 +17,7 @@ import { canSummonSpCard } from "@/lib/card-warriors/engine";
 import { localizeCardForDisplay } from "@/lib/card-warriors/translate-fr";
 import type {
   AdminCheatCommand,
+  ArenaBiomeId,
   BattleAction,
   BattlePlayerState,
   BattleState,
@@ -35,6 +36,8 @@ interface CwBattleArenaProps {
   readOnly?: boolean;
   isAdmin?: boolean;
   isTutorial?: boolean;
+  /** Dynamic board theme matched to the player's current map biome. */
+  arenaTheme?: ArenaBiomeId;
   /** Shows contextual beginner hints (early campaign levels) even outside the tutorial. */
   coachHints?: boolean;
   turnDeadlineAt?: string | null;
@@ -48,6 +51,8 @@ interface CwBattleArenaProps {
   onClaimTimeout?: () => void;
   onAdminCheat?: (cheat: AdminCheatCommand) => void;
   onAction: (action: BattleAction) => void;
+  onNextLevel?: () => void;
+  nextLevelLabel?: string;
   onExit?: () => void;
 }
 
@@ -179,6 +184,7 @@ export function CwBattleArena({
   readOnly = false,
   isAdmin = false,
   isTutorial = false,
+  arenaTheme = "kame_house",
   coachHints = false,
   turnDeadlineAt = null,
   serverNow = null,
@@ -191,6 +197,8 @@ export function CwBattleArena({
   onClaimTimeout,
   onAdminCheat,
   onAction,
+  onNextLevel,
+  nextLevelLabel,
   onExit,
 }: CwBattleArenaProps) {
   const t = useTranslations("cardWarriors");
@@ -895,6 +903,7 @@ export function CwBattleArena({
         >
           {/* MAIN SPLIT CRIMSON / COBALT TABLETOP ARENA */}
           <div
+            data-arena-theme={arenaTheme}
             className={`cw-board cw-board-desktop-fit cw-board-mobile-fit p-1.5 sm:p-3 ${
               boardShake ? "cw-board-shake" : ""
             }`}
@@ -1677,6 +1686,15 @@ export function CwBattleArena({
                             : t("hudWinHpZero")}
                   </p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    {battle.winner === viewerIndex && onNextLevel && (
+                      <button
+                        type="button"
+                        onClick={onNextLevel}
+                        className="cw-btn-lime px-5 py-2 text-xs"
+                      >
+                        {nextLevelLabel ?? t("btnNextLevel")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

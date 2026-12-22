@@ -523,6 +523,10 @@ export interface BattleState {
   equippedPerks?: [string | null, string | null];
   /** Remaining first-Guard HP bonus per seat (consumed when that player summons their first Guard). */
   firstGuardHpBonus?: [number, number];
+  /** Remaining first-unit ATK bonus per seat (consumed on first character summoned). */
+  firstUnitAtkBonus?: [number, number];
+  /** Remaining first-unit Shield perk flag per seat (consumed on first character summoned). */
+  firstUnitShield?: [boolean, boolean];
   events: BattleEvent[];
   nextEventSeq: number;
   nextInstanceSeq: number;
@@ -627,10 +631,21 @@ export interface LeaderboardEntry {
   ragequits: number;
 }
 
+export type ArenaBiomeId =
+  | "kame_house"
+  | "desert_wastes"
+  | "namek"
+  | "android_island"
+  | "cell_games"
+  | "sacred_kai"
+  | "snake_way"
+  | "tournament_power";
+
 export interface AiCampaignLevel {
   level: number;
   isTutorial: boolean;
   key: string;
+  biome: ArenaBiomeId;
   bossCardId: number;
   sleeve: string;
   startingHp: number;
@@ -654,6 +669,12 @@ export interface CwProfileSummary {
   zeniSource: "server" | "local";
   battleLevel: number;
   battleXp: number;
+  /** Official DBFR site/Discord profile card level (drives Leader bonus HP scaling). */
+  siteLevel?: number;
+  /** Official DBFR site/Discord profile card total XP. */
+  siteXp?: number;
+  /** Extra leader HP granted from `siteLevel` (+250 HP per level, max +25,000 HP). */
+  levelHpBonus?: number;
   rankPoints: number;
   leagueKey: PvpLeagueKey;
   wins: number;

@@ -17352,8 +17352,8 @@
     "btnClaimTimeoutWin": "Claim Win (AFK / Ragequit)",
     "hudWinTimeout": "Victory by 60s turn timer expiration.",
     "hudWinRagequit": "Victory by anti-ragequit protection (early abandon or disconnect).",
-    "campaignTitle": "AI Campaign — 8 Progressive Levels",
-    "campaignSubtitle": "Start with Master Roshi's guided tutorial then unlock iconic Dragon Ball Z bosses to earn Zeni.",
+    "campaignTitle": "AI Campaign — 100 Levels",
+    "campaignSubtitle": "Journey across the horizontal zig-zag map through 8 iconic Dragon Ball zones to earn Zeni and profile XP.",
     "campaignProgress": "Progress: {cleared} / {total}",
     "campaignTutorialBadge": "Level 1 · Tutorial",
     "campaignLevelBadge": "Level {level}",
@@ -17453,6 +17453,98 @@
       "lvl16_goku_legend": {
         "title": "Legendary Goku — Summit",
         "desc": "The final Snake Way challenge at 45,000 HP."
+      },
+      "roshi": {
+        "title": "Master Roshi",
+        "desc": "Guided tutorial: guaranteed win to master the basics."
+      },
+      "krillin": {
+        "title": "Krillin",
+        "desc": "Swift and clever Turtle School fighter."
+      },
+      "yamcha": {
+        "title": "Yamcha",
+        "desc": "Desert bandit unleashing Wolf Fang Fist."
+      },
+      "piccolo": {
+        "title": "Piccolo",
+        "desc": "Namekian tactician guarding his leader HP."
+      },
+      "raditz": {
+        "title": "Raditz",
+        "desc": "Saiyan vanguard striking fast and hard."
+      },
+      "nappa": {
+        "title": "Nappa",
+        "desc": "Brutal powerhouse applying steady pressure."
+      },
+      "vegeta": {
+        "title": "Vegeta",
+        "desc": "Saiyan Prince unleashing relentless offense."
+      },
+      "vegeta_elite": {
+        "title": "Elite Vegeta",
+        "desc": "Purple ki mastery and fierce strike combos."
+      },
+      "recoome": {
+        "title": "Recoome",
+        "desc": "Durable Ginyu Force brute hard to take down."
+      },
+      "ginyu": {
+        "title": "Captain Ginyu",
+        "desc": "Tactical Ginyu Force synergies on Namek."
+      },
+      "frieza_1": {
+        "title": "Frieza (1st Form)",
+        "desc": "The emperor schemes with ruthless strikes."
+      },
+      "frieza_2": {
+        "title": "Frieza (Final Form)",
+        "desc": "Unleashed imperial power and heavy removal."
+      },
+      "android18": {
+        "title": "Android 18",
+        "desc": "Infinite energy and relentless tempo."
+      },
+      "android17": {
+        "title": "Android 17",
+        "desc": "Precise control and favorable board trades."
+      },
+      "cell_1": {
+        "title": "Cell (Imperfect)",
+        "desc": "Cunning hunter steadily absorbing power."
+      },
+      "cell_2": {
+        "title": "Perfect Cell",
+        "desc": "Regeneration, thick Guards, and SP finishers."
+      },
+      "gohan_ssj": {
+        "title": "Super Saiyan Gohan",
+        "desc": "Explosive fury capable of flipping the board."
+      },
+      "goku_ssj": {
+        "title": "Super Saiyan Goku",
+        "desc": "Relentless ki waves and rapid SP chains."
+      },
+      "dabura": {
+        "title": "Dabura",
+        "desc": "Demon King wielding punishing control spells."
+      },
+      "babidi": {
+        "title": "Babidi",
+        "desc": "Sorcerer manipulating energy and shields."
+      },
+      "buu_innocent": {
+        "title": "Majin Buu",
+        "desc": "Monstrous stamina and constant regeneration."
+      },
+      "buu_evil": {
+        "title": "Super Buu",
+        "desc": "Raw fury and sweeping board destruction."
+      },
+      "goku_legend": {
+        "title": "Ultimate Goku (EoGT)",
+        "desc": "The supreme Level 100 boss with 60,000 HP."
       }
     },
     "pvpTabRooms": "Rooms & Duels",
@@ -18574,6 +18666,154 @@
       "ultra_symbols": {
         "title": "Ultra Instinct Harmony",
         "desc": "+1 symbol of every color and +1 starting Energy."
+      },
+      "campaign_bank_2": {
+        "title": "Warrior Reserve (+2 Bank)",
+        "desc": "Start the duel with 2 Bank energy."
+      },
+      "wins15_atk_1500": {
+        "title": "Early Assault (+1,500 ATK)",
+        "desc": "Your first summoned character gains +1,500 ATK."
+      },
+      "wins35_shield": {
+        "title": "Ki Barrier (Shield)",
+        "desc": "First character gains Shield plus +1,500 leader HP."
+      },
+      "veteran_hp_4000": {
+        "title": "Hardened Veteran (+4,000 HP)",
+        "desc": "Start with +4,000 leader HP and +1 Bank."
+      },
+      "train_easy_hp": {
+        "title": "Warm-Up (+1,000 HP)",
+        "desc": "Start the duel with +1,000 leader HP."
+      },
+      "train_med_atk": {
+        "title": "Sparring Strike (+500 ATK)",
+        "desc": "Your first summoned character gains +500 ATK."
+      },
+      "train_hard_sym_p": {
+        "title": "Purple Discipline (+1 Purple)",
+        "desc": "Start with +1 Purple symbol and +1,000 HP."
+      },
+      "train_hc_shield": {
+        "title": "Hardcore Guard (Shield)",
+        "desc": "First character gains Shield and +1 Bank."
+      },
+      "all_bosses_god": {
+        "title": "Boss Bane",
+        "desc": "+1 T1 energy, +4,000 HP, and first character Shield."
+      },
+      "level10_combo": {
+        "title": "Warrior Awakening",
+        "desc": "+3,000 leader HP and +2,000 ATK on first character."
+      },
+      "col25_hp": {
+        "title": "Novice Archivist (+1,200 HP)",
+        "desc": "Start the duel with +1,200 leader HP."
+      },
+      "col100_sym_b": {
+        "title": "Blue Resonance (+1 Blue)",
+        "desc": "Start with +1 Blue symbol and +1,500 HP."
+      },
+      "col150_bank_3": {
+        "title": "Capsule Vault (+3 Bank)",
+        "desc": "Start with +3 Bank and +1,000 leader HP."
+      },
+      "col250_draw_hp": {
+        "title": "Z Library (+1 card)",
+        "desc": "Draw +1 opening card and gain +2,500 leader HP."
+      },
+      "col400_pick_e": {
+        "title": "Tome Master",
+        "desc": "+1 T1 energy and 1 chosen card in opening hand."
+      },
+      "col508_apex": {
+        "title": "Apex Collection",
+        "desc": "Start with 3 energy, +3,000 HP, and +1 Bank."
+      },
+      "hoarder_guard": {
+        "title": "Stockpile Wall (+2,000 Guard HP)",
+        "desc": "Your first Guard unit gains +2,000 HP."
+      },
+      "rare25_atk": {
+        "title": "Rare Edge (+700 ATK)",
+        "desc": "Your first summoned character gains +700 ATK."
+      },
+      "sr15_sym_g": {
+        "title": "Green Essence (+1 Green)",
+        "desc": "Start with +1 Green symbol and +1 Bank."
+      },
+      "legend10_ult": {
+        "title": "Legendary Bastion (+8,000 HP)",
+        "desc": "Start with +8,000 leader HP and +2 Bank."
+      },
+      "sp5_sym_y": {
+        "title": "Yellow Spark (+1 Yellow)",
+        "desc": "Start with +1 Yellow symbol and +1,000 HP."
+      },
+      "packs10_hp": {
+        "title": "Pack Luck (+1,200 HP)",
+        "desc": "Start the duel with +1,200 leader HP."
+      },
+      "packs100_e_bank": {
+        "title": "Booster Surge (+1 Energy)",
+        "desc": "+1 T1 energy and +2 Bank right from start."
+      },
+      "shards500_atk": {
+        "title": "Forge Blade (+1,200 ATK)",
+        "desc": "First character gets +1,200 ATK and +500 HP."
+      },
+      "shards2500_guard": {
+        "title": "Forged Aegis (+3,500 Guard HP)",
+        "desc": "First Guard gets +3,500 HP and +2,000 leader HP."
+      },
+      "zeni100k_hp": {
+        "title": "Satan's Treasury (+2,500 HP)",
+        "desc": "Start with +2,500 leader HP and +1 Bank."
+      },
+      "zeni500k_king": {
+        "title": "Imperial Fortune",
+        "desc": "+1 T1 energy, +1 opening draw, and +3,000 HP."
+      },
+      "deck2_hp": {
+        "title": "Strategic Mind (+1,000 HP)",
+        "desc": "Start the duel with +1,000 leader HP."
+      },
+      "deck5_pick": {
+        "title": "Master Hand (Pick Card)",
+        "desc": "Guaranteed chosen card in opening hand and +1,500 HP."
+      },
+      "ability_arsenal_p": {
+        "title": "Versatile Arsenal",
+        "desc": "First unit +1,000 ATK and first Guard +1,500 HP."
+      },
+      "archivist_sym": {
+        "title": "Green/Yellow Harmony (+1/+1)",
+        "desc": "+1 Green, +1 Yellow, and +1 opening card."
+      },
+      "zfighter_hp": {
+        "title": "Z-Fighter Heart (+1,500 HP)",
+        "desc": "Start the duel with +1,500 leader HP."
+      },
+      "ssj_rank_atk": {
+        "title": "Super Saiyan Fury (+2,500 ATK)",
+        "desc": "First character gets +2,500 ATK and +1 Bank."
+      },
+      "ssj_god_e": {
+        "title": "Divine Aura (+1 Energy)",
+        "desc": "+1 T1 energy and Shield on your first character."
+      },
+      "fairplay_hp": {
+        "title": "Martial Honor (+2,800 HP)",
+        "desc": "Start the duel with +2,800 leader HP."
+      },
+      "saiyan_sym": {
+        "title": "Saiyan Blood (Blue/Yellow)",
+        "desc": "Start with +1 Blue and +1 Yellow symbol."
+      },
+      "evil_sym": {
+        "title": "Evil Empire (Purple/Green)",
+        "desc": "Start with +1 Purple and +1 Green symbol."
       }
     },
     "playerModal": {
@@ -18608,6 +18848,24 @@
       "errInvalidDelta": "Enter a non-zero quantity.",
       "errAction": "Admin action failed",
       "ownedCardPill": "#{id} {name} ×{qty}"
-    }
+    },
+    "biomes": {
+      "kame_house": "Kame House",
+      "desert_wastes": "Desert Wastes",
+      "namek": "Planet Namek",
+      "android_island": "Android Island",
+      "cell_games": "Cell Games Arena",
+      "sacred_kai": "Sacred World of the Kai",
+      "snake_way": "Snake Way",
+      "tournament_power": "Cosmic Summit"
+    },
+    "btnNextLevel": "Next Level",
+    "btnNextLevelNum": "Level {level}",
+    "btnGoCurrentLevel": "Current Level",
+    "mapZoneRange": "{from}-{to}",
+    "mapThemeBadge": "Arena: {theme}",
+    "mapLevelTitle": "Lv. {level} — {boss}",
+    "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} HP",
+    "profileLevelHpBadge": "Profile Card Lv. {level} → +{hp} Leader HP"
   }
 }

@@ -17352,8 +17352,8 @@
     "btnClaimTimeoutWin": "不戦勝を確定 (放置/切断)",
     "hudWinTimeout": "60秒タイムアウトにより勝利。",
     "hudWinRagequit": "切断・早期放棄ペナルティにより勝利。",
-    "campaignTitle": "AIキャンペーン — 全8レベル",
-    "campaignSubtitle": "レベル1の亀仙人チュートリアルから始め、歴代ボスを倒してゼニーを獲得しよう。",
+    "campaignTitle": "AIキャンペーン — 全100ステージ",
+    "campaignSubtitle": "ドラゴンボールの8つの名所をめぐる横スクロールのジグザグマップを攻略し、ゼニーとプロフィールXPを獲得しよう。",
     "campaignProgress": "クリア済み：{cleared} / {total}",
     "campaignTutorialBadge": "Lv.1 · チュートリアル",
     "campaignLevelBadge": "レベル {level}",
@@ -17453,6 +17453,98 @@
       "lvl16_goku_legend": {
         "title": "伝説の悟空 — 蛇の道の頂",
         "desc": "HP 45,000の最終試練。"
+      },
+      "roshi": {
+        "title": "亀仙人",
+        "desc": "ガイド付きチュートリアル：基本を学んで必ず勝利できます。"
+      },
+      "krillin": {
+        "title": "クリリン",
+        "desc": "素早く器用な亀仙流の弟子。"
+      },
+      "yamcha": {
+        "title": "ヤムチャ",
+        "desc": "狼牙風風拳を操る砂漠の使い手。"
+      },
+      "piccolo": {
+        "title": "ピッコロ",
+        "desc": "堅固な守りで戦うナメック星の軍師。"
+      },
+      "raditz": {
+        "title": "ラディッツ",
+        "desc": "猛スピードで攻め込むサイヤ人の先兵。"
+      },
+      "nappa": {
+        "title": "ナッパ",
+        "desc": "圧倒的な剛力で押し切る戦士。"
+      },
+      "vegeta": {
+        "title": "ベジータ",
+        "desc": "容赦ない猛攻を仕掛けるサイヤ人の王子。"
+      },
+      "vegeta_elite": {
+        "title": "エリート・ベジータ",
+        "desc": "紫の気と連撃で圧倒する強敵。"
+      },
+      "recoome": {
+        "title": "リクーム",
+        "desc": "打たれ強いギニュー特戦隊の怪力戦士。"
+      },
+      "ginyu": {
+        "title": "ギニュー隊長",
+        "desc": "特戦隊の連携で戦場を制圧する隊長。"
+      },
+      "frieza_1": {
+        "title": "フリーザ（第一形態）",
+        "desc": "冷酷な戦術で相手を追い詰める帝王。"
+      },
+      "frieza_2": {
+        "title": "フリーザ（最終形態）",
+        "desc": "圧倒的破壊力を持つ銀河の帝王。"
+      },
+      "android18": {
+        "title": "人造人間18号",
+        "desc": "尽きぬエネルギーで攻め続ける戦士。"
+      },
+      "android17": {
+        "title": "人造人間17号",
+        "desc": "冷静な判断で有利な盤面を作る。"
+      },
+      "cell_1": {
+        "title": "セル（第一形態）",
+        "desc": "力を蓄えながら獲物を狙う怪物。"
+      },
+      "cell_2": {
+        "title": "完全体セル",
+        "desc": "再生能力と高耐久ガードを誇る強敵。"
+      },
+      "gohan_ssj": {
+        "title": "超サイヤ人悟飯",
+        "desc": "怒りで一気に戦況を覆す潜在能力。"
+      },
+      "goku_ssj": {
+        "title": "超サイヤ人悟空",
+        "desc": "連撃とSP召喚で攻め立てる伝説の戦士。"
+      },
+      "dabura": {
+        "title": "ダーブラ",
+        "desc": "暗黒魔界の王が繰り出す厄介な戦術。"
+      },
+      "babidi": {
+        "title": "バビディ",
+        "desc": "魔術で戦場をかき乱す邪悪な魔導士。"
+      },
+      "buu_innocent": {
+        "title": "魔人ブウ（善）",
+        "desc": "途方もない耐久力と再生能力を持つ魔人。"
+      },
+      "buu_evil": {
+        "title": "魔人ブウ（悪）",
+        "desc": "容赦なき全体破壊を繰り出す恐怖の存在。"
+      },
+      "goku_legend": {
+        "title": "究極の孫悟空（EoGT）",
+        "desc": "HP60,000を誇るレベル100の最終試練。"
       }
     },
     "pvpTabRooms": "ルーム＆対戦",
@@ -18574,6 +18666,154 @@
       "ultra_symbols": {
         "title": "身勝手の調和",
         "desc": "全4色シンボル+1、開始エナジー+1。"
+      },
+      "campaign_bank_2": {
+        "title": "戦士の蓄え（バンク+2）",
+        "desc": "バンクエネルギー2でデュエルを開始。"
+      },
+      "wins15_atk_1500": {
+        "title": "先制猛攻（ATK+1500）",
+        "desc": "最初に召喚したキャラのATKが+1500。"
+      },
+      "wins35_shield": {
+        "title": "気の障壁（シールド）",
+        "desc": "最初のキャラに無効化シールド付与＋リーダーHP+1500。"
+      },
+      "veteran_hp_4000": {
+        "title": "歴戦の古豪（HP+4000）",
+        "desc": "リーダーHP+4000とバンク+1で開始。"
+      },
+      "train_easy_hp": {
+        "title": "準備運動（HP+1000）",
+        "desc": "リーダーHP+1000でデュエルを開始。"
+      },
+      "train_med_atk": {
+        "title": "組手の打撃（ATK+500）",
+        "desc": "最初に召喚したキャラのATKが+500。"
+      },
+      "train_hard_sym_p": {
+        "title": "紫の鍛錬（紫+1）",
+        "desc": "紫シンボル+1とHP+1000で開始。"
+      },
+      "train_hc_shield": {
+        "title": "ハードコア防御（シールド）",
+        "desc": "最初のキャラにシールド付与＋バンク+1。"
+      },
+      "all_bosses_god": {
+        "title": "ボス殺しの覇気",
+        "desc": "1ターン目エネルギー+1、HP+4000、初回シールド。"
+      },
+      "level10_combo": {
+        "title": "戦士の覚醒",
+        "desc": "リーダーHP+3000、最初のキャラATK+2000。"
+      },
+      "col25_hp": {
+        "title": "見習い収集家（HP+1200）",
+        "desc": "リーダーHP+1200で開始。"
+      },
+      "col100_sym_b": {
+        "title": "青の共鳴（青+1）",
+        "desc": "青シンボル+1とHP+1500で開始。"
+      },
+      "col150_bank_3": {
+        "title": "カプセル金庫（バンク+3）",
+        "desc": "バンク+3とHP+1000で開始。"
+      },
+      "col250_draw_hp": {
+        "title": "Z書庫（手札+1）",
+        "desc": "初期ドロー+1、リーダーHP+2500。"
+      },
+      "col400_pick_e": {
+        "title": "図鑑の覇者",
+        "desc": "1ターン目エネルギー+1＋指定カード1枚を初期手札に。"
+      },
+      "col508_apex": {
+        "title": "完全制覇の加護",
+        "desc": "エネルギー3、HP+3000、バンク+1で開始。"
+      },
+      "hoarder_guard": {
+        "title": "備蓄の壁（ガードHP+2000）",
+        "desc": "最初のガード持ちキャラのHPが+2000。"
+      },
+      "rare25_atk": {
+        "title": "レアの閃き（ATK+700）",
+        "desc": "最初に召喚したキャラのATKが+700。"
+      },
+      "sr15_sym_g": {
+        "title": "緑の精髄（緑+1）",
+        "desc": "緑シンボル+1とバンク+1で開始。"
+      },
+      "legend10_ult": {
+        "title": "伝説の城塞（HP+8000）",
+        "desc": "リーダーHP+8000とバンク+2で開始。"
+      },
+      "sp5_sym_y": {
+        "title": "黄の閃光（黄+1）",
+        "desc": "黄シンボル+1とHP+1000で開始。"
+      },
+      "packs10_hp": {
+        "title": "開封の幸運（HP+1200）",
+        "desc": "リーダーHP+1200で開始。"
+      },
+      "packs100_e_bank": {
+        "title": "パックの奔流（エネルギー+1）",
+        "desc": "1ターン目エネルギー+1、バンク+2。"
+      },
+      "shards500_atk": {
+        "title": "鍛造の刃（ATK+1200）",
+        "desc": "最初のキャラATK+1200、リーダーHP+500。"
+      },
+      "shards2500_guard": {
+        "title": "錬成の大盾（ガードHP+3500）",
+        "desc": "最初のガードHP+3500、リーダーHP+2000。"
+      },
+      "zeni100k_hp": {
+        "title": "サタンの財宝（HP+2500）",
+        "desc": "リーダーHP+2500、バンク+1で開始。"
+      },
+      "zeni500k_king": {
+        "title": "帝王の富",
+        "desc": "エネルギー+1、初期ドロー+1、HP+3000。"
+      },
+      "deck2_hp": {
+        "title": "策士の精神（HP+1000）",
+        "desc": "リーダーHP+1000で開始。"
+      },
+      "deck5_pick": {
+        "title": "王者の手札（指定カード）",
+        "desc": "指定カード1枚を初期手札に＋HP+1500。"
+      },
+      "ability_arsenal_p": {
+        "title": "万能兵装",
+        "desc": "初回召喚ATK+1000、初回ガードHP+1500。"
+      },
+      "archivist_sym": {
+        "title": "緑黄の調和（各+1）",
+        "desc": "緑+1・黄+1・初期ドロー+1で開始。"
+      },
+      "zfighter_hp": {
+        "title": "Z戦士の誇り（HP+1500）",
+        "desc": "リーダーHP+1500で開始。"
+      },
+      "ssj_rank_atk": {
+        "title": "超サイヤ人の怒り（ATK+2500）",
+        "desc": "最初のキャラATK+2500、バンク+1。"
+      },
+      "ssj_god_e": {
+        "title": "神のオーラ（エネルギー+1）",
+        "desc": "1ターン目エネルギー+1、初回シールド。"
+      },
+      "fairplay_hp": {
+        "title": "武道家の誉れ（HP+2800）",
+        "desc": "リーダーHP+2800で開始。"
+      },
+      "saiyan_sym": {
+        "title": "サイヤの血統（青・黄）",
+        "desc": "青シンボル+1・黄シンボル+1で開始。"
+      },
+      "evil_sym": {
+        "title": "悪の帝国（紫・緑）",
+        "desc": "紫シンボル+1・緑シンボル+1で開始。"
       }
     },
     "playerModal": {
@@ -18608,6 +18848,24 @@
       "errInvalidDelta": "0以外の数値を入力してください。",
       "errAction": "管理操作に失敗しました",
       "ownedCardPill": "#{id} {name} ×{qty}"
-    }
+    },
+    "biomes": {
+      "kame_house": "カメハウス",
+      "desert_wastes": "荒野・砂漠",
+      "namek": "ナメック星",
+      "android_island": "人造人間の島",
+      "cell_games": "セルゲーム会場",
+      "sacred_kai": "界王神界",
+      "snake_way": "蛇の道",
+      "tournament_power": "力の大会・頂点"
+    },
+    "btnNextLevel": "次のステージへ",
+    "btnNextLevelNum": "ステージ {level}",
+    "btnGoCurrentLevel": "現在のステージ",
+    "mapZoneRange": "{from}-{to}",
+    "mapThemeBadge": "盤面：{theme}",
+    "mapLevelTitle": "Lv.{level} — {boss}",
+    "mapRewardsLine": "+{zeni} Z · +{xp} XP · {hp} HP",
+    "profileLevelHpBadge": "プロフィールLv.{level} → リーダーHP +{hp}"
   }
 }

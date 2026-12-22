@@ -229,6 +229,8 @@ export function createBattleState(params: {
   startingHp?: number;
   p0StartingHp?: number;
   p1StartingHp?: number;
+  p0LevelHpBonus?: number;
+  p1LevelHpBonus?: number;
   p0BonusEnergy?: number;
   p1BonusEnergy?: number;
   roomRules?: {
@@ -270,6 +272,8 @@ export function createBattleState(params: {
     roomRules: params.roomRules,
     equippedPerks: [null, null],
     firstGuardHpBonus: [0, 0],
+    firstUnitAtkBonus: [0, 0],
+    firstUnitShield: [false, false],
     players: [
       createPlayer({
         ...params.p0,
@@ -290,6 +294,25 @@ export function createBattleState(params: {
   };
 
   if (!params.roomRules?.banPerks) {
+    for (const [seat, levelHpRaw] of [
+      [0, params.p0LevelHpBonus ?? 0],
+      [1, params.p1LevelHpBonus ?? 0],
+    ] as const) {
+      const levelBonus = Math.max(0, Math.min(25_000, Math.trunc(Number(levelHpRaw) || 0)));
+      if (levelBonus > 0) {
+        const pl = state.players[seat];
+        pl.maxHp += levelBonus;
+        pl.hp += levelBonus;
+        pushEvent(state, {
+          kind: "effect",
+          vfx: "buff_power",
+          actor: seat,
+          amount: levelBonus,
+          summary: `Profile Level Bonus: +${levelBonus} Leader HP`,
+        });
+      }
+    }
+
     for (const [seat, perkInput] of [
       [0, params.p0Perk],
       [1, params.p1Perk],
@@ -319,6 +342,12 @@ export function createBattleState(params: {
       }
       if (perk.firstGuardHpBonus) {
         state.firstGuardHpBonus![seat] = perk.firstGuardHpBonus;
+      }
+      if (perk.firstUnitAtkBonus) {
+        state.firstUnitAtkBonus![seat] = perk.firstUnitAtkBonus;
+      }
+      if (perk.firstUnitShield) {
+        state.firstUnitShield![seat] = true;
       }
       if (perk.requiresChosenCard && perkInput?.perkCardId) {
         const wantId = perkInput.perkCardId;
@@ -487,8 +516,17 @@ function spawnUnit(
   const slotIndex = resolveAvailableSlot(p.field, requestedSlot);
   if (slotIndex === null) return null;
   const abilities = [...card.abilities];
-  const atk = Math.max(0, card.attack ?? 1000);
+  let atk = Math.max(0, card.attack ?? 1000);
   let hp = Math.max(1000, card.hp ?? 1000);
+  let shieldActive = abilities.includes("Negate Damage");
+  if ((state.firstUnitAtkBonus?.[playerIdx] ?? 0) > 0) {
+    atk += state.firstUnitAtkBonus![playerIdx]!;
+    state.firstUnitAtkBonus![playerIdx] = 0;
+  }
+  if (state.firstUnitShield?.[playerIdx]) {
+    shieldActive = true;
+    state.firstUnitShield![playerIdx] = false;
+  }
   if (abilities.includes("Guard") && (state.firstGuardHpBonus?.[playerIdx] ?? 0) > 0) {
     hp += state.firstGuardHpBonus![playerIdx]!;
     state.firstGuardHpBonus![playerIdx] = 0;
@@ -508,7 +546,7 @@ function spawnUnit(
     abilities,
     canAttack: swift,
     attacksRemaining: abilities.includes("Rush") ? 2 : 1,
-    shieldActive: abilities.includes("Negate Damage"),
+    shieldActive,
     cannotAttackTurns: 0,
     cannotAttackLeaderTurns: 0,
     summonedTurn: state.turn,

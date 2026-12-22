@@ -1167,6 +1167,7 @@ export function CwPvpLobbyAndMatch({
                 viewerIndex={viewerIdx}
                 readOnly={!isHost && !isGuest}
                 isAdmin={isAdmin}
+                arenaTheme="tournament_power"
                 busy={busy}
                 turnDeadlineAt={room.turnDeadlineAt}
                 serverNow={room.serverNow}

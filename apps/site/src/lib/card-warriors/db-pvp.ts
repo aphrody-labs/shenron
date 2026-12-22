@@ -3,7 +3,12 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { CARD_BY_ID, deckHasExclusiveCards, validateDeck } from "./catalog";
-import { computePvpPointDeltas, getCampaignLevel, getTrainingTier } from "./campaign";
+import {
+  computeProfileLevelLeaderHpBonus,
+  computePvpPointDeltas,
+  getCampaignLevel,
+  getTrainingTier,
+} from "./campaign";
 import { syncCustomCardsIntoCatalog } from "./db-extras";
 import { getGameSettings } from "./db-settings";
 import { applyBattleAction, createBattleState } from "./engine";
@@ -19,12 +24,14 @@ import {
   viewerIndexFor,
 } from "./pvp-guard";
 import {
+  awardMemberSiteXp,
   creditMemberZeni,
   debitMemberZeni,
   ensureCardWarriorsSchema,
   ensureMemberProfile,
   getMemberDecks,
   getMemberInventory,
+  getMemberSiteLevel,
   lockUserCards,
   num,
   parseJson,
@@ -828,9 +835,14 @@ async function launchPvpMatch(
     lockedGuestCards.push(cid);
   }
 
+  const hostSiteLevel = await getMemberSiteLevel(hostDiscord);
+  const guestSiteLevel = await getMemberSiteLevel(guestDiscord);
+
   const battle = createBattleState({
     id: room.code,
     startingHp: wager.startingHp,
+    p0LevelHpBonus: computeProfileLevelLeaderHpBonus(hostSiteLevel.level),
+    p1LevelHpBonus: computeProfileLevelLeaderHpBonus(guestSiteLevel.level),
     p0BonusEnergy: bonusEnergyStart,
     p1BonusEnergy: bonusEnergyStart,
     roomRules: {
@@ -897,6 +909,7 @@ async function settleFinishedPvpMatch(params: {
   const wager = parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined));
 
   const winnerDiscord = await resolveDiscordIdForUser(winnerId);
+  const loserDiscord = await resolveDiscordIdForUser(loserId);
   const settings = await getGameSettings();
   const baseVictoryZeni = settings.economy.pvpWinZeni;
   const totalZeniAward = baseVictoryZeni + wager.zeniAmount * 2;
@@ -1012,6 +1025,12 @@ async function settleFinishedPvpMatch(params: {
         ? `Victoire de ${winnerName} (+${winnerGain} pts) ! Le vainqueur peut choisir sa carte trophée.`
         : `Victoire de ${winnerName} (+${winnerGain} pts / -${loserLoss} pts, +${totalZeniAward} Zénis).`;
   await addSystemMessage(clean, summary);
+
+  // Award real official Profile Card XP (bot.users) for completed PvP duels
+  await awardMemberSiteXp(winnerDiscord, isCasual ? 90 : 150, `pvp-win:${clean}`);
+  if (!isRagequit) {
+    await awardMemberSiteXp(loserDiscord, isCasual ? 30 : 45, `pvp-loss:${clean}`);
+  }
 }
 
 export async function performPvpBattleAction(params: {
@@ -1406,6 +1425,9 @@ export async function recordSoloMatchResult(params: {
     zeniReward,
     reasonTag,
   );
+  if (!dailyCapReached && xpReward > 0) {
+    await awardMemberSiteXp(params.actor.discordId, xpReward, reasonTag);
+  }
 
   const nextCleared =
     !isTraining && params.won && lvl
@@ -1416,8 +1438,11 @@ export async function recordSoloMatchResult(params: {
   if (params.won) {
     if (tier) {
       bossSet.add(tier.id);
-    } else if (lvl && lvl.level === 8) {
+    } else if (lvl && lvl.level >= 78) {
       bossSet.add("majin_buu");
+    }
+    if (lvl && lvl.level >= 100) {
+      bossSet.add("goku_eogt");
     }
   }
   const defeatedBosses = [...bossSet];

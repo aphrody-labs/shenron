@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import "server-only";
 import { sql } from "drizzle-orm";
+import { DEFAULT_LEVEL_THRESHOLDS, calculateLevelForXP } from "@aphrody/shenron-config/xp";
 import { db } from "@/lib/db";
 import { ensureBotUserRow, notifyBotProfileSync } from "@/lib/profile-card-studio-db";
 import type { CurrentUser } from "@/lib/current-user-cache";
@@ -12,7 +13,7 @@ import {
   MAIN_DECK_SIZE,
   validateDeck,
 } from "./catalog";
-import { computeLeague } from "./campaign";
+import { computeLeague, computeProfileLevelLeaderHpBonus } from "./campaign";
 import { getUnlockedPerkIds, sanitizeDeckPerkSelection } from "./perks";
 import {
   computeAllPackQuotes,
@@ -551,6 +552,73 @@ export async function resolveDiscordIdForUser(userId: string): Promise<string | 
   return rowsOf<{ discord_id: string | null }>(res)[0]?.discord_id ?? null;
 }
 
+/** Reads the member's official Profile Card level and XP from `bot.users`. */
+export async function getMemberSiteLevel(
+  discordId: string | null,
+): Promise<{ level: number; xp: number }> {
+  if (!discordId) return { level: 0, xp: 0 };
+  try {
+    await ensureBotUserRow(discordId);
+    const res = await db.execute(sql`
+      SELECT xp, last_level_reached
+      FROM bot.users
+      WHERE id = ${discordId}
+      LIMIT 1
+    `);
+    const row = rowsOf<{ xp: number | string | null; last_level_reached: number | string | null }>(
+      res,
+    )[0];
+    if (!row) return { level: 0, xp: 0 };
+    const xp = Math.max(0, num(row.xp, 0));
+    const storedLevel = Math.max(0, num(row.last_level_reached, 0));
+    const level =
+      xp <= 0 ? 0 : Math.max(calculateLevelForXP(xp, DEFAULT_LEVEL_THRESHOLDS), storedLevel);
+    return { level, xp };
+  } catch {
+    return { level: 0, xp: 0 };
+  }
+}
+
+/**
+ * Atomically awards real server/profile-card XP to `bot.users` and updates
+ * `last_level_reached` so winning Card Warriors battles levels up the member's Profile Card.
+ */
+export async function awardMemberSiteXp(
+  discordId: string | null,
+  xpAmount: number,
+  reason: string,
+): Promise<void> {
+  const safe = Math.max(0, Math.min(2000, Math.trunc(xpAmount)));
+  if (!discordId || safe <= 0) return;
+  try {
+    await ensureBotUserRow(discordId);
+    const curRes = await db.execute(sql`
+      UPDATE bot.users
+      SET xp = COALESCE(xp, 0) + ${safe},
+          updated_at = GREATEST(COALESCE(updated_at, 0) + 1, FLOOR(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint)
+      WHERE id = ${discordId}
+      RETURNING xp, last_level_reached
+    `);
+    const row = rowsOf<{ xp: number | string | null; last_level_reached: number | string | null }>(
+      curRes,
+    )[0];
+    if (row) {
+      const nextXp = Math.max(0, num(row.xp, 0));
+      const nextLevel = calculateLevelForXP(nextXp, DEFAULT_LEVEL_THRESHOLDS);
+      if (nextLevel > num(row.last_level_reached, 0)) {
+        await db.execute(sql`
+          UPDATE bot.users
+          SET last_level_reached = GREATEST(COALESCE(last_level_reached, 0), ${nextLevel})
+          WHERE id = ${discordId}
+        `);
+      }
+    }
+    await notifyBotProfileSync(discordId, `cw-xp:${reason}`).catch(() => {});
+  } catch {
+    // Graceful no-op when bot.users is unavailable in isolated test DBs
+  }
+}
+
 export async function addCardToInventory(
   userId: string,
   cardId: number,
@@ -866,6 +934,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   `);
   const invStats = rowsOf<{ unique_cards: number; total_cards: number }>(invStatsRes)[0];
   const wallet = await getMemberZeni(actor.userId, actor.discordId);
+  const siteProg = await getMemberSiteLevel(actor.discordId);
 
   const rankPoints = num(prof?.rank_points, 1000);
   return {
@@ -877,6 +946,9 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     zeniSource: wallet.source,
     battleLevel: num(prof?.battle_level, 1),
     battleXp: num(prof?.battle_xp, 0),
+    siteLevel: siteProg.level,
+    siteXp: siteProg.xp,
+    levelHpBonus: computeProfileLevelLeaderHpBonus(siteProg.level),
     rankPoints,
     leagueKey: computeLeague(rankPoints),
     wins: num(prof?.wins, 0),
