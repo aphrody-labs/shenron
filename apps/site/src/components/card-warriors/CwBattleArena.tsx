@@ -338,9 +338,9 @@ export function CwBattleArena({
         </div>
 
         {/* BOTTOM HUD — Symbols + Energy Wheel + Energy Bank | Player HP & Hand | SP Deck + Deck + Graveyard */}
-        <div className="mt-3 grid grid-cols-1 items-end gap-3 lg:grid-cols-[190px_1fr_256px]">
+        <div className="mt-3 grid grid-cols-1 items-end gap-3 lg:grid-cols-[178px_minmax(0,1fr)_224px]">
           {/* Left: 4 Official Card Warriors Symbol Icons + Energy Bank + Golden Energy Wheel */}
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <div className="grid grid-cols-2 gap-1.5">
               {SYMBOLS.map((symKey) => {
                 const sm = symbolMeta(symKey);
@@ -395,7 +395,7 @@ export function CwBattleArena({
           </div>
 
           {/* Center: Player HP Bar + Fanned Hand */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex min-w-0 flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <div className="cw-hp-hex px-6 py-1 text-base">{me.hp}</div>
               <span className="text-xs font-black uppercase tracking-wide text-white">
@@ -403,7 +403,7 @@ export function CwBattleArena({
               </span>
             </div>
 
-            <div className="flex max-w-full items-end justify-center gap-1.5 overflow-x-auto px-2 pb-1 pt-3">
+            <div className="flex w-full max-w-full items-end justify-start gap-1.5 overflow-x-auto px-2 pb-1 pt-3 sm:justify-center">
               {me.hand.map((cardId, idx) => {
                 const card = CARD_BY_ID.get(cardId);
                 if (!card) return null;
@@ -436,8 +436,8 @@ export function CwBattleArena({
           </div>
 
           {/* Right: SP Deck Fan + Main Deck + Graveyard + Utility Buttons */}
-          <div className="flex flex-col items-end gap-2">
-            <div className="flex w-full items-center justify-end gap-1.5 overflow-x-auto">
+          <div className="flex min-w-0 flex-col items-end gap-2">
+            <div className="flex w-full items-center justify-end gap-1 overflow-x-auto pb-0.5">
               {me.spDeck.map((spId, idx) => {
                 const spCard = CARD_BY_ID.get(spId);
                 if (!spCard) return null;
