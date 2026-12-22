@@ -749,7 +749,7 @@ export function CwBattleArena({
               <BoardProfileCardPreview player={me} onZoom={setZoomProfileCard} />
             </div>
 
-            <div className="flex w-full max-w-full items-end justify-start gap-1.5 overflow-x-auto px-2 pb-1 pt-3 sm:justify-center">
+            <div className="flex w-full max-w-full items-end justify-start gap-2 overflow-x-auto px-2 pb-1 pt-3 sm:justify-center">
               {me.hand.map((cardId, idx) => {
                 const card = CARD_BY_ID.get(cardId);
                 if (!card) return null;
@@ -769,7 +769,7 @@ export function CwBattleArena({
                       setDragPayload(null);
                       setOverTarget(null);
                     }}
-                    className="shrink-0"
+                    className="w-[96px] shrink-0"
                   >
                     <CwCardVisual
                       card={card}
@@ -835,7 +835,7 @@ export function CwBattleArena({
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-2 lg:justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-end">
               <div className="flex items-center gap-2">
                 <div className="relative h-12 w-9 overflow-hidden rounded border border-amber-300/70 bg-slate-950 shadow sm:h-14 sm:w-10">
                   <img src={sleeveUrl(me.sleeve)} alt="" className="h-full w-full object-cover" />

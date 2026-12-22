@@ -22,10 +22,10 @@ interface CwCardVisualProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<CwCardVisualProps["size"]>, string> = {
-  xs: "w-[54px]",
-  sm: "w-[96px]",
-  md: "w-[132px]",
-  lg: "w-[196px]",
+  xs: "cw-card-xs w-[54px]",
+  sm: "cw-card-sm w-[96px]",
+  md: "cw-card-md w-[132px]",
+  lg: "cw-card-lg w-[196px]",
 };
 
 export function CwCardVisual({

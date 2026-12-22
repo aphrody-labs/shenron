@@ -254,6 +254,7 @@
 .cw-card {
   position: relative;
   aspect-ratio: 5 / 7;
+  flex-shrink: 0;
   border-radius: 0.55rem;
   border: 2px solid #0c0c12;
   background: #141926;
@@ -262,6 +263,30 @@
   transition:
     transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 180ms ease;
+}
+
+.cw-card-xs {
+  width: 54px;
+  min-width: 54px;
+  max-width: 54px;
+}
+
+.cw-card-sm {
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
+}
+
+.cw-card-md {
+  width: 132px;
+  min-width: 132px;
+  max-width: 132px;
+}
+
+.cw-card-lg {
+  width: 196px;
+  min-width: 196px;
+  max-width: 196px;
 }
 
 .cw-card-r1 {
