@@ -98,6 +98,7 @@ export type CardGridLabels = {
   edition: string;
   estimate: string;
   rotateCard: string;
+  editCardButton: string;
 };
 
 function CardThumbnailArtwork({
@@ -244,6 +245,7 @@ function CardCatalogTile({
   index,
   status,
   forceShowBack,
+  isAdmin,
   onCycleStatus,
   onOpenQuickView,
   labels,
@@ -252,6 +254,7 @@ function CardCatalogTile({
   index: number;
   status: CardCollectionStatus | undefined;
   forceShowBack?: boolean;
+  isAdmin?: boolean;
   onCycleStatus: (id: string) => void;
   onOpenQuickView: (index: number) => void;
   labels: CardGridLabels;
@@ -410,6 +413,20 @@ function CardCatalogTile({
           +
         </button>
 
+        {/* Admin inline edit shortcut */}
+        {isAdmin && (
+          <Link
+            href={`/wiki/cards/${encodeURIComponent(item.slug)}?edit=1`}
+            prefetch={false}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`${labels.editCardButton} — ${item.displayName}`}
+            title={labels.editCardButton}
+            className="absolute top-14 right-1.5 z-20 grid h-5 w-5 place-items-center rounded-md border border-amber-400/70 bg-amber-500/90 text-[10px] font-black text-slate-950 opacity-0 transition-all duration-200 hover:scale-110 group-hover:opacity-100 focus-visible:opacity-100"
+          >
+            ✎
+          </Link>
+        )}
+
         {/* Recto/Verso instant flip toggle when back artwork is archived */}
         {hasBack && (
           <button
@@ -440,6 +457,7 @@ function CardQuickViewModal({
   items,
   activeIndex,
   collection,
+  isAdmin,
   onCycleStatus,
   onNavigate,
   onClose,
@@ -448,6 +466,7 @@ function CardQuickViewModal({
   items: CardGridItem[];
   activeIndex: number;
   collection: CardCollectionMap;
+  isAdmin: boolean;
   onCycleStatus: (id: string) => void;
   onNavigate: (nextIndex: number) => void;
   onClose: () => void;
@@ -643,13 +662,24 @@ function CardQuickViewModal({
                 →
               </button>
             </div>
-            <Link
-              href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
-              prefetch={false}
-              className="rounded-lg bg-gradient-to-r from-orange-500 to-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110"
-            >
-              {labels.openFullSheet} →
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <Link
+                  href={`/wiki/cards/${encodeURIComponent(item.slug)}?edit=1`}
+                  prefetch={false}
+                  className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                >
+                  ✎ {labels.editCardButton}
+                </Link>
+              )}
+              <Link
+                href={`/wiki/cards/${encodeURIComponent(item.slug)}`}
+                prefetch={false}
+                className="rounded-lg bg-gradient-to-r from-orange-500 to-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:brightness-110"
+              >
+                {labels.openFullSheet} →
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -664,6 +694,7 @@ function AlbumLeaf({
   side,
   collection,
   forceShowBack,
+  isAdmin,
   onCycleStatus,
   onOpenQuickView,
   labels,
@@ -674,6 +705,7 @@ function AlbumLeaf({
   side: "left" | "right";
   collection: CardCollectionMap;
   forceShowBack?: boolean;
+  isAdmin?: boolean;
   onCycleStatus: (id: string) => void;
   onOpenQuickView: (index: number) => void;
   labels: CardGridLabels;
@@ -707,6 +739,7 @@ function AlbumLeaf({
             index={startGlobalIndex + idx}
             status={collection[item.id]}
             forceShowBack={forceShowBack}
+            isAdmin={isAdmin}
             onCycleStatus={onCycleStatus}
             onOpenQuickView={onOpenQuickView}
             labels={labels}
@@ -1053,6 +1086,7 @@ export function CardCatalogGridClient({
   const [viewMode, setViewMode] = useState<"book" | "grid" | "table">("book");
   const [collectionFilter, setCollectionFilter] = useState<"all" | CardCollectionStatus>("all");
   const [collection, setCollection] = useState<CardCollectionMap>({});
+  const [isAdmin, setIsAdmin] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [copiedDiscord, setCopiedDiscord] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState<number | null>(null);
@@ -1092,6 +1126,16 @@ export function CardCatalogGridClient({
     } catch {
       // Ignore storage access errors.
     }
+    let active = true;
+    fetch("/api/me", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { isAdmin?: boolean } | null) => {
+        if (active && data?.isAdmin) setIsAdmin(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSetViewMode = useCallback((nextMode: "book" | "grid" | "table") => {
@@ -1806,6 +1850,7 @@ export function CardCatalogGridClient({
                 side="left"
                 collection={collection}
                 forceShowBack={spreadFlipped}
+                isAdmin={isAdmin}
                 onCycleStatus={handleCycleStatus}
                 onOpenQuickView={setQuickViewIndex}
                 labels={labels}
@@ -1831,6 +1876,7 @@ export function CardCatalogGridClient({
                 side="right"
                 collection={collection}
                 forceShowBack={spreadFlipped}
+                isAdmin={isAdmin}
                 onCycleStatus={handleCycleStatus}
                 onOpenQuickView={setQuickViewIndex}
                 labels={labels}
@@ -1874,6 +1920,7 @@ export function CardCatalogGridClient({
               item={item}
               index={index}
               status={collection[item.id]}
+              isAdmin={isAdmin}
               onCycleStatus={handleCycleStatus}
               onOpenQuickView={setQuickViewIndex}
               labels={labels}
@@ -1968,6 +2015,17 @@ export function CardCatalogGridClient({
                     </td>
                     <td className="px-3 py-2 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        {isAdmin && (
+                          <Link
+                            href={`/wiki/cards/${encodeURIComponent(item.slug)}?edit=1`}
+                            prefetch={false}
+                            aria-label={`${labels.editCardButton} — ${item.displayName}`}
+                            title={labels.editCardButton}
+                            className="rounded-md border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+                          >
+                            ✎
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => setQuickViewIndex(index)}
@@ -2031,6 +2089,7 @@ export function CardCatalogGridClient({
           items={visibleItems}
           activeIndex={quickViewIndex}
           collection={collection}
+          isAdmin={isAdmin}
           onCycleStatus={handleCycleStatus}
           onNavigate={(nextIdx) => {
             setQuickViewIndex(nextIdx);

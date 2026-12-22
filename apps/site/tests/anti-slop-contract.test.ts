@@ -1527,6 +1527,14 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     );
     expect(adminCardsRouteSrc).toContain('Accept: "image/webp,image/png,image/jpeg,*/*;q=0.8"');
     expect(adminCardsRouteSrc).not.toContain('Accept: "image/avif');
+    expect(adminCardsRouteSrc).toContain('z.literal("createCard")');
+    expect(adminCardsRouteSrc).not.toContain("Promise.all(");
+    const cardSlugPageSrc = readFileSync(
+      join(SITE_SRC, "app", "wiki", "cards", "[slug]", "page.tsx"),
+      "utf8",
+    );
+    expect(cardSlugPageSrc).toContain("CardDetailTranscriptionSection");
+    expect(cardSlugPageSrc).toContain("CardDetailAdminEditor");
 
     // Workers rate-limit + apex /movies redirect + DragonBall component prop guards:
     // (1) memory-rate-limit must fall back to bounded in-isolate memory when Cloudflare Workers

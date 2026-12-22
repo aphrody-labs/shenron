@@ -10,6 +10,7 @@ import {
   isLandscapeDimensions,
   OFFICIAL_DRAGON_BALL_CARD_LINES,
 } from "./card-catalog-theme";
+import { CardCatalogAdminCreateButton } from "./CardCatalogAdminCreateButton";
 
 type QuickSearchItem = {
   id: string;
@@ -529,6 +530,8 @@ export function CardCatalogSearchBar({
               </span>
             )}
           </button>
+
+          <CardCatalogAdminCreateButton sets={sets} series={series} defaultSetId={current.set} />
 
           <div className="ml-auto hidden items-center gap-2 text-xs font-semibold text-muted-foreground lg:flex">
             <span className="inline-block h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]" />

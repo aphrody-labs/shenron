@@ -1,9 +1,12 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ReportButton } from "@/components/ReportButton";
+import { CardDetailAdminEditor } from "@/components/wiki/CardDetailAdminEditor";
 import { CardDetailShowcase } from "@/components/wiki/CardDetailShowcase";
+import { CardDetailTranscriptionSection } from "@/components/wiki/CardDetailTranscriptionSection";
 import {
   cleanCardDisplayName,
   extractReleaseYear,
@@ -130,6 +133,35 @@ export default async function OfficialCardDetailPage({
           >
             ← {t("backToCatalog")}
           </Link>
+          <Suspense fallback={null}>
+            <CardDetailAdminEditor
+              card={{
+                id: card.id,
+                slug: card.slug,
+                setId: card.setId,
+                seriesName: series.name,
+                setName: set.name,
+                cardNumber: card.cardNumber,
+                name: card.name,
+                nameFr: card.nameFr,
+                nameJa: card.nameJa,
+                rarity: card.rarity,
+                language: card.language,
+                region: card.region,
+                releaseDate: card.releaseDate,
+                status: card.status,
+                description: card.description,
+                frontImageUrl: card.frontImageUrl,
+                frontImageWidth: card.frontImageWidth,
+                frontImageHeight: card.frontImageHeight,
+                frontImageRights: card.frontImageRights,
+                backImageUrl: card.backImageUrl,
+                backImageRights: card.backImageRights,
+                sourceLabel: card.sourceLabel,
+                sourceUrl: card.sourceUrl,
+              }}
+            />
+          </Suspense>
           <ReportButton inline />
         </div>
         <div className="flex items-center gap-2">
@@ -242,6 +274,23 @@ export default async function OfficialCardDetailPage({
             </div>
           </section>
 
+          {/* Model-Aware Structured Recto & Verso Transcription Showcase */}
+          <CardDetailTranscriptionSection
+            seriesName={series.name}
+            description={card.description}
+            labels={{
+              title: t("transcriptionTitle"),
+              modelLabel: t("transcriptionModelLabel"),
+              specsTitle: t("transcriptionSpecsTitle"),
+              frontTitle: t("transcriptionFrontTitle"),
+              backTitle: t("transcriptionBackTitle"),
+              originalLabel: t("transcriptionOriginal"),
+              frenchLabel: t("transcriptionFrench"),
+              pendingNotice: t("transcriptionPending"),
+              pendingSide: t("transcriptionPendingSide"),
+            }}
+          />
+
           {/* Native DBFR Auctions & Exchange Teaser (zero external purchase links) */}
           <section className="rounded-2xl border border-amber-400/30 bg-gradient-to-r from-orange-500/12 via-amber-500/10 to-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -345,17 +394,6 @@ export default async function OfficialCardDetailPage({
                 </div>
               )}
             </dl>
-
-            {card.description && (
-              <div className="mt-4 border-t border-border/60 pt-4">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t("descriptionLabel")}
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">
-                  {card.description}
-                </p>
-              </div>
-            )}
 
             {/* Bridge to Shenron Wiki Characters */}
             <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">

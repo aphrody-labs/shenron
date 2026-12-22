@@ -500,6 +500,7 @@ export default async function CardCatalogPage({ searchParams }: { searchParams: 
               edition: t("edition"),
               estimate: t("estimate"),
               rotateCard: t("rotateCard"),
+              editCardButton: t("editCardButton"),
             }}
           />
 
