@@ -131,7 +131,9 @@ export function CwPvpLobbyAndMatch({
   // Continuous matchmaking intent: never silently drops unless player explicitly cancels or matches.
   const mmIntentRef = useRef<{ mode: "ranked" | "casual"; deckId: string } | null>(null);
   const mmCancellingRef = useRef(false);
+  const mmInFlightRef = useRef(false);
   const mmReqSeqRef = useRef(0);
+  const dismissedRoomsRef = useRef<Set<string>>(new Set());
 
   const ownedMap = useMemo(
     () => new Map<number, number>(inventory.map((c) => [c.cardId, c.quantity])),
@@ -159,7 +161,7 @@ export function CwPvpLobbyAndMatch({
     }
   }, [decks, selectedDeckId]);
 
-  const pollRoom = useCallback(async (code: string) => {
+  const pollRoom = useCallback(async (code: string): Promise<boolean> => {
     try {
       const res = await fetch(`/api/card-warriors/rooms/${encodeURIComponent(code)}`, {
         cache: "no-store",
@@ -170,11 +172,25 @@ export function CwPvpLobbyAndMatch({
           serverOffsetRef.current = Date.parse(data.room.serverNow) - Date.now();
         }
         setRoom(data.room);
+        return true;
       }
+      return false;
     } catch {
-      // ignore transient network hiccup
+      return false;
     }
   }, []);
+
+  const enterMatchedRoom = useCallback(
+    async (code: string): Promise<boolean> => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const ok = await pollRoom(code);
+        if (ok) return true;
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      return false;
+    },
+    [pollRoom],
+  );
 
   const persistMmIntent = useCallback(
     (intent: { mode: "ranked" | "casual"; deckId: string } | null) => {
@@ -193,10 +209,11 @@ export function CwPvpLobbyAndMatch({
   );
 
   const pollMatchmaking = useCallback(async () => {
+    if (mmInFlightRef.current || mmCancellingRef.current) return;
     const seq = ++mmReqSeqRef.current;
     try {
       const res = await fetch("/api/card-warriors/matchmaking", { cache: "no-store" });
-      if (seq !== mmReqSeqRef.current) return;
+      if (seq !== mmReqSeqRef.current || mmInFlightRef.current || mmCancellingRef.current) return;
       const data = (await res.json()) as { ok?: boolean } & Partial<MatchmakingStatus>;
       if (!data.ok) return;
       const next: MatchmakingStatus = {
@@ -210,40 +227,59 @@ export function CwPvpLobbyAndMatch({
           casual: Number(data.counts?.casual ?? 0),
         },
       };
-      if (next.matchedRoomCode) {
-        persistMmIntent(null);
-        setMmStatus(next);
-        cwAudio.playSpSummon();
-        onNotify(t("mmMatchFoundToast"));
-        await pollRoom(next.matchedRoomCode);
+      if (next.matchedRoomCode && !dismissedRoomsRef.current.has(next.matchedRoomCode)) {
+        const entered = await enterMatchedRoom(next.matchedRoomCode);
+        if (entered) {
+          persistMmIntent(null);
+          setMmStatus({ ...next, queued: false });
+          cwAudio.playSpSummon();
+          onNotify(t("mmMatchFoundToast"));
+          return;
+        }
+        // Keep polling/retrying rather than leaving the user stranded out of both queue and room.
+        setMmStatus((prev) => ({ ...prev, counts: next.counts }));
         return;
       }
       // If the player explicitly intended to search and did NOT cancel, never stop searching silently:
       // automatically re-register their ticket if a transient lag/cold-start dropped it.
       if (!next.queued && mmIntentRef.current && !mmCancellingRef.current && authenticated) {
         const intent = mmIntentRef.current;
-        const rejoinRes = await fetch("/api/card-warriors/matchmaking", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "join", mode: intent.mode, deckId: intent.deckId }),
-        }).catch(() => null);
-        if (rejoinRes?.ok) {
-          const rejoined = (await rejoinRes.json()) as {
-            ok?: boolean;
-            status?: MatchmakingStatus;
-          };
-          if (rejoined.ok && rejoined.status) {
-            if (rejoined.status.matchedRoomCode) {
-              persistMmIntent(null);
+        mmInFlightRef.current = true;
+        try {
+          const rejoinRes = await fetch("/api/card-warriors/matchmaking", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "join", mode: intent.mode, deckId: intent.deckId }),
+          }).catch(() => null);
+          if (rejoinRes?.ok && !mmCancellingRef.current) {
+            const rejoined = (await rejoinRes.json()) as {
+              ok?: boolean;
+              status?: MatchmakingStatus;
+            };
+            if (rejoined.ok && rejoined.status) {
+              if (
+                rejoined.status.matchedRoomCode &&
+                !dismissedRoomsRef.current.has(rejoined.status.matchedRoomCode)
+              ) {
+                const entered = await enterMatchedRoom(rejoined.status.matchedRoomCode);
+                if (entered) {
+                  persistMmIntent(null);
+                  setMmStatus({ ...rejoined.status, queued: false });
+                  cwAudio.playSpSummon();
+                  onNotify(t("mmMatchFoundToast"));
+                  return;
+                }
+              }
               setMmStatus(rejoined.status);
-              cwAudio.playSpSummon();
-              onNotify(t("mmMatchFoundToast"));
-              await pollRoom(rejoined.status.matchedRoomCode);
               return;
             }
-            setMmStatus(rejoined.status);
+          } else if (rejoinRes && rejoinRes.status === 400) {
+            persistMmIntent(null);
+            setMmStatus({ ...next, queued: false });
             return;
           }
+        } finally {
+          mmInFlightRef.current = false;
         }
         // Keep searching UI active even if network hiccup occurred
         setMmStatus((prev) => ({
@@ -255,11 +291,11 @@ export function CwPvpLobbyAndMatch({
         }));
         return;
       }
-      setMmStatus(next);
+      setMmStatus({ ...next, matchedRoomCode: null });
     } catch {
       // Never drop search on transient network hiccup
     }
-  }, [authenticated, onNotify, persistMmIntent, pollRoom, t]);
+  }, [authenticated, enterMatchedRoom, onNotify, persistMmIntent, t]);
 
   // Resume active matchmaking search across page reloads or tab switches
   useEffect(() => {
@@ -311,7 +347,7 @@ export function CwPvpLobbyAndMatch({
         onNotify(t("errSignInRequired"), true);
         return;
       }
-      if (pvpCooldownUntil && new Date(pvpCooldownUntil).getTime() > Date.now()) {
+      if (!isAdmin && pvpCooldownUntil && new Date(pvpCooldownUntil).getTime() > Date.now()) {
         onNotify(t("errRagequitCooldown"), true);
         return;
       }
@@ -325,6 +361,7 @@ export function CwPvpLobbyAndMatch({
       }
       setPvpSubTab("arena");
       mmCancellingRef.current = false;
+      mmInFlightRef.current = true;
       ++mmReqSeqRef.current;
       persistMmIntent({ mode, deckId: selectedDeck.id });
       setMmBusy(true);
@@ -354,20 +391,28 @@ export function CwPvpLobbyAndMatch({
         }
         setMmStatus(data.status);
         if (data.status.matchedRoomCode) {
-          persistMmIntent(null);
-          cwAudio.playSpSummon();
-          onNotify(t("mmMatchFoundToast"));
-          await pollRoom(data.status.matchedRoomCode);
+          dismissedRoomsRef.current.delete(data.status.matchedRoomCode);
+          const entered = await enterMatchedRoom(data.status.matchedRoomCode);
+          if (entered) {
+            persistMmIntent(null);
+            setMmStatus({ ...data.status, queued: false });
+            cwAudio.playSpSummon();
+            onNotify(t("mmMatchFoundToast"));
+          } else {
+            persistMmIntent({ mode, deckId: selectedDeck.id });
+          }
         }
       } finally {
+        mmInFlightRef.current = false;
         setMmBusy(false);
       }
     },
     [
       authenticated,
+      enterMatchedRoom,
+      isAdmin,
       onNotify,
       persistMmIntent,
-      pollRoom,
       pvpCooldownUntil,
       selectedDeck,
       selectedDeckCheck.hasExclusive,
@@ -385,6 +430,7 @@ export function CwPvpLobbyAndMatch({
 
   const handleLeaveMatchmaking = async () => {
     mmCancellingRef.current = true;
+    mmInFlightRef.current = true;
     ++mmReqSeqRef.current;
     persistMmIntent(null);
     setMmBusy(true);
@@ -397,6 +443,7 @@ export function CwPvpLobbyAndMatch({
       const data = (await res.json()) as { ok: boolean; status?: MatchmakingStatus };
       if (data.ok && data.status) setMmStatus(data.status);
     } finally {
+      mmInFlightRef.current = false;
       mmCancellingRef.current = false;
       setMmBusy(false);
     }
@@ -531,6 +578,7 @@ export function CwPvpLobbyAndMatch({
         );
         return;
       }
+      persistMmIntent(null);
       setRoom(data.room);
       setMyStakedIds([]);
       setAcceptedWager(false);
@@ -559,6 +607,7 @@ export function CwPvpLobbyAndMatch({
         onNotify(t("errRoomJoinFailed"), true);
         return;
       }
+      persistMmIntent(null);
       setRoom(data.room);
       setMyStakedIds([]);
       setAcceptedWager(false);
@@ -821,7 +870,11 @@ export function CwPvpLobbyAndMatch({
             )}
             <button
               type="button"
-              onClick={() => setRoom(null)}
+              onClick={() => {
+                dismissedRoomsRef.current.add(room.code);
+                persistMmIntent(null);
+                setRoom(null);
+              }}
               className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
             >
               {t("btnLeaveRoom")}
@@ -1180,7 +1233,11 @@ export function CwPvpLobbyAndMatch({
                 onClaimTimeout={handleClaimTimeout}
                 onAdminCheat={isAdmin ? handleAdminCheat : undefined}
                 onAction={handleBattleAction}
-                onExit={() => setRoom(null)}
+                onExit={() => {
+                  dismissedRoomsRef.current.add(room.code);
+                  persistMmIntent(null);
+                  setRoom(null);
+                }}
               />
             )}
 
@@ -1365,7 +1422,7 @@ export function CwPvpLobbyAndMatch({
 
   // --- PVP LOBBY (CREATE ROOM WITH WAGERS / JOIN / LEADERBOARD / ANTI-RAGEQUIT STATUS) ---
   const hasCooldown = Boolean(
-    pvpCooldownUntil && new Date(pvpCooldownUntil).getTime() > Date.now(),
+    !isAdmin && pvpCooldownUntil && new Date(pvpCooldownUntil).getTime() > Date.now(),
   );
 
   return (

@@ -547,9 +547,49 @@ export async function creditMemberZeni(
 export async function resolveDiscordIdForUser(userId: string): Promise<string | null> {
   if (userId.startsWith("d:")) return userId.slice(2);
   const res = await db.execute(sql`
-    SELECT discord_id FROM public.card_warriors_profiles WHERE user_id = ${userId} LIMIT 1
+    SELECT discord_id, clock_timestamp() AS _fresh FROM public.card_warriors_profiles WHERE user_id = ${userId} LIMIT 1
   `);
   return rowsOf<{ discord_id: string | null }>(res)[0]?.discord_id ?? null;
+}
+
+/**
+ * Checks whether a Card Warriors userId belongs to a site admin (`public."User"."roleAdmin"`).
+ * Always bypasses Hyperdrive SELECT caching so admin exemptions take effect immediately.
+ */
+export async function isUserIdAdmin(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    if (userId.startsWith("d:")) {
+      const discordId = userId.slice(2);
+      const res = await db.execute(sql`
+        SELECT "roleAdmin", clock_timestamp() AS _fresh
+        FROM public."User"
+        WHERE "discordId" = ${discordId}
+        LIMIT 1
+      `);
+      return Boolean(rowsOf<{ roleAdmin: boolean | null }>(res)[0]?.roleAdmin);
+    }
+    const rawId = userId.startsWith("u:") ? userId.slice(2) : userId;
+    const res = await db.execute(sql`
+      SELECT "roleAdmin", clock_timestamp() AS _fresh
+      FROM public."User"
+      WHERE id = ${rawId}
+      LIMIT 1
+    `);
+    const row = rowsOf<{ roleAdmin: boolean | null }>(res)[0];
+    if (row?.roleAdmin) return true;
+    const discordId = await resolveDiscordIdForUser(userId);
+    if (!discordId) return false;
+    const dRes = await db.execute(sql`
+      SELECT "roleAdmin", clock_timestamp() AS _fresh
+      FROM public."User"
+      WHERE "discordId" = ${discordId}
+      LIMIT 1
+    `);
+    return Boolean(rowsOf<{ roleAdmin: boolean | null }>(dRes)[0]?.roleAdmin);
+  } catch {
+    return false;
+  }
 }
 
 /** Reads the member's official Profile Card level and XP from `bot.users`. */
@@ -858,7 +898,8 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   const profRes = await db.execute(sql`
     SELECT user_id, discord_id, username, avatar, battle_level, battle_xp,
            rank_points, wins, losses, ragequits, pvp_cooldown_until, ai_level_cleared,
-           defeated_bosses, ki_shards, packs_opened, starter_claimed
+           defeated_bosses, ki_shards, packs_opened, starter_claimed,
+           clock_timestamp() AS _fresh
     FROM public.card_warriors_profiles
     WHERE user_id = ${actor.userId}
     LIMIT 1
@@ -928,7 +969,8 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
 
   const invStatsRes = await db.execute(sql`
     SELECT COUNT(*) FILTER (WHERE quantity > 0)::int AS unique_cards,
-           COALESCE(SUM(GREATEST(0, quantity)), 0)::int AS total_cards
+           COALESCE(SUM(GREATEST(0, quantity)), 0)::int AS total_cards,
+           clock_timestamp() AS _fresh
     FROM public.card_warriors_inventory
     WHERE user_id = ${actor.userId}
   `);
@@ -972,7 +1014,8 @@ export async function getPvpLeaderboard(limit = 50): Promise<LeaderboardEntry[]>
   await ensureCardWarriorsSchema();
   const safeLimit = Math.max(5, Math.min(100, limit));
   const res = await db.execute(sql`
-    SELECT user_id, username, avatar, rank_points, pvp_wins, pvp_losses, battle_level, ragequits
+    SELECT user_id, username, avatar, rank_points, pvp_wins, pvp_losses, battle_level, ragequits,
+           clock_timestamp() AS _fresh
     FROM public.card_warriors_profiles
     ORDER BY rank_points DESC, pvp_wins DESC, battle_level DESC
     LIMIT ${safeLimit}
@@ -1013,7 +1056,7 @@ export async function getMemberInventory(userId: string): Promise<{
 }> {
   await ensureCardWarriorsSchema();
   const cardRes = await db.execute(sql`
-    SELECT card_id, quantity, locked_quantity, first_obtained_at
+    SELECT card_id, quantity, locked_quantity, first_obtained_at, clock_timestamp() AS _fresh
     FROM public.card_warriors_inventory
     WHERE user_id = ${userId} AND quantity > 0
     ORDER BY card_id ASC
@@ -1031,7 +1074,7 @@ export async function getMemberInventory(userId: string): Promise<{
   }));
 
   const packRes = await db.execute(sql`
-    SELECT pack_id, quantity, locked_quantity
+    SELECT pack_id, quantity, locked_quantity, clock_timestamp() AS _fresh
     FROM public.card_warriors_packs
     WHERE user_id = ${userId} AND quantity > 0
   `);
@@ -1272,7 +1315,8 @@ export async function openSealedBoosterPack(
 export async function getMemberDecks(userId: string): Promise<CwDeck[]> {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
-    SELECT id, name, main_cards, sp_cards, sleeve, perk_id, perk_card_id, is_active, updated_at
+    SELECT id, name, main_cards, sp_cards, sleeve, perk_id, perk_card_id, is_active, updated_at,
+           clock_timestamp() AS _fresh
     FROM public.card_warriors_decks
     WHERE user_id = ${userId}
     ORDER BY is_active DESC, updated_at DESC

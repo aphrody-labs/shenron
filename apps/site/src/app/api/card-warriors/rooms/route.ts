@@ -24,6 +24,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   };
   const res = await createPvpRoom({
     actor,
+    isAdmin: session?.user?.roleAdmin === true,
     wager: body.wager,
     deckId: body.deckId,
   });

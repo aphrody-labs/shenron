@@ -101,6 +101,7 @@ export async function POST(
       }
       const res = await performPvpBattleAction({
         actor,
+        isAdmin: session?.user?.roleAdmin === true,
         code,
         action: body.battleAction,
         expectedActionSeq: body.expectedActionSeq,

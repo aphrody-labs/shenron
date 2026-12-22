@@ -74,7 +74,9 @@ export async function GET(): Promise<Response> {
       );
     }
 
-    const profile = await ensureMemberProfile(actor);
+    const isAdmin = session?.user?.roleAdmin === true;
+    const rawProfile = await ensureMemberProfile(actor);
+    const profile = isAdmin ? { ...rawProfile, pvpCooldownUntil: null } : rawProfile;
     const inventory = await getMemberInventory(actor.userId);
     const decks = await getMemberDecks(actor.userId);
     const trades = await listMemberTrades(actor.userId);
@@ -85,7 +87,7 @@ export async function GET(): Promise<Response> {
       {
         ok: true,
         authenticated: true,
-        isAdmin: session?.user?.roleAdmin === true,
+        isAdmin,
         profile,
         inventory,
         decks,

@@ -36,6 +36,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     const mode = body.mode === "casual" ? "casual" : "ranked";
     const res = await joinMatchmakingQueue({
       actor,
+      isAdmin: session?.user?.roleAdmin === true,
       mode,
       deckId: typeof body.deckId === "string" ? body.deckId : undefined,
     });

@@ -1781,5 +1781,27 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwDbCoreSrc).toContain("calculateLevelForXP");
     expect(cwDbCoreSrc).toContain("awardMemberSiteXp");
     expect(cwDbPvpSrc).toContain("awardMemberSiteXp");
+
+    // Card Warriors v17 guards: admins are fully exempt from anti-ragequit cooldowns/penalties
+    // (including async opponent-triggered disconnect/timeout resolution), matchmaking & PvP room
+    // SELECTs bypass Hyperdrive's 60s SELECT cache with clock_timestamp(), ON CONFLICT never wipes
+    // matched_room_code back to NULL, active matchmade rooms recover automatically, and launchPvpMatch
+    // atomically claims waiting rooms so simultaneous ready/auto-launch never double-debits escrow.
+    expect(cwDbCoreSrc).toContain("export async function isUserIdAdmin(");
+    expect(cwDbCoreSrc).toContain('FROM public."User"');
+    expect(cwDbPvpSrc).toContain("const isRagequit = params.isRagequit && !loserIsAdmin;");
+    expect(cwDbPvpSrc).toContain("WHEN ${loserIsAdmin} THEN NULL");
+    expect(cwDbPvpSrc).toContain("findRecentActiveMatchmadeRoom");
+    expect(cwDbPvpSrc).toContain(
+      "WHERE public.card_warriors_matchmaking_queue.matched_room_code IS NULL",
+    );
+    expect(cwDbPvpSrc).toContain("WHERE code = ${room.code} AND status = 'waiting'");
+    expect(cwDbPvpSrc).toContain(
+      "SELECT mode, deck_id, joined_at, matched_room_code, clock_timestamp() AS _fresh",
+    );
+    expect(cwDbPvpSrc).toContain("SELECT *, clock_timestamp() AS _fresh");
+    expect(cwPvpLobbySrc).toContain("mmInFlightRef");
+    expect(cwPvpLobbySrc).toContain("enterMatchedRoom");
+    expect(cwPvpLobbySrc).toContain("!isAdmin && pvpCooldownUntil");
   });
 });

@@ -32,6 +32,7 @@ import {
   getMemberDecks,
   getMemberInventory,
   getMemberSiteLevel,
+  isUserIdAdmin,
   lockUserCards,
   num,
   parseJson,
@@ -220,7 +221,8 @@ async function addSystemMessage(roomCode: string, body: string): Promise<void> {
 
 export async function getRoomMessages(roomCode: string): Promise<RoomChatMessage[]> {
   const res = await db.execute(sql`
-    SELECT id, room_code, sender_id, sender_name, sender_avatar, body, is_system, created_at
+    SELECT id, room_code, sender_id, sender_name, sender_avatar, body, is_system, created_at,
+           clock_timestamp() AS _fresh
     FROM public.card_warriors_room_messages
     WHERE room_code = ${roomCode}
     ORDER BY created_at ASC
@@ -362,7 +364,8 @@ export async function listOpenPvpRooms(): Promise<
 > {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
-    SELECT code, host_name, host_avatar, wager_config, status, created_at
+    SELECT code, host_name, host_avatar, wager_config, status, created_at,
+           clock_timestamp() AS _fresh
     FROM public.card_warriors_rooms
     WHERE status = 'waiting' AND guest_id IS NULL
       AND COALESCE((wager_config->>'isPrivate')::boolean, FALSE) = FALSE
@@ -389,7 +392,7 @@ export async function listOpenPvpRooms(): Promise<
 
 async function loadRoomRow(code: string): Promise<RawRoomRow | null> {
   const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${code} LIMIT 1
+    SELECT *, clock_timestamp() AS _fresh FROM public.card_warriors_rooms WHERE code = ${code} LIMIT 1
   `);
   return rowsOf<RawRoomRow>(res)[0] ?? null;
 }
@@ -435,18 +438,21 @@ async function resolveExpiredTurn(row: RawRoomRow): Promise<RawRoomRow> {
     if (!(await claimRoomTransition(row.code, seenSeq)))
       return (await loadRoomRow(row.code)) ?? row;
     const winnerIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
+    const activeUserId = activeIdx === 0 ? row.host_id : row.guest_id!;
+    const activeIsAdmin = await isUserIdAdmin(activeUserId);
     await settleFinishedPvpMatch({
       row,
       battle: {
         ...battle,
         phase: "finished",
         winner: winnerIdx,
-        winReason: "ragequit",
+        winReason: activeIsAdmin ? "timeout" : "ragequit",
         pendingTarget: null,
         pendingTargetQueue: [],
       },
       winnerIdx,
-      isRagequit: true,
+      isRagequit: !activeIsAdmin,
+      loserIsAdmin: activeIsAdmin,
     });
     return (await loadRoomRow(row.code)) ?? row;
   }
@@ -459,11 +465,14 @@ async function resolveExpiredTurn(row: RawRoomRow): Promise<RawRoomRow> {
   if (resolved.state.phase === "finished" && resolved.state.winner !== null) {
     if (!(await claimRoomTransition(row.code, seenSeq)))
       return (await loadRoomRow(row.code)) ?? row;
+    const activeUserId = activeIdx === 0 ? row.host_id : row.guest_id!;
+    const activeIsAdmin = await isUserIdAdmin(activeUserId);
     await settleFinishedPvpMatch({
       row,
       battle: resolved.state,
       winnerIdx: resolved.state.winner,
-      isRagequit: resolved.forfeited,
+      isRagequit: resolved.forfeited && !activeIsAdmin,
+      loserIsAdmin: activeIsAdmin,
     });
     return (await loadRoomRow(row.code)) ?? row;
   }
@@ -503,7 +512,7 @@ async function autoLaunchExpiredPrep(row: RawRoomRow): Promise<RawRoomRow> {
 
   const wager = parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined));
   const started = await launchPvpMatch(row, wager);
-  if (!started.ok) {
+  if (!started.ok && started.error !== "room_already_started") {
     await db.execute(sql`
       UPDATE public.card_warriors_rooms
       SET host_ready = FALSE, guest_ready = FALSE, updated_at = CURRENT_TIMESTAMP
@@ -533,12 +542,18 @@ export async function getPvpRoom(
 
 export async function createPvpRoom(params: {
   actor: CwActor;
+  isAdmin?: boolean;
   wager?: Partial<WagerConfig>;
   deckId?: string;
 }): Promise<{ ok: true; room: PvpRoomView } | { ok: false; error: string }> {
   await syncCustomCardsIntoCatalog().catch(() => {});
   const prof = await ensureMemberProfile(params.actor);
-  if (prof.pvpCooldownUntil && new Date(prof.pvpCooldownUntil).getTime() > Date.now()) {
+  const exemptAdmin = Boolean(params.isAdmin) || (await isUserIdAdmin(params.actor.userId));
+  if (
+    !exemptAdmin &&
+    prof.pvpCooldownUntil &&
+    new Date(prof.pvpCooldownUntil).getTime() > Date.now()
+  ) {
     return { ok: false, error: "ragequit_cooldown_active" };
   }
   const decks = await getMemberDecks(params.actor.userId);
@@ -576,7 +591,7 @@ export async function joinPvpRoom(params: {
   await ensureMemberProfile(params.actor);
   const clean = params.code.trim().toUpperCase();
   const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
+    SELECT *, clock_timestamp() AS _fresh FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
   `);
   const row = rowsOf<RawRoomRow>(res)[0];
   if (!row) return { ok: false, error: "room_not_found" };
@@ -620,7 +635,7 @@ export async function updatePvpRoomSetup(params: {
   await ensureMemberProfile(params.actor);
   const clean = params.code.trim().toUpperCase();
   const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
+    SELECT *, clock_timestamp() AS _fresh FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
   `);
   const row = rowsOf<RawRoomRow>(res)[0];
   if (!row) return { ok: false, error: "room_not_found" };
@@ -718,7 +733,7 @@ export async function updatePvpRoomSetup(params: {
 
   // Check if both players are now ready -> lock escrow & start match!
   const refreshedRes = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
+    SELECT *, clock_timestamp() AS _fresh FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
   `);
   const refreshed = rowsOf<RawRoomRow>(refreshedRes)[0]!;
 
@@ -729,12 +744,12 @@ export async function updatePvpRoomSetup(params: {
     refreshed.status === "waiting"
   ) {
     const startRes = await launchPvpMatch(refreshed, wager);
-    if (!startRes.ok) {
+    if (!startRes.ok && startRes.error !== "room_already_started") {
       // Unready both so they can fix insufficient Zeni/cards
       await db.execute(sql`
         UPDATE public.card_warriors_rooms
         SET host_ready = FALSE, guest_ready = FALSE, updated_at = CURRENT_TIMESTAMP
-        WHERE code = ${clean}
+        WHERE code = ${clean} AND status = 'waiting'
       `);
       return { ok: false, error: startRes.error };
     }
@@ -876,7 +891,7 @@ async function launchPvpMatch(
 
   battle.afkStrikes = [0, 0];
   const deadline = new Date(Date.now() + effectiveTurnSec * 1000).toISOString();
-  await db.execute(sql`
+  const launchClaim = await db.execute(sql`
     UPDATE public.card_warriors_rooms
     SET status = 'playing',
         prep_deadline_at = NULL,
@@ -886,8 +901,13 @@ async function launchPvpMatch(
         guest_last_seen_at = CURRENT_TIMESTAMP,
         action_seq = 1,
         updated_at = CURRENT_TIMESTAMP
-    WHERE code = ${room.code}
+    WHERE code = ${room.code} AND status = 'waiting'
+    RETURNING code
   `);
+  if (rowsOf(launchClaim).length === 0) {
+    await rollbackEscrow();
+    return { ok: false, error: "room_already_started" };
+  }
   await addSystemMessage(
     room.code,
     `Le combat commence ! Tour limité à ${effectiveTurnSec}s (anti-AFK et anti-ragequit actifs).`,
@@ -900,12 +920,19 @@ async function settleFinishedPvpMatch(params: {
   battle: BattleState;
   winnerIdx: 0 | 1;
   isRagequit: boolean;
+  loserIsAdmin?: boolean;
 }): Promise<void> {
-  const { row, battle, winnerIdx, isRagequit } = params;
+  const { row, winnerIdx } = params;
   const clean = row.code;
   const loserIdx: 0 | 1 = winnerIdx === 0 ? 1 : 0;
   const winnerId = winnerIdx === 0 ? row.host_id : row.guest_id!;
   const loserId = loserIdx === 0 ? row.host_id : row.guest_id!;
+  const loserIsAdmin = Boolean(params.loserIsAdmin) || (await isUserIdAdmin(loserId));
+  const isRagequit = params.isRagequit && !loserIsAdmin;
+  const battle: BattleState =
+    loserIsAdmin && params.battle.winReason === "ragequit"
+      ? { ...params.battle, winReason: "forfeit" }
+      : params.battle;
   const wager = parseJson<WagerConfig>(row.wager_config, sanitizeWager(undefined));
 
   const winnerDiscord = await resolveDiscordIdForUser(winnerId);
@@ -932,7 +959,7 @@ async function settleFinishedPvpMatch(params: {
   const matchMode = sanitizeMatchMode(row.match_mode);
   const isCasual = matchMode === "casual";
   const ranksRes = await db.execute(sql`
-    SELECT user_id, rank_points FROM public.card_warriors_profiles
+    SELECT user_id, rank_points, clock_timestamp() AS _fresh FROM public.card_warriors_profiles
     WHERE user_id IN (${winnerId}, ${loserId})
   `);
   const rankMap = new Map<string, number>();
@@ -978,7 +1005,11 @@ async function settleFinishedPvpMatch(params: {
       UPDATE public.card_warriors_profiles
       SET losses = losses + 1,
           ragequits = ragequits + ${isRagequit ? 1 : 0},
-          pvp_cooldown_until = CASE WHEN ${isRagequit} THEN ${cooldownIso}::timestamp ELSE pvp_cooldown_until END,
+          pvp_cooldown_until = CASE
+            WHEN ${loserIsAdmin} THEN NULL
+            WHEN ${isRagequit} THEN ${cooldownIso}::timestamp
+            ELSE pvp_cooldown_until
+          END,
           battle_xp = battle_xp + ${isRagequit ? 0 : 40},
           battle_level = GREATEST(1, 1 + FLOOR((battle_xp + ${isRagequit ? 0 : 40}) / 200)::int),
           updated_at = CURRENT_TIMESTAMP
@@ -991,7 +1022,11 @@ async function settleFinishedPvpMatch(params: {
           pvp_losses = pvp_losses + 1,
           rank_points = GREATEST(100, rank_points - ${loserLoss}),
           ragequits = ragequits + ${isRagequit ? 1 : 0},
-          pvp_cooldown_until = CASE WHEN ${isRagequit} THEN ${cooldownIso}::timestamp ELSE pvp_cooldown_until END,
+          pvp_cooldown_until = CASE
+            WHEN ${loserIsAdmin} THEN NULL
+            WHEN ${isRagequit} THEN ${cooldownIso}::timestamp
+            ELSE pvp_cooldown_until
+          END,
           battle_xp = battle_xp + ${isRagequit ? 0 : 45},
           battle_level = GREATEST(1, 1 + FLOOR((battle_xp + ${isRagequit ? 0 : 45}) / 200)::int),
           updated_at = CURRENT_TIMESTAMP
@@ -1035,6 +1070,7 @@ async function settleFinishedPvpMatch(params: {
 
 export async function performPvpBattleAction(params: {
   actor: CwActor;
+  isAdmin?: boolean;
   code: string;
   action: BattleAction;
   /** Required: the room action sequence the client last saw. */
@@ -1111,8 +1147,10 @@ export async function performPvpBattleAction(params: {
     return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
   }
 
-  // Flag early forfeit (< turn 3) as anti-ragequit penalty
-  const isEarlyRagequit = params.action.type === "forfeit" && currentBattle.turn <= 2;
+  // Flag early forfeit (< turn 3) as anti-ragequit penalty (admins are always exempt)
+  const actorIsAdmin = Boolean(params.isAdmin) || (await isUserIdAdmin(params.actor.userId));
+  const isEarlyRagequit =
+    params.action.type === "forfeit" && currentBattle.turn <= 2 && !actorIsAdmin;
   if (isEarlyRagequit) {
     nextBattle.winReason = "ragequit";
   }
@@ -1126,6 +1164,7 @@ export async function performPvpBattleAction(params: {
     battle: nextBattle,
     winnerIdx: nextBattle.winner,
     isRagequit: isEarlyRagequit,
+    loserIsAdmin: params.action.type === "forfeit" ? actorIsAdmin : false,
   });
 
   return { ok: true, room: (await getPvpRoom(clean, params.actor.userId))! };
@@ -1218,7 +1257,7 @@ export async function claimWinnerChoiceTrophy(params: {
   await ensureMemberProfile(params.actor);
   const clean = params.code.trim().toUpperCase();
   const res = await db.execute(sql`
-    SELECT * FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
+    SELECT *, clock_timestamp() AS _fresh FROM public.card_warriors_rooms WHERE code = ${clean} LIMIT 1
   `);
   const row = rowsOf<RawRoomRow>(res)[0];
   if (!row || row.status !== "trophy_pending") return { ok: false, error: "no_trophy_pending" };
@@ -1266,7 +1305,7 @@ export async function postRoomChatMessage(params: {
   if (!trimmed) return { ok: false, error: "empty_message" };
 
   const recentRes = await db.execute(sql`
-    SELECT COUNT(*)::int AS n FROM public.card_warriors_room_messages
+    SELECT COUNT(*)::int AS n, clock_timestamp() AS _fresh FROM public.card_warriors_room_messages
     WHERE room_code = ${clean} AND sender_id = ${params.actor.userId} AND is_system = FALSE
       AND created_at > CURRENT_TIMESTAMP - make_interval(secs => ${CHAT_RATE_WINDOW_SECONDS})
   `);
@@ -1479,7 +1518,7 @@ async function cleanupStaleMatchmakingRows(): Promise<void> {
 
 async function readQueueCounts(): Promise<{ ranked: number; casual: number }> {
   const res = await db.execute(sql`
-    SELECT mode, COUNT(*)::int AS n
+    SELECT mode, COUNT(*)::int AS n, clock_timestamp() AS _fresh
     FROM public.card_warriors_matchmaking_queue
     WHERE matched_room_code IS NULL
       AND updated_at >= CURRENT_TIMESTAMP - make_interval(secs => ${MM_QUEUE_ACTIVE_SECONDS})
@@ -1492,6 +1531,25 @@ async function readQueueCounts(): Promise<{ ranked: number; casual: number }> {
     if (r.mode === "casual") casual = num(r.n, 0);
   }
   return { ranked, casual };
+}
+
+/**
+ * Recovers an active matchmade room for `userId` so a dropped poll, race condition, or
+ * Hyperdrive hiccup can never strand one player in perpetual matchmaking loading while
+ * their opponent already moved to the pre-match screen.
+ */
+async function findRecentActiveMatchmadeRoom(userId: string): Promise<string | null> {
+  const res = await db.execute(sql`
+    SELECT code, clock_timestamp() AS _fresh
+    FROM public.card_warriors_rooms
+    WHERE (host_id = ${userId} OR guest_id = ${userId})
+      AND match_mode IN ('ranked', 'casual')
+      AND status IN ('waiting', 'playing')
+      AND updated_at >= NOW() - INTERVAL '5 minutes'
+    ORDER BY updated_at DESC
+    LIMIT 1
+  `);
+  return rowsOf<{ code: string }>(res)[0]?.code ?? null;
 }
 
 /** Returns live queue counts and, when logged in, refreshes the viewer's matchmaking ticket. */
@@ -1510,8 +1568,10 @@ export async function pollMatchmakingStatus(userId: string | null): Promise<Matc
     };
   }
 
+  // Always bypass Hyperdrive SELECT cache with clock_timestamp() so a newly matched room
+  // surfaces immediately on the very next poll instead of spinning for up to 60 seconds!
   const res = await db.execute(sql`
-    SELECT mode, deck_id, joined_at, matched_room_code
+    SELECT mode, deck_id, joined_at, matched_room_code, clock_timestamp() AS _fresh
     FROM public.card_warriors_matchmaking_queue
     WHERE user_id = ${userId}
     LIMIT 1
@@ -1523,12 +1583,13 @@ export async function pollMatchmakingStatus(userId: string | null): Promise<Matc
     matched_room_code: string | null;
   }>(res)[0];
   if (!row) {
+    const recoveredCode = await findRecentActiveMatchmadeRoom(userId);
     return {
       queued: false,
       mode: null,
       deckId: null,
       joinedAt: null,
-      matchedRoomCode: null,
+      matchedRoomCode: recoveredCode,
       counts,
     };
   }
@@ -1541,12 +1602,46 @@ export async function pollMatchmakingStatus(userId: string | null): Promise<Matc
       DELETE FROM public.card_warriors_matchmaking_queue
       WHERE user_id = ${userId} AND matched_room_code = ${row.matched_room_code}
     `);
+    const roomCheck = await db.execute(sql`
+      SELECT status, clock_timestamp() AS _fresh
+      FROM public.card_warriors_rooms
+      WHERE code = ${row.matched_room_code}
+      LIMIT 1
+    `);
+    const roomStatus = rowsOf<{ status: string }>(roomCheck)[0]?.status ?? null;
+    if (roomStatus === "waiting" || roomStatus === "playing") {
+      return {
+        queued: false,
+        mode,
+        deckId: row.deck_id,
+        joinedAt,
+        matchedRoomCode: row.matched_room_code,
+        counts,
+      };
+    }
+    const recoveredCode = await findRecentActiveMatchmadeRoom(userId);
+    return {
+      queued: false,
+      mode: null,
+      deckId: null,
+      joinedAt: null,
+      matchedRoomCode: recoveredCode,
+      counts,
+    };
+  }
+
+  const recoveredWhileQueued = await findRecentActiveMatchmadeRoom(userId);
+  if (recoveredWhileQueued) {
+    await db.execute(sql`
+      DELETE FROM public.card_warriors_matchmaking_queue
+      WHERE user_id = ${userId}
+    `);
     return {
       queued: false,
       mode,
       deckId: row.deck_id,
       joinedAt,
-      matchedRoomCode: row.matched_room_code,
+      matchedRoomCode: recoveredWhileQueued,
       counts,
     };
   }
@@ -1554,7 +1649,7 @@ export async function pollMatchmakingStatus(userId: string | null): Promise<Matc
   await db.execute(sql`
     UPDATE public.card_warriors_matchmaking_queue
     SET updated_at = CURRENT_TIMESTAMP
-    WHERE user_id = ${userId}
+    WHERE user_id = ${userId} AND matched_room_code IS NULL
   `);
 
   return {
@@ -1570,13 +1665,19 @@ export async function pollMatchmakingStatus(userId: string | null): Promise<Matc
 /** Joins the Ranked or Casual matchmaking queue and immediately pairs compatible opponents. */
 export async function joinMatchmakingQueue(params: {
   actor: CwActor;
+  isAdmin?: boolean;
   mode: "ranked" | "casual";
   deckId?: string;
 }): Promise<{ ok: true; status: MatchmakingStatus } | { ok: false; error: string }> {
   await ensureCardWarriorsSchema();
   await syncCustomCardsIntoCatalog().catch(() => {});
   const prof = await ensureMemberProfile(params.actor);
-  if (prof.pvpCooldownUntil && new Date(prof.pvpCooldownUntil).getTime() > Date.now()) {
+  const exemptAdmin = Boolean(params.isAdmin) || (await isUserIdAdmin(params.actor.userId));
+  if (
+    !exemptAdmin &&
+    prof.pvpCooldownUntil &&
+    new Date(prof.pvpCooldownUntil).getTime() > Date.now()
+  ) {
     return { ok: false, error: "ragequit_cooldown_active" };
   }
 
@@ -1599,7 +1700,7 @@ export async function joinMatchmakingQueue(params: {
 
   // If the caller already received a match before clicking again, deliver it cleanly.
   const selfRes = await db.execute(sql`
-    SELECT matched_room_code, joined_at
+    SELECT matched_room_code, joined_at, clock_timestamp() AS _fresh
     FROM public.card_warriors_matchmaking_queue
     WHERE user_id = ${params.actor.userId}
     LIMIT 1
@@ -1626,10 +1727,31 @@ export async function joinMatchmakingQueue(params: {
     };
   }
 
+  const existingActiveRoom = await findRecentActiveMatchmadeRoom(params.actor.userId);
+  if (existingActiveRoom) {
+    await db.execute(sql`
+      DELETE FROM public.card_warriors_matchmaking_queue
+      WHERE user_id = ${params.actor.userId}
+    `);
+    const counts = await readQueueCounts();
+    return {
+      ok: true,
+      status: {
+        queued: false,
+        mode,
+        deckId: selectedDeck.id,
+        joinedAt: new Date().toISOString(),
+        matchedRoomCode: existingActiveRoom,
+        counts,
+      },
+    };
+  }
+
   const oppRes =
     mode === "ranked"
       ? await db.execute(sql`
-          SELECT user_id, username, avatar, deck_id, deck_name, rank_points
+          SELECT user_id, username, avatar, deck_id, deck_name, rank_points,
+                 clock_timestamp() AS _fresh
           FROM public.card_warriors_matchmaking_queue
           WHERE mode = 'ranked'
             AND matched_room_code IS NULL
@@ -1639,7 +1761,8 @@ export async function joinMatchmakingQueue(params: {
           LIMIT 5
         `)
       : await db.execute(sql`
-          SELECT user_id, username, avatar, deck_id, deck_name, rank_points
+          SELECT user_id, username, avatar, deck_id, deck_name, rank_points,
+                 clock_timestamp() AS _fresh
           FROM public.card_warriors_matchmaking_queue
           WHERE mode = 'casual'
             AND matched_room_code IS NULL
@@ -1670,6 +1793,39 @@ export async function joinMatchmakingQueue(params: {
       RETURNING user_id
     `);
     if (rowsOf(claimed).length === 0) continue;
+
+    // Atomically ensure we weren't simultaneously claimed by someone else before creating a room.
+    const selfStillFree = await db.execute(sql`
+      SELECT matched_room_code, clock_timestamp() AS _fresh
+      FROM public.card_warriors_matchmaking_queue
+      WHERE user_id = ${params.actor.userId}
+      LIMIT 1
+    `);
+    const concurrentMatch =
+      rowsOf<{ matched_room_code: string | null }>(selfStillFree)[0]?.matched_room_code ?? null;
+    if (concurrentMatch) {
+      await db.execute(sql`
+        UPDATE public.card_warriors_matchmaking_queue
+        SET matched_room_code = NULL, updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ${opp.user_id} AND matched_room_code = ${code}
+      `);
+      await db.execute(sql`
+        DELETE FROM public.card_warriors_matchmaking_queue
+        WHERE user_id = ${params.actor.userId} AND matched_room_code = ${concurrentMatch}
+      `);
+      const counts = await readQueueCounts();
+      return {
+        ok: true,
+        status: {
+          queued: false,
+          mode,
+          deckId: selectedDeck.id,
+          joinedAt: new Date().toISOString(),
+          matchedRoomCode: concurrentMatch,
+          counts,
+        },
+      };
+    }
 
     const wager: WagerConfig = {
       mode: "none",
@@ -1702,7 +1858,7 @@ export async function joinMatchmakingQueue(params: {
     `);
     await db.execute(sql`
       DELETE FROM public.card_warriors_matchmaking_queue
-      WHERE user_id = ${params.actor.userId}
+      WHERE user_id = ${params.actor.userId} AND matched_room_code IS NULL
     `);
     const label = mode === "ranked" ? "Classé" : "Amical";
     await addSystemMessage(
@@ -1723,7 +1879,8 @@ export async function joinMatchmakingQueue(params: {
     };
   }
 
-  await db.execute(sql`
+  // Guard ON CONFLICT so a concurrent match that just landed on our row is NEVER wiped back to NULL.
+  const upsertRes = await db.execute(sql`
     INSERT INTO public.card_warriors_matchmaking_queue (
       user_id, username, avatar, mode, deck_id, deck_name, rank_points,
       matched_room_code, joined_at, updated_at
@@ -1743,7 +1900,38 @@ export async function joinMatchmakingQueue(params: {
       matched_room_code = NULL,
       joined_at = CURRENT_TIMESTAMP,
       updated_at = CURRENT_TIMESTAMP
+    WHERE public.card_warriors_matchmaking_queue.matched_room_code IS NULL
+    RETURNING user_id
   `);
+  if (rowsOf(upsertRes).length === 0) {
+    const wonRace = await db.execute(sql`
+      SELECT matched_room_code, joined_at, clock_timestamp() AS _fresh
+      FROM public.card_warriors_matchmaking_queue
+      WHERE user_id = ${params.actor.userId}
+      LIMIT 1
+    `);
+    const raceRow = rowsOf<{ matched_room_code: string | null; joined_at: string | Date }>(
+      wonRace,
+    )[0];
+    if (raceRow?.matched_room_code) {
+      await db.execute(sql`
+        DELETE FROM public.card_warriors_matchmaking_queue
+        WHERE user_id = ${params.actor.userId} AND matched_room_code = ${raceRow.matched_room_code}
+      `);
+      const counts = await readQueueCounts();
+      return {
+        ok: true,
+        status: {
+          queued: false,
+          mode,
+          deckId: selectedDeck.id,
+          joinedAt: new Date(raceRow.joined_at).toISOString(),
+          matchedRoomCode: raceRow.matched_room_code,
+          counts,
+        },
+      };
+    }
+  }
   const counts = await readQueueCounts();
   return {
     ok: true,
