@@ -4171,6 +4171,25 @@
       "platforms": "Platforms",
       "description": "Description",
       "playableCharacters": "Playable characters ({count})",
+      "rosterTitle": "Playable characters",
+      "rosterSlotsBadge": "{count} forms / variants",
+      "rosterAsideCount": "{count, plural, one {# playable character} other {# playable characters}}",
+      "rosterAsideCountWithSlots": "{count} fighters ({slots} forms)",
+      "rosterUnannounced": "Playable roster not yet established (game has not been officially announced).",
+      "rosterSearchPlaceholder": "Search a fighter or transformation…",
+      "rosterClearSearch": "Clear search",
+      "rosterFilterAll": "All ({count})",
+      "rosterTagBase": "Base game",
+      "rosterTagDlc": "DLC",
+      "rosterTagUnlockable": "Unlockable",
+      "rosterTagRaider": "Raider",
+      "rosterTagSurvivor": "Survivor",
+      "rosterFormsCount": "{count} forms",
+      "rosterEmptyFilter": "No playable character matches this filter.",
+      "rosterShowMore": "Show {count} more fighters",
+      "rosterShowLess": "Collapse roster",
+      "rosterOpenLegendsHub": "Browse all 721 Legends units",
+      "rosterOpenDokkanHub": "Browse all 1,385 Dokkan cards",
       "officialPage": "Official Bandai Namco page"
     },
     "games": {
@@ -13558,7 +13577,8 @@
     "canonLink": "Understand the continuities",
     "unavailable": "The catalogue is temporarily unavailable.",
     "retry": "Try again",
-    "resultsOne": "1 game out of {total}"
+    "resultsOne": "1 game out of {total}",
+    "playableCount": "{count, plural, one {# playable} other {# playable}}"
   },
   "homeBestofUi": {
     "empty": "No sagas available for this series.",

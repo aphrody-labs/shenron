@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 import { assetMirrorUrl, DEFAULT_PUBLIC_ORIGINS } from "@aphrody/shenron-config/public-urls";
-import { ArrowRight, Check, ChevronDown, Gamepad2, ImageOff, Search, Star, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Gamepad2, ImageOff, Search, Star, Users, X } from "lucide-react";
+import { getGamePlayableCount } from "@/data/games/game-rosters";
 import { useLangue } from "@/lib/i18n/client";
 import { assetUrl } from "@/lib/assets";
 import { API_ORIGIN, ASSET_ORIGIN } from "@/lib/config";
@@ -307,6 +308,7 @@ export function GamesExplorer({
           <ul className={styles.grid}>
             {visible.map((game) => {
               const rating = ratings[String(game.id)];
+              const playableCount = getGamePlayableCount(game.slug);
               const names = [
                 ...new Set(
                   (game.platforms ?? "")
@@ -400,7 +402,14 @@ export function GamesExplorer({
                           </dl>
                         )}
                         <span className={styles.cardAction}>
-                          {t("details")}
+                          {playableCount > 0 ? (
+                            <span className="inline-flex items-center gap-1 text-dbz-yellow">
+                              <Users size={13} aria-hidden="true" />
+                              {t("playableCount", { count: playableCount })}
+                            </span>
+                          ) : (
+                            t("details")
+                          )}
                           <ArrowRight size={15} aria-hidden="true" />
                         </span>
                       </div>

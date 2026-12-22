@@ -4171,6 +4171,25 @@
       "platforms": "プラットフォーム",
       "description": "概要",
       "playableCharacters": "プレイアブルキャラクター（{count}）",
+      "rosterTitle": "プレイアブルキャラクター",
+      "rosterSlotsBadge": "全{count}形態・バリエーション",
+      "rosterAsideCount": "プレイアブル {count}名",
+      "rosterAsideCountWithSlots": "{count}名（{slots}形態）",
+      "rosterUnannounced": "プレイアブルキャラクター一覧は未確定（公式未発表タイトル）。",
+      "rosterSearchPlaceholder": "キャラクター名・形態を検索…",
+      "rosterClearSearch": "検索をクリア",
+      "rosterFilterAll": "すべて（{count}）",
+      "rosterTagBase": "本編収録",
+      "rosterTagDlc": "DLC",
+      "rosterTagUnlockable": "隠しキャラ",
+      "rosterTagRaider": "レイダー",
+      "rosterTagSurvivor": "サバイバー",
+      "rosterFormsCount": "{count}形態",
+      "rosterEmptyFilter": "条件に一致するキャラクターはありません。",
+      "rosterShowMore": "残り{count}名を表示",
+      "rosterShowLess": "一覧を折りたたむ",
+      "rosterOpenLegendsHub": "レジェンズ全721体を見る",
+      "rosterOpenDokkanHub": "ドッカン全1,385体を見る",
       "officialPage": "バンダイナムコ公式ページ"
     },
     "games": {
@@ -13558,7 +13577,8 @@
     "canonLink": "物語の連続性について",
     "unavailable": "カタログを一時的に利用できません。",
     "retry": "再試行",
-    "resultsOne": "全{total}作品中1作品"
+    "resultsOne": "全{total}作品中1作品",
+    "playableCount": "プレイアブル {count}体"
   },
   "homeBestofUi": {
     "empty": "このシリーズの編はまだありません。",

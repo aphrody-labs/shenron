@@ -4171,6 +4171,25 @@
       "platforms": "Plateformes",
       "description": "Description",
       "playableCharacters": "Personnages jouables ({count})",
+      "rosterTitle": "Personnages jouables",
+      "rosterSlotsBadge": "{count} formes / variantes",
+      "rosterAsideCount": "{count, plural, one {# personnage jouable} other {# personnages jouables}}",
+      "rosterAsideCountWithSlots": "{count} personnages ({slots} formes)",
+      "rosterUnannounced": "Liste des personnages jouables non établie (jeu non annoncé officiellement).",
+      "rosterSearchPlaceholder": "Rechercher un personnage ou une forme…",
+      "rosterClearSearch": "Effacer la recherche",
+      "rosterFilterAll": "Tous ({count})",
+      "rosterTagBase": "Jeu de base",
+      "rosterTagDlc": "DLC",
+      "rosterTagUnlockable": "Déblocable",
+      "rosterTagRaider": "Méchant",
+      "rosterTagSurvivor": "Survivant",
+      "rosterFormsCount": "{count} formes",
+      "rosterEmptyFilter": "Aucun personnage jouable ne correspond à ce filtre.",
+      "rosterShowMore": "Afficher les {count} autres personnages",
+      "rosterShowLess": "Réduire la liste",
+      "rosterOpenLegendsHub": "Voir les 721 unités Legends",
+      "rosterOpenDokkanHub": "Voir les 1 385 cartes Dokkan",
       "officialPage": "Page officielle Bandai Namco"
     },
     "games": {
@@ -13558,7 +13577,8 @@
     "canonLink": "Comprendre les continuités",
     "unavailable": "Le catalogue est temporairement indisponible.",
     "retry": "Réessayer",
-    "resultsOne": "1 jeu sur {total}"
+    "resultsOne": "1 jeu sur {total}",
+    "playableCount": "{count, plural, one {# jouable} other {# jouables}}"
   },
   "homeBestofUi": {
     "empty": "Aucune saga disponible pour cette série.",

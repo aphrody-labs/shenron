@@ -2,12 +2,13 @@ import { hasEditorialDatabase } from "@/lib/prerender";
 import { EntityParticipation } from "@/components/social/EntityParticipation";
 import { WikiMarkdown } from "@/components/wiki/WikiMarkdown";
 import { GameMediaGallery } from "@/components/wiki/GameMediaGallery";
+import { GameRosterSection } from "@/components/wiki/GameRosterSection";
+import { resolveGameRoster } from "@/lib/game-roster-resolve";
 import { EntityRating, EntityRatingSummary } from "@/components/ratings/EntityRating";
 import { CommunityRankBadge } from "@/components/ratings/CommunityRankBadge";
 import { dbUniverse, assetUrl } from "@/lib/db-universe";
 import { ogMeta } from "@/lib/og";
 import { WikiDetailPage, WikiEntityHeader } from "@/components/wiki/WikiDetailPage";
-import { GatedWrap } from "@/components/GatedLink";
 import { T, TDate } from "@/components/T";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -48,6 +49,8 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const g = await dbUniverse.game(slug);
   if (!g) notFound();
+
+  const roster = await resolveGameRoster(slug, g.characters ?? []);
 
   const platforms = (g.platforms ?? "")
     .split(",")
@@ -140,6 +143,26 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
                 <dd className="text-white text-[15px]">{g.publisher}</dd>
               </div>
             )}
+            {roster.characters.length > 0 && (
+              <div>
+                <dt className="font-display font-semibold text-[11px] tracking-[0.16em] uppercase text-white/50 mb-1.5">
+                  <T k="wiki.gameDetail.rosterTitle" />
+                </dt>
+                <dd className="text-white text-[15px] font-semibold tabular-nums">
+                  {roster.totalSlots && roster.totalSlots > roster.characters.length ? (
+                    <T
+                      k="wiki.gameDetail.rosterAsideCountWithSlots"
+                      values={{ count: roster.characters.length, slots: roster.totalSlots }}
+                    />
+                  ) : (
+                    <T
+                      k="wiki.gameDetail.rosterAsideCount"
+                      values={{ count: roster.characters.length }}
+                    />
+                  )}
+                </dd>
+              </div>
+            )}
             {platforms.length > 0 && (
               <div>
                 <dt className="font-display font-semibold text-[11px] tracking-[0.16em] uppercase text-white/50 mb-1.5">
@@ -174,37 +197,12 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
       {g.media && g.media.length > 0 && <GameMediaGallery media={g.media} title={g.title} />}
 
-      {g.characters && g.characters.length > 0 && (
-        <section className="mb-12">
-          <h2 className="font-display font-bold text-[20px] text-white border-b border-white/10 pb-2 mb-4">
-            <T k="wiki.gameDetail.playableCharacters" values={{ count: g.characters.length }} />
-          </h2>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-            {g.characters.map((c) => (
-              <GatedWrap
-                key={c.id}
-                href={`/wiki/characters/${c.slug || c.id}`}
-                className="group flex flex-col items-center gap-2 rounded-lg p-2 transition-colors hover:bg-white/[0.04]"
-              >
-                <div className="relative aspect-square w-full overflow-hidden rounded-lg border border-white/10 bg-black">
-                  {c.image && (
-                    <Image
-                      src={assetUrl(c.image)}
-                      alt={c.name}
-                      fill
-                      sizes="120px"
-                      className="object-cover transition-transform group-hover:scale-105"
-                    />
-                  )}
-                </div>
-                <span className="text-center text-[12px] leading-tight text-white/80 group-hover:text-dbz-orange">
-                  {c.name}
-                </span>
-              </GatedWrap>
-            ))}
-          </div>
-        </section>
-      )}
+      <GameRosterSection
+        characters={roster.characters}
+        totalSlots={roster.totalSlots}
+        hubHref={roster.hubHref}
+        unannounced={roster.unannounced}
+      />
 
       {g.official_url && (
         <a
