@@ -7,6 +7,7 @@ import {
   getMemberDecks,
   saveMemberDeck,
 } from "@/lib/card-warriors/db-core";
+import { syncCustomCardsIntoCatalog } from "@/lib/card-warriors/db-extras";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     setActive?: boolean;
   };
 
+  await syncCustomCardsIntoCatalog().catch(() => {});
   const res = await saveMemberDeck({
     actor,
     deckId: body.deckId,

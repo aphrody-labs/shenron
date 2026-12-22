@@ -13,6 +13,7 @@ import {
   CARD_SETS,
   CARD_SLEEVES,
   countPlayableMainCopies,
+  getAllCatalogCards,
   MAIN_DECK_SIZE,
   MAX_COPIES_PER_CARD,
   MAX_SP_DECK_SIZE,
@@ -41,6 +42,7 @@ interface CwCollectionDeckViewProps {
   kiShards: number;
   inventory: OwnedCardRecord[];
   decks: CwDeck[];
+  customCards?: CwCard[];
   circulation: Record<number, { ownerCount: number; totalCopies: number }>;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
@@ -61,6 +63,7 @@ export function CwCollectionDeckView({
   kiShards,
   inventory,
   decks,
+  customCards = [],
   circulation,
   onRefresh,
   onNotify,
@@ -130,9 +133,16 @@ export function CwCollectionDeckView({
     return { cards, shards };
   }, [inventory]);
 
+  const catalogCards = useMemo(() => {
+    const base = getAllCatalogCards();
+    return customCards.length > 0 && base.length === CARD_LIST.length
+      ? [...base, ...customCards]
+      : base;
+  }, [customCards]);
+
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return CARD_LIST.filter((c) => {
+    return catalogCards.filter((c) => {
       if (subMode === "forge" && c.type === "Support") return false;
       if (filterOwnedOnly && (ownedQtyMap.get(c.id) ?? 0) <= 0) return false;
       if (filterRarity !== "all" && String(c.rarity) !== filterRarity) return false;
@@ -157,6 +167,7 @@ export function CwCollectionDeckView({
     ownedQtyMap,
     locale,
     subMode,
+    catalogCards,
   ]);
 
   const pageSize = subMode === "forge" ? 24 : viewLayout === "binder" ? CARDS_PER_SPREAD : 36;
@@ -520,7 +531,7 @@ export function CwCollectionDeckView({
               subMode === "collection" ? "cw-btn-gold" : "cw-btn-ghost"
             }`}
           >
-            {t("tabCollectionCatalog", { total: CARD_LIST.length })}
+            {t("tabCollectionCatalog", { total: catalogCards.length })}
           </button>
           <button
             type="button"
@@ -1506,6 +1517,15 @@ export function CwCollectionDeckView({
                     <p className="text-slate-400">{t("noSpecialEffect")}</p>
                   )}
                 </div>
+
+                {inspectCard.customNote && (
+                  <div className="rounded-xl border border-fuchsia-400/40 bg-fuchsia-950/30 p-3 text-xs text-fuchsia-100">
+                    <div className="mb-0.5 text-[10px] font-black uppercase text-fuchsia-300">
+                      {t("exclusiveCardNoteLabel")}
+                    </div>
+                    <p className="leading-snug">{inspectCard.customNote}</p>
+                  </div>
+                )}
 
                 {/* Tactical Strength & Utility Analysis */}
                 {inspectedTactics && (

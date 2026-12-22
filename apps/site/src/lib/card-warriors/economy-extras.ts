@@ -184,6 +184,8 @@ export interface PromoCodeSummary {
   rewardPackQty: number;
   rewardCardIds: number[];
   maxUses: number | null;
+  /** Max redemptions per individual player (null = unlimited per player). */
+  maxUsesPerUser: number | null;
   usesCount: number;
   active: boolean;
   expiresAt: string | null;

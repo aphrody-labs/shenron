@@ -2,8 +2,9 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { CARD_BY_ID } from "./catalog";
+import { CARD_BY_ID, deckHasExclusiveCards } from "./catalog";
 import { computePvpPointDeltas, getCampaignLevel, getTrainingTier } from "./campaign";
+import { syncCustomCardsIntoCatalog } from "./db-extras";
 import { applyBattleAction, createBattleState } from "./engine";
 import {
   creditMemberZeni,
@@ -66,6 +67,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
   const allowWinnerChoice =
     mode === "winner_choice" || (mode === "combined" && Boolean(raw?.allowWinnerChoice));
   const startingHp: 15000 | 30000 = raw?.startingHp === 15000 ? 15000 : 30000;
+  const allowExclusiveCards = Boolean(raw?.allowExclusiveCards);
 
   return {
     mode,
@@ -73,6 +75,7 @@ function sanitizeWager(raw: Partial<WagerConfig> | undefined): WagerConfig {
     cardCount,
     allowWinnerChoice,
     startingHp,
+    allowExclusiveCards,
   };
 }
 
@@ -276,6 +279,7 @@ export async function createPvpRoom(params: {
   wager?: Partial<WagerConfig>;
   deckId?: string;
 }): Promise<{ ok: true; room: PvpRoomView } | { ok: false; error: string }> {
+  await syncCustomCardsIntoCatalog().catch(() => {});
   const prof = await ensureMemberProfile(params.actor);
   if (prof.pvpCooldownUntil && new Date(prof.pvpCooldownUntil).getTime() > Date.now()) {
     return { ok: false, error: "ragequit_cooldown_active" };
@@ -287,6 +291,12 @@ export async function createPvpRoom(params: {
 
   const code = generateRoomCode();
   const wager = sanitizeWager(params.wager);
+  if (
+    !wager.allowExclusiveCards &&
+    deckHasExclusiveCards(selectedDeck.mainCards, selectedDeck.spCards)
+  ) {
+    return { ok: false, error: "exclusive_cards_not_allowed" };
+  }
 
   await db.execute(sql`
     INSERT INTO public.card_warriors_rooms (
@@ -351,6 +361,7 @@ export async function updatePvpRoomSetup(params: {
   acceptedWager?: boolean;
   ready?: boolean;
 }): Promise<{ ok: true; room: PvpRoomView } | { ok: false; error: string }> {
+  await syncCustomCardsIntoCatalog().catch(() => {});
   await ensureMemberProfile(params.actor);
   const clean = params.code.trim().toUpperCase();
   const res = await db.execute(sql`
@@ -371,8 +382,16 @@ export async function updatePvpRoomSetup(params: {
   if (params.deckId) {
     const found = decks.find((d) => d.id === params.deckId);
     if (!found) return { ok: false, error: "invalid_deck" };
+    if (!wager.allowExclusiveCards && deckHasExclusiveCards(found.mainCards, found.spCards)) {
+      return { ok: false, error: "exclusive_cards_not_allowed" };
+    }
     nextDeckId = found.id;
     nextDeckName = found.name;
+  } else if (nextDeckId && !wager.allowExclusiveCards) {
+    const existing = decks.find((d) => d.id === nextDeckId);
+    if (existing && deckHasExclusiveCards(existing.mainCards, existing.spCards)) {
+      return { ok: false, error: "exclusive_cards_not_allowed" };
+    }
   }
 
   let nextStaked = parseJson<number[]>(isHost ? row.host_staked_cards : row.guest_staked_cards, []);

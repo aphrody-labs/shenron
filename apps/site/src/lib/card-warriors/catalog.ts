@@ -2,22 +2,60 @@
 import rawCards from "./cards-raw.json";
 import type { AbilityType, CardIcon, CardRarity, CwCard } from "./types";
 
-export const CARD_LIST: readonly CwCard[] = (rawCards as CwCard[]).map((c) => ({
+export const OFFICIAL_CARD_LIST: readonly CwCard[] = (rawCards as CwCard[]).map((c) => ({
   ...c,
   rarity: c.rarity as CardRarity,
   icon: (c.icon || "") as CardIcon,
   abilities: (c.abilities || []) as AbilityType[],
 }));
 
-export const CARD_BY_ID: ReadonlyMap<number, CwCard> = new Map(
-  CARD_LIST.map((card) => [card.id, card]),
+export const CARD_LIST: readonly CwCard[] = OFFICIAL_CARD_LIST;
+
+const CARD_BY_ID_MUTABLE = new Map<number, CwCard>(
+  OFFICIAL_CARD_LIST.map((card) => [card.id, card]),
 );
+
+export const CARD_BY_ID: ReadonlyMap<number, CwCard> = CARD_BY_ID_MUTABLE;
+
+let customCardsRegistry: CwCard[] = [];
+
+/**
+ * Registers admin-created custom/exclusive cards into the live runtime catalog
+ * so `CARD_BY_ID`, `cardThumbUrl`, `cardFullUrl`, Deck validation, and Battle Engine
+ * seamlessly support them without mutating the static 508-card official list.
+ */
+export function registerCustomCards(cards: readonly CwCard[]): void {
+  // Remove stale custom entries first
+  for (const prev of customCardsRegistry) {
+    if (prev.id >= 90_000) CARD_BY_ID_MUTABLE.delete(prev.id);
+  }
+  customCardsRegistry = [...cards];
+  for (const card of customCardsRegistry) {
+    CARD_BY_ID_MUTABLE.set(card.id, card);
+  }
+}
+
+/** Returns all official 508 cards plus currently registered custom/exclusive cards. */
+export function getAllCatalogCards(): CwCard[] {
+  return customCardsRegistry.length > 0
+    ? [...OFFICIAL_CARD_LIST, ...customCardsRegistry]
+    : [...OFFICIAL_CARD_LIST];
+}
+
+/** True when a deck contains at least one card marked as exclusive (off standard gameplay). */
+export function deckHasExclusiveCards(mainCards: number[], spCards: number[]): boolean {
+  for (const id of [...mainCards, ...spCards]) {
+    const c = CARD_BY_ID.get(id);
+    if (c?.isExclusive) return true;
+  }
+  return false;
+}
 
 export const MAIN_DECK_SIZE = 25;
 export const MAX_SP_DECK_SIZE = 5;
 export const MAX_COPIES_PER_CARD = 3;
 
-export const CARD_SETS = ["BS", "C1", "C2", "C3", "CB3"] as const;
+export const CARD_SETS = ["BS", "C1", "C2", "C3", "CB3", "EX"] as const;
 
 export const CARD_SLEEVES = [
   "0000",
@@ -42,13 +80,21 @@ export function getCard(cardId: number): CwCard | undefined {
   return CARD_BY_ID.get(cardId);
 }
 
-/** Proxied and immutably cached official card thumbnail art URL. */
+/** Proxied and immutably cached official card thumbnail art URL (or custom uploaded art). */
 export function cardThumbUrl(cardId: number): string {
+  const custom = CARD_BY_ID.get(cardId);
+  if (custom?.isCustom) {
+    return custom.imageUrl || `/api/card-warriors/custom-art/${cardId}`;
+  }
   return `/api/card-warriors/art/cards/${cardId}_thumb.webp`;
 }
 
-/** Proxied and immutably cached official full-resolution card art URL. */
+/** Proxied and immutably cached official full-resolution card art URL (or custom uploaded art). */
 export function cardFullUrl(cardId: number): string {
+  const custom = CARD_BY_ID.get(cardId);
+  if (custom?.isCustom) {
+    return custom.imageUrl || `/api/card-warriors/custom-art/${cardId}`;
+  }
   return `/api/card-warriors/art/cards/${cardId}.png`;
 }
 

@@ -17,6 +17,7 @@ import {
   getCurrentTenkaichiTournament,
   getMemberDailyMissions,
   settleExpiredAuctions,
+  syncCustomCardsIntoCatalog,
 } from "@/lib/card-warriors/db-extras";
 import { buildDailyMissionsState } from "@/lib/card-warriors/economy-extras";
 import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
@@ -30,6 +31,7 @@ export async function GET(): Promise<Response> {
     const actor = actorFromSession(session);
 
     await settleExpiredAuctions().catch(() => {});
+    const customCards = await syncCustomCardsIntoCatalog().catch(() => []);
     const season = getCurrentSeasonInfo();
     const quotes = await getDynamicPackQuotes();
     const zeniIndex = computeZeniMarketIndex(quotes);
@@ -48,6 +50,7 @@ export async function GET(): Promise<Response> {
           profile: null,
           inventory: { cards: [], packs: {} },
           decks: [],
+          customCards,
           season,
           quotes,
           zeniIndex,
@@ -78,6 +81,7 @@ export async function GET(): Promise<Response> {
         profile,
         inventory,
         decks,
+        customCards,
         season,
         quotes,
         zeniIndex,

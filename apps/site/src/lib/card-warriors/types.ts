@@ -37,6 +37,14 @@ export interface CwCard {
   hp: number | null;
   abilities: AbilityType[];
   effects: CardEffect[];
+  /** Optional custom image URL for admin-created cards (`/api/card-warriors/custom-art/<id>`). */
+  imageUrl?: string | null;
+  /** True when created by an admin in the Card Warriors Studio. */
+  isCustom?: boolean;
+  /** True when marked as exclusive/outside standard gameplay (PvP room toggle required). */
+  isExclusive?: boolean;
+  /** Optional designer note / lore description for custom exclusive cards. */
+  customNote?: string;
 }
 
 export type PackId =
@@ -273,6 +281,8 @@ export interface WagerConfig {
   cardCount: number;
   allowWinnerChoice: boolean;
   startingHp: 15000 | 30000;
+  /** When true, decks containing exclusive / custom off-gameplay cards are allowed in this PvP room. */
+  allowExclusiveCards?: boolean;
 }
 
 export interface RoomParticipant {

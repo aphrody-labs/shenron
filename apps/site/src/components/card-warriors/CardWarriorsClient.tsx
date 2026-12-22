@@ -27,6 +27,7 @@ import {
   countPlayableMainCopies,
   getOfficialProfileCardUrl,
   MAIN_DECK_SIZE,
+  registerCustomCards,
   validateDeck,
 } from "@/lib/card-warriors/catalog";
 import { buildDailyMissionsState, type PromoRedeemGrant } from "@/lib/card-warriors/economy-extras";
@@ -46,6 +47,7 @@ import type {
   AiCampaignLevel,
   BattleAction,
   BattleState,
+  CwCard,
   CwDeck,
   CwProfileSummary,
   DailyMissionsState,
@@ -78,6 +80,7 @@ interface StateResponse {
     packs: Record<PackId, { quantity: number; lockedQuantity: number }>;
   };
   decks: CwDeck[];
+  customCards?: CwCard[];
   season: SeasonInfo;
   quotes: DynamicPackQuote[];
   zeniIndex: ZeniMarketIndex;
@@ -177,7 +180,12 @@ export function CardWarriorsClient() {
     try {
       const res = await fetch("/api/card-warriors/state", { cache: "no-store" });
       const data = (await res.json()) as StateResponse;
-      if (data.ok) setState(data);
+      if (data.ok) {
+        if (Array.isArray(data.customCards)) {
+          registerCustomCards(data.customCards);
+        }
+        setState(data);
+      }
     } catch {
       notify(t("errLoadState"), true);
     } finally {
@@ -1082,6 +1090,7 @@ export function CardWarriorsClient() {
               kiShards={profile?.kiShards ?? 0}
               inventory={state?.inventory.cards ?? []}
               decks={state?.decks ?? []}
+              customCards={state?.customCards ?? []}
               circulation={state?.circulation ?? {}}
               onRefresh={refreshState}
               onNotify={notify}

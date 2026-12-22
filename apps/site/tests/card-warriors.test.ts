@@ -8,11 +8,15 @@ import {
   buildStarterGrant,
   CARD_BY_ID,
   CARD_LIST,
+  cardThumbUrl,
   countPlayableMainCopies,
+  deckHasExclusiveCards,
   extractDiscordId,
+  getAllCatalogCards,
   getOfficialProfileCardUrl,
   MAIN_DECK_SIZE,
   MAX_SP_DECK_SIZE,
+  registerCustomCards,
   validateDeck,
 } from "../src/lib/card-warriors/catalog";
 import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
@@ -507,5 +511,45 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
     }
 
     expect(normalizePromoCode("  shenron-2026!! ")).toBe("SHENRON-2026");
+
+    // 6. v7 contracts: Custom exclusive cards overlay, art URL resolution & PvP exclusive deck detection
+    registerCustomCards([
+      {
+        id: 90001,
+        set: "EX",
+        name: "Gogeta SSJ4 DBFR",
+        subName: "Exclusif",
+        groups: ["Fusion", "Exclusif DBFR"],
+        rarity: 4,
+        cost: 7,
+        type: "Character",
+        icon: "Yellow",
+        attack: 12000,
+        hp: 11000,
+        abilities: ["Swift", "Piercing Strike"],
+        effects: [
+          {
+            types: ["custom"],
+            trigger: "On Deployment",
+            requirements: "",
+            description: "Inflige 2000 dégâts au leader adverse.",
+          },
+        ],
+        imageUrl: "/api/card-warriors/custom-art/90001",
+        isCustom: true,
+        isExclusive: true,
+        customNote: "Carte exclusive de lancement.",
+      },
+    ]);
+    expect(CARD_BY_ID.get(90001)?.isExclusive).toBe(true);
+    expect(cardThumbUrl(90001)).toBe("/api/card-warriors/custom-art/90001");
+    expect(getAllCatalogCards().length).toBe(CARD_LIST.length + 1);
+    expect(deckHasExclusiveCards(starter.mainCards, starter.spCards)).toBe(false);
+    expect(deckHasExclusiveCards([90001, ...starter.mainCards.slice(1)], starter.spCards)).toBe(
+      true,
+    );
+    // Clean up test custom card overlay
+    registerCustomCards([]);
+    expect(CARD_BY_ID.has(90001)).toBe(false);
   });
 });

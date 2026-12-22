@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_promo_codes (
   reward_pack_qty INTEGER NOT NULL DEFAULT 0,
   reward_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
   max_uses INTEGER,
+  max_uses_per_user INTEGER DEFAULT 1,
   uses_count INTEGER NOT NULL DEFAULT 0,
   active BOOLEAN NOT NULL DEFAULT TRUE,
   expires_at TIMESTAMP(3),
@@ -189,6 +190,30 @@ CREATE TABLE IF NOT EXISTS public.card_warriors_promo_codes (
 CREATE TABLE IF NOT EXISTS public.card_warriors_promo_redemptions (
   code_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
+  redeem_count INTEGER NOT NULL DEFAULT 1,
   redeemed_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (code_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.card_warriors_custom_cards (
+  id INTEGER PRIMARY KEY,
+  set_code TEXT NOT NULL DEFAULT 'EX',
+  name TEXT NOT NULL,
+  sub_name TEXT NOT NULL DEFAULT '',
+  groups JSONB NOT NULL DEFAULT '[]'::jsonb,
+  rarity INTEGER NOT NULL DEFAULT 4,
+  cost INTEGER NOT NULL DEFAULT 5,
+  card_type TEXT NOT NULL DEFAULT 'Character',
+  icon TEXT NOT NULL DEFAULT 'Yellow',
+  attack INTEGER,
+  hp INTEGER,
+  abilities JSONB NOT NULL DEFAULT '[]'::jsonb,
+  effects JSONB NOT NULL DEFAULT '[]'::jsonb,
+  image_url TEXT,
+  image_data TEXT,
+  is_exclusive BOOLEAN NOT NULL DEFAULT TRUE,
+  description_note TEXT NOT NULL DEFAULT '',
+  created_by TEXT,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

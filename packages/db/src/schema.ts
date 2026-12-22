@@ -2042,6 +2042,7 @@ export const cardWarriorsPromoCodes = pgTable(
     rewardPackQty: integer("reward_pack_qty").notNull().default(0),
     rewardCardIds: jsonb("reward_card_ids").$type<number[]>().notNull().default([]),
     maxUses: integer("max_uses"),
+    maxUsesPerUser: integer("max_uses_per_user").default(1),
     usesCount: integer("uses_count").notNull().default(0),
     active: boolean("active").notNull().default(true),
     expiresAt: timestamp("expires_at", { precision: 3, mode: "date" }),
@@ -2058,9 +2059,41 @@ export const cardWarriorsPromoRedemptions = pgTable(
   {
     codeId: text("code_id").notNull(),
     userId: text("user_id").notNull(),
+    redeemCount: integer("redeem_count").notNull().default(1),
     redeemedAt: timestamp("redeemed_at", { precision: 3, mode: "date" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => [primaryKey({ columns: [t.codeId, t.userId] })],
+);
+
+export const cardWarriorsCustomCards = pgTable(
+  "card_warriors_custom_cards",
+  {
+    id: integer("id").primaryKey(),
+    setCode: text("set_code").notNull().default("EX"),
+    name: text("name").notNull(),
+    subName: text("sub_name").notNull().default(""),
+    groups: jsonb("groups").$type<string[]>().notNull().default([]),
+    rarity: integer("rarity").notNull().default(4),
+    cost: integer("cost").notNull().default(5),
+    cardType: text("card_type").notNull().default("Character"),
+    icon: text("icon").notNull().default("Yellow"),
+    attack: integer("attack"),
+    hp: integer("hp"),
+    abilities: jsonb("abilities").$type<string[]>().notNull().default([]),
+    effects: jsonb("effects").notNull().default([]),
+    imageUrl: text("image_url"),
+    imageData: text("image_data"),
+    isExclusive: boolean("is_exclusive").notNull().default(true),
+    descriptionNote: text("description_note").notNull().default(""),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("cw_custom_cards_exclusive_idx").on(t.isExclusive, t.createdAt)],
 );

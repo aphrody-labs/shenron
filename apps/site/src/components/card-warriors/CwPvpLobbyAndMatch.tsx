@@ -70,6 +70,7 @@ export function CwPvpLobbyAndMatch({
   const [wagerZeni, setWagerZeni] = useState<number>(250);
   const [wagerCardCount, setWagerCardCount] = useState<number>(1);
   const [wagerAllowChoice, setWagerAllowChoice] = useState<boolean>(false);
+  const [allowExclusiveCards, setAllowExclusiveCards] = useState<boolean>(false);
   const [startingHp, setStartingHp] = useState<15000 | 30000>(30000);
   const [selectedDeckId, setSelectedDeckId] = useState<string>(
     decks.find((d) => d.isActive)?.id ?? decks[0]?.id ?? "",
@@ -202,6 +203,7 @@ export function CwPvpLobbyAndMatch({
             allowWinnerChoice:
               wagerMode === "winner_choice" || (wagerMode === "combined" && wagerAllowChoice),
             startingHp,
+            allowExclusiveCards,
           },
         }),
       });
@@ -210,7 +212,9 @@ export function CwPvpLobbyAndMatch({
         onNotify(
           data.error === "ragequit_cooldown_active"
             ? t("errRagequitCooldown")
-            : t("errRoomCreateFailed"),
+            : data.error === "exclusive_cards_not_allowed"
+              ? t("errExclusiveCardsNotAllowed")
+              : t("errRoomCreateFailed"),
           true,
         );
         return;
@@ -279,7 +283,12 @@ export function CwPvpLobbyAndMatch({
       });
       const data = (await res.json()) as { ok: boolean; room?: PvpRoomView; error?: string };
       if (!data.ok) {
-        onNotify(t("errRoomSetupFailed"), true);
+        onNotify(
+          data.error === "exclusive_cards_not_allowed"
+            ? t("errExclusiveCardsNotAllowed")
+            : t("errRoomSetupFailed"),
+          true,
+        );
         return;
       }
       if (data.room) setRoom(data.room);
@@ -489,6 +498,17 @@ export function CwPvpLobbyAndMatch({
                         {t("wagerWinnerChoiceSummary")}
                       </span>
                     )}
+                    <span
+                      className={`rounded px-2 py-0.5 font-black ${
+                        room.wager.allowExclusiveCards
+                          ? "bg-fuchsia-500/25 text-fuchsia-200"
+                          : "bg-sky-500/20 text-sky-200"
+                      }`}
+                    >
+                      {room.wager.allowExclusiveCards
+                        ? t("pvpExclusiveAllowedBadge")
+                        : t("pvpExclusiveStandardBadge")}
+                    </span>
                   </div>
                 </div>
 
@@ -1078,6 +1098,24 @@ export function CwPvpLobbyAndMatch({
               </label>
             )}
 
+            {/* Toggle: Allow Exclusive / Off-Gameplay Custom Cards in this PvP Room */}
+            <label className="flex items-start gap-2.5 rounded-xl border border-fuchsia-400/35 bg-fuchsia-950/25 p-2.5 text-xs font-bold text-fuchsia-100">
+              <input
+                type="checkbox"
+                checked={allowExclusiveCards}
+                onChange={(e) => setAllowExclusiveCards(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-fuchsia-400"
+              />
+              <span>
+                <span className="block font-black text-fuchsia-200">
+                  {t("pvpAllowExclusiveCheckbox")}
+                </span>
+                <span className="text-[11px] font-medium text-slate-300">
+                  {t("pvpAllowExclusiveHint")}
+                </span>
+              </span>
+            </label>
+
             <button
               type="button"
               disabled={busy || !authenticated}
@@ -1125,7 +1163,20 @@ export function CwPvpLobbyAndMatch({
                       className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/80 p-3"
                     >
                       <div>
-                        <div className="text-xs font-black text-white">{`${r.hostName} (${r.code})`}</div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs font-black text-white">{`${r.hostName} (${r.code})`}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                              r.wager.allowExclusiveCards
+                                ? "bg-fuchsia-500/25 text-fuchsia-200"
+                                : "bg-sky-500/20 text-sky-200"
+                            }`}
+                          >
+                            {r.wager.allowExclusiveCards
+                              ? t("pvpExclusiveAllowedBadge")
+                              : t("pvpExclusiveStandardBadge")}
+                          </span>
+                        </div>
                         <div className="text-[11px] text-amber-300">
                           {t(`wagerMode.${r.wager.mode}`)}
                           {r.wager.zeniAmount > 0

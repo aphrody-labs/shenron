@@ -2,7 +2,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { CARD_BY_ID } from "./catalog";
+import { CARD_BY_ID, registerCustomCards } from "./catalog";
 import {
   buildDailyMissionsState,
   buildTenkaichiBracket,
@@ -37,7 +37,13 @@ import {
 } from "./db-core";
 import { getCurrentSeasonInfo, getPackDefinition } from "./packs";
 import type {
+  AbilityType,
+  CardEffect,
+  CardIcon,
   CardPriceStats,
+  CardRarity,
+  CardType,
+  CwCard,
   DailyMissionsState,
   PackId,
   TenkaichiTournamentView,
@@ -617,7 +623,320 @@ export async function joinTenkaichiTournament(
   return { ok: true, tournament: await getCurrentTenkaichiTournament() };
 }
 
-// --- Gift / Promo Codes System (Admin Dashboard creation + Player Menu redemption) ---
+// --- Custom Exclusive Cards Studio (Admin CRUD + Runtime Overlay + Bulletproof Art) ---
+
+interface CustomCardRow {
+  id: number;
+  set_code: string;
+  name: string;
+  sub_name: string;
+  groups: unknown;
+  rarity: number;
+  cost: number;
+  card_type: string;
+  icon: string;
+  attack: number | null;
+  hp: number | null;
+  abilities: unknown;
+  effects: unknown;
+  image_url: string | null;
+  image_data: string | null;
+  is_exclusive: boolean;
+  description_note: string;
+  created_by: string | null;
+  created_at: string | Date;
+  updated_at: string | Date;
+}
+
+const VALID_ABILITIES: ReadonlySet<AbilityType> = new Set([
+  "Guard",
+  "Swift",
+  "Piercing Strike",
+  "Natural Recovery",
+  "Negate Damage",
+  "Rush",
+  "Overpower",
+  "Surge",
+]);
+
+const VALID_ICONS: ReadonlySet<CardIcon> = new Set(["Blue", "Purple", "Green", "Yellow", ""]);
+const VALID_TYPES: ReadonlySet<CardType> = new Set(["Character", "Event", "Special"]);
+const DATA_IMAGE_RE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
+
+function mapCustomCardRow(r: CustomCardRow): CwCard {
+  const rarityNum = Math.max(1, Math.min(4, Math.trunc(num(r.rarity, 4)))) as CardRarity;
+  const rawType = VALID_TYPES.has(r.card_type as CardType)
+    ? (r.card_type as CardType)
+    : "Character";
+  const rawIcon = VALID_ICONS.has(r.icon as CardIcon) ? (r.icon as CardIcon) : "";
+  const abilities = parseJson<unknown[]>(r.abilities, [])
+    .map(String)
+    .filter((a): a is AbilityType => VALID_ABILITIES.has(a as AbilityType));
+  const rawEffects = parseJson<unknown[]>(r.effects, []);
+  const effects: CardEffect[] = rawEffects
+    .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === "object"))
+    .map((e) => ({
+      types: Array.isArray(e.types) ? e.types.map(String) : ["custom"],
+      trigger: typeof e.trigger === "string" ? e.trigger.trim().slice(0, 80) : "",
+      requirements: typeof e.requirements === "string" ? e.requirements.trim().slice(0, 120) : "",
+      description: typeof e.description === "string" ? e.description.trim().slice(0, 420) : "",
+    }))
+    .filter((e) => e.description.length > 0);
+  const groups = parseJson<unknown[]>(r.groups, [])
+    .map((g) => String(g).trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  const updatedMs = r.updated_at ? new Date(r.updated_at).getTime() : Date.now();
+  const hasStoredArt = Boolean(r.image_data && DATA_IMAGE_RE.test(r.image_data));
+  const resolvedImageUrl = hasStoredArt
+    ? `/api/card-warriors/custom-art/${r.id}?v=${updatedMs}`
+    : r.image_url?.trim() || null;
+
+  return {
+    id: Math.trunc(num(r.id, 90001)),
+    set: (r.set_code || "EX").trim().slice(0, 8),
+    name: (r.name || "Carte Exclusive").trim().slice(0, 80),
+    subName: (r.sub_name || "").trim().slice(0, 80),
+    groups,
+    rarity: rarityNum,
+    cost: Math.max(0, Math.min(15, Math.trunc(num(r.cost, 5)))),
+    type: rawType,
+    icon: rawIcon,
+    attack:
+      rawType === "Event" ? null : Math.max(0, Math.min(99_999, Math.trunc(num(r.attack, 5000)))),
+    hp: rawType === "Event" ? null : Math.max(0, Math.min(99_999, Math.trunc(num(r.hp, 5000)))),
+    abilities,
+    effects,
+    imageUrl: resolvedImageUrl,
+    isCustom: true,
+    isExclusive: Boolean(r.is_exclusive),
+    customNote: (r.description_note || "").trim().slice(0, 420),
+  };
+}
+
+export async function listCustomCards(): Promise<CwCard[]> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    SELECT id, set_code, name, sub_name, groups, rarity, cost, card_type, icon,
+           attack, hp, abilities, effects, image_url,
+           CASE WHEN image_data IS NOT NULL AND length(image_data) > 0 THEN 'data:image/png;base64,AA' ELSE NULL END AS image_data,
+           is_exclusive, description_note, created_by, created_at, updated_at
+    FROM public.card_warriors_custom_cards
+    ORDER BY id DESC
+    LIMIT 300
+  `);
+  return rowsOf<CustomCardRow>(res).map(mapCustomCardRow);
+}
+
+/** Loads all admin-created custom cards from DB and synchronizes them into `CARD_BY_ID`. */
+export async function syncCustomCardsIntoCatalog(): Promise<CwCard[]> {
+  const cards = await listCustomCards();
+  registerCustomCards(cards);
+  return cards;
+}
+
+export async function getCustomCardImageBinary(
+  cardId: number,
+): Promise<{ mime: string; bytes: Uint8Array } | { redirectUrl: string } | null> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    SELECT image_data, image_url
+    FROM public.card_warriors_custom_cards
+    WHERE id = ${cardId}
+    LIMIT 1
+  `);
+  const row = rowsOf<{ image_data: string | null; image_url: string | null }>(res)[0];
+  if (!row) return null;
+  if (row.image_data) {
+    const m = DATA_IMAGE_RE.exec(row.image_data);
+    if (m) {
+      const mime = m[1]!;
+      const bin = Buffer.from(m[2]!, "base64");
+      return { mime, bytes: new Uint8Array(bin) };
+    }
+  }
+  if (row.image_url && /^https?:\/\//i.test(row.image_url.trim())) {
+    return { redirectUrl: row.image_url.trim() };
+  }
+  return null;
+}
+
+export interface CustomCardInput {
+  name: string;
+  subName?: string;
+  set?: string;
+  groups?: string[];
+  rarity?: number;
+  cost?: number;
+  type?: string;
+  icon?: string;
+  attack?: number | null;
+  hp?: number | null;
+  abilities?: string[];
+  effects?: { trigger?: string; requirements?: string; description?: string }[];
+  imageUrl?: string | null;
+  imageData?: string | null;
+  clearImage?: boolean;
+  isExclusive?: boolean;
+  customNote?: string;
+  createdBy?: string | null;
+}
+
+function sanitizeCustomCardPayload(input: CustomCardInput) {
+  const name = (input.name ?? "").trim().slice(0, 80);
+  const subName = (input.subName ?? "").trim().slice(0, 80);
+  const setCode = (input.set ?? "EX").trim().toUpperCase().slice(0, 8) || "EX";
+  const rarity = Math.max(1, Math.min(4, Math.trunc(Number(input.rarity) || 4)));
+  const cost = Math.max(0, Math.min(15, Math.trunc(Number(input.cost) || 0)));
+  const cardType: CardType = VALID_TYPES.has(input.type as CardType)
+    ? (input.type as CardType)
+    : "Character";
+  const icon: CardIcon = VALID_ICONS.has(input.icon as CardIcon) ? (input.icon as CardIcon) : "";
+  const attack =
+    cardType === "Event"
+      ? null
+      : Math.max(0, Math.min(99_999, Math.trunc(Number(input.attack) || 0)));
+  const hp =
+    cardType === "Event" ? null : Math.max(0, Math.min(99_999, Math.trunc(Number(input.hp) || 0)));
+  const abilities = Array.isArray(input.abilities)
+    ? [...new Set(input.abilities.map(String))].filter((a): a is AbilityType =>
+        VALID_ABILITIES.has(a as AbilityType),
+      )
+    : [];
+  const groups = Array.isArray(input.groups)
+    ? input.groups
+        .map((g) => String(g).trim().slice(0, 36))
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+  const effects: CardEffect[] = Array.isArray(input.effects)
+    ? input.effects
+        .map((e) => ({
+          types: ["custom"],
+          trigger: (e?.trigger ?? "").trim().slice(0, 80),
+          requirements: (e?.requirements ?? "").trim().slice(0, 120),
+          description: (e?.description ?? "").trim().slice(0, 420),
+        }))
+        .filter((e) => e.description.length > 0)
+        .slice(0, 6)
+    : [];
+  const rawData = typeof input.imageData === "string" ? input.imageData.trim() : null;
+  const imageData =
+    rawData && DATA_IMAGE_RE.test(rawData) && rawData.length <= 2_400_000 ? rawData : null;
+  const rawUrl = typeof input.imageUrl === "string" ? input.imageUrl.trim().slice(0, 500) : null;
+  const imageUrl =
+    rawUrl && (/^https?:\/\//i.test(rawUrl) || rawUrl.startsWith("/")) ? rawUrl : null;
+  const isExclusive = input.isExclusive !== false;
+  const descriptionNote = (input.customNote ?? "").trim().slice(0, 420);
+
+  return {
+    name,
+    subName,
+    setCode,
+    rarity,
+    cost,
+    cardType,
+    icon,
+    attack,
+    hp,
+    abilities,
+    groups,
+    effects,
+    imageData,
+    imageUrl,
+    isExclusive,
+    descriptionNote,
+  };
+}
+
+export async function createCustomCardAdmin(
+  input: CustomCardInput,
+): Promise<{ ok: true; card: CwCard } | { ok: false; error: string }> {
+  await ensureCardWarriorsSchema();
+  const s = sanitizeCustomCardPayload(input);
+  if (s.name.length < 2) return { ok: false, error: "invalid_name" };
+
+  const maxRes = await db.execute(sql`
+    SELECT COALESCE(MAX(id), 90000) AS max_id FROM public.card_warriors_custom_cards
+  `);
+  const nextId = Math.max(90001, num(rowsOf<{ max_id: number }>(maxRes)[0]?.max_id, 90000) + 1);
+
+  await db.execute(sql`
+    INSERT INTO public.card_warriors_custom_cards
+      (id, set_code, name, sub_name, groups, rarity, cost, card_type, icon,
+       attack, hp, abilities, effects, image_url, image_data, is_exclusive, description_note, created_by)
+    VALUES (
+      ${nextId}, ${s.setCode}, ${s.name}, ${s.subName}, ${JSON.stringify(s.groups)}::jsonb,
+      ${s.rarity}, ${s.cost}, ${s.cardType}, ${s.icon},
+      ${s.attack}, ${s.hp}, ${JSON.stringify(s.abilities)}::jsonb, ${JSON.stringify(s.effects)}::jsonb,
+      ${s.imageUrl}, ${s.imageData}, ${s.isExclusive}, ${s.descriptionNote}, ${input.createdBy ?? null}
+    )
+  `);
+
+  const all = await syncCustomCardsIntoCatalog();
+  const created = all.find((c) => c.id === nextId);
+  if (!created) return { ok: false, error: "create_failed" };
+  return { ok: true, card: created };
+}
+
+export async function updateCustomCardAdmin(
+  id: number,
+  input: CustomCardInput,
+): Promise<{ ok: true; card: CwCard } | { ok: false; error: string }> {
+  await ensureCardWarriorsSchema();
+  const s = sanitizeCustomCardPayload(input);
+  if (s.name.length < 2) return { ok: false, error: "invalid_name" };
+
+  const res = await db.execute(sql`
+    UPDATE public.card_warriors_custom_cards
+    SET set_code = ${s.setCode},
+        name = ${s.name},
+        sub_name = ${s.subName},
+        groups = ${JSON.stringify(s.groups)}::jsonb,
+        rarity = ${s.rarity},
+        cost = ${s.cost},
+        card_type = ${s.cardType},
+        icon = ${s.icon},
+        attack = ${s.attack},
+        hp = ${s.hp},
+        abilities = ${JSON.stringify(s.abilities)}::jsonb,
+        effects = ${JSON.stringify(s.effects)}::jsonb,
+        image_url = CASE
+          WHEN ${Boolean(input.clearImage)} THEN NULL
+          WHEN ${s.imageData !== null} THEN NULL
+          WHEN ${s.imageUrl !== null} THEN ${s.imageUrl}
+          ELSE image_url
+        END,
+        image_data = CASE
+          WHEN ${Boolean(input.clearImage)} THEN NULL
+          WHEN ${s.imageData !== null} THEN ${s.imageData}
+          ELSE image_data
+        END,
+        is_exclusive = ${s.isExclusive},
+        description_note = ${s.descriptionNote},
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = ${id}
+    RETURNING id
+  `);
+  if (rowsOf<{ id: number }>(res).length === 0) return { ok: false, error: "not_found" };
+
+  const all = await syncCustomCardsIntoCatalog();
+  const updated = all.find((c) => c.id === id);
+  if (!updated) return { ok: false, error: "update_failed" };
+  return { ok: true, card: updated };
+}
+
+export async function deleteCustomCardAdmin(id: number): Promise<boolean> {
+  await ensureCardWarriorsSchema();
+  const res = await db.execute(sql`
+    DELETE FROM public.card_warriors_custom_cards WHERE id = ${id} RETURNING id
+  `);
+  const ok = rowsOf<{ id: number }>(res).length > 0;
+  if (ok) await syncCustomCardsIntoCatalog();
+  return ok;
+}
+
+// --- Gift / Promo Codes System (Admin Dashboard creation/editing + Multi-Use Player Redemption) ---
 
 interface PromoRow {
   id: string;
@@ -629,6 +948,7 @@ interface PromoRow {
   reward_pack_qty: number;
   reward_card_ids: unknown;
   max_uses: number | null;
+  max_uses_per_user: number | null;
   uses_count: number;
   active: boolean;
   expires_at: string | Date | null;
@@ -653,6 +973,10 @@ function mapPromoRow(r: PromoRow): PromoCodeSummary {
     rewardCardIds: cardIds,
     maxUses:
       r.max_uses === null || r.max_uses === undefined ? null : Math.max(1, num(r.max_uses, 1)),
+    maxUsesPerUser:
+      r.max_uses_per_user === null || r.max_uses_per_user === undefined
+        ? null
+        : Math.max(1, num(r.max_uses_per_user, 1)),
     usesCount: Math.max(0, num(r.uses_count, 0)),
     active: Boolean(r.active),
     expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
@@ -662,10 +986,10 @@ function mapPromoRow(r: PromoRow): PromoCodeSummary {
 }
 
 export async function listPromoCodesAdmin(): Promise<PromoCodeSummary[]> {
-  await ensureCardWarriorsSchema();
+  await syncCustomCardsIntoCatalog();
   const res = await db.execute(sql`
     SELECT id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
-           reward_card_ids, max_uses, uses_count, active, expires_at, created_by, created_at
+           reward_card_ids, max_uses, max_uses_per_user, uses_count, active, expires_at, created_by, created_at
     FROM public.card_warriors_promo_codes
     ORDER BY created_at DESC
     LIMIT 200
@@ -682,10 +1006,11 @@ export async function createPromoCodeAdmin(input: {
   rewardPackQty?: number;
   rewardCardIds?: number[];
   maxUses?: number | null;
+  maxUsesPerUser?: number | null;
   expiresAt?: string | null;
   createdBy?: string | null;
 }): Promise<{ ok: true; promo: PromoCodeSummary } | { ok: false; error: string }> {
-  await ensureCardWarriorsSchema();
+  await syncCustomCardsIntoCatalog();
   const code = normalizePromoCode(input.code);
   if (code.length < 3) return { ok: false, error: "invalid_code" };
 
@@ -711,6 +1036,12 @@ export async function createPromoCodeAdmin(input: {
     input.maxUses === null || input.maxUses === undefined || Number(input.maxUses) <= 0
       ? null
       : Math.max(1, Math.min(1_000_000, Math.trunc(Number(input.maxUses))));
+  const maxUsesPerUser =
+    input.maxUsesPerUser === null ||
+    input.maxUsesPerUser === undefined ||
+    Number(input.maxUsesPerUser) <= 0
+      ? null
+      : Math.max(1, Math.min(10_000, Math.trunc(Number(input.maxUsesPerUser))));
   const expiresIso =
     input.expiresAt && !Number.isNaN(Date.parse(input.expiresAt))
       ? new Date(input.expiresAt).toISOString()
@@ -722,7 +1053,7 @@ export async function createPromoCodeAdmin(input: {
     await db.execute(sql`
       INSERT INTO public.card_warriors_promo_codes
         (id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
-         reward_card_ids, max_uses, active, expires_at, created_by)
+         reward_card_ids, max_uses, max_uses_per_user, active, expires_at, created_by)
       VALUES (
         ${id},
         ${code},
@@ -733,6 +1064,7 @@ export async function createPromoCodeAdmin(input: {
         ${rewardPackQty},
         ${JSON.stringify(rewardCardIds)}::jsonb,
         ${maxUses},
+        ${maxUsesPerUser},
         TRUE,
         ${expiresIso ? sql`${expiresIso}::timestamp` : sql`NULL`},
         ${input.createdBy ?? null}
@@ -744,7 +1076,7 @@ export async function createPromoCodeAdmin(input: {
 
   const fetched = await db.execute(sql`
     SELECT id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
-           reward_card_ids, max_uses, uses_count, active, expires_at, created_by, created_at
+           reward_card_ids, max_uses, max_uses_per_user, uses_count, active, expires_at, created_by, created_at
     FROM public.card_warriors_promo_codes
     WHERE id = ${id}
     LIMIT 1
@@ -752,6 +1084,85 @@ export async function createPromoCodeAdmin(input: {
   const row = rowsOf<PromoRow>(fetched)[0];
   if (!row) return { ok: false, error: "create_failed" };
   return { ok: true, promo: mapPromoRow(row) };
+}
+
+export async function updatePromoCodeAdmin(input: {
+  id: string;
+  code?: string;
+  description?: string;
+  rewardZeni?: number;
+  rewardShards?: number;
+  rewardPackId?: string | null;
+  rewardPackQty?: number;
+  rewardCardIds?: number[];
+  maxUses?: number | null;
+  maxUsesPerUser?: number | null;
+  expiresAt?: string | null;
+  active?: boolean;
+}): Promise<{ ok: true; promo: PromoCodeSummary } | { ok: false; error: string }> {
+  await syncCustomCardsIntoCatalog();
+  const rewardZeni = Math.max(0, Math.min(10_000_000, Math.trunc(Number(input.rewardZeni) || 0)));
+  const rewardShards = Math.max(0, Math.min(500_000, Math.trunc(Number(input.rewardShards) || 0)));
+  const packDef = input.rewardPackId ? getPackDefinition(input.rewardPackId) : undefined;
+  const rewardPackId = packDef ? packDef.id : null;
+  const rewardPackQty = rewardPackId
+    ? Math.max(1, Math.min(50, Math.trunc(Number(input.rewardPackQty) || 1)))
+    : 0;
+  const rewardCardIds = Array.isArray(input.rewardCardIds)
+    ? input.rewardCardIds
+        .map((n) => Math.trunc(Number(n)))
+        .filter((n) => Number.isFinite(n) && CARD_BY_ID.has(n))
+        .slice(0, 30)
+    : [];
+
+  if (rewardZeni === 0 && rewardShards === 0 && rewardPackQty === 0 && rewardCardIds.length === 0) {
+    return { ok: false, error: "empty_rewards" };
+  }
+
+  const maxUses =
+    input.maxUses === null || input.maxUses === undefined || Number(input.maxUses) <= 0
+      ? null
+      : Math.max(1, Math.min(1_000_000, Math.trunc(Number(input.maxUses))));
+  const maxUsesPerUser =
+    input.maxUsesPerUser === null ||
+    input.maxUsesPerUser === undefined ||
+    Number(input.maxUsesPerUser) <= 0
+      ? null
+      : Math.max(1, Math.min(10_000, Math.trunc(Number(input.maxUsesPerUser))));
+  const expiresIso =
+    input.expiresAt && !Number.isNaN(Date.parse(input.expiresAt))
+      ? new Date(input.expiresAt).toISOString()
+      : null;
+  const desc = (input.description ?? "").trim().slice(0, 180);
+  const normalizedCode = input.code ? normalizePromoCode(input.code) : null;
+  if (normalizedCode !== null && normalizedCode.length < 3) {
+    return { ok: false, error: "invalid_code" };
+  }
+
+  try {
+    const res = await db.execute(sql`
+      UPDATE public.card_warriors_promo_codes
+      SET code = COALESCE(${normalizedCode}, code),
+          description = ${desc},
+          reward_zeni = ${rewardZeni},
+          reward_shards = ${rewardShards},
+          reward_pack_id = ${rewardPackId},
+          reward_pack_qty = ${rewardPackQty},
+          reward_card_ids = ${JSON.stringify(rewardCardIds)}::jsonb,
+          max_uses = ${maxUses},
+          max_uses_per_user = ${maxUsesPerUser},
+          active = COALESCE(${typeof input.active === "boolean" ? input.active : null}, active),
+          expires_at = ${expiresIso ? sql`${expiresIso}::timestamp` : sql`NULL`}
+      WHERE id = ${input.id}
+      RETURNING id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
+                reward_card_ids, max_uses, max_uses_per_user, uses_count, active, expires_at, created_by, created_at
+    `);
+    const row = rowsOf<PromoRow>(res)[0];
+    if (!row) return { ok: false, error: "not_found" };
+    return { ok: true, promo: mapPromoRow(row) };
+  } catch {
+    return { ok: false, error: "code_already_exists" };
+  }
 }
 
 export async function togglePromoCodeAdmin(id: string, active: boolean): Promise<boolean> {
@@ -780,13 +1191,14 @@ export async function redeemPromoCode(
   actor: CwActor,
   rawCode: string,
 ): Promise<{ ok: true; grant: PromoRedeemGrant } | { ok: false; error: string }> {
+  await syncCustomCardsIntoCatalog();
   await ensureMemberProfile(actor);
   const code = normalizePromoCode(rawCode);
   if (code.length < 3) return { ok: false, error: "invalid_code" };
 
   const foundRes = await db.execute(sql`
     SELECT id, code, description, reward_zeni, reward_shards, reward_pack_id, reward_pack_qty,
-           reward_card_ids, max_uses, uses_count, active, expires_at, created_by, created_at
+           reward_card_ids, max_uses, max_uses_per_user, uses_count, active, expires_at, created_by, created_at
     FROM public.card_warriors_promo_codes
     WHERE code = ${code}
     LIMIT 1
@@ -803,14 +1215,18 @@ export async function redeemPromoCode(
     return { ok: false, error: "code_exhausted" };
   }
 
-  // Atomic 1-per-user claim guard
+  // Atomic per-user redemption counter respecting `max_uses_per_user` (NULL = unlimited per user!)
+  const perUserLimit = promo.maxUsesPerUser;
   const claimRes = await db.execute(sql`
-    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id)
-    VALUES (${promo.id}, ${actor.userId})
-    ON CONFLICT (code_id, user_id) DO NOTHING
-    RETURNING code_id
+    INSERT INTO public.card_warriors_promo_redemptions (code_id, user_id, redeem_count)
+    VALUES (${promo.id}, ${actor.userId}, 1)
+    ON CONFLICT (code_id, user_id) DO UPDATE
+      SET redeem_count = public.card_warriors_promo_redemptions.redeem_count + 1,
+          redeemed_at = CURRENT_TIMESTAMP
+      WHERE (${perUserLimit}::integer IS NULL OR public.card_warriors_promo_redemptions.redeem_count < ${perUserLimit}::integer)
+    RETURNING redeem_count
   `);
-  if (rowsOf<{ code_id: string }>(claimRes).length === 0) {
+  if (rowsOf<{ redeem_count: number }>(claimRes).length === 0) {
     return { ok: false, error: "already_redeemed" };
   }
 
@@ -824,8 +1240,10 @@ export async function redeemPromoCode(
     RETURNING id
   `);
   if (rowsOf<{ id: string }>(incRes).length === 0) {
+    // Roll back per-user count cleanly
     await db.execute(sql`
-      DELETE FROM public.card_warriors_promo_redemptions
+      UPDATE public.card_warriors_promo_redemptions
+      SET redeem_count = GREATEST(0, redeem_count - 1)
       WHERE code_id = ${promo.id} AND user_id = ${actor.userId}
     `);
     return { ok: false, error: "code_exhausted" };

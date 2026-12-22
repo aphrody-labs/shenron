@@ -334,8 +334,8 @@ const ADMIN_LINKS: AdminLink[] = [
   },
   {
     href: "/admin/card-warriors",
-    label: "Card Warriors — Codes",
-    description: "Créer et gérer des codes cadeaux (cartes, boosters, Zénis, éclats)",
+    label: "Card Warriors — Studio",
+    description: "Créer des cartes exclusives (image, stats, effets) et gérer les codes cadeaux",
     icon: <Gamepad2 className="h-4 w-4" />,
     section: "encyclopedie",
   },
