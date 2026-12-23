@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cwAudio } from "@/lib/card-warriors/audio";
 import {
@@ -101,6 +101,8 @@ export function CwCollectionDeckView({
   const [simulatedHands, setSimulatedHands] = useState<number[][] | null>(null);
   const [page, setPage] = useState(0);
   const [forgeBusy, setForgeBusy] = useState(false);
+  const [forgeSortMode, setForgeSortMode] = useState<"duplicates" | "catalog">("duplicates");
+  const [forgeOnlyRecyclable, setForgeOnlyRecyclable] = useState(false);
 
   // Owners + Price History Detail modal
   const [inspectCard, setInspectCard] = useState<CwCard | null>(null);
@@ -174,8 +176,13 @@ export function CwCollectionDeckView({
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return catalogCards.filter((c) => {
+    const list = catalogCards.filter((c) => {
       if (subMode === "forge" && c.type === "Support") return false;
+      if (subMode === "forge" && forgeOnlyRecyclable) {
+        const rec = ownedMap.get(c.id);
+        const avail = rec ? Math.max(0, rec.quantity - rec.lockedQuantity) : 0;
+        if (avail <= 3) return false;
+      }
       if (filterOwnedOnly && (ownedQtyMap.get(c.id) ?? 0) <= 0) return false;
       if (filterSeenMode === "seen" && !seenSet.has(c.id)) return false;
       if (filterSeenMode === "unseen" && seenSet.has(c.id)) return false;
@@ -203,6 +210,24 @@ export function CwCollectionDeckView({
       }
       return true;
     });
+    if (subMode === "forge" && forgeSortMode === "duplicates") {
+      return list.toSorted((a, b) => {
+        const ra = ownedMap.get(a.id);
+        const rb = ownedMap.get(b.id);
+        const availA = ra ? Math.max(0, ra.quantity - ra.lockedQuantity) : 0;
+        const availB = rb ? Math.max(0, rb.quantity - rb.lockedQuantity) : 0;
+        const surplusA = Math.max(0, availA - 3);
+        const surplusB = Math.max(0, availB - 3);
+        if (surplusB !== surplusA) return surplusB - surplusA;
+        const hasA = availA > 0 ? 1 : 0;
+        const hasB = availB > 0 ? 1 : 0;
+        if (hasB !== hasA) return hasB - hasA;
+        if (availB !== availA) return availB - availA;
+        if (b.rarity !== a.rarity) return b.rarity - a.rarity;
+        return a.id - b.id;
+      });
+    }
+    return list;
   }, [
     search,
     filterOwnedOnly,
@@ -214,6 +239,9 @@ export function CwCollectionDeckView({
     filterSet,
     quickFilter,
     ownedQtyMap,
+    ownedMap,
+    forgeOnlyRecyclable,
+    forgeSortMode,
     locale,
     subMode,
     catalogCards,
@@ -238,6 +266,41 @@ export function CwCollectionDeckView({
     setTurnDir(clamped >= safePage ? "next" : "prev");
     setPage(clamped);
   };
+
+  // Keyboard page-turn shortcuts (ArrowLeft / ArrowRight / PageUp / PageDown) & Escape close
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === "Escape") {
+        if (inspectCard) setInspectCard(null);
+        else if (inspectDeck) setInspectDeck(null);
+        else if (guideOpen) setGuideOpen(false);
+        return;
+      }
+      if (inspectCard || inspectDeck || guideOpen) return;
+      if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        if (safePage > 0) {
+          e.preventDefault();
+          cwAudio.playClick();
+          setTurnDir("prev");
+          setPage(safePage - 1);
+        }
+      } else if (e.key === "ArrowRight" || e.key === "PageDown") {
+        if (safePage < totalPages - 1) {
+          e.preventDefault();
+          cwAudio.playClick();
+          setTurnDir("next");
+          setPage(safePage + 1);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [guideOpen, inspectCard, inspectDeck, safePage, totalPages]);
 
   const openCardInspector = async (card: CwCard) => {
     setInspectCard(card);
@@ -546,7 +609,7 @@ export function CwCollectionDeckView({
           />
           {subMode === "deckbuilder" && inDeck > 0 && (
             <span className="absolute right-1 top-1 z-20 rounded-full border border-slate-950 bg-lime-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950 shadow">
-              {inDeck}
+              {`${inDeck}/${card.type === "Special" ? 1 : MAX_COPIES_PER_CARD}`}
             </span>
           )}
         </div>
@@ -562,10 +625,21 @@ export function CwCollectionDeckView({
           >
             {translateCardName(card.name, locale)}
           </button>
+          {subMode === "deckbuilder" && inDeck > 0 && (
+            <button
+              type="button"
+              onClick={() => removeCardFromDeck(card.id, card.type === "Special")}
+              aria-label={t("deckQuickRemoveAria")}
+              className="shrink-0 rounded bg-rose-500/85 px-1.5 py-0.5 text-[10px] font-black text-white hover:bg-rose-400"
+            >
+              {"-"}
+            </button>
+          )}
           {subMode === "deckbuilder" && (
             <button
               type="button"
               onClick={() => addCardToDeck(card)}
+              aria-label={t("deckQuickAddAria")}
               className="shrink-0 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950 hover:bg-amber-300"
             >
               {"+"}
@@ -1221,10 +1295,44 @@ export function CwCollectionDeckView({
             </div>
           </div>
 
+          {/* Forge Priority Sorting & Recyclable Duplicates Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-lime-400/35 bg-lime-950/20 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setForgeOnlyRecyclable((v) => !v);
+                  setPage(0);
+                }}
+                className={
+                  forgeOnlyRecyclable
+                    ? "cw-btn-lime px-3 py-1.5 text-[11px]"
+                    : "cw-btn-ghost px-3 py-1.5 text-[11px]"
+                }
+              >
+                {t("forgeFilterSurplusOnly", { count: surplusSummary.cards })}
+              </button>
+              <select
+                value={forgeSortMode}
+                onChange={(e) => {
+                  setForgeSortMode(e.target.value === "catalog" ? "catalog" : "duplicates");
+                  setPage(0);
+                }}
+                className="rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-white"
+              >
+                <option value="duplicates">{t("forgeSortDuplicates")}</option>
+                <option value="catalog">{t("forgeSortCatalog")}</option>
+              </select>
+            </div>
+            <span className="text-[11px] font-bold text-slate-300">{t("binderKeyboardHint")}</span>
+          </div>
+
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
             {pagedCards.map((card) => {
               const rec = ownedMap.get(card.id);
               const avail = rec ? Math.max(0, rec.quantity - rec.lockedQuantity) : 0;
+              const surplus = Math.max(0, avail - 3);
               const yieldAmt = getRecycleYield(card.rarity);
               const craftCost = getCraftCost(card.rarity);
               const canCraft = authenticated && kiShards >= craftCost;
@@ -1233,7 +1341,9 @@ export function CwCollectionDeckView({
               return (
                 <div
                   key={`forge-${card.id}`}
-                  className="cw-panel-card flex flex-col justify-between p-2.5"
+                  className={`cw-panel-card flex flex-col justify-between p-2.5 ${
+                    surplus > 0 ? "ring-2 ring-lime-400/75" : ""
+                  }`}
                 >
                   <div className="flex flex-col items-center">
                     <CwCardVisual
@@ -1241,6 +1351,7 @@ export function CwCollectionDeckView({
                       size="sm"
                       dimmed={authenticated && avail === 0}
                       badgeText={avail > 0 ? t("qtyBadge", { count: avail }) : null}
+                      subBadgeText={surplus > 0 ? t("forgeSurplusBadge", { count: surplus }) : null}
                       onClick={() => openCardInspector(card)}
                     />
                     <div className="mt-1.5 w-full truncate text-center text-[11px] font-bold text-white">
@@ -1347,70 +1458,119 @@ export function CwCollectionDeckView({
                   ))}
                 </div>
 
-                <div className="text-xs font-black text-amber-300">
-                  {t("binderSpreadIndicator", {
-                    left: safePage * 2 + 1,
-                    right: safePage * 2 + 2,
-                    total: totalPages * 2,
-                  })}
+                <div className="flex flex-wrap items-center gap-2 text-xs font-black text-amber-300">
+                  <span className="hidden rounded border border-white/15 bg-slate-950/75 px-2 py-0.5 text-[10px] font-bold text-slate-300 sm:inline">
+                    {t("binderKeyboardHint")}
+                  </span>
+                  <span>
+                    {t("binderSpreadIndicator", {
+                      left: safePage * 2 + 1,
+                      right: safePage * 2 + 2,
+                      total: totalPages * 2,
+                    })}
+                  </span>
                 </div>
               </div>
 
-              {/* Double-Page Open Spread (24 Full-Bleed Pockets) */}
-              <div
-                key={`spread-${safePage}`}
-                className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-amber-400/25 lg:grid-cols-[1fr_24px_1fr] ${
-                  turnDir === "next" ? "cw-binder-spread-next" : "cw-binder-spread-prev"
-                }`}
-              >
-                <div className="cw-binder-leaf-left p-2 sm:p-2.5">
-                  <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
-                    <span>{t("binderBookTitle")}</span>
-                    <span>{safePage * 2 + 1}</span>
+              {/* Double-Page Open Spread (24 Full-Bleed Pockets) with Side Page-Turn Buttons */}
+              <div className="relative">
+                <button
+                  type="button"
+                  disabled={safePage <= 0}
+                  onClick={() => goPage(safePage - 1)}
+                  aria-label={t("prevPage")}
+                  className="cw-binder-side-nav cw-binder-side-nav-left"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                </button>
+                <div
+                  key={`spread-${safePage}`}
+                  className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-amber-400/25 lg:grid-cols-[1fr_24px_1fr] ${
+                    turnDir === "next" ? "cw-binder-spread-next" : "cw-binder-spread-prev"
+                  }`}
+                >
+                  <div className="cw-binder-leaf-left p-2 sm:p-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+                      <span>{t("binderBookTitle")}</span>
+                      <span>{safePage * 2 + 1}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                      {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
+                        const card = leftLeafCards[idx];
+                        if (!card) {
+                          return (
+                            <div
+                              key={`empty-l-${idx}`}
+                              className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-25"
+                            />
+                          );
+                        }
+                        return renderPocketCard(card);
+                      })}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                    {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
-                      const card = leftLeafCards[idx];
-                      if (!card) {
-                        return (
-                          <div
-                            key={`empty-l-${idx}`}
-                            className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-25"
-                          />
-                        );
-                      }
-                      return renderPocketCard(card);
-                    })}
-                  </div>
-                </div>
 
-                <div className="cw-binder-spine hidden flex-col items-center justify-around py-8 lg:flex">
-                  <div className="cw-binder-ring" />
-                  <div className="cw-binder-ring" />
-                  <div className="cw-binder-ring" />
-                  <div className="cw-binder-ring" />
-                </div>
+                  <div className="cw-binder-spine hidden flex-col items-center justify-around py-8 lg:flex">
+                    <div className="cw-binder-ring" />
+                    <div className="cw-binder-ring" />
+                    <div className="cw-binder-ring" />
+                    <div className="cw-binder-ring" />
+                  </div>
 
-                <div className="cw-binder-leaf-right border-t border-amber-400/20 p-2 sm:p-2.5 lg:border-t-0">
-                  <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
-                    <span>{t("binderChapterCount", { count: filteredCards.length })}</span>
-                    <span>{safePage * 2 + 2}</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                    {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
-                      const card = rightLeafCards[idx];
-                      if (!card) {
-                        return (
-                          <div
-                            key={`empty-r-${idx}`}
-                            className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-25"
-                          />
-                        );
-                      }
-                      return renderPocketCard(card);
-                    })}
+                  <div className="cw-binder-leaf-right border-t border-amber-400/20 p-2 sm:p-2.5 lg:border-t-0">
+                    <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-amber-200/70">
+                      <span>{t("binderChapterCount", { count: filteredCards.length })}</span>
+                      <span>{safePage * 2 + 2}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                      {Array.from({ length: POCKETS_PER_LEAF }).map((_, idx) => {
+                        const card = rightLeafCards[idx];
+                        if (!card) {
+                          return (
+                            <div
+                              key={`empty-r-${idx}`}
+                              className="cw-binder-pocket flex aspect-[5/7] items-center justify-center opacity-25"
+                            />
+                          );
+                        }
+                        return renderPocketCard(card);
+                      })}
+                    </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages - 1}
+                  onClick={() => goPage(safePage + 1)}
+                  aria-label={t("nextPage")}
+                  className="cw-binder-side-nav cw-binder-side-nav-right"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </button>
               </div>
 
               {/* Binder Page-Turn Footer */}

@@ -1947,6 +1947,213 @@
     0 0 18px rgba(255, 78, 205, 0.32);
 }
 
+/* Large side page-turn rails anchored directly on left/right edges of the open binder */
+.cw-binder-side-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 26;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 88px;
+  border-radius: 0.9rem;
+  border: 2px solid #090d16;
+  background: linear-gradient(180deg, rgba(253, 224, 71, 0.95), rgba(245, 158, 11, 0.94));
+  color: #090d16;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    filter 140ms ease,
+    opacity 140ms ease;
+}
+
+.cw-binder-side-nav:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.cw-binder-side-nav:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.cw-binder-side-nav-left {
+  left: -12px;
+}
+
+.cw-binder-side-nav-right {
+  right: -12px;
+}
+
+@media (max-width: 900px) {
+  .cw-binder-side-nav {
+    width: 28px;
+    height: 60px;
+  }
+
+  .cw-binder-side-nav-left {
+    left: -6px;
+  }
+
+  .cw-binder-side-nav-right {
+    right: -6px;
+  }
+}
+
+/* --- Horizontal 30-Tier Battle Pass Track (v25) --- */
+.cw-pass-track-scroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(250, 204, 21, 0.6) rgba(15, 23, 42, 0.6);
+}
+
+.cw-pass-track-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.cw-pass-track-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f59e0b, #d946ef);
+}
+
+.cw-pass-tier-col {
+  display: grid;
+  grid-template-rows: 116px 44px 126px;
+  gap: 0.5rem;
+  width: 148px;
+  flex-shrink: 0;
+  border-radius: 0.9rem;
+  padding: 0.25rem;
+}
+
+.cw-pass-tier-current {
+  background: linear-gradient(
+    180deg,
+    rgba(250, 204, 21, 0.14),
+    rgba(217, 70, 239, 0.18),
+    rgba(250, 204, 21, 0.14)
+  );
+  box-shadow: inset 0 0 0 1.5px rgba(253, 224, 71, 0.65);
+}
+
+.cw-pass-reward-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  padding: 0.6rem 0.5rem;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    filter 140ms ease;
+}
+
+.cw-pass-reward-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.09);
+}
+
+.cw-pass-reward-free-ready {
+  border-color: rgba(56, 189, 248, 0.9);
+  background: linear-gradient(160deg, rgba(14, 165, 233, 0.34), rgba(15, 23, 42, 0.92));
+  color: #e0f2fe;
+}
+
+.cw-pass-reward-prem-ready {
+  border-color: rgba(250, 204, 21, 0.95);
+  background: linear-gradient(160deg, rgba(245, 158, 11, 0.38), rgba(88, 28, 135, 0.55));
+  color: #fef08a;
+}
+
+.cw-pass-reward-god {
+  border-width: 2px;
+  border-color: #f472b6;
+  background: linear-gradient(
+    145deg,
+    rgba(236, 72, 153, 0.36),
+    rgba(250, 204, 21, 0.3),
+    rgba(14, 165, 233, 0.32)
+  );
+  box-shadow: 0 0 22px rgba(244, 114, 182, 0.45);
+}
+
+.cw-pass-reward-claimed {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(6, 78, 59, 0.42);
+  color: #86efac;
+}
+
+.cw-pass-reward-locked {
+  background: rgba(15, 23, 42, 0.72);
+  color: #94a3b8;
+  opacity: 0.75;
+}
+
+.cw-pass-reward-prem-locked {
+  border-color: rgba(192, 132, 252, 0.32);
+  background: linear-gradient(160deg, rgba(88, 28, 135, 0.28), rgba(15, 23, 42, 0.8));
+  color: #d8b4fe;
+  opacity: 0.82;
+}
+
+.cw-pass-rail {
+  position: absolute;
+  left: -0.65rem;
+  right: -0.65rem;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cw-pass-rail-filled {
+  background: linear-gradient(90deg, #f59e0b 0%, #d946ef 100%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+}
+
+.cw-pass-node {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 2px solid #475569;
+  background: #0f172a;
+  font-size: 11px;
+  font-weight: 900;
+  color: #cbd5e1;
+}
+
+.cw-pass-node-unlocked {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #090d16;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+}
+
+.cw-pass-node-current {
+  width: 38px;
+  height: 38px;
+  border-color: #ffffff;
+  background: linear-gradient(180deg, #fde047 0%, #ec4899 100%);
+  color: #090d16;
+  box-shadow: 0 0 18px rgba(236, 72, 153, 0.75);
+}
+
+.cw-pass-node-milestone {
+  border-width: 2.5px;
+  border-color: #f472b6;
+}
+
 /* Vertical 5-star strip on Suprêmatique cards (all sizes above xs) */
 .cw-card-r5:not(.cw-card-xs)::before {
   content: "\2605\2605\2605\2605\2605";

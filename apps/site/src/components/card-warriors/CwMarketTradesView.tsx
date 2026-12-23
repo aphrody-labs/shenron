@@ -16,9 +16,11 @@ import type {
 } from "@/lib/card-warriors/types";
 import { CwCardOwnersModal } from "./CwCardOwnersModal";
 import { CwCardVisual } from "./CwCardVisual";
+import { CwPlayerSearchPicker } from "./CwPlayerSearchPicker";
 
 interface KnownMember {
   userId: string;
+  discordId?: string | null;
   username: string;
   avatar: string | null;
   uniqueCards: number;
@@ -806,21 +808,17 @@ export function CwMarketTradesView({
           <div className="cw-panel-accent w-full shrink-0 space-y-3 p-4 xl:w-[440px]">
             <h3 className="cw-comic-title text-xl text-sky-300">{t("tradeProposeTitle")}</h3>
 
-            <label className="block text-[11px] font-bold text-slate-300">
-              {t("tradePartnerLabel")}
-              <select
+            <div className="space-y-1 text-[11px] font-bold text-slate-300">
+              <span>{t("tradePartnerLabel")}</span>
+              <CwPlayerSearchPicker
                 value={recipientId}
-                onChange={(e) => setRecipientId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-              >
-                <option value="">{t("selectMemberOption")}</option>
-                {members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    {`${m.username} (${m.uniqueCards})`}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(uid) => setRecipientId(uid)}
+                initialMembers={members}
+                excludeUserId={myUserId}
+                placeholder={t("playerSearch.placeholder")}
+                showCardCount
+              />
+            </div>
 
             {/* Visual Preview Summary of Offer vs Request */}
             {(selectedOfferCard || selectedReqCard) && (

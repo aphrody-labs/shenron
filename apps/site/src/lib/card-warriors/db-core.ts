@@ -2026,6 +2026,7 @@ function bundleHasItems(b: TradeBundle): boolean {
 export async function listKnownMembers(excludeUserId?: string): Promise<
   {
     userId: string;
+    discordId: string | null;
     username: string;
     avatar: string | null;
     uniqueCards: number;
@@ -2034,16 +2035,17 @@ export async function listKnownMembers(excludeUserId?: string): Promise<
 > {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
-    SELECT p.user_id, p.username, p.avatar, p.rank_points,
+    SELECT p.user_id, p.discord_id, p.username, p.avatar, p.rank_points,
            COUNT(i.card_id) FILTER (WHERE i.quantity > 0)::int AS unique_cards
     FROM public.card_warriors_profiles p
     LEFT JOIN public.card_warriors_inventory i ON i.user_id = p.user_id
-    GROUP BY p.user_id, p.username, p.avatar, p.rank_points
+    GROUP BY p.user_id, p.discord_id, p.username, p.avatar, p.rank_points
     ORDER BY p.rank_points DESC, p.updated_at DESC
     LIMIT 100
   `);
   return rowsOf<{
     user_id: string;
+    discord_id: string | null;
     username: string;
     avatar: string | null;
     rank_points: number;
@@ -2052,6 +2054,7 @@ export async function listKnownMembers(excludeUserId?: string): Promise<
     .filter((r) => r.user_id !== excludeUserId)
     .map((r) => ({
       userId: r.user_id,
+      discordId: r.discord_id ?? null,
       username: r.username,
       avatar: r.avatar,
       rankPoints: num(r.rank_points, 1000),

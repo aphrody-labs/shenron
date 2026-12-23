@@ -176,24 +176,88 @@ export async function getPublicPlayerProfile(
   };
 }
 
-/** Admin-only player search across all Card Warriors profiles. */
+/** Public member picker search by username, userId, or Discord ID (excludes private economy fields). */
+export interface PublicPlayerSearchResult {
+  userId: string;
+  discordId: string | null;
+  username: string;
+  avatar: string | null;
+  uniqueCards: number;
+  rankPoints: number;
+}
+
+export async function searchPublicPlayers(
+  query: string,
+  excludeUserId?: string,
+): Promise<PublicPlayerSearchResult[]> {
+  await ensureCardWarriorsSchema();
+  const q = query.trim().toLowerCase();
+  const discordNeedle = q.startsWith("d:") ? q.slice(2) : q;
+  const res = q
+    ? await db.execute(sql`
+        SELECT p.user_id, p.discord_id, p.username, p.avatar, p.rank_points,
+               COALESCE((SELECT COUNT(*)::int FROM public.card_warriors_inventory i WHERE i.user_id = p.user_id AND i.quantity > 0), 0) AS unique_cards,
+               clock_timestamp() AS _fresh
+        FROM public.card_warriors_profiles p
+        WHERE (
+          LOWER(p.username) LIKE ${`%${q}%`}
+          OR LOWER(p.user_id) LIKE ${`%${q}%`}
+          OR LOWER(COALESCE(p.discord_id, '')) LIKE ${`%${discordNeedle}%`}
+        )
+        ORDER BY p.rank_points DESC, p.updated_at DESC
+        LIMIT 25
+      `)
+    : await db.execute(sql`
+        SELECT p.user_id, p.discord_id, p.username, p.avatar, p.rank_points,
+               COALESCE((SELECT COUNT(*)::int FROM public.card_warriors_inventory i WHERE i.user_id = p.user_id AND i.quantity > 0), 0) AS unique_cards,
+               clock_timestamp() AS _fresh
+        FROM public.card_warriors_profiles p
+        ORDER BY p.rank_points DESC, p.updated_at DESC
+        LIMIT 25
+      `);
+
+  return rowsOf<{
+    user_id: string;
+    discord_id: string | null;
+    username: string;
+    avatar: string | null;
+    rank_points: number;
+    unique_cards: number;
+  }>(res)
+    .filter((r) => !excludeUserId || r.user_id !== excludeUserId)
+    .map((r) => ({
+      userId: r.user_id,
+      discordId: r.discord_id ?? null,
+      username: r.username,
+      avatar: r.avatar,
+      uniqueCards: num(r.unique_cards, 0),
+      rankPoints: num(r.rank_points, 1000),
+    }));
+}
+
+/** Admin-only player search across all Card Warriors profiles (username, userId, or Discord ID). */
 export async function searchAdminPlayers(query: string): Promise<AdminPlayerSummary[]> {
   await ensureCardWarriorsSchema();
   const q = query.trim().toLowerCase();
+  const discordNeedle = q.startsWith("d:") ? q.slice(2) : q;
   const res = q
     ? await db.execute(sql`
         SELECT p.user_id, p.discord_id, p.username, p.avatar, p.rank_points,
                p.pvp_wins, p.pvp_losses, p.ki_shards, p.packs_opened,
-               COALESCE((SELECT COUNT(*)::int FROM public.card_warriors_inventory i WHERE i.user_id = p.user_id AND i.quantity > 0), 0) AS unique_cards
+               COALESCE((SELECT COUNT(*)::int FROM public.card_warriors_inventory i WHERE i.user_id = p.user_id AND i.quantity > 0), 0) AS unique_cards,
+               clock_timestamp() AS _fresh
         FROM public.card_warriors_profiles p
-        WHERE LOWER(p.username) LIKE ${`%${q}%`} OR LOWER(p.user_id) LIKE ${`%${q}%`}
+        WHERE LOWER(p.username) LIKE ${`%${q}%`}
+           OR LOWER(p.user_id) LIKE ${`%${q}%`}
+           OR LOWER(COALESCE(p.discord_id, '')) LIKE ${`%${discordNeedle}%`}
         ORDER BY p.updated_at DESC
         LIMIT 30
       `)
     : await db.execute(sql`
         SELECT p.user_id, p.discord_id, p.username, p.avatar, p.rank_points,
                p.pvp_wins, p.pvp_losses, p.ki_shards, p.packs_opened,
-               COALESCE((SELECT COUNT(*)::int FROM public.card_warriors_inventory i WHERE i.user_id = p.user_id AND i.quantity > 0), 0) AS unique_cards
+               COALESCE((SELECT COUNT(*)::int FROM public.card_warriors_inventory i WHERE i.user_id = p.user_id AND i.quantity > 0), 0) AS unique_cards,
+               clock_timestamp() AS _fresh
         FROM public.card_warriors_profiles p
         ORDER BY p.updated_at DESC
         LIMIT 30

@@ -115,6 +115,7 @@ interface StateResponse {
   trades: TradeOffer[];
   members: {
     userId: string;
+    discordId?: string | null;
     username: string;
     avatar: string | null;
     uniqueCards: number;
@@ -178,6 +179,7 @@ export function CardWarriorsClient() {
   const [tab, setTab] = useState<HubTab>(inviteParam || spectateParam ? "pvp" : "battle");
   const [battleSubMode, setBattleSubMode] = useState<BattleSubMode>("campaign");
   const [showAchievements, setShowAchievements] = useState(false);
+  const [selectedAchId, setSelectedAchId] = useState<string | null>(null);
   const [achCategory, setAchCategory] = useState<"all" | AchievementCategory>("all");
   const [claimingMissionId, setClaimingMissionId] = useState<string | null>(null);
   const [hubCardFailed, setHubCardFailed] = useState(false);
@@ -2043,11 +2045,17 @@ export function CardWarriorsClient() {
             <div className="mt-4 grid flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
               {filteredAchievements.map((badge) => {
                 const pct = Math.min(100, Math.round((badge.progress / badge.target) * 100));
+                const perkDef = PERK_BY_ACHIEVEMENT_ID.get(badge.id);
                 return (
-                  <div
+                  <button
                     key={badge.id}
-                    className={`rounded-xl border-2 p-3 transition cw-ach-${badge.tier} ${
-                      badge.unlocked ? "" : "opacity-60 grayscale-[55%]"
+                    type="button"
+                    onClick={() => {
+                      cwAudio.playClick();
+                      setSelectedAchId(badge.id);
+                    }}
+                    className={`cursor-pointer rounded-xl border-2 p-3 text-left transition hover:scale-[1.01] hover:border-amber-300 cw-ach-${badge.tier} ${
+                      badge.unlocked ? "" : "opacity-75 grayscale-[40%] hover:opacity-100"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -2083,22 +2091,194 @@ export function CardWarriorsClient() {
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        {PERK_BY_ACHIEVEMENT_ID.has(badge.id) && (
-                          <div className="mt-2 rounded-lg border border-fuchsia-400/45 bg-fuchsia-950/35 px-2 py-1 text-[10px] font-bold text-fuchsia-200">
-                            {t("achievements.unlocksPerkTag", {
-                              perk: t(`perks.${PERK_BY_ACHIEVEMENT_ID.get(badge.id)!.id}.title`),
-                            })}
+                        {perkDef && (
+                          <div className="mt-2 flex items-center justify-between gap-1.5 rounded-lg border border-fuchsia-400/45 bg-fuchsia-950/35 px-2 py-1 text-[10px] font-bold text-fuchsia-200">
+                            <span className="truncate">
+                              {t("achievements.unlocksPerkTag", {
+                                perk: t(`perks.${perkDef.id}.title`),
+                              })}
+                            </span>
+                            <span className="shrink-0 text-[9px] font-black uppercase text-amber-300">
+                              {t("achievements.perkInspectHint")}
+                            </span>
                           </div>
                         )}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
         </div>
       )}
+
+      {/* ACHIEVEMENT & DECK PERK DETAIL EXPLAINER MODAL */}
+      {showAchievements &&
+        selectedAchId &&
+        (() => {
+          const badge = achievements.find((a) => a.id === selectedAchId);
+          if (!badge) return null;
+          const perkDef = PERK_BY_ACHIEVEMENT_ID.get(badge.id);
+          const pct = Math.min(100, Math.round((badge.progress / badge.target) * 100));
+          const statChips: string[] = [];
+          if (perkDef) {
+            if (perkDef.bonusHp) {
+              statChips.push(
+                t("achievements.perkStatHp", { amount: perkDef.bonusHp.toLocaleString(locale) }),
+              );
+            }
+            if (perkDef.bonusEnergy) {
+              statChips.push(t("achievements.perkStatEnergy", { amount: perkDef.bonusEnergy }));
+            }
+            if (perkDef.bonusBank) {
+              statChips.push(t("achievements.perkStatBank", { amount: perkDef.bonusBank }));
+            }
+            if (perkDef.bonusOpeningDraw) {
+              statChips.push(t("achievements.perkStatDraw", { amount: perkDef.bonusOpeningDraw }));
+            }
+            if (perkDef.firstUnitAtkBonus) {
+              statChips.push(
+                t("achievements.perkStatFirstAtk", {
+                  amount: perkDef.firstUnitAtkBonus.toLocaleString(locale),
+                }),
+              );
+            }
+            if (perkDef.firstGuardHpBonus) {
+              statChips.push(
+                t("achievements.perkStatGuardHp", {
+                  amount: perkDef.firstGuardHpBonus.toLocaleString(locale),
+                }),
+              );
+            }
+            if (perkDef.firstUnitShield) {
+              statChips.push(t("achievements.perkStatShield"));
+            }
+            if (perkDef.requiresChosenCard) {
+              statChips.push(t("achievements.perkStatChooseCard"));
+            }
+            if (perkDef.bonusSymbols) {
+              const syms = Object.entries(perkDef.bonusSymbols)
+                .filter(([, n]) => (n ?? 0) > 0)
+                .map(([sym, n]) => `+${n} ${t(`symbol.${sym}`)}`)
+                .join(" · ");
+              if (syms) statChips.push(syms);
+            }
+          }
+          return (
+            <div
+              className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm"
+              onClick={() => setSelectedAchId(null)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                className={`cw-panel-accent cw-modal-pop w-full max-w-lg space-y-4 p-5 cw-ach-${badge.tier}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-white/15 pb-3">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={cardThumbUrl(badge.iconCardId)}
+                      alt=""
+                      className="h-20 w-14 shrink-0 rounded-lg border-2 border-amber-300 object-cover shadow-lg"
+                    />
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-slate-950 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300">
+                          {t(`achievements.tiers.${badge.tier}`)}
+                        </span>
+                        <span
+                          className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                            badge.unlocked
+                              ? "bg-lime-400 text-slate-950"
+                              : "bg-slate-800 text-slate-300"
+                          }`}
+                        >
+                          {badge.unlocked
+                            ? t("achievements.unlockedLabel")
+                            : `${badge.progress} / ${badge.target}`}
+                        </span>
+                      </div>
+                      <h3 className="cw-comic-title text-xl text-white">
+                        {t(`achievements.items.${badge.id}.title`)}
+                      </h3>
+                      <p className="text-xs text-slate-200">
+                        {t(`achievements.items.${badge.id}.desc`)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAchId(null)}
+                    className="cw-btn-ghost shrink-0 px-2.5 py-1 text-xs"
+                  >
+                    {t("close")}
+                  </button>
+                </div>
+
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-950">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-400 to-lime-400 transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+
+                {perkDef ? (
+                  <div className="space-y-2.5 rounded-xl border-2 border-fuchsia-400/50 bg-fuchsia-950/35 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-fuchsia-200">
+                        {t("achievements.perkDetailHeading")}
+                      </span>
+                      <span className="rounded bg-slate-950/80 px-2 py-0.5 text-[9px] font-black uppercase text-amber-300">
+                        {t("perkOneMaxBadge")}
+                      </span>
+                    </div>
+                    <div className="text-base font-black text-amber-300">
+                      {t(`perks.${perkDef.id}.title`)}
+                    </div>
+                    <p className="text-xs leading-relaxed text-white">
+                      {t(`perks.${perkDef.id}.desc`)}
+                    </p>
+                    {statChips.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {statChips.map((chip, idx) => (
+                          <span
+                            key={`pstat-${idx}`}
+                            className="rounded-full border border-amber-400/50 bg-slate-950/85 px-2.5 py-0.5 text-[11px] font-black text-amber-200"
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[11px] text-fuchsia-100/85">
+                      {badge.unlocked
+                        ? t("achievements.perkHowToEquipUnlocked")
+                        : t("achievements.perkHowToEquipLocked")}
+                    </p>
+                    {badge.unlocked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cwAudio.playClick();
+                          setSelectedAchId(null);
+                          setShowAchievements(false);
+                          setTab("collection");
+                        }}
+                        className="cw-btn-lime w-full py-2 text-xs"
+                      >
+                        {t("achievements.perkEquipCta")}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-300">{t("achievements.noPerkForBadge")}</p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       {/* Gift / Promo Code Reward Celebration Modal */}
       {promoGrant && (
         <div

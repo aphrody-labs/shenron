@@ -1984,5 +1984,35 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwPvpCssSrc).toContain("cw-ready-attack-btn");
     expect(cwPvpCssSrc).toContain("cw-hand-scroll-btn");
     expect(cwPvpCssSrc).toContain("cw-end-turn-confirm-overlay");
+
+    // Card Warriors v25 guards: clickable achievement perk explainer modal, binder keyboard
+    // shortcuts & side page-turn buttons, Forge duplicates-first sorting, horizontal 30-tier
+    // Season Pass track, and unified text + Discord ID player search picker.
+    const cwPlayerPickerSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwPlayerSearchPicker.tsx"),
+      "utf8",
+    );
+    const cwPlayerSearchRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "players", "search", "route.ts"),
+      "utf8",
+    );
+    const cwPassModalSrc = readFileSync(
+      join(SITE_SRC, "components", "card-warriors", "CwSeasonPassModal.tsx"),
+      "utf8",
+    );
+    expect(cwClientSrc).toContain("selectedAchId");
+    expect(cwClientSrc).toContain("achievements.perkDetailHeading");
+    expect(cwCollectionSrc).toContain("cw-binder-side-nav-left");
+    expect(cwCollectionSrc).toContain("cw-binder-side-nav-right");
+    expect(cwCollectionSrc).toContain("ArrowRight");
+    expect(cwCollectionSrc).toContain("forgeSortMode");
+    expect(cwCollectionSrc).toContain("forgeOnlyRecyclable");
+    expect(cwPassModalSrc).toContain("cw-pass-track-scroll");
+    expect(cwPassModalSrc).toContain("CwPlayerSearchPicker");
+    expect(cwPlayerPickerSrc).toContain("/api/card-warriors/players/search");
+    expect(cwPlayerSearchRouteSrc).toContain("searchPublicPlayers");
+    expect(cwPlayerSearchRouteSrc).toContain("status: 401");
+    expect(cwCssSrc).toContain("cw-binder-side-nav");
+    expect(cwCssSrc).toContain("cw-pass-track-scroll");
   });
 });

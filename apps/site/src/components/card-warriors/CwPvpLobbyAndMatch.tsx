@@ -89,6 +89,7 @@ export function CwPvpLobbyAndMatch({
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
   const [pvpSubTab, setPvpSubTab] = useState<"arena" | "tournament" | "leaderboard">("arena");
+  const [lbSearch, setLbSearch] = useState("");
   const [room, setRoom] = useState<PvpRoomView | null>(null);
   const [joinCodeInput, setJoinCodeInput] = useState(
     initialInviteCode ?? initialSpectateCode ?? "",
@@ -1625,7 +1626,16 @@ export function CwPvpLobbyAndMatch({
         </div>
       ) : pvpSubTab === "leaderboard" ? (
         <div className="cw-panel-card overflow-x-auto p-4">
-          <h3 className="cw-comic-title mb-3 text-2xl text-amber-300">{t("leaderboardTitle")}</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="cw-comic-title text-2xl text-amber-300">{t("leaderboardTitle")}</h3>
+            <input
+              type="text"
+              value={lbSearch}
+              onChange={(e) => setLbSearch(e.target.value)}
+              placeholder={t("playerSearch.placeholder")}
+              className="w-full max-w-xs rounded-lg border border-white/20 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
           {leaderboard.length === 0 ? (
             <p className="text-xs text-slate-400">{t("leaderboardEmpty")}</p>
           ) : (
@@ -1642,58 +1652,72 @@ export function CwPvpLobbyAndMatch({
                 </tr>
               </thead>
               <tbody>
-                {leaderboard.map((entry) => (
-                  <tr
-                    key={entry.userId}
-                    className={`border-b border-white/5 ${
-                      entry.userId === myUserId ? "bg-amber-400/10" : ""
-                    }`}
-                  >
-                    <td className="py-2.5 pr-3 font-black text-amber-300">{`#${entry.rank}`}</td>
-                    <td className="py-2.5 pr-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          cwAudio.playClick();
-                          setInspectPlayerId(entry.userId);
-                        }}
-                        className="flex items-center gap-2 text-left transition hover:text-amber-300"
-                      >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-[10px] font-black text-amber-300">
-                          {entry.avatar ? (
-                            <img src={entry.avatar} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            entry.username.slice(0, 2).toUpperCase()
-                          )}
-                        </div>
-                        <span className="font-black text-white underline decoration-amber-400/50 underline-offset-2">
-                          {entry.username}
+                {leaderboard
+                  .filter((entry) => {
+                    const q = lbSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    const needle = q.startsWith("d:") ? q.slice(2) : q;
+                    return (
+                      entry.username.toLowerCase().includes(q) ||
+                      entry.userId.toLowerCase().includes(needle)
+                    );
+                  })
+                  .map((entry) => (
+                    <tr
+                      key={entry.userId}
+                      className={`border-b border-white/5 ${
+                        entry.userId === myUserId ? "bg-amber-400/10" : ""
+                      }`}
+                    >
+                      <td className="py-2.5 pr-3 font-black text-amber-300">{`#${entry.rank}`}</td>
+                      <td className="py-2.5 pr-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            cwAudio.playClick();
+                            setInspectPlayerId(entry.userId);
+                          }}
+                          className="flex items-center gap-2 text-left transition hover:text-amber-300"
+                        >
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-[10px] font-black text-amber-300">
+                            {entry.avatar ? (
+                              <img
+                                src={entry.avatar}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              entry.username.slice(0, 2).toUpperCase()
+                            )}
+                          </div>
+                          <span className="font-black text-white underline decoration-amber-400/50 underline-offset-2">
+                            {entry.username}
+                          </span>
+                        </button>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className="cw-badge-gold px-2 py-0.5 text-[10px]">
+                          {t(`leagues.${entry.leagueKey}`)}
                         </span>
-                      </button>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span className="cw-badge-gold px-2 py-0.5 text-[10px]">
-                        {t(`leagues.${entry.leagueKey}`)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3 font-black text-amber-300">{entry.rankPoints}</td>
-                    <td className="py-2.5 pr-3 font-bold text-slate-200">
-                      {t("profileRecord", { wins: entry.wins, losses: entry.losses })}
-                    </td>
-                    <td className="py-2.5 pr-3 font-bold text-emerald-300">{`${entry.winRate}%`}</td>
-                    <td className="py-2.5">
-                      {entry.ragequits === 0 ? (
-                        <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                          {t("fairPlayClean")}
-                        </span>
-                      ) : (
-                        <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
-                          {t("fairPlayRagequits", { count: entry.ragequits })}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-2.5 pr-3 font-black text-amber-300">{entry.rankPoints}</td>
+                      <td className="py-2.5 pr-3 font-bold text-slate-200">
+                        {t("profileRecord", { wins: entry.wins, losses: entry.losses })}
+                      </td>
+                      <td className="py-2.5 pr-3 font-bold text-emerald-300">{`${entry.winRate}%`}</td>
+                      <td className="py-2.5">
+                        {entry.ragequits === 0 ? (
+                          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                            {t("fairPlayClean")}
+                          </span>
+                        ) : (
+                          <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                            {t("fairPlayRagequits", { count: entry.ragequits })}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           )}
