@@ -18870,6 +18870,23 @@
     "hudTargetAllyBadge": "BOOSTER",
     "hudMandatoryAllyTargetPrompt": "Choisis un allié sur ton terrain ({summary})",
     "mobileInspectBtn": "Fiche",
-    "mobileInspectSheetTitle": "Détails de la carte"
+    "mobileInspectSheetTitle": "Détails de la carte",
+    "eventSpotlightYou": "Vous lancez un Événement !",
+    "eventSpotlightOpp": "Événement adverse !",
+    "eventSpotlightCasting": "Effet : {fx}",
+    "eventSpotlightSkipHint": "Cliquer pour passer",
+    "eventFreeCastZone": "Relâcher ici pour lancer l'Événement (aucun emplacement requis)",
+    "eventFreeCastTap": "Cliquer ici pour lancer immédiatement",
+    "firstSeenBadge": "Nouvelle carte découverte !",
+    "firstSeenDismiss": "Compris !",
+    "firstSeenSavedHint": "Enregistrée dans votre mémoire de cartes",
+    "firstSeenAutoClose": "Fermeture auto ({seconds}s)",
+    "firstSeenToggleOn": "Découverte ON",
+    "firstSeenToggleOff": "Découverte OFF",
+    "statAtkLabel": "ATQ",
+    "statHpLabel": "PV",
+    "soloSaveTokenMissingToast": "Impossible de sauvegarder la partie (jeton manquant). Réessaie en étant connecté.",
+    "soloSaveFailedToast": "La sauvegarde en base de données a échoué. Vérifie ta connexion.",
+    "soloSavedProgressNoRewardToast": "Niveau sauvegardé ! (Victoire trop rapide : récompense Zénis/XP ignorée anti-farm.)"
   }
 }

@@ -1416,12 +1416,13 @@ export async function claimSoloMatchNonce(userId: string, nonce: string): Promis
   return rowsOf(res).length > 0;
 }
 
-/** Records a Campaign (Levels 1..8) OR 6-Tier Free Training match outcome and awards Zeni + XP + Boss kills. */
+/** Records a Campaign (Levels 1..100) OR 6-Tier Free Training match outcome and awards Zeni + XP + Boss kills. */
 export async function recordSoloMatchResult(params: {
   actor: CwActor;
   level?: number;
   trainingTier?: string;
   won: boolean;
+  skipRewards?: boolean;
 }): Promise<{
   ok: true;
   zeniReward: number;
@@ -1430,6 +1431,7 @@ export async function recordSoloMatchResult(params: {
   levelCleared: number;
   defeatedBosses: string[];
   dailyCapReached: boolean;
+  rewardsSkippedBySpeed: boolean;
 }> {
   const prof = await ensureMemberProfile(params.actor);
   const settings = await getGameSettings();
@@ -1439,20 +1441,22 @@ export async function recordSoloMatchResult(params: {
 
   // Enforce daily rewarded solo match cap configured in Admin Settings
   const todayRes = await db.execute(sql`
-    SELECT COUNT(*)::int AS n FROM public.card_warriors_promo_redemptions
+    SELECT COUNT(*)::int AS n, clock_timestamp() AS _fresh FROM public.card_warriors_promo_redemptions
     WHERE user_id = ${params.actor.userId}
       AND code_id LIKE ${`${SOLO_LEDGER_PREFIX}%`}
       AND redeemed_at >= DATE_TRUNC('day', CURRENT_TIMESTAMP)
   `);
   const todayCount = num(rowsOf<{ n: number }>(todayRes)[0]?.n, 0);
   const dailyCapReached = todayCount > settings.economy.soloDailyRewardedMatches;
+  const rewardsSkippedBySpeed = Boolean(params.skipRewards && params.won);
 
   const baseZeni = tier ? tier.rewardZeni : (lvl?.rewardZeni ?? 3500);
   const baseXp = tier ? tier.rewardXp : (lvl?.rewardXp ?? 80);
   const scale = settings.economy.soloRewardPercent / 100;
   const rawZeni = params.won ? baseZeni : Math.round(baseZeni * 0.2);
-  const zeniReward = dailyCapReached ? 0 : Math.max(0, Math.round(rawZeni * scale));
-  const xpReward = params.won ? baseXp : Math.round(baseXp * 0.25);
+  const zeniReward =
+    dailyCapReached || rewardsSkippedBySpeed ? 0 : Math.max(0, Math.round(rawZeni * scale));
+  const xpReward = rewardsSkippedBySpeed ? 0 : params.won ? baseXp : Math.round(baseXp * 0.25);
 
   const reasonTag = tier
     ? `training-${tier.id}-${params.won ? "win" : "loss"}`
@@ -1464,8 +1468,20 @@ export async function recordSoloMatchResult(params: {
     zeniReward,
     reasonTag,
   );
-  if (!dailyCapReached && xpReward > 0) {
+  if (!dailyCapReached && !rewardsSkippedBySpeed && xpReward > 0) {
     await awardMemberSiteXp(params.actor.discordId, xpReward, reasonTag);
+  }
+
+  // Persist durable per-level campaign clear ledger first so progress can never be lost
+  if (!isTraining && params.won && lvl) {
+    await db.execute(sql`
+      INSERT INTO public.card_warriors_campaign_clears (user_id, level, clear_count, first_cleared_at, last_cleared_at)
+      VALUES (${params.actor.userId}, ${lvl.level}, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      ON CONFLICT (user_id, level)
+      DO UPDATE SET
+        clear_count = public.card_warriors_campaign_clears.clear_count + 1,
+        last_cleared_at = CURRENT_TIMESTAMP
+    `);
   }
 
   const nextCleared =
@@ -1486,26 +1502,40 @@ export async function recordSoloMatchResult(params: {
   }
   const defeatedBosses = [...bossSet];
 
-  await db.execute(sql`
+  const updRes = await db.execute(sql`
     UPDATE public.card_warriors_profiles
     SET wins = wins + ${params.won ? 1 : 0},
         losses = losses + ${params.won ? 0 : 1},
-        ai_level_cleared = GREATEST(ai_level_cleared, ${nextCleared}),
+        ai_level_cleared = GREATEST(
+          COALESCE(ai_level_cleared, 0),
+          ${nextCleared},
+          COALESCE((
+            SELECT MAX(c.level)::int
+            FROM public.card_warriors_campaign_clears c
+            WHERE c.user_id = ${params.actor.userId}
+          ), 0)
+        ),
         defeated_bosses = ${JSON.stringify(defeatedBosses)}::jsonb,
         battle_xp = battle_xp + ${xpReward},
         battle_level = GREATEST(1, 1 + FLOOR((battle_xp + ${xpReward}) / 200)::int),
         updated_at = CURRENT_TIMESTAMP
     WHERE user_id = ${params.actor.userId}
+    RETURNING ai_level_cleared
   `);
+  const persistedCleared = Math.max(
+    nextCleared,
+    num(rowsOf<{ ai_level_cleared: number }>(updRes)[0]?.ai_level_cleared, nextCleared),
+  );
 
   return {
     ok: true,
     zeniReward,
     xpReward,
     newBalance,
-    levelCleared: nextCleared,
+    levelCleared: persistedCleared,
     defeatedBosses,
     dailyCapReached,
+    rewardsSkippedBySpeed,
   };
 }
 

@@ -18870,6 +18870,23 @@
     "hudTargetAllyBadge": "BOOST",
     "hudMandatoryAllyTargetPrompt": "Choose an ally on your field ({summary})",
     "mobileInspectBtn": "Info",
-    "mobileInspectSheetTitle": "Card Details"
+    "mobileInspectSheetTitle": "Card Details",
+    "eventSpotlightYou": "You cast an Event!",
+    "eventSpotlightOpp": "Enemy Event!",
+    "eventSpotlightCasting": "Effect: {fx}",
+    "eventSpotlightSkipHint": "Tap to continue",
+    "eventFreeCastZone": "Drop here to cast Event (no field slot needed)",
+    "eventFreeCastTap": "Tap here to cast now",
+    "firstSeenBadge": "New Card Encountered!",
+    "firstSeenDismiss": "Got it!",
+    "firstSeenSavedHint": "Saved to your seen-cards journal",
+    "firstSeenAutoClose": "Auto-close ({seconds}s)",
+    "firstSeenToggleOn": "New Cards ON",
+    "firstSeenToggleOff": "New Cards OFF",
+    "statAtkLabel": "ATK",
+    "statHpLabel": "HP",
+    "soloSaveTokenMissingToast": "Could not save match result (missing token). Please retry while signed in.",
+    "soloSaveFailedToast": "Saving to the database failed. Please check your connection.",
+    "soloSavedProgressNoRewardToast": "Level saved! (Fast clear: Zeni/XP reward skipped by anti-farm check.)"
   }
 }

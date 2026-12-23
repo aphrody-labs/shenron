@@ -1823,6 +1823,7 @@ export const cardWarriorsProfiles = pgTable(
     pvpCooldownUntil: timestamp("pvp_cooldown_until", { precision: 3, mode: "date" }),
     aiLevelCleared: integer("ai_level_cleared").notNull().default(0),
     defeatedBosses: jsonb("defeated_bosses").$type<string[]>().notNull().default([]),
+    seenCardIds: jsonb("seen_card_ids").$type<number[]>().notNull().default([]),
     kiShards: integer("ki_shards").notNull().default(0),
     dailyMissions: jsonb("daily_missions").notNull().default({}),
     packsOpened: integer("packs_opened").notNull().default(0),
@@ -1835,6 +1836,25 @@ export const cardWarriorsProfiles = pgTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => [index("cw_profiles_rank_idx").on(t.rankPoints)],
+);
+
+export const cardWarriorsCampaignClears = pgTable(
+  "card_warriors_campaign_clears",
+  {
+    userId: text("user_id").notNull(),
+    level: integer("level").notNull(),
+    clearCount: integer("clear_count").notNull().default(1),
+    firstClearedAt: timestamp("first_cleared_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    lastClearedAt: timestamp("last_cleared_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.level], name: "cw_campaign_clears_pk" }),
+    index("cw_campaign_clears_user_lvl_idx").on(t.userId, t.level),
+  ],
 );
 
 export const cardWarriorsInventory = pgTable(

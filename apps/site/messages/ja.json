@@ -18870,6 +18870,23 @@
     "hudTargetAllyBadge": "強化対象",
     "hudMandatoryAllyTargetPrompt": "自分の場の対象を選択（{summary}）",
     "mobileInspectBtn": "詳細",
-    "mobileInspectSheetTitle": "カード詳細"
+    "mobileInspectSheetTitle": "カード詳細",
+    "eventSpotlightYou": "イベント発動！",
+    "eventSpotlightOpp": "相手イベント発動！",
+    "eventSpotlightCasting": "効果：{fx}",
+    "eventSpotlightSkipHint": "タップでスキップ",
+    "eventFreeCastZone": "ここにドロップでイベント発動（枠不要）",
+    "eventFreeCastTap": "タップで今すぐ発動",
+    "firstSeenBadge": "初見カード発見！",
+    "firstSeenDismiss": "OK",
+    "firstSeenSavedHint": "遭遇済みカードとして記録されました",
+    "firstSeenAutoClose": "自動閉じ ({seconds}s)",
+    "firstSeenToggleOn": "初見表示 ON",
+    "firstSeenToggleOff": "初見表示 OFF",
+    "statAtkLabel": "ATK",
+    "statHpLabel": "HP",
+    "soloSaveTokenMissingToast": "戦績を保存できませんでした（トークン不足）。",
+    "soloSaveFailedToast": "データベース保存に失敗しました。接続を確認してください。",
+    "soloSavedProgressNoRewardToast": "ステージ進行を保存しました（高速クリアのため報酬なし）。"
   }
 }

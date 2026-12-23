@@ -696,6 +696,7 @@ export interface CwProfileSummary {
   pvpCooldownUntil: string | null;
   aiLevelCleared: number;
   defeatedBosses: string[];
+  seenCardIds?: number[];
   kiShards: number;
   packsOpened: number;
   uniqueCards: number;

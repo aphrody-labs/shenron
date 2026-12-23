@@ -61,7 +61,7 @@ import type {
 export async function getMemberDailyMissions(userId: string): Promise<DailyMissionsState> {
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
-    SELECT daily_missions FROM public.card_warriors_profiles WHERE user_id = ${userId} LIMIT 1
+    SELECT daily_missions, clock_timestamp() AS _fresh FROM public.card_warriors_profiles WHERE user_id = ${userId} LIMIT 1
   `);
   const row = rowsOf<{ daily_missions: unknown }>(res)[0];
   const stored = parseJson<StoredDailyState>(row?.daily_missions, {});
@@ -76,7 +76,7 @@ export async function incrementDailyMissionProgress(
   if (delta <= 0) return;
   await ensureCardWarriorsSchema();
   const res = await db.execute(sql`
-    SELECT daily_missions FROM public.card_warriors_profiles WHERE user_id = ${userId} LIMIT 1
+    SELECT daily_missions, clock_timestamp() AS _fresh FROM public.card_warriors_profiles WHERE user_id = ${userId} LIMIT 1
   `);
   const row = rowsOf<{ daily_missions: unknown }>(res)[0];
   const today = currentUtcDateKey();
@@ -112,7 +112,7 @@ export async function claimDailyMissionReward(
 > {
   await ensureMemberProfile(actor);
   const res = await db.execute(sql`
-    SELECT daily_missions FROM public.card_warriors_profiles WHERE user_id = ${actor.userId} LIMIT 1
+    SELECT daily_missions, clock_timestamp() AS _fresh FROM public.card_warriors_profiles WHERE user_id = ${actor.userId} LIMIT 1
   `);
   const row = rowsOf<{ daily_missions: unknown }>(res)[0];
   const stored = parseJson<StoredDailyState>(row?.daily_missions, {});

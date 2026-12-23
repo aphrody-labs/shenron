@@ -35,11 +35,16 @@ interface CwBattleArenaProps {
   busy?: boolean;
   readOnly?: boolean;
   isAdmin?: boolean;
+  isPvp?: boolean;
   isTutorial?: boolean;
   /** Dynamic board theme matched to the player's current map biome. */
   arenaTheme?: ArenaBiomeId;
   /** Shows contextual beginner hints (early campaign levels) even outside the tutorial. */
   coachHints?: boolean;
+  /** Persisted card IDs this player has already encountered on the field. */
+  seenCardIds?: number[];
+  /** Called with newly encountered card IDs so they are saved in PostgreSQL. */
+  onCardsSeen?: (cardIds: number[]) => void;
   turnDeadlineAt?: string | null;
   serverNow?: string | null;
   turnSeconds?: number;
@@ -177,15 +182,43 @@ const VFX_CALLOUT_COLORS: Record<BattleVfxKind, { bg: string; text: string }> = 
   ki_blast: { bg: "linear-gradient(90deg, #0284c7, #f59e0b)", text: "#ffffff" },
 };
 
+function classifyEventVisual(card: CwCard): BattleVfxKind {
+  const blob = card.effects
+    .map((e) => `${e.types.join(" ")} ${e.description}`)
+    .join(" ")
+    .toLowerCase();
+  if (blob.includes("destroy") || blob.includes("defeat") || blob.includes("ko")) {
+    return "destroy_ko";
+  }
+  if (blob.includes("return") || blob.includes("bounce")) return "return_bounce";
+  if (blob.includes("cannot attack") || blob.includes("freeze") || blob.includes("lock")) {
+    return "freeze_lock";
+  }
+  if (blob.includes("draw")) return "draw";
+  if (blob.includes("recover") || blob.includes("heal") || blob.includes("restore")) {
+    return "regen";
+  }
+  if (blob.includes("energy") || blob.includes("bank")) return "bank_surge";
+  if (blob.includes("damage") || blob.includes("deal")) return "ki_blast";
+  if (blob.includes("add attack") || blob.includes("add hit points") || blob.includes("increase")) {
+    return "buff_power";
+  }
+  if (blob.includes("negate") || blob.includes("shield")) return "shield_block";
+  return "sp_pillar";
+}
+
 export function CwBattleArena({
   battle,
   viewerIndex,
   busy = false,
   readOnly = false,
   isAdmin = false,
+  isPvp = false,
   isTutorial = false,
   arenaTheme = "kame_house",
   coachHints = false,
+  seenCardIds,
+  onCardsSeen,
   turnDeadlineAt = null,
   serverNow = null,
   turnSeconds = 60,
@@ -216,6 +249,20 @@ export function CwBattleArena({
   const [overTarget, setOverTarget] = useState<string | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CwCard | null>(null);
   const [mobileInspectOpen, setMobileInspectOpen] = useState(false);
+  const [firstSeenEnabled, setFirstSeenEnabled] = useState(true);
+  const [firstSeenQueue, setFirstSeenQueue] = useState<{ id: number; card: CwCard }[]>([]);
+  const [firstSeenCountdown, setFirstSeenCountdown] = useState<number | null>(null);
+  const [eventSpotlightQueue, setEventSpotlightQueue] = useState<
+    { id: number; card: CwCard; isMe: boolean; vfx: BattleVfxKind }[]
+  >([]);
+  const [deployPillarId, setDeployPillarId] = useState<string | null>(null);
+  const [healMotesId, setHealMotesId] = useState<number | null>(null);
+  const [drawStreakId, setDrawStreakId] = useState<number | null>(null);
+  const seenSetRef = useRef<Set<number>>(new Set(seenCardIds ?? []));
+  const pendingSeenFlushRef = useRef<Set<number>>(new Set());
+  const seenFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onCardsSeenRef = useRef(onCardsSeen);
+  onCardsSeenRef.current = onCardsSeen;
   const [zoomProfileCard, setZoomProfileCard] = useState<{ username: string; url: string } | null>(
     null,
   );
@@ -289,6 +336,94 @@ export function CwBattleArena({
     prevStrikesRef.current = [resolvedStrikes[0], resolvedStrikes[1]];
   }, [resolvedStrikes[0], resolvedStrikes[1], viewerIndex, oppIndex]);
 
+  // Sync persisted seen-cards list into memory ref whenever DB/state updates
+  useEffect(() => {
+    if (!seenCardIds) return;
+    for (const id of seenCardIds) {
+      if (id > 0) seenSetRef.current.add(id);
+    }
+  }, [seenCardIds]);
+
+  // Load user preference for first-seen card popups
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("cw-first-seen-muted-v1") === "1") {
+        setFirstSeenEnabled(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Cleanup pending seen-card flush timer on unmount
+  useEffect(() => {
+    return () => {
+      if (seenFlushTimerRef.current) clearTimeout(seenFlushTimerRef.current);
+      if (pendingSeenFlushRef.current.size > 0 && onCardsSeenRef.current) {
+        onCardsSeenRef.current([...pendingSeenFlushRef.current]);
+        pendingSeenFlushRef.current.clear();
+      }
+    };
+  }, []);
+
+  const recordCardSeen = (cardId: number) => {
+    if (cardId <= 0) return;
+    seenSetRef.current.add(cardId);
+    pendingSeenFlushRef.current.add(cardId);
+    if (seenFlushTimerRef.current) clearTimeout(seenFlushTimerRef.current);
+    seenFlushTimerRef.current = setTimeout(() => {
+      if (pendingSeenFlushRef.current.size === 0) return;
+      const batch = [...pendingSeenFlushRef.current];
+      pendingSeenFlushRef.current.clear();
+      onCardsSeenRef.current?.(batch);
+    }, 250);
+  };
+
+  // Auto-advance the center-screen Event Spotlight queue smoothly
+  const activeEventSpotlight = eventSpotlightQueue[0] ?? null;
+  useEffect(() => {
+    if (!activeEventSpotlight) return;
+    const timer = setTimeout(() => {
+      setEventSpotlightQueue((q) => (q[0]?.id === activeEventSpotlight.id ? q.slice(1) : q));
+    }, 2150);
+    return () => clearTimeout(timer);
+  }, [activeEventSpotlight]);
+
+  // Wait until Event Spotlight finishes before presenting a First-Seen Card popup
+  const activeFirstSeen = !activeEventSpotlight ? (firstSeenQueue[0] ?? null) : null;
+  useEffect(() => {
+    if (!activeFirstSeen || !isPvp) {
+      setFirstSeenCountdown(null);
+      return;
+    }
+    setFirstSeenCountdown(4);
+    const interval = setInterval(() => {
+      setFirstSeenCountdown((c) => {
+        if (c === null || c <= 1) {
+          setFirstSeenQueue((q) => (q[0]?.id === activeFirstSeen.id ? q.slice(1) : q));
+          return null;
+        }
+        return c - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [activeFirstSeen, isPvp]);
+
+  // Toggle first-seen popup preference
+  const toggleFirstSeen = () => {
+    cwAudio.playClick();
+    setFirstSeenEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("cw-first-seen-muted-v1", next ? "0" : "1");
+      } catch {
+        // ignore
+      }
+      if (!next) setFirstSeenQueue([]);
+      return next;
+    });
+  };
+
   // Stop synthesized Arena BGM cleanly when leaving the arena
   useEffect(() => {
     return () => {
@@ -302,7 +437,11 @@ export function CwBattleArena({
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "Escape") {
-        if (mobileInspectOpen) {
+        if (activeFirstSeen) {
+          setFirstSeenQueue((q) => q.slice(1));
+        } else if (activeEventSpotlight) {
+          setEventSpotlightQueue((q) => q.slice(1));
+        } else if (mobileInspectOpen) {
           setMobileInspectOpen(false);
         } else if (zoomProfileCard) {
           setZoomProfileCard(null);
@@ -330,6 +469,8 @@ export function CwBattleArena({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    activeEventSpotlight,
+    activeFirstSeen,
     battle.pendingTarget,
     busy,
     focusMode,
@@ -371,6 +512,11 @@ export function CwBattleArena({
   useEffect(() => {
     const fresh = battle.events.filter((e) => e.seq > lastSeqRef.current);
     if (fresh.length === 0) return;
+    // Skip replaying old animations/discovery popups when reconnecting mid-match in PvP
+    if (lastSeqRef.current === 0 && isPvp && battle.turn > 1) {
+      lastSeqRef.current = fresh[fresh.length - 1]!.seq;
+      return;
+    }
     lastSeqRef.current = fresh[fresh.length - 1]!.seq;
     const playedSfx = new Set<string>();
     const playOnce = (key: string, fn: () => void) => {
@@ -422,6 +568,10 @@ export function CwBattleArena({
         const effVfx: BattleVfxKind = ev.kind === "heal" ? "regen" : "buff_power";
         setImpactShock({ id: ev.seq, vfx: effVfx });
         setEffectCallout({ id: ev.seq, vfx: effVfx });
+        if (ev.kind === "heal") {
+          setHealMotesId(ev.seq);
+          setTimeout(() => setHealMotesId((cur) => (cur === ev.seq ? null : cur)), 820);
+        }
         if (ev.targetInstanceId) {
           setBuffFlashId(ev.targetInstanceId);
           setTimeout(() => setBuffFlashId(null), 620);
@@ -439,8 +589,11 @@ export function CwBattleArena({
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 780);
       } else if (ev.kind === "effect" && vfx) {
-        if (vfx === "draw") playOnce("draw", () => cwAudio.playDraw());
-        else if (vfx === "shield_block") playOnce("shield", () => cwAudio.playShieldBlock());
+        if (vfx === "draw") {
+          playOnce("draw", () => cwAudio.playDraw());
+          setDrawStreakId(ev.seq);
+          setTimeout(() => setDrawStreakId((cur) => (cur === ev.seq ? null : cur)), 660);
+        } else if (vfx === "shield_block") playOnce("shield", () => cwAudio.playShieldBlock());
         else if (vfx === "pierce") playOnce("pierce", () => cwAudio.playPierce());
         else if (vfx === "freeze_lock") playOnce("freeze", () => cwAudio.playFreezeLock());
         else if (vfx === "return_bounce") playOnce("bounce", () => cwAudio.playBounce());
@@ -460,14 +613,24 @@ export function CwBattleArena({
       } else if (ev.kind === "summon_sp") {
         playOnce("spSummon", () => cwAudio.playSpSummon());
         setSpFlash(true);
-        if (ev.sourceInstanceId) setDeployedId(ev.sourceInstanceId);
+        if (ev.sourceInstanceId) {
+          setDeployedId(ev.sourceInstanceId);
+          setDeployPillarId(ev.sourceInstanceId);
+        }
         const spCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
         if (spCard) {
           setSpBanner({ id: ev.seq, cardName: localizeCardForDisplay(spCard, locale).name });
+          if (!seenSetRef.current.has(spCard.id)) {
+            recordCardSeen(spCard.id);
+            if (firstSeenEnabled && !readOnly) {
+              setFirstSeenQueue((q) => [...q, { id: ev.seq, card: spCard }]);
+            }
+          }
         }
         setTimeout(() => {
           setSpFlash(false);
           setDeployedId(null);
+          setDeployPillarId(null);
           setSpBanner((cur) => (cur?.id === ev.seq ? null : cur));
         }, 1250);
       } else if (ev.kind === "bank_release") {
@@ -478,11 +641,49 @@ export function CwBattleArena({
           setSpFlash(false);
           setEffectCallout((cur) => (cur?.id === ev.seq ? null : cur));
         }, 760);
-      } else if (ev.kind === "play_card" || ev.kind === "event_cast") {
+      } else if (ev.kind === "event_cast") {
+        playOnce("card", () => cwAudio.playCard());
+        const evCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
+        if (evCard) {
+          const evVfx = classifyEventVisual(evCard);
+          setEventSpotlightQueue((q) => [
+            ...q,
+            { id: ev.seq, card: evCard, isMe: ev.actor === viewerIndex, vfx: evVfx },
+          ]);
+          setImpactShock({ id: ev.seq, vfx: evVfx });
+          if (evVfx === "regen") {
+            setHealMotesId(ev.seq);
+            setTimeout(() => setHealMotesId((cur) => (cur === ev.seq ? null : cur)), 820);
+          } else if (evVfx === "draw") {
+            setDrawStreakId(ev.seq);
+            setTimeout(() => setDrawStreakId((cur) => (cur === ev.seq ? null : cur)), 660);
+          } else if (evVfx === "ki_blast" || evVfx === "destroy_ko") {
+            setBoardShake(true);
+            setTimeout(() => setBoardShake(false), 420);
+          }
+          setTimeout(() => {
+            setImpactShock((cur) => (cur?.id === ev.seq ? null : cur));
+          }, 820);
+          if (!seenSetRef.current.has(evCard.id)) {
+            recordCardSeen(evCard.id);
+          }
+        }
+      } else if (ev.kind === "play_card") {
         playOnce("card", () => cwAudio.playCard());
         if (ev.sourceInstanceId) {
           setDeployedId(ev.sourceInstanceId);
-          setTimeout(() => setDeployedId(null), 380);
+          setDeployPillarId(ev.sourceInstanceId);
+          setTimeout(() => {
+            setDeployedId(null);
+            setDeployPillarId(null);
+          }, 560);
+        }
+        const deployedCard = ev.cardId ? CARD_BY_ID.get(ev.cardId) : null;
+        if (deployedCard && !seenSetRef.current.has(deployedCard.id)) {
+          recordCardSeen(deployedCard.id);
+          if (firstSeenEnabled && !readOnly) {
+            setFirstSeenQueue((q) => [...q, { id: ev.seq, card: deployedCard }]);
+          }
         }
       } else if (ev.kind === "turn_start") {
         const isMe = ev.actor === viewerIndex;
@@ -745,7 +946,11 @@ export function CwBattleArena({
     setBgmOn(next);
   };
 
-  const isDraggingDeployable = dragPayload?.kind === "hand" || dragPayload?.kind === "sp";
+  const isDraggingEvent = dragPayload?.kind === "hand" && dragPayload.cardType === "Event";
+  const isSelectingEvent = selectedHandCard?.type === "Event";
+  const isDraggingDeployable =
+    (dragPayload?.kind === "hand" && dragPayload.cardType !== "Event") ||
+    dragPayload?.kind === "sp";
   const isDraggingAttacker = dragPayload?.kind === "attacker";
   const activeAttacker = isDraggingAttacker ? dragPayload.instanceId : selectedAttackerId;
 
@@ -991,6 +1196,166 @@ export function CwBattleArena({
                 {popup.text}
               </div>
             )}
+            {healMotesId !== null && (
+              <div key={`hm-${healMotesId}`} className="pointer-events-none" aria-hidden="true">
+                <span className="cw-heal-mote" style={{ left: "26%", animationDelay: "0ms" }} />
+                <span className="cw-heal-mote" style={{ left: "42%", animationDelay: "90ms" }} />
+                <span className="cw-heal-mote" style={{ left: "58%", animationDelay: "160ms" }} />
+                <span className="cw-heal-mote" style={{ left: "73%", animationDelay: "60ms" }} />
+              </div>
+            )}
+            {drawStreakId !== null && (
+              <div key={`ds-${drawStreakId}`} className="cw-draw-streak" aria-hidden="true" />
+            )}
+
+            {/* FREE-ZONE EVENT CAST PORTAL (Events do NOT need any of the 5 character slots!) */}
+            {isMyTurn && !busy && !activePendingTarget && (isDraggingEvent || isSelectingEvent) && (
+              <div
+                role="button"
+                tabIndex={0}
+                onDragOver={(e) => {
+                  if (isDraggingEvent) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setOverTarget("event-portal");
+                  }
+                }}
+                onDragLeave={() => setOverTarget(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOverTarget(null);
+                  if (dragPayload?.kind === "hand" && dragPayload.cardType === "Event") {
+                    handlePlayHand(dragPayload.handIndex);
+                  }
+                }}
+                onClick={() => {
+                  if (selectedHandIdx !== null && isSelectingEvent) {
+                    handlePlayHand(selectedHandIdx);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    (e.key === "Enter" || e.key === " ") &&
+                    selectedHandIdx !== null &&
+                    isSelectingEvent
+                  ) {
+                    handlePlayHand(selectedHandIdx);
+                  }
+                }}
+                className={`cw-event-cast-dropzone text-[11px] sm:text-xs ${
+                  overTarget === "event-portal" ? "cw-event-cast-dropzone-over" : ""
+                }`}
+              >
+                {isDraggingEvent ? t("eventFreeCastZone") : t("eventFreeCastTap")}
+              </div>
+            )}
+
+            {/* CENTER-SCREEN EVENT CARD SPOTLIGHT (shows both player & enemy Events + effects!) */}
+            {activeEventSpotlight &&
+              (() => {
+                const evLocal = localizeCardForDisplay(activeEventSpotlight.card, locale);
+                return (
+                  <div
+                    key={`evspot-${activeEventSpotlight.id}`}
+                    className="cw-event-spotlight-overlay"
+                    onClick={() =>
+                      setEventSpotlightQueue((q) =>
+                        q[0]?.id === activeEventSpotlight.id ? q.slice(1) : q,
+                      )
+                    }
+                  >
+                    <div
+                      className={`cw-event-spotlight-card ${
+                        activeEventSpotlight.isMe
+                          ? "cw-event-spotlight-you"
+                          : "cw-event-spotlight-opp"
+                      }`}
+                    >
+                      <div className="cw-event-ring-burst" aria-hidden="true" />
+                      <div className="relative z-10 flex flex-col gap-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                              activeEventSpotlight.isMe
+                                ? "bg-sky-400 text-slate-950"
+                                : "bg-rose-500 text-white"
+                            }`}
+                          >
+                            {activeEventSpotlight.isMe
+                              ? t("eventSpotlightYou")
+                              : t("eventSpotlightOpp")}
+                          </span>
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase"
+                            style={{
+                              background: VFX_CALLOUT_COLORS[activeEventSpotlight.vfx].bg,
+                              color: VFX_CALLOUT_COLORS[activeEventSpotlight.vfx].text,
+                            }}
+                          >
+                            {t("eventSpotlightCasting", {
+                              fx: t(`vfx.${activeEventSpotlight.vfx}`),
+                            })}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start gap-3">
+                          <CwCardVisual card={activeEventSpotlight.card} size="md" />
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="cw-comic-title text-base leading-tight text-amber-200 sm:text-lg">
+                              {evLocal.name}
+                            </div>
+                            <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                              <span
+                                className="rounded px-1.5 py-0.5 text-slate-950"
+                                style={{
+                                  backgroundColor: rarityMeta(activeEventSpotlight.card.rarity)
+                                    .color,
+                                }}
+                              >
+                                {t(`rarity.${activeEventSpotlight.card.rarity}`)}
+                              </span>
+                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
+                                {`${t("costShort")} ${activeEventSpotlight.card.cost}`}
+                              </span>
+                            </div>
+                            <div className="max-h-36 space-y-1 overflow-y-auto text-[11px]">
+                              {evLocal.effects.length > 0 ? (
+                                evLocal.effects.map((eff, i) => (
+                                  <div
+                                    key={`evspot-eff-${i}`}
+                                    className="space-y-1 rounded bg-white/10 p-1.5"
+                                  >
+                                    {eff.symbolPills.length > 0 && (
+                                      <div className="flex flex-wrap gap-1">
+                                        {eff.symbolPills.map((pill, pIdx) => (
+                                          <CwSymbolPill
+                                            key={`evspot-pill-${i}-${pIdx}`}
+                                            pill={pill}
+                                            size="sm"
+                                          />
+                                        ))}
+                                      </div>
+                                    )}
+                                    <p className="font-semibold leading-snug text-slate-100">
+                                      {eff.description}
+                                    </p>
+                                  </div>
+                                ))
+                              ) : (
+                                <p className="text-slate-300">{t("noSpecialEffect")}</p>
+                              )}
+                            </div>
+                            <div className="pt-0.5 text-right text-[10px] font-bold uppercase text-slate-400">
+                              {t("eventSpotlightSkipHint")}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
             {/* TOP BAR — Opponent Zones + Prominent Custom Profile Card + Turn/Timer */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5">
@@ -1197,6 +1562,9 @@ export function CwBattleArena({
                       onClick={() => handleUnitClick(oppIndex, unit.instanceId)}
                       onMouseEnter={() => setInspectedCard(card)}
                     />
+                    {deployPillarId === unit.instanceId && (
+                      <div className="cw-deploy-pillar" aria-hidden="true" />
+                    )}
                   </div>
                 );
               })}
@@ -1331,7 +1699,7 @@ export function CwBattleArena({
             {/* PLAYER FIELD (5 Explicit Positioned Slots 0..4 — Drop or Tap Exact Column!) */}
             <div
               onDragOver={(e) => {
-                if (isMyTurn && !activePendingTarget && isDraggingDeployable) {
+                if (isMyTurn && !activePendingTarget && (isDraggingDeployable || isDraggingEvent)) {
                   e.preventDefault();
                   setOverTarget("player-field");
                 }
@@ -1352,7 +1720,11 @@ export function CwBattleArena({
                     isMyTurn &&
                     !busy &&
                     !activePendingTarget &&
-                    (isDraggingDeployable || selectedHandIdx !== null || selectedSpIdx !== null);
+                    !isDraggingEvent &&
+                    !isSelectingEvent &&
+                    (isDraggingDeployable ||
+                      (selectedHandIdx !== null && selectedHandCard?.type !== "Event") ||
+                      selectedSpIdx !== null);
                   const isSlotHovered = overTarget === `player-slot-${slotIdx}`;
                   return (
                     <div
@@ -1474,6 +1846,9 @@ export function CwBattleArena({
                       onClick={() => handleUnitClick(viewerIndex, unit.instanceId)}
                       onMouseEnter={() => setInspectedCard(card)}
                     />
+                    {deployPillarId === unit.instanceId && (
+                      <div className="cw-deploy-pillar" aria-hidden="true" />
+                    )}
                   </div>
                 );
               })}
@@ -1730,6 +2105,15 @@ export function CwBattleArena({
                     </button>
                     <button
                       type="button"
+                      onClick={toggleFirstSeen}
+                      className={`px-2 py-1 text-[10px] ${
+                        firstSeenEnabled ? "cw-btn-lime" : "cw-btn-ghost"
+                      }`}
+                    >
+                      {firstSeenEnabled ? t("firstSeenToggleOn") : t("firstSeenToggleOff")}
+                    </button>
+                    <button
+                      type="button"
                       onClick={toggleBgm}
                       className={`px-2 py-1 text-[10px] ${bgmOn ? "cw-btn-sky" : "cw-btn-ghost"}`}
                     >
@@ -1934,6 +2318,129 @@ export function CwBattleArena({
             </aside>
           )}
         </div>
+
+        {/* FIRST-TIME SEEN CARD SHOWCASE (saved per member in PostgreSQL) */}
+        {activeFirstSeen &&
+          (() => {
+            const fsCard = activeFirstSeen.card;
+            const fsLocal = localizeCardForDisplay(fsCard, locale);
+            const fsTactics = analyzeCardTactics(fsCard);
+            const dismiss = () =>
+              setFirstSeenQueue((q) => (q[0]?.id === activeFirstSeen.id ? q.slice(1) : q));
+            return (
+              <div
+                key={`firstseen-${activeFirstSeen.id}`}
+                className="cw-first-seen-overlay"
+                onClick={dismiss}
+              >
+                <div className="cw-first-seen-card space-y-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="cw-first-seen-shine" aria-hidden="true" />
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/35 pb-2">
+                    <span className="cw-badge-lime px-2.5 py-0.5 text-[10px] uppercase">
+                      {t("firstSeenBadge")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {firstSeenCountdown !== null && (
+                        <span className="text-[10px] font-bold text-slate-300">
+                          {t("firstSeenAutoClose", { seconds: firstSeenCountdown })}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={dismiss}
+                        className="cw-btn-gold px-3 py-1 text-[11px]"
+                      >
+                        {t("firstSeenDismiss")}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="relative z-10 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+                    <CwCardVisual card={fsCard} size="md" />
+                    <div className="w-full min-w-0 flex-1 space-y-2">
+                      <div className="rounded-lg bg-[#ff7b1c] px-2.5 py-1 text-center font-black text-slate-950">
+                        <div className="text-sm leading-tight">{fsLocal.name}</div>
+                      </div>
+                      <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                        <span className="rounded bg-slate-950 px-1.5 py-0.5 text-slate-200">
+                          {`#${fsCard.id}`}
+                        </span>
+                        <span
+                          className="rounded px-1.5 py-0.5 text-slate-950"
+                          style={{ backgroundColor: rarityMeta(fsCard.rarity).color }}
+                        >
+                          {t(`rarity.${fsCard.rarity}`)}
+                        </span>
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">
+                          {`${t("costShort")} ${fsCard.cost}`}
+                        </span>
+                        {typeof fsCard.attack === "number" && (
+                          <span className="rounded bg-rose-500/25 px-1.5 py-0.5 text-rose-200">
+                            {`${t("statAtkLabel")} ${fsCard.attack}`}
+                          </span>
+                        )}
+                        {typeof fsCard.hp === "number" && (
+                          <span className="rounded bg-emerald-500/25 px-1.5 py-0.5 text-emerald-200">
+                            {`${t("statHpLabel")} ${fsCard.hp}`}
+                          </span>
+                        )}
+                        {fsCard.abilities.map((ab) => (
+                          <CwAbilityPill key={`fs-ab-${ab}`} ability={ab} size="xs" />
+                        ))}
+                      </div>
+
+                      <div className="max-h-40 space-y-1.5 overflow-y-auto text-[11px] text-slate-200">
+                        {fsLocal.effects.length > 0 ? (
+                          fsLocal.effects.map((eff, i) => (
+                            <div key={`fs-eff-${i}`} className="space-y-1 rounded bg-white/5 p-1.5">
+                              <div className="flex flex-wrap items-center gap-1">
+                                {eff.trigger && (
+                                  <span className="rounded bg-orange-500/90 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
+                                    {eff.trigger}
+                                  </span>
+                                )}
+                                {eff.symbolPills.map((pill, pIdx) => (
+                                  <CwSymbolPill
+                                    key={`fs-pill-${i}-${pIdx}`}
+                                    pill={pill}
+                                    size="sm"
+                                  />
+                                ))}
+                                {eff.requirements && (
+                                  <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
+                                    {eff.requirements}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="leading-snug text-slate-100">{eff.description}</p>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-slate-400">{t("noSpecialEffect")}</p>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg border border-emerald-400/35 bg-emerald-950/35 p-2 text-[10px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black uppercase text-emerald-300">
+                            {t("tacticsStrengthLabel")}
+                          </span>
+                          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-black text-amber-300">
+                            {t("tacticsRatingBadge", { score: fsTactics.powerRating })}
+                          </span>
+                        </div>
+                        <p className="font-semibold text-emerald-100">{t(fsTactics.strengthKey)}</p>
+                      </div>
+
+                      <p className="text-[10px] font-bold text-sky-300/90">
+                        {t("firstSeenSavedHint")}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
         {/* Mobile Card Quick-Inspect Bottom Sheet (phone parity with desktop inspector) */}
         {mobileInspectOpen && inspectedCard && localizedInspected && (

@@ -187,7 +187,9 @@ export function CardWarriorsClient() {
   const [soloBattle, setSoloBattle] = useState<BattleState | null>(null);
   const [soloRecorded, setSoloRecorded] = useState(false);
   const [localClearedLevel, setLocalClearedLevel] = useState(0);
+  const [localSeenCardIds, setLocalSeenCardIds] = useState<number[]>([]);
   const soloTokenRef = useRef<string | null>(null);
+  const soloTokenPromiseRef = useRef<Promise<string | null> | null>(null);
   const soloCheatedRef = useRef(false);
   const aiTurnActionsRef = useRef<{ turn: number; count: number }>({ turn: 0, count: 0 });
 
@@ -214,6 +216,14 @@ export function CardWarriorsClient() {
           cwAudio.configureFromSettings(data.settings.audio);
         }
         setState(data);
+        if (data.profile?.seenCardIds) {
+          const incoming = data.profile.seenCardIds;
+          setLocalSeenCardIds((prev) => [...new Set([...prev, ...incoming])]);
+        }
+        if (data.profile?.aiLevelCleared) {
+          const serverCleared = data.profile.aiLevelCleared;
+          setLocalClearedLevel((prev) => Math.max(prev, serverCleared));
+        }
       }
     } catch {
       notify(t("errLoadState"), true);
@@ -233,6 +243,16 @@ export function CardWarriorsClient() {
         setHowToOpen(true);
       }
       setFirstStepsHidden(localStorage.getItem("cw-first-steps-hidden-v1") === "1");
+      const rawSeen = localStorage.getItem("cw-seen-cards-v1");
+      if (rawSeen) {
+        const parsedSeen = JSON.parse(rawSeen) as unknown;
+        if (Array.isArray(parsedSeen)) {
+          const ids = parsedSeen
+            .map((x) => Math.trunc(Number(x)))
+            .filter((x) => Number.isFinite(x) && x > 0);
+          if (ids.length > 0) setLocalSeenCardIds((prev) => [...new Set([...prev, ...ids])]);
+        }
+      }
       const raw = localStorage.getItem("cw-visited-tabs-v1");
       if (raw) {
         const stored = JSON.parse(raw) as unknown;
@@ -345,32 +365,56 @@ export function CardWarriorsClient() {
     if (!state?.authenticated) return;
     if (soloCheatedRef.current) {
       soloTokenRef.current = null;
+      soloTokenPromiseRef.current = null;
       notify(t("adminCheat.soloNoRewardToast"));
       return;
     }
-    const token = soloTokenRef.current;
-    if (!token) return;
-    soloTokenRef.current = null;
-    fetch("/api/card-warriors/solo", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "finish", token, won }),
-    })
-      .then((r) => r.json())
-      .then(
-        (d: { ok: boolean; zeniReward?: number; dailyCapReached?: boolean; error?: string }) => {
-          if (d.ok && d.dailyCapReached) {
-            notify(t("soloDailyCapToast"));
-            void refreshState();
-          } else if (d.ok && d.zeniReward) {
-            notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
-            void refreshState();
-          } else if (!d.ok && d.error === "match_too_short") {
-            notify(t("soloTooShortToast"), true);
+    void (async () => {
+      let token = soloTokenRef.current;
+      if (!token && soloTokenPromiseRef.current) {
+        token = await soloTokenPromiseRef.current;
+      }
+      soloTokenRef.current = null;
+      soloTokenPromiseRef.current = null;
+      if (!token) {
+        notify(t("soloSaveTokenMissingToast"), true);
+        return;
+      }
+      try {
+        const r = await fetch("/api/card-warriors/solo", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "finish", token, won }),
+        });
+        const d = (await r.json()) as {
+          ok: boolean;
+          zeniReward?: number;
+          levelCleared?: number;
+          dailyCapReached?: boolean;
+          rewardsSkippedBySpeed?: boolean;
+          error?: string;
+        };
+        if (d.ok) {
+          if (typeof d.levelCleared === "number" && d.levelCleared > 0) {
+            setLocalClearedLevel((prev) => Math.max(prev, d.levelCleared!));
           }
-        },
-      )
-      .catch(() => {});
+          if (d.rewardsSkippedBySpeed) {
+            notify(t("soloSavedProgressNoRewardToast"));
+          } else if (d.dailyCapReached) {
+            notify(t("soloDailyCapToast"));
+          } else if (d.zeniReward) {
+            notify(t("soloRewardToast", { amount: d.zeniReward.toLocaleString(locale) }));
+          }
+          void refreshState();
+        } else if (d.error === "match_too_short") {
+          notify(t("soloTooShortToast"), true);
+        } else if (d.error && d.error !== "solo_token_already_used") {
+          notify(t("soloSaveFailedToast"), true);
+        }
+      } catch {
+        notify(t("soloSaveFailedToast"), true);
+      }
+    })();
   }, [
     soloBattle,
     soloRecorded,
@@ -385,6 +429,43 @@ export function CardWarriorsClient() {
   const profile = state?.profile ?? null;
   const authenticated = Boolean(state?.authenticated);
   const clearedLevel = Math.max(profile?.aiLevelCleared ?? 0, localClearedLevel);
+  const mergedSeenCardIds = useMemo(
+    () => [...new Set([...(profile?.seenCardIds ?? []), ...localSeenCardIds])],
+    [profile?.seenCardIds, localSeenCardIds],
+  );
+  const handleCardsSeen = useCallback(
+    (cardIds: number[]) => {
+      const clean = [
+        ...new Set(
+          cardIds.map((x) => Math.trunc(Number(x))).filter((x) => Number.isFinite(x) && x > 0),
+        ),
+      ];
+      if (clean.length === 0) return;
+      setLocalSeenCardIds((prev) => {
+        const next = [...new Set([...prev, ...clean])];
+        try {
+          localStorage.setItem("cw-seen-cards-v1", JSON.stringify(next.slice(-600)));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      if (!authenticated) return;
+      fetch("/api/card-warriors/seen", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cardIds: clean }),
+      })
+        .then((r) => r.json())
+        .then((d: { ok?: boolean; seenCardIds?: number[] }) => {
+          if (d.ok && Array.isArray(d.seenCardIds)) {
+            setLocalSeenCardIds((prev) => [...new Set([...prev, ...d.seenCardIds!])]);
+          }
+        })
+        .catch(() => {});
+    },
+    [authenticated],
+  );
   const defeatedBosses = useMemo(() => profile?.defeatedBosses ?? [], [profile?.defeatedBosses]);
   const missionsState = state?.missions ?? buildDailyMissionsState(null);
 
@@ -488,6 +569,35 @@ export function CardWarriorsClient() {
 
   const onNotifySafe = notify;
 
+  const requestSoloStartToken = useCallback(
+    (payload: { level?: number; trainingTier?: string }): Promise<string | null> => {
+      return (async () => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const r = await fetch("/api/card-warriors/solo", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ action: "start", ...payload }),
+            });
+            if (!r.ok) {
+              await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
+              continue;
+            }
+            const d = (await r.json()) as { ok: boolean; token?: string };
+            if (d.ok && d.token) {
+              soloTokenRef.current = d.token;
+              return d.token;
+            }
+          } catch {
+            await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
+          }
+        }
+        return null;
+      })();
+    },
+    [],
+  );
+
   const startCampaignLevel = (levelNum: number) => {
     const levelDef = getCampaignLevel(levelNum);
     if (!levelDef.isTutorial && !meetsDeckMinRequirement) {
@@ -500,18 +610,10 @@ export function CardWarriorsClient() {
     setActiveLevel(levelDef);
     setSoloRecorded(false);
     soloTokenRef.current = null;
+    soloTokenPromiseRef.current = null;
     soloCheatedRef.current = false;
     if (authenticated) {
-      void fetch("/api/card-warriors/solo", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "start", level: levelDef.level }),
-      })
-        .then((r) => r.json())
-        .then((d: { ok: boolean; token?: string }) => {
-          if (d.ok && d.token) soloTokenRef.current = d.token;
-        })
-        .catch(() => {});
+      soloTokenPromiseRef.current = requestSoloStartToken({ level: levelDef.level });
     }
     const fallback = buildStarterGrant();
     const aiDeck = buildCampaignLevelDeck(levelDef);
@@ -560,18 +662,10 @@ export function CardWarriorsClient() {
     setActiveTrainingTier(tier);
     setSoloRecorded(false);
     soloTokenRef.current = null;
+    soloTokenPromiseRef.current = null;
     soloCheatedRef.current = false;
     if (authenticated) {
-      void fetch("/api/card-warriors/solo", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "start", trainingTier: tier.id }),
-      })
-        .then((r) => r.json())
-        .then((d: { ok: boolean; token?: string }) => {
-          if (d.ok && d.token) soloTokenRef.current = d.token;
-        })
-        .catch(() => {});
+      soloTokenPromiseRef.current = requestSoloStartToken({ trainingTier: tier.id });
     }
     const fallback = buildStarterGrant();
     const aiDeck = buildTrainingTierDeck(tier);
@@ -1097,6 +1191,8 @@ export function CardWarriorsClient() {
                     isTutorial={Boolean(activeLevel?.isTutorial)}
                     arenaTheme={activeTrainingTier?.biome ?? activeLevel?.biome ?? "kame_house"}
                     coachHints={!activeTrainingTier && clearedLevel < 3}
+                    seenCardIds={mergedSeenCardIds}
+                    onCardsSeen={handleCardsSeen}
                     onAdminCheat={state?.isAdmin ? handleSoloAdminCheat : undefined}
                     onAction={handleSoloAction}
                     onNextLevel={
@@ -1323,6 +1419,8 @@ export function CardWarriorsClient() {
               myUserId={profile?.userId ?? null}
               pvpCooldownUntil={profile?.pvpCooldownUntil ?? null}
               afkStrikesToForfeit={state?.settings?.battle.afkStrikesToForfeit ?? 2}
+              seenCardIds={mergedSeenCardIds}
+              onCardsSeen={handleCardsSeen}
               decks={state?.decks ?? []}
               inventory={state?.inventory.cards ?? []}
               openRooms={state?.openRooms ?? []}

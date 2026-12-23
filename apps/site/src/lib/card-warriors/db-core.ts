@@ -363,7 +363,22 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
     await db.execute(sql`
       ALTER TABLE public.card_warriors_profiles
         ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0
+        ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS seen_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_campaign_clears (
+        user_id TEXT NOT NULL,
+        level INTEGER NOT NULL,
+        clear_count INTEGER NOT NULL DEFAULT 1,
+        first_cleared_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_cleared_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, level)
+      )
+    `);
+    await db.execute(sql`
+      CREATE INDEX IF NOT EXISTS cw_campaign_clears_user_lvl_idx
+        ON public.card_warriors_campaign_clears (user_id, level DESC)
     `);
     await db.execute(sql`
       ALTER TABLE public.card_warriors_rooms
@@ -673,6 +688,49 @@ export async function addCardToInventory(
   `);
 }
 
+/**
+ * Atomically merges newly encountered card IDs into `card_warriors_profiles.seen_card_ids`
+ * using a deduplicated Postgres JSONB union so concurrent calls never lose progress.
+ */
+export async function markMemberCardsSeen(userId: string, cardIds: number[]): Promise<number[]> {
+  await ensureCardWarriorsSchema();
+  const clean = [
+    ...new Set(cardIds.map((x) => Math.trunc(Number(x))).filter((x) => x > 0 && CARD_BY_ID.has(x))),
+  ].slice(0, 60);
+  if (clean.length === 0) {
+    const readRes = await db.execute(sql`
+      SELECT seen_card_ids, clock_timestamp() AS _fresh
+      FROM public.card_warriors_profiles
+      WHERE user_id = ${userId}
+      LIMIT 1
+    `);
+    return parseJson<number[]>(rowsOf<{ seen_card_ids: unknown }>(readRes)[0]?.seen_card_ids, []);
+  }
+  const incomingJson = JSON.stringify(clean);
+  const res = await db.execute(sql`
+    UPDATE public.card_warriors_profiles
+    SET seen_card_ids = COALESCE((
+          SELECT jsonb_agg(DISTINCT val ORDER BY val)
+          FROM (
+            SELECT (elem)::int AS val
+            FROM jsonb_array_elements_text(COALESCE(public.card_warriors_profiles.seen_card_ids, '[]'::jsonb)) AS elem
+            WHERE elem ~ '^[0-9]+$'
+            UNION
+            SELECT (elem)::int AS val
+            FROM jsonb_array_elements_text(${incomingJson}::jsonb) AS elem
+            WHERE elem ~ '^[0-9]+$'
+          ) merged
+        ), '[]'::jsonb),
+        updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = ${userId}
+    RETURNING seen_card_ids
+  `);
+  const updated = rowsOf<{ seen_card_ids: unknown }>(res)[0];
+  return parseJson<number[]>(updated?.seen_card_ids, clean)
+    .map((x) => Math.trunc(Number(x)))
+    .filter((x) => Number.isFinite(x) && x > 0);
+}
+
 export async function addPackToInventory(
   userId: string,
   packId: PackId,
@@ -896,12 +954,20 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
   `);
 
   const profRes = await db.execute(sql`
-    SELECT user_id, discord_id, username, avatar, battle_level, battle_xp,
-           rank_points, wins, losses, ragequits, pvp_cooldown_until, ai_level_cleared,
-           defeated_bosses, ki_shards, packs_opened, starter_claimed,
+    SELECT p.user_id, p.discord_id, p.username, p.avatar, p.battle_level, p.battle_xp,
+           p.rank_points, p.wins, p.losses, p.ragequits, p.pvp_cooldown_until,
+           GREATEST(
+             COALESCE(p.ai_level_cleared, 0),
+             COALESCE((
+               SELECT MAX(c.level)::int
+               FROM public.card_warriors_campaign_clears c
+               WHERE c.user_id = p.user_id
+             ), 0)
+           ) AS ai_level_cleared,
+           p.defeated_bosses, p.seen_card_ids, p.ki_shards, p.packs_opened, p.starter_claimed,
            clock_timestamp() AS _fresh
-    FROM public.card_warriors_profiles
-    WHERE user_id = ${actor.userId}
+    FROM public.card_warriors_profiles p
+    WHERE p.user_id = ${actor.userId}
     LIMIT 1
   `);
   const prof = rowsOf<{
@@ -918,6 +984,7 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
     pvp_cooldown_until: string | Date | null;
     ai_level_cleared: number;
     defeated_bosses: unknown;
+    seen_card_ids: unknown;
     ki_shards: number;
     packs_opened: number;
     starter_claimed: boolean;
@@ -1001,6 +1068,9 @@ export async function ensureMemberProfile(actor: CwActor): Promise<CwProfileSumm
       : null,
     aiLevelCleared: num(prof?.ai_level_cleared, 0),
     defeatedBosses: parseJson<string[]>(prof?.defeated_bosses, []),
+    seenCardIds: parseJson<number[]>(prof?.seen_card_ids, [])
+      .map((x) => Math.trunc(Number(x)))
+      .filter((x) => Number.isFinite(x) && x > 0),
     kiShards: num(prof?.ki_shards, 0),
     packsOpened: num(prof?.packs_opened, 0),
     uniqueCards: num(invStats?.unique_cards, 0),

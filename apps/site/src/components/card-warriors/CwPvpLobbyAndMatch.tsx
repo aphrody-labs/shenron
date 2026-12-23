@@ -42,6 +42,8 @@ interface CwPvpLobbyAndMatchProps {
   myUserId: string | null;
   pvpCooldownUntil?: string | null;
   afkStrikesToForfeit?: number;
+  seenCardIds?: number[];
+  onCardsSeen?: (cardIds: number[]) => void;
   decks: CwDeck[];
   inventory: OwnedCardRecord[];
   openRooms: OpenRoomSummary[];
@@ -62,6 +64,8 @@ export function CwPvpLobbyAndMatch({
   myUserId,
   pvpCooldownUntil = null,
   afkStrikesToForfeit = 2,
+  seenCardIds,
+  onCardsSeen,
   decks,
   inventory,
   openRooms,
@@ -1220,7 +1224,10 @@ export function CwPvpLobbyAndMatch({
                 viewerIndex={viewerIdx}
                 readOnly={!isHost && !isGuest}
                 isAdmin={isAdmin}
+                isPvp
                 arenaTheme="tournament_power"
+                seenCardIds={seenCardIds}
+                onCardsSeen={onCardsSeen}
                 busy={busy}
                 turnDeadlineAt={room.turnDeadlineAt}
                 serverNow={room.serverNow}

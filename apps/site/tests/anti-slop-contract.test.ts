@@ -1853,5 +1853,32 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwArenaSrc).toContain("cw-slash-streak");
     expect(cwBoosterModalSrc).toContain("cw-reveal-pop-rare");
     expect(cwClientSrc).toContain("cw-hub-nav-grid");
+
+    // Card Warriors v20 guards: Event center-screen spotlight with effect text/VFX, free-zone
+    // Event casting (no field slot required), persistent first-seen card discovery showcase,
+    // and hardened campaign level persistence (never clamped to 8, backed by campaign_clears ledger).
+    const cwSeenRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "seen", "route.ts"),
+      "utf8",
+    );
+    expect(cwSoloRouteSrc).toContain("AI_CAMPAIGN_LEVELS.length");
+    expect(cwSoloRouteSrc).not.toContain("Math.min(8,");
+    expect(cwSoloRouteSrc).toContain("skipRewards");
+    expect(cwDbCoreSrc).toContain("card_warriors_campaign_clears");
+    expect(cwDbCoreSrc).toContain("seen_card_ids");
+    expect(cwDbCoreSrc).toContain("export async function markMemberCardsSeen(");
+    expect(cwDbPvpSrc).toContain("INSERT INTO public.card_warriors_campaign_clears");
+    expect(cwSeenRouteSrc).toContain("markMemberCardsSeen");
+    expect(cwArenaSrc).toContain("cw-event-spotlight-overlay");
+    expect(cwArenaSrc).toContain("cw-event-cast-dropzone");
+    expect(cwArenaSrc).toContain("cw-first-seen-overlay");
+    expect(cwArenaSrc).toContain("cw-deploy-pillar");
+    expect(cwArenaSrc).toContain("cw-heal-mote");
+    expect(cwArenaSrc).toContain("cw-draw-streak");
+    expect(cwCssSrc).toContain("cwEventSpotlightIn");
+    expect(cwCssSrc).toContain("cwFirstSeenPop");
+    expect(cwCssSrc).toContain("cwDeployPillar");
+    expect(cwClientSrc).toContain("soloTokenPromiseRef");
+    expect(cwClientSrc).toContain("/api/card-warriors/seen");
   });
 });

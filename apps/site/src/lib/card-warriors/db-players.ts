@@ -76,11 +76,20 @@ export async function getPublicPlayerProfile(
   if (!userId) return null;
 
   const profRes = await db.execute(sql`
-    SELECT user_id, discord_id, username, avatar, battle_level, battle_xp,
-           rank_points, wins, losses, pvp_wins, pvp_losses, ragequits,
-           ai_level_cleared, defeated_bosses, ki_shards, packs_opened, starter_claimed
-    FROM public.card_warriors_profiles
-    WHERE user_id = ${userId}
+    SELECT p.user_id, p.discord_id, p.username, p.avatar, p.battle_level, p.battle_xp,
+           p.rank_points, p.wins, p.losses, p.pvp_wins, p.pvp_losses, p.ragequits,
+           GREATEST(
+             COALESCE(p.ai_level_cleared, 0),
+             COALESCE((
+               SELECT MAX(c.level)::int
+               FROM public.card_warriors_campaign_clears c
+               WHERE c.user_id = p.user_id
+             ), 0)
+           ) AS ai_level_cleared,
+           p.defeated_bosses, p.ki_shards, p.packs_opened, p.starter_claimed,
+           clock_timestamp() AS _fresh
+    FROM public.card_warriors_profiles p
+    WHERE p.user_id = ${userId}
     LIMIT 1
   `);
   const row = rowsOf<{
