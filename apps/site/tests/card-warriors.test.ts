@@ -38,6 +38,19 @@ import {
   SEEN_MILESTONES,
 } from "../src/lib/card-warriors/battle-log-i18n";
 import { buildDailyPuzzleBattle, DAILY_PUZZLES } from "../src/lib/card-warriors/daily-puzzle";
+import {
+  computeFactionSynergies,
+  decodeDeckCode,
+  encodeDeckCode,
+  generateDraftChoices,
+} from "../src/lib/card-warriors/deck-extras";
+import {
+  computePassTier,
+  LEAGUE_CHEST_REWARDS,
+  SEASON_PASS_MAX_TIER,
+  SEASON_PASS_PRICE_ZENI,
+  SEASON_PASS_TIERS,
+} from "../src/lib/card-warriors/season-pass";
 import { computeCardWarriorsAchievements } from "../src/lib/card-warriors/achievements";
 import { DECK_PERKS, sanitizeDeckPerkSelection } from "../src/lib/card-warriors/perks";
 import {
@@ -1660,6 +1673,100 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       }
       expect(s.phase).toBe("finished");
       expect(s.winner).toBe(0);
+    }
+  });
+
+  it("enforces strict Surge X discounts, Season Pass tiers, deck share codes, faction synergies, and Draft picks", () => {
+    // 1. Season Pass economy: expensive 250k Zeni, 30 tiers, generous packs including God Packs
+    expect(SEASON_PASS_PRICE_ZENI).toBe(250_000);
+    expect(SEASON_PASS_TIERS.length).toBe(SEASON_PASS_MAX_TIER);
+    expect(computePassTier(0)).toBe(0);
+    expect(computePassTier(600)).toBe(3);
+    expect(computePassTier(99_999)).toBe(SEASON_PASS_MAX_TIER);
+    const t30 = SEASON_PASS_TIERS[SEASON_PASS_TIERS.length - 1]!;
+    expect(t30.premium.kind).toBe("pack");
+    if (t30.premium.kind === "pack") expect(t30.premium.packId).toBe("god_pack");
+    expect(LEAGUE_CHEST_REWARDS.ultra_instinct.packId).toBe("god_pack");
+
+    // 2. Deck share code roundtrip + tamper detection
+    const starter = buildStarterGrant();
+    const code = encodeDeckCode({
+      mainCards: starter.mainCards,
+      spCards: starter.spCards,
+      sleeve: "0001",
+    });
+    expect(code.startsWith("CW1-")).toBe(true);
+    const decoded = decodeDeckCode(code);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.mainCards).toEqual(starter.mainCards);
+    expect(decoded?.spCards).toEqual(starter.spCards);
+    expect(decoded?.sleeve).toBe("0001");
+    expect(decodeDeckCode(`${code.slice(0, -1)}0`)).toBeNull();
+
+    // 3. Faction synergies & Draft 3-pick uniqueness
+    const saiyanList = [1001, 1006, 1016, 1028, 2001, 2014];
+    const badges = computeFactionSynergies(saiyanList);
+    expect(badges.some((b) => b.id === "saiyan" && b.tier === "gold")).toBe(true);
+    const draftPick = generateDraftChoices(42, 0, false);
+    expect(draftPick.length).toBe(3);
+    expect(new Set(draftPick).size).toBe(3);
+
+    // 4. Strict Surge 10 on #3002 Goku: blocked at 4 energy w/ 0 Saiyans in graveyard, active w/ 6 Saiyans in graveyard!
+    const lowSurge = createBattleState({
+      id: "surge-low",
+      startingHp: 30000,
+      p0: {
+        userId: "u0",
+        username: "P0",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "u1",
+        username: "P1",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+    });
+    lowSurge.players[0].energy = 4;
+    lowSurge.players[0].hand = [3002];
+    const sLow = applyBattleAction(lowSurge, 0, { type: "play_hand", handIndex: 0 });
+    expect(sLow.ok).toBe(true);
+    if (sLow.ok) {
+      expect(sLow.state.players[0].field[0]!.attack).toBe(6000); // Surge 10 NOT met!
+    }
+
+    const highSurge = createBattleState({
+      id: "surge-high",
+      startingHp: 30000,
+      p0: {
+        userId: "u0",
+        username: "P0",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "u1",
+        username: "P1",
+        avatar: null,
+        mainCards: starter.mainCards,
+        spCards: starter.spCards,
+        sleeve: "0000",
+      },
+    });
+    highSurge.players[0].energy = 4;
+    highSurge.players[0].graveyard = [1001, 1001, 1001, 1006, 1016, 1028]; // 6 Saiyans -> Surge 4!
+    highSurge.players[0].hand = [3002];
+    const sHigh = applyBattleAction(highSurge, 0, { type: "play_hand", handIndex: 0 });
+    expect(sHigh.ok).toBe(true);
+    if (sHigh.ok) {
+      expect(sHigh.state.players[0].field[0]!.attack).toBe(9000); // Surge 10 - 6 = 4 <= 4 MET!
     }
   });
 });

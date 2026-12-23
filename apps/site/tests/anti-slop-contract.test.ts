@@ -1944,5 +1944,32 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwGameSettingsSrc).toContain("slotVolumes");
     expect(cwArenaSrc).toContain("CwArenaSettingsModal");
     expect(cwArenaSettingsSrc).toContain("perSoundToggle");
+
+    // Card Warriors v23 guards: giftable Zeni Season Pass (250k, 30 tiers, God Packs), Monthly
+    // League Chests, cooperative World Boss Raid, Sealed 3-pick Draft, Deck Share Codes (CW1-),
+    // Faction Synergy badges, Market Wishlist alerts, and strict Surge X requirement enforcement.
+    const cwPassDbSrc = readFileSync(join(SITE_SRC, "lib", "card-warriors", "db-pass.ts"), "utf8");
+    const cwPassRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "season-pass", "route.ts"),
+      "utf8",
+    );
+    const cwBossRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "world-boss", "route.ts"),
+      "utf8",
+    );
+    const cwWishRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "wishlist", "route.ts"),
+      "utf8",
+    );
+    expect(cwPassDbSrc).toContain("purchaseSeasonPass");
+    expect(cwPassDbSrc).toContain("claimMonthlyLeagueChest");
+    expect(cwPassDbSrc).toContain("dealWorldBossDamage");
+    expect(cwPassRouteSrc).toContain("claim_league");
+    expect(cwBossRouteSrc).toContain("dealWorldBossDamage");
+    expect(cwWishRouteSrc).toContain("upsertWishlistEntry");
+    expect(cwEngineSrc).toContain("surge decreases by 1 for every saiyan card in your graveyard");
+    expect(cwClientSrc).toContain("CwSeasonPassModal");
+    expect(cwClientSrc).toContain("CwWorldBossModal");
+    expect(cwClientSrc).toContain("CwDraftModal");
   });
 });

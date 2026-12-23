@@ -11,6 +11,7 @@ import {
 } from "@/lib/card-warriors/db-core";
 import { currentPuzzleDateKey, getDailyPuzzle } from "@/lib/card-warriors/daily-puzzle";
 import { incrementDailyMissionProgress } from "@/lib/card-warriors/db-extras";
+import { awardSeasonPassXp } from "@/lib/card-warriors/db-pass";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       `puzzle:${today}`,
     );
     await incrementDailyMissionProgress(actor.userId, "battles_won", 1).catch(() => {});
+    await awardSeasonPassXp(actor.userId, 150).catch(() => {});
     return NextResponse.json(
       {
         ok: true,

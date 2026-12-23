@@ -18999,7 +18999,7 @@
         },
         "pz6": {
           "title": "ダブル速攻",
-          "objective": "2体の速攻でちょうど10,000ダメージ。",
+          "objective": "2体の速攻でちょうど7,000ダメージ。",
           "enemy": "大会王者"
         },
         "pz7": {
@@ -19016,6 +19016,92 @@
       "perSoundToggle": "効果音ごとの音量",
       "resetBtn": "初期値に戻す",
       "autoSaveHint": "この端末に自動保存されます"
+    },
+    "factions": {
+      "saiyan": "サイヤ人",
+      "son_family": "孫一家",
+      "ginyu": "ギニュー",
+      "android": "人造人間",
+      "frieza": "フリーザ",
+      "buu": "ブウ",
+      "fusion": "合体",
+      "namek": "ナメック星"
+    },
+    "deckCode": {
+      "importPlaceholder": "デッキコードを貼り付け (CW1-...)",
+      "importBtn": "読込",
+      "copyBtn": "コード",
+      "copiedToast": "デッキコードをコピーしました！",
+      "invalidToast": "無効なデッキコードです。",
+      "importedOkToast": "デッキを読み込みました！",
+      "importedMissingToast": "読込完了（未所持カード {count} 枚）。"
+    },
+    "wishlist": {
+      "title": "ほしい物",
+      "cardIdPlaceholder": "カードID",
+      "maxPricePlaceholder": "上限価格",
+      "addBtn": "登録",
+      "invalidCardToast": "カードIDが見つかりません。",
+      "addedToast": "ほしい物リストに登録しました！",
+      "alertBadge": "特価",
+      "chipLabel": "{name} <= {price} Z ×"
+    },
+    "pass": {
+      "hubBtn": "シーズンパス",
+      "seasonBadge": "シーズン {id}",
+      "title": "ドラゴンボール シーズンパス",
+      "tierLabel": "ティア {tier} / {max}",
+      "xpLabel": "{cur}/{max} XP",
+      "premiumActive": "プレミアム解放済",
+      "giftedStatus": "{name} からの贈り物",
+      "buyBtn": "プレミアム購入 ({price} Z)",
+      "giftTitle": "メンバーに贈る",
+      "giftPlaceholder": "送り先を選択...",
+      "giftBtn": "贈る ({price} Z)",
+      "freeTrack": "無料",
+      "premiumTrack": "プレミアム",
+      "rewardZeni": "+{amount} ゼニー",
+      "rewardShards": "+{amount} 欠片",
+      "rewardPack": "{qty}× {pack}",
+      "pickRecipientErr": "送り先を選択してください。",
+      "errRecipientHasPass": "相手はすでに所持しています。",
+      "errActionFailed": "処理に失敗しました。",
+      "purchasedToast": "プレミアムパスを解放しました！",
+      "giftedToast": "{name} にパスを贈りました！",
+      "claimedToast": "報酬を獲得：{reward}",
+      "leagueChestTitle": "月間リーグ報酬箱",
+      "leagueClaimBtn": "受け取る",
+      "leagueClaimedBtn": "今月受取済",
+      "leagueAlreadyClaimed": "今月の報酬は受取済です。",
+      "leagueClaimedToast": "月間リーグ報酬を受け取りました！"
+    },
+    "raid": {
+      "hubBtn": "レイドボス",
+      "badge": "協力レイド {week}",
+      "title": "ワールドボスレイド",
+      "hpLabel": "残り全体HP",
+      "myDamage": "今週の貢献ダメージ：{dmg}",
+      "strikeBtn": "1日1撃 (12,000)",
+      "claimBtn": "討伐報酬を受け取る",
+      "claimedBtn": "受取済",
+      "leaderboardTitle": "貢献度TOP10",
+      "noContributors": "まだ攻撃したプレイヤーはいません。",
+      "dailyUsedToast": "本日のレイド攻撃は使用済です！",
+      "strikeToast": "ボスに {dmg} ダメージ！",
+      "claimedToast": "報酬獲得：+{zeni} ゼニー・+{shards} 欠片！",
+      "errToast": "現在この操作は実行できません。"
+    },
+    "draft": {
+      "hubBtn": "ドラフト",
+      "badge": "シールドアリーナ",
+      "title": "アリーナドラフト（3択）",
+      "resetBtn": "引き直し",
+      "progress": "デッキ: {main}/{mainMax} · SP: {sp}/{spMax}",
+      "pickMainHint": "3枚から1枚を選択",
+      "pickSpHint": "SPカードを1枚選択",
+      "readyHint": "準備完了！",
+      "launchBtn": "このデッキで対戦",
+      "aiName": "ドラフトライバル"
     }
   }
 }

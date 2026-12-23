@@ -21,6 +21,7 @@ import {
   localizePendingTargetSummary,
   type BattleEmoteId,
 } from "@/lib/card-warriors/battle-log-i18n";
+import { computeFactionSynergies } from "@/lib/card-warriors/deck-extras";
 import { localizeCardForDisplay } from "@/lib/card-warriors/translate-fr";
 import type {
   AdminCheatCommand,
@@ -735,6 +736,19 @@ export function CwBattleArena({
 
   const oppSlots = useMemo(() => mapFieldToFiveSlots(opp.field), [opp.field]);
   const meSlots = useMemo(() => mapFieldToFiveSlots(me.field), [me.field]);
+  const myFactionSynergies = useMemo(
+    () =>
+      computeFactionSynergies(
+        [
+          ...me.field.map((u) => u.cardId),
+          ...me.hand.filter((id) => id > 0),
+          ...me.graveyard.filter((id) => id > 0),
+        ],
+        3,
+        5,
+      ).slice(0, 2),
+    [me.field, me.hand, me.graveyard],
+  );
 
   const oppHasGuard = useMemo(
     () => opp.field.some((u) => u.abilities.includes("Guard")),
@@ -1500,6 +1514,15 @@ export function CwBattleArena({
                     {t(`hazards.${battle.arenaHazard}.label`)}
                   </span>
                 )}
+                {myFactionSynergies.map((fx) => (
+                  <span
+                    key={`hud-fx-${fx.id}`}
+                    className="hidden rounded-full border bg-slate-950/85 px-2 py-0.5 text-[9px] font-black uppercase sm:inline-flex"
+                    style={{ borderColor: fx.color, color: fx.color }}
+                  >
+                    {`${t(`factions.${fx.id}`)} ×${fx.count}`}
+                  </span>
+                ))}
                 <span className="rounded-lg border border-amber-400/50 bg-slate-950/80 px-2 py-1 text-[11px] font-black text-amber-300">
                   {t("hudTurn", { turn: battle.turn })}
                 </span>

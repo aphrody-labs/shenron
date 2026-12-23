@@ -154,6 +154,62 @@ export function CwMarketTradesView({
   const t = useTranslations("cardWarriors");
   const locale = useLocale();
   const [ownersCard, setOwnersCard] = useState<CwCard | null>(null);
+  const [wishlist, setWishlist] = useState<{ cardId: number; maxPriceZeni: number }[]>([]);
+  const [wishCardId, setWishCardId] = useState("");
+  const [wishMaxPrice, setWishMaxPrice] = useState("50000");
+
+  useEffect(() => {
+    if (!authenticated) return;
+    void fetch("/api/card-warriors/wishlist", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; wishlist?: { cardId: number; maxPriceZeni: number }[] }) => {
+        if (d.ok && Array.isArray(d.wishlist)) setWishlist(d.wishlist);
+      })
+      .catch(() => {});
+  }, [authenticated]);
+
+  const wishlistMap = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const w of wishlist) m.set(w.cardId, w.maxPriceZeni);
+    return m;
+  }, [wishlist]);
+
+  const handleAddWishlist = async () => {
+    if (!authenticated) {
+      onNotify(t("errSignInRequired"), true);
+      return;
+    }
+    const cid = Math.trunc(Number(wishCardId) || 0);
+    if (!cid || !CARD_BY_ID.has(cid)) {
+      onNotify(t("wishlist.invalidCardToast"), true);
+      return;
+    }
+    const r = await fetch("/api/card-warriors/wishlist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cardId: cid, maxPriceZeni: Number(wishMaxPrice) || 50_000 }),
+    });
+    const d = (await r.json()) as {
+      ok?: boolean;
+      wishlist?: { cardId: number; maxPriceZeni: number }[];
+    };
+    if (d.ok && Array.isArray(d.wishlist)) {
+      setWishlist(d.wishlist);
+      setWishCardId("");
+      onNotify(t("wishlist.addedToast"));
+    }
+  };
+
+  const handleRemoveWishlist = async (cardId: number) => {
+    const r = await fetch(`/api/card-warriors/wishlist?cardId=${encodeURIComponent(cardId)}`, {
+      method: "DELETE",
+    });
+    const d = (await r.json()) as {
+      ok?: boolean;
+      wishlist?: { cardId: number; maxPriceZeni: number }[];
+    };
+    if (d.ok && Array.isArray(d.wishlist)) setWishlist(d.wishlist);
+  };
 
   useEffect(() => {
     if (focusCardId === null) return;
@@ -419,270 +475,329 @@ export function CwMarketTradesView({
       </div>
 
       {tab === "market" || tab === "auctions" ? (
-        <div className="flex flex-col items-start gap-4 lg:flex-row">
-          {/* Sell / Auction Form with Visual Card Gallery */}
-          <div className="cw-panel-accent w-full shrink-0 space-y-3 p-4 lg:w-[410px]">
-            <h3 className="cw-comic-title text-xl text-amber-300">
-              {tab === "auctions" ? t("auctionCreateTitle") : t("marketSellTitle")}
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  cwAudio.playClick();
-                  setSellKind("card");
-                }}
-                className={`py-1.5 text-xs ${sellKind === "card" ? "cw-btn-gold" : "cw-btn-ghost"}`}
-              >
-                {t("kindCard")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  cwAudio.playClick();
-                  setSellKind("pack");
-                }}
-                className={`py-1.5 text-xs ${sellKind === "pack" ? "cw-btn-gold" : "cw-btn-ghost"}`}
-              >
-                {t("kindPack")}
-              </button>
-            </div>
-
-            {sellKind === "card" ? (
-              <div className="space-y-2">
-                <div className="text-[11px] font-bold text-slate-300">
-                  {t("marketPickCardHint", { count: availableCardObjects.length })}
-                </div>
-                <VisualCardPicker
-                  cards={authenticated ? availableCardObjects : allCatalogSorted}
-                  selectedCardId={sellCardId}
-                  qtyById={authenticated ? availableCardQtyMap : undefined}
-                  searchPlaceholder={t("searchCardPlaceholder")}
-                  emptyLabel={t("marketNoSellableCards")}
-                  onSelect={(cid) => setSellCardId(cid)}
+        <div className="space-y-3">
+          {/* Market Wishlist & Target-Price Alert Bar */}
+          {authenticated && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-950/25 px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-black uppercase text-emerald-300">{t("wishlist.title")}</span>
+                {wishlist.map((w) => {
+                  const wc = CARD_BY_ID.get(w.cardId);
+                  return (
+                    <button
+                      key={`w-${w.cardId}`}
+                      type="button"
+                      onClick={() => void handleRemoveWishlist(w.cardId)}
+                      className="rounded-full border border-emerald-400/50 bg-slate-950/85 px-2 py-0.5 text-[10px] font-bold text-emerald-200 hover:border-rose-400 hover:text-rose-200"
+                    >
+                      {t("wishlist.chipLabel", {
+                        name: wc ? translateCardName(wc.name, locale) : `#${w.cardId}`,
+                        price: w.maxPriceZeni.toLocaleString(locale),
+                      })}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="number"
+                  value={wishCardId}
+                  onChange={(e) => setWishCardId(e.target.value)}
+                  placeholder={t("wishlist.cardIdPlaceholder")}
+                  className="w-24 rounded border border-white/15 bg-slate-950 px-2 py-1 text-[11px] text-white"
                 />
-                {selectedSellCard && (
-                  <div className="flex items-center gap-3 rounded-xl border border-amber-400/50 bg-amber-950/35 p-2.5">
-                    <CwCardVisual card={selectedSellCard} size="xs" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-black text-amber-200">
-                        {translateCardName(selectedSellCard.name, locale)}
-                      </div>
-                      <div className="mt-0.5 text-[10px] font-bold text-slate-300">
-                        {`${t(`rarity.${selectedSellCard.rarity}`)} · ${selectedSellCard.set}`}
+                <input
+                  type="number"
+                  value={wishMaxPrice}
+                  onChange={(e) => setWishMaxPrice(e.target.value)}
+                  placeholder={t("wishlist.maxPricePlaceholder")}
+                  className="w-24 rounded border border-white/15 bg-slate-950 px-2 py-1 text-[11px] text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddWishlist()}
+                  className="cw-btn-lime px-2.5 py-1 text-[10px]"
+                >
+                  {t("wishlist.addBtn")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col items-start gap-4 lg:flex-row">
+            {/* Sell / Auction Form with Visual Card Gallery */}
+            <div className="cw-panel-accent w-full shrink-0 space-y-3 p-4 lg:w-[410px]">
+              <h3 className="cw-comic-title text-xl text-amber-300">
+                {tab === "auctions" ? t("auctionCreateTitle") : t("marketSellTitle")}
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    cwAudio.playClick();
+                    setSellKind("card");
+                  }}
+                  className={`py-1.5 text-xs ${sellKind === "card" ? "cw-btn-gold" : "cw-btn-ghost"}`}
+                >
+                  {t("kindCard")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cwAudio.playClick();
+                    setSellKind("pack");
+                  }}
+                  className={`py-1.5 text-xs ${sellKind === "pack" ? "cw-btn-gold" : "cw-btn-ghost"}`}
+                >
+                  {t("kindPack")}
+                </button>
+              </div>
+
+              {sellKind === "card" ? (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold text-slate-300">
+                    {t("marketPickCardHint", { count: availableCardObjects.length })}
+                  </div>
+                  <VisualCardPicker
+                    cards={authenticated ? availableCardObjects : allCatalogSorted}
+                    selectedCardId={sellCardId}
+                    qtyById={authenticated ? availableCardQtyMap : undefined}
+                    searchPlaceholder={t("searchCardPlaceholder")}
+                    emptyLabel={t("marketNoSellableCards")}
+                    onSelect={(cid) => setSellCardId(cid)}
+                  />
+                  {selectedSellCard && (
+                    <div className="flex items-center gap-3 rounded-xl border border-amber-400/50 bg-amber-950/35 p-2.5">
+                      <CwCardVisual card={selectedSellCard} size="xs" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-black text-amber-200">
+                          {translateCardName(selectedSellCard.name, locale)}
+                        </div>
+                        <div className="mt-0.5 text-[10px] font-bold text-slate-300">
+                          {`${t(`rarity.${selectedSellCard.rarity}`)} · ${selectedSellCard.set}`}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <select
-                value={sellPackId}
-                onChange={(e) => setSellPackId(e.target.value as PackId)}
-                className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
-              >
-                {availablePacks.length === 0 ? (
-                  <option value="">{t("noPackOption")}</option>
-                ) : (
-                  availablePacks.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {`${t(`packs.${p.id}.name`)} (${(sealedPacks[p.id]?.quantity ?? 0) - (sealedPacks[p.id]?.lockedQuantity ?? 0)})`}
-                    </option>
-                  ))
-                )}
-              </select>
-            )}
+                  )}
+                </div>
+              ) : (
+                <select
+                  value={sellPackId}
+                  onChange={(e) => setSellPackId(e.target.value as PackId)}
+                  className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white"
+                >
+                  {availablePacks.length === 0 ? (
+                    <option value="">{t("noPackOption")}</option>
+                  ) : (
+                    availablePacks.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {`${t(`packs.${p.id}.name`)} (${(sealedPacks[p.id]?.quantity ?? 0) - (sealedPacks[p.id]?.lockedQuantity ?? 0)})`}
+                      </option>
+                    ))
+                  )}
+                </select>
+              )}
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="text-[11px] font-bold text-slate-300">
-                {t("quantityLabel")}
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={sellQty}
-                  onChange={(e) => setSellQty(Math.max(1, Number(e.target.value)))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </label>
-              <label className="text-[11px] font-bold text-slate-300">
-                {t("priceZeniLabel")}
-                <input
-                  type="number"
-                  min={100}
-                  max={500000}
-                  step={500}
-                  value={sellPrice}
-                  onChange={(e) => setSellPrice(Math.max(100, Number(e.target.value)))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-bold text-slate-300">
+                  {t("quantityLabel")}
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={sellQty}
+                    onChange={(e) => setSellQty(Math.max(1, Number(e.target.value)))}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </label>
+                <label className="text-[11px] font-bold text-slate-300">
+                  {t("priceZeniLabel")}
+                  <input
+                    type="number"
+                    min={100}
+                    max={500000}
+                    step={500}
+                    value={sellPrice}
+                    onChange={(e) => setSellPrice(Math.max(100, Number(e.target.value)))}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </label>
+              </div>
+
+              {tab === "auctions" && (
+                <label className="block text-[11px] font-bold text-slate-300">
+                  {t("auctionDurationLabel")}
+                  <select
+                    value={auctionDuration}
+                    onChange={(e) => setAuctionDuration(Number(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                  >
+                    <option value={6}>{t("auctionHours", { hours: 6 })}</option>
+                    <option value={12}>{t("auctionHours", { hours: 12 })}</option>
+                    <option value={24}>{t("auctionHours", { hours: 24 })}</option>
+                    <option value={48}>{t("auctionHours", { hours: 48 })}</option>
+                  </select>
+                </label>
+              )}
+
+              <button
+                type="button"
+                disabled={busy || !authenticated || (sellKind === "card" && sellCardId <= 0)}
+                onClick={() => handleCreateListing(tab === "auctions")}
+                className={`w-full py-2.5 text-xs ${tab === "auctions" ? "cw-btn-rose" : "cw-btn-gold"}`}
+              >
+                {tab === "auctions" ? t("btnStartAuction") : t("btnPostListing")}
+              </button>
             </div>
 
-            {tab === "auctions" && (
-              <label className="block text-[11px] font-bold text-slate-300">
-                {t("auctionDurationLabel")}
-                <select
-                  value={auctionDuration}
-                  onChange={(e) => setAuctionDuration(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-                >
-                  <option value={6}>{t("auctionHours", { hours: 6 })}</option>
-                  <option value={12}>{t("auctionHours", { hours: 12 })}</option>
-                  <option value={24}>{t("auctionHours", { hours: 24 })}</option>
-                  <option value={48}>{t("auctionHours", { hours: 48 })}</option>
-                </select>
-              </label>
-            )}
-
-            <button
-              type="button"
-              disabled={busy || !authenticated || (sellKind === "card" && sellCardId <= 0)}
-              onClick={() => handleCreateListing(tab === "auctions")}
-              className={`w-full py-2.5 text-xs ${tab === "auctions" ? "cw-btn-rose" : "cw-btn-gold"}`}
-            >
-              {tab === "auctions" ? t("btnStartAuction") : t("btnPostListing")}
-            </button>
-          </div>
-
-          {/* Active Market Listings OR 24h Auctions */}
-          <div className="grid w-full min-w-0 flex-1 grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {(tab === "auctions" ? auctionListings : fixedListings).length === 0 ? (
-              <div className="cw-panel-card col-span-full p-8 text-center text-sm text-slate-300">
-                {tab === "auctions" ? t("auctionEmpty") : t("marketEmpty")}
-              </div>
-            ) : (
-              (tab === "auctions" ? auctionListings : fixedListings).map((item) => {
-                const card = item.cardId ? CARD_BY_ID.get(item.cardId) : null;
-                const isMine = item.sellerId === myUserId;
-                const isAuction = item.listingType === "auction";
-                const minNextBid =
-                  item.highestBidZeni > 0
+            {/* Active Market Listings OR 24h Auctions */}
+            <div className="grid w-full min-w-0 flex-1 grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {(tab === "auctions" ? auctionListings : fixedListings).length === 0 ? (
+                <div className="cw-panel-card col-span-full p-8 text-center text-sm text-slate-300">
+                  {tab === "auctions" ? t("auctionEmpty") : t("marketEmpty")}
+                </div>
+              ) : (
+                (tab === "auctions" ? auctionListings : fixedListings).map((item) => {
+                  const card = item.cardId ? CARD_BY_ID.get(item.cardId) : null;
+                  const isMine = item.sellerId === myUserId;
+                  const isAuction = item.listingType === "auction";
+                  const minNextBid =
+                    item.highestBidZeni > 0
+                      ? Math.max(
+                          item.highestBidZeni + 500,
+                          Math.ceil((item.highestBidZeni * 1.1) / 100) * 100,
+                        )
+                      : item.priceZeni;
+                  const remHours = item.auctionEndsAt
                     ? Math.max(
-                        item.highestBidZeni + 500,
-                        Math.ceil((item.highestBidZeni * 1.1) / 100) * 100,
+                        0,
+                        Math.ceil(
+                          (new Date(item.auctionEndsAt).getTime() - Date.now()) / 3_600_000,
+                        ),
                       )
-                    : item.priceZeni;
-                const remHours = item.auctionEndsAt
-                  ? Math.max(
-                      0,
-                      Math.ceil((new Date(item.auctionEndsAt).getTime() - Date.now()) / 3_600_000),
-                    )
-                  : 0;
-                return (
-                  <div key={item.id} className="cw-panel-card flex flex-col justify-between p-3">
-                    <div className="flex gap-3">
-                      {card ? (
-                        <CwCardVisual card={card} size="sm" onClick={() => setOwnersCard(card)} />
-                      ) : (
-                        <div className="flex h-[128px] w-[90px] shrink-0 items-center justify-center rounded-lg border-2 border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-slate-950 p-2 text-center text-[10px] font-black uppercase text-amber-300">
-                          {item.packId ? t(`packs.${item.packId}.name`) : t("kindPack")}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-black text-white">
-                          {card
-                            ? translateCardName(card.name, locale)
-                            : item.packId
-                              ? t(`packs.${item.packId}.name`)
-                              : ""}
-                        </div>
-                        {card && (
-                          <span
-                            className="mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-black text-slate-950"
-                            style={{ backgroundColor: rarityMeta(card.rarity).color }}
-                          >
-                            {t(`rarity.${card.rarity}`)}
-                          </span>
+                    : 0;
+                  return (
+                    <div key={item.id} className="cw-panel-card flex flex-col justify-between p-3">
+                      <div className="flex gap-3">
+                        {card ? (
+                          <CwCardVisual card={card} size="sm" onClick={() => setOwnersCard(card)} />
+                        ) : (
+                          <div className="flex h-[128px] w-[90px] shrink-0 items-center justify-center rounded-lg border-2 border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-slate-950 p-2 text-center text-[10px] font-black uppercase text-amber-300">
+                            {item.packId ? t(`packs.${item.packId}.name`) : t("kindPack")}
+                          </div>
                         )}
-                        <div className="mt-1 text-[11px] text-slate-400">
-                          {t("sellerBy", { name: item.sellerName })}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-black text-white">
+                            {card
+                              ? translateCardName(card.name, locale)
+                              : item.packId
+                                ? t(`packs.${item.packId}.name`)
+                                : ""}
+                          </div>
+                          {card && (
+                            <span
+                              className="mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-black text-slate-950"
+                              style={{ backgroundColor: rarityMeta(card.rarity).color }}
+                            >
+                              {t(`rarity.${card.rarity}`)}
+                            </span>
+                          )}
+                          {card &&
+                            wishlistMap.has(card.id) &&
+                            item.priceZeni <= (wishlistMap.get(card.id) ?? 0) && (
+                              <span className="ml-1 mt-1 inline-block rounded bg-emerald-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
+                                {t("wishlist.alertBadge")}
+                              </span>
+                            )}
+                          <div className="mt-1 text-[11px] text-slate-400">
+                            {t("sellerBy", { name: item.sellerName })}
+                          </div>
+                          {card && (
+                            <button
+                              type="button"
+                              onClick={() => setOwnersCard(card)}
+                              className="mt-1 rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-black text-sky-200 hover:bg-sky-500/35"
+                            >
+                              {t("marketOwnersBtn")}
+                            </button>
+                          )}
+                          <div className="mt-1 text-xs font-bold text-sky-300">
+                            {t("qtyBadge", { count: item.quantity })}
+                          </div>
+                          {isAuction ? (
+                            <div className="mt-1.5 space-y-0.5">
+                              <div className="text-sm font-black text-rose-300">
+                                {t("zeniAmount", {
+                                  amount: (item.highestBidZeni || item.priceZeni).toLocaleString(
+                                    locale,
+                                  ),
+                                })}
+                              </div>
+                              <div className="text-[10px] font-bold text-slate-300">
+                                {t("auctionMetaLine", {
+                                  bids: item.bidCount,
+                                  hours: remHours,
+                                })}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="mt-2 text-base font-black text-amber-300">
+                              {t("zeniAmount", { amount: item.priceZeni.toLocaleString(locale) })}
+                            </div>
+                          )}
                         </div>
-                        {card && (
+                      </div>
+
+                      <div className="mt-3">
+                        {isMine ? (
                           <button
                             type="button"
-                            onClick={() => setOwnersCard(card)}
-                            className="mt-1 rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-black text-sky-200 hover:bg-sky-500/35"
+                            disabled={busy || (isAuction && item.bidCount > 0)}
+                            onClick={() => handleMarketAction("cancel", item.id)}
+                            className="cw-btn-rose w-full py-1.5 text-xs"
                           >
-                            {t("marketOwnersBtn")}
+                            {t("btnCancelListing")}
                           </button>
-                        )}
-                        <div className="mt-1 text-xs font-bold text-sky-300">
-                          {t("qtyBadge", { count: item.quantity })}
-                        </div>
-                        {isAuction ? (
-                          <div className="mt-1.5 space-y-0.5">
-                            <div className="text-sm font-black text-rose-300">
-                              {t("zeniAmount", {
-                                amount: (item.highestBidZeni || item.priceZeni).toLocaleString(
-                                  locale,
-                                ),
-                              })}
-                            </div>
-                            <div className="text-[10px] font-bold text-slate-300">
-                              {t("auctionMetaLine", {
-                                bids: item.bidCount,
-                                hours: remHours,
-                              })}
-                            </div>
+                        ) : isAuction ? (
+                          <div className="flex gap-1.5">
+                            <input
+                              type="number"
+                              min={minNextBid}
+                              step={500}
+                              value={bidAmounts[item.id] ?? minNextBid}
+                              onChange={(e) =>
+                                setBidAmounts((prev) => ({
+                                  ...prev,
+                                  [item.id]: Number(e.target.value),
+                                }))
+                              }
+                              className="w-24 rounded-lg border border-white/15 bg-slate-950 px-2 py-1 text-xs font-bold text-white"
+                            />
+                            <button
+                              type="button"
+                              disabled={busy || !authenticated}
+                              onClick={() => handlePlaceBid(item.id, minNextBid)}
+                              className="cw-btn-gold flex-1 py-1.5 text-xs"
+                            >
+                              {t("btnPlaceBid")}
+                            </button>
                           </div>
                         ) : (
-                          <div className="mt-2 text-base font-black text-amber-300">
-                            {t("zeniAmount", { amount: item.priceZeni.toLocaleString(locale) })}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-3">
-                      {isMine ? (
-                        <button
-                          type="button"
-                          disabled={busy || (isAuction && item.bidCount > 0)}
-                          onClick={() => handleMarketAction("cancel", item.id)}
-                          className="cw-btn-rose w-full py-1.5 text-xs"
-                        >
-                          {t("btnCancelListing")}
-                        </button>
-                      ) : isAuction ? (
-                        <div className="flex gap-1.5">
-                          <input
-                            type="number"
-                            min={minNextBid}
-                            step={500}
-                            value={bidAmounts[item.id] ?? minNextBid}
-                            onChange={(e) =>
-                              setBidAmounts((prev) => ({
-                                ...prev,
-                                [item.id]: Number(e.target.value),
-                              }))
-                            }
-                            className="w-24 rounded-lg border border-white/15 bg-slate-950 px-2 py-1 text-xs font-bold text-white"
-                          />
                           <button
                             type="button"
                             disabled={busy || !authenticated}
-                            onClick={() => handlePlaceBid(item.id, minNextBid)}
-                            className="cw-btn-gold flex-1 py-1.5 text-xs"
+                            onClick={() => handleMarketAction("buy", item.id)}
+                            className="cw-btn-lime w-full py-1.5 text-xs"
                           >
-                            {t("btnPlaceBid")}
+                            {t("btnBuyNow")}
                           </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busy || !authenticated}
-                          onClick={() => handleMarketAction("buy", item.id)}
-                          className="cw-btn-lime w-full py-1.5 text-xs"
-                        >
-                          {t("btnBuyNow")}
-                        </button>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       ) : (

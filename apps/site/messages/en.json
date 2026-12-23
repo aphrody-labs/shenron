@@ -18999,7 +18999,7 @@
         },
         "pz6": {
           "title": "Double Speed",
-          "objective": "Deploy both Swift attackers for an exact 10,000 lethal.",
+          "objective": "Deploy both Swift attackers for an exact 7,000 lethal.",
           "enemy": "Tournament Champ"
         },
         "pz7": {
@@ -19016,6 +19016,92 @@
       "perSoundToggle": "Individual sound effect volumes",
       "resetBtn": "Reset defaults",
       "autoSaveHint": "Saved automatically on this device"
+    },
+    "factions": {
+      "saiyan": "Saiyan",
+      "son_family": "Son Family",
+      "ginyu": "Ginyu",
+      "android": "Android",
+      "frieza": "Frieza",
+      "buu": "Buu",
+      "fusion": "Fusion",
+      "namek": "Namek"
+    },
+    "deckCode": {
+      "importPlaceholder": "Paste deck share code (CW1-...)",
+      "importBtn": "Import",
+      "copyBtn": "Code",
+      "copiedToast": "Deck share code copied!",
+      "invalidToast": "Invalid or corrupted deck code.",
+      "importedOkToast": "Deck imported!",
+      "importedMissingToast": "Deck imported ({count} card(s) missing from your collection)."
+    },
+    "wishlist": {
+      "title": "Wishlist",
+      "cardIdPlaceholder": "Card ID",
+      "maxPricePlaceholder": "Max price",
+      "addBtn": "Watch",
+      "invalidCardToast": "Card ID not found.",
+      "addedToast": "Card added to your Wishlist!",
+      "alertBadge": "Price Alert",
+      "chipLabel": "{name} <= {price} Z ×"
+    },
+    "pass": {
+      "hubBtn": "Season Pass",
+      "seasonBadge": "Season {id}",
+      "title": "Dragon Ball Season Pass",
+      "tierLabel": "Tier {tier} / {max}",
+      "xpLabel": "{cur}/{max} XP",
+      "premiumActive": "Premium Pass active",
+      "giftedStatus": "Gifted by {name}",
+      "buyBtn": "Buy Premium ({price} Z)",
+      "giftTitle": "Gift Pass to a member",
+      "giftPlaceholder": "Choose a warrior...",
+      "giftBtn": "Gift ({price} Z)",
+      "freeTrack": "Free",
+      "premiumTrack": "Premium",
+      "rewardZeni": "+{amount} Zeni",
+      "rewardShards": "+{amount} Shards",
+      "rewardPack": "{qty}× {pack}",
+      "pickRecipientErr": "Select a member to gift the Pass to.",
+      "errRecipientHasPass": "That member already owns the Premium Pass.",
+      "errActionFailed": "Could not complete this action.",
+      "purchasedToast": "Premium Season Pass unlocked!",
+      "giftedToast": "Premium Season Pass gifted to {name}!",
+      "claimedToast": "Reward claimed: {reward}",
+      "leagueChestTitle": "Monthly League Chest",
+      "leagueClaimBtn": "Claim chest",
+      "leagueClaimedBtn": "Claimed this month",
+      "leagueAlreadyClaimed": "Monthly chest already claimed.",
+      "leagueClaimedToast": "Monthly League Chest claimed!"
+    },
+    "raid": {
+      "hubBtn": "Boss Raid",
+      "badge": "Co-op Raid {week}",
+      "title": "Community World Boss",
+      "hpLabel": "Global HP remaining",
+      "myDamage": "Your contribution this week: {dmg} damage",
+      "strikeBtn": "Daily Strike (12,000)",
+      "claimBtn": "Claim Raid Loot",
+      "claimedBtn": "Loot claimed",
+      "leaderboardTitle": "Top 10 Contributors",
+      "noContributors": "No one has struck the boss yet this week.",
+      "dailyUsedToast": "Daily raid strike already used today!",
+      "strikeToast": "Hit registered: -{dmg} HP!",
+      "claimedToast": "Raid loot received: +{zeni} Zeni & +{shards} Shards!",
+      "errToast": "Could not perform raid action right now."
+    },
+    "draft": {
+      "hubBtn": "Draft",
+      "badge": "Sealed Arena",
+      "title": "Arena Draft (Pick 1 of 3)",
+      "resetBtn": "New draft",
+      "progress": "Deck: {main}/{mainMax} · SP: {sp}/{spMax}",
+      "pickMainHint": "Pick 1 card of 3",
+      "pickSpHint": "Pick 1 SP card of 3",
+      "readyHint": "Draft deck ready!",
+      "launchBtn": "Battle with Draft",
+      "aiName": "Draft Arena Rival"
     }
   }
 }

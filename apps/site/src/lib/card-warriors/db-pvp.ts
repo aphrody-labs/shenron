@@ -45,6 +45,7 @@ import {
   unlockUserCards,
   type CwActor,
 } from "./db-core";
+import { awardSeasonPassXp, dealWorldBossDamage } from "./db-pass";
 import type {
   AdminCheatCommand,
   ArenaHazardId,
@@ -1109,6 +1110,21 @@ async function settleFinishedPvpMatch(params: {
     deckName: loserIdx === 0 ? row.host_deck_name : row.guest_deck_name,
     events: battle.events,
   }).catch(() => {});
+
+  // Progress Season Pass & deal cooperative World Boss Raid damage for PvP matches
+  await awardSeasonPassXp(winnerId, isCasual ? 110 : 160).catch(() => {});
+  if (!isRagequit) {
+    await awardSeasonPassXp(loserId, isCasual ? 45 : 65).catch(() => {});
+  }
+  await dealWorldBossDamage({
+    actor: {
+      userId: winnerId,
+      discordId: winnerDiscord,
+      username: winnerName,
+      avatar: null,
+    },
+    damage: isCasual ? 6_000 : 10_000,
+  }).catch(() => {});
 }
 
 export async function performPvpBattleAction(params: {
@@ -1589,6 +1605,14 @@ export async function recordSoloMatchResult(params: {
     deckName: params.deckName ?? null,
     events: params.events,
   }).catch(() => {});
+
+  if (params.won && !rewardsSkippedBySpeed) {
+    await awardSeasonPassXp(params.actor.userId, isTraining ? 60 : 95).catch(() => {});
+    await dealWorldBossDamage({
+      actor: params.actor,
+      damage: isTraining ? 3_500 : 5_500,
+    }).catch(() => {});
+  }
 
   return {
     ok: true,

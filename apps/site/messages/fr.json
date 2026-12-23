@@ -18999,7 +18999,7 @@
         },
         "pz6": {
           "title": "Double Vitesse",
-          "objective": "Invoque tes deux unités Éclair pour totaliser exactement 10 000 dégâts.",
+          "objective": "Invoque tes deux unités Éclair pour totaliser exactement 7 000 dégâts.",
           "enemy": "Champion du Tournoi"
         },
         "pz7": {
@@ -19016,6 +19016,92 @@
       "perSoundToggle": "Volume détaillé par effet sonore",
       "resetBtn": "Réinitialiser",
       "autoSaveHint": "Sauvegardé automatiquement sur cet appareil"
+    },
+    "factions": {
+      "saiyan": "Saiyan",
+      "son_family": "Famille Son",
+      "ginyu": "Ginyu",
+      "android": "Cyborg",
+      "frieza": "Frieza",
+      "buu": "Buu",
+      "fusion": "Fusion",
+      "namek": "Namek"
+    },
+    "deckCode": {
+      "importPlaceholder": "Coller un code de deck (CW1-...)",
+      "importBtn": "Importer",
+      "copyBtn": "Code",
+      "copiedToast": "Code de partage copié !",
+      "invalidToast": "Code de deck invalide ou corrompu.",
+      "importedOkToast": "Deck importé avec succès !",
+      "importedMissingToast": "Deck importé ({count} carte(s) manquante(s) dans ta collection)."
+    },
+    "wishlist": {
+      "title": "Wishlist",
+      "cardIdPlaceholder": "ID carte",
+      "maxPricePlaceholder": "Prix max",
+      "addBtn": "Suivre",
+      "invalidCardToast": "ID de carte introuvable.",
+      "addedToast": "Carte ajoutée à ta Wishlist !",
+      "alertBadge": "Alerte prix",
+      "chipLabel": "{name} <= {price} Z ×"
+    },
+    "pass": {
+      "hubBtn": "Pass Saison",
+      "seasonBadge": "Saison {id}",
+      "title": "Pass de Saison Dragon Ball",
+      "tierLabel": "Palier {tier} / {max}",
+      "xpLabel": "{cur}/{max} XP",
+      "premiumActive": "Pass Premium débloqué",
+      "giftedStatus": "Offert par {name}",
+      "buyBtn": "Acheter Premium ({price} Z)",
+      "giftTitle": "Offrir le Pass à un membre",
+      "giftPlaceholder": "Choisir un guerrier...",
+      "giftBtn": "Offrir ({price} Z)",
+      "freeTrack": "Gratuit",
+      "premiumTrack": "Premium",
+      "rewardZeni": "+{amount} Zénis",
+      "rewardShards": "+{amount} Fragments",
+      "rewardPack": "{qty}× {pack}",
+      "pickRecipientErr": "Sélectionne un membre à qui offrir le Pass.",
+      "errRecipientHasPass": "Ce membre possède déjà le Pass Premium.",
+      "errActionFailed": "Impossible d'effectuer cette action.",
+      "purchasedToast": "Pass de Saison Premium activé ! Bonne ascension !",
+      "giftedToast": "Pass de Saison Premium offert à {name} !",
+      "claimedToast": "Récompense récupérée : {reward}",
+      "leagueChestTitle": "Coffre de Ligue Mensuel",
+      "leagueClaimBtn": "Récupérer le coffre",
+      "leagueClaimedBtn": "Déjà récupéré ce mois",
+      "leagueAlreadyClaimed": "Coffre mensuel déjà récupéré.",
+      "leagueClaimedToast": "Coffre de Ligue Mensuel récupéré !"
+    },
+    "raid": {
+      "hubBtn": "Boss Raid",
+      "badge": "Raid coop {week}",
+      "title": "Boss Raid Communautaire",
+      "hpLabel": "PV mondiaux restants",
+      "myDamage": "Ta contribution cette semaine : {dmg} dégâts",
+      "strikeBtn": "Frappe quotidienne (12 000)",
+      "claimBtn": "Récupérer le butin du boss",
+      "claimedBtn": "Butin récupéré",
+      "leaderboardTitle": "Top 10 Contributeurs",
+      "noContributors": "Personne n'a encore frappé ce boss cette semaine.",
+      "dailyUsedToast": "Frappe quotidienne déjà utilisée aujourd'hui !",
+      "strikeToast": "Impact sur le boss : -{dmg} PV !",
+      "claimedToast": "Butin de Raid reçu : +{zeni} Zénis et +{shards} Fragments !",
+      "errToast": "Action de raid impossible pour le moment."
+    },
+    "draft": {
+      "hubBtn": "Draft",
+      "badge": "Arène scellée",
+      "title": "Brouillon d'Arène (3 choix)",
+      "resetBtn": "Nouveau tirage",
+      "progress": "Deck : {main}/{mainMax} · SP : {sp}/{spMax}",
+      "pickMainHint": "Choisis 1 carte parmi les 3",
+      "pickSpHint": "Choisis 1 carte SP parmi les 3",
+      "readyHint": "Deck prêt pour l'arène !",
+      "launchBtn": "Combattre avec ce Draft",
+      "aiName": "Rival d'Arène Draft"
     }
   }
 }

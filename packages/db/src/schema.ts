@@ -1825,6 +1825,7 @@ export const cardWarriorsProfiles = pgTable(
     defeatedBosses: jsonb("defeated_bosses").$type<string[]>().notNull().default([]),
     seenCardIds: jsonb("seen_card_ids").$type<number[]>().notNull().default([]),
     activeSoloSave: jsonb("active_solo_save"),
+    wishlistCards: jsonb("wishlist_cards").notNull().default([]),
     kiShards: integer("ki_shards").notNull().default(0),
     dailyMissions: jsonb("daily_missions").notNull().default({}),
     packsOpened: integer("packs_opened").notNull().default(0),
@@ -1877,6 +1878,36 @@ export const cardWarriorsMatchHistory = pgTable(
   },
   (t) => [index("cw_match_history_user_idx").on(t.userId, t.createdAt)],
 );
+
+export const cardWarriorsSeasonPass = pgTable(
+  "card_warriors_season_pass",
+  {
+    userId: text("user_id").notNull(),
+    seasonId: text("season_id").notNull(),
+    xp: integer("xp").notNull().default(0),
+    premiumUnlocked: boolean("premium_unlocked").notNull().default(false),
+    giftedByName: text("gifted_by_name"),
+    claimedFree: jsonb("claimed_free").$type<number[]>().notNull().default([]),
+    claimedPremium: jsonb("claimed_premium").$type<number[]>().notNull().default([]),
+    updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.seasonId], name: "cw_season_pass_pk" })],
+);
+
+export const cardWarriorsWorldBoss = pgTable("card_warriors_world_boss", {
+  weekKey: text("week_key").primaryKey(),
+  bossName: text("boss_name").notNull(),
+  bossCardId: integer("boss_card_id").notNull(),
+  maxHp: integer("max_hp").notNull(),
+  currentHp: integer("current_hp").notNull(),
+  participants: jsonb("participants").notNull().default({}),
+  defeatedAt: timestamp("defeated_at", { precision: 3, mode: "date" }),
+  updatedAt: timestamp("updated_at", { precision: 3, mode: "date" })
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
 
 export const cardWarriorsInventory = pgTable(
   "card_warriors_inventory",

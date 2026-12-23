@@ -370,7 +370,33 @@ export async function ensureCardWarriorsSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS pvp_wins INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS pvp_losses INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS seen_card_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
-        ADD COLUMN IF NOT EXISTS active_solo_save JSONB
+        ADD COLUMN IF NOT EXISTS active_solo_save JSONB,
+        ADD COLUMN IF NOT EXISTS wishlist_cards JSONB NOT NULL DEFAULT '[]'::jsonb
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_season_pass (
+        user_id TEXT NOT NULL,
+        season_id TEXT NOT NULL,
+        xp INTEGER NOT NULL DEFAULT 0,
+        premium_unlocked BOOLEAN NOT NULL DEFAULT FALSE,
+        gifted_by_name TEXT,
+        claimed_free JSONB NOT NULL DEFAULT '[]'::jsonb,
+        claimed_premium JSONB NOT NULL DEFAULT '[]'::jsonb,
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, season_id)
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS public.card_warriors_world_boss (
+        week_key TEXT PRIMARY KEY,
+        boss_name TEXT NOT NULL,
+        boss_card_id INTEGER NOT NULL,
+        max_hp INTEGER NOT NULL,
+        current_hp INTEGER NOT NULL,
+        participants JSONB NOT NULL DEFAULT '{}'::jsonb,
+        defeated_at TIMESTAMP(3),
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
     `);
     await db.execute(sql`
       CREATE TABLE IF NOT EXISTS public.card_warriors_match_history (

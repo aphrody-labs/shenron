@@ -25,6 +25,11 @@ import {
   type DeckArchetype,
 } from "@/lib/card-warriors/catalog";
 import { SEEN_MILESTONES } from "@/lib/card-warriors/battle-log-i18n";
+import {
+  computeFactionSynergies,
+  decodeDeckCode,
+  encodeDeckCode,
+} from "@/lib/card-warriors/deck-extras";
 import { getCraftCost, getRecycleYield } from "@/lib/card-warriors/economy-extras";
 import { DECK_PERKS, PERK_BY_ID } from "@/lib/card-warriors/perks";
 import { localizeCardForDisplay, translateCardName } from "@/lib/card-warriors/translate-fr";
@@ -107,6 +112,7 @@ export function CwCollectionDeckView({
   // Deck builder state
   const activeInitial = decks.find((d) => d.isActive) ?? decks[0];
   const [editingDeckId, setEditingDeckId] = useState<string | undefined>(activeInitial?.id);
+  const [importCodeText, setImportCodeText] = useState("");
   const [deckName, setDeckName] = useState<string>(activeInitial?.name ?? "");
   const [mainCards, setMainCards] = useState<number[]>(activeInitial?.mainCards ?? []);
   const [spCards, setSpCards] = useState<number[]>(activeInitial?.spCards ?? []);
@@ -680,6 +686,45 @@ export function CwCollectionDeckView({
             </button>
           </div>
 
+          {/* Share Code Import Bar (CW1-...) */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-950/20 px-3 py-2">
+            <input
+              type="text"
+              value={importCodeText}
+              onChange={(e) => setImportCodeText(e.target.value)}
+              placeholder={t("deckCode.importPlaceholder")}
+              className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const decoded = decodeDeckCode(importCodeText);
+                if (!decoded) {
+                  onNotify(t("deckCode.invalidToast"), true);
+                  return;
+                }
+                cwAudio.playCard();
+                setEditingDeckId(undefined);
+                setMainCards(decoded.mainCards);
+                setSpCards(decoded.spCards);
+                setSleeve(decoded.sleeve);
+                setSubMode("deckbuilder");
+                setImportCodeText("");
+                const missing = decoded.mainCards.filter(
+                  (id) => (ownedQtyMap.get(id) ?? 0) <= 0,
+                ).length;
+                onNotify(
+                  missing > 0
+                    ? t("deckCode.importedMissingToast", { count: missing })
+                    : t("deckCode.importedOkToast"),
+                );
+              }}
+              className="cw-btn-sky px-3 py-1.5 text-[11px]"
+            >
+              {t("deckCode.importBtn")}
+            </button>
+          </div>
+
           {decks.length > 0 ? (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
               {decks.map((d) => {
@@ -749,6 +794,17 @@ export function CwCollectionDeckView({
                           total: d.spCards.length,
                         })}
                       </span>
+                      {computeFactionSynergies([...d.mainCards, ...d.spCards])
+                        .slice(0, 2)
+                        .map((fx) => (
+                          <span
+                            key={`${d.id}-fx-${fx.id}`}
+                            style={{ borderColor: fx.color, color: fx.color }}
+                            className="rounded border bg-slate-950/80 px-1.5 py-0.5 font-black uppercase"
+                          >
+                            {`${t(`factions.${fx.id}`)} ×${fx.count}`}
+                          </span>
+                        ))}
                     </div>
 
                     <div className="flex flex-wrap gap-1 pt-0.5">
@@ -761,6 +817,22 @@ export function CwCollectionDeckView({
                         className="cw-btn-sky flex-1 px-2 py-1 text-[10px]"
                       >
                         {t("btnInspectDeckStats")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const shareCode = encodeDeckCode({
+                            mainCards: d.mainCards,
+                            spCards: d.spCards,
+                            sleeve: d.sleeve,
+                          });
+                          void navigator.clipboard?.writeText(shareCode).catch(() => {});
+                          cwAudio.playClick();
+                          onNotify(t("deckCode.copiedToast"));
+                        }}
+                        className="cw-btn-ghost px-2 py-1 text-[10px]"
+                      >
+                        {t("deckCode.copyBtn")}
                       </button>
                       <button
                         type="button"

@@ -84,9 +84,12 @@ import { CwBattleArena } from "./CwBattleArena";
 import { CwBoosterShopView } from "./CwBoosterShopView";
 import { CwCampaignMap } from "./CwCampaignMap";
 import { CwCollectionDeckView } from "./CwCollectionDeckView";
+import { CwDraftModal } from "./CwDraftModal";
 import { CwMarketTradesView } from "./CwMarketTradesView";
 import { CwFirstStepsPanel, CwHowToPlayModal, type FirstStepItem } from "./CwOnboarding";
 import { CwPvpLobbyAndMatch } from "./CwPvpLobbyAndMatch";
+import { CwSeasonPassModal } from "./CwSeasonPassModal";
+import { CwWorldBossModal } from "./CwWorldBossModal";
 
 type HubTab = "battle" | "pvp" | "collection" | "shop" | "market";
 type BattleSubMode = "campaign" | "training" | "puzzle";
@@ -200,6 +203,9 @@ export function CardWarriorsClient() {
   const [localClearedLevel, setLocalClearedLevel] = useState(0);
   const [localSeenCardIds, setLocalSeenCardIds] = useState<number[]>([]);
   const [isPuzzleActive, setIsPuzzleActive] = useState(false);
+  const [seasonPassOpen, setSeasonPassOpen] = useState(false);
+  const [worldBossOpen, setWorldBossOpen] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyEntries, setHistoryEntries] = useState<MatchHistoryEntry[]>([]);
@@ -903,6 +909,41 @@ export function CardWarriorsClient() {
     setSoloBattle(match);
   };
 
+  const startDraftBattle = (draftDeck: { mainCards: number[]; spCards: number[] }) => {
+    cwAudio.playSpSummon();
+    setIsPuzzleActive(true); // Skip solo campaign persistence for free sealed draft runs
+    setActiveLevel(null);
+    setActiveTrainingTier(null);
+    setSoloRecorded(true);
+    soloCheatedRef.current = true;
+    const aiTier = getTrainingTier("hard");
+    const aiDeck = buildTrainingTierDeck(aiTier);
+    const match = createBattleState({
+      id: `draft-${Date.now()}`,
+      p0StartingHp: 30000,
+      p1StartingHp: 25000,
+      p0: {
+        userId: profile?.userId ?? "guest",
+        discordId: profile?.discordId ?? null,
+        username: profile?.username ?? t("guestWarriorName"),
+        avatar: profile?.avatar ?? null,
+        mainCards: draftDeck.mainCards,
+        spCards: draftDeck.spCards,
+        sleeve: "0000",
+      },
+      p1: {
+        userId: "ai-draft",
+        username: t("draft.aiName"),
+        avatar: cardThumbUrl(aiTier.bossCardId),
+        mainCards: aiDeck.mainCards,
+        spCards: aiDeck.spCards,
+        sleeve: aiDeck.sleeve,
+      },
+    });
+    setSoloBattle(match);
+    setTab("battle");
+  };
+
   const resumableSoloSave = useMemo(() => {
     const candidate = profile?.activeSoloSave ?? localSoloSave;
     if (!candidate || candidate.battle?.phase !== "main") return null;
@@ -1373,6 +1414,36 @@ export function CardWarriorsClient() {
               <div className="truncate text-[10px] text-slate-300">{t("hubQuickMmSubtitle")}</div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setSeasonPassOpen(true);
+                }}
+                className="cw-btn-gold px-3 py-1.5 text-[11px]"
+              >
+                {t("pass.hubBtn")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setWorldBossOpen(true);
+                }}
+                className="cw-btn-rose px-3 py-1.5 text-[11px]"
+              >
+                {t("raid.hubBtn")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  cwAudio.playClick();
+                  setDraftOpen(true);
+                }}
+                className="cw-btn-lime px-3 py-1.5 text-[11px]"
+              >
+                {t("draft.hubBtn")}
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -2244,6 +2315,30 @@ export function CardWarriorsClient() {
           </div>
         </div>
       )}
+      <CwSeasonPassModal
+        open={seasonPassOpen}
+        onClose={() => setSeasonPassOpen(false)}
+        authenticated={authenticated}
+        myUserId={profile?.userId ?? null}
+        zeni={profile?.zeni ?? 0}
+        members={state?.members ?? []}
+        onRefreshGlobal={refreshState}
+        onNotify={notify}
+      />
+
+      <CwWorldBossModal
+        open={worldBossOpen}
+        onClose={() => setWorldBossOpen(false)}
+        authenticated={authenticated}
+        onRefreshGlobal={refreshState}
+        onNotify={notify}
+      />
+
+      <CwDraftModal
+        open={draftOpen}
+        onClose={() => setDraftOpen(false)}
+        onLaunchDraft={startDraftBattle}
+      />
     </div>
   );
 }

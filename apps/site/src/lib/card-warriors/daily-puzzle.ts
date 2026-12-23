@@ -106,7 +106,7 @@ export const DAILY_PUZZLES: readonly DailyPuzzleDefinition[] = [
     key: "pz6",
     hazard: "sacred_regen",
     playerHp: 4000,
-    enemyHp: 10000,
+    enemyHp: 7000,
     energy: 4,
     bankEnergy: 0,
     symbols: { Blue: 2, Purple: 0, Green: 0, Yellow: 0 },

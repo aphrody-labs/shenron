@@ -8,6 +8,7 @@ import {
   openSealedBoosterPack,
 } from "@/lib/card-warriors/db-core";
 import { incrementDailyMissionProgress } from "@/lib/card-warriors/db-extras";
+import { awardSeasonPassXp } from "@/lib/card-warriors/db-pass";
 import { computeZeniMarketIndex, getCurrentSeasonInfo } from "@/lib/card-warriors/packs";
 import type { PackId, PackSize } from "@/lib/card-warriors/types";
 
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     const res = await openSealedBoosterPack(actor, body.packId as PackId);
     if (res.ok) {
       await incrementDailyMissionProgress(actor.userId, "packs_opened", 1).catch(() => {});
+      await awardSeasonPassXp(actor.userId, 35).catch(() => {});
     }
     return NextResponse.json(res, { status: res.ok ? 200 : 400 });
   }
@@ -58,6 +60,9 @@ export async function POST(req: NextRequest): Promise<Response> {
   });
   if (res.ok && openImmediately) {
     await incrementDailyMissionProgress(actor.userId, "packs_opened", 1).catch(() => {});
+    await awardSeasonPassXp(actor.userId, packSize === 10 ? 60 : packSize === 5 ? 35 : 12).catch(
+      () => {},
+    );
   }
   return NextResponse.json(res, { status: res.ok ? 200 : 400 });
 }

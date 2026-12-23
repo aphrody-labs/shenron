@@ -1020,6 +1020,8 @@ function checkRequirements(
   playerIdx: 0 | 1,
   requirements: string,
   sourceUnit?: FieldUnit | null,
+  description = "",
+  sourceCost = 0,
 ): { met: boolean; consumeSymbols: Partial<SymbolPool>; consumeBank: number } {
   const empty = { met: true, consumeSymbols: {} as Partial<SymbolPool>, consumeBank: 0 };
   const req = requirements.trim();
@@ -1102,6 +1104,23 @@ function checkRequirements(
       if (lower.includes("consumed")) {
         consumeSymbols[sym] = count;
       }
+    }
+  }
+
+  // Surge X requirement: checks available turn energy (remaining + card cost) minus Saiyan graveyard discount
+  const surgeMatch = lower.match(/\bsurge\s+(\d+)\b/);
+  if (surgeMatch) {
+    let required = Number(surgeMatch[1]) || 0;
+    const descLower = description.toLowerCase();
+    if (descLower.includes("surge decreases by 1 for every saiyan card in your graveyard")) {
+      let saiyansInGrave = 0;
+      for (const gid of p.graveyard) {
+        if (cardMatchesTag(CARD_BY_ID.get(gid), "saiyan")) saiyansInGrave++;
+      }
+      required = Math.max(0, required - saiyansInGrave);
+    }
+    if (p.energy + Math.max(0, sourceCost) < required) {
+      return { ...empty, met: false };
     }
   }
 
@@ -1758,7 +1777,14 @@ function executeCardEffects(
   for (const eff of card.effects) {
     if (!matchesTriggerPhase(eff, phase)) continue;
 
-    const reqCheck = checkRequirements(state, playerIdx, eff.requirements, sourceUnit);
+    const reqCheck = checkRequirements(
+      state,
+      playerIdx,
+      eff.requirements,
+      sourceUnit,
+      eff.description,
+      card.cost,
+    );
     if (!reqCheck.met) continue;
 
     // Apply requirement costs
