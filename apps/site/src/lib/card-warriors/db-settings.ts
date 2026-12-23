@@ -95,6 +95,14 @@ export async function saveGameSettings(
       ? (incoming.audio as Record<string, unknown>)
       : {};
   const liveSlots = await readLiveAudioSlots();
+  const hasAudioPatch =
+    inAudio.masterVolume !== undefined ||
+    inAudio.sfxVolume !== undefined ||
+    inAudio.musicVolume !== undefined ||
+    inAudio.slotVolumes !== undefined;
+  const nextRevision = hasAudioPatch
+    ? Math.max(Date.now(), (current.audio.revision ?? 0) + 1)
+    : (current.audio.revision ?? 0);
   // Merge audio volumes cleanly while preserving live uploaded audio slots from Postgres
   const merged = sanitizeGameSettings({
     ...current,
@@ -102,6 +110,7 @@ export async function saveGameSettings(
     audio: {
       ...current.audio,
       ...inAudio,
+      revision: nextRevision,
       slotVolumes:
         inAudio.slotVolumes && typeof inAudio.slotVolumes === "object"
           ? inAudio.slotVolumes
@@ -148,7 +157,11 @@ export async function saveAudioAsset(params: {
   const liveSlots = await readLiveAudioSlots();
   const next = sanitizeGameSettings({
     ...current,
-    audio: { ...current.audio, slots: liveSlots },
+    audio: {
+      ...current.audio,
+      revision: Math.max(Date.now(), (current.audio.revision ?? 0) + 1),
+      slots: liveSlots,
+    },
   });
   await db.execute(sql`
     INSERT INTO public.card_warriors_settings (key, value, updated_by)
@@ -171,7 +184,11 @@ export async function deleteAudioAsset(
   delete liveSlots[slot];
   const next = sanitizeGameSettings({
     ...current,
-    audio: { ...current.audio, slots: liveSlots },
+    audio: {
+      ...current.audio,
+      revision: Math.max(Date.now(), (current.audio.revision ?? 0) + 1),
+      slots: liveSlots,
+    },
   });
   await db.execute(sql`
     INSERT INTO public.card_warriors_settings (key, value, updated_by)

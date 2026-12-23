@@ -9,6 +9,7 @@ import { AUDIO_SLOTS, type AudioSlot } from "@/lib/card-warriors/game-settings";
 interface CwArenaSettingsModalProps {
   open: boolean;
   onClose: () => void;
+  isAdmin?: boolean;
   muted: boolean;
   onToggleMute: () => void;
   bgmOn: boolean;
@@ -24,6 +25,7 @@ interface CwArenaSettingsModalProps {
 export function CwArenaSettingsModal({
   open,
   onClose,
+  isAdmin = false,
   muted,
   onToggleMute,
   bgmOn,
@@ -41,6 +43,8 @@ export function CwArenaSettingsModal({
   const [musicVol, setMusicVol] = useState(0.6);
   const [slotVols, setSlotVols] = useState<Partial<Record<AudioSlot, number>>>({});
   const [showPerSound, setShowPerSound] = useState(false);
+  const [savingGlobal, setSavingGlobal] = useState(false);
+  const [globalStatus, setGlobalStatus] = useState<{ msg: string; isError?: boolean } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -49,9 +53,57 @@ export function CwArenaSettingsModal({
     setSfxVol(eff.sfxVolume);
     setMusicVol(eff.musicVolume);
     setSlotVols(eff.slotVolumes);
+    setGlobalStatus(null);
   }, [open]);
 
   if (!open) return null;
+
+  const handleSaveGlobal = async () => {
+    if (!isAdmin) return;
+    setSavingGlobal(true);
+    setGlobalStatus(null);
+    try {
+      const normalizedSlots: Partial<Record<AudioSlot, number>> = {};
+      for (const slot of AUDIO_SLOTS) {
+        const v = slotVols[slot] ?? 1;
+        if (Math.abs(v - 1) > 0.001) normalizedSlots[slot] = Number(v.toFixed(2));
+      }
+      const res = await fetch("/api/admin/card-warriors/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          settings: {
+            audio: {
+              masterVolume: masterVol,
+              sfxVolume: sfxVol,
+              musicVolume: musicVol,
+              slotVolumes: normalizedSlots,
+            },
+          },
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        settings?: { audio: Parameters<typeof cwAudio.configureFromSettings>[0] };
+        detail?: string;
+      };
+      if (!res.ok || !data.ok || !data.settings) {
+        setGlobalStatus({
+          msg: data.detail
+            ? `${t("adminAudio.errSave")} (${data.detail})`
+            : t("adminAudio.errSave"),
+          isError: true,
+        });
+        return;
+      }
+      cwAudio.configureFromSettings(data.settings.audio, true);
+      setGlobalStatus({ msg: t("adminAudio.volumesSavedToast") });
+    } catch {
+      setGlobalStatus({ msg: t("adminAudio.errSave"), isError: true });
+    } finally {
+      setSavingGlobal(false);
+    }
+  };
 
   const setGlobal = (kind: "masterVolume" | "sfxVolume" | "musicVolume", val: number) => {
     if (kind === "masterVolume") setMasterVol(val);
@@ -231,17 +283,40 @@ export function CwArenaSettingsModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="cw-btn-ghost px-3 py-1.5 text-[11px]"
-          >
-            {t("arenaSettings.resetBtn")}
-          </button>
-          <span className="text-[10px] font-semibold text-slate-400">
-            {t("arenaSettings.autoSaveHint")}
-          </span>
+        <div className="space-y-2 pt-1">
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={savingGlobal}
+              onClick={() => void handleSaveGlobal()}
+              className="cw-btn-gold w-full py-2 text-xs"
+            >
+              {savingGlobal ? t("loading") : t("adminAudio.btnSaveGlobal")}
+            </button>
+          )}
+          {globalStatus && (
+            <p
+              className={`rounded-lg px-2.5 py-1.5 text-center text-[11px] font-bold ${
+                globalStatus.isError
+                  ? "bg-rose-950/60 text-rose-200"
+                  : "bg-emerald-950/60 text-emerald-200"
+              }`}
+            >
+              {globalStatus.msg}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="cw-btn-ghost px-3 py-1.5 text-[11px]"
+            >
+              {t("arenaSettings.resetBtn")}
+            </button>
+            <span className="text-[10px] font-semibold text-slate-400">
+              {t("arenaSettings.autoSaveHint")}
+            </span>
+          </div>
         </div>
       </div>
     </div>

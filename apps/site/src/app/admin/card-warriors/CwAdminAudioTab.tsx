@@ -28,20 +28,44 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
   const [busySlot, setBusySlot] = useState<string | null>(null);
   const [savingVol, setSavingVol] = useState(false);
   const [activeSlotPicker, setActiveSlotPicker] = useState<AudioSlot | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<number>(settings.audio.revision ?? 0);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  // Keep sliders synchronized whenever settings update from another admin tab or upload response
+  // Count unsaved volume edits compared to the persisted global server settings
+  const dirtyCount = (() => {
+    let n = 0;
+    if (Math.abs(masterVolume - settings.audio.masterVolume) > 0.001) n++;
+    if (Math.abs(sfxVolume - settings.audio.sfxVolume) > 0.001) n++;
+    if (Math.abs(musicVolume - settings.audio.musicVolume) > 0.001) n++;
+    for (const slot of AUDIO_SLOTS) {
+      const cur = slotVolumes[slot] ?? 1;
+      const saved = settings.audio.slotVolumes?.[slot] ?? 1;
+      if (Math.abs(cur - saved) > 0.001) n++;
+    }
+    return n;
+  })();
+
+  // Keep sliders synchronized only when the saved revision changes (never wipe unsaved edits)
   useEffect(() => {
-    setMasterVolume(settings.audio.masterVolume);
-    setSfxVolume(settings.audio.sfxVolume);
-    setMusicVolume(settings.audio.musicVolume);
-    setSlotVolumes(settings.audio.slotVolumes ?? {});
-  }, [settings.audio]);
+    const rev = settings.audio.revision ?? 0;
+    if (rev !== lastSavedAt) {
+      setMasterVolume(settings.audio.masterVolume);
+      setSfxVolume(settings.audio.sfxVolume);
+      setMusicVolume(settings.audio.musicVolume);
+      setSlotVolumes(settings.audio.slotVolumes ?? {});
+      setLastSavedAt(rev);
+    }
+  }, [lastSavedAt, settings.audio]);
 
   const handleSaveVolumes = async () => {
     setSavingVol(true);
     onFeedback(null);
     try {
+      const normalizedSlots: Partial<Record<AudioSlot, number>> = {};
+      for (const slot of AUDIO_SLOTS) {
+        const val = slotVolumes[slot] ?? 1;
+        if (Math.abs(val - 1) > 0.001) normalizedSlots[slot] = Number(val.toFixed(2));
+      }
       const nextSettings: CwGameSettings = {
         ...settings,
         audio: {
@@ -49,7 +73,7 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
           masterVolume,
           sfxVolume,
           musicVolume,
-          slotVolumes,
+          slotVolumes: normalizedSlots,
         },
       };
       const res = await fetch("/api/admin/card-warriors/settings", {
@@ -72,9 +96,20 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
         });
         return;
       }
+      setLastSavedAt(data.settings.audio.revision ?? Date.now());
+      setMasterVolume(data.settings.audio.masterVolume);
+      setSfxVolume(data.settings.audio.sfxVolume);
+      setMusicVolume(data.settings.audio.musicVolume);
+      setSlotVolumes(data.settings.audio.slotVolumes ?? {});
       cwAudio.configureFromSettings(data.settings.audio, true);
       onSettingsChange(data.settings);
-      onFeedback({ msg: t("adminAudio.volumesSavedToast") });
+      onFeedback({
+        msg: t("adminAudio.volumesSavedGlobalDetail", {
+          master: Math.round(data.settings.audio.masterVolume * 100),
+          sfx: Math.round(data.settings.audio.sfxVolume * 100),
+          music: Math.round(data.settings.audio.musicVolume * 100),
+        }),
+      });
     } catch {
       onFeedback({ msg: t("adminAudio.errSave"), isError: true });
     } finally {
@@ -182,7 +217,7 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
             onClick={() => void handleSaveVolumes()}
             className="rounded-xl bg-primary px-4 py-2 text-xs font-black uppercase text-primary-foreground shadow hover:opacity-90 disabled:opacity-50"
           >
-            {t("adminAudio.btnSaveVolumes")}
+            {savingVol ? t("loading") : t("adminAudio.btnSaveGlobal")}
           </button>
         </div>
 
@@ -297,6 +332,23 @@ export function CwAdminAudioTab({ settings, onSettingsChange, onFeedback }: CwAd
           );
         })}
       </section>
+
+      {/* Sticky Global Save Bar so per-sound edits are never lost */}
+      <div className="sticky bottom-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-500/60 bg-card/95 px-4 py-3 shadow-2xl backdrop-blur">
+        <div className="text-xs font-bold text-foreground">
+          {dirtyCount > 0
+            ? t("adminAudio.unsavedChangesCount", { count: dirtyCount })
+            : t("adminAudio.allVolumesSynced")}
+        </div>
+        <button
+          type="button"
+          disabled={savingVol}
+          onClick={() => void handleSaveVolumes()}
+          className="rounded-xl bg-primary px-5 py-2.5 text-xs font-black uppercase text-primary-foreground shadow hover:opacity-90 disabled:opacity-50"
+        >
+          {savingVol ? t("loading") : t("adminAudio.btnSaveGlobal")}
+        </button>
+      </div>
     </div>
   );
 }

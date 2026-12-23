@@ -35,7 +35,7 @@ export async function GET(): Promise<Response> {
     await settleExpiredAuctions().catch(() => {});
     const customCards = await syncCustomCardsIntoCatalog().catch(() => []);
     const cardOverrides = await listCardOverrides().catch(() => []);
-    const settings = await getGameSettings();
+    const settings = await getGameSettings(true);
     const season = getCurrentSeasonInfo();
     const quotes = await getDynamicPackQuotes();
     const zeniIndex = computeZeniMarketIndex(quotes);

@@ -2855,6 +2855,7 @@ export function CwBattleArena({
         <CwArenaSettingsModal
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
+          isAdmin={isAdmin}
           muted={muted}
           onToggleMute={toggleMute}
           bgmOn={bgmOn}

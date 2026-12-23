@@ -2014,5 +2014,27 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwPlayerSearchRouteSrc).toContain("status: 401");
     expect(cwCssSrc).toContain("cw-binder-side-nav");
     expect(cwCssSrc).toContain("cw-pass-track-scroll");
+
+    // Card Warriors v26 guards: global audio revision sync (so admin global volume saves
+    // propagate past stale player localStorage overrides), FLAC metadata allowed in
+    // sanitizeGameSettings, cache-free /state settings fetch, sticky global save bar in
+    // CwAdminAudioTab, and admin-only global save button inside CwArenaSettingsModal.
+    const cwAdminAudioTabSrc = readFileSync(
+      join(SITE_SRC, "app", "admin", "card-warriors", "CwAdminAudioTab.tsx"),
+      "utf8",
+    );
+    const cwStateRouteSrc = readFileSync(
+      join(SITE_SRC, "app", "api", "card-warriors", "state", "route.ts"),
+      "utf8",
+    );
+    expect(cwGameSettingsSrc).toContain("flac|x-flac");
+    expect(cwGameSettingsSrc).toContain("revision?: number");
+    expect(cwDbSettingsSrc).toContain("nextRevision");
+    expect(cwStateRouteSrc).toContain("getGameSettings(true)");
+    expect(cwAudioSrc).toContain("baseRevision");
+    expect(cwAdminAudioTabSrc).toContain("adminAudio.btnSaveGlobal");
+    expect(cwAdminAudioTabSrc).toContain("dirtyCount");
+    expect(cwArenaSettingsSrc).toContain("adminAudio.btnSaveGlobal");
+    expect(cwArenaSettingsSrc).toContain("isAdmin");
   });
 });

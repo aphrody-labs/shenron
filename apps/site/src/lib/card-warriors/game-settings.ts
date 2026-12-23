@@ -73,6 +73,8 @@ export interface CwGameSettings {
     masterVolume: number;
     sfxVolume: number;
     musicVolume: number;
+    /** Server timestamp (ms) bumped whenever global audio settings or assets are saved. */
+    revision?: number;
     /** Optional per-slot volume multiplier (0..1, defaults to 1 when omitted). */
     slotVolumes: Partial<Record<AudioSlot, number>>;
     slots: Partial<Record<AudioSlot, AudioSlotMeta>>;
@@ -105,6 +107,7 @@ export const DEFAULT_GAME_SETTINGS: CwGameSettings = {
     masterVolume: 1,
     sfxVolume: 1,
     musicVolume: 0.6,
+    revision: 0,
     slotVolumes: {},
     slots: {},
   },
@@ -222,7 +225,7 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
     if (!m || typeof m !== "object") continue;
     const mm = m as Record<string, unknown>;
     const mime = typeof mm.mime === "string" ? mm.mime : "";
-    if (!/^audio\/(mpeg|mp3|ogg|wav|x-wav|webm|aac|mp4|x-m4a)$/.test(mime)) continue;
+    if (!/^audio\/(mpeg|mp3|ogg|wav|x-wav|webm|aac|mp4|x-m4a|flac|x-flac)$/.test(mime)) continue;
     slots[slot] = {
       version: int(mm.version, 0, Number.MAX_SAFE_INTEGER, 0),
       mime,
@@ -281,6 +284,7 @@ export function sanitizeGameSettings(raw: unknown): CwGameSettings {
       masterVolume: num(a.masterVolume, 0, 1, d.audio.masterVolume),
       sfxVolume: num(a.sfxVolume, 0, 1, d.audio.sfxVolume),
       musicVolume: num(a.musicVolume, 0, 1, d.audio.musicVolume),
+      revision: int(a.revision, 0, Number.MAX_SAFE_INTEGER, 0),
       slotVolumes,
       slots,
     },

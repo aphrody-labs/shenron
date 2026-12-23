@@ -7,6 +7,8 @@ export interface PlayerAudioPrefs {
   musicVolume?: number;
   slotVolumes?: Partial<Record<AudioSlot, number>>;
   muted?: boolean;
+  /** Admin audio revision active when the player customized local prefs. */
+  baseRevision?: number;
 }
 
 const PREFS_STORAGE_KEY = "cw-audio-prefs-v1";
@@ -32,6 +34,7 @@ class CardWarriorsAudio {
   private adminMaster = 1;
   private adminSfx = 1;
   private adminMusic = 0.6;
+  private adminRevision = 0;
   private adminSlotVolumes: Partial<Record<AudioSlot, number>> = {};
 
   // Player personal overrides persisted in localStorage
@@ -65,6 +68,9 @@ class CardWarriorsAudio {
             ? { slotVolumes: parsed.slotVolumes }
             : {}),
           ...(typeof parsed.muted === "boolean" ? { muted: parsed.muted } : {}),
+          ...(typeof parsed.baseRevision === "number" && Number.isFinite(parsed.baseRevision)
+            ? { baseRevision: parsed.baseRevision }
+            : {}),
         };
         if (typeof parsed.muted === "boolean") this.muted = parsed.muted;
       }
@@ -147,6 +153,7 @@ class CardWarriorsAudio {
       this.muted = patch.muted;
       this.playerPrefs.muted = patch.muted;
     }
+    this.playerPrefs.baseRevision = this.adminRevision;
     this.persistPlayerPrefs();
     this.syncLiveBgmVolume();
   }
@@ -180,12 +187,27 @@ class CardWarriorsAudio {
     this.adminMaster = clamp01(audio.masterVolume);
     this.adminSfx = clamp01(audio.sfxVolume);
     this.adminMusic = clamp01(audio.musicVolume);
+    const nextRev =
+      typeof audio.revision === "number" && Number.isFinite(audio.revision)
+        ? Math.max(0, Math.trunc(audio.revision))
+        : 0;
+    this.adminRevision = nextRev;
     this.adminSlotVolumes = { ...audio.slotVolumes };
     if (ignorePlayerOverrides) {
-      this.playerPrefs = {};
+      this.playerPrefs = { baseRevision: nextRev };
       this.prefsLoaded = true;
+      this.persistPlayerPrefs();
     } else {
       this.loadPlayerPrefsOnce();
+      // When an admin publishes a newer global audio revision, clear stale local overrides
+      // so the newly saved global volumes immediately apply to every player.
+      if (nextRev > 0 && nextRev > (this.playerPrefs.baseRevision ?? 0)) {
+        this.playerPrefs = {
+          ...(typeof this.playerPrefs.muted === "boolean" ? { muted: this.playerPrefs.muted } : {}),
+          baseRevision: nextRev,
+        };
+        this.persistPlayerPrefs();
+      }
     }
     const nextUrls: Partial<Record<AudioSlot, string>> = {};
     for (const slot of AUDIO_SLOTS) {
