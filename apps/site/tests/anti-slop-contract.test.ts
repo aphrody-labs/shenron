@@ -1971,5 +1971,18 @@ describe("Anti-slop & learned failure-mode contract (continuous self-improvement
     expect(cwClientSrc).toContain("CwSeasonPassModal");
     expect(cwClientSrc).toContain("CwWorldBossModal");
     expect(cwClientSrc).toContain("CwDraftModal");
+
+    // Card Warriors v24 guards: ready-to-attack button above friendly units, full hand
+    // visibility (never sm:justify-center on overflow-x-auto track), End-Turn confirmation
+    // when energy/plays remain, and strict targeted/conditional Draw Card deck filtering.
+    expect(cwEngineSrc).toContain("function drawMatchingFromDeck(");
+    expect(cwEngineSrc).toContain("function drawWithConditionalBonus(");
+    expect(cwArenaSrc).toContain("cw-ready-attack-btn");
+    expect(cwArenaSrc).toContain("confirmEndTurnOpen");
+    expect(cwArenaSrc).toContain("handScrollRef");
+    expect(cwArenaSrc).not.toContain("sm:justify-center sm:gap-1.5 sm:px-1 sm:pt-2");
+    expect(cwPvpCssSrc).toContain("cw-ready-attack-btn");
+    expect(cwPvpCssSrc).toContain("cw-hand-scroll-btn");
+    expect(cwPvpCssSrc).toContain("cw-end-turn-confirm-overlay");
   });
 });

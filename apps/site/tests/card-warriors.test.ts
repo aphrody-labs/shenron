@@ -1769,4 +1769,146 @@ describe("Dragon Ball Card Warriors — Battle Rules Engine & AI", () => {
       expect(sHigh.state.players[0].field[0]!.attack).toBe(9000); // Surge 10 - 6 = 4 <= 4 MET!
     }
   });
+
+  it("strictly filters conditional and targeted Draw Card effects without random fallback", () => {
+    const starter = buildStarterGrant();
+    const mkState = (id: string, hand: number[], deck: number[]) => {
+      const s = createBattleState({
+        id,
+        startingHp: 30000,
+        p0: {
+          userId: "u0",
+          username: "P0",
+          avatar: null,
+          mainCards: starter.mainCards,
+          spCards: starter.spCards,
+          sleeve: "0000",
+        },
+        p1: {
+          userId: "u1",
+          username: "P1",
+          avatar: null,
+          mainCards: starter.mainCards,
+          spCards: starter.spCards,
+          sleeve: "0000",
+        },
+      });
+      s.players[0].energy = 10;
+      s.players[0].bankEnergy = 3;
+      s.players[0].hand = hand;
+      s.players[0].deck = deck;
+      return s;
+    };
+
+    // #2026 Jeice draws 1 Captain Ginyu, strictly 0 when none in deck
+    const jeiceMiss = applyBattleAction(mkState("jeice-miss", [2026], [1001, 1002]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(jeiceMiss.ok).toBe(true);
+    if (jeiceMiss.ok) {
+      expect(jeiceMiss.state.players[0].hand.length).toBe(0);
+      expect(jeiceMiss.state.players[0].deck.length).toBe(2);
+    }
+
+    const jeiceHit = applyBattleAction(mkState("jeice-hit", [2026], [1001, 1053, 1002]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(jeiceHit.ok).toBe(true);
+    if (jeiceHit.ok) {
+      expect(jeiceHit.state.players[0].hand).toEqual([1053]);
+      expect(jeiceHit.state.players[0].deck).toEqual([1001, 1002]);
+    }
+
+    // #3015 Android 17 consumes 1 bank, draws strictly Android 18 (never random)
+    const a17Miss = applyBattleAction(mkState("a17-miss", [3015], [1001, 1016]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(a17Miss.ok).toBe(true);
+    if (a17Miss.ok) {
+      expect(a17Miss.state.players[0].hand.length).toBe(0);
+      expect(a17Miss.state.players[0].deck.length).toBe(2);
+      expect(a17Miss.state.players[0].bankEnergy).toBe(2);
+    }
+
+    // #3004 Gohan (Teen, SSJ) draws strictly a Saiyan with Surge (#3002), never plain Saiyan (#1001)
+    const gohanMiss = applyBattleAction(mkState("gohan-surge-miss", [3004], [1001, 1016]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(gohanMiss.ok).toBe(true);
+    if (gohanMiss.ok) {
+      expect(gohanMiss.state.players[0].hand.length).toBe(0);
+    }
+
+    const gohanHit = applyBattleAction(mkState("gohan-surge-hit", [3004], [1001, 3002]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(gohanHit.ok).toBe(true);
+    if (gohanHit.ok) {
+      expect(gohanHit.state.players[0].hand).toEqual([3002]);
+    }
+
+    // #3091 Watch and Learn draws up to 2 Event cards, 0 if none
+    const watchMiss = applyBattleAction(mkState("watch-miss", [3091], [1001, 1016]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(watchMiss.ok).toBe(true);
+    if (watchMiss.ok) {
+      expect(watchMiss.state.players[0].hand.length).toBe(0);
+    }
+
+    // #2031 Android 20 requires Android 17 or 18 in deck and draws strictly those
+    const a20Miss = applyBattleAction(mkState("a20-miss", [2031], [1001, 1016]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(a20Miss.ok).toBe(true);
+    if (a20Miss.ok) {
+      expect(a20Miss.state.players[0].hand.length).toBe(0);
+    }
+
+    // #1282 Cover Blown draws Gohan when present, otherwise falls back to 1 card per card text
+    const coverHit = applyBattleAction(mkState("cover-hit", [1282], [1016, 1007, 1026]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(coverHit.ok).toBe(true);
+    if (coverHit.ok) {
+      expect(coverHit.state.players[0].hand).toEqual([1007]);
+    }
+
+    const coverFallback = applyBattleAction(mkState("cover-fb", [1282], [1016, 1026]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(coverFallback.ok).toBe(true);
+    if (coverFallback.ok) {
+      expect(coverFallback.state.players[0].hand.length).toBe(1);
+    }
+
+    // #2099 Reunited draws 1 card; draws a 2nd ONLY when the first drawn card is Goku
+    const reunitedNoGoku = applyBattleAction(
+      mkState("reunited-miss", [2099], [1016, 1026, 1001]),
+      0,
+      { type: "play_hand", handIndex: 0 },
+    );
+    expect(reunitedNoGoku.ok).toBe(true);
+    if (reunitedNoGoku.ok) {
+      expect(reunitedNoGoku.state.players[0].hand).toEqual([1016]);
+    }
+
+    const reunitedGoku = applyBattleAction(mkState("reunited-hit", [2099], [1001, 1026, 1016]), 0, {
+      type: "play_hand",
+      handIndex: 0,
+    });
+    expect(reunitedGoku.ok).toBe(true);
+    if (reunitedGoku.ok) {
+      expect(reunitedGoku.state.players[0].hand).toEqual([1001, 1026]);
+    }
+  });
 });

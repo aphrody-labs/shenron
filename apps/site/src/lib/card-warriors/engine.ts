@@ -587,16 +587,18 @@ function fireOnAllyAppearTriggers(
 
       if (eff.types.includes("Draw Card")) {
         const n = Math.min(3, extractFirstNumber(eff.description, 1));
-        drawCards(state, ownerIdx, n);
-        pushEvent(state, {
-          kind: "effect",
-          vfx: "draw",
-          actor: ownerIdx,
-          cardId: wCard.id,
-          sourceInstanceId: watcher.instanceId,
-          amount: n,
-          summary: `${wCard.name}: +${n} card(s) (${appearedCard.name})`,
-        });
+        const drawn = drawCards(state, ownerIdx, n);
+        if (drawn > 0) {
+          pushEvent(state, {
+            kind: "effect",
+            vfx: "draw",
+            actor: ownerIdx,
+            cardId: wCard.id,
+            sourceInstanceId: watcher.instanceId,
+            amount: drawn,
+            summary: `${wCard.name}: +${drawn} card(s) (${appearedCard.name})`,
+          });
+        }
       }
       if (eff.types.includes("Add Attack")) {
         const atk = extractFirstNumber(eff.description, 1000);
@@ -895,6 +897,82 @@ export function createBattleState(params: {
   return state;
 }
 
+function cardHasSurge(card: CwCard | undefined): boolean {
+  if (!card) return false;
+  return card.effects.some((e) =>
+    /\bsurge\b/i.test(`${e.requirements ?? ""} ${e.description ?? ""}`),
+  );
+}
+
+/**
+ * Searches `p.deck` for cards matching `predicate` and moves up to `count` random matches to hand
+ * (or graveyard if hand is full). Only performs a fallback random draw when `fallbackDraw` is true
+ * and zero matching cards exist in deck — otherwise draws strictly nothing (0 cards).
+ */
+function drawMatchingFromDeck(
+  state: BattleState,
+  playerIdx: 0 | 1,
+  predicate: (card: CwCard) => boolean,
+  count: number,
+  fallbackDraw = false,
+): number {
+  const p = state.players[playerIdx];
+  let drawn = 0;
+  for (let i = 0; i < count; i++) {
+    const matchIndices: number[] = [];
+    for (let d = 0; d < p.deck.length; d++) {
+      const cand = CARD_BY_ID.get(p.deck[d]!);
+      if (cand && predicate(cand)) {
+        matchIndices.push(d);
+      }
+    }
+    if (matchIndices.length === 0) break;
+    const rng = new Uint32Array(1);
+    crypto.getRandomValues(rng);
+    const chosenDeckIdx = matchIndices[(rng[0] ?? 0) % matchIndices.length]!;
+    const pickedId = p.deck.splice(chosenDeckIdx, 1)[0]!;
+    if (p.hand.length < MAX_HAND_SIZE) {
+      p.hand.push(pickedId);
+      drawn++;
+    } else {
+      p.graveyard.push(pickedId);
+    }
+  }
+  if (drawn === 0 && fallbackDraw && p.deck.length > 0) {
+    return drawCards(state, playerIdx, 1);
+  }
+  return drawn;
+}
+
+/**
+ * Draws 1 card from top of deck and draws 1 additional card only when the drawn card matches
+ * `bonusPredicate` (e.g. #1243, #1250, #1254, #1264, #1285, #2020, #2038, #2099).
+ */
+function drawWithConditionalBonus(
+  state: BattleState,
+  playerIdx: 0 | 1,
+  bonusPredicate: (card: CwCard) => boolean,
+): number {
+  const p = state.players[playerIdx];
+  if (p.deck.length === 0) {
+    finishMatch(state, playerIdx === 0 ? 1 : 0, "deck_out");
+    return 0;
+  }
+  const firstId = p.deck.shift()!;
+  let drawn = 0;
+  if (p.hand.length < MAX_HAND_SIZE) {
+    p.hand.push(firstId);
+    drawn = 1;
+  } else {
+    p.graveyard.push(firstId);
+  }
+  const firstCard = CARD_BY_ID.get(firstId);
+  if (firstCard && bonusPredicate(firstCard)) {
+    drawn += drawCards(state, playerIdx, 1);
+  }
+  return drawn;
+}
+
 function drawCards(state: BattleState, playerIdx: 0 | 1, count: number): number {
   const p = state.players[playerIdx];
   let drawn = 0;
@@ -1050,6 +1128,26 @@ function checkRequirements(
   }
   if (lower.includes("taken damage") && sourceUnit && sourceUnit.hp >= sourceUnit.maxHp) {
     return { ...empty, met: false };
+  }
+
+  // Deck-existence requirements (e.g. #2031 Android 20: "Android 17 or Android 18 in deck")
+  if (lower.includes("in deck")) {
+    if (lower.includes("android 17 or android 18")) {
+      const ok = p.deck.some((id) => {
+        const c = CARD_BY_ID.get(id);
+        return cardMatchesTag(c, "android 17") || cardMatchesTag(c, "android 18");
+      });
+      if (!ok) return { ...empty, met: false };
+    } else {
+      const tags = KNOWN_GROUP_TAGS.filter((t) => lower.includes(t));
+      if (tags.length > 0) {
+        const ok = p.deck.some((id) => {
+          const c = CARD_BY_ID.get(id);
+          return tags.some((tag) => cardMatchesTag(c, tag));
+        });
+        if (!ok) return { ...empty, met: false };
+      }
+    }
   }
 
   // Group / Character field presence requirements (case-insensitive against official tags)
@@ -1970,23 +2068,290 @@ function executeCardEffects(
       if (handledAllyTypes.has(effType)) continue;
       switch (effType) {
         case "Draw Card": {
-          let n: number;
+          let actualDrawn = 0;
           if (descLower.includes("until you hold as many as your opponent")) {
-            n = Math.max(0, opp.hand.length - p.hand.length);
+            const n = Math.max(0, opp.hand.length - p.hand.length);
+            if (n > 0) actualDrawn = drawCards(state, playerIdx, n);
           } else if (descLower.includes("as many cards as your opponent")) {
-            n = Math.max(0, opp.hand.length);
+            const n = Math.max(0, opp.hand.length);
+            if (n > 0) actualDrawn = drawCards(state, playerIdx, n);
           } else {
-            n = Math.min(4, extractFirstNumber(eff.description, 1));
+            // Exact official targeted deck searches & conditional bonus draws
+            switch (card.id) {
+              case 2026: // Jeice: 1 Captain Ginyu, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "captain ginyu"),
+                  1,
+                  false,
+                );
+                break;
+              case 2027: // Captain Ginyu: 1 each of Recoome, Burter, Jeice, Guldo (cost <= 3)
+                for (const name of ["recoome", "burter", "jeice", "guldo"]) {
+                  actualDrawn += drawMatchingFromDeck(
+                    state,
+                    playerIdx,
+                    (c) => cardMatchesTag(c, name) && c.cost <= 3,
+                    1,
+                    false,
+                  );
+                }
+                break;
+              case 2028: // Frieza (1st Form): discard hand, then 1 Frieza of each cost 4,5,6,7,8
+                if (p.hand.length > 0) {
+                  p.graveyard.push(...p.hand);
+                  p.hand = [];
+                }
+                for (const cost of [4, 5, 6, 7, 8]) {
+                  actualDrawn += drawMatchingFromDeck(
+                    state,
+                    playerIdx,
+                    (c) => cardMatchesTag(c, "frieza") && c.cost === cost,
+                    1,
+                    false,
+                  );
+                }
+                break;
+              case 2031: // Android 20: 1 Android 17 and 1 Android 18, draws nothing if none
+                actualDrawn += drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "android 17"),
+                  1,
+                  false,
+                );
+                actualDrawn += drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "android 18"),
+                  1,
+                  false,
+                );
+                break;
+              case 2061: // Android 16: 1 Android, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "android"),
+                  1,
+                  false,
+                );
+                break;
+              case 3004: // Gohan (Teen, SSJ): 1 Saiyan card with Surge in deck, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "saiyan") && cardHasSurge(c),
+                  1,
+                  false,
+                );
+                break;
+              case 3015: // Android 17: 1 Android 18, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "android 18"),
+                  1,
+                  false,
+                );
+                break;
+              case 3016: // Android 18: 1 Android 17, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "android 17"),
+                  1,
+                  false,
+                );
+                break;
+              case 3028: // Goku and His Kids: 1 each of Goku, Gohan, Goten, draws nothing if none
+                for (const name of ["goku", "gohan", "goten"]) {
+                  actualDrawn += drawMatchingFromDeck(
+                    state,
+                    playerIdx,
+                    (c) => cardMatchesTag(c, name),
+                    1,
+                    false,
+                  );
+                }
+                break;
+              case 3043: // Yamu & Spopovich: 1 Yamu and 1 Spopovich, draws nothing if none
+                actualDrawn += drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "yamu"),
+                  1,
+                  false,
+                );
+                actualDrawn += drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "spopovich"),
+                  1,
+                  false,
+                );
+                break;
+              case 3071: // Majin regeneration: 2 Majin Buu cards, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "majin buu"),
+                  2,
+                  false,
+                );
+                break;
+              case 3072: // Ladies' Man: 1 Gohan card from deck, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "gohan"),
+                  1,
+                  false,
+                );
+                break;
+              case 3076: // Fusion!: 1 Goten card with cost <= 2, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "goten") && c.cost <= 2,
+                  1,
+                  false,
+                );
+                break;
+              case 3091: // Watch and Learn: 2 Event cards, draws nothing if none
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => c.type === "Event",
+                  2,
+                  false,
+                );
+                break;
+              // Targeted searches with explicit fallback draw ("If there are none, draw 1 other card")
+              case 1209: // Past Self: 1 Unit cost <= 2
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => c.type === "Character" && c.cost <= 2,
+                  1,
+                  true,
+                );
+                break;
+              case 1238: // Help from the Future: 1 card cost >= 7
+                actualDrawn = drawMatchingFromDeck(state, playerIdx, (c) => c.cost >= 7, 1, true);
+                break;
+              case 1239: // Classmates: 1 Event cost <= 3
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => c.type === "Event" && c.cost <= 3,
+                  1,
+                  true,
+                );
+                break;
+              case 1273: // Goku's Mistake: 1 Event cost <= 6
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => c.type === "Event" && c.cost <= 6,
+                  1,
+                  true,
+                );
+                break;
+              case 1282: // Cover Blown: 1 Gohan
+                actualDrawn = drawMatchingFromDeck(
+                  state,
+                  playerIdx,
+                  (c) => cardMatchesTag(c, "gohan"),
+                  1,
+                  true,
+                );
+                break;
+              // Conditional bonus draws ("Draw 1 card. If ... draw 1 more")
+              case 1243: // The Krillin Household: cost <= 1
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) => c.cost <= 1);
+                break;
+              case 1250: // The Adventure Begins!: cost <= 3
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) => c.cost <= 3);
+                break;
+              case 1254: // Welcome to King Kai's Planet: cost >= 5
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) => c.cost >= 5);
+                break;
+              case 1264: // To Outer Space!: Event card
+              case 2038: // Bulma: Event card
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) => c.type === "Event");
+                break;
+              case 1285: // Buu the Builder: Majin Buu
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) =>
+                  cardMatchesTag(c, "majin buu"),
+                );
+                break;
+              case 2020: // King Vegeta: Saiyan card
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) =>
+                  cardMatchesTag(c, "saiyan"),
+                );
+                break;
+              case 2099: // Reunited: Goku card
+                actualDrawn = drawWithConditionalBonus(state, playerIdx, (c) =>
+                  cardMatchesTag(c, "goku"),
+                );
+                break;
+              default: {
+                // Generic safety guard for any custom/overridden card with "Draws nothing if ..."
+                const isStrictSearch =
+                  descLower.includes("draws nothing if") || descLower.includes("if you have none");
+                const hasFallback = descLower.includes("if there are none, draw 1 other card");
+                if (isStrictSearch || hasFallback) {
+                  const wantCount = Math.min(4, extractFirstNumber(eff.description, 1));
+                  const tag = KNOWN_GROUP_TAGS.find((t) => descLower.includes(t));
+                  const isEvent = /\bevent card/.test(descLower);
+                  const isUnit = /\bunit\b|\bcharacter\b/.test(descLower);
+                  const maxCostMatch = descLower.match(/cost(?: of)? (\d+) or (?:less|lower)/);
+                  const minCostMatch = descLower.match(/(\d+)\s*cost or (?:higher|more)/);
+                  const maxCost = maxCostMatch ? Number(maxCostMatch[1]) : null;
+                  const minCost = minCostMatch ? Number(minCostMatch[1]) : null;
+                  const needsSurge = descLower.includes("with surge");
+                  if (
+                    tag ||
+                    isEvent ||
+                    isUnit ||
+                    maxCost !== null ||
+                    minCost !== null ||
+                    needsSurge
+                  ) {
+                    actualDrawn = drawMatchingFromDeck(
+                      state,
+                      playerIdx,
+                      (c) => {
+                        if (tag && !cardMatchesTag(c, tag)) return false;
+                        if (isEvent && c.type !== "Event") return false;
+                        if (isUnit && c.type !== "Character") return false;
+                        if (maxCost !== null && c.cost > maxCost) return false;
+                        if (minCost !== null && c.cost < minCost) return false;
+                        if (needsSurge && !cardHasSurge(c)) return false;
+                        return true;
+                      },
+                      wantCount,
+                      hasFallback,
+                    );
+                    break;
+                  }
+                }
+                const n = Math.min(4, extractFirstNumber(eff.description, 1));
+                if (n > 0) actualDrawn = drawCards(state, playerIdx, n);
+                break;
+              }
+            }
           }
-          if (n > 0) {
-            drawCards(state, playerIdx, n);
+          if (actualDrawn > 0) {
             pushEvent(state, {
               kind: "effect",
               vfx: "draw",
               actor: playerIdx,
               cardId: card.id,
-              amount: n,
-              summary: `${card.name}: +${n} card(s)`,
+              amount: actualDrawn,
+              summary: `${card.name}: +${actualDrawn} card(s)`,
             });
           }
           break;

@@ -273,6 +273,12 @@ export function CwBattleArena({
   const [inspectedCard, setInspectedCard] = useState<CwCard | null>(null);
   const [mobileInspectOpen, setMobileInspectOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmEndTurnOpen, setConfirmEndTurnOpen] = useState(false);
+  const [handOverflow, setHandOverflow] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
+  const handScrollRef = useRef<HTMLDivElement | null>(null);
   const [firstSeenEnabled, setFirstSeenEnabled] = useState(true);
   const [firstSeenQueue, setFirstSeenQueue] = useState<{ id: number; card: CwCard }[]>([]);
   const [firstSeenCountdown, setFirstSeenCountdown] = useState<number | null>(null);
@@ -456,13 +462,51 @@ export function CwBattleArena({
     };
   }, []);
 
+  // Keep hand scroll arrows synced cleanly when cards are drawn, played, or viewport resizes
+  const updateHandOverflow = () => {
+    const el = handScrollRef.current;
+    if (!el) {
+      setHandOverflow({ left: false, right: false });
+      return;
+    }
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    setHandOverflow({
+      left: el.scrollLeft > 4,
+      right: maxScroll - el.scrollLeft > 4,
+    });
+  };
+
+  useEffect(() => {
+    updateHandOverflow();
+    const el = handScrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => updateHandOverflow());
+    ro.observe(el);
+    window.addEventListener("resize", updateHandOverflow);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", updateHandOverflow);
+    };
+  }, [me.hand.length, wideBoard, focusMode]);
+
+  // Dismiss End-Turn confirmation modal automatically if turn ends or match finishes
+  useEffect(() => {
+    const hasPendingTarget =
+      !readOnly && battle.phase === "main" && battle.pendingTarget?.player === viewerIndex;
+    if (!isMyTurn || battle.phase !== "main" || hasPendingTarget) {
+      setConfirmEndTurnOpen(false);
+    }
+  }, [battle.pendingTarget?.player, battle.phase, isMyTurn, readOnly, viewerIndex]);
+
   // Ergonomic keyboard shortcuts: Escape cancels selection / exits focus mode, B banks energy
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "Escape") {
-        if (settingsOpen) {
+        if (confirmEndTurnOpen) {
+          setConfirmEndTurnOpen(false);
+        } else if (settingsOpen) {
           setSettingsOpen(false);
         } else if (activeFirstSeen) {
           setFirstSeenQueue((q) => q.slice(1));
@@ -500,6 +544,7 @@ export function CwBattleArena({
     activeFirstSeen,
     battle.pendingTarget,
     busy,
+    confirmEndTurnOpen,
     focusMode,
     isMyTurn,
     me.bankEnergy,
@@ -762,6 +807,86 @@ export function CwBattleArena({
       ),
     [me.field],
   );
+
+  // Actionable plays still available before ending the turn (triggers confirmation modal)
+  const endTurnWarnings = useMemo(() => {
+    if (!isMyTurn || battle.phase !== "main" || activePendingTarget) return [];
+    const warnings: string[] = [];
+    const playableHandCount = me.hand.filter((cid) => {
+      const c = CARD_BY_ID.get(cid);
+      if (!c) return false;
+      if (c.cost > me.energy) return false;
+      return c.type === "Event" || me.field.length < 5;
+    }).length;
+    if (me.energy > 0 && playableHandCount > 0) {
+      warnings.push(t("hudEndTurnConfirmEnergy", { energy: me.energy, count: playableHandCount }));
+    }
+    const readySpCount =
+      me.field.length < 5
+        ? me.spDeck.filter((cid) => {
+            const c = CARD_BY_ID.get(cid);
+            return c && canSummonSpCard(me, c);
+          }).length
+        : 0;
+    if (readySpCount > 0) {
+      warnings.push(t("hudEndTurnConfirmSp", { count: readySpCount }));
+    }
+    const readyAttackersCount = me.field.filter(
+      (u) => u.canAttack && u.attacksRemaining > 0,
+    ).length;
+    if (readyAttackersCount > 0) {
+      warnings.push(t("hudEndTurnConfirmAttackers", { count: readyAttackersCount }));
+    }
+    const bankCouldUnlock =
+      !me.bankUsed &&
+      me.bankEnergy > 0 &&
+      (me.hand.some((cid) => {
+        const c = CARD_BY_ID.get(cid);
+        if (!c) return false;
+        const canFit = c.type === "Event" || me.field.length < 5;
+        return canFit && c.cost > me.energy && c.cost <= me.energy + me.bankEnergy;
+      }) ||
+        (me.field.length < 5 &&
+          me.spDeck.some((cid) => {
+            const c = CARD_BY_ID.get(cid);
+            return (
+              c &&
+              c.cost > me.energy &&
+              c.cost <= me.energy + me.bankEnergy &&
+              (!c.icon || me.symbols[c.icon] >= 1)
+            );
+          })));
+    if (bankCouldUnlock) {
+      warnings.push(t("hudEndTurnConfirmBank", { amount: me.bankEnergy }));
+    }
+    return warnings;
+  }, [activePendingTarget, battle.phase, isMyTurn, me, t]);
+
+  const executeEndTurn = () => {
+    cwAudio.playClick();
+    setConfirmEndTurnOpen(false);
+    setSelectedAttackerId(null);
+    setSelectedHandIdx(null);
+    setSelectedSpIdx(null);
+    onAction({ type: "end_turn" });
+  };
+
+  const handleEndTurnClick = () => {
+    if (!isMyTurn || busy || activePendingTarget) return;
+    if (endTurnWarnings.length > 0) {
+      cwAudio.playClick();
+      setConfirmEndTurnOpen(true);
+      return;
+    }
+    executeEndTurn();
+  };
+
+  const scrollHandBy = (dir: -1 | 1) => {
+    const el = handScrollRef.current;
+    if (!el) return;
+    cwAudio.playClick();
+    el.scrollBy({ left: dir * 220, behavior: "smooth" });
+  };
 
   // Sequential staggered "Attack All" dispatcher (safe for both Solo & PvP server sequence)
   useEffect(() => {
@@ -1786,20 +1911,10 @@ export function CwBattleArena({
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        cwAudio.playClick();
-                        setSelectedAttackerId(null);
-                        setSelectedHandIdx(null);
-                        setSelectedSpIdx(null);
-                        onAction({ type: "end_turn" });
-                      }}
+                      onClick={handleEndTurnClick}
                       disabled={!isMyTurn || busy || Boolean(activePendingTarget)}
                       className={`cw-end-turn-btn text-xs ${coachFocus === "tutStepEndTurn" ? "cw-coach-glow" : ""} ${
-                        isMyTurn &&
-                        !busy &&
-                        !activePendingTarget &&
-                        !me.field.some((u) => u.canAttack && u.attacksRemaining > 0) &&
-                        !me.hand.some((cid) => (CARD_BY_ID.get(cid)?.cost ?? 99) <= me.energy)
+                        isMyTurn && !busy && !activePendingTarget && endTurnWarnings.length === 0
                           ? "cw-end-turn-btn-ready"
                           : ""
                       }`}
@@ -1946,10 +2061,30 @@ export function CwBattleArena({
                         : ""
                     }`}
                   >
+                    {readyToStrike && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          cwAudio.playClick();
+                          handleUnitClick(viewerIndex, unit.instanceId);
+                        }}
+                        className={`cw-ready-attack-btn ${
+                          selectedAttackerId === unit.instanceId ? "cw-ready-attack-btn-active" : ""
+                        }`}
+                      >
+                        {unit.attacksRemaining >= 2
+                          ? t("hudAttackBtnMulti", { count: unit.attacksRemaining })
+                          : t("hudAttackBtn")}
+                      </button>
+                    )}
                     {readyToStrike &&
                       !selectedAttackerId &&
                       (coachFocus === "tutStepAttack" || coachFocus === "tutStepGuard") && (
-                        <span className="cw-tut-pointer">{t("tutPointer.attack")}</span>
+                        <span className="cw-tut-pointer cw-tut-pointer-raised">
+                          {t("tutPointer.attack")}
+                        </span>
                       )}
                     <CwCardVisual
                       card={card}
@@ -2045,67 +2180,135 @@ export function CwBattleArena({
                     isOpponent={false}
                     onZoom={setZoomProfileCard}
                   />
+                  <span className="rounded-full border border-white/25 bg-slate-950/75 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                    {t("hudHandCount", { count: me.hand.length })}
+                  </span>
                 </div>
 
-                <div className="cw-hand-scroll-track flex w-full max-w-full items-end justify-start gap-1 overflow-x-auto px-0.5 pb-0.5 pt-1 sm:justify-center sm:gap-1.5 sm:px-1 sm:pt-2">
-                  {me.hand.map((cardId, idx) => {
-                    const card = CARD_BY_ID.get(cardId);
-                    if (!card) return null;
-                    const affordable = isMyTurn && !activePendingTarget && me.energy >= card.cost;
-                    const isSelected = selectedHandIdx === idx;
-                    return (
-                      <div
-                        key={`hand-${idx}-${cardId}`}
-                        draggable={affordable && !busy}
-                        onDragStart={() => {
-                          if (affordable) {
-                            setDragPayload({ kind: "hand", handIndex: idx, cardType: card.type });
-                            setInspectedCard(card);
-                          }
-                        }}
-                        onDragEnd={() => {
-                          setDragPayload(null);
-                          setOverTarget(null);
-                        }}
-                        onDoubleClick={() => {
-                          if (!isMyTurn || !affordable || busy) return;
-                          handlePlayHand(idx);
-                        }}
-                        className={`relative cw-hand-card-wrap w-[92px] shrink-0 ${
-                          affordable && coachDeployPulse && selectedHandIdx === null
-                            ? "cw-coach-glow"
-                            : ""
-                        }`}
+                <div className="relative w-full max-w-full">
+                  {handOverflow.left && (
+                    <button
+                      type="button"
+                      onClick={() => scrollHandBy(-1)}
+                      aria-label={t("hudScrollLeft")}
+                      className="cw-hand-scroll-btn cw-hand-scroll-btn-left"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                       >
-                        {affordable &&
-                          coachDeployPulse &&
-                          selectedHandIdx === null &&
-                          idx ===
-                            me.hand.findIndex(
-                              (hid) => (CARD_BY_ID.get(hid)?.cost ?? 99) <= me.energy,
-                            ) && <span className="cw-tut-pointer">{t("tutPointer.playCard")}</span>}
-                        <CwCardVisual
-                          card={card}
-                          size="sm"
-                          playable={affordable}
-                          selected={isSelected}
-                          dimmed={!readOnly && !affordable}
-                          onMouseEnter={() => setInspectedCard(card)}
-                          onClick={() => {
-                            setInspectedCard(card);
-                            if (!isMyTurn || !affordable) return;
-                            if (isSelected) {
+                        <path d="M15 18l-6-6 6-6" />
+                      </svg>
+                    </button>
+                  )}
+                  <div
+                    ref={handScrollRef}
+                    onScroll={updateHandOverflow}
+                    className={`cw-hand-scroll-track w-full max-w-full overflow-x-auto px-1 pb-1 pt-2 ${
+                      me.hand.length >= 8
+                        ? "cw-hand-compact-8"
+                        : me.hand.length >= 6
+                          ? "cw-hand-compact-6"
+                          : ""
+                    }`}
+                  >
+                    <div className="mx-auto flex w-max min-w-0 items-end justify-start gap-1 sm:gap-1.5">
+                      {me.hand.map((cardId, idx) => {
+                        const card = CARD_BY_ID.get(cardId);
+                        if (!card) return null;
+                        const affordable =
+                          isMyTurn && !activePendingTarget && me.energy >= card.cost;
+                        const isSelected = selectedHandIdx === idx;
+                        return (
+                          <div
+                            key={`hand-${idx}-${cardId}`}
+                            draggable={affordable && !busy}
+                            onDragStart={() => {
+                              if (affordable) {
+                                setDragPayload({
+                                  kind: "hand",
+                                  handIndex: idx,
+                                  cardType: card.type,
+                                });
+                                setInspectedCard(card);
+                              }
+                            }}
+                            onDragEnd={() => {
+                              setDragPayload(null);
+                              setOverTarget(null);
+                            }}
+                            onDoubleClick={() => {
+                              if (!isMyTurn || !affordable || busy) return;
                               handlePlayHand(idx);
-                            } else {
-                              setSelectedAttackerId(null);
-                              setSelectedSpIdx(null);
-                              setSelectedHandIdx(idx);
-                            }
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
+                            }}
+                            className={`relative cw-hand-card-wrap w-[92px] shrink-0 ${
+                              affordable && coachDeployPulse && selectedHandIdx === null
+                                ? "cw-coach-glow"
+                                : ""
+                            }`}
+                          >
+                            {affordable &&
+                              coachDeployPulse &&
+                              selectedHandIdx === null &&
+                              idx ===
+                                me.hand.findIndex(
+                                  (hid) => (CARD_BY_ID.get(hid)?.cost ?? 99) <= me.energy,
+                                ) && (
+                                <span className="cw-tut-pointer">{t("tutPointer.playCard")}</span>
+                              )}
+                            <CwCardVisual
+                              card={card}
+                              size="sm"
+                              playable={affordable}
+                              selected={isSelected}
+                              dimmed={!readOnly && !affordable}
+                              onMouseEnter={() => setInspectedCard(card)}
+                              onClick={() => {
+                                setInspectedCard(card);
+                                if (!isMyTurn || !affordable) return;
+                                if (isSelected) {
+                                  handlePlayHand(idx);
+                                } else {
+                                  setSelectedAttackerId(null);
+                                  setSelectedSpIdx(null);
+                                  setSelectedHandIdx(idx);
+                                }
+                              }}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  {handOverflow.right && (
+                    <button
+                      type="button"
+                      onClick={() => scrollHandBy(1)}
+                      aria-label={t("hudScrollRight")}
+                      className="cw-hand-scroll-btn cw-hand-scroll-btn-right"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M9 18l6-6-6-6" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -2601,6 +2804,53 @@ export function CwBattleArena({
               </div>
             );
           })()}
+
+        {/* End-Turn Confirmation Modal when player still has usable energy or actions */}
+        {confirmEndTurnOpen && endTurnWarnings.length > 0 && (
+          <div className="cw-end-turn-confirm-overlay" onClick={() => setConfirmEndTurnOpen(false)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("hudEndTurnConfirmTitle")}
+              className="cw-end-turn-confirm-card cw-modal-pop space-y-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="cw-comic-title text-lg text-amber-300">
+                {t("hudEndTurnConfirmTitle")}
+              </h3>
+              <ul className="space-y-1.5 text-xs font-bold text-slate-100">
+                {endTurnWarnings.map((msg, idx) => (
+                  <li
+                    key={`etw-${idx}`}
+                    className="rounded-lg border border-amber-400/35 bg-amber-950/35 px-3 py-2"
+                  >
+                    {msg}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    cwAudio.playClick();
+                    setConfirmEndTurnOpen(false);
+                  }}
+                  className="cw-btn-ghost px-4 py-2 text-xs"
+                >
+                  {t("hudEndTurnConfirmCancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={executeEndTurn}
+                  disabled={!isMyTurn || busy || Boolean(activePendingTarget)}
+                  className="cw-btn-rose px-4 py-2 text-xs"
+                >
+                  {t("hudEndTurnConfirmProceed")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <CwArenaSettingsModal
           open={settingsOpen}

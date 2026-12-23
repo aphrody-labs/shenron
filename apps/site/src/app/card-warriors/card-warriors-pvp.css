@@ -1041,11 +1041,150 @@
 .cw-hand-scroll-track {
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(250, 204, 21, 0.5) transparent;
 }
 
 .cw-hand-scroll-track::-webkit-scrollbar {
-  display: none;
+  height: 5px;
+}
+
+.cw-hand-scroll-track::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(250, 204, 21, 0.5);
+}
+
+/* Adaptive card widths when holding 6+ cards so every card stays visible */
+.cw-board-desktop-fit .cw-hand-compact-6 .cw-hand-card-wrap,
+.cw-board-desktop-fit .cw-hand-compact-6 .cw-hand-card-wrap .cw-card {
+  width: clamp(68px, 8.8vh, 84px) !important;
+  min-width: clamp(68px, 8.8vh, 84px) !important;
+  max-width: clamp(68px, 8.8vh, 84px) !important;
+}
+
+.cw-board-desktop-fit .cw-hand-compact-8 .cw-hand-card-wrap,
+.cw-board-desktop-fit .cw-hand-compact-8 .cw-hand-card-wrap .cw-card {
+  width: clamp(58px, 7.6vh, 72px) !important;
+  min-width: clamp(58px, 7.6vh, 72px) !important;
+  max-width: clamp(58px, 7.6vh, 72px) !important;
+}
+
+.cw-hand-scroll-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 28;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 44px;
+  border-radius: 0.6rem;
+  border: 2px solid #0c0c12;
+  background: linear-gradient(180deg, rgba(253, 224, 71, 0.96), rgba(245, 158, 11, 0.96));
+  color: #090d16;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+
+.cw-hand-scroll-btn:hover {
+  filter: brightness(1.08);
+}
+
+.cw-hand-scroll-btn-left {
+  left: -4px;
+}
+
+.cw-hand-scroll-btn-right {
+  right: -4px;
+}
+
+/* Ready-to-attack pill button anchored above friendly units that can still strike */
+@keyframes cwReadyAttackPulse {
+  0%,
+  100% {
+    transform: translate(-50%, 0) scale(1);
+    box-shadow:
+      0 3px 10px rgba(0, 0, 0, 0.6),
+      0 0 10px rgba(245, 158, 11, 0.55);
+  }
+  50% {
+    transform: translate(-50%, -2px) scale(1.05);
+    box-shadow:
+      0 5px 14px rgba(0, 0, 0, 0.7),
+      0 0 18px rgba(251, 113, 133, 0.85);
+  }
+}
+
+.cw-ready-attack-btn {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 29;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 2px solid #090d16;
+  background: linear-gradient(180deg, #fde047 0%, #f97316 62%, #dc2626 100%);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  padding: 0.12rem 0.52rem;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  animation: cwReadyAttackPulse 1.3s ease-in-out infinite;
+}
+
+.cw-ready-attack-btn-active {
+  background: linear-gradient(180deg, #bef264 0%, #16a34a 100%);
+  color: #052e16;
+  text-shadow: none;
+  animation: none;
+}
+
+.cw-tut-pointer-raised {
+  top: -36px !important;
+}
+
+/* End-Turn confirmation modal */
+.cw-end-turn-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 78;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(2, 6, 23, 0.76);
+}
+
+.cw-end-turn-confirm-card {
+  width: min(440px, 100%);
+  border-radius: 1.2rem;
+  border: 2.5px solid #f59e0b;
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.98), rgba(9, 13, 22, 0.99));
+  padding: 1.15rem 1.25rem;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 900px) {
+  .cw-ready-attack-btn {
+    top: -10px;
+    padding: 0.08rem 0.34rem;
+    font-size: 7.5px;
+  }
+
+  .cw-tut-pointer-raised {
+    top: -28px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-ready-attack-btn {
+    animation: none;
+  }
 }
 
 @media (max-width: 900px) {
